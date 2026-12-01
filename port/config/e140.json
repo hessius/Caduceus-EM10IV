@@ -150,10 +150,11 @@
     "media_status_sd": "0x61fa9020",
     "event_manager": "0x622ca5d4",
     "hls_tid": "0x622ca680",
-    "loader_state_u16": "0x622ca682",
-    "looks_buf_ptr_u32": "0x622caa00",
-    "looks_meta_u32": "0x622caa04",
-    "apply_count_u32": "0x622caa08",
+    "p_handle_u16": "0x622ca682",
+    "p_base": "0xa1b00000",
+    "p_pool1_lo": "0xa1f8d800",
+    "p_pool1_hi": "0xa1f98440",
+    "p_magic": "0x50343145",
     "heap_class1_pool": ["0xa1f8d800", "0xa1f98540"],
     "heap_class2_pool": ["0xa1dd8d40", "0xa1e85800"]
   },
@@ -171,6 +172,19 @@
       "length": 5,
       "stock_hex": "cd8ffdf060",
       "callee": "0x603bd0c1"
+    },
+    "color_selector_sel": {
+      "site": "0x603bd31a",
+      "length": 7,
+      "stock_hex": "a50bc936f8060c",
+      "color_target": "0x603bd321",
+      "stock_other": "0x603bd352"
+    },
+    "color_selector_hl": {
+      "site": "0x603bd337",
+      "length": 6,
+      "stock_hex": "f8023cf8ec02",
+      "resume": "0x603bd33d"
     },
     "tone_lut_spline": {
       "site": "0x603bdb6e",
@@ -214,7 +228,10 @@
   "ui": {
     "picture_mode_sid": 111,
     "color_creator_picmode_value": 21,
+    "prop_picmode_key": "0x9481",
+    "prop_picmode_cc_raw": 9,
     "color_hue_sid": 617,
+    "prop_cc_hue_key": "0xe8f1",
     "color_vividness_sid": 618,
     "highlight_sid": 383,
     "shadow_sid": 384,

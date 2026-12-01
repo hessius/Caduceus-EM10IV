@@ -1,29 +1,45 @@
 /* ============================================================================
  * Caduceus OM-D E-M10 Mark IV (E140 v1.1) — Stage 5: MVP Film Simulations
- * Option A: Color Creator (sid 111 == 21) + Hue dial (sid 617) ->
- *           12-sector HSL (output+688) + v4 CCM (output+80) + Tone LUT (output+2608/2612)
+ * Option A: Color Creator (prop 0x9481 == 9 / sid 111 == 21) + Hue (prop 0xe8f1 / sid 617) ->
+ *           12-sector HSL via color_selector + color_builder (output+688),
+ *           v4 3x3 CCM N=L*M (output+80), and Tone LUT Blacks/Whites remap (output+2608/2612).
  *
  * Placement: Proven Section 1 FF tail (0x60210090 .. <0x602107e0, 1,872 B max).
- * Hook:      0x603be46b in dev_stage_list (stock: call 0x603bb28a,[d2,d3,a2,a3],52)
- *            replaced with 5B jmp fs_hook.
- * Fallback:  If LOOKS.BIN is not loaded, sid 111 != 21, or sid 617 >= look_count,
- *            leaves output struct 100% untouched (stock Color Creator behavior).
+ * Hooks:
+ *   1. cc_sel @ 0x603bd31a (7B -> 5B jmp + 2x nop) in color_selector
+ *   2. cc_hl  @ 0x603bd337 (6B -> 5B jmp + 1x nop) after color_builder
+ *   3. fs_hook @ 0x603be46b (5B -> 5B jmp) before gamma_stage in dev_stage_list
+ *
+ * State: Heap block P via handle at 0x622ca682 (allocated by sd_loader).
+ * Lock-free property lookup via E140_PROP_GETTER (0x6005e96f) — never SettingManager!
+ * Canonical LOOKS.BIN v3/v4 layout:
+ *   +0..11  hue[12] s8, +12..23 light[12] s8, +31 flags (bit1=H/L),
+ *   +32 tone_flag: if 1 -> +33..37 B/W/H/M/S, +38..43 sat[12] s4 nibbles (+44==1);
+ *                  if 0 -> +33..44 sat[12] s8.
  * ============================================================================ */
     .am33_2
     .text
     .global _start
+    .global cc_sel
+    .global cc_hl
     .global fs_hook
     .global fs_apply
     .global data_start
 
-/* Stack frame offsets for fs_apply (N = 128; local 0..107) */
-    .equ ST_CTX,     0
-    .equ ST_N,       4
-    .equ ST_VER,     8
-    .equ ST_BUF,     12
-    .equ ST_OUT,     16
-    .equ ST_MGR,     20
-    .equ ST_TMP,     24
+/* Heap state block P offsets (must match sd_loader.s) */
+    .equ P_HCOPY,        4
+    .equ P_LOOKS_PTR,    8
+    .equ P_LOOKS_META,   12
+    .equ P_APPLY_COUNT,  16
+    .equ P_HSL_COUNT,    20
+
+/* Stack frame offsets for fs_apply (N = 128; (0,sp) reserved for outgoing call return PC; local 4..111) */
+    .equ ST_CTX,     4
+    .equ ST_N,       8
+    .equ ST_VER,     12
+    .equ ST_BUF,     16
+    .equ ST_OUT,     20
+    .equ ST_P,       24
     .equ ST_IDX,     28
     .equ ST_REC,     32
     .equ ST_EXT,     36
@@ -62,8 +78,7 @@
     .endm
 
 /* =========================================================================
- * Hook entry point at _start (0x60210090)
- * Entry from 0x603be46b: d3 == ctx, sp unchanged from dev_stage_list.
+ * Hook entries at _start (0x60210090)
  * ========================================================================= */
 _start:
 fs_hook:
@@ -74,85 +89,136 @@ fs_hook:
     jmp   E140_HOOK_RESUME
 
 /* =========================================================================
- * fs_apply(a0 = ctx) — callable both from fs_hook and om-emu call:ABI
- * Frame: [d2,d3,a2,a3],128
+ * Hook 1: cc_sel @ 0x603bd31a (replaces cmp 11,d1; bne 0x603bd352; mov (12,a2),d1)
+ * Entry: d1 = key, a2 = ctx, a3 = request, d3 = request+12 (live on non-11 path).
  * ========================================================================= */
-    .balign 4
-fs_apply:
+cc_sel:
+    cmp   11,d1
+    beq   sel_color
+    add   -20,sp                 /* (0) call slot, (4) mdr, (8) d3, (12) a2, (16) a3 */
+    mov   mdr,d0
+    mov   d0,(4,sp)
+    mov   d3,(8,sp)
+    mov   a2,(12,sp)
+    mov   a3,(16,sp)
+
+    call  resolve_look,[d2,d3,a2,a3],32
     cmp   0,a0
-    beq   fs_ret
-    mov   (12,a0),a3             /* a3 = output */
-    cmp   0,a3
-    beq   fs_ret
+    beq   sel_stock
 
-    mov   (E140_LOOKS_PTR),a2
-    cmp   0,a2
-    beq   fs_ret
-    mov   (E140_LOOKS_META),d0
-    mov   d0,d1
-    exthu d1                     /* d1 = n (low u16) */
-    lsr   16,d0                  /* d0 = ver (high u16) */
-    cmp   1,d1
-    bcs   fs_ret
-    cmp   33,d1
-    bcc   fs_ret
+    /* Unpack canonical sat[0..11] -> request+1816..1827 (clamped -5..5) */
+    mov   (16,sp),a3
+    add   1816,a3
+    movbu (32,a1),d3             /* tone_flag */
+    movbu (44,a1),d2             /* sat_mark */
+    clr   d1                     /* k = 0..11 */
+sel_sat_loop:
+    cmp   1,d3
+    bne   sel_sat_raw
+    cmp   1,d2
+    bne   sel_sat_zero
+    mov   d1,d0
+    lsr   1,d0
+    add   38,d0
+    movbu (d0,a1),d0
+    btst  1,d1
+    beq   1f
+    lsr   4,d0
+1:
+    and   15,d0
+    asl   28,d0
+    asr   28,d0
+    bra   sel_sat_clamp
+sel_sat_zero:
+    clr   d0
+    bra   sel_sat_clamp
+sel_sat_raw:
+    mov   d1,d0
+    add   33,d0
+    movbu (d0,a1),d0
+    extb  d0
+sel_sat_clamp:
+    cmp   5,d0
+    ble   2f
+    mov   5,d0
+2:
+    cmp   -5,d0
+    bge   3f
+    mov   -5,d0
+3:
+    movbu d0,(a3)
+    inc   a3
+    inc   d1
+    cmp   12,d1
+    bne   sel_sat_loop
 
-    mov   a0,(ST_CTX,sp)
-    mov   d1,(ST_N,sp)
-    mov   d0,(ST_VER,sp)
-    mov   a2,(ST_BUF,sp)
-    mov   a3,(ST_OUT,sp)
+    mov   (4,sp),d0
+    mov   d0,mdr
+    mov   (8,sp),d3
+    mov   (12,sp),a2
+    mov   (16,sp),a3
+    add   20,sp
+sel_color:
+    mov   (12,a2),d1             /* displaced 0x603bd31e */
+    jmp   E140_COLOR_TARGET      /* 0x603bd321 */
+sel_stock:
+    mov   (4,sp),d0
+    mov   d0,mdr
+    mov   (8,sp),d3
+    mov   (12,sp),a2
+    mov   (16,sp),a3
+    add   20,sp
+    jmp   E140_STOCK_OTHER       /* 0x603bd352 */
 
-    /* Check Option A trigger: SettingManager sid 111 == 21 (Color Creator) */
-    call  E140_SETTING_MGR,[],4
+/* =========================================================================
+ * Hook 2: cc_hl @ 0x603bd337 (replaces mov (60,a2),d0; btst 2,d0)
+ * Entry: a2 = ctx, a3 = request+1816. Must leave PSW flags from displaced btst!
+ * ========================================================================= */
+cc_hl:
+    add   -32,sp
+    mov   d1,(4,sp)
+    mov   d2,(8,sp)
+    mov   d3,(12,sp)
+    mov   a0,(16,sp)
+    mov   a1,(20,sp)
+    mov   a3,(24,sp)
+    mov   mdr,d0
+    mov   d0,(28,sp)
+
+    /* Skip stock COLOR (request key == 11) */
+    movbu (-1808,a3),d1
+    movbu (-1807,a3),d0
+    movhu (-1806,a3),d2
+    asl   24,d1
+    asl   16,d0
+    or    d0,d1
+    or    d2,d1
+    cmp   11,d1
+    beq   hl_out
+
+    call  resolve_look,[d2,d3,a2,a3],32
     cmp   0,a0
-    beq   fs_ret
-    mov   a0,(ST_MGR,sp)
+    beq   hl_out
 
-    /* GetSetting(a0=mgr, d0=111, a1=&ST_TMP) via virtual table +8 */
-    mov   (a0),a2
-    mov   (8,a2),a2
-    mov   111,d0
-    mov   sp,a1
-    add   ST_TMP,a1
-    calls (a2)
-    mov   (ST_TMP,sp),d0
-    cmp   21,d0
-    bne   fs_ret
+    /* Increment P_HSL_COUNT */
+    mov   (P_HSL_COUNT,a0),d0
+    inc   d0
+    mov   d0,(P_HSL_COUNT,a0)
 
-    /* Read active look index from Color Creator Hue (sid 617) */
-    mov   (ST_MGR,sp),a0
-    mov   (a0),a2
-    mov   (8,a2),a2
-    mov   617,d0
-    mov   sp,a1
-    add   ST_IDX,a1
-    calls (a2)
-    mov   (ST_IDX,sp),d0
-    mov   (ST_N,sp),d1
-    cmp   d1,d0
-    bcc   fs_ret                 /* unsigned idx >= n -> fallback stock */
+    /* Check flags bit 1 (H/L enabled) */
+    movbu (31,a1),d0
+    btst  2,d0
+    beq   hl_out
 
-    /* rec = buf + 64 + 64*idx */
-    asl   6,d0
-    add   64,d0
-    mov   (ST_BUF,sp),a2
-    add   d0,a2
-    mov   a2,(ST_REC,sp)
+    /* Write 12-sector Hue (+18) and Lightness (+22) in output+688 */
+    mov   (12,a2),a3
+    add   706,a3                 /* output + 688 + 18 */
+    clr   d2                     /* r = 0..11 */
+hl_loop:
+    mov   hl_perm,a0
+    movbu (d2,a0),d1             /* w = hl_perm[r] */
 
-    /* =====================================================================
-     * Stage A: 12-Sector HSL Injection -> output+688 (stride 24B, +18 hue, +20 sat)
-     * ===================================================================== */
-    mov   (ST_OUT,sp),a3
-    add   688,a3
-    mov   0,a2                   /* sector r = 0..11 (never use clr a2!) */
-hsl_loop:
-    mov   perm_tbl,a0
-    mov   a2,d0
-    movbu (d0,a0),d1             /* w = perm_tbl[r] */
-
-    /* Hue: rec[w] s8 clamped -15..15 -> -1000 * h -> (18,a3) */
-    mov   (ST_REC,sp),a1
+    /* Hue: rec[w] clamped -15..15 -> hl_hue_lut[h+15] -> (0,a3) */
     movbu (d1,a1),d0
     extb  d0
     cmp   15,d0
@@ -163,34 +229,163 @@ hsl_loop:
     bge   2f
     mov   -15,d0
 2:
-    mov   -1000,d2
-    mul   d2,d0
-    movhu d0,(18,a3)
+    add   15,d0
+    add   d0,d0
+    mov   hl_hue_lut,a0
+    movhu (d0,a0),d3
+    movhu d3,(a3)
 
-    /* Sat: rec[12+w] s8 clamped -64..64 -> 16 * s -> (20,a3) */
+    /* Lightness: rec[12+w] clamped -15..15 -> hl_light_lut[l+15] -> (4,a3) */
     add   12,d1
     movbu (d1,a1),d0
     extb  d0
-    cmp   64,d0
+    cmp   15,d0
     ble   3f
-    mov   64,d0
+    mov   15,d0
 3:
-    cmp   -64,d0
+    cmp   -15,d0
     bge   4f
-    mov   -64,d0
+    mov   -15,d0
 4:
-    asl   4,d0
-    movhu d0,(20,a3)
+    add   15,d0
+    add   d0,d0
+    mov   hl_light_lut,a0
+    movhu (d0,a0),d3
+    movhu d3,(4,a3)
 
     add   24,a3
-    inc   a2
-    cmp   12,a2
-    bne   hsl_loop
+    inc   d2
+    cmp   12,d2
+    bne   hl_loop
+
+hl_out:
+    mov   (28,sp),d0
+    mov   d0,mdr
+    mov   (4,sp),d1
+    mov   (8,sp),d2
+    mov   (12,sp),d3
+    mov   (16,sp),a0
+    mov   (20,sp),a1
+    mov   (24,sp),a3
+    add   32,sp
+    mov   (60,a2),d0             /* displaced 0x603bd337 */
+    btst  2,d0                   /* displaced 0x603bd33a (sets Z for 0x603bd33d) */
+    jmp   E140_HL_RESUME         /* 0x603bd33d */
+
+/* =========================================================================
+ * p_get: validate 0x622ca682 handle -> a0 = P or 0.
+ * Entered as call p_get,[d2],8 -> ret [d2],8
+ * ========================================================================= */
+p_get:
+    movhu (E140_P_HANDLE),d0
+    cmp   0,d0
+    beq   pg_null
+    asl   7,d0
+    mov   E140_P_BASE,a0
+    add   d0,a0
+    mov   a0,d1
+    mov   E140_P_POOL1_LO,d2
+    cmp   d2,d1
+    bcs   pg_null
+    mov   E140_P_POOL1_HI,d2
+    cmp   d2,d1
+    bcc   pg_null
+    mov   (0,a0),d0
+    cmp   E140_P_MAGIC,d0
+    bne   pg_null
+    movhu (P_HCOPY,a0),d0
+    movhu (E140_P_HANDLE),d1
+    cmp   d1,d0
+    bne   pg_null
+    ret   [d2],8
+pg_null:
+    mov   0,a0
+    ret   [d2],8
+
+/* =========================================================================
+ * resolve_look: check heap P, LOOKS.BIN loaded, lock-free prop 0x9481 == 9,
+ *               and prop 0xe8f1 < n.
+ * Entered as call resolve_look,[d2,d3,a2,a3],32 ->
+ *   a0 = P (or 0), a1 = rec, d0 = idx, d1 = looks_meta
+ * ========================================================================= */
+resolve_look:
+    call  p_get,[d2],8
+    cmp   0,a0
+    beq   rl_none
+    mov   a0,a2                  /* a2 = P */
+    mov   (P_LOOKS_PTR,a2),a3    /* a3 = buf */
+    cmp   0,a3
+    beq   rl_none
+    mov   (P_LOOKS_META,a2),d3
+    mov   d3,d2
+    exthu d2                     /* d2 = n */
+    cmp   1,d2
+    bcs   rl_none
+    cmp   33,d2
+    bcc   rl_none
+
+    /* Lock-free prop_getter(0x9481, 0, 0) == 9 (Color Creator) */
+    mov   E140_PROP_PICMODE_KEY,d0
+    clr   d1
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    cmp   E140_PROP_PICMODE_CC,d0
+    bne   rl_none
+
+    /* Lock-free prop_getter(0xe8f1, 0, 0) = active look idx */
+    mov   E140_PROP_HUE_KEY,d0
+    clr   d1
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    cmp   d2,d0
+    bcc   rl_none                /* unsigned idx >= n -> stock fallback */
+
+    /* rec = buf + 64 + 64 * idx */
+    mov   d0,d1
+    asl   6,d1
+    add   64,d1
+    mov   a3,a1
+    add   d1,a1
+    mov   a2,a0
+    mov   d3,d1                  /* d1 = looks_meta, d0 = idx */
+    ret   [d2,d3,a2,a3],32
+
+rl_none:
+    mov   0,a0
+    ret   [d2,d3,a2,a3],32
+
+/* =========================================================================
+ * fs_apply(a0 = ctx) — Stage B (v4 CCM) + Stage C (Tone LUT)
+ * Frame: [d2,d3,a2,a3],128
+ * ========================================================================= */
+    .balign 4
+fs_apply:
+    cmp   0,a0
+    beq   fs_ret
+    mov   (12,a0),a3             /* a3 = output */
+    cmp   0,a3
+    beq   fs_ret
+    mov   a0,(ST_CTX,sp)
+    mov   a3,(ST_OUT,sp)
+
+    call  resolve_look,[d2,d3,a2,a3],32
+    cmp   0,a0
+    beq   fs_ret
+
+    mov   a0,(ST_P,sp)
+    mov   a1,(ST_REC,sp)
+    mov   d0,(ST_IDX,sp)
+    mov   (P_LOOKS_PTR,a0),a2
+    mov   a2,(ST_BUF,sp)
+    mov   d1,d0
+    exthu d1
+    lsr   16,d0
+    mov   d1,(ST_N,sp)
+    mov   d0,(ST_VER,sp)
 
     /* =====================================================================
      * Stage B: v4 3x3 CCM N = L * M (when ver == 4) -> output+80 (18B packed)
      * ===================================================================== */
-    mov   (ST_VER,sp),d0
     cmp   4,d0
     bne   stage_tone
 
@@ -215,12 +410,12 @@ ccm_chk:
     or    d0,d3
     add   64,d0
     cmp   129,d0
-    bcc   stage_tone             /* out of range -> skip CCM */
+    bcc   stage_tone
     inc   a1
     add   -1,d2
     bne   ccm_chk
     cmp   0,d3
-    beq   stage_tone             /* all-zero matrix -> no-op */
+    beq   stage_tone
 
     /* Read stock 9 x s16 from output+80 into ST_M */
     mov   (ST_OUT,sp),a1
@@ -312,10 +507,9 @@ stage_tone:
     mov   (ST_OUT,sp),a3
     mov   (2608,a3),d0
     cmp   0,d0
-    beq   stage_done             /* no active LUT */
+    beq   stage_done
 
-    /* LV idempotency: if output+2608 == output+2612, only remap when stock rebuilt it
-     * this pass ((4,ctx)->1524 != 0 or ((60,ctx) & 0x8268063e) != 0). */
+    /* LV idempotency: if output+2608 == output+2612, only remap when stock rebuilt it */
     mov   a3,d1
     add   2612,d1
     cmp   d1,d0
@@ -356,7 +550,7 @@ tone_fresh:
 4:
     mov   d0,d2
     or    d1,d2
-    beq   stage_done             /* both B and W zero */
+    beq   stage_done
 
     /* lo = (B > 0 ? 8*B : 0), cB = (B < 0 ? -12*B : 0) */
     clr   d2
@@ -388,10 +582,10 @@ tone_fresh:
 8:
     mov   d2,(ST_CW,sp)
     mov   (ST_LO,sp),d0
-    sub   d0,d3                  /* span = hi - lo */
+    sub   d0,d3
     mov   1025,d0
     mul   d0,d3
-    mov   d3,(ST_K,sp)           /* K = span * 1025 */
+    mov   d3,(ST_K,sp)
 
     /* Copy LUT from (2608,a3) -> output+2612 if not already pointing there */
     mov   a3,a0
@@ -409,19 +603,19 @@ tone_copy:
     mov   a0,(2608,a3)
 tone_nocopy:
     mov   (4,a3),d0
-    and   -257,d0                /* clear output+4 bit 8 */
+    and   -257,d0
     mov   d0,(4,a3)
 
     mov   a0,a1
     add   512,a1
-    clr   d3                     /* running monotonic max */
+    clr   d3
 tone_loop:
     movhu (a0),d0
     cmp   1023,d0
     bls   1f
     mov   1023,d0
 1:
-    mov   1023,d1                /* t = 1023 - y */
+    mov   1023,d1
     sub   d0,d1
     mov   d1,d2
     mul   d1,d2
@@ -465,15 +659,20 @@ tone_loop:
     bne   tone_loop
 
 stage_done:
-    mov   (E140_APPLY_COUNT),d0
+    mov   (ST_P,sp),a0
+    mov   (P_APPLY_COUNT,a0),d0
     inc   d0
-    mov   d0,(E140_APPLY_COUNT)
+    mov   d0,(P_APPLY_COUNT,a0)
 
 fs_ret:
     ret   [d2,d3,a2,a3],128
 
     .balign 4
 data_start:
-perm_tbl:
+hl_hue_lut:
+    .hword 15000,14000,13000,12000,11000,10000,9000,8000,7000,6000,5000,4000,3000,2000,1000,0,-1000,-2000,-3000,-4000,-5000,-6000,-7000,-8000,-9000,-10000,-11000,-12000,-13000,-14000,-15000
+hl_light_lut:
+    .hword -1000,-900,-800,-700,-600,-500,-400,-350,-300,-250,-200,-150,-100,-50,-25,0,25,50,100,150,200,250,300,350,400,500,600,700,800,900,1000
+hl_perm:
     .byte 0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11
     .balign 4

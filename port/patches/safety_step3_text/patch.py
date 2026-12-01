@@ -73,7 +73,7 @@ fw_tail:
             "addr": f"0x{sfx_at:08x}",
             "expect": ("ff" * len(sfx_bytes)),
             "new": sfx_bytes.hex(),
-            "why": "UTF-16LE ' C0.1' suffix in proven sec-6 tail",
+            "why": "UTF-16LE 'C0.1' Body version replacement in proven sec-6 tail",
         },
     ]
 

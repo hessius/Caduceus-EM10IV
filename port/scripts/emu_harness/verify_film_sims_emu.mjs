@@ -1,0 +1,539 @@
+#!/usr/bin/env node
+/**
+ * Direct MN10300 execution verifier for E140 feature_sd_loader + feature_film_sims in om-emu.
+ * Uses official refs/om-emu/emu/host/session.mjs openSession() + native call op with --loaded on.
+ *
+ * Verifies (emulator-only):
+ *   1. Heap state block P via 0x622ca682 (Pool 1 bounds, 'E14P' magic, handle copy) & ZERO writes
+ *      to unsafe singleton overlap 0x622caa00..0x622caa0c.
+ *   2. Direct execution of color_selector (0x603bd2ab -> cc_sel -> color_builder -> cc_hl) and
+ *      fs_apply across 7 scenarios:
+ *        (1) Natural mode (raw 0x9481=2, sid 111=1) -> 100% stock untouched
+ *        (2) Color Creator (raw 0x9481=9, sid 111=21) + Look 0 (Portra Warm, v4 + tone)
+ *        (3) LV tone idempotency (2nd fs_apply with output+2608==output+2612, ctx+60==0 -> no compounding)
+ *        (4) Color Creator + Look 1 (Velvia Pop, v4 + tone)
+ *        (5) Color Creator + Out-of-range (sid 617=25) -> 100% stock untouched
+ *        (6) v3 non-tone LOOKS.BIN (raw sat[12] at +33..44, no CCM/tone)
+ *        (7) Missing LOOKS.BIN -> 100% stock untouched
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
+const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+
+const MVP_EDITS = path.join(ROOT, 'firmware/builds/mvp_film_sims/edits.json');
+const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const TEST_CARD = '/tmp/e140_test_card.bin';
+const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
+const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
+
+function ensureTestCard() {
+  if (fs.existsSync(TEST_CARD)) return;
+  const res = spawnSync('node', [CARD_MJS, 'new', TEST_CARD], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 120000,
+  });
+  assert.equal(res.status, 0, `card.mjs new failed: ${res.stderr}`);
+}
+
+const HL_PERM = [0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11];
+const HL_HUE_LUT = Array.from({ length: 31 }, (_, i) => ((i - 15) * -1000) & 0xffff);
+const HL_LIGHT_LUT = [
+  -1000, -900, -800, -700, -600, -500, -400, -350, -300, -250, -200, -150, -100, -50, -25,
+  0, 25, 50, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000,
+].map((v) => v & 0xffff);
+
+function ensureFixtures() {
+  if (fs.existsSync(path.join(FIXTURES_DIR, 'valid_v3_notone.bin'))) return;
+  const res = spawnSync(
+    'python3',
+    ['port/scripts/emu_harness/make_looks_bin.py', '--fixtures-dir', FIXTURES_DIR],
+    { cwd: ROOT, encoding: 'utf8' }
+  );
+  assert.equal(res.status, 0, `make_looks_bin failed: ${res.stderr}`);
+}
+
+function getFsApplyAddr() {
+  const doc = JSON.parse(fs.readFileSync(MVP_EDITS, 'utf8'));
+  for (const e of doc.edits) {
+    const m = /fs_apply=(0x[0-9a-fA-F]+)/.exec(e.why || '');
+    if (m) return Number(m[1]);
+  }
+  throw new Error('Could not find fs_apply address in mvp_film_sims/edits.json');
+}
+
+// Reference model for CCM N = L * M + stock ccm_pack
+function refCcmPack(stockM, l6) {
+  const s16 = (x) => ((x << 16) >> 16);
+  const M = stockM.map(s16);
+  const [l01, l02, l10, l12, l20, l21] = l6;
+  const nij = (ij, aj, bj, la, lb) =>
+    M[ij] + ((la * (M[aj] - M[ij]) + lb * (M[bj] - M[ij]) + 64) >> 7);
+
+  const N = [
+    0,
+    nij(1, 4, 7, l01, l02),
+    nij(2, 5, 8, l01, l02),
+    nij(3, 0, 6, l10, l12),
+    0,
+    nij(5, 2, 8, l10, l12),
+    nij(6, 0, 3, l20, l21),
+    nij(7, 1, 4, l20, l21),
+    0,
+  ];
+  const P = new Array(9).fill(0);
+  P[1] = N[1] & 0xfffe;
+  P[2] = N[2] & 0xffff;
+  P[0] = (128 - (s16(P[1]) + s16(P[2]))) & 0xffff;
+
+  let p3 = N[3];
+  let p5 = N[5];
+  if ((s16(p3) + s16(p5)) & 1) {
+    p3 &= 0xfffe;
+    p5 &= 0xfffe;
+  }
+  P[3] = p3 & 0xffff;
+  P[5] = p5 & 0xffff;
+  P[4] = (128 - (s16(p3) + s16(p5))) & 0xffff;
+
+  P[6] = N[6] & 0xffff;
+  P[7] = N[7] & 0xfffe;
+  P[8] = (128 - (s16(P[6]) + s16(P[7]))) & 0xffff;
+  return P;
+}
+
+// Reference model for Blacks/Whites 256 x u16 10-bit tone LUT remap (matches film_sims.s / ep7_tone.py)
+function refToneRemap(baseLut, B, W) {
+  const lo = B > 0 ? 8 * B : 0;
+  const cB = B < 0 ? -12 * B : 0;
+  const hi = W < 0 ? 1023 + 10 * W : 1023;
+  const cW = W > 0 ? 12 * W : 0;
+  const K = (hi - lo) * 1025;
+  const out = new Array(256);
+  let rmax = 0;
+  for (let i = 0; i < 256; i++) {
+    let y = Math.min(1023, baseLut[i]);
+    const t = 1023 - y;
+    const t2 = (t * t) >> 10;
+    const t3 = (t2 * t) >> 10;
+    y -= (t3 * cB) >> 10;
+    if (y < 0) y = 0;
+    const y2 = (y * y) >> 10;
+    const y3 = (y2 * y) >> 10;
+    y += (y3 * cW) >> 10;
+    if (y > 1023) y = 1023;
+    y = lo + ((y * K + 1048575) >>> 20);
+    if (y < rmax) y = rmax;
+    rmax = y;
+    out[i] = y;
+  }
+  return out;
+}
+
+function u16ArrToHex(arr) {
+  const b = Buffer.alloc(arr.length * 2);
+  for (let i = 0; i < arr.length; i++) b.writeUInt16LE(arr[i] & 0xffff, i * 2);
+  return b.toString('hex');
+}
+
+function hexToU16Arr(hex) {
+  const b = Buffer.from(hex, 'hex');
+  const out = [];
+  for (let i = 0; i < b.length; i += 2) out.push(b.readUInt16LE(i));
+  return out;
+}
+
+function parseLooksRecords(looksBytes) {
+  const ver = looksBytes.readUInt16LE(4);
+  const n = looksBytes.readUInt16LE(24);
+  const looks = [];
+  for (let j = 0; j < n; j++) {
+    const r = looksBytes.subarray(64 + 64 * j, 64 + 64 * (j + 1));
+    const hue = Array.from({ length: 12 }, (_, k) => r.readInt8(k));
+    const light = Array.from({ length: 12 }, (_, k) => r.readInt8(12 + k));
+    const flags = r[31];
+    const toneFlag = r[32];
+    const blacks = r.readInt8(33);
+    const whites = r.readInt8(34);
+    let sat;
+    if (toneFlag === 1) {
+      if (r[44] === 1) {
+        sat = Array.from({ length: 12 }, (_, k) => {
+          const byte = r[38 + (k >> 1)];
+          const nib = k & 1 ? (byte >> 4) & 0xf : byte & 0xf;
+          return nib >= 8 ? nib - 16 : nib;
+        });
+      } else {
+        sat = new Array(12).fill(0);
+      }
+    } else {
+      sat = Array.from({ length: 12 }, (_, k) => r.readInt8(33 + k));
+    }
+    let ext = null;
+    if (ver === 4) {
+      const e = looksBytes.subarray(64 + 64 * n + 16 * j, 64 + 64 * n + 16 * (j + 1));
+      ext = Array.from({ length: 6 }, (_, k) => e.readInt8(1 + k));
+    }
+    looks.push({ ver, hue, light, sat, flags, toneFlag, blacks, whites, ext });
+  }
+  return looks;
+}
+
+function readU32(s, addr) {
+  const r = s.step(`read:${addr}:4`);
+  assert.equal(r.ok, true, `read 0x${addr.toString(16)} failed`);
+  return Buffer.from(r.hex, 'hex').readUInt32LE(0);
+}
+
+function readU16(s, addr) {
+  const r = s.step(`read:${addr}:2`);
+  assert.equal(r.ok, true, `read 0x${addr.toString(16)} failed`);
+  return Buffer.from(r.hex, 'hex').readUInt16LE(0);
+}
+
+function readHeapP(s) {
+  const handleAddr = Number(E140_JSON.ram_slots.p_handle_u16);
+  const pBase = Number(E140_JSON.ram_slots.p_base);
+  const pool1Lo = Number(E140_JSON.ram_slots.p_pool1_lo);
+  const pool1Hi = Number(E140_JSON.ram_slots.p_pool1_hi);
+  const magic = Number(E140_JSON.ram_slots.p_magic);
+
+  const handle = readU16(s, handleAddr);
+  if (handle === 0) return null;
+  const pAddr = (pBase + (handle << 7)) >>> 0;
+  assert.ok(pAddr >= pool1Lo && pAddr < pool1Hi, `P=0x${pAddr.toString(16)} outside Pool 1`);
+  const r = s.step(`read:${pAddr}:36`);
+  assert.equal(r.ok, true);
+  const b = Buffer.from(r.hex, 'hex');
+  assert.equal(b.readUInt32LE(0), magic, 'P magic mismatch');
+  assert.equal(b.readUInt16LE(4), handle, 'P handle copy mismatch');
+  return {
+    addr: pAddr,
+    handle,
+    sdState: b[6],
+    sdTries: b[7],
+    looksPtr: b.readUInt32LE(8),
+    looksMeta: b.readUInt32LE(12),
+    applyCount: b.readUInt32LE(16),
+    hslCount: b.readUInt32LE(20),
+    lgOn: b[28],
+  };
+}
+
+const STOCK_M = [150, -16, -6, -10, 148, -10, -4, -20, 152].map((v) => v & 0xffff);
+const BASE_LUT = Array.from({ length: 256 }, (_, i) => i * 4);
+
+const NAV_TO_CC = ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
+
+function navToColorCreator(s) {
+  for (const tok of NAV_TO_CC) {
+    assert.equal(s.step(tok).ok, true, `navToCC step ${tok} failed`);
+  }
+  const st = s.step('setting:111');
+  assert.equal(st.ok, true);
+  assert.equal(st.setting.value, 21, `expected sid 111 == 21 (Color Creator), got ${st.setting.value}`);
+}
+
+function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, hueSid = 0, customLut = BASE_LUT, customM = STOCK_M, samePtr = false } = {}) {
+  assert.equal(s.step(`SET:617=${hueSid}`).ok, true);
+
+  const outStatusHex = Buffer.alloc(4);
+  outStatusHex.writeUInt32LE(0x100, 0); // bit 8 set initially (cleared by tone remap)
+
+  const baseMem = [
+    // ctx @ scratch+0x0000
+    ['scratch+0x0004', '=0x00000000'], // will overwrite with request ptr via call? Wait: call mem supports "=value" for u32, not scratch+off!
+  ];
+  // Wait: call.mjs says: "scratch" or "scratch+OFF" in regs, stack, mem (both sides) and read!
+  // Let's verify: in call.mjs, `valueOrRef(v)` checks `REF.test(v)`! Let's pass scratch+off directly!
+  const mem = [
+    ['scratch+0x0004', '=scratch+0x0100'], // ctx+4 = request
+    ['scratch+0x000c', '=scratch+0x1000'], // ctx+12 = output
+    ['scratch+0x003c', `=${ctxFlags >>> 0}`], // ctx+60 = flags
+    ['scratch+0x1004', outStatusHex.toString('hex')], // output+4 (bit 8 set)
+    ['scratch+0x1050', u16ArrToHex(customM)], // output+80 (18B stock CCM)
+    ['scratch+0x1a30', samePtr ? '=scratch+0x1a34' : '=scratch+0x2000'], // output+2608 = LUT ptr
+    ['scratch+0x2000', u16ArrToHex(customLut)], // base LUT
+  ];
+  if (samePtr) {
+    mem.push(['scratch+0x1a34', u16ArrToHex(customLut)]);
+  }
+
+  // 1. Run color_selector (0x603bd2ab, frame [d2,d3,a2,a3],20)
+  const resSel = s.input({
+    type: 'debug',
+    op: 'call',
+    fn: 0x603bd2ab,
+    frame: [0xf0, 20],
+    regs: { a0: 'scratch' },
+    mem,
+    read: [
+      ['scratch+0x0818', 12], // request+1816 (0x718): 0x100 + 0x718 = 0x818
+      ['scratch+0x12b0', 288], // output+688 (0x2b0): 0x1000 + 0x2b0 = 0x12b0 (12 x 24B)
+      ['scratch+0x13d0', 4], // output+976 (0x3d0)
+    ],
+    scratch: 0x4000,
+    restore: false,
+  });
+  assert.equal(resSel.debug?.ok, true, `color_selector call failed: ${JSON.stringify(resSel)}`);
+
+  const resFs = s.input({
+    type: 'debug',
+    op: 'call',
+    fn: fsApplyAddr,
+    frame: [0xf0, 128],
+    regs: { a0: 'scratch' },
+    mem,
+    read: [
+      ['scratch+0x1004', 4], // output+4
+      ['scratch+0x1050', 18], // output+80 (CCM)
+      ['scratch+0x1a30', 4], // output+2608 (LUT ptr)
+      ['scratch+0x1a34', 512], // output+2612 (remapped LUT)
+    ],
+    scratch: 0x4000,
+  });
+  assert.equal(resFs.debug?.ok, true, `fs_apply call failed: ${JSON.stringify(resFs)}`);
+
+  const selReads = resSel.debug.reads;
+  const fsReads = resFs.debug.reads;
+  return {
+    satBytes: Buffer.from(selReads[0].hex, 'hex'),
+    hslBytes: Buffer.from(selReads[1].hex, 'hex'),
+    hslCtrl: Buffer.from(selReads[2].hex, 'hex').readUInt32LE(0),
+    outStatus: Buffer.from(fsReads[0].hex, 'hex').readUInt32LE(0),
+    ccmU16: hexToU16Arr(fsReads[1].hex),
+    lutPtrHex: fsReads[2].hex,
+    lutPtrOffsetFromScratch:
+      Buffer.from(fsReads[2].hex, 'hex').readUInt32LE(0) - resFs.debug.scratch,
+    lutOutU16: hexToU16Arr(fsReads[3].hex),
+  };
+}
+
+async function verifyV4Session(fsApplyAddr) {
+  const looksPath = path.join(FIXTURES_DIR, 'valid_v4.bin');
+  const looksBytes = fs.readFileSync(looksPath);
+  const looks = parseLooksRecords(looksBytes);
+  const cardPath = '/tmp/e140_verify_v4_card.bin';
+  fs.copyFileSync(TEST_CARD, cardPath);
+
+  const s = await openSession({
+    model: 'E140',
+    patch: [MVP_EDITS],
+    card: cardPath,
+    cardPut: [`EM10MOD\\LOOKS.BIN=${looksPath}`],
+    say: () => {},
+  });
+
+  try {
+    assert.equal(s.step('wait:1500').ok, true);
+    // Confirm unsafe singleton overlap 0x622caa00..0x622caa0c is untouched by us
+    const beforeSingleton = [0x622caa00, 0x622caa04, 0x622caa08].map((a) => readU32(s, a));
+
+    assert.equal(s.step('s1').ok, true);
+    const p1 = readHeapP(s);
+    assert.ok(p1, 'Heap block P must exist after s1');
+    assert.equal(p1.sdState, 1, 'sd_state should be 1');
+    assert.equal(p1.sdTries, 1, 'sd_tries should be 1');
+    assert.notEqual(p1.looksPtr, 0, 'looks_ptr should be non-zero');
+    assert.equal(p1.looksMeta, 0x00040004, 'looks_meta should be 0x00040004 (v4, 4 looks)');
+    assert.equal(p1.lgOn, 2, 'lg_on should be 2 (one-shot DEBUG.TXT absent)');
+
+    // Verify 0x622caa00..0x622caa0c was NOT overwritten with our pointers/meta/counts
+    const afterSingleton = [0x622caa00, 0x622caa04, 0x622caa08].map((a) => readU32(s, a));
+    assert.deepEqual(afterSingleton, beforeSingleton, '0x622caa00..0x622caa08 must never be modified by Caduceus');
+    assert.notEqual(afterSingleton[0], p1.looksPtr, 'looksPtr leaked into 0x622caa00');
+    assert.notEqual(afterSingleton[1], p1.looksMeta, 'looksMeta leaked into 0x622caa04');
+
+    // Scenario 1: Natural mode (default sid 111=1) -> 100% stock untouched
+    const stNat = s.step('setting:111');
+    assert.equal(stNat.setting.value, 1, 'expected initial sid 111 == 1 (Natural)');
+    const nat = runDevPipeline(s, fsApplyAddr, { hueSid: 0 });
+    let pNow = readHeapP(s);
+    assert.equal(pNow.hslCount, 0, 'Natural mode must not trigger cc_hl');
+    assert.equal(pNow.applyCount, 0, 'Natural mode must not trigger fs_apply');
+    assert.deepEqual(nat.ccmU16, STOCK_M, 'Natural mode must keep stock CCM');
+    assert.equal(nat.lutPtrOffsetFromScratch, 0x2000, 'Natural mode must keep stock LUT ptr');
+    console.log('  [PASS] Scenario 1: Natural mode (sid 111=1) -> 100% stock');
+
+    // Navigate via real camera menu to Picture Mode -> Color Creator (sid 111=21)
+    navToColorCreator(s);
+
+    // Scenario 2: Color Creator (sid 111=21) + Look 0 (Portra Warm)
+    const l0 = looks[0];
+    const r0 = runDevPipeline(s, fsApplyAddr, { hueSid: 0 });
+    pNow = readHeapP(s);
+    assert.equal(pNow.hslCount, 1, 'Look 0 must increment hslCount');
+    assert.equal(pNow.applyCount, 1, 'Look 0 must increment applyCount');
+    // Check unpacked sat[0..11] in request+1816
+    for (let k = 0; k < 12; k++) {
+      assert.equal(r0.satBytes.readInt8(k), l0.sat[k], `Look 0 sat[${k}] mismatch`);
+    }
+    // Check 12-sector Hue (+18) and Lightness (+22) in output+688
+    for (let r = 0; r < 12; r++) {
+      const w = HL_PERM[r];
+      const recOff = r * 24;
+      const gotHue = r0.hslBytes.readUInt16LE(recOff + 18);
+      const gotLight = r0.hslBytes.readUInt16LE(recOff + 22);
+      const expHue = HL_HUE_LUT[l0.hue[w] + 15];
+      const expLight = HL_LIGHT_LUT[l0.light[w] + 15];
+      assert.equal(gotHue, expHue, `Look 0 sector ${r} hue mismatch`);
+      assert.equal(gotLight, expLight, `Look 0 sector ${r} light mismatch`);
+    }
+    // Check v4 CCM
+    const expCcm0 = refCcmPack(STOCK_M, l0.ext);
+    assert.deepEqual(r0.ccmU16, expCcm0, 'Look 0 CCM N=L*M mismatch');
+    for (let row = 0; row < 3; row++) {
+      const sum = (r0.ccmU16[row * 3] + r0.ccmU16[row * 3 + 1] + r0.ccmU16[row * 3 + 2]) & 0xffff;
+      assert.equal(sum, 0x80, `Look 0 CCM row ${row} sum != 0x80`);
+    }
+    // Check Tone LUT remap
+    assert.equal(r0.lutPtrOffsetFromScratch, 0x1a34, 'Look 0 must point output+2608 -> output+2612');
+    assert.equal(r0.outStatus & 0x100, 0, 'Look 0 must clear output+4 bit 8');
+    const expLut0 = refToneRemap(BASE_LUT, l0.blacks, l0.whites);
+    assert.deepEqual(r0.lutOutU16, expLut0, 'Look 0 Tone LUT mismatch');
+    console.log('  [PASS] Scenario 2: Color Creator + Look 0 (HSL + v4 CCM + Tone LUT)');
+
+    // Scenario 3: LV Tone Idempotency (output+2608 == output+2612, ctx+60 == 0 -> no compounding)
+    const rIdem = runDevPipeline(s, fsApplyAddr, {
+      hueSid: 0,
+      customLut: expLut0,
+      samePtr: true,
+      ctxFlags: 0,
+    });
+    assert.deepEqual(rIdem.lutOutU16, expLut0, 'LV idempotency failed: tone curve compounded!');
+    console.log('  [PASS] Scenario 3: LV Tone idempotency (zero compounding)');
+
+    // Scenario 4: Color Creator + Look 1 (Velvia Pop)
+    const l1 = looks[1];
+    const r1 = runDevPipeline(s, fsApplyAddr, { hueSid: 1 });
+    for (let k = 0; k < 12; k++) {
+      assert.equal(r1.satBytes.readInt8(k), l1.sat[k], `Look 1 sat[${k}] mismatch`);
+    }
+    for (let r = 0; r < 12; r++) {
+      const w = HL_PERM[r];
+      assert.equal(r1.hslBytes.readUInt16LE(r * 24 + 18), HL_HUE_LUT[l1.hue[w] + 15]);
+      assert.equal(r1.hslBytes.readUInt16LE(r * 24 + 22), HL_LIGHT_LUT[l1.light[w] + 15]);
+    }
+    assert.deepEqual(r1.ccmU16, refCcmPack(STOCK_M, l1.ext), 'Look 1 CCM mismatch');
+    assert.deepEqual(r1.lutOutU16, refToneRemap(BASE_LUT, l1.blacks, l1.whites), 'Look 1 Tone LUT mismatch');
+    console.log('  [PASS] Scenario 4: Color Creator + Look 1 (Velvia Pop)');
+
+    // Scenario 5: Out-of-range (sid 617=25 >= n=4) -> stock fallback
+    pNow = readHeapP(s);
+    const prevHsl = pNow.hslCount;
+    const prevApply = pNow.applyCount;
+    const rOut = runDevPipeline(s, fsApplyAddr, { hueSid: 25 });
+    pNow = readHeapP(s);
+    assert.equal(pNow.hslCount, prevHsl, 'Out-of-range must not increment hslCount');
+    assert.equal(pNow.applyCount, prevApply, 'Out-of-range must not increment applyCount');
+    assert.deepEqual(rOut.ccmU16, STOCK_M, 'Out-of-range must keep stock CCM');
+    assert.equal(rOut.lutPtrOffsetFromScratch, 0x2000, 'Out-of-range must keep stock LUT ptr');
+    console.log('  [PASS] Scenario 5: Color Creator + Out-of-range (sid 617=25) -> stock fallback');
+
+    const sum = s.close();
+    assert.equal(sum.ok, true, `v4 session close error: ${JSON.stringify(sum.errors)}`);
+  } catch (e) {
+    try { s.close(); } catch {}
+    throw e;
+  } finally {
+    try { fs.unlinkSync(cardPath); } catch {}
+  }
+}
+
+async function verifyV3NoToneSession(fsApplyAddr) {
+  const looksPath = path.join(FIXTURES_DIR, 'valid_v3_notone.bin');
+  const looks = parseLooksRecords(fs.readFileSync(looksPath));
+  const cardPath = '/tmp/e140_verify_v3_card.bin';
+  fs.copyFileSync(TEST_CARD, cardPath);
+  const s = await openSession({
+    model: 'E140',
+    patch: [MVP_EDITS],
+    card: cardPath,
+    cardPut: [`EM10MOD\\LOOKS.BIN=${looksPath}`],
+    say: () => {},
+  });
+  try {
+    assert.equal(s.step('wait:1500').ok, true);
+    assert.equal(s.step('s1').ok, true);
+    const p = readHeapP(s);
+    assert.equal(p.sdState, 1);
+    assert.equal(p.looksMeta, 0x00030004, 'expected v3, 4 looks');
+
+    navToColorCreator(s);
+    const l0 = looks[0];
+    assert.equal(l0.toneFlag, 0);
+    const r = runDevPipeline(s, fsApplyAddr, { hueSid: 0 });
+    for (let k = 0; k < 12; k++) {
+      assert.equal(r.satBytes.readInt8(k), l0.sat[k], `v3 raw sat[${k}] mismatch`);
+    }
+    for (let sec = 0; sec < 12; sec++) {
+      const w = HL_PERM[sec];
+      assert.equal(r.hslBytes.readUInt16LE(sec * 24 + 18), HL_HUE_LUT[l0.hue[w] + 15]);
+      assert.equal(r.hslBytes.readUInt16LE(sec * 24 + 22), HL_LIGHT_LUT[l0.light[w] + 15]);
+    }
+    assert.deepEqual(r.ccmU16, STOCK_M, 'v3 must leave stock CCM untouched');
+    assert.equal(r.lutPtrOffsetFromScratch, 0x2000, 'v3 non-tone must leave stock LUT untouched');
+    console.log('  [PASS] Scenario 6: v3 non-tone (raw +33..44 sat, HSL, stock CCM/LUT)');
+    const sum = s.close();
+    assert.equal(sum.ok, true);
+  } catch (e) {
+    try { s.close(); } catch {}
+    throw e;
+  } finally {
+    try { fs.unlinkSync(cardPath); } catch {}
+  }
+}
+
+async function verifyMissingLooksSession(fsApplyAddr) {
+  const cardPath = '/tmp/e140_verify_missing_card.bin';
+  fs.copyFileSync(TEST_CARD, cardPath);
+  const s = await openSession({
+    model: 'E140',
+    patch: [MVP_EDITS],
+    card: cardPath,
+    say: () => {},
+  });
+  try {
+    assert.equal(s.step('wait:1500').ok, true);
+    assert.equal(s.step('s1').ok, true);
+    const p = readHeapP(s);
+    assert.ok(p);
+    assert.equal(p.sdState, 0, 'missing LOOKS.BIN should still be retrying after 1 s1');
+    assert.equal(p.looksPtr, 0);
+    navToColorCreator(s);
+    const r = runDevPipeline(s, fsApplyAddr, { hueSid: 0 });
+    assert.deepEqual(r.ccmU16, STOCK_M);
+    assert.equal(r.lutPtrOffsetFromScratch, 0x2000);
+    const p2 = readHeapP(s);
+    assert.equal(p2.hslCount, 0);
+    assert.equal(p2.applyCount, 0);
+    console.log('  [PASS] Scenario 7: Missing LOOKS.BIN -> 100% stock fallback');
+    const sum = s.close();
+    assert.equal(sum.ok, true);
+  } catch (e) {
+    try { s.close(); } catch {}
+    throw e;
+  } finally {
+    try { fs.unlinkSync(cardPath); } catch {}
+  }
+}
+
+async function main() {
+  ensureTestCard();
+  ensureFixtures();
+  const fsApplyAddr = getFsApplyAddr();
+  console.log(`Direct film_sims om-emu verification (fs_apply=0x${fsApplyAddr.toString(16)})`);
+  await verifyV4Session(fsApplyAddr);
+  await verifyV3NoToneSession(fsApplyAddr);
+  await verifyMissingLooksSession(fsApplyAddr);
+  console.log('ALL 7 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)');
+}
+
+main().catch((e) => {
+  console.error('verify_film_sims_emu FAILED:', e);
+  process.exit(1);
+});
