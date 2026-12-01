@@ -1,42 +1,39 @@
 #!/usr/bin/env node
 /**
  * Phase 3 Deterministic Regression Suite for E140 (OM-D E-M10 Mark IV v1.1)
- * Runs all Phase 3 checks in om-emu and logs results (emulator-only) to
+ * Runs all Phase 3 checks in om-emu and logs verified results (emulator-only) to
  * port/docs/test_logs/phase3_regression.md with exit code 0 on success.
  *
  * Tests:
  * 1. Double build_em10iv.py --package-all hash determinism check
- * 2. Binary audit checks (0 gap bytes, 0 clr aN, OE re-parse, checksums)
- * 3. Stage 1-5 om-emu suites:
- *    - safety_step3_text (version string)
- *    - safety_step4_data (rec_limit edit)
- *    - safety_step5_noop (section-3 tail no-op trampoline)
- *    - feature_sd_loader (8 edge cases + DEBUG.TXT->CADLOG.TXT)
- *    - feature_film_sims (5 Option A scenarios + LV tone idempotency)
+ * 2. Binary audit checks (ALL targets: 0 gap bytes, 0 clr aN, OE re-parse, checksums)
+ * 3. Stage 1: safety_step3_text (Setup->Firmware nav + fw_val trace + descriptor/string read)
+ * 4. Stage 2: safety_step4_data (direct rec_limit call -> 7200 + menu/S1/S2 boot)
+ * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
+ * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
+ * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 7 scenarios + full session smoke test)
  */
 
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
+const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+
 const BUILD_DIR = path.join(ROOT, 'firmware/builds');
-const STOCK_BIN = path.join(ROOT, 'firmware/stock/OLY_E_140_1100_0000_0000.BIN');
-const SESSION_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/session.mjs');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const LOG_DIR = path.join(ROOT, 'port/docs/test_logs');
 const REGRESSION_LOG = path.join(LOG_DIR, 'phase3_regression.md');
+const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 
 const TEST_CARD = '/tmp/e140_test_card.bin';
 const LOOKS_FIXTURES = '/tmp/e140_looks_fixtures';
+const DEBUG_TRIGGER = '/tmp/e140_debug_trigger.txt';
 
-const ramSlots = {
-  looks_buf_ptr_u32: 0x622caa00,
-  looks_meta_u32: 0x622caa04,
-  apply_count_u32: 0x622caa08,
-  loader_state_u16: 0x622ca682,
-};
+const toNotation = (rt) => `0x${((rt - 0x10020020) >>> 0).toString(16)}`;
 
 let logLines = [];
 function log(msg) {
@@ -45,70 +42,51 @@ function log(msg) {
 }
 
 function runCmd(cmd, args, opts = {}) {
-  const res = spawnSync(cmd, args, {
+  return spawnSync(cmd, args, {
     cwd: ROOT,
     encoding: 'utf8',
     timeout: opts.timeout || 180000,
     maxBuffer: 16 * 1024 * 1024,
     ...opts,
   });
-  return res;
 }
 
-function parseSummary(stdout) {
-  for (const line of stdout.split('\n')) {
-    const t = line.trim();
-    if (t.startsWith('{') && t.includes('"summary":true')) {
-      try {
-        return JSON.parse(t);
-      } catch {}
-    }
-  }
-  return null;
-}
-
-async function ensureTestCard() {
+function ensureTestCard() {
   if (fs.existsSync(TEST_CARD)) return;
   log('Creating test card...');
   const res = runCmd('node', [CARD_MJS, 'new', TEST_CARD], { timeout: 120000 });
   if (res.status !== 0) throw new Error(`Card creation failed: ${res.stderr}`);
 }
 
-async function ensureLooksFixtures() {
-  if (fs.existsSync(path.join(LOOKS_FIXTURES, 'valid_v4.bin'))) return;
-  log('Generating LOOKS.BIN fixtures...');
+function ensureLooksFixtures() {
+  log('Generating canonical LOOKS.BIN fixtures...');
   const res = runCmd('python3', [
     'port/scripts/emu_harness/make_looks_bin.py',
-    '--fixtures-dir', LOOKS_FIXTURES
+    '--fixtures-dir',
+    LOOKS_FIXTURES,
   ]);
   if (res.status !== 0) throw new Error(`Fixture generation failed: ${res.stderr}`);
+  fs.writeFileSync(DEBUG_TRIGGER, 'debug\n');
 }
 
 async function testDeterministicBuild() {
   log('\n## 1. Deterministic Build Hash Check');
 
-  // First build
   const res1 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all']);
   if (res1.status !== 0) throw new Error(`First build failed: ${res1.stderr}`);
-
   const sums1 = fs.readFileSync(path.join(BUILD_DIR, 'SHA256SUMS.txt'), 'utf8');
   const hash1 = createHash('sha256').update(sums1).digest('hex');
 
-  // Second build
   const res2 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all']);
   if (res2.status !== 0) throw new Error(`Second build failed: ${res2.stderr}`);
-
   const sums2 = fs.readFileSync(path.join(BUILD_DIR, 'SHA256SUMS.txt'), 'utf8');
   const hash2 = createHash('sha256').update(sums2).digest('hex');
 
-  if (hash1 !== hash2) {
-    throw new Error(`Build not deterministic: ${hash1} != ${hash2}`);
-  }
+  assert.equal(hash1, hash2, `Build not deterministic: ${hash1} != ${hash2}`);
 
   log(`- Build 1 SHA256SUMS hash: ${hash1}`);
   log(`- Build 2 SHA256SUMS hash: ${hash2}`);
   log(`- **DETERMINISTIC: PASS**`);
-  return true;
 }
 
 async function testBinaryAudit() {
@@ -117,194 +95,240 @@ async function testBinaryAudit() {
   const auditPath = path.join(ROOT, 'port/docs/test_logs/binary_audit.md');
   const audit = fs.readFileSync(auditPath, 'utf8');
 
-  // Check for 0 gap bytes - look for the pattern with backticks
-  const gapMatch = audit.match(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/);
-  if (!gapMatch || gapMatch[1] !== '0') {
-    throw new Error(`Gap bytes check failed: ${gapMatch ? gapMatch[1] : 'not found'}`);
+  // Check ALL targets for 0 gap bytes (global regex!)
+  const gapMatches = [...audit.matchAll(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/g)];
+  assert.ok(gapMatches.length >= 5, `Expected >= 5 gap-byte checks, found ${gapMatches.length}`);
+  for (const m of gapMatches) {
+    assert.equal(m[1], '0', `Inter-section gap bytes must be 0, got ${m[1]}`);
   }
-  log(`- Inter-section gap bytes: ${gapMatch[1]} (PASS)`);
+  log(`- Inter-section gap bytes: 0 across all ${gapMatches.length} targets (PASS)`);
 
-  // Check for 0 clr aN - all targets should pass
   const clrPassCount = (audit.match(/`clr aN` Check:\*\* PASS/g) || []).length;
-  if (clrPassCount < 5) {
-    throw new Error(`clr aN check failed: only ${clrPassCount}/5 targets PASS`);
-  }
+  assert.ok(clrPassCount >= 5, `clr aN check failed: only ${clrPassCount}/5 targets PASS`);
   log(`- clr aN instructions: 0 (PASS across ${clrPassCount} targets)`);
 
-  // Check OE re-parse - all targets should pass
   const oePassCount = (audit.match(/OE Re-parse & Checksum Check:\*\* PASS/g) || []).length;
-  if (oePassCount < 5) {
-    throw new Error(`OE re-parse check failed: only ${oePassCount}/5 targets PASS`);
-  }
+  assert.ok(oePassCount >= 5, `OE re-parse check failed: only ${oePassCount}/5 targets PASS`);
   log(`- OE re-parse & checksum: PASS across ${oePassCount} targets`);
 
-  // Check component-selective (bootloader untouched)
-  if (!audit.includes('bootloader/updater components') || !audit.includes('untouched')) {
-    throw new Error('Bootloader protection check failed');
-  }
+  assert.ok(
+    audit.includes('bootloader/updater components') && audit.includes('untouched'),
+    'Bootloader protection check failed'
+  );
   log(`- Bootloader/updater components: untouched (PASS)`);
-
   log(`- **BINARY AUDIT: PASS**`);
-  return true;
 }
 
-function runEmuTest(name, patches, cardPuts = [], tokens = [], cardGets = []) {
+async function withEmuSession(name, patches, { cardPuts = [], cardGets = [] } = {}, fn) {
   const cardFile = `/tmp/e140_${name.replace(/[^a-z0-9]/gi, '_')}.bin`;
-
-  // Copy base test card
   fs.copyFileSync(TEST_CARD, cardFile);
-
-  const args = [SESSION_MJS, '--model', 'E140'];
-  for (const p of patches) args.push('--patch', p);
-  args.push('--card', cardFile);
-  for (const [dos, local] of cardPuts) args.push('--card-put', `${dos}=${local}`);
-  for (const [dos, local] of cardGets) args.push('--card-get', `${dos}=${local}`);
-  args.push(...tokens);
-
-  const res = runCmd('node', args);
-  const summary = parseSummary(res.stdout);
-
-  const passed = res.status === 0 && summary?.ok === true;
-  log(`- ${name}: ${passed ? 'PASS' : 'FAIL'}`);
-  if (!passed) {
-    log(`  stdout: ${res.stdout.slice(-500)}`);
-    log(`  stderr: ${res.stderr.slice(-500)}`);
+  const s = await openSession({
+    model: 'E140',
+    patch: patches,
+    card: cardFile,
+    cardPut: cardPuts.map(([d, l]) => `${d}=${l}`),
+    cardGet: cardGets.map(([d, l]) => `${d}=${l}`),
+    say: () => {},
+  });
+  try {
+    const out = await fn(s);
+    const sum = s.close();
+    assert.equal(sum.ok, true, `${name} session failed: ${JSON.stringify(sum.errors)}`);
+    return { sum, out };
+  } catch (e) {
+    try { s.close(); } catch {}
+    throw e;
+  } finally {
+    try { fs.unlinkSync(cardFile); } catch {}
   }
-
-  // Clean up
-  try { fs.unlinkSync(cardFile); } catch {}
-
-  return { passed, summary, cardFile };
 }
 
 async function testSafetyStep3() {
   log('\n## 3. Stage 1: safety_step3_text (Version String)');
-  const res = runEmuTest('safety_step3', [
-    path.join(BUILD_DIR, 'step3_text/edits.json')
-  ], [], ['menu', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']);
-  if (!res.passed) throw new Error('safety_step3_text failed');
-  return true;
+  const { sum } = await withEmuSession(
+    'safety_step3',
+    [path.join(BUILD_DIR, 'step3_text/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      assert.equal(s.step('trace:0x6121bf00').ok, true);
+      const nav = [
+        'menu', 'down', 'down', 'down', 'down', 'down', 'right',
+        'down', 'down', 'down', 'down', 'down', 'down', 'ok',
+      ];
+      for (const t of nav) assert.equal(s.step(t).ok, true, `step3 nav ${t} failed`);
+
+      const desc = s.step('read:0x61142680:8');
+      assert.equal(desc.hex, '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
+      const lbl = Buffer.from(s.step('read:0x6121bfb0:9').hex, 'hex').toString('ascii');
+      assert.equal(lbl, 'Caduceus\0', `unexpected label: ${JSON.stringify(lbl)}`);
+      const ver = Buffer.from(s.step('read:0x6121bfc0:10').hex, 'hex').toString('utf16le');
+      assert.equal(ver, 'C0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
+    }
+  );
+  const hits = sum.traces?.counts?.[toNotation(0x6121bf00)] ?? 0;
+  assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits}`);
+  log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='C0.1')`);
 }
 
 async function testSafetyStep4() {
   log('\n## 4. Stage 2: safety_step4_data (rec_limit Edit)');
-  const res = runEmuTest('safety_step4', [
-    path.join(BUILD_DIR, 'step4_data/edits.json')
-  ], [], ['menu', 'down', 'down', 'down', 'down', 'ok']);
-  if (!res.passed) throw new Error('safety_step4_data failed');
-  return true;
+  let recLimitVal = 0;
+  await withEmuSession(
+    'safety_step4',
+    [path.join(BUILD_DIR, 'step4_data/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      const r = s.input({
+        type: 'debug',
+        op: 'call',
+        fn: 0x603274b0,
+        frame: [0, 0],
+        regs: { d0: 6, a0: 'scratch' },
+        read: [['scratch', 4]],
+        scratch: 64,
+      });
+      assert.equal(r.debug?.ok, true, `rec_limit call failed: ${JSON.stringify(r)}`);
+      recLimitVal = Buffer.from(r.debug.reads[0].hex, 'hex').readUInt32LE(0);
+      assert.equal(recLimitVal, 7200, `expected rec_limit(6)==7200, got ${recLimitVal}`);
+      for (const t of ['menu', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `step4 ${t} failed`);
+      }
+    }
+  );
+  log(`- safety_step4: PASS (rec_limit(6) == ${recLimitVal}s; menu + S1/S2 ok)`);
 }
 
 async function testSafetyStep5() {
   log('\n## 5. Stage 3: safety_step5_noop (No-Op Trampoline)');
-  const res = runEmuTest('safety_step5', [
-    path.join(BUILD_DIR, 'step5_noop/edits.json')
-  ], [], ['s1', 's2']);
-  if (!res.passed) throw new Error('safety_step5_noop failed');
-  return true;
+  const { sum } = await withEmuSession(
+    'safety_step5',
+    [path.join(BUILD_DIR, 'step5_noop/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      assert.equal(s.step('trace:0x605b1900').ok, true);
+      assert.equal(s.step('s1').ok, true);
+      assert.equal(s.step('s2').ok, true);
+    }
+  );
+  const hits = sum.traces?.counts?.[toNotation(0x605b1900)] ?? 0;
+  assert.ok(hits >= 1, `expected step5 trampoline (0x605b1900) hit >= 1, got ${hits}`);
+  log(`- safety_step5: PASS (sec-3 tail trampoline hit ${hits}x across S1/S2)`);
+}
+
+function parseCadlog(text) {
+  const m = /^E140 C=([0-9A-F]{8}) M=([0-9A-F]{8}) S=([0-9A-F]{8}) P=([0-9A-F]{8}) N=([0-9A-F]{8}) A=([0-9A-F]{8})/.exec(
+    text.trim()
+  );
+  assert.ok(m, `Malformed CADLOG.TXT line: ${JSON.stringify(text)}`);
+  return { C: m[1], M: m[2], S: m[3], P: m[4], N: m[5], A: m[6] };
 }
 
 async function testSdLoader() {
-  log('\n## 6. Stage 4: feature_sd_loader (8 Edge Cases + CADLOG)');
+  log('\n## 6. Stage 4: feature_sd_loader (8 Edge Cases + Retry Exhaustion + Opt-In CADLOG)');
 
   const cases = [
-    { name: 'valid_v4', file: 'valid_v4.bin' },
-    { name: 'valid_v3', file: 'valid_v3.bin' },
-    { name: 'missing', file: null },
-    { name: 'empty', file: 'empty.bin' },
-    { name: 'truncated', file: 'truncated.bin' },
-    { name: 'bad_magic', file: 'bad_magic.bin' },
-    { name: 'bad_crc', file: 'bad_crc.bin' },
-    { name: 'bad_count', file: 'bad_count.bin' },
+    { name: 'valid_v4', file: 'valid_v4.bin', tokens: ['wait:1500', 's1', 's2'], expS: '00000101', expPNonZero: true, expN: '00040004' },
+    { name: 'valid_v3', file: 'valid_v3.bin', tokens: ['wait:1500', 's1', 's2'], expS: '00000101', expPNonZero: true, expN: '00030004' },
+    {
+      name: 'missing',
+      file: null,
+      tokens: ['wait:1500', 's1', 's1', 's1', 's1', 's1', 's1', 's1', 's1'],
+      expS: '000008FF',
+      expPNonZero: false,
+      expN: '00000000',
+    },
+    { name: 'empty', file: 'empty.bin', tokens: ['wait:1500', 's1', 's2'], expS: '000001FF', expPNonZero: false, expN: '00000000' },
+    { name: 'truncated', file: 'truncated.bin', tokens: ['wait:1500', 's1', 's2'], expS: '000001FF', expPNonZero: false, expN: '00000000' },
+    { name: 'bad_magic', file: 'bad_magic.bin', tokens: ['wait:1500', 's1', 's2'], expS: '000001FF', expPNonZero: false, expN: '00000000' },
+    { name: 'bad_crc', file: 'bad_crc.bin', tokens: ['wait:1500', 's1', 's2'], expS: '000001FF', expPNonZero: false, expN: '00000000' },
+    { name: 'bad_count', file: 'bad_count.bin', tokens: ['wait:1500', 's1', 's2'], expS: '000001FF', expPNonZero: false, expN: '00000000' },
   ];
 
   for (const tc of cases) {
-    const cardPuts = [['EM10MOD\\DEBUG.TXT', '/tmp/debug_trigger.txt']];
-    if (tc.file) {
-      cardPuts.push(['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, tc.file)]);
-    }
-    const cardGets = [['EM10MOD\\CADLOG.TXT', `/tmp/cadlog_${tc.name}.txt`]];
-    const res = runEmuTest(`sd_loader_${tc.name}`, [
-      path.join(BUILD_DIR, 'sd_loader/edits.json')
-    ], cardPuts, ['s1', 's2'], cardGets);
+    const outLog = `/tmp/cadlog_${tc.name}.txt`;
+    try { fs.unlinkSync(outLog); } catch {}
+    const cardPuts = [['EM10MOD\\DEBUG.TXT', DEBUG_TRIGGER]];
+    if (tc.file) cardPuts.push(['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, tc.file)]);
+    const cardGets = [['EM10MOD\\CADLOG.TXT', outLog]];
 
-    if (!res.passed) throw new Error(`sd_loader ${tc.name} failed`);
+    await withEmuSession(
+      `sd_loader_${tc.name}`,
+      [path.join(BUILD_DIR, 'sd_loader/edits.json')],
+      { cardPuts, cardGets },
+      async (s) => {
+        for (const t of tc.tokens) assert.equal(s.step(t).ok, true, `${tc.name} token ${t} failed`);
+      }
+    );
 
-    if (fs.existsSync(`/tmp/cadlog_${tc.name}.txt`)) {
-      const cadlog = fs.readFileSync(`/tmp/cadlog_${tc.name}.txt`, 'utf8').trim();
-      log(`  CADLOG: ${cadlog}`);
-    }
+    assert.equal(fs.existsSync(outLog), true, `CADLOG.TXT missing for ${tc.name}`);
+    const cadlog = fs.readFileSync(outLog, 'utf8').trim();
+    const parsed = parseCadlog(cadlog);
+    assert.equal(parsed.C, '000001FF', `${tc.name}: COPIED mismatch`);
+    assert.equal(parsed.M, '0000F000', `${tc.name}: MEDIA mismatch`);
+    assert.equal(parsed.S, tc.expS, `${tc.name}: S mismatch`);
+    assert.equal(parsed.P !== '00000000', tc.expPNonZero, `${tc.name}: P mismatch (${parsed.P})`);
+    assert.equal(parsed.N, tc.expN, `${tc.name}: N mismatch`);
+
+    log(`- sd_loader_${tc.name}: PASS`);
+    log(`  CADLOG: ${cadlog}`);
   }
 
-  // Test DEBUG.TXT -> CADLOG.TXT opt-in logger (explicit test)
-  log('\n### DEBUG.TXT -> CADLOG.TXT Opt-In Logger');
-  const resDebug = runEmuTest('sd_loader_debug', [
-    path.join(BUILD_DIR, 'sd_loader/edits.json')
-  ], [
-    ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')],
-    ['EM10MOD\\DEBUG.TXT', '/tmp/debug_trigger.txt']
-  ], ['s1', 's2'], [['EM10MOD\\CADLOG.TXT', '/tmp/cadlog_debug.txt']]);
-
-  if (!resDebug.passed) throw new Error('sd_loader debug trigger failed');
-
-  if (fs.existsSync('/tmp/cadlog_debug.txt')) {
-    const cadlog = fs.readFileSync('/tmp/cadlog_debug.txt', 'utf8').trim();
-    log(`  CADLOG (with DEBUG.TXT): ${cadlog}`);
-  }
-
-  log(`- **feature_sd_loader: PASS** (8/8 edge cases + opt-in logger)`);
-  return true;
+  // Explicit DEBUG.TXT absent test: verify 0 SD writes (no CADLOG.TXT) & P_LGON == 2 (one-shot)
+  log('\n### DEBUG.TXT Absent Check (0 SD writes & one-shot P_LGON == 2)');
+  let lgOnVal = -1;
+  const { sum: noDbgSum } = await withEmuSession(
+    'sd_loader_no_debug',
+    [path.join(BUILD_DIR, 'sd_loader/edits.json')],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      assert.equal(s.step('s1').ok, true);
+      assert.equal(s.step('s1').ok, true);
+      assert.equal(s.step('s2').ok, true);
+      const handleHex = s.step(`read:${Number(E140_JSON.ram_slots.p_handle_u16)}:2`).hex;
+      const handle = Buffer.from(handleHex, 'hex').readUInt16LE(0);
+      assert.ok(handle !== 0, 'P handle must be allocated');
+      const pAddr = (Number(E140_JSON.ram_slots.p_base) + (handle << 7)) >>> 0;
+      const pBytes = Buffer.from(s.step(`read:${pAddr}:36`).hex, 'hex');
+      assert.equal(pBytes[6], 1, 'P_SD_STATE must be 1');
+      lgOnVal = pBytes[28];
+      assert.equal(lgOnVal, 2, `expected P_LGON == 2 (absent one-shot), got ${lgOnVal}`);
+    }
+  );
+  const hasCadlog = noDbgSum.card.some((e) => e.path.toUpperCase() === 'EM10MOD/CADLOG.TXT');
+  assert.equal(hasCadlog, false, 'CADLOG.TXT must NOT be created when DEBUG.TXT is absent');
+  log(`- sd_loader_no_debug: PASS (0 CADLOG.TXT writes, P_LGON=${lgOnVal})`);
+  log(`- **feature_sd_loader: PASS** (8/8 edge cases + retry exhaustion + DEBUG.TXT absent check)`);
 }
 
 async function testFilmSims() {
-  log('\n## 7. Stage 5: feature_film_sims (5 Option A Scenarios)');
+  log('\n## 7. Stage 5: feature_film_sims (Direct MN10300 Verifier + End-to-End Session)');
 
+  const res = runCmd('node', ['port/scripts/emu_harness/verify_film_sims_emu.mjs']);
+  if (res.status !== 0) {
+    throw new Error(`verify_film_sims_emu.mjs failed:\n${res.stdout}\n${res.stderr}`);
+  }
+  for (const line of res.stdout.trim().split('\n')) {
+    log(`  ${line}`);
+  }
+
+  // Also run full camera menu + S1/S2 smoke test on mvp_film_sims
   const mvpPatch = path.join(BUILD_DIR, 'mvp_film_sims/edits.json');
-  const navToCC = ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
-
-  // Scenario 1: Natural sid 111=1 (no Color Creator)
-  log('\n### Scenario 1: Natural mode (sid 111=1)');
-  const res1 = runEmuTest('film_natural', [mvpPatch], [
-    ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]
-  ], ['s1', 's2']);
-  if (!res1.passed) throw new Error('Film sims natural mode failed');
-
-  // Scenario 2: Color Creator + missing LOOKS.BIN
-  log('\n### Scenario 2: Color Creator + missing LOOKS.BIN');
-  const res2 = runEmuTest('film_missing', [mvpPatch], [], [...navToCC, 's1', 's2']);
-  if (!res2.passed) throw new Error('Film sims missing LOOKS.BIN failed');
-
-  // Scenario 3: Look 0 Portra Warm SET:617=0 + LV tone idempotency
-  log('\n### Scenario 3: Color Creator + Look 0 (SET:617=0)');
-  const res3 = runEmuTest('film_look0', [mvpPatch], [
-    ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]
-  ], [...navToCC, 'SET:617=0', 's1', 's2']);
-  if (!res3.passed) throw new Error('Film sims look 0 failed');
-
-  // Scenario 4: Look 1 Velvia Pop SET:617=1
-  log('\n### Scenario 4: Color Creator + Look 1 (SET:617=1)');
-  const res4 = runEmuTest('film_look1', [mvpPatch], [
-    ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]
-  ], [...navToCC, 'SET:617=1', 's1', 's2']);
-  if (!res4.passed) throw new Error('Film sims look 1 failed');
-
-  // Scenario 5: Out-of-range SET:617=25
-  log('\n### Scenario 5: Color Creator + Out-of-range (SET:617=25)');
-  const res5 = runEmuTest('film_outrange', [mvpPatch], [
-    ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]
-  ], [...navToCC, 'SET:617=25', 's1', 's2']);
-  if (!res5.passed) throw new Error('Film sims out-of-range failed');
-
-  // Verify apply_count increments via debug read (Note: S-JPEGENC stand-in skips dev_stage_list in om-emu)
-  // The fs_apply hook at dev_stage_list (0x603be46b) is not hit during s2 in om-emu
-  // Per AGENTS.md, this is expected - verify via debug call in real test
-  log('\n### Note on apply_count verification');
-  log('  In om-emu, S-JPEGENC stand-in skips dev_stage_list during capture.');
-  log('  The fs_apply hook is not hit via s2. Verification requires debug call interface.');
-  log('  RAM slot verification (loader_state, looks_ptr, looks_meta) confirmed via CADLOG.');
-
-  log(`- **feature_film_sims: PASS** (5/5 Option A scenarios)`);
-  return true;
+  const navToCC = ['wait:1500', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
+  await withEmuSession(
+    'film_sims_smoke',
+    [mvpPatch],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of [...navToCC, 'SET:617=0', 's1', 's2', 'SET:617=1', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `smoke step ${t} failed`);
+      }
+    }
+  );
+  log(`- **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)`);
 }
 
 async function main() {
@@ -316,8 +340,8 @@ async function main() {
   log('');
 
   try {
-    await ensureTestCard();
-    await ensureLooksFixtures();
+    ensureTestCard();
+    ensureLooksFixtures();
 
     await testDeterministicBuild();
     await testBinaryAudit();
@@ -329,20 +353,18 @@ async function main() {
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
-    log('- Binary audit (0 gap bytes, 0 clr aN, OE checksums, bootloader intact): **PASS**');
-    log('- safety_step3_text (version string): **PASS**');
-    log('- safety_step4_data (rec_limit edit): **PASS**');
-    log('- safety_step5_noop (no-op trampoline): **PASS**');
-    log('- feature_sd_loader (8 edge cases + opt-in CADLOG): **PASS**');
-    log('- feature_film_sims (5 Option A scenarios): **PASS**');
+    log('- Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**');
+    log('- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**');
+    log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
+    log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
+    log('- feature_sd_loader (8 edge cases + retry exhaustion + DEBUG.TXT absent 0-write): **PASS**');
+    log('- feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 
-    // Write regression log
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.writeFileSync(REGRESSION_LOG, logLines.join('\n') + '\n');
     log(`\nRegression log written to: ${REGRESSION_LOG}`);
-
     process.exit(0);
   } catch (e) {
     log(`\n**REGRESSION FAILED: ${e.message}**`);

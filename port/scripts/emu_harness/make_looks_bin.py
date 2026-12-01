@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate and validate Caduceus Control Panel-compatible EP7B v3/v4 LOOKS.BIN files for E140.
 
-Matches refs/caduceus-ep7/tools/ep7_looks_bin.py and docs/LOOK_FORMAT_V4.md:
+Matches refs/caduceus-ep7/tools/ep7_looks_bin.py, refs/caduceus-ep7/docs/LOOK_FORMAT_V4.md,
+and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
 - 64-byte header:
     +0..4   'EP7B' (0x42375045 LE)
     +4..6   u16 version (3 or 4)
@@ -16,13 +17,21 @@ Matches refs/caduceus-ep7/tools/ep7_looks_bin.py and docs/LOOK_FORMAT_V4.md:
     +32..36 u32 ext_crc (v4: zlib CRC-32 of extension block; v3: 0)
     +36..38 u16 ext_len (v4: 16; v3: 0)
     +38..64 zero padding
-- Each 64-byte look record:
-    +0..11  12 x s8 Hue offsets (-128..127 -> scaled in color_builder)
-    +12..23 12 x s8 Saturation offsets (used for HSL stage)
-    +24..31 8 bytes misc/tone-adj metadata (0)
+- Each 64-byte look record (canonical lookRecord):
+    +0..11  12 x s8 Hue offsets (-7..7 / -15..15, UI sector order)
+    +12..23 12 x s8 Lightness offsets (-7..7 / -15..15, UI sector order)
+    +24     u8 grain
+    +25..27 wb_flags, wb_ab, wb_gm
+    +28..29 effect_id, effect_strength
+    +30     s8 vignette
+    +31     u8 flags (bit 0 = render colour, bit 1 = H/L enabled)
     +32     u8 tone_flag (0 = off, 1 = on)
-    +33..37 s8 blacks, whites, highlights, midtones, shadows
-    +38..44 u8 sat_nibbles / marker
+    If tone_flag == 1:
+      +33..37 s8 blacks (-5..5), whites (-5..5), highlights (-7..7), midtones (-7..7), shadows (-7..7)
+      +38..43 12 x s4 Saturation nibbles (-5..5, low nibble even k, high nibble odd k)
+      +44     u8 sat_mark (1 = nibble saturation valid)
+    Else (tone_flag == 0):
+      +33..44 12 x s8 Saturation offsets (-5..5, UI/request+1816 order)
     +45     u8 class (0 colour, 1 mono)
     +46     u8 slot_mask (1 colour, 2 mono, 3 both)
     +47     u8 bloom_tint (0..4)
@@ -38,7 +47,7 @@ import struct
 import zlib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 MAGIC = b"EP7B"
 E140_SHA_PREFIX = bytes.fromhex("5f2bfb36")  # first 4 bytes of decoded 0x100 SHA-256
 FW_BUILD = 1100
@@ -48,10 +57,23 @@ CURVES = ("standard", "auto", "pale", "light", "pop", "flat", "log")
 def pack_look_record(spec: dict) -> bytes:
     rec = bytearray(64)
     hue = spec.get("hue", [0] * 12)
+    light = spec.get("light", [0] * 12)
     sat = spec.get("sat", [0] * 12)
-    assert len(hue) == 12 and len(sat) == 12
+    assert len(hue) == 12 and len(light) == 12 and len(sat) == 12
+    for v in hue:
+        assert -15 <= v <= 15, f"hue out of range: {v}"
+    for v in light:
+        assert -15 <= v <= 15, f"light out of range: {v}"
+    for v in sat:
+        assert -5 <= v <= 5, f"sat out of range: {v}"
+
     rec[0:12] = struct.pack("<12b", *hue)
-    rec[12:24] = struct.pack("<12b", *sat)
+    rec[12:24] = struct.pack("<12b", *light)
+    flags = spec.get("flags")
+    if flags is None:
+        flags = 2 if (any(hue) or any(light)) else 0
+    rec[31] = int(flags) & 0xFF
+
     tone = spec.get("tone")
     if tone:
         rec[32] = 1
@@ -60,6 +82,13 @@ def pack_look_record(spec: dict) -> bytes:
         rec[35] = int(tone.get("highlights", 0)) & 0xFF
         rec[36] = int(tone.get("midtones", 0)) & 0xFF
         rec[37] = int(tone.get("shadows", 0)) & 0xFF
+        for i, v in enumerate(sat):
+            rec[38 + (i // 2)] |= (int(v) & 0xF) << (4 * (i & 1))
+        rec[44] = 1
+    else:
+        rec[32] = 0
+        rec[33:45] = struct.pack("<12b", *sat)
+
     rec[45] = int(spec.get("class", 0))
     rec[46] = int(spec.get("slot_mask", 1))
     rec[47] = int(spec.get("bloom_tint", 0))
@@ -107,7 +136,8 @@ DIAGNOSTIC_LOOKS = [
     {
         "name": "Portra Warm",
         "hue": [4, 2, -2, -3, -2, 0, 2, 3, 2, 1, 2, 3],
-        "sat": [12, 16, 10, -8, -14, -10, -6, 6, 8, 10, 12, 10],
+        "light": [1, 2, 1, -1, -2, -1, 0, 1, 2, 1, 0, 1],
+        "sat": [2, 3, 2, -1, -2, -2, -1, 1, 2, 2, 2, 2],
         "tone": {"blacks": 2, "whites": -1, "highlights": -3, "midtones": 2, "shadows": 3},
         "matrix": [6, -10, 4, -6, -8, 4],
         "curve": "standard",
@@ -115,23 +145,26 @@ DIAGNOSTIC_LOOKS = [
     {
         "name": "Velvia Pop",
         "hue": [0, 2, 0, -4, -6, -4, 0, 4, 6, 4, 2, 0],
-        "sat": [28, 32, 24, 26, 20, 14, 18, 28, 34, 26, 24, 26],
+        "light": [-2, -1, 0, 1, 2, 1, 0, -1, -2, -1, 0, -1],
+        "sat": [4, 5, 4, 4, 3, 2, 3, 4, 5, 4, 4, 4],
         "tone": {"blacks": -2, "whites": 2, "highlights": 3, "midtones": 1, "shadows": -4},
         "matrix": [-12, -6, -8, -6, -6, -10],
         "curve": "pop",
     },
     {
         "name": "Classic Chrome",
-        "hue": [6, 4, -4, -8, -6, -2, 4, 6, 4, 0, -2, 4],
-        "sat": [-10, -14, -22, -26, -20, -18, -16, -24, -18, -14, -12, -10],
+        "hue": [6, 4, -4, -7, -6, -2, 4, 6, 4, 0, -2, 4],
+        "light": [-1, -2, -3, -2, -1, 0, 1, -1, -2, -1, 0, 1],
+        "sat": [-2, -3, -4, -5, -4, -3, -3, -4, -3, -3, -2, -2],
         "tone": {"blacks": 3, "whites": -2, "highlights": -2, "midtones": 0, "shadows": 4},
         "matrix": [14, 10, 10, 8, 10, 12],
         "curve": "standard",
     },
     {
         "name": "Diag Shift",
-        "hue": [30, -30, 25, -25, 20, -20, 15, -15, 10, -10, 5, -5],
-        "sat": [40, 40, -40, -40, 40, 40, -40, -40, 40, 40, -40, -40],
+        "hue": [7, -7, 6, -6, 5, -5, 4, -4, 3, -3, 2, -2],
+        "light": [-5, 5, -4, 4, -3, 3, -2, 2, -1, 1, 0, 0],
+        "sat": [5, 5, -5, -5, 5, 5, -5, -5, 5, 5, -5, -5],
         "tone": {"blacks": 4, "whites": -4, "highlights": -5, "midtones": 5, "shadows": 5},
         "matrix": [32, -32, -16, 16, 24, -24],
         "curve": "flat",
@@ -158,7 +191,12 @@ def main():
         d = args.fixtures_dir
         d.mkdir(parents=True, exist_ok=True)
         v3_looks = [{k: v for k, v in l.items() if k not in ("matrix", "curve")} for l in DIAGNOSTIC_LOOKS]
+        v3_notone_looks = [
+            {k: v for k, v in l.items() if k not in ("matrix", "curve", "tone")}
+            for l in DIAGNOSTIC_LOOKS
+        ]
         (d / "valid_v3.bin").write_bytes(build_looks_bin(v3_looks, force_v4=False))
+        (d / "valid_v3_notone.bin").write_bytes(build_looks_bin(v3_notone_looks, force_v4=False))
         (d / "valid_v4.bin").write_bytes(build_looks_bin(DIAGNOSTIC_LOOKS, force_v4=True))
         (d / "empty.bin").write_bytes(b"")
         (d / "truncated.bin").write_bytes(blob[:80])

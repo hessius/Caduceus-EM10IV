@@ -3,10 +3,24 @@
  * Hook site: 0x602d70a1 (appevent_s1_hook_site, inside 0x100/0x101 release gate).
  * Resume:    0x602d70a6.
  *
- * Verified E140 RAM slots (0 ROM xrefs, 0 runtime writes in om-emu):
- *   STATE_U16  = 0x622ca682  (OlyHfwEventManager + 174: lo=status 0/1/0xff, hi=retries)
- *   LOOKS_PTR  = 0x61fa7678  (u32 heap buffer ptr, 0 when none/corrupt)
- *   LOOKS_META = 0x61fa767c  (u32 (n_looks & 0xffff) | (ver << 16))
+ * State: Heap block P (256 B aligned inside 384 B Pool 1 malloc, [0xa1f8d800, 0xa1f98440)).
+ *   E140_P_HANDLE = 0x622ca682 (u16 alignment padding at OlyHfwEventManager + 174,
+ *                               between u16 HLS_TID +172 and u32 +176; 0 ROM xrefs, 0 writes).
+ *   P = E140_P_BASE + (handle << 7), validated by P+0 == 'E14P' and P+4 == handle.
+ *
+ * P Layout:
+ *   +0   u32 magic ('E14P')
+ *   +4   u16 handle copy
+ *   +6   u8  sd_state (0 = trying, 1 = loaded, 0xff = failed)
+ *   +7   u8  sd_tries (0..8)
+ *   +8   u32 looks_ptr (heap buffer, 0 when none/corrupt)
+ *   +12  u32 looks_meta ((n_looks & 0xffff) | (ver << 16))
+ *   +16  u32 apply_count
+ *   +20  u32 hsl_count
+ *   +24  u32 raw_ptr (original malloc pointer)
+ *   +28  u8  lg_on (0 = unchecked, 1 = DEBUG.TXT found, 2 = DEBUG.TXT absent)
+ *   +29  u8  lg_sig (last logged state signature)
+ *   +32  u32 lg_count (CADLOG writes this boot)
  *
  * AM33 rules: NEVER emit `clr aN`; `call` clobbers `mdr`.
  */
@@ -18,10 +32,27 @@
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
 
+.equ P_ALLOC,        384
+.equ P_SIZE,         256
+.equ P_MAGIC_OFF,    0
+.equ P_HCOPY,        4
+.equ P_SD_STATE,     6
+.equ P_SD_TRIES,     7
+.equ P_LOOKS_PTR,    8
+.equ P_LOOKS_META,   12
+.equ P_APPLY_COUNT,  16
+.equ P_HSL_COUNT,    20
+.equ P_RAW,          24
+.equ P_LGON,         28
+.equ P_LG_SIG,       29
+.equ P_LGN,          32
+
 .am33_2
 .text
 .global _start
 .global sd_hook
+.global p_get
+.global p_ensure
 .global strings_start
 
 _start:
@@ -34,6 +65,88 @@ sd_hook:
     call sd_gate,[d2,d3,a2,a3],36
 sd_hook_out:
     jmp  E140_APPEVENT_RESUME
+
+/* =========================================================================
+ * p_get: resolve and validate heap state block P -> a0 = P or 0.
+ * Entered as call p_get,[d2],8 -> ret [d2],8
+ * ========================================================================= */
+p_get:
+    movhu (E140_P_HANDLE),d0
+    cmp  0,d0
+    beq  pg_null
+    asl  7,d0
+    mov  E140_P_BASE,a0
+    add  d0,a0
+    mov  a0,d1
+    mov  E140_P_POOL1_LO,d2
+    cmp  d2,d1
+    bcs  pg_null
+    mov  E140_P_POOL1_HI,d2
+    cmp  d2,d1
+    bcc  pg_null
+    mov  (P_MAGIC_OFF,a0),d0
+    cmp  E140_P_MAGIC,d0
+    bne  pg_null
+    movhu (P_HCOPY,a0),d0
+    movhu (E140_P_HANDLE),d1
+    cmp  d1,d0
+    bne  pg_null
+    ret  [d2],8
+pg_null:
+    mov  0,a0
+    ret  [d2],8
+
+/* =========================================================================
+ * p_ensure: get or allocate/initialize heap state block P -> a0 = P or 0.
+ * Entered as call p_ensure,[d2,a2],12 -> ret [d2,a2],12
+ * ========================================================================= */
+p_ensure:
+    call p_get,[d2],8
+    cmp  0,a0
+    bne  pe_ret
+    mov  P_ALLOC,d0
+    call E140_MALLOC,[],4
+    cmp  0,a0
+    beq  pe_ret
+    mov  a0,a2               /* a2 = raw malloc ptr */
+    mov  a0,d0
+    add  127,d0
+    and  -128,d0
+    mov  d0,a0               /* a0 = 128B-aligned P */
+    mov  E140_P_POOL1_LO,d1
+    cmp  d1,d0
+    bcs  pe_free
+    mov  E140_P_POOL1_HI,d1
+    cmp  d1,d0
+    bcc  pe_free
+
+    /* Zero 256 B of P */
+    mov  a0,a1
+    mov  P_SIZE,d1
+    clr  d0
+pe_zero:
+    mov  d0,(a1)
+    add  4,a1
+    add  -4,d1
+    bne  pe_zero
+
+    /* Publish handle = (P - P_BASE) >> 7 */
+    mov  a0,d0
+    mov  E140_P_BASE,d1
+    sub  d1,d0
+    lsr  7,d0
+    mov  a2,(P_RAW,a0)
+    movhu d0,(P_HCOPY,a0)
+    mov  E140_P_MAGIC,d1
+    mov  d1,(P_MAGIC_OFF,a0)
+    movhu d0,(E140_P_HANDLE)
+pe_ret:
+    ret  [d2,a2],12
+pe_free:
+    mov  a2,a0
+    call E140_FREE,[],4
+    mov  0,a0
+    ret  [d2,a2],12
 
 /* =========================================================================
  * sd_gate: check HLS_TID + SD mount, load LOOKS.BIN once, run opt-in log.
@@ -56,18 +169,26 @@ sd_gate:
     cmp  0xf000,d0
     bne  gate_exit
 
+    /* Ensure state block P */
+    call p_ensure,[d2,a2],12
+    cmp  0,a0
+    beq  gate_exit
+    mov  a0,a3               /* a3 = P */
+
     /* Load LOOKS.BIN if status == 0 and tries < SD_TRIES */
-    movbu (E140_STATE_U16),d0
+    movbu (P_SD_STATE,a3),d0
     cmp  0,d0
     bne  do_debug
-    movbu (E140_STATE_U16+1),d1
+    movbu (P_SD_TRIES,a3),d1
     cmp  SD_TRIES,d1
     bcc  do_debug
     inc  d1
-    movbu d1,(E140_STATE_U16+1)
+    movbu d1,(P_SD_TRIES,a3)
+    mov  a3,a0
     call looks_load,[d2,d3,a2,a3],36
 
 do_debug:
+    mov  a3,a0
     call debug_log,[d2,d3,a2,a3],36
 
 gate_exit:
@@ -75,19 +196,20 @@ gate_exit:
     ret  [d2,d3,a2,a3],36
 
 /* =========================================================================
- * looks_load: open C:\EM10MOD\LOOKS.BIN, validate v3/v4 + CRC32, store ptr.
- * Entered as call looks_load,[d2,d3,a2,a3],36
- * Locals on stack (caller gave 36B; reuse (4..32,sp)):
- *   a2 = buffer ptr (0 if not allocated), a3 = FILE* handle, d3 = file size
+ * looks_load(a0 = P): open C:\EM10MOD\LOOKS.BIN, validate v3/v4 + CRC32.
+ * Entered as call looks_load,[d2,d3,a2,a3],36 -> ret [d2,d3,a2,a3],36
+ * Local frame: add -8,sp -> (4,sp) = P; a2 = buf, a3 = FILE*, d3 = size.
  * ========================================================================= */
 looks_load:
+    add  -8,sp
+    mov  a0,(4,sp)
     mov  0,a2
     mov  0,a3
 
     /* Clear pointers cleanly before attempt */
     clr  d0
-    mov  d0,(E140_LOOKS_PTR)
-    mov  d0,(E140_LOOKS_META)
+    mov  d0,(P_LOOKS_PTR,a0)
+    mov  d0,(P_LOOKS_META,a0)
 
     /* Open C:\EM10MOD\LOOKS.BIN */
     mov  path_looks,a0
@@ -151,25 +273,30 @@ looks_load:
     bne  lk_corrupt_free
 
     /* Valid! Publish buffer pointer + (n | (ver << 16)) + status = 1 */
-    mov  a2,(E140_LOOKS_PTR)
+    mov  (4,sp),a0
+    mov  a2,(P_LOOKS_PTR,a0)
     movhu (24,a2),d0
     movhu (4,a2),d1
     asl  16,d1
     or   d1,d0
-    mov  d0,(E140_LOOKS_META)
+    mov  d0,(P_LOOKS_META,a0)
     mov  1,d0
-    movbu d0,(E140_STATE_U16)
+    movbu d0,(P_SD_STATE,a0)
+    add  8,sp
     ret  [d2,d3,a2,a3],36
 
 lk_nofile:
     /* File missing: retry next S1 until SD_TRIES exhausted, then 0xff */
-    movbu (E140_STATE_U16+1),d0
+    mov  (4,sp),a0
+    movbu (P_SD_TRIES,a0),d0
     cmp  SD_TRIES,d0
     bcs  lk_ret
 lk_mark_fail:
+    mov  (4,sp),a0
     mov  0xff,d0
-    movbu d0,(E140_STATE_U16)
+    movbu d0,(P_SD_STATE,a0)
 lk_ret:
+    add  8,sp
     ret  [d2,d3,a2,a3],36
 
 lk_close_fail_retry:
@@ -302,17 +429,58 @@ crc_b1:
     ret  [d2,d3],12
 
 /* =========================================================================
- * debug_log: opt-in logger. Opens C:\EM10MOD\DEBUG.TXT ("rb").
- * If absent: returns immediately (0 SD writes).
- * If present: closes trigger file and writes C:\EM10MOD\CADLOG.TXT.
+ * debug_log(a0 = P): opt-in one-shot DEBUG.TXT check + state-change logger.
+ *   P_LGON == 2: DEBUG.TXT absent (0 fopen calls on future S1 events).
+ *   P_LGON == 0: check C:\EM10MOD\DEBUG.TXT once; if absent set P_LGON = 2.
+ *   P_LGON == 1: write C:\EM10MOD\CADLOG.TXT only on first write or state change.
  * ========================================================================= */
 debug_log:
+    add  -8,sp
+    cmp  0,a0
+    beq  dbg_done
+    mov  a0,(4,sp)
+    movbu (P_LGON,a0),d0
+    cmp  2,d0
+    beq  dbg_done
+    cmp  1,d0
+    beq  dbg_check_sig
+
+    /* One-shot DEBUG.TXT probe */
     mov  path_debug,a0
     mov  mode_rb,a1
     call E140_FOPEN,[],4
     cmp  0,a0
-    beq  dbg_done
+    bne  dbg_found
+    mov  (4,sp),a0
+    mov  2,d0
+    movbu d0,(P_LGON,a0)
+    bra  dbg_done
+
+dbg_found:
     call E140_FCLOSE,[d2,a2,a3],16
+    mov  (4,sp),a0
+    mov  1,d0
+    movbu d0,(P_LGON,a0)
+
+dbg_check_sig:
+    mov  (4,sp),a0
+    movbu (P_SD_TRIES,a0),d0
+    asl  1,d0
+    movbu (P_SD_STATE,a0),d1
+    xor  d1,d0
+    and  0xff,d0
+    mov  (P_LGN,a0),d1
+    cmp  0,d1
+    beq  dbg_write
+    movbu (P_LG_SIG,a0),d1
+    cmp  d1,d0
+    beq  dbg_done
+
+dbg_write:
+    movbu d0,(P_LG_SIG,a0)
+    mov  (P_LGN,a0),d0
+    inc  d0
+    mov  d0,(P_LGN,a0)
 
     mov  LG_SIZE,d0
     call E140_MALLOC,[],4
@@ -331,15 +499,26 @@ debug_log:
     call dbg_hex8,[d2],8
     mov  dbg_s,a0
     call dbg_puts,[],4
-    movhu (E140_STATE_U16),d0
+    mov  (4,sp),a0
+    movbu (P_SD_TRIES,a0),d0
+    asl  8,d0
+    movbu (P_SD_STATE,a0),d1
+    or   d1,d0
     call dbg_hex8,[d2],8
     mov  dbg_p,a0
     call dbg_puts,[],4
-    mov  (E140_LOOKS_PTR),d0
+    mov  (4,sp),a0
+    mov  (P_LOOKS_PTR,a0),d0
     call dbg_hex8,[d2],8
     mov  dbg_n,a0
     call dbg_puts,[],4
-    mov  (E140_LOOKS_META),d0
+    mov  (4,sp),a0
+    mov  (P_LOOKS_META,a0),d0
+    call dbg_hex8,[d2],8
+    mov  dbg_a,a0
+    call dbg_puts,[],4
+    mov  (4,sp),a0
+    mov  (P_APPLY_COUNT,a0),d0
     call dbg_hex8,[d2],8
 
     mov  a2,a0
@@ -376,6 +555,7 @@ dbg_free:
     mov  a2,a0
     call E140_FREE,[],4
 dbg_done:
+    add  8,sp
     ret  [d2,d3,a2,a3],36
 
 /* dbg_puts(a0 = asciz src, a3 = dst cursor -> advances a3) */
@@ -436,4 +616,6 @@ dbg_p:
     .asciz " P="
 dbg_n:
     .asciz " N="
+dbg_a:
+    .asciz " A="
 .balign 4

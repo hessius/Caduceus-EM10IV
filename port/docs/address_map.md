@@ -39,8 +39,8 @@
 | `api_event_check_release_notice` | `0x602c818c` | `0x602d71ce` | objdump (`0x602d70a1` target) | **Y** | Low | `analysis/guess` | Original callee at `0x602d70a1` (`a0` = event ptr `(12,sp)`). |
 | `OlyHfwEventManager` (RAM) | `0x622cbc14` | `0x622ca5d4` | objdump (`0x6076f7e8` / `0x6076f61a`) + `om-emu` | **Y** | Low | `emulator-only` | Guarded by `0x61fa7660`/`0x61fa7664`; ctor `0x6076f61a`. |
 | `HLS_TID` (EventMgr `+172`) | `0x622cbcc0` | `0x622ca680` | objdump (`0x6076f951`) + `om-emu` | **Y** | Low | `emulator-only` | `u16` initialized to `-1`, observed `0x0092` post-boot in `om-emu`. |
-| EventMgr `+174` padding slot | `0x622cbcc2` | `0x622ca682` | objdump (`0x6076f61a`) + `om-emu` | **Y** | Low | `emulator-only` | 2B alignment gap between `+172` (`u16`) and `+176` (`u32`); **0 writes** across boot/menu/capture probe in `om-emu`. |
-| `.bss` static RAM scratch | — | `0x61fa7678..0x61fa76c0` | ROM xref scan (`0` refs) + `om-emu` | **Y** | Low | `emulator-only` | 4B-aligned words (`0x61fa7678`, `0x61fa7680`...) with **0 ROM refs** and **0 runtime writes** in `om-emu`. |
+| EventMgr `+174` padding slot (`p_handle_u16`) | `0x622cbcc2` | `0x622ca682` | objdump (`0x6076f61a`) + `om-emu` | **Y** | Low | `emulator-only` | 2B alignment gap between `+172` (`u16`) and `+176` (`u32`); stores `u16` handle to 256B Pool-1 heap state block `P` (`0xa1b00000 + (h << 7)`, `'E14P'`). |
+| `.bss` static RAM scratch *(NOT used)* | — | `0x61fa7678..0x61fa76c0` | ROM xref scan (`0` refs) + `om-emu` | **Y** | Low | `emulator-only` | Note: `0x622caa00..0x622caa08` is **UNSAFE** (overlaps 556B singleton at `0x622ca8f8..0x622cab24` constructed by `0x60785d90`/`0x60785c97`). All Phase 3 state lives in heap block `P` via `0x622ca682`. |
 | `rec_limit` | `0x60319139` | `0x603274b0` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `1740s` imm `@ 0x603274ce` (`cc 06`), `7200s` imm `@ 0x603274d3` (`20 1c`). |
 | `fw_viewer_builder` | `0x60df5285` | `0x60dedb93` | `xmatch` | **Y** | Low | `analysis/guess` | `Confirm_Based_Version_Viewer` (`Setup -> Firmware`). |
 | `fw_viewer_draw` | `0x60d7f0a4` | `0x60d79475` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Body 2-ver `fw_text_setter` call `@ 0x60d79642` (7B `dd bc ea fc ff f0 18`, resume `0x60d79649`); 1-ver call `@ 0x60d7969e` (7B `dd 60 ea fc ff f0 18`, resume `0x60d796a5`). |
@@ -55,8 +55,8 @@
 | `gamma_stage` | `0x603ae80d` | `0x603bb28a` | objdump (`0x603be46b`) | **Y** | Low | `analysis/guess` | Final stage in `dev_stage_list` (`call 0x603bb28a,[d2,d3,a2,a3],52`). |
 | `gamma_lut_upload` / `gamma_reg_writer` | `0x60346e37` / `0x60346eb4` | `0x60354c93` / `0x60354d10` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Hardware gamma LUT upload and register writer. |
 | `isp_desc_write` | `0x6034667e` | `0x603544da` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Copies ISP descriptor blocks (64..188, 192..380, 384..556, 560..748) to HW struct. |
-| `color_selector` | `0x603b0252` | `0x603bd2ab` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | Dormant COLOR selector: `cmp 11,d1 @ 0x603bd31a`; dispatches Color Creator/COLOR (`key=11`). |
-| `color_selector_hook` | `0x603b02d9` | `0x603bd332` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | **`call 0x603bd0c1,[d2,d3,a2,a3],96` (`cd 8f fd f0 60`)**, resume `0x603bd337`. Prime Phase 3 HSL hook site. |
+| `color_selector` | `0x603b0252` | `0x603bd2ab` | `xmatch` + objdump + `om-emu` | **Y** | Med | `emulator-only` | Dormant COLOR selector: `cmp 11,d1 @ 0x603bd31a` (`cc_sel` hook, 7B `a50bc936f8060c`); `cc_hl` hook `@ 0x603bd337` (6B `f8023cf8ec02`, resume `0x603bd33d`). |
+| `color_selector_hook` | `0x603b02d9` | `0x603bd332` | `xmatch` + objdump + `om-emu` | **Y** | Med | `emulator-only` | `call 0x603bd0c1,[d2,d3,a2,a3],96` (`cd 8f fd f0 60`), resume `0x603bd337`. Driven via `cc_sel` (`0x603bd31a`) -> `color_builder` -> `cc_hl` (`0x603bd337`). |
 | `color_builder` (12-sector HSL) | `0x603b0068` | `0x603bd0c1` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | Loops over 12 hue sectors (`output+688`, stride 24 B: hue `+18`, sat `+20`, light `+22`). |
 | `color_builder_general` / `_art` | `0x603afd26` / `0x603afb94` | `0x603bcd7f` / `0x603bcbed` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Standard / Art Filter color builders (`color_selector` `@ 0x603bd2d5`, `0x603bd38a`). |
 | `color_table` (COLOR Hue/Sat base) | — | `0x6051bd74` | objdump (`0x603bd32c`) | **Y** | Low | `analysis/guess` | Passed in `a0` with `0x6051c944` before `color_selector_hook`. |
@@ -100,28 +100,25 @@
      - `COPIED` (`0xa272e474`): required section bits copied (e.g., target tail section bit + Section 4 / 6 for `fopen`/`fread` if running late).
      - `get_tid(&tmp) == 0 && tmp == *(u16*)0x622ca680` (`HLS_TID`): ensure we are on the `HLS_EVENT` task.
      - `*(u32*)0x61fa9020 == 0xf000` (`MEDIA_STATUS` for SD type 4 `MOUNT OK`).
-     - State flag in `0x622ca682` (`OlyHfwEventManager + 174`, initialized `0` / sentinel after boot — OR verified untouched `.bss` word in `0x61fa7678..0x61fa76c0`) so `LOOKS.BIN` only loads once (or on SD remount).
+     - State handle in `0x622ca682` (`OlyHfwEventManager + 174` padding) pointing to a 256B Pool-1 heap state block `P` (`0xa1b00000 + (h << 7)`, `'E14P'`).
   3. Preserve caller's `d2,d3,a2,a3`, stack pointer `(sp)` unchanged at `0x602d70a6`, and `jmp 0x602d70a6`.
 
-### 2.2 Pipeline HSL Hook (`color_selector_hook @ 0x603bd332`)
-- **Stock Context (`0x603bd31a..0x603bd33a`):**
+### 2.2 Pipeline HSL, CCM & Tone Hooks (`color_selector` @ `0x603bd31a`/`0x603bd337` + `dev_stage_list` @ `0x603be46b`)
+- **Stock Context (`0x603bd31a..0x603bd33d`):**
   ```asm
-  603bd31a: cmp   11,d1                      ; Color Creator / dormant COLOR engine key == 11?
-  603bd31c: bne   0x603bd354
-  603bd31e: movhu (12,a3),d0
-  603bd321: cmp   24,d0
-  603bd323: bge   0x603bda...
+  603bd31a: cmp   11,d1                      ; cc_sel hook (7B: a5 0b c9 36 f8 06 0c)
+  603bd31c: bne   0x603bd352
+  603bd31e: mov   (12,a2),d1
+  603bd321: add   1816,a3                    ; request+1816 = sat[12]
   ...
-  603bd326: movhu (0x6051c944),d0
-  603bd32c: mov   0x6051bd74,a0              ; color_table (default COLOR hue/sat table)
-  603bd332: call  0x603bd0c1,[d2,d3,a2,a3],96 ; 5 bytes: cd 8f fd f0 60
-  603bd337: movhu (60,a3),d0                 ; resume point
+  603bd332: call  0x603bd0c1,[d2,d3,a2,a3],96 ; color_builder (12-sector HSL -> output+688)
+  603bd337: mov   (60,a2),d0                 ; cc_hl hook (6B: f8 02 3c f8 ec 02, resume 0x603bd33d)
+  603bd33a: btst  2,d0
   ```
-- **Stack Args on Entry to `0x603bd0c1` (`color_builder`):**
-  Verified via `color_builder` prologue (`0x603bcd7f`/`0x603bd0c1` frame `[d2,d3,a2,a3],124` + stack params from `0x603bd332` `call ...,96`):
-  - Register args passed by `color_selector`: `d0` (`color_table` selector), `d1` (setting/intensity), `a0` (`color_table` ptr `0x6051bd74`), `a1` (`input` struct ptr).
-  - Stack args in caller's `[36..96]` frame include `output` struct ptr (written into `output+688`, 12 records × 24 bytes: hue `+18`, sat `+20`, light `+22`).
-- **Patch Strategy:** Patch `0x603bd332` (`5 B` → `jmp <hsl_hook>`) targeting **Section 3 tail (`0x605b18c0..0x605b2000`, `1,856 B`)** or **Section 1 tail (`0x60210078..0x60210800`, `1,928 B`)**. Both `color_selector` and Section 1/3 tails are in loaded RAM and within `jmp disp32` range. If `LOOKS.BIN` is not loaded or no custom look is active, `hsl_hook` calls `0x603bd0c1` identically and returns to `0x603bd337` (100% stock fallback).
+- **Patch Strategy (`emulator-only`):**
+  1. **Lock-free lookup (`prop_getter @ 0x6005e96f`):** Checks `prop(0x9481) == 9` (`sid 111 == 21` Color Creator) and `prop(0xe8f1) < n` (`sid 617` Hue look index) — never calls locking `SettingManager`.
+  2. **`cc_sel` (`0x603bd31a`) + `cc_hl` (`0x603bd337`):** Unpacks canonical `LOOKS.BIN` saturation (`+38..+43` nibbles when `tone_flag==1 && +44==1`, else `+33..+44` raw `s8`) into `request+1816..1827`, routes Color Creator through stock `color_builder` (`0x603bd0c1`), then writes 12-sector Hue (`+0..11`) and Lightness (`+12..23`) into `output+688` via `hl_hue_lut` / `hl_light_lut` (`hl_perm`).
+  3. **`fs_hook` / `fs_apply` (`0x603be46b`):** Runs v4 CCM (`N = L * M` packed by `0x603ba4d3`) and Tone LUT Blacks/Whites remap (`output+2608/2612`, LV idempotent) before `gamma_stage` (`0x603bb28a`). All code and LUTs reside in proven Section 1 tail (`0x60210090..<0x602107e0`).
 
 ### 2.3 Firmware Version String Hook (`fw_viewer_draw @ 0x60d79642` / `0x60d7969e`, Step 3 Safety Test)
 - **Stock Bytes:**

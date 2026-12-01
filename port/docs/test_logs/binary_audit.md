@@ -22,7 +22,7 @@
 | `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
 | `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
 | `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
-| `0x6121bfc0..0x6121bfca` | 10 | 10 | `section_6_tail` | UTF-16LE ' C0.1' suffix in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfca` | 10 | 10 | `section_6_tail` | UTF-16LE 'C0.1' Body version replacement in proven sec-6 tail |
 | `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
 
@@ -48,19 +48,19 @@
 | `0x602d70a1..0x602d70a6` | 5 | 5 | `allowlisted_hook_or_data` | Hook appevent_s1_hook_site -> sec-3 no-op trampoline |
 
 ### Target `sd_loader` (feature_sd_loader)
-- **Package:** `firmware/builds/sd_loader/E140_sd_loader.pkg.bin` (`26,214,400` B, SHA-256 `af57ecb6c0a3f0eb826f72aa5050bae5f4145eeaafb4a5363306dc7cb31cb3b9`)
-- **Edits:** `2` spans, `926` bytes modified in `0x100` (`936` B in proven section tails, `5` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/sd_loader/E140_sd_loader.pkg.bin` (`26,214,400` B, SHA-256 `ab039b51841f87b626b24b3073dc2e2d8dc1d046f7139b11b782af73c1732431`)
+- **Edits:** `2` spans, `1222` bytes modified in `0x100` (`1240` B in proven section tails, `5` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
 | Address Range | Bytes | Changed | Placement | Purpose |
 |---|---|---|---|---|
-| `0x605b1900..0x605b1ca8` | 936 | 921 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + opt-in CADLOG logger in proven sec-3 tail (936 B) |
+| `0x605b1900..0x605b1dd8` | 1240 | 1217 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1240 B) |
 | `0x602d70a1..0x602d70a6` | 5 | 5 | `allowlisted_hook_or_data` | Hook appevent_s1_hook_site -> sd_hook |
 
 ### Target `mvp_film_sims` (safety_step3_text, feature_sd_loader, feature_film_sims)
-- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `98b8eb66b1dea9a70f90773b7aab6ebcae37f7d0d02b86b3b24d1be821d9b8b8`)
-- **Edits:** `10` spans, `1989` bytes modified in `0x100` (`1996` B in proven section tails, `32` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `19e53e8d93c2180ec1a604bd546d2105c739f6ce8823de343d68dc194e532aa1`)
+- **Edits:** `12` spans, `2732` bytes modified in `0x100` (`2744` B in proven section tails, `45` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -69,11 +69,13 @@
 | `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
 | `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
 | `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
-| `0x6121bfc0..0x6121bfca` | 10 | 10 | `section_6_tail` | UTF-16LE ' C0.1' suffix in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfca` | 10 | 10 | `section_6_tail` | UTF-16LE 'C0.1' Body version replacement in proven sec-6 tail |
 | `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x605b1900..0x605b1ca8` | 936 | 921 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + opt-in CADLOG logger in proven sec-3 tail (936 B) |
+| `0x605b1900..0x605b1dd8` | 1240 | 1217 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1240 B) |
 | `0x602d70a1..0x602d70a6` | 5 | 5 | `allowlisted_hook_or_data` | Hook appevent_s1_hook_site -> sd_hook |
-| `0x60210090..0x6021048c` | 1020 | 1007 | `section_1_tail` | Stage 5 Option A film_sims pipeline in proven sec-1 tail (fs_apply=0x602100a8) |
+| `0x60210090..0x60210648` | 1464 | 1441 | `section_1_tail` | Stage 5 Option A film_sims pipeline in proven sec-1 tail (1464 B, fs_apply=0x6021028c) |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> sec-1 cc_sel (unpack sat + route Color Creator via color_builder) |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> sec-1 cc_hl (apply 12-sector Hue/Lightness after color_builder) |
 | `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage |
 
