@@ -1,0 +1,134 @@
+# Caduceus `E140` (OM-D E-M10 Mark IV v1.1) Verified Address Map
+
+> **Target Body:** Olympus OM-D E-M10 Mark IV (`E140`, model code `0x1400`, TruePic VIII / MN10300 AM33-2)  
+> **Stock Firmware:** `firmware/stock/OLY_E_140_1100_0000_0000.BIN` (`111,017,984` bytes, v1.1)  
+> **Stock SHA-256:** `73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd` (matches `refs/om-emu/BLOBS.sha256` line 28)  
+> **Main Code Component (`0x100`):** `base = 0x60020020`, `size = 26,214,336` bytes (`SHA-256 5f2bfb367a7d65278fae1338bb10181ca8de8ebbd9a83f9e89bec4db9ade1fa5`)
+
+> **Verification Policy (`AGENTS.md` Rule 0 & Rule 12):**  
+> - Zero addresses were copied blindly from `E142` or any other body; every `E140` address below was located independently and verified against `E140` v1.1 disassembly (`mn10300-elf-objdump -m am33-2`) and/or runtime execution in `refs/om-emu`.  
+> - Status labels: **`emulator-only`** (verified in `om-emu`), **`analysis/guess`** (static disassembly/analysis, not yet executed on a real body). Zero claims are `camera-tested`.
+
+---
+
+## 1. Master Address Mapping Table
+
+| Component | E142 Addr (Ref) | E140 Addr (v1.1) | Match Method | Disassembly Verified (Y/N) | Risk Level | Status | Notes |
+|---|---|---|---|---|---|---|---|
+| `load_section` | `0x600457e7` | `0x600457f5` | `xmatch` + objdump + `om-emu` | **Y** | Critical | `emulator-only` | Copies flash section `d0` using `desc_table`, sets bit in `COPIED`; called in order `1,7,2,3,4,5,6,8,9`. |
+| `section_end` | `0x60045794` | `0x60045794` | `sectionLoader` + objdump | **Y** | Low | `emulator-only` | Section end switch (`0x60045794..0x600457f4`). |
+| `desc_table` | `0x60027068` | `0x600269d8` | `sectionLoader` + objdump | **Y** | Critical | `emulator-only` | 12-byte `{dst, src, end}` descriptors (`port/docs/space_audit.md`). |
+| `COPIED` (section bitmask) | `0xa272e420` | `0xa272e474` | objdump (`load_section` tail) | **Y** | Low | `emulator-only` | Bit `n-1` set when section `n` finish-copied (`sec3=0x04`, `sec6=0x20`). |
+| `malloc` | `0x60022782` | `0x60022782` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `d0` size → `a0` (`<=128` Pool 0, `<=2048` Pool 1, `<=16384` Pool 2). |
+| `free` | `0x600227b4` | `0x600227b4` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Range checks Pool 0/1/2 bounds (`a0` ptr). |
+| `malloc_unc_128` / `free_unc_128` | — | `0x60022804` / `0x60022823` | objdump (`0x60022770..2920`) | **Y** | Low | `analysis/guess` | Pool 3 (`<=128 B`, `0xa27f3500`, `0x64` × `0xc0` B). |
+| Heap Pool Tables | `0x60026df4`/`e04`/`e34` | `0x60026764`/`6774`/`67a4` | objdump (`0x60022a61`) | **Y** | Med | `analysis/guess` | `base`: `[0xa1bce7c0, 0xa1f8d800, 0xa1dd8d40, 0xa27f3500]`; `count`: `[0xb2, 0x15, 0x2b, 0x64]`; `blk`: `[0xc0, 0x840, 0x4040, 0xc0]`. |
+| `get_tid` | `0x600317ac` | `0x600317ac` | `xmatch` | **Y** | Low | `analysis/guess` | `a0 = &u16 out` → `d0 = 0` ok / `-25` not a task. |
+| `prop_getter` | `0x6005e971` | `0x6005e96f` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `(d0 key, d1 idx, a0 0)` → `d0` value (`Set/Get` setting storage). |
+| `prop_setter` | — | `0x6005e9ee` | objdump (next to `prop_getter`) | **Y** | Med | `analysis/guess` | `(d0 key, a1 src)` property writer (`0x6005d922` lookup). |
+| `fopen` | `0x60634fbc` | `0x60634d6b` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `a0 path, a1 mode -> a0 FILE*` (`ret [],4`). |
+| `fclose` | `0x60634fc5` | `0x60634d74` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Msg `0x10002`, `a0 handle` (`ret [d2,a2,a3],16`). |
+| `fwrite` | — | `0x60634df0` | objdump + string xref `"fwrite"` | **Y** | Low | `analysis/guess` | Msg `0x10003`, 77 callers; wraps `0x606454f0` (`ret [d2,d3,a2,a3],24`). |
+| `fread` | `0x6063514b` | `0x60634efa` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Msg `0x10005`, `a0 buf, d0 size, d1 count, a1 handle` (`ret [d2,d3,a2,a3],24`). |
+| `ftell` | `0x606351d9` | `0x60634f88` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Msg `0x10007`, `a0 handle -> d0 pos` (`ret [d2,a2,a3],16`). |
+| `fseek` | `0x60635243` | `0x60634ff2` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Msg `0x10008`, `a0 handle, d0 off, d1 whence` (`ret [d2,a2,a3],16`). |
+| `MOUNT_SET` | `0x6077d590` | `0x6077d277` | opcode `0xf000` + objdump | **Y** | Low | `analysis/guess` | Sets media status by type (`d0`: `4`, `8`, `1`, `32`). |
+| `MEDIA_STATUS` (SD type 4) | `0x61fa8fd0` | `0x61fa9020` | objdump (`0x6077d28a`) | **Y** | Low | `analysis/guess` | Type 4 SD word (`0xf000 = MOUNT OK`). Sibling words: `0x61fa9008` (32), `0x61fa9010` (1), `0x61fa9018` (8). |
+| `appevent_get` | `0x602c7f5a` | `0x602d6f9c` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | HLS_EVENT message loop (`[d2,d3,a2,a3],88`). |
+| `appevent_s1_hook_site` | `0x602c805f` | `0x602d70a1` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | `call 0x602d71ce,[d2,d3,a2,a3],36` (`cd 2d 01 f0 24`), inside `0x100/0x101` gate; resume `0x602d70a6`. |
+| `api_event_check_release_notice` | `0x602c818c` | `0x602d71ce` | objdump (`0x602d70a1` target) | **Y** | Low | `analysis/guess` | Original callee at `0x602d70a1` (`a0` = event ptr `(12,sp)`). |
+| `OlyHfwEventManager` (RAM) | `0x622cbc14` | `0x622ca5d4` | objdump (`0x6076f7e8` / `0x6076f61a`) + `om-emu` | **Y** | Low | `emulator-only` | Guarded by `0x61fa7660`/`0x61fa7664`; ctor `0x6076f61a`. |
+| `HLS_TID` (EventMgr `+172`) | `0x622cbcc0` | `0x622ca680` | objdump (`0x6076f951`) + `om-emu` | **Y** | Low | `emulator-only` | `u16` initialized to `-1`, observed `0x0092` post-boot in `om-emu`. |
+| EventMgr `+174` padding slot | `0x622cbcc2` | `0x622ca682` | objdump (`0x6076f61a`) + `om-emu` | **Y** | Low | `emulator-only` | 2B alignment gap between `+172` (`u16`) and `+176` (`u32`); **0 writes** across boot/menu/capture probe in `om-emu`. |
+| `.bss` static RAM scratch | — | `0x61fa7678..0x61fa76c0` | ROM xref scan (`0` refs) + `om-emu` | **Y** | Low | `emulator-only` | 4B-aligned words (`0x61fa7678`, `0x61fa7680`...) with **0 ROM refs** and **0 runtime writes** in `om-emu`. |
+| `rec_limit` | `0x60319139` | `0x603274b0` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `1740s` imm `@ 0x603274ce` (`cc 06`), `7200s` imm `@ 0x603274d3` (`20 1c`). |
+| `fw_viewer_builder` | `0x60df5285` | `0x60dedb93` | `xmatch` | **Y** | Low | `analysis/guess` | `Confirm_Based_Version_Viewer` (`Setup -> Firmware`). |
+| `fw_viewer_draw` | `0x60d7f0a4` | `0x60d79475` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Body 2-ver `fw_text_setter` call `@ 0x60d79642` (7B `dd bc ea fc ff f0 18`, resume `0x60d79649`); 1-ver call `@ 0x60d7969e` (7B `dd 60 ea fc ff f0 18`, resume `0x60d796a5`). |
+| `fw_text_setter` | `0x60d4c9df` | `0x60d480fe` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | GUI wchar text setter `(a0 = widget, a1 = wchar*, d0 = ...)`. |
+| `Body` row label descriptor | — | `0x61142680` | UTF-16LE/ID scan + objdump | **Y** | Low | `analysis/guess` | `{u16 kind=4, u16 str_id=0x06bd, u32 ptr=0x6114267c}`; reversible Step 3/4 data candidate. |
+| `validator_hash_init` | `0x602ba4cc` | `0x602c95ad` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Initializes hash index over **1,214** setting records (`0x604ceed4`). |
+| `validator_lookup` / wrapper | `0x602ba523` | `0x602c9604` / `0x602c9215` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Looks up descriptor in `0x604ceed4` (`sid 111`, `617`, `618`, `383`, `384`, `449`, `450`, `692`, `889..891`, `908`, `927`). `1645..1707` absent. |
+| `dev_stage_list` | `0x603b1466` | `0x603be3c2` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | Runs dev stages: `0x603ba57e` (CCM) → `0x603bbdb6` → `0x603bb3ae` → `color_selector` → `tone_lut_build` → `0x603bdbc2` → `chroma_stage` → `gamma_stage`. |
+| `dev_stage1_ccm` (3×3 CCM) | — | `0x603ba57e` | objdump (`dev_stage_list`) | **Y** | Med | `analysis/guess` | Selects/blends 18B (`9 × s16`) 3×3 color matrix (`0x603ba274` / `0x603ba4d3`), writes `output+0..17`. |
+| `gamma_select` | `0x603ae354` | `0x603bb8fd` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | RGB gamma table selector called by `0x603bbdb6`. |
+| `rgb_gamma_set` | `0x603ae7d3` | `0x603bbd7c` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Per-channel RGB gamma setter. |
+| `gamma_stage` | `0x603ae80d` | `0x603bb28a` | objdump (`0x603be46b`) | **Y** | Low | `analysis/guess` | Final stage in `dev_stage_list` (`call 0x603bb28a,[d2,d3,a2,a3],52`). |
+| `gamma_lut_upload` / `gamma_reg_writer` | `0x60346e37` / `0x60346eb4` | `0x60354c93` / `0x60354d10` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Hardware gamma LUT upload and register writer. |
+| `isp_desc_write` | `0x6034667e` | `0x603544da` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Copies ISP descriptor blocks (64..188, 192..380, 384..556, 560..748) to HW struct. |
+| `color_selector` | `0x603b0252` | `0x603bd2ab` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | Dormant COLOR selector: `cmp 11,d1 @ 0x603bd31a`; dispatches Color Creator/COLOR (`key=11`). |
+| `color_selector_hook` | `0x603b02d9` | `0x603bd332` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | **`call 0x603bd0c1,[d2,d3,a2,a3],96` (`cd 8f fd f0 60`)**, resume `0x603bd337`. Prime Phase 3 HSL hook site. |
+| `color_builder` (12-sector HSL) | `0x603b0068` | `0x603bd0c1` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | Loops over 12 hue sectors (`output+688`, stride 24 B: hue `+18`, sat `+20`, light `+22`). |
+| `color_builder_general` / `_art` | `0x603afd26` / `0x603afb94` | `0x603bcd7f` / `0x603bcbed` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Standard / Art Filter color builders (`color_selector` `@ 0x603bd2d5`, `0x603bd38a`). |
+| `color_table` (COLOR Hue/Sat base) | — | `0x6051bd74` | objdump (`0x603bd32c`) | **Y** | Low | `analysis/guess` | Passed in `a0` with `0x6051c944` before `color_selector_hook`. |
+| `tone_select` | `0x603b039b` | `0x603bd3f4` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Selects base tone LUT by contrast setting. |
+| `tone_lut_build` | `0x603b0a70` | `0x603bda3e` | objdump (`0x603be456`) | **Y** | Med | `analysis/guess` | Builds 256 × `u16` luminance tone LUT at `output+2608`/`2612`; calls `0x6035ddef` `@ 0x603bdb6e` (`dd 81 02 fa ff f0 10`). |
+| `tone_ctrl_spline` / knots | — | `0x6035ddef` / `0x604eac82` | objdump (`0x6035ddef`) | **Y** | Low | `analysis/guess` | Applies Highlight/Shadow control (`input+64`); 5 x-knots `@ 0x604eac82`, 27-entry lut `@ 0x604eac4c`. |
+| `chroma_stage` | `0x603b132a` | `0x603be286` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Writes Cb/Cr gains (`output+76` in `(12,a3)`). |
+| `wb_gain_calc` | `0x603b5769` | `0x603c26ab` | `xmatch` | **Y** | Low | `analysis/guess` | White balance gain calculation. |
+| `cap_mode_record` | `0x60555739` | `0x60552818` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Scans 45 × 48-byte capture mode records from `0x60559b00`. |
+| `picmode_capture` (`0x9481`/`0x9d11`) | — | `0x602b8f5a` / `0x602b761d` | objdump (`0x6005e96f` callers) | **Y** | Med | `analysis/guess` | Reads prop `0x9481` (Pict Mode) & `0x9d11` (Custom base); `0x602b764d: cmp 11` → prop `0xf6b1`. |
+| `Color Creator` controller (`0x13a9`) | — | `0x6116a324` | struct/vtable match + objdump | **Y** | Med | `analysis/guess` | 56B controller (`+04: 0x60e18a6c`, `+08: 0x60e18bdf`, `+0c: 0x60e18e22`, `+10: 0x60e18f5d`, `+14: 0x60e19144`, `+18..+2c: 0x60e1948a..0x60e1a023`). |
+| `Color Creator` view (`0x13a9`) | — | `0x6116a84c` | struct match + hex dump | **Y** | Low | `analysis/guess` | Children `0x6116a73c`: `[0x0269, 0x026a]` (Color Hue, Vividness); siblings `0x0299` (`0x13ac`/`0x13ad`), `0x13ae` (`0x02f4`/`0x02f5`). |
+
+---
+
+## 2. Verified Hook Site ABIs, Register Clobber Rules & Target Section Tails
+
+> **MN10300-AM33 Rule (`AGENTS.md` Rule 11):**  
+> - `call target,[regs],N` writes return PC to `(0,sp)` and **overwrites `mdr`** — NEVER assume `mdr` survives across `call`.  
+> - **NEVER emit `clr aN`** (`f9 68 bb` — rejected by `om-emu`); always use `mov 0,aN`.  
+> - All injected code and static literals MUST reside strictly inside **proven loaded section tails** (`port/docs/space_audit.md`; **0 bytes** in inter-section gaps).
+
+### 2.1 S1 SD Loader Hook (`appevent_s1_hook_site @ 0x602d70a1`)
+- **Stock Context (`0x602d7087..0x602d70a6`):**
+  ```asm
+  602d7087: mov  (16,sp),d0
+  602d7089: and  0xffff,d0
+  602d708f: cmp  0x100,d0
+  602d7093: beq  0x602d709d
+  602d7095: cmp  0x101,d0
+  602d709b: bne  0x602d70a6
+  602d709d: mov  (12,sp),a0      ; a0 = event pointer
+  602d70a1: call 0x602d71ce,[d2,d3,a2,a3],36   ; 5 bytes: cd 2d 01 f0 24
+  602d70a6: mov  (16,sp),d0      ; resume point
+  ```
+- **Patch Strategy:** Replace `0x602d70a1` (5 B) with `jmp <sd_hook>` (`dc rel32` or `cc` / trampoline inside section tail reachable within `jmp`).  
+  *(Wait: `jmp` 32-bit `dc <disp32>` is 5 bytes! Let's verify exact offset from `0x602d70a1` to target section tail: Section 3 tail `0x605b18c0` is `+0x2da81f` = fits cleanly in `jmp disp32` (`dc ...`, 5 bytes), OR Section 1 tail `0x60210078` is `-0xc7029`! Both are within signed 32-bit range `±2 GiB` and Section 3 (`bit 2`) is copied BEFORE Section 5/6 in boot order `1,7,2,3,4,5,6,8,9`!)*
+- **ABI Contract for `sd_hook`:**
+  1. Replay `call 0x602d71ce,[d2,d3,a2,a3],36` (`api_event_check_release_notice`) OR call `0x602d71ce` cleanly with `a0` preserved (`a0 = (12,sp)`).
+  2. Gate execution on:
+     - `COPIED` (`0xa272e474`): required section bits copied (e.g., target tail section bit + Section 4 / 6 for `fopen`/`fread` if running late).
+     - `get_tid(&tmp) == 0 && tmp == *(u16*)0x622ca680` (`HLS_TID`): ensure we are on the `HLS_EVENT` task.
+     - `*(u32*)0x61fa9020 == 0xf000` (`MEDIA_STATUS` for SD type 4 `MOUNT OK`).
+     - State flag in `0x622ca682` (`OlyHfwEventManager + 174`, initialized `0` / sentinel after boot — OR verified untouched `.bss` word in `0x61fa7678..0x61fa76c0`) so `LOOKS.BIN` only loads once (or on SD remount).
+  3. Preserve caller's `d2,d3,a2,a3`, stack pointer `(sp)` unchanged at `0x602d70a6`, and `jmp 0x602d70a6`.
+
+### 2.2 Pipeline HSL Hook (`color_selector_hook @ 0x603bd332`)
+- **Stock Context (`0x603bd31a..0x603bd33a`):**
+  ```asm
+  603bd31a: cmp   11,d1                      ; Color Creator / dormant COLOR engine key == 11?
+  603bd31c: bne   0x603bd354
+  603bd31e: movhu (12,a3),d0
+  603bd321: cmp   24,d0
+  603bd323: bge   0x603bda...
+  ...
+  603bd326: movhu (0x6051c944),d0
+  603bd32c: mov   0x6051bd74,a0              ; color_table (default COLOR hue/sat table)
+  603bd332: call  0x603bd0c1,[d2,d3,a2,a3],96 ; 5 bytes: cd 8f fd f0 60
+  603bd337: movhu (60,a3),d0                 ; resume point
+  ```
+- **Stack Args on Entry to `0x603bd0c1` (`color_builder`):**
+  Verified via `color_builder` prologue (`0x603bcd7f`/`0x603bd0c1` frame `[d2,d3,a2,a3],124` + stack params from `0x603bd332` `call ...,96`):
+  - Register args passed by `color_selector`: `d0` (`color_table` selector), `d1` (setting/intensity), `a0` (`color_table` ptr `0x6051bd74`), `a1` (`input` struct ptr).
+  - Stack args in caller's `[36..96]` frame include `output` struct ptr (written into `output+688`, 12 records × 24 bytes: hue `+18`, sat `+20`, light `+22`).
+- **Patch Strategy:** Patch `0x603bd332` (`5 B` → `jmp <hsl_hook>`) targeting **Section 3 tail (`0x605b18c0..0x605b2000`, `1,856 B`)** or **Section 1 tail (`0x60210078..0x60210800`, `1,928 B`)**. Both `color_selector` and Section 1/3 tails are in loaded RAM and within `jmp disp32` range. If `LOOKS.BIN` is not loaded or no custom look is active, `hsl_hook` calls `0x603bd0c1` identically and returns to `0x603bd337` (100% stock fallback).
+
+### 2.3 Firmware Version String Hook (`fw_viewer_draw @ 0x60d79642` / `0x60d7969e`, Step 3 Safety Test)
+- **Stock Bytes:**
+  - Two-version Body call `@ 0x60d79642`: `dd bc ea fc ff f0 18` (`call 0x60d480fe,[d2,d3,a2,a3],24`, 7 bytes; resume `0x60d79649`).
+  - Single-version Body call `@ 0x60d7969e`: `dd 60 ea fc ff f0 18` (`call 0x60d480fe,[d2,d3,a2,a3],24`, 7 bytes; resume `0x60d796a5`).
+- **`om-emu` Note (`emulator-only`):** `Setup -> Firmware` renders `Body : 0.0` in `om-emu` because `S-CPU` / flash version stand-ins return `0.0`. Both hooking `0x60d79642`/`0x60d7969e` (replacing the string buffer passed to `fw_text_setter` `0x60d480fe`) and editing the `Body` descriptor (`0x61142680`) produce a visually verifiable result in `om-emu` and on real hardware (`Step 3` of the 5-step safety ladder).
+
+### 2.4 Proven Section Tail Budget Summary (Reference `port/docs/space_audit.md`)
+- Total proven loaded free tail capacity: **7,796 bytes (7.61 KiB)** across 8 sections (`0x60210078` 1,928 B, `0x6055b690` 368 B, `0x605b18c0` 1,856 B, `0x607477c0` 64 B, `0x60b8ee40` 448 B, `0x6121bd88` 632 B, `0x61378c68` 920 B, `0x6143a1d4` 1,580 B).
+- **All 9 inter-section gaps (`7,080,832 B`) remain STRICTLY FORBIDDEN** (`AGENTS.md` Rule 3).

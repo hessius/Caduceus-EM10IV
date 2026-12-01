@@ -1,0 +1,12 @@
+refs/
+firmware/stock/
+firmware/builds/
+sdcard_staging/
+*.BIN
+*.bin
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+port/sdcard_staging/
+PROJECT_PLAN.old.md

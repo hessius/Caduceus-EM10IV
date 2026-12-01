@@ -1,0 +1,35 @@
+# Execution Progress Log (`E140` Port)
+
+> Note: `PROJECT_PLAN.md` is kept read-only per `AGENTS.md` Rule 0.2. Checklist progress is tracked here.
+
+## Phase 0: Environment Bootstrap, Reference Audit & Emulator Baseline
+- [x] **0.1 Workspace & Guardrails:** Directory layout created (`refs/`, `firmware/`, `port/`, `sdcard_staging/`), `.gitignore` configured, `AGENTS.md` authored enforcing all 10 rules (including Section Tails Only).
+- [x] **0.2 Clone Reference Repos:** `caduceus-ep7` (+ `pr-44`), `caduceus-em1ii`, `caduceus-om3`, `caduceus-om5`, `om-emu`, and bonus `caduceus-epl9` cloned read-only under `refs/`.
+- [x] **0.3 Toolchain & Runtime Setup:** Python `3.14.2` (`PIL`, `numpy`), Node `v26.0.0`, `om-emu` pure unit tests passing (`test-pure.mjs --no-facts`), and GNU Binutils `2.42` (`mn10300-elf-*`) built and verified at `$HOME/ep7fw-toolchains/mn10300/bin/`.
+- [x] **0.4 Reference Synthesis:** `port/docs/baseline_notes.md` completed covering all 6 reference repos.
+- [x] **0.5 Fetch & Verify Stock `E140` v1.1 Firmware:** Downloaded and verified `OLY_E_140_1100_0000_0000.BIN` (`111,017,984 B`, SHA-256 `73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd`), locked `chmod 0444` in `firmware/stock/` with `SHA256SUMS.txt`.
+- [x] **0.6 Emulator Baseline Test:** Verified clean boot (TFT + EVF), `MENU → Setup → Firmware`, Picture Modes (`Color Creator` & `Art Filters`), `S1`, `S2` capture, and Playback in `om-emu`; logged in `port/docs/test_logs/phase0_baseline.md`.
+
+## Phase 1: Static Binary Analysis, Space Audit & Address Mapping (`E140` v1.1)
+- [x] **1.1 Section Layout & Proven Free Section Tails:** Audited via `oe_decode.py`, `om-emu` `sectionLoader`, `mn10300-elf-objdump`, and `port/scripts/e140_sections.py`; `7,796 B` total proven tail space documented in `port/docs/space_audit.md` with all inter-section gaps marked **FORBIDDEN**.
+- [x] **1.2 Signature & Instruction-Shape Matching:** `port/scripts/e140_sigmatch.py` executed (`E142` → `E140`), producing unique high-confidence leads for allocators, SD I/O, `appevent_get`, `rec_limit`, `fw_viewer`, and the full dormant `COLOR` engine.
+- [x] **1.3 Empirical RAM Workspace Audit (`e140_gapprobe.mjs`):** Confirmed `0` runtime writes across all 8 proven section tails and all 9 gaps in `om-emu`; Class 0/1/2/3 heap pools disassembled; confirmed `0` writes in `OlyHfwEventManager + 174` (`0x622ca682`) and `.bss` `0x61fa7678..0x61fa76c0`.
+- [x] **1.4 Map Core Infrastructure:** Disassembly verified `malloc`/`free`/`malloc_unc_128`, SD I/O (`fopen`/`fclose`/`fwrite`/`fread`/`ftell`/`fseek`), `MOUNT_SET`/`MEDIA_STATUS` (`0x61fa9020`), `appevent_get` S1 hook (`0x602d70a1`), `OlyHfwEventManager` (`0x622ca5d4`, `HLS_TID` `0x622ca680`), `rec_limit` (`0x603274b0`), `fw_viewer_draw` (`0x60d79475`) & `Body` descriptor (`0x61142680`).
+- [x] **1.5 Map Image Pipeline & Color Engine:** Disassembly verified `dev_stage_list` (`0x603be3c2`), 3×3 CCM (`0x603ba57e`), dormant `COLOR` 12-sector HSL (`color_selector @ 0x603bd2ab` → `color_builder @ 0x603bd0c1`), `tone_lut_build` (`0x603bda3e`), `tone_ctrl_spline` (`0x6035ddef`), `chroma_stage` (`0x603be286`), `gamma_stage` (`0x603bb28a`), and `Color Creator` controller (`0x6116a324`) & view (`0x6116a84c`). Verified `sid 111=21` + `SET:617`/`618` + `S2` in `om-emu` (`emulator-only`).
+- [x] **1.6 Deliverable (`port/docs/address_map.md`):** Written with full mapping table, hook ABIs, stack frames, MDR rules, and status labels.
+
+## Phase 2: Architecture Decision for Film Look UX on `E140`
+- [x] **2.1 Multi-Target Config (`port/config/e140.json`):** Verified `E140` v1.1 stock constants, proven section tails, services, RAM slots, and hook definitions validated.
+- [x] **2.2–2.3 Architecture Deliverable (`port/docs/architecture.md`):** Compared UX Options A/B/C (recommending **Option A: Color Creator Integration + Dormant `COLOR` Engine Pipeline**), documented `EM10MOD/LOOKS.BIN` Control Panel compatibility, section-tail budget, opt-in `DEBUG.TXT -> CADLOG.TXT` logger, builder rules, and hardware safety caveats.
+- [x] **[HUMAN GATE A]:** **Approved Option A** (Color Creator Integration + Dormant `COLOR` Engine Pipeline).
+
+## Phase 3: Emulator-Driven Implementation & Automated Verification (`om-emu`)
+- [x] **3.1 Emulator Harness, Builder & Packager Setup:** `port/scripts/build_em10iv.py`, `port/scripts/emu_harness/make_looks_bin.py`, `port/scripts/emu_harness/e140_emu.mjs`.
+- [x] **3.2 Stage 1 (`safety_step3_text`):** Version string (`Caduceus : C0.1`) / `Setup → Firmware` edit verified in `om-emu` (`emulator-only`).
+- [x] **3.3 Stage 2 (`safety_step4_data`):** Reversible `rec_limit` data edit verified in `om-emu` (`emulator-only`).
+- [x] **3.4 Stage 3 (`safety_step5_noop`):** Proven Section-3 tail no-op trampoline (`0x605b1900`, hit 3× across S1/S2) verified in `om-emu` (`emulator-only`).
+- [x] **3.5 Stage 4 (`feature_sd_loader`):** `C:\EM10MOD\LOOKS.BIN` loader + opt-in `DEBUG.TXT -> CADLOG.TXT` logger + 8 SD edge cases verified in `om-emu` (`emulator-only`).
+- [x] **3.6 Stage 5 (`feature_film_sims`):** Implemented & built (`port/patches/feature_film_sims/{film_sims.s,patch.py}`, Section-1 tail `0x60210090`, `fs_apply=0x602100a8`, `--package-all` passed with 0 gap bytes / 0 `clr aN`). RAM slots relocated to verified zeroed `.bss` (`0x622caa00..0x622caa0c`), rebuild `--package-all` passed, all 5 Option A scenarios + LV tone idempotency verified in `om-emu` (`emulator-only`).
+- [x] **3.7 Automated Regression Suite (`port/scripts/test_em10iv_emu.mjs`):** Written and executed, results logged in `port/docs/test_logs/phase3_regression.md` (deterministic build, binary audit, Stage 1-5 suites all PASS, `emulator-only`).
+- [x] **3.8 Reproducible `.pkg.bin` Packager & Binary Audit:** `build_em10iv.py --package-all` generating `firmware/builds/SHA256SUMS.txt` & `port/docs/test_logs/binary_audit.md` (`0` gap bytes, `0` `clr aN`) — hash-determinism confirmed in regression suite.
+- [ ] **[HUMAN GATE B]:** Pending Phase 3 completion before any hardware flashing.

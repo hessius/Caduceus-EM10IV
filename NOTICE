@@ -1,0 +1,24 @@
+Caduceus for Olympus OM-D E-M10 Mark IV (E140 v1.1)
+Based on Caduceus for the Olympus PEN E-P7 by cakelesscoder (https://github.com/cakelesscoder/caduceus-ep7)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository contains no Olympus / OM Digital Solutions firmware binaries.
+Official stock firmware (OLY_E_140_1100_0000_0000.BIN) is downloaded locally
+by the developer/user via om-emu and verified against SHA-256 before building.
+
+Upstream Credits & Acknowledgments:
+- cakelesscoder/caduceus-ep7 (Apache-2.0):
+  Upstream Caduceus architecture, Control Panel, and LOOKS.BIN v3/v4 format.
+- flatpanda/om-emu (own licence):
+  MN10300 emulator and test harness.
+- emudojo/caduceus (Apache-2.0):
+  E-M1 II Color Creator integration and multi-target architecture.
+- androidfanman/caduceus-om3 (Apache-2.0):
+  MN10300 tooling, section-tails-only safety methodology, gapprobe, and
+  opt-in DEBUG.TXT -> CADLOG.TXT logging.
+- tadejs/caduceus-om5 (Apache-2.0):
+  5-step hardware safety ladder methodology.
+
+"Olympus", "OM-D", "PEN", "OM SYSTEM" and film names are trademarks of their
+respective owners. Not affiliated with OM Digital Solutions, Fujifilm, or Kodak.

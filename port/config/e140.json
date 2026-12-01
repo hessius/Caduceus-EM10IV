@@ -1,0 +1,224 @@
+{
+  "model_id": "E140",
+  "model_name": "Olympus OM-D E-M10 Mark IV",
+  "model_code": "0x1400",
+  "firmware_version": "1.1",
+  "cpu": "MN10300 AM33-2 (TruePic VIII)",
+  "stock": {
+    "filename": "OLY_E_140_1100_0000_0000.BIN",
+    "size": 111017984,
+    "sha256": "73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd",
+    "card_name": "E1409999.BIN",
+    "main_component": "0x0100",
+    "main_base": "0x60020020",
+    "main_size": 26214336,
+    "main_sha256": "5f2bfb367a7d65278fae1338bb10181ca8de8ebbd9a83f9e89bec4db9ade1fa5"
+  },
+  "sd_layout": {
+    "mod_dir": "EM10MOD",
+    "looks_path": "C:\\EM10MOD\\LOOKS.BIN",
+    "debug_trigger": "C:\\EM10MOD\\DEBUG.TXT",
+    "debug_log": "C:\\EM10MOD\\CADLOG.TXT"
+  },
+  "forbidden_gaps_policy": "0 bytes permitted in inter-section gaps",
+  "proven_section_tails": {
+    "total_bytes": 7796,
+    "sections": [
+      {
+        "section": 1,
+        "bit_mask": "0x001",
+        "tail_start": "0x60210078",
+        "loaded_end": "0x60210800",
+        "bytes": 1928,
+        "role": "Primary Phase 3 pipeline hooks / HSL / tone"
+      },
+      {
+        "section": 2,
+        "bit_mask": "0x002",
+        "tail_start": "0x6055b690",
+        "loaded_end": "0x6055b800",
+        "bytes": 368,
+        "role": "Small LUT accessors / helpers"
+      },
+      {
+        "section": 3,
+        "bit_mask": "0x004",
+        "tail_start": "0x605b18c0",
+        "loaded_end": "0x605b2000",
+        "bytes": 1856,
+        "role": "SD loader (copied before sections 5/6) & film sim dispatch"
+      },
+      {
+        "section": 4,
+        "bit_mask": "0x008",
+        "tail_start": "0x607477c0",
+        "loaded_end": "0x60747800",
+        "bytes": 64,
+        "role": "Trampoline-only (64 B)"
+      },
+      {
+        "section": 5,
+        "bit_mask": "0x020",
+        "tail_start": "0x60b8ee40",
+        "loaded_end": "0x60b8f000",
+        "bytes": 448,
+        "role": "Event / media status helper"
+      },
+      {
+        "section": 6,
+        "bit_mask": "0x040",
+        "tail_start": "0x6121bd88",
+        "loaded_end": "0x6121c000",
+        "bytes": 632,
+        "role": "Debug logger & UI/fw_viewer hook"
+      },
+      {
+        "section": 7,
+        "bit_mask": "0x080",
+        "tail_start": "0x61378c68",
+        "loaded_end": "0x61379000",
+        "bytes": 920,
+        "role": "Optional UI / Color Creator / name helpers"
+      },
+      {
+        "section": 9,
+        "bit_mask": "0x200",
+        "tail_start": "0x6143a1d4",
+        "loaded_end": "0x6143a800",
+        "bytes": 1580,
+        "role": "Menu / string / look metadata tables"
+      }
+    ]
+  },
+  "services": {
+    "load_section": "0x600457f5",
+    "section_end": "0x60045794",
+    "desc_table": "0x600269d8",
+    "malloc": "0x60022782",
+    "free": "0x600227b4",
+    "malloc_unc_128": "0x60022804",
+    "free_unc_128": "0x60022823",
+    "pool_base_table": "0x60026764",
+    "pool_count_table": "0x60026774",
+    "pool_blk_size_table": "0x600267a4",
+    "get_tid": "0x600317ac",
+    "prop_getter": "0x6005e96f",
+    "prop_setter": "0x6005e9ee",
+    "fopen": "0x60634d6b",
+    "fclose": "0x60634d74",
+    "fwrite": "0x60634df0",
+    "fread": "0x60634efa",
+    "ftell": "0x60634f88",
+    "fseek": "0x60634ff2",
+    "mount_set": "0x6077d277",
+    "validator_hash_init": "0x602c95ad",
+    "validator_lookup": "0x602c9604",
+    "validator_wrapper": "0x602c9215",
+    "validator_table": "0x604ceed4",
+    "fw_viewer_builder": "0x60dedb93",
+    "fw_viewer_draw": "0x60d79475",
+    "fw_text_setter": "0x60d480fe",
+    "appevent_get": "0x602d6f9c",
+    "api_event_check_release_notice": "0x602d71ce",
+    "dev_stage_list": "0x603be3c2",
+    "dev_stage1_ccm": "0x603ba57e",
+    "gamma_select": "0x603bb8fd",
+    "rgb_gamma_set": "0x603bbd7c",
+    "gamma_stage": "0x603bb28a",
+    "gamma_lut_upload": "0x60354c93",
+    "gamma_reg_writer": "0x60354d10",
+    "isp_desc_write": "0x603544da",
+    "color_selector": "0x603bd2ab",
+    "color_builder": "0x603bd0c1",
+    "color_builder_general": "0x603bcd7f",
+    "color_builder_art": "0x603bcbed",
+    "color_table": "0x6051bd74",
+    "tone_select": "0x603bd3f4",
+    "tone_lut_build": "0x603bda3e",
+    "tone_ctrl_spline": "0x6035ddef",
+    "tone_ctrl_knots": "0x604eac82",
+    "tone_ctrl_table": "0x604eac4c",
+    "chroma_stage": "0x603be286",
+    "wb_gain_calc": "0x603c26ab",
+    "cap_mode_record": "0x60552818",
+    "setting_manager": "0x607f2719",
+    "setting_get_vfunc": "0x607f2c00",
+    "ccm_pack": "0x603ba4d3"
+  },
+  "ram_slots": {
+    "copied_bitmask": "0xa272e474",
+    "media_status_sd": "0x61fa9020",
+    "event_manager": "0x622ca5d4",
+    "hls_tid": "0x622ca680",
+    "loader_state_u16": "0x622ca682",
+    "looks_buf_ptr_u32": "0x622caa00",
+    "looks_meta_u32": "0x622caa04",
+    "apply_count_u32": "0x622caa08",
+    "heap_class1_pool": ["0xa1f8d800", "0xa1f98540"],
+    "heap_class2_pool": ["0xa1dd8d40", "0xa1e85800"]
+  },
+  "hooks": {
+    "appevent_s1": {
+      "site": "0x602d70a1",
+      "resume": "0x602d70a6",
+      "length": 5,
+      "stock_hex": "cd2d01f024",
+      "callee": "0x602d71ce"
+    },
+    "color_selector": {
+      "site": "0x603bd332",
+      "resume": "0x603bd337",
+      "length": 5,
+      "stock_hex": "cd8ffdf060",
+      "callee": "0x603bd0c1"
+    },
+    "tone_lut_spline": {
+      "site": "0x603bdb6e",
+      "resume": "0x603bdb75",
+      "length": 7,
+      "stock_hex": "dd8102fafff010",
+      "callee": "0x6035ddef"
+    },
+    "rec_limit": {
+      "imm_1740": "0x603274ce",
+      "imm_7200": "0x603274d3",
+      "stock_hex": "cc06ca052c201c"
+    },
+    "fw_viewer_body_2ver": {
+      "site": "0x60d79642",
+      "resume": "0x60d79649",
+      "length": 7,
+      "stock_hex": "ddbceafcfff018",
+      "callee": "0x60d480fe"
+    },
+    "fw_viewer_body_1ver": {
+      "site": "0x60d7969e",
+      "resume": "0x60d796a5",
+      "length": 7,
+      "stock_hex": "dd60eafcfff018",
+      "callee": "0x60d480fe"
+    },
+    "fw_body_label_desc": {
+      "site": "0x61142680",
+      "length": 8,
+      "stock_hex": "0400bd067c261461"
+    },
+    "dev_stage_gamma_hook": {
+      "site": "0x603be46b",
+      "resume": "0x603be470",
+      "length": 5,
+      "stock_hex": "cd1fcef034",
+      "callee": "0x603bb28a"
+    }
+  },
+  "ui": {
+    "picture_mode_sid": 111,
+    "color_creator_picmode_value": 21,
+    "color_hue_sid": 617,
+    "color_vividness_sid": 618,
+    "highlight_sid": 383,
+    "shadow_sid": 384,
+    "color_creator_ctrl": "0x6116a324",
+    "color_creator_view": "0x6116a84c"
+  }
+}

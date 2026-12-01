@@ -1,0 +1,71 @@
+"""Stage 4 patch: SD card C:\\EM10MOD\\LOOKS.BIN loader + opt-in DEBUG.TXT->CADLOG.TXT logger."""
+from pathlib import Path
+
+
+def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
+    assemble_asm = helpers["assemble_asm"]
+    hk = cfg["hooks"]["appevent_s1"]
+    site = int(hk["site"], 16)
+    resume = int(hk["resume"], 16)
+    svc = cfg["services"]
+    ram = cfg["ram_slots"]
+
+    # Proven Section 3 tail: 0x605b18c0..0x605b2000 (1,856 B).
+    # Keep 0x605b18c0..0x605b1900 (64 B) and >=16 B end as FF guards.
+    cave_at = 0x605b1900
+    cave_limit = 0x605b1FF0
+
+    s_path = Path(__file__).resolve().parent / "sd_loader.s"
+    syms = {
+        "E140_REL_NOTICE": hk["callee"],
+        "E140_APPEVENT_RESUME": hex(resume),
+        "E140_COPIED": ram["copied_bitmask"],
+        "E140_MEDIA_STATUS": ram["media_status_sd"],
+        "E140_HLS_TID": ram["hls_tid"],
+        "E140_STATE_U16": ram["loader_state_u16"],
+        "E140_LOOKS_PTR": ram["looks_buf_ptr_u32"],
+        "E140_LOOKS_META": ram["looks_meta_u32"] if "looks_meta_u32" in ram else "0x61fa767c",
+        "E140_GET_TID": svc["get_tid"],
+        "E140_MALLOC": svc["malloc"],
+        "E140_FREE": svc["free"],
+        "E140_FOPEN": svc["fopen"],
+        "E140_FCLOSE": svc["fclose"],
+        "E140_FWRITE": svc["fwrite"],
+        "E140_FREAD": svc["fread"],
+        "E140_FTELL": svc["ftell"],
+        "E140_FSEEK": svc["fseek"],
+    }
+    # First get symbol offset of strings_start so opcode audit only inspects instructions
+    _, pre_syms = assemble_asm(s_path.read_text(), cave_at, syms, audit=False)
+    str_addr = pre_syms["strings_start"]
+    blob, out_syms = assemble_asm(
+        s_path.read_text(), cave_at, syms, code_ranges=[(cave_at, str_addr)], audit=True
+    )
+    if cave_at + len(blob) > cave_limit:
+        raise RuntimeError(f"sd_loader overflowed Section 3 tail: {len(blob)} B > {cave_limit - cave_at}")
+
+    jmp_src = ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n"
+    jmp_blob, _ = assemble_asm(jmp_src, site, {"tgt": out_syms["sd_hook"]}, audit=False)
+    assert len(jmp_blob) == 5
+
+    edits = [
+        {
+            "kind": "0x100",
+            "addr": f"0x{cave_at:08x}",
+            "expect": ("ff" * len(blob)),
+            "new": blob.hex(),
+            "why": f"SD LOOKS.BIN v3/v4 loader + opt-in CADLOG logger in proven sec-3 tail ({len(blob)} B)",
+        },
+        {
+            "kind": "0x100",
+            "addr": f"0x{site:08x}",
+            "expect": hk["stock_hex"],
+            "new": jmp_blob.hex(),
+            "why": "Hook appevent_s1_hook_site -> sd_hook",
+        },
+    ]
+    return {
+        "name": "feature_sd_loader",
+        "edits": edits,
+        "allowlisted_sites": [(site, site + 5)],
+    }
