@@ -7,11 +7,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     hk_dev = cfg["hooks"]["dev_stage_gamma_hook"]
     hk_sel = cfg["hooks"]["color_selector_sel"]
     hk_hl = cfg["hooks"]["color_selector_hl"]
+    hk_wb = cfg["hooks"]["wb_gain_cc_hook"]
 
     site_dev = int(hk_dev["site"], 16)
     resume_dev = int(hk_dev["resume"], 16)
     site_sel = int(hk_sel["site"], 16)
     site_hl = int(hk_hl["site"], 16)
+    site_wb = int(hk_wb["site"], 16)
 
     svc = cfg["services"]
     ram = cfg["ram_slots"]
@@ -39,6 +41,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PROP_PICMODE_CC": str(ui["prop_picmode_cc_raw"]),
         "E140_PROP_HUE_KEY": ui["prop_cc_hue_key"],
         "E140_CCM_PACK": svc["ccm_pack"],
+        "E140_WB_CC_RUN": hk_wb["cc_run"],
+        "E140_WB_CC_SKIP": hk_wb["cc_skip"],
     }
     src_text = s_path.read_text()
     _, pre_syms = assemble_asm(src_text, cave_at, syms, audit=False)
@@ -61,6 +65,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     jmp_dev = make_jmp(site_dev, out_syms["fs_hook"], 5)
     jmp_sel = make_jmp(site_sel, out_syms["cc_sel"], 7)
     jmp_hl = make_jmp(site_hl, out_syms["cc_hl"], 6)
+    jmp_wb = make_jmp(site_wb, out_syms["cc_wb"], 9)
 
     edits = [
         {
@@ -91,6 +96,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "new": jmp_dev.hex(),
             "why": "Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage",
         },
+        {
+            "kind": "0x100",
+            "addr": f"0x{site_wb:08x}",
+            "expect": hk_wb["stock_hex"],
+            "new": jmp_wb.hex(),
+            "why": "Hook wb_gain_calc @ 0x603c2862 -> sec-1 cc_wb (bypass Color Creator WB wheel tint when look active)",
+        },
     ]
     return {
         "name": "feature_film_sims",
@@ -99,6 +111,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             (site_sel, site_sel + 7),
             (site_hl, site_hl + 6),
             (site_dev, site_dev + 5),
+            (site_wb, site_wb + 9),
         ],
         "symbols": {k: hex(v) for k, v in out_syms.items()},
     }

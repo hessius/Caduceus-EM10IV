@@ -11,7 +11,7 @@
  * 4. Stage 2: safety_step4_data (direct rec_limit call -> 7200 + menu/S1/S2 boot)
  * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
  * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
- * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 7 scenarios + full session smoke test)
+ * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 11 scenarios + full session smoke test)
  */
 
 import assert from 'node:assert/strict';
@@ -361,7 +361,7 @@ async function testFilmSims() {
       }
     }
   );
-  log(`- **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)`);
+  log(`- **feature_film_sims: PASS** (11/11 direct MN10300 pipeline scenarios + full session smoke test)`);
 }
 
 async function main() {
@@ -391,7 +391,7 @@ async function main() {
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
-    log('- feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**');
+    log('- feature_film_sims (11 direct MN10300 scenarios + full session smoke): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 
