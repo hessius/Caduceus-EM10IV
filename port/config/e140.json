@@ -256,12 +256,20 @@
       "ret": "0x60deafd4",
       "t1": "0x60deafb1",
       "next": "0x60deafa1"
+    },
+    "art_lv_mono": {
+      "site": "0x6031968f",
+      "length": 5,
+      "stock_hex": "14a068c810",
+      "ret_one": "0x603196a2",
+      "resume": "0x60319694"
     }
   },
   "ui": {
     "picture_mode_sid": 111,
     "color_creator_picmode_value": 21,
     "prop_picmode_key": "0x9481",
+    "prop_art_var_key": "0x44c1",
     "prop_picmode_cc_raw": 9,
     "color_hue_sid": 617,
     "prop_cc_hue_key": "0xe8f1",

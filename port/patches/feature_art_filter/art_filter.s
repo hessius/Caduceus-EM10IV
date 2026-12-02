@@ -1,11 +1,13 @@
 /* ============================================================================
  * Caduceus OM-D E-M10 Mark IV (E140 v1.1) — ART Filter UX Film Simulations
- * Option B (#14): ART1..ART16 (prop 0x9481 = 0x64..0x6d, 0x77..0x7c -> slots 0..15)
- *   - Slots 0..min(n,16)-1 run LOOKS.BIN HSL + v4 CCM + Tone LUT via:
+ * Option B (#14, 31-slot variant-aware): ART1..ART16 + I/II/III variations
+ *   (hw_pm 100..109, 119..124 x var 1..max_var -> slots 0..30)
+ *   - Slots 0..min(n,31)-1 run LOOKS.BIN HSL + v4 CCM + Tone LUT via:
  *       1. art_key_hook @ 0x6035712a (effect_key_map: emits {0,0,2} Natural key)
- *       2. cc_sel @ 0x603bd31a (unpack sat + route via color_builder)
- *       3. cc_hl  @ 0x603bd337 (12-sector Hue/Lightness in output+688)
- *       4. fs_hook @ 0x603be46b (v4 CCM N=L*M + Blacks/Whites Tone LUT remap)
+ *       2. lv_mono_hook @ 0x6031968f (is_lv_mono: clears LV B&W flag on active looks)
+ *       3. cc_sel       @ 0x603bd31a (unpack sat + route via color_builder)
+ *       4. cc_hl        @ 0x603bd337 (12-sector Hue/Lightness in output+688)
+ *       5. fs_hook      @ 0x603be46b (v4 CCM N=L*M + Blacks/Whites Tone LUT remap)
  *   - Unassigned ART slots (>= n) and missing LOOKS.BIN fall back to 100% stock ART.
  *   - Non-ART modes (Natural, Vivid, Color Creator, Mono, ...) remain 100% stock.
  *
@@ -20,7 +22,9 @@
     .global fs_hook
     .global fs_apply
     .global art_key_hook
+    .global lv_mono_hook
     .global data_start
+    .global art_slot_tbl
 
 /* Heap state block P offsets (must match sd_loader.s) */
     .equ P_HCOPY,        4
@@ -49,30 +53,6 @@
     .equ ST_CW,      48
     .equ ST_K,       52
 
-/* NIJ macro: N_ij = M_ij + ((l_ia*(M_aj-M_ij) + l_ib*(M_bj-M_ij) + 64) >> 7)
- * a1 holds ext pointer (+1..+6 = l01,l02,l10,l12,l20,l21). Clobbers d0,d1,d2,d3,mdr. */
-    .macro NIJ ij, aj, bj, la, lb, out
-    movhu (\ij,sp),d0
-    exth  d0
-    movhu (\aj,sp),d1
-    exth  d1
-    sub   d0,d1
-    movbu (\la,a1),d2
-    extb  d2
-    mul   d2,d1
-    movhu (\bj,sp),d3
-    exth  d3
-    sub   d0,d3
-    movbu (\lb,a1),d2
-    extb  d2
-    mul   d2,d3
-    add   d3,d1
-    add   64,d1
-    asr   7,d1
-    add   d1,d0
-    movhu d0,(\out,sp)
-    .endm
-
 /* =========================================================================
  * Hook entries at _start (0x60210090)
  * ========================================================================= */
@@ -85,8 +65,48 @@ fs_hook:
     jmp   E140_HOOK_RESUME
 
 /* =========================================================================
+ * Macro: CHK_SLOT_ACTIVE p_reg, slot_reg, fail_lbl
+ * Validates heap state P + LOOKS.BIN and checks unsigned slot_reg < n.
+ * Clobbers ONLY d0 and p_reg (preserves slot_reg, sp, mdr, zero calls).
+ * ========================================================================= */
+    .macro CHK_SLOT_ACTIVE p_reg, slot_reg, fail_lbl
+    movhu (E140_P_HANDLE),d0
+    cmp   0,d0
+    beq   \fail_lbl
+    asl   7,d0
+    mov   E140_P_BASE,\p_reg
+    add   d0,\p_reg
+    mov   E140_P_POOL1_LO,d0
+    cmp   d0,\p_reg
+    bcs   \fail_lbl
+    mov   E140_P_POOL1_HI,d0
+    cmp   d0,\p_reg
+    bcc   \fail_lbl
+    mov   (0,\p_reg),d0
+    cmp   E140_P_MAGIC,d0
+    bne   \fail_lbl
+    movhu (P_HCOPY,\p_reg),d0
+    asl   7,d0
+    add   E140_P_BASE,d0
+    cmp   d0,\p_reg
+    bne   \fail_lbl
+    mov   (P_LOOKS_PTR,\p_reg),d0
+    cmp   0,d0
+    beq   \fail_lbl
+    mov   (P_LOOKS_META,\p_reg),d0
+    exthu d0
+    cmp   1,d0
+    bcs   \fail_lbl
+    cmp   33,d0
+    bcc   \fail_lbl
+    cmp   d0,\slot_reg
+    bcc   \fail_lbl
+    .endm
+
+/* =========================================================================
  * Hook 0: art_key_hook @ 0x6035712a in effect_key_map (retf [a2,a3],8)
  * Replaces 6 B: movhu (a1),d0; cmp 100,d0; blt 0x6035713a.
+ * Maps (hw_pm, variant) via art_slot_tbl -> slot 0..30.
  * STRICT ABI: preserve d2,d3,a0,a1,a3,sp,mdr (ZERO calls, ZERO clr aN).
  * Only clobbers d0, d1, a2.
  * ========================================================================= */
@@ -96,53 +116,84 @@ art_key_hook:
     blt   ak_non_art
     cmp   109,d0
     bgt   ak_hi
-    mov   d0,d1
-    add   -100,d1
-    bra   ak_chk_p
+    add   -100,d0
+    bra   ak_map
 ak_hi:
     cmp   119,d0
     blt   ak_stock_art
     cmp   124,d0
     bgt   ak_stock_art
+    add   -109,d0                /* d0 = art_idx 0..15 */
+ak_map:
     mov   d0,d1
-    add   -109,d1
-ak_chk_p:
-    movhu (E140_P_HANDLE),d0
-    cmp   0,d0
-    beq   ak_stock_art
-    asl   7,d0
-    mov   E140_P_BASE,a2
-    add   d0,a2
-    mov   E140_P_POOL1_LO,d0
-    cmp   d0,a2
-    bcs   ak_stock_art
-    mov   E140_P_POOL1_HI,d0
-    cmp   d0,a2
-    bcc   ak_stock_art
-    mov   (0,a2),d0
-    cmp   E140_P_MAGIC,d0
-    bne   ak_stock_art
-    movhu (P_HCOPY,a2),d0
-    asl   7,d0
-    add   E140_P_BASE,d0
-    cmp   d0,a2
-    bne   ak_stock_art
-    mov   (P_LOOKS_PTR,a2),d0
-    cmp   0,d0
-    beq   ak_stock_art
-    mov   (P_LOOKS_META,a2),d0
-    exthu d0
+    add   d0,d0
+    add   d1,d0                  /* d0 = art_idx * 3 */
+    mov   art_slot_tbl,a2
+    add   d0,a2                  /* a2 -> {base_slot, max_var, prop_idx} */
+    movbu (1,a2),d1              /* d1 = max_var (1..3) */
+    cmp   1,d1
+    ble   1f
+    movbu (4,a1),d0              /* d0 = ART variation (1..3) */
     cmp   1,d0
-    bcs   ak_stock_art
-    cmp   33,d0
-    bcc   ak_stock_art
-    cmp   d0,d1
-    bcc   ak_stock_art           /* unsigned slot >= n -> stock ART filter */
+    bge   2f
+    mov   1,d0
+2:
+    cmp   d1,d0
+    ble   3f
+    mov   d1,d0
+3:
+    add   -1,d0
+    bra   4f
+1:
+    clr   d0
+4:
+    movbu (0,a2),d1              /* d1 = base_slot */
+    add   d0,d1                  /* d1 = slot 0..30 */
+    CHK_SLOT_ACTIVE a2, d1, ak_stock_art
     jmp   E140_ART_NATURAL       /* 0x6035711f: emits {0, 0, 2} */
 ak_stock_art:
     jmp   E140_ART_STOCK         /* 0x60357130 */
 ak_non_art:
     jmp   E140_ART_NON_ART       /* 0x6035713a */
+
+/* =========================================================================
+ * Hook 0b: lv_mono_hook @ 0x6031968f in is_lv_mono (retf [],0)
+ * Replaces 5 B: extbu d0; cmp 104,d0; beq 0x603196a2.
+ * Disables LV B&W flag (0x800000) when Grainy Film I/II (hw_pm=104 -> slots 6,7)
+ * or Dramatic Tone II (hw_pm=109, d1=2 -> slot 17) is mapped to an active look.
+ * STRICT ABI: preserve d2,d3,a2,a3,sp,mdr (ZERO calls, ZERO clr aN).
+ * Only clobbers d0, d1, a0, a1.
+ * ========================================================================= */
+lv_mono_hook:
+    extbu d0
+    cmp   104,d0
+    beq   lvm_104
+    cmp   109,d0
+    beq   lvm_109
+    jmp   E140_LV_MONO_RESUME    /* 0x60319694 (d0 extbu'd, d1 intact) */
+lvm_104:
+    extbu d1
+    cmp   2,d1
+    bne   1f
+    mov   7,d1
+    bra   2f
+1:
+    mov   6,d1
+2:
+    CHK_SLOT_ACTIVE a0, d1, lvm_stock_one
+    clr   d0
+    retf  [],0
+lvm_109:
+    extbu d1
+    cmp   2,d1
+    bne   3f
+    mov   17,d1
+    CHK_SLOT_ACTIVE a0, d1, lvm_stock_one
+3:
+    clr   d0
+    retf  [],0
+lvm_stock_one:
+    jmp   E140_LV_MONO_ONE       /* 0x603196a2: emits 1 */
 
 /* =========================================================================
  * Hook 1: cc_sel @ 0x603bd31a (replaces cmp 11,d1; bne 0x603bd352; mov (12,a2),d1)
@@ -274,7 +325,7 @@ hl_loop:
     mov   hl_perm,a0
     movbu (d2,a0),d1             /* w = hl_perm[r] */
 
-    /* Hue: rec[w] clamped -15..15 -> hl_hue_lut[h+15] -> (0,a3) */
+    /* Hue: rec[w] clamped -15..15 -> -1000 * h -> (0,a3) */
     movbu (d1,a1),d0
     extb  d0
     cmp   15,d0
@@ -285,10 +336,8 @@ hl_loop:
     bge   2f
     mov   -15,d0
 2:
-    add   15,d0
-    add   d0,d0
-    mov   hl_hue_lut,a0
-    movhu (d0,a0),d3
+    mov   -1000,d3
+    mul   d0,d3
     movhu d3,(a3)
 
     /* Lightness: rec[12+w] clamped -15..15 -> hl_light_lut[l+15] -> (4,a3) */
@@ -359,10 +408,11 @@ pg_null:
     ret   [d2],8
 
 /* =========================================================================
- * resolve_look: check heap P, LOOKS.BIN loaded, lock-free prop 0x9481 in
- *   ART1..16 (100..109 -> 0..9, 119..124 -> 10..15), and slot < n.
+ * resolve_look: check heap P, LOOKS.BIN loaded, lock-free prop 0x9481 +
+ *   variant prop 0x44c1 -> slot 0..30, and check unsigned slot < n.
  * Entered as call resolve_look,[d2,d3,a2,a3],32 ->
  *   a0 = P (or 0), a1 = rec, d0 = idx, d1 = looks_meta
+ * Frame layout: (0) call ret, (4) base_slot, (8) max_var, (16..28) saved regs.
  * ========================================================================= */
 resolve_look:
     call  p_get,[d2],8
@@ -390,13 +440,41 @@ resolve_look:
     cmp   109,d0
     bgt   rl_hi
     add   -100,d0
-    bra   rl_chk_slot
+    bra   rl_map
 rl_hi:
     cmp   119,d0
     blt   rl_none
     cmp   124,d0
     bgt   rl_none
-    add   -109,d0
+    add   -109,d0                /* d0 = art_idx 0..15 */
+rl_map:
+    mov   d0,d1
+    add   d0,d0
+    add   d1,d0
+    mov   art_slot_tbl,a0
+    add   d0,a0
+    movbu (0,a0),d0              /* d0 = base_slot */
+    movbu (2,a0),d1              /* d1 = prop_idx (0 or 1..12) */
+    cmp   0,d1
+    beq   rl_chk_slot
+    mov   d0,(4,sp)
+    movbu (1,a0),d0
+    mov   d0,(8,sp)
+    mov   E140_PROP_ART_VAR_KEY,d0
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    cmp   1,d0
+    bge   1f
+    mov   1,d0
+1:
+    mov   (8,sp),d1
+    cmp   d1,d0
+    ble   2f
+    mov   d1,d0
+2:
+    add   -1,d0
+    mov   (4,sp),d1
+    add   d1,d0                  /* d0 = base_slot + (var - 1) */
 rl_chk_slot:
     cmp   d2,d0
     bcc   rl_none                /* unsigned slot >= n -> stock fallback */
@@ -517,14 +595,42 @@ row_chk:
     add   -1,d2
     bne   row_chk
 
-    /* Compute off-diagonals N_ij into ST_N_MTX and pack with stock E140_CCM_PACK */
+    /* Compute off-diagonals N_ij = M_ij + ((la*(M_aj-M_ij) + lb*(M_bj-M_ij) + 64)>>7) */
     mov   (ST_EXT,sp),a1
-    NIJ   ST_M+2,  ST_M+8,  ST_M+14, 1, 2, ST_N_MTX+2
-    NIJ   ST_M+4,  ST_M+10, ST_M+16, 1, 2, ST_N_MTX+4
-    NIJ   ST_M+6,  ST_M+0,  ST_M+12, 3, 4, ST_N_MTX+6
-    NIJ   ST_M+10, ST_M+4,  ST_M+16, 3, 4, ST_N_MTX+10
-    NIJ   ST_M+12, ST_M+0,  ST_M+6,  5, 6, ST_N_MTX+12
-    NIJ   ST_M+14, ST_M+2,  ST_M+8,  5, 6, ST_N_MTX+14
+    mov   nij_tbl,a0
+    mov   nij_tbl_end,a3
+    mov   sp,a2
+    add   ST_M,a2                /* a2 = &M[0]; (20,a2) = &N[0] */
+nij_loop:
+    movbu (0,a0),d0
+    movhu (d0,a2),d0
+    exth  d0                     /* d0 = M_ij */
+    movbu (1,a0),d1
+    movhu (d1,a2),d1
+    exth  d1
+    sub   d0,d1
+    movbu (3,a0),d2
+    movbu (d2,a1),d2
+    extb  d2
+    mul   d2,d1                  /* d1 = l_ia * (M_aj - M_ij) */
+    movbu (2,a0),d3
+    movhu (d3,a2),d3
+    exth  d3
+    sub   d0,d3
+    movbu (4,a0),d2
+    movbu (d2,a1),d2
+    extb  d2
+    mul   d2,d3                  /* d3 = l_ib * (M_bj - M_ij) */
+    add   d3,d1
+    add   64,d1
+    asr   7,d1
+    add   d1,d0
+    movbu (0,a0),d1
+    add   20,d1                  /* offset ST_N_MTX - ST_M */
+    movhu d0,(d1,a2)
+    add   5,a0
+    cmp   a3,a0
+    bne   nij_loop
 
     mov   sp,a0
     add   ST_P_MTX,a0
@@ -730,10 +836,35 @@ fs_ret:
 
     .balign 4
 data_start:
-hl_hue_lut:
-    .hword 15000,14000,13000,12000,11000,10000,9000,8000,7000,6000,5000,4000,3000,2000,1000,0,-1000,-2000,-3000,-4000,-5000,-6000,-7000,-8000,-9000,-10000,-11000,-12000,-13000,-14000,-15000
 hl_light_lut:
     .hword -1000,-900,-800,-700,-600,-500,-400,-350,-300,-250,-200,-150,-100,-50,-25,0,25,50,100,150,200,250,300,350,400,500,600,700,800,900,1000
 hl_perm:
     .byte 0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11
+nij_tbl:
+    /* {ij_off, aj_off, bj_off, la_ext, lb_ext} relative to ST_M (40) */
+    .byte  2,  8, 14, 1, 2
+    .byte  4, 10, 16, 1, 2
+    .byte  6,  0, 12, 3, 4
+    .byte 10,  4, 16, 3, 4
+    .byte 12,  0,  6, 5, 6
+    .byte 14,  2,  8, 5, 6
+nij_tbl_end:
+art_slot_tbl:
+    /* {base_slot, max_var, prop_idx(0x44c1)} for art_idx 0..15 (slots 0..30) */
+    .byte 0,  2, 1    /*  0: hw_pm 100 Pop Art I/II (var sid 363 -> idx 1) */
+    .byte 2,  1, 0    /*  1: hw_pm 101 Soft Focus */
+    .byte 3,  2, 4    /*  2: hw_pm 102 Pale&Light I/II (var sid 366 -> idx 4) */
+    .byte 5,  1, 0    /*  3: hw_pm 103 Light Tone */
+    .byte 6,  2, 2    /*  4: hw_pm 104 Grainy Film I/II (var sid 364 -> idx 2) */
+    .byte 8,  3, 3    /*  5: hw_pm 105 Pin Hole I/II/III (var sid 365 -> idx 3) */
+    .byte 11, 2, 9    /*  6: hw_pm 106 Diorama I/II (var sid 595 -> idx 9) */
+    .byte 13, 2, 5    /*  7: hw_pm 107 Cross Process I/II (var sid 367 -> idx 5) */
+    .byte 15, 1, 0    /*  8: hw_pm 108 Gentle Sepia */
+    .byte 16, 2, 6    /*  9: hw_pm 109 Dramatic Tone I/II (var sid 368 -> idx 6) */
+    .byte 18, 2, 7    /* 10: hw_pm 119 Key Line I/II (var sid 369 -> idx 7) */
+    .byte 20, 2, 8    /* 11: hw_pm 120 Watercolor I/II (var sid 468 -> idx 8) */
+    .byte 22, 3, 10   /* 12: hw_pm 121 Vintage I/II/III (var sid 661 -> idx 10) */
+    .byte 25, 3, 11   /* 13: hw_pm 122 Partial Color I/II/III (var sid 663 -> idx 11) */
+    .byte 28, 2, 12   /* 14: hw_pm 123 Bleach Bypass I/II (var sid 1454 -> idx 12) */
+    .byte 30, 1, 0    /* 15: hw_pm 124 Instant Film */
     .balign 4

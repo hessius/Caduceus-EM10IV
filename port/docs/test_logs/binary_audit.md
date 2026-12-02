@@ -80,8 +80,8 @@
 | `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage |
 
 ### Target `mvp_art_filter` (safety_step3_text, feature_sd_loader, feature_art_filter)
-- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`26,214,400` B, SHA-256 `d6eeb223fea69de086b1a166c2ac9ad420067321ff113cb4db181cce3c367944`)
-- **Edits:** `16` spans, `3450` bytes modified in `0x100` (`3450` B in proven section tails, `66` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`26,214,400` B, SHA-256 `ae4b14fdaa0cf0b6e37878205300a64d9d7a04fb00b0f19611ff5ec9b03f0f2e`)
+- **Edits:** `17` spans, `4351` bytes modified in `0x100` (`4358` B in proven section tails, `71` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -95,12 +95,13 @@
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) |
-| `0x60210090..0x602106cc` | 1596 | 1574 | `section_1_tail` | Option B ART Filter pipeline in proven sec-1 tail (1596 B, fs_apply=0x60210310 art_key_hook=0x602100a5) |
-| `0x61378c80..0x61378e58` | 472 | 463 | `section_7_tail` | Option B ART Filter look name labels in proven sec-7 tail (472 B, hookA=0x61378c80 hookB=0x61378d5b) |
-| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> sec-1 art_key_hook (route active ART1..16 via {0,0,2}) |
+| `0x60210090..0x60210798` | 1800 | 1775 | `section_1_tail` | Option B 31-slot ART Filter pipeline in proven sec-1 tail (1800 B, fs_apply=0x60210468 art_key_hook=0x602100a5 lv_mono_hook=0x60210157) |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | Option B 31-slot ART Filter look labels & initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> sec-1 art_key_hook (route active 31 ART slots via {0,0,2}) |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> sec-1 lv_mono_hook (clear LV B&W flag for active Grainy/Dramatic looks) |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> sec-1 cc_sel (unpack sat + route ART looks via color_builder) |
 | `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> sec-1 cc_hl (apply 12-sector Hue/Lightness after color_builder) |
 | `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage |
-| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> sec-7 hookA (display ART1..16 look names) |
-| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> sec-7 hookB (display ART1..16 look names) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> sec-9 hookA (display 31-slot ART look names & initials) |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> sec-9 hookB (display 31-slot ART look names & initials) |
 

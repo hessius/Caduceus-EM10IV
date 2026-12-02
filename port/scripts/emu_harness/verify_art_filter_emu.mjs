@@ -31,7 +31,7 @@ const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/sessi
 const ART_EDITS = path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
 const TEST_CARD = '/tmp/e140_test_card.bin';
 const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
-const LOOKS16_PATH = '/tmp/e140_art_16looks.bin';
+const LOOKS31_PATH = '/tmp/e140_art_31looks.bin';
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 
 const HL_PERM = [0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11];
@@ -64,20 +64,27 @@ function ensureFixtures() {
     );
     assert.equal(res.status, 0, `make_looks_bin failed: ${res.stderr}`);
   }
-  const py16 = `
+  const py31 = `
 import sys
 from pathlib import Path
 sys.path.insert(0, "port/scripts/emu_harness")
 from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
 looks = []
-for i in range(16):
+for i in range(31):
     spec = dict(DIAGNOSTIC_LOOKS[i % len(DIAGNOSTIC_LOOKS)])
-    spec["name"] = "" if i == 13 else f"FilmSim {i+1:02d}"
+    if i == 18:
+        spec["name"] = "Acros"
+    elif i == 19:
+        spec["name"] = "A "
+    elif i == 25:
+        spec["name"] = ""
+    else:
+        spec["name"] = f"FilmSim {i+1:02d}"
     looks.append(spec)
-Path("${LOOKS16_PATH}").write_bytes(build_looks_bin(looks, force_v4=True))
+Path("${LOOKS31_PATH}").write_bytes(build_looks_bin(looks, force_v4=True))
 `;
-  const r16 = spawnSync('python3', ['-c', py16], { cwd: ROOT, encoding: 'utf8' });
-  assert.equal(r16.status, 0, `16-look fixture gen failed: ${r16.stderr}`);
+  const r31 = spawnSync('python3', ['-c', py31], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r31.status, 0, `31-look fixture gen failed: ${r31.stderr}`);
 }
 
 function getFsApplyAddr() {
@@ -238,6 +245,18 @@ function runEffectKeyMap(s, hwPm, variant = 1) {
   return { artFlag: out[0], sub: out[1], key: out.readUInt16LE(2) };
 }
 
+function runIsLvMono(s, hwPm, variant = 1) {
+  const r = s.input({
+    type: 'debug',
+    op: 'call',
+    fn: Number(E140_JSON.hooks.art_lv_mono.site),
+    frame: [0x00, 0],
+    regs: { d0: hwPm, d1: variant },
+  });
+  assert.equal(r.debug?.ok, true, `is_lv_mono failed: ${JSON.stringify(r)}`);
+  return r.debug.regs.d0 & 0xff;
+}
+
 function decodeLabel(buf, d0) {
   const kind = buf.readUInt16LE(0);
   const id2 = buf.readUInt16LE(2);
@@ -251,13 +270,13 @@ function decodeLabel(buf, d0) {
   return { kind, id2, strId, text, d0: Number(d0) };
 }
 
-function runBuilderA(s, picmodeVal) {
+function runBuilderA(s, picmodeVal, tblAddr = 0x6114d7cc) {
   const r = s.input({
     type: 'debug',
     op: 'call',
     fn: Number(E140_JSON.services.label_by_value),
     frame: [0xf0, 24],
-    regs: { d0: picmodeVal, d1: 60, a0: 'scratch+0x100', a1: 0x6114e048 },
+    regs: { d0: picmodeVal, d1: 60, a0: 'scratch+0x100', a1: tblAddr },
     stack: ['scratch+0x200'],
     mem: [['scratch+0x200', '00'.repeat(76)]],
     read: [['scratch+0x200', 76]],
@@ -370,45 +389,77 @@ async function verifyV4Session(fsApplyAddr) {
     );
     console.log('  [PASS] Auto-load without S1 & 0x622caa00..0x622caa0c untouched');
 
-    // effect_key_map checks (4-look pack)
-    for (const [pm, slot] of [[100, 0], [101, 1], [103, 3]]) {
-      const k = runEffectKeyMap(s, pm);
-      assert.deepEqual(k, { artFlag: 0, sub: 0, key: 2 }, `ART slot ${slot} (hw_pm=${pm}) must emit Natural {0,0,2}`);
+    // effect_key_map checks (4-look pack: slots 0..3 active -> Pop Art I/II, Soft Focus, Pale I)
+    for (const [pm, v, slot] of [[100, 1, 0], [100, 2, 1], [101, 1, 2], [102, 1, 3]]) {
+      const k = runEffectKeyMap(s, pm, v);
+      assert.deepEqual(k, { artFlag: 0, sub: 0, key: 2 }, `ART slot ${slot} (hw_pm=${pm}, v=${v}) must emit Natural {0,0,2}`);
     }
-    for (const pm of [104, 119, 124]) {
-      const k = runEffectKeyMap(s, pm, 2);
-      assert.deepEqual(k, { artFlag: 1, sub: 2, key: pm }, `Unassigned ART hw_pm=${pm} must stay stock ART`);
+    for (const [pm, v] of [[102, 2], [104, 1], [119, 2], [124, 1]]) {
+      const k = runEffectKeyMap(s, pm, v);
+      assert.deepEqual(k, { artFlag: 1, sub: v, key: pm }, `Unassigned ART hw_pm=${pm}, v=${v} must stay stock ART`);
     }
     assert.deepEqual(runEffectKeyMap(s, 2), { artFlag: 0, sub: 0, key: 2 });
     assert.deepEqual(runEffectKeyMap(s, 9), { artFlag: 0, sub: 0, key: 9 });
-    console.log('  [PASS] effect_key_map: active ART1..4 -> {0,0,2}, unassigned ART5/11/16 & non-ART -> stock');
+    console.log('  [PASS] effect_key_map: active slots 0..3 -> {0,0,2}, unassigned Pale II/ART5+/non-ART -> stock');
 
-    // Label Builder A & B checks (4-look pack)
-    const la0 = runBuilderA(s, 8);
+    // is_lv_mono checks (4-look pack: Grainy Film slots 6,7 & Dramatic Tone II slot 17 are unassigned -> 1)
+    assert.equal(runIsLvMono(s, 104, 1), 1);
+    assert.equal(runIsLvMono(s, 104, 2), 1);
+    assert.equal(runIsLvMono(s, 109, 2), 1);
+    assert.equal(runIsLvMono(s, 109, 1), 0);
+    assert.equal(runIsLvMono(s, 5, 1), 1);
+
+    // Label Builder A (table 0x6114d7cc) & B (picker + Shooting Menu 1 + kind=3 icon badges)
+    const la0 = runBuilderA(s, 0x0801);
     assert.equal(la0.kind, 5);
     assert.equal(la0.text, looks[0].name);
     assert.equal(la0.d0, looks[0].name.length);
-    const la1 = runBuilderA(s, 9);
+    const la1 = runBuilderA(s, 0x0802);
     assert.equal(la1.kind, 5);
     assert.equal(la1.text, looks[1].name);
-    const laUn = runBuilderA(s, 12);
+    const la2 = runBuilderA(s, 9);
+    assert.equal(la2.kind, 5);
+    assert.equal(la2.text, looks[2].name);
+    const la3 = runBuilderA(s, 0x0a01);
+    assert.equal(la3.kind, 5);
+    assert.equal(la3.text, looks[3].name);
+    const laUn = runBuilderA(s, 0x0a02); // Pale II = slot 4 >= n
     assert.equal(laUn.kind, 4);
-    assert.equal(laUn.strId, 0x40);
-    const laCc = runBuilderA(s, 21);
+    assert.equal(laUn.strId, 0x0a78);
+    const laCc = runBuilderA(s, 21, 0x6114e048);
     assert.equal(laCc.kind, 4);
     assert.equal(laCc.strId, 0x4f6);
 
-    const lb0 = runBuilderB(s, 4, 0x43);
-    assert.equal(lb0.kind, 5);
-    assert.equal(lb0.text, looks[0].name);
-    assert.equal(lb0.d0, looks[0].name.length);
-    const lbUn = runBuilderB(s, 4, 0x40);
-    assert.equal(lbUn.kind, 4);
-    assert.equal(lbUn.strId, 0x40);
-    const lbKind3 = runBuilderB(s, 3, 0x43);
-    assert.equal(lbKind3.kind, 3);
-    assert.equal(lbKind3.id2, 0x43);
-    console.log('  [PASS] Label Builder A & B: active ART -> look name (kind=5), unassigned/CC/kind!=4 -> stock');
+    // Builder B: picker str_ids, Shooting Menu 1 str_ids, kind=3 2-letter initials, stock fallbacks
+    for (const [sid, exp] of [
+      [0x0a75, looks[0].name], [0x0a76, looks[1].name], [0x0044, looks[2].name], [0x0a77, looks[3].name],
+      [0x0a98, looks[0].name], [0x0a99, looks[1].name], [0x0a8f, looks[2].name], [0x0a9a, looks[3].name],
+    ]) {
+      const lb = runBuilderB(s, 4, sid);
+      assert.equal(lb.kind, 5, `kind=4 sid=0x${sid.toString(16)} should rewrite`);
+      assert.equal(lb.text, exp);
+      assert.equal(lb.d0, exp.length);
+    }
+    assert.equal(runBuilderB(s, 4, 0x0a78).kind, 4);
+    assert.equal(runBuilderB(s, 4, 0x0a9b).kind, 4);
+
+    for (const [iconId, expInit] of [
+      [0x110f, 'PW'], [0x1130, 'PW'], [0x11bb, 'PW'],
+      [0x1110, 'VP'], [0x1111, 'CC'], [0x11d3, 'CC'], [0x1112, 'DS'],
+    ]) {
+      const bi = runBuilderB(s, 3, iconId);
+      assert.equal(bi.kind, 5, `kind=3 icon=0x${iconId.toString(16)} should rewrite to initials`);
+      assert.equal(bi.id2, 0);
+      assert.equal(bi.text, expInit);
+      assert.equal(bi.d0, expInit.length);
+    }
+    const lbUnIcon = runBuilderB(s, 3, 0x1113); // Pale II icon (slot 4 >= 4)
+    assert.equal(lbUnIcon.kind, 3);
+    assert.equal(lbUnIcon.id2, 0x1113);
+    const lbOtherKind = runBuilderB(s, 3, 0x0043);
+    assert.equal(lbOtherKind.kind, 3);
+    assert.equal(lbOtherKind.id2, 0x0043);
+    console.log('  [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks');
 
     // 1. Natural (sid 111 = 1) -> 100% stock untouched
     assert.equal(s.step('setting:111').setting.value, 1);
@@ -418,7 +469,8 @@ async function verifyV4Session(fsApplyAddr) {
     assert.equal(readHeapP(s).hslCount, 0);
     assert.equal(readHeapP(s).applyCount, 0);
 
-    // 2. Open Picture Mode menu ONCE and walk sequentially: Color Creator -> ART1 -> ART2 -> ART5
+    // 2. Open Picture Mode menu ONCE and walk sequentially:
+    //    Color Creator -> Pop Art I (0) -> Pop Art II (1) -> Soft Focus (2) -> Pale I (3) -> Pale II (4=stock)
     for (const tok of ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) {
       assert.equal(s.step(tok).ok, true, `CC nav step ${tok} failed`);
     }
@@ -429,8 +481,8 @@ async function verifyV4Session(fsApplyAddr) {
     assert.equal(readHeapP(s).hslCount, 0);
     assert.equal(readHeapP(s).applyCount, 0);
 
-    // Next item down from Color Creator -> ART1 (Pop Art I, sid 111 = 8)
-    for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true, `ART1 step ${tok} failed`);
+    // Next row -> Pop Art I (slot 0 -> Look 0)
+    for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true, `Pop Art I step ${tok} failed`);
     assert.equal(s.step('setting:111').setting.value, 8);
     const r0 = runDevPipeline(s, fsApplyAddr, {});
     assert.equal(readHeapP(s).hslCount, 1);
@@ -447,30 +499,30 @@ async function verifyV4Session(fsApplyAddr) {
     assert.equal(r0.lutPtrOffsetFromScratch, 0x1a34);
     const rIdem = runDevPipeline(s, fsApplyAddr, { customLut: expLut0, samePtr: true, ctxFlags: 0 });
     assert.deepEqual(rIdem.lutOutU16, expLut0);
-    console.log('  [PASS] ART1 (menu nav, sid 111=8) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency');
+    console.log('  [PASS] Pop Art I (slot 0) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency');
 
-    // Step down inside Picture Mode until ART2 (sid 111 = 9) -> Look 1
-    while (s.step('setting:111').setting.value !== 9) {
+    // Step down 1 row at a time through Pop Art II (1), Soft Focus (2), Pale I (3)
+    for (const [slot, expSid111, label] of [[1, 8, 'Pop Art II'], [2, 9, 'Soft Focus'], [3, 10, 'Pale I']]) {
       for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+      assert.equal(s.step('setting:111').setting.value, expSid111, `${label} sid 111 mismatch`);
+      const rs = runDevPipeline(s, fsApplyAddr, {});
+      assert.deepEqual(rs.ccmU16, refCcmPack(STOCK_M, looks[slot].ext), `${label} CCM mismatch`);
+      assert.deepEqual(rs.lutOutU16, refToneRemap(BASE_LUT, looks[slot].blacks, looks[slot].whites), `${label} Tone LUT mismatch`);
+      console.log(`  [PASS] ${label} (slot ${slot}, sid 111=${expSid111}) -> Look ${slot}`);
     }
-    const r1 = runDevPipeline(s, fsApplyAddr, {});
-    assert.deepEqual(r1.ccmU16, refCcmPack(STOCK_M, looks[1].ext));
-    assert.deepEqual(r1.lutOutU16, refToneRemap(BASE_LUT, looks[1].blacks, looks[1].whites));
-    console.log('  [PASS] ART2 (sid 111=9) -> Look 1');
 
-    // Step down inside Picture Mode until unassigned ART5 (sid 111 = 12) -> 100% stock
-    while (s.step('setting:111').setting.value !== 12) {
-      for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
-    }
+    // Step down 1 more row -> Pale II (slot 4 >= 4 -> 100% stock!)
+    for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    assert.equal(s.step('setting:111').setting.value, 10);
     assert.equal(s.step('menu').ok, true, 'close menu after Picture Mode walk');
     const pBefore = readHeapP(s);
     const rf = runDevPipeline(s, fsApplyAddr, {});
-    assert.deepEqual(rf.ccmU16, STOCK_M, 'ART5 unassigned must keep stock CCM');
-    assert.equal(rf.lutPtrOffsetFromScratch, 0x2000, 'ART5 unassigned must keep stock LUT ptr');
+    assert.deepEqual(rf.ccmU16, STOCK_M, 'Pale II (slot 4 unassigned) must keep stock CCM');
+    assert.equal(rf.lutPtrOffsetFromScratch, 0x2000, 'Pale II (slot 4 unassigned) must keep stock LUT ptr');
     const pAfter = readHeapP(s);
     assert.equal(pAfter.hslCount, pBefore.hslCount);
     assert.equal(pAfter.applyCount, pBefore.applyCount);
-    console.log('  [PASS] Unassigned ART5, Color Creator & Natural -> 100% stock untouched');
+    console.log('  [PASS] Unassigned Pale II (slot 4), Color Creator & Natural -> 100% stock untouched');
 
     const sum = s.close();
     assert.equal(sum.ok, true, `session errors: ${JSON.stringify(sum.errors)}`);
@@ -480,54 +532,69 @@ async function verifyV4Session(fsApplyAddr) {
   }
 }
 
-async function verify16LookSession(fsApplyAddr) {
-  const looks = parseLooksRecords(fs.readFileSync(LOOKS16_PATH));
-  const cardPath = '/tmp/e140_art_16_card.bin';
+async function verify31LookSession(fsApplyAddr) {
+  const looks = parseLooksRecords(fs.readFileSync(LOOKS31_PATH));
+  const cardPath = '/tmp/e140_art_31_card.bin';
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',
     patch: [ART_EDITS],
     card: cardPath,
-    cardPut: [`EM10MOD\\LOOKS.BIN=${LOOKS16_PATH}`],
+    cardPut: [`EM10MOD\\LOOKS.BIN=${LOOKS31_PATH}`],
     say: () => {},
   });
   try {
     assert.equal(s.step('wait:1500').ok, true);
     const p = readHeapP(s);
-    assert.ok(p && p.looksMeta === 0x00040010, `expected n=16, got 0x${p?.looksMeta?.toString(16)}`);
+    assert.ok(p && p.looksMeta === 0x0004001f, `expected n=31, got 0x${p?.looksMeta?.toString(16)}`);
 
-    // ART11 (0x77, slot 10) & ART16 (0x7c, slot 15) verify the 0x6d -> 0x77 gap jump
-    assert.deepEqual(runEffectKeyMap(s, 119), { artFlag: 0, sub: 0, key: 2 });
-    assert.deepEqual(runEffectKeyMap(s, 124), { artFlag: 0, sub: 0, key: 2 });
+    // effect_key_map checks across full 31-slot span including variant boundaries and 0x6d->0x77 gap
+    for (const [pm, v, slot] of [
+      [100, 1, 0], [100, 2, 1], [104, 1, 6], [104, 2, 7],
+      [109, 2, 17], [119, 1, 18], [123, 2, 29], [124, 1, 30],
+    ]) {
+      assert.deepEqual(runEffectKeyMap(s, pm, v), { artFlag: 0, sub: 0, key: 2 }, `slot ${slot} must emit {0,0,2}`);
+    }
 
-    const la15 = runBuilderA(s, 63); // ART16 Instant Film in 0x6114e048
-    assert.equal(la15.kind, 5);
-    assert.equal(la15.text, looks[15].name);
-    const lb11 = runBuilderB(s, 4, 0x5ff); // ART11 Key Line
-    assert.equal(lb11.kind, 5);
-    assert.equal(lb11.text, looks[10].name);
-    const lb15 = runBuilderB(s, 4, 0xd66); // ART16 Instant Film
-    assert.equal(lb15.kind, 5);
-    assert.equal(lb15.text, looks[15].name);
+    // is_lv_mono checks when Grainy Film (6,7) & Dramatic Tone II (17) are active -> 0 (color LV!), stock Mono -> 1
+    assert.equal(runIsLvMono(s, 104, 1), 0);
+    assert.equal(runIsLvMono(s, 104, 2), 0);
+    assert.equal(runIsLvMono(s, 109, 2), 0);
+    assert.equal(runIsLvMono(s, 5, 1), 1);
 
-    // Slot 13 (ART14, str_id=0x48a) has empty look name -> must fall back to stock kind=4
-    const laEmpty = runBuilderA(s, 27);
-    assert.equal(laEmpty.kind, 4);
-    assert.equal(laEmpty.strId, 0x48a);
-    const lbEmpty = runBuilderB(s, 4, 0x48a);
+    // Check high-slot labels, menu str_ids, 2-letter initials (single-word "Acros" -> "AC", "A " -> "A"), and empty name fallback (slot 25)
+    assert.equal(runBuilderB(s, 4, 0x0d26).text, looks[29].name); // Bleach Bypass II picker
+    assert.equal(runBuilderB(s, 4, 0x0d29).text, looks[29].name); // Bleach Bypass II Shooting Menu 1
+    assert.equal(runBuilderB(s, 4, 0x0d66).text, looks[30].name); // Instant Film picker
+    assert.equal(runBuilderB(s, 4, 0x0d67).text, looks[30].name); // Instant Film Shooting Menu 1
+
+    const initAc = runBuilderB(s, 3, 0x1121); // slot 18 Key Line I ("Acros")
+    assert.equal(initAc.kind, 5);
+    assert.equal(initAc.text, 'AC');
+    assert.equal(initAc.d0, 2);
+
+    const initSingle = runBuilderB(s, 3, 0x1122); // slot 19 Key Line II ("A ")
+    assert.equal(initSingle.kind, 5);
+    assert.equal(initSingle.text, 'A');
+    assert.equal(initSingle.d0, 1);
+
+    const lbEmpty = runBuilderB(s, 4, 0x0a8b); // slot 25 empty name -> stock
     assert.equal(lbEmpty.kind, 4);
-    assert.equal(lbEmpty.strId, 0x48a);
+    assert.equal(lbEmpty.strId, 0x0a8b);
+    const biEmpty = runBuilderB(s, 3, 0x1128); // slot 25 empty icon -> stock
+    assert.equal(biEmpty.kind, 3);
+    assert.equal(biEmpty.id2, 0x1128);
 
-    // Navigate to ART16 (sid 111 = 63): wrap up 3 steps from Natural
+    // Navigate to ART16 Instant Film (slot 30, sid 111 = 63): wrap up 3 steps from Natural
     for (const tok of ['menu', 'ok', 'down', 'ok', 'up', 'up', 'up', 'ok', 'menu']) {
       assert.equal(s.step(tok).ok, true, `ART16 nav step ${tok} failed`);
     }
     assert.equal(s.step('setting:111').setting.value, 63);
-    const r16 = runDevPipeline(s, fsApplyAddr, {});
-    assert.deepEqual(r16.ccmU16, refCcmPack(STOCK_M, looks[15].ext));
+    const r30 = runDevPipeline(s, fsApplyAddr, {});
+    assert.deepEqual(r30.ccmU16, refCcmPack(STOCK_M, looks[30].ext));
     const sum = s.close();
-    assert.equal(sum.ok, true, `16-look session errors: ${JSON.stringify(sum.errors)}`);
-    console.log('  [PASS] 16-look pack: ART11 (0x77) & ART16 (0x7c, sid 111=63) labels & pipeline OK');
+    assert.equal(sum.ok, true, `31-look session errors: ${JSON.stringify(sum.errors)}`);
+    console.log('  [PASS] 31-look pack: slots 0..30, is_lv_mono bypass, menu/picker labels, initials ("AC"/"A") & pipeline OK');
   } finally {
     try { s.close(); } catch {}
     try { fs.unlinkSync(cardPath); } catch {}
@@ -547,8 +614,10 @@ async function verifyMissingLooksSession(fsApplyAddr) {
     assert.equal(s.step('wait:1500').ok, true);
     assert.equal(s.step('s1').ok, true);
     assert.deepEqual(runEffectKeyMap(s, 100, 1), { artFlag: 1, sub: 1, key: 100 });
-    assert.equal(runBuilderA(s, 8).kind, 4);
-    assert.equal(runBuilderB(s, 4, 0x43).kind, 4);
+    assert.equal(runIsLvMono(s, 104, 1), 1);
+    assert.equal(runBuilderA(s, 0x0801).kind, 4);
+    assert.equal(runBuilderB(s, 4, 0x0a75).kind, 4);
+    assert.equal(runBuilderB(s, 3, 0x110f).kind, 3);
     for (const tok of ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu']) {
       assert.equal(s.step(tok).ok, true, `missing LOOKS ART1 step ${tok} failed`);
     }
@@ -603,12 +672,12 @@ async function main() {
     const fsApplyAddr = getFsApplyAddr();
     console.log(`Direct art_filter om-emu verification (fs_apply=0x${fsApplyAddr.toString(16)})`);
     await verifyV4Session(fsApplyAddr);
-    await verify16LookSession(fsApplyAddr);
+    await verify31LookSession(fsApplyAddr);
     await verifyMissingLooksSession(fsApplyAddr);
     verifyBuilderUxCli();
     console.log('ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)');
   } finally {
-    try { fs.unlinkSync(LOOKS16_PATH); } catch {}
+    try { fs.unlinkSync(LOOKS31_PATH); } catch {}
   }
 }
 

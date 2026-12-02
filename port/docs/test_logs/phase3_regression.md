@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T18:52:14.902Z
+**Date:** 2026-12-02T21:06:42.207Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 47bff1ea24c9ca7ae3aab813edca84842b4a67a24ebb46e98fcd8b622ef7e017
-- Build 2 SHA256SUMS hash: 47bff1ea24c9ca7ae3aab813edca84842b4a67a24ebb46e98fcd8b622ef7e017
+- Build 1 SHA256SUMS hash: 46da9eb1629526115bf1e294187dd290ca5cce13a3d58ecd046231a1680a9e5d
+- Build 2 SHA256SUMS hash: 46da9eb1629526115bf1e294187dd290ca5cce13a3d58ecd046231a1680a9e5d
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -66,14 +66,16 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)
 
 ## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
-  Direct art_filter om-emu verification (fs_apply=0x60210310)
+  Direct art_filter om-emu verification (fs_apply=0x60210468)
     [PASS] Auto-load without S1 & 0x622caa00..0x622caa0c untouched
-    [PASS] effect_key_map: active ART1..4 -> {0,0,2}, unassigned ART5/11/16 & non-ART -> stock
-    [PASS] Label Builder A & B: active ART -> look name (kind=5), unassigned/CC/kind!=4 -> stock
-    [PASS] ART1 (menu nav, sid 111=8) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency
-    [PASS] ART2 (sid 111=9) -> Look 1
-    [PASS] Unassigned ART5, Color Creator & Natural -> 100% stock untouched
-    [PASS] 16-look pack: ART11 (0x77) & ART16 (0x7c, sid 111=63) labels & pipeline OK
+    [PASS] effect_key_map: active slots 0..3 -> {0,0,2}, unassigned Pale II/ART5+/non-ART -> stock
+    [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks
+    [PASS] Pop Art I (slot 0) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency
+    [PASS] Pop Art II (slot 1, sid 111=8) -> Look 1
+    [PASS] Soft Focus (slot 2, sid 111=9) -> Look 2
+    [PASS] Pale I (slot 3, sid 111=10) -> Look 3
+    [PASS] Unassigned Pale II (slot 4), Color Creator & Natural -> 100% stock untouched
+    [PASS] 31-look pack: slots 0..30, is_lv_mono bypass, menu/picker labels, initials ("AC"/"A") & pipeline OK
     [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
     [PASS] build_em10iv.py --ux {color_creator,art_filter} CLI preset selection
   ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)

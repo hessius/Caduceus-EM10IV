@@ -8,6 +8,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     hk_sel = cfg["hooks"]["color_selector_sel"]
     hk_hl = cfg["hooks"]["color_selector_hl"]
     hk_art = cfg["hooks"]["art_effect_key_map"]
+    hk_lvm = cfg["hooks"]["art_lv_mono"]
     hk_la = cfg["hooks"]["label_builder_a"]
     hk_lb = cfg["hooks"]["label_builder_b"]
 
@@ -16,6 +17,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     site_sel = int(hk_sel["site"], 16)
     site_hl = int(hk_hl["site"], 16)
     site_art = int(hk_art["site"], 16)
+    site_lvm = int(hk_lvm["site"], 16)
     site_la = int(hk_la["site"], 16)
     site_lb = int(hk_lb["site"], 16)
 
@@ -28,10 +30,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     sec1_at = 0x60210090
     sec1_limit = 0x602107E0
 
-    # Proven Section 7 tail: 0x61378c68..0x61379000 (920 B).
-    # Leave 24B head guard (0x61378c68..0x61378c80) and >=32B tail guard (< 0x61378fe0).
-    sec7_at = 0x61378C80
-    sec7_limit = 0x61378FE0
+    # Proven Section 9 tail: 0x6143a1d4..0x6143a800 (1,580 B).
+    # Leave 28B head guard (0x6143a1d4..0x6143a1f0) and >=32B tail guard (< 0x6143a7e0).
+    sec9_at = 0x6143A1F0
+    sec9_limit = 0x6143A7E0
 
     here = Path(__file__).resolve().parent
     pipe_syms = {
@@ -43,6 +45,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_ART_NATURAL": hk_art["natural_target"],
         "E140_ART_STOCK": hk_art["stock_art"],
         "E140_ART_NON_ART": hk_art["stock_non_art"],
+        "E140_LV_MONO_ONE": hk_lvm["ret_one"],
+        "E140_LV_MONO_RESUME": hk_lvm["resume"],
         "E140_P_HANDLE": ram["p_handle_u16"],
         "E140_P_BASE": ram["p_base"],
         "E140_P_POOL1_LO": ram["p_pool1_lo"],
@@ -50,6 +54,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_P_MAGIC": ram["p_magic"],
         "E140_PROP_GETTER": svc["prop_getter"],
         "E140_PROP_PICMODE_KEY": ui["prop_picmode_key"],
+        "E140_PROP_ART_VAR_KEY": ui["prop_art_var_key"],
         "E140_CCM_PACK": svc["ccm_pack"],
     }
     pipe_src = (here / "art_filter.s").read_text()
@@ -80,17 +85,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_LBL_B_NEXT": hk_lb["next"],
     }
     lbl_src = (here / "art_labels.s").read_text()
-    _, pre_lbl = assemble_asm(lbl_src, sec7_at, lbl_syms, audit=False)
+    _, pre_lbl = assemble_asm(lbl_src, sec9_at, lbl_syms, audit=False)
     lbl_blob, out_lbl = assemble_asm(
         lbl_src,
-        sec7_at,
+        sec9_at,
         lbl_syms,
-        code_ranges=[(sec7_at, pre_lbl["art_str_ids"])],
+        code_ranges=[(sec9_at, pre_lbl["art_tables"])],
         audit=True,
     )
-    if sec7_at + len(lbl_blob) > sec7_limit:
+    if sec9_at + len(lbl_blob) > sec9_limit:
         raise RuntimeError(
-            f"art_labels overflowed Section 7 tail: {len(lbl_blob)} B > {sec7_limit - sec7_at}"
+            f"art_labels overflowed Section 9 tail: {len(lbl_blob)} B > {sec9_limit - sec9_at}"
         )
 
     def make_jmp(src_addr: int, tgt_addr: int, total_len: int) -> bytes:
@@ -104,6 +109,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     jmp_sel = make_jmp(site_sel, out_pipe["cc_sel"], 7)
     jmp_hl = make_jmp(site_hl, out_pipe["cc_hl"], 6)
     jmp_art = make_jmp(site_art, out_pipe["art_key_hook"], 6)
+    jmp_lvm = make_jmp(site_lvm, out_pipe["lv_mono_hook"], 5)
     jmp_la = make_jmp(site_la, out_lbl["hookA"], 6)
     jmp_lb = make_jmp(site_lb, out_lbl["hookB"], 6)
 
@@ -114,17 +120,18 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "expect": ("ff" * len(pipe_blob)),
             "new": pipe_blob.hex(),
             "why": (
-                f"Option B ART Filter pipeline in proven sec-1 tail ({len(pipe_blob)} B, "
-                f"fs_apply=0x{out_pipe['fs_apply']:08x} art_key_hook=0x{out_pipe['art_key_hook']:08x})"
+                f"Option B 31-slot ART Filter pipeline in proven sec-1 tail ({len(pipe_blob)} B, "
+                f"fs_apply=0x{out_pipe['fs_apply']:08x} art_key_hook=0x{out_pipe['art_key_hook']:08x} "
+                f"lv_mono_hook=0x{out_pipe['lv_mono_hook']:08x})"
             ),
         },
         {
             "kind": "0x100",
-            "addr": f"0x{sec7_at:08x}",
+            "addr": f"0x{sec9_at:08x}",
             "expect": ("ff" * len(lbl_blob)),
             "new": lbl_blob.hex(),
             "why": (
-                f"Option B ART Filter look name labels in proven sec-7 tail ({len(lbl_blob)} B, "
+                f"Option B 31-slot ART Filter look labels & initials in proven sec-9 tail ({len(lbl_blob)} B, "
                 f"hookA=0x{out_lbl['hookA']:08x} hookB=0x{out_lbl['hookB']:08x})"
             ),
         },
@@ -133,7 +140,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{site_art:08x}",
             "expect": hk_art["stock_hex"],
             "new": jmp_art.hex(),
-            "why": "Hook effect_key_map @ 0x6035712a -> sec-1 art_key_hook (route active ART1..16 via {0,0,2})",
+            "why": "Hook effect_key_map @ 0x6035712a -> sec-1 art_key_hook (route active 31 ART slots via {0,0,2})",
+        },
+        {
+            "kind": "0x100",
+            "addr": f"0x{site_lvm:08x}",
+            "expect": hk_lvm["stock_hex"],
+            "new": jmp_lvm.hex(),
+            "why": "Hook is_lv_mono @ 0x6031968f -> sec-1 lv_mono_hook (clear LV B&W flag for active Grainy/Dramatic looks)",
         },
         {
             "kind": "0x100",
@@ -161,14 +175,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{site_la:08x}",
             "expect": hk_la["stock_hex"],
             "new": jmp_la.hex(),
-            "why": "Hook label_by_value @ 0x60deaf1e -> sec-7 hookA (display ART1..16 look names)",
+            "why": "Hook label_by_value @ 0x60deaf1e -> sec-9 hookA (display 31-slot ART look names & initials)",
         },
         {
             "kind": "0x100",
             "addr": f"0x{site_lb:08x}",
             "expect": hk_lb["stock_hex"],
             "new": jmp_lb.hex(),
-            "why": "Hook label_from_src @ 0x60deaf9b -> sec-7 hookB (display ART1..16 look names)",
+            "why": "Hook label_from_src @ 0x60deaf9b -> sec-9 hookB (display 31-slot ART look names & initials)",
         },
     ]
     all_syms = {f"pipe.{k}": hex(v) for k, v in out_pipe.items()}
@@ -178,6 +192,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "edits": edits,
         "allowlisted_sites": [
             (site_art, site_art + 6),
+            (site_lvm, site_lvm + 5),
             (site_sel, site_sel + 7),
             (site_hl, site_hl + 6),
             (site_dev, site_dev + 5),

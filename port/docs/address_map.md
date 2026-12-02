@@ -134,15 +134,28 @@
 - Total proven loaded free tail capacity: **7,796 bytes (7.61 KiB)** across 8 sections (`0x60210078` 1,928 B, `0x6055b690` 368 B, `0x605b18c0` 1,856 B, `0x607477c0` 64 B, `0x60b8ee40` 448 B, `0x6121bd88` 632 B, `0x61378c68` 920 B, `0x6143a1d4` 1,580 B).
 - **All 9 inter-section gaps (`7,080,832 B`) remain STRICTLY FORBIDDEN** (`AGENTS.md` Rule 3).
 
-### 2.5 ART Filter UX Hooks (`effect_key_map @ 0x6035712a` + Label Builders A/B `@ 0x60deaf1e` / `0x60deaf9b`, `emulator-only`)
-- **ART1..ART16 Mapping (`0x604e0684`, `0x6114e048`, live `om-emu` Picture Mode walk):**
+### 2.5 ART Filter UX Hooks (`effect_key_map @ 0x6035712a`, `is_lv_mono @ 0x6031968f`, Label Builders A/B `@ 0x60deaf1e` / `0x60deaf9b`)
+- **31-Slot Variant-Aware Mapping (`0x6114d7cc`, `0x611ac884`, `0x61138f0c`, live `om-emu` Picture Mode walk):**
   - `sid 111`: `[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 60, 63]`
-  - `prop(0x9481)` (`hw_pm`): `[0x64..0x6d (100..109 -> slots 0..9), 0x77..0x7c (119..124 -> slots 10..15)]`
-  - UI `kind == 4` `str_id`: `[0x43, 0x44, 0x42, 0x41, 0x40, 0x45, 0x3d, 0x3c, 0x3f, 0x3e, 0x5ff, 0x708, 0x489, 0x48a, 0xd24, 0xd66]`
-- **Effect Key Bypass (`art_key_hook @ 0x6035712a`, 6 B `f0 61 a0 64 c0 0c`):**
-  - Caller frame `[a2,a3],8`; must preserve `d2,d3,a0,a1,a3,sp,mdr` (zero `call`s).
-  - Active ART slot (`slot < n` in `P`) jumps to `0x6035711f` (emits `{0, 0, 2}` Natural key so stock ART filter passes and Color Creator WB tint are skipped).
+  - `prop(0x9481)` (`hw_pm`): `100..109 -> art_idx 0..9`, `119..124 -> art_idx 10..15`
+  - **ART Variation Property (`emulator-only`):** Lock-free `prop_getter(0x44c1, prop_idx, 0)` returns active `I`/`II`/`III` variation (`1..max_var`):
+    - Pop Art `idx=1` (slots `0..1`), Soft Focus `slot 2`, Pale&Light `idx=4` (`3..4`), Light Tone `5`, Grainy Film `idx=2` (`6..7`), Pin Hole `idx=3` (`8..10`), Diorama `idx=9` (`11..12`), Cross Process `idx=5` (`13..14`), Gentle Sepia `15`, Dramatic Tone `idx=6` (`16..17`), Key Line `idx=7` (`18..19`), Watercolor `idx=8` (`20..21`), Vintage `idx=10` (`22..24`), Partial Color `idx=11` (`25..27`), Bleach Bypass `idx=12` (`28..29`), Instant Film `30`.
+  - **UI `kind == 4` `str_id` Tables (31 entries each):**
+    - ART Picker / SCP / Live Control (`0x6114d7cc`): `0x0a75..0x0a8d`, `0x0044`, `0x0041`, `0x003f`, `0x0d25`, `0x0d26`, `0x0d66`.
+    - Shooting Menu 1 Picture Mode (`0x611ac884`): `0x0a98..0x0ab0`, `0x0a8f`, `0x04c9`, `0x0a92`, `0x0d28`, `0x0d29`, `0x0d67`.
+  - **UI `kind == 3` Icon Badge Tables (`emulator-only`, 31 entries each):**
+    - `50x38` (`0x6114cb18`): `0x110f..0x112a, 0x1c2a, 0x1c2c, 0x1cc2`
+    - `64x48` (`0x6114d0f4`): `0x1130..0x114b, 0x1c27, 0x1c28, 0x1cca`
+    - `44x32` (`0x6115f1f4`): `0x11bb..0x11e1, 0x11d3, 0x11d5, 0x11da, 0x1c56, 0x1c57, 0x1cbf`
+- **Effect Key Bypass (`art_key_hook @ 0x6035712a`, 6 B `f0 61 a0 64 c0 0c`, `camera-tested` live feed on `Velvia Pop`):**
+  - Caller frame `[a2,a3],8`; preserves `d2,d3,a0,a1,a3,sp,mdr` (zero `call`s).
+  - Resolves `(hw_pm, variant)` at `(4,a1)` via `art_slot_tbl` -> `slot 0..30`; active slot (`slot < n` in `P`) jumps to `0x6035711f` (`{0, 0, 2}` Natural key).
   - Unassigned ART (`slot >= n` or `LOOKS.BIN` absent) jumps to `0x60357130` (`stock_art`); non-ART (`hw_pm < 100`) jumps to `0x6035713a` (`stock_non_art`).
-- **Look Name Label Rewrite (`hookA @ 0x60deaf1e`, `hookB @ 0x60deaf9b` in Section 7 tail `0x61378c80..0x61378fe0`):**
+- **LV Monochrome Bypass (`lv_mono_hook @ 0x6031968f`, 5 B `14 a0 68 c8 10`, `emulator-only`):**
+  - Leaf `retf [],0`; disables LV B&W flag `0x800000` when Grainy Film (`hw_pm=104`, slots `6..7`) or Dramatic Tone II (`hw_pm=109, d1=2`, slot `17`) maps to an active look (`slot < n`).
+- **Look Name & Initials Rewrite (`hookA @ 0x60deaf1e`, `hookB @ 0x60deaf9b` in Section 9 tail `0x6143a1f0..0x6143a7e0`, `emulator-only`):**
   - Strict register discipline: uses `d0,d1,a0,a1` only (`label_from_src` frame `[d2,a2,a3],20` does not save `d3`).
-  - Matches `kind == 4` and `(4,a3) == art_str_ids[slot]` (`slot < n`), validates `P` and non-empty ASCII name at `looks_ptr + 112 + (slot << 6)`, rewrites inline UTF-16 label (`kind = 5`, `strlen` in `d0`), and exits via `0x60deaf71` / `0x60deafd4`. Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.
+  - Matches `kind == 4` against `picker_str_ids` / `menu_str_ids` -> rewrites inline UTF-16 look name (`kind = 5`, `<= 15` chars).
+  - Matches `kind == 3` against `icon50_ids` / `icon64_ids` / `icon44_ids` -> clears `(2,a3)` and rewrites `kind = 5` 1–2 uppercase ASCII initials (e.g. `"PW"`, `"VP"`, `"CC"`, `"DS"`).
+  - Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.
+  - Note: Static background sample thumbnails in `Wizard_Multirow_SampleImage_Viewer` (`0x611c0524`, img IDs `0x0148..0x025a`) remain pre-rendered ROM guide images and are separate from live view (`camera-tested` live view confirmed crisp/accurate without Soft Focus blur).
