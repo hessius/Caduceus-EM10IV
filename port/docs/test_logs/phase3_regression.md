@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T14:40:35.369Z
+**Date:** 2026-12-02T14:45:18.156Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -27,7 +27,7 @@ Generating canonical LOOKS.BIN fixtures...
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
 
-## 6. Stage 4: feature_sd_loader (8 Edge Cases + Retry Exhaustion + Opt-In CADLOG)
+## 6. Stage 4: feature_sd_loader (9 Edge/Autoload Cases + CADLOG Refresh + Opt-In Logger)
 - sd_loader_autoload_no_s1: PASS
   CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000000
 - sd_loader_valid_v4: PASS

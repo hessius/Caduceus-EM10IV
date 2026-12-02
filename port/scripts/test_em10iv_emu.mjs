@@ -227,7 +227,7 @@ function parseCadlog(text) {
 }
 
 async function testSdLoader() {
-  log('\n## 6. Stage 4: feature_sd_loader (8 Edge Cases + Retry Exhaustion + Opt-In CADLOG)');
+  log('\n## 6. Stage 4: feature_sd_loader (9 Edge/Autoload Cases + CADLOG Refresh + Opt-In Logger)');
 
   const cases = [
     { name: 'autoload_no_s1', file: 'valid_v4.bin', tokens: ['wait:1500'], expS: '00000101', expPNonZero: true, expN: '00040004' },

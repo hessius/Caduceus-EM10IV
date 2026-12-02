@@ -7,7 +7,7 @@
 
 > **Verification Policy (`AGENTS.md` Rule 0 & Rule 12):**  
 > - Zero addresses were copied blindly from `E142` or any other body; every `E140` address below was located independently and verified against `E140` v1.1 disassembly (`mn10300-elf-objdump -m am33-2`) and/or runtime execution in `refs/om-emu`.  
-> - Status labels: **`emulator-only`** (verified in `om-emu`), **`analysis/guess`** (static disassembly/analysis, not yet executed on a real body). Zero claims are `camera-tested`.
+> - Status labels: **`camera-tested`** (verified on real `E140` body — see `port/docs/test_logs/phase4_hardware.md`), **`emulator-only`** (verified in `om-emu`), **`analysis/guess`** (static disassembly/analysis, not yet executed).
 
 ---
 
