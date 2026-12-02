@@ -72,7 +72,7 @@ from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
 looks = []
 for i in range(16):
     spec = dict(DIAGNOSTIC_LOOKS[i % len(DIAGNOSTIC_LOOKS)])
-    spec["name"] = f"FilmSim {i+1:02d}"
+    spec["name"] = "" if i == 13 else f"FilmSim {i+1:02d}"
     looks.append(spec)
 Path("${LOOKS16_PATH}").write_bytes(build_looks_bin(looks, force_v4=True))
 `;
@@ -289,7 +289,7 @@ function runBuilderB(s, kind, strId, txtPtr = 0x61148f04) {
   return decodeLabel(Buffer.from(r.debug.reads[0].hex, 'hex'), r.debug.regs.d0);
 }
 
-function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, customLut = BASE_LUT, samePtr = false } = {}) {
+function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, customLut = BASE_LUT, samePtr = false, reqKey11 = false } = {}) {
   const outStatusHex = Buffer.alloc(4);
   outStatusHex.writeUInt32LE(0x100, 0);
   const mem = [
@@ -301,6 +301,7 @@ function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, customLut = BASE_LUT, sa
     ['scratch+0x1a30', samePtr ? '=scratch+0x1a34' : '=scratch+0x2000'],
     ['scratch+0x2000', u16ArrToHex(customLut)],
   ];
+  if (reqKey11) mem.push(['scratch+0x0108', '00000b00']);
   if (samePtr) mem.push(['scratch+0x1a34', u16ArrToHex(customLut)]);
 
   const resSel = s.input({
@@ -422,7 +423,7 @@ async function verifyV4Session(fsApplyAddr) {
       assert.equal(s.step(tok).ok, true, `CC nav step ${tok} failed`);
     }
     assert.equal(s.step('setting:111').setting.value, 21, 'expected Color Creator sid 111 == 21');
-    const rCc = runDevPipeline(s, fsApplyAddr, {});
+    const rCc = runDevPipeline(s, fsApplyAddr, { reqKey11: true });
     assert.deepEqual(rCc.ccmU16, STOCK_M, 'Color Creator must stay 100% stock in ART UX mode');
     assert.equal(rCc.lutPtrOffsetFromScratch, 0x2000);
     assert.equal(readHeapP(s).hslCount, 0);
@@ -508,6 +509,14 @@ async function verify16LookSession(fsApplyAddr) {
     const lb15 = runBuilderB(s, 4, 0xd66); // ART16 Instant Film
     assert.equal(lb15.kind, 5);
     assert.equal(lb15.text, looks[15].name);
+
+    // Slot 13 (ART14, str_id=0x48a) has empty look name -> must fall back to stock kind=4
+    const laEmpty = runBuilderA(s, 27);
+    assert.equal(laEmpty.kind, 4);
+    assert.equal(laEmpty.strId, 0x48a);
+    const lbEmpty = runBuilderB(s, 4, 0x48a);
+    assert.equal(lbEmpty.kind, 4);
+    assert.equal(lbEmpty.strId, 0x48a);
 
     // Navigate to ART16 (sid 111 = 63): wrap up 3 steps from Natural
     for (const tok of ['menu', 'ok', 'down', 'ok', 'up', 'up', 'up', 'ok', 'menu']) {
