@@ -70,6 +70,9 @@
 | `picmode_capture` (`0x9481`/`0x9d11`) | — | `0x602b8f5a` / `0x602b761d` | objdump (`0x6005e96f` callers) | **Y** | Med | `analysis/guess` | Reads prop `0x9481` (Pict Mode) & `0x9d11` (Custom base); `0x602b764d: cmp 11` → prop `0xf6b1`. |
 | `Color Creator` controller (`0x13a9`) | — | `0x6116a324` | struct/vtable match + objdump | **Y** | Med | `analysis/guess` | 56B controller (`+04: 0x60e18a6c`, `+08: 0x60e18bdf`, `+0c: 0x60e18e22`, `+10: 0x60e18f5d`, `+14: 0x60e19144`, `+18..+2c: 0x60e1948a..0x60e1a023`). |
 | `Color Creator` view (`0x13a9`) | — | `0x6116a84c` | struct match + hex dump | **Y** | Low | `analysis/guess` | Children `0x6116a73c`: `[0x0269, 0x026a]` (Color Hue, Vividness); siblings `0x0299` (`0x13ac`/`0x13ad`), `0x13ae` (`0x02f4`/`0x02f5`). |
+| `effect_key_map` | — | `0x603570f3` | objdump + `om-emu` | **Y** | Med | `emulator-only` | Maps Picture Mode request key (`(0,a1)=hw_pm`); hook `art_effect_key_map @ 0x6035712a` (`6` B `f061a064c00c`) emits Natural `{0,0,2}` (`0x6035711f`) for active ART slots, else `0x60357130` (`stock_art`) / `0x6035713a` (`stock_non_art`). |
+| `label_by_value` (Builder A) | — | `0x60deaeca` | objdump + `om-emu` | **Y** | Med | `emulator-only` | UI label builder from 12B `{val, kind, str_id, text}` tables (`0x6114e048`); hook `@ 0x60deaf1e` (`6` B `f063a001c826`, `ret=0x60deaf71`, `t1=0x60deaf48`, `next=0x60deaf24`). |
+| `label_from_src` (Builder B) | — | `0x60deaf74` | objdump + `om-emu` | **Y** | Med | `emulator-only` | UI label builder from 8B `{kind, str_id, text}` structs; hook `@ 0x60deaf9b` (`6` B `f063a001c812`, `ret=0x60deafd4`, `t1=0x60deafb1`, `next=0x60deafa1`; `d3` not saved by callee frame `[d2,a2,a3],20`). |
 
 ---
 
@@ -130,3 +133,16 @@
 ### 2.4 Proven Section Tail Budget Summary (Reference `port/docs/space_audit.md`)
 - Total proven loaded free tail capacity: **7,796 bytes (7.61 KiB)** across 8 sections (`0x60210078` 1,928 B, `0x6055b690` 368 B, `0x605b18c0` 1,856 B, `0x607477c0` 64 B, `0x60b8ee40` 448 B, `0x6121bd88` 632 B, `0x61378c68` 920 B, `0x6143a1d4` 1,580 B).
 - **All 9 inter-section gaps (`7,080,832 B`) remain STRICTLY FORBIDDEN** (`AGENTS.md` Rule 3).
+
+### 2.5 ART Filter UX Hooks (`effect_key_map @ 0x6035712a` + Label Builders A/B `@ 0x60deaf1e` / `0x60deaf9b`, `emulator-only`)
+- **ART1..ART16 Mapping (`0x604e0684`, `0x6114e048`, live `om-emu` Picture Mode walk):**
+  - `sid 111`: `[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 60, 63]`
+  - `prop(0x9481)` (`hw_pm`): `[0x64..0x6d (100..109 -> slots 0..9), 0x77..0x7c (119..124 -> slots 10..15)]`
+  - UI `kind == 4` `str_id`: `[0x43, 0x44, 0x42, 0x41, 0x40, 0x45, 0x3d, 0x3c, 0x3f, 0x3e, 0x5ff, 0x708, 0x489, 0x48a, 0xd24, 0xd66]`
+- **Effect Key Bypass (`art_key_hook @ 0x6035712a`, 6 B `f0 61 a0 64 c0 0c`):**
+  - Caller frame `[a2,a3],8`; must preserve `d2,d3,a0,a1,a3,sp,mdr` (zero `call`s).
+  - Active ART slot (`slot < n` in `P`) jumps to `0x6035711f` (emits `{0, 0, 2}` Natural key so stock ART filter passes and Color Creator WB tint are skipped).
+  - Unassigned ART (`slot >= n` or `LOOKS.BIN` absent) jumps to `0x60357130` (`stock_art`); non-ART (`hw_pm < 100`) jumps to `0x6035713a` (`stock_non_art`).
+- **Look Name Label Rewrite (`hookA @ 0x60deaf1e`, `hookB @ 0x60deaf9b` in Section 7 tail `0x61378c80..0x61378fe0`):**
+  - Strict register discipline: uses `d0,d1,a0,a1` only (`label_from_src` frame `[d2,a2,a3],20` does not save `d3`).
+  - Matches `kind == 4` and `(4,a3) == art_str_ids[slot]` (`slot < n`), validates `P` and non-empty ASCII name at `looks_ptr + 112 + (slot << 6)`, rewrites inline UTF-16 label (`kind = 5`, `strlen` in `d0`), and exits via `0x60deaf71` / `0x60deafd4`. Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.

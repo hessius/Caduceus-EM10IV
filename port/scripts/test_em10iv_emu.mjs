@@ -12,6 +12,7 @@
  * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
  * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
  * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 7 scenarios + full session smoke test)
+ * 8. Stage 6: feature_art_filter (Option B ART Filter UX: effect_key_map + Builder A/B labels + pipeline + 16-look & missing fallbacks + CLI --ux flags)
  */
 
 import assert from 'node:assert/strict';
@@ -97,18 +98,18 @@ async function testBinaryAudit() {
 
   // Check ALL targets for 0 gap bytes (global regex!)
   const gapMatches = [...audit.matchAll(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/g)];
-  assert.ok(gapMatches.length >= 5, `Expected >= 5 gap-byte checks, found ${gapMatches.length}`);
+  assert.ok(gapMatches.length >= 6, `Expected >= 6 gap-byte checks, found ${gapMatches.length}`);
   for (const m of gapMatches) {
     assert.equal(m[1], '0', `Inter-section gap bytes must be 0, got ${m[1]}`);
   }
   log(`- Inter-section gap bytes: 0 across all ${gapMatches.length} targets (PASS)`);
 
   const clrPassCount = (audit.match(/`clr aN` Check:\*\* PASS/g) || []).length;
-  assert.ok(clrPassCount >= 5, `clr aN check failed: only ${clrPassCount}/5 targets PASS`);
+  assert.ok(clrPassCount >= 6, `clr aN check failed: only ${clrPassCount}/6 targets PASS`);
   log(`- clr aN instructions: 0 (PASS across ${clrPassCount} targets)`);
 
   const oePassCount = (audit.match(/OE Re-parse & Checksum Check:\*\* PASS/g) || []).length;
-  assert.ok(oePassCount >= 5, `OE re-parse check failed: only ${oePassCount}/5 targets PASS`);
+  assert.ok(oePassCount >= 6, `OE re-parse check failed: only ${oePassCount}/6 targets PASS`);
   log(`- OE re-parse & checksum: PASS across ${oePassCount} targets`);
 
   assert.ok(
@@ -364,6 +365,33 @@ async function testFilmSims() {
   log(`- **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)`);
 }
 
+async function testArtFilter() {
+  log('\n## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)');
+
+  const res = runCmd('node', ['port/scripts/emu_harness/verify_art_filter_emu.mjs']);
+  if (res.status !== 0) {
+    throw new Error(`verify_art_filter_emu.mjs failed:\n${res.stdout}\n${res.stderr}`);
+  }
+  for (const line of res.stdout.trim().split('\n')) {
+    log(`  ${line}`);
+  }
+
+  // Full ART1 menu nav + S1/S2 smoke test on mvp_art_filter
+  const artPatch = path.join(BUILD_DIR, 'mvp_art_filter/edits.json');
+  const navToArt1 = ['wait:1500', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
+  await withEmuSession(
+    'art_filter_smoke',
+    [artPatch],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of [...navToArt1, 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `ART smoke step ${t} failed`);
+      }
+    }
+  );
+  log(`- **feature_art_filter: PASS** (effect_key_map + Builder A/B labels + 16-look/missing + --ux CLI + menu/S1/S2 smoke)`);
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -383,6 +411,7 @@ async function main() {
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
+    await testArtFilter();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -392,6 +421,7 @@ async function main() {
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**');
+    log('- feature_art_filter (Option B ART Filter UX: effect_key_map + Builder A/B labels + pipeline + 16-look/missing + CLI --ux): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

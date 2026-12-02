@@ -295,6 +295,12 @@ TARGETS = {
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
+    "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter"],
+}
+
+UX_TARGETS = {
+    "color_creator": "mvp_film_sims",
+    "art_filter": "mvp_art_filter",
 }
 
 
@@ -362,6 +368,11 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--module", nargs="+", help="Patch module(s) under port/patches/<name>/")
+    ap.add_argument(
+        "--ux",
+        choices=sorted(UX_TARGETS.keys()),
+        help="High-level film simulation UX preset (color_creator or art_filter)",
+    )
     ap.add_argument("--emit-edits", type=Path, help="Output edits.json path")
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
@@ -371,13 +382,22 @@ def main():
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
 
     if args.package_all:
+        if args.ux or args.module:
+            ap.error("--package-all cannot be combined with --ux or --module")
         package_all(cfg, stock_bytes, comps, by_kind)
         return
 
-    if not args.module:
-        ap.error("Specify --module or --package-all")
+    if args.ux and args.module:
+        ap.error("--ux cannot be combined with --module")
 
-    spec, rows = build_modules(cfg, by_kind[0x100]["dec"], args.module)
+    if args.ux:
+        modules = TARGETS[UX_TARGETS[args.ux]]
+    elif args.module:
+        modules = args.module
+    else:
+        ap.error("Specify --ux, --module, or --package-all")
+
+    spec, rows = build_modules(cfg, by_kind[0x100]["dec"], modules)
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)
         args.emit_edits.write_text(json.dumps(spec, indent=2) + "\n")

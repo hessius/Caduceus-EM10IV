@@ -1,20 +1,20 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T14:45:18.156Z
+**Date:** 2026-12-02T18:41:33.518Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 88e74cb8cb73aa5acf9a7d6a4f982cf12e09509182bcba4a67418b1b9fa4e506
-- Build 2 SHA256SUMS hash: 88e74cb8cb73aa5acf9a7d6a4f982cf12e09509182bcba4a67418b1b9fa4e506
+- Build 1 SHA256SUMS hash: 47bff1ea24c9ca7ae3aab813edca84842b4a67a24ebb46e98fcd8b622ef7e017
+- Build 2 SHA256SUMS hash: 47bff1ea24c9ca7ae3aab813edca84842b4a67a24ebb46e98fcd8b622ef7e017
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 5 targets (PASS)
-- clr aN instructions: 0 (PASS across 5 targets)
-- OE re-parse & checksum: PASS across 5 targets
+- Inter-section gap bytes: 0 across all 6 targets (PASS)
+- clr aN instructions: 0 (PASS across 6 targets)
+- OE re-parse & checksum: PASS across 6 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -65,6 +65,20 @@ Generating canonical LOOKS.BIN fixtures...
   ALL 7 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)
 - **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)
 
+## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
+  Direct art_filter om-emu verification (fs_apply=0x60210310)
+    [PASS] Auto-load without S1 & 0x622caa00..0x622caa0c untouched
+    [PASS] effect_key_map: active ART1..4 -> {0,0,2}, unassigned ART5/11/16 & non-ART -> stock
+    [PASS] Label Builder A & B: active ART -> look name (kind=5), unassigned/CC/kind!=4 -> stock
+    [PASS] ART1 (menu nav, sid 111=8) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency
+    [PASS] ART2 (sid 111=9) -> Look 1
+    [PASS] Unassigned ART5, Color Creator & Natural -> 100% stock untouched
+    [PASS] 16-look pack: ART11 (0x77) & ART16 (0x7c, sid 111=63) labels & pipeline OK
+    [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
+    [PASS] build_em10iv.py --ux {color_creator,art_filter} CLI preset selection
+  ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)
+- **feature_art_filter: PASS** (effect_key_map + Builder A/B labels + 16-look/missing + --ux CLI + menu/S1/S2 smoke)
+
 ## Summary
 - Deterministic build: **PASS**
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
@@ -73,5 +87,6 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**
+- feature_art_filter (Option B ART Filter UX: effect_key_map + Builder A/B labels + pipeline + 16-look/missing + CLI --ux): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
