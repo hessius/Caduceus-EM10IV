@@ -33,7 +33,7 @@ ART_SAMPLE_SLOTS = {
     0x014A: (2, "2", "Soft Focus"),
     0x014B: (3, "3.1", "Pale&Light Color I"),
     0x014C: (4, "3.2", "Pale&Light Color II"),
-    0x014D: (5, "4", "Light Tone"),
+    0x014D: (5, "4", "Light Tone"),          # table_A[0x0175] -> 0x014d
     0x014E: (6, "5.1", "Grainy Film I (0)"),
     0x014F: (6, "5.1", "Grainy Film I (1)"),
     0x0150: (6, "5.1", "Grainy Film I (2)"),
@@ -47,7 +47,7 @@ ART_SAMPLE_SLOTS = {
     0x0158: (8, "6.1", "Pin Hole I"),
     0x0159: (9, "6.2", "Pin Hole II"),
     0x015A: (10, "6.3", "Pin Hole III"),
-    0x015B: (11, "7.1", "Diorama I"),
+    0x015B: (11, "7.1", "Diorama I"),         # table_A[0x0183] -> 0x015b
     0x015C: (12, "7.2", "Diorama II"),
     0x015D: (13, "8.1", "Cross Process I"),
     0x015E: (14, "8.2", "Cross Process II"),
@@ -60,8 +60,8 @@ ART_SAMPLE_SLOTS = {
     0x0165: (17, "10.2", "Dramatic Tone II (4)"),
     0x0166: (18, "11.1", "Key Line I"),
     0x0167: (19, "11.2", "Key Line II"),
-    0x0168: (20, "12.1", "Watercolor I"),
-    0x0169: (21, "12.2", "Watercolor II"),
+    0x0168: (20, "12.1", "Watercolor I"),     # table_A[0x018f] -> 0x0168
+    0x0169: (21, "12.2", "Watercolor II"),    # table_A[0x0190] -> 0x0169
     0x016A: (22, "13.1", "Vintage I"),
     0x016B: (23, "13.2", "Vintage II"),
     0x016C: (24, "13.3", "Vintage III"),

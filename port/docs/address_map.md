@@ -158,7 +158,7 @@
   - Matches `kind == 4` against `picker_str_ids` / `menu_str_ids` -> rewrites inline UTF-16 look name (`kind = 5`, `<= 15` chars).
   - Matches `kind == 3` against `icon50_ids` / `icon64_ids` / `icon44_ids` -> clears `(2,a3)` and rewrites `kind = 5` 1–2 uppercase ASCII initials (e.g. `"PW"`, `"VP"`, `"CC"`, `"DS"`).
   - Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.
-  - Note: Test Pass 2b (`camera-tested`) confirmed Option B ART titles, look filters, `kind == 3` initials badges, and sharp Live View work on hardware; the bottom-row picker thumbnails come from OE component `0x102` (below) and are replaced by `feature_art_thumbnails` (currently `analysis/guess` / `emulator-only`).
+  - Note: Test Pass 2b (`camera-tested`) confirmed Option B ART titles, look filters, `kind == 3` initials badges, and sharp Live View work on hardware; the bottom-row picker thumbnails come from OE component `0x102` (below) and are replaced by `feature_art_thumbnails` (`analysis/guess`; `om-emu` loads only `0x100` + `0x101`, verified statically via OE parse + Pillow round-trip decode in `verify_art_thumbnails.py`).
 
 ### 2.6 Component `0x102` (`RES_MODE_PIC`) ART Picker Thumbnails (`feature_art_thumbnails`)
 - **Component Layout (`analysis/guess`, verified against stock `E140` v1.1):**
@@ -166,7 +166,7 @@
 - **43-Entry 1-to-1 ART Sample Image Map (`analysis/guess`):**
   - `Wizard_Multirow_SampleImage_Viewer` (`0x611c0524`, 43 entries), `0x611b6448`, and `0x61198bb4` pass raw IDs through `table_A` (`0x60f8a1ac`, LCD/EVF) and `table_B` (`0x60f8a6f0`, HDMI `-73`) before rendering via `0x60d19c65` -> `0x6015b04d` (`res_read(3, ...)`).
   - Exact bijection onto the 43 `256×192` baseline `4:2:2` JPEGs in `0x102`: `dir[0x0148..0x016f]` (`40` entries, including `0x0175->0x014d`, `0x0183->0x015b`, `0x018f->0x0168`, `0x0190->0x0169` and Grainy I/II + Dramatic II sub-effect slots) + `dir[0x0258..0x025a]` (`3` entries: Bleach Bypass I/II, Instant Film).
-- **Stock JPEG Header & In-Place Slot Patching (`emulator-only`):**
-  - All 43 stock ART sample entries share an identical 589-byte marker header (`SOI` + combined `FF DB (132 B)` + `SOF0 256×192 4:2:2` + combined `FF C4 (418 B)` + `SOS`) followed by scan + `FF D9` + `0x00` tail padding (`min alloc_size = 12,288 B` at `dir[0x014a]`).
+- **Stock JPEG Header & In-Place Slot Patching (`analysis/guess`, statically verified via Pillow & OE round-trip):**
+  - All 43 stock ART sample entries share an identical 589-byte marker layout (`SOI` + combined `FF DB (132 B)` + `SOF0 256×192 4:2:2` + combined `FF C4 (418 B)` + `SOS`, identical `[136:589]` across all 43 and identical `DQT [7:136]` across the first 42, with `dir[0x025a]` Instant Film carrying distinct `DQT` values) followed by scan + `FF D9` + `0x00` tail padding (`min alloc_size = 12,288 B` at `dir[0x014a]`).
   - `port/patches/feature_art_thumbnails/patch.py` renders 31 look-agnostic numbered slot tiles (`"1.1"`, `"1.2"`, `"2"`, `"3.1"`, `"3.2"`, `"4"`, ..., `"16"`) matching `ART 1`..`ART 16` via pure geometric vector strokes (no system font dependencies), encodes them with stock `q0`/`q1` tables into the exact 589-byte header format, and writes in-place into the 43 `0x102` slots with `0` directory bytes modified and `0` non-ART bytes modified.
   - `firmware/builds/mvp_art_filter/edits.json` stays `0x100`-only (`om-emu` compatible); `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` packages `[0x100, 0x102]`, and `firmware/builds/restore/E140_stock_restore_100_102.pkg.bin` provides a matching `0x100 + 0x102` stock restore (alongside official `OLY_E_140_1100_0000_0000.BIN`).

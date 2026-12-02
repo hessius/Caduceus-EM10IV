@@ -231,7 +231,7 @@ def load_patch_module(name: str):
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
     all_edits = []
     allow_sites = set()
-    component_patches: dict[int, list] = {}
+    component_patches: dict[int, object] = {}
     helpers = dict(
         assemble_asm=assemble_asm,
         audit_mn10300_code=audit_mn10300_code,
@@ -246,7 +246,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
         for ckind, patch_fn in res.get("component_patches", {}).items():
             if ckind != 0x102:
                 raise RuntimeError(f"Unsupported non-0x100 component patch kind {ckind:#x} in {mname}")
-            component_patches.setdefault(ckind, []).append(patch_fn)
+            if ckind in component_patches:
+                raise RuntimeError(f"Duplicate component patcher for {ckind:#x} in {mname}")
+            component_patches[ckind] = patch_fn
     rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites)
     spec = {
         "camera": "E140",
@@ -279,7 +281,7 @@ def _audit_c102_diff(orig_102: bytes, patched_102: bytes, audit: dict) -> int:
 
 
 def emit_pkg(cfg: dict, comps: list[dict], by_kind: dict, edits: list[dict], out_pkg: Path,
-             component_patches: dict[int, list] | None = None):
+             component_patches: dict[int, object] | None = None):
     base = int(cfg["stock"]["main_base"], 16)
     orig_main = by_kind[0x100]
     buf = bytearray(orig_main["dec"])
@@ -296,12 +298,10 @@ def emit_pkg(cfg: dict, comps: list[dict], by_kind: dict, edits: list[dict], out
     expected_kinds = [0x100]
     c102_audit = None
 
-    c102_patchers = (component_patches or {}).get(0x102, [])
-    if c102_patchers:
+    c102_patcher = (component_patches or {}).get(0x102)
+    if c102_patcher is not None:
         orig_102 = by_kind[0x102]
-        c102_buf = orig_102["dec"]
-        for fn in c102_patchers:
-            c102_buf, c102_audit = fn(c102_buf)
+        c102_buf, c102_audit = c102_patcher(orig_102["dec"])
         _audit_c102_diff(orig_102["dec"], c102_buf, c102_audit)
         pkg_blobs.append(oe_build_component(orig_102["hdr"], c102_buf, orig_102["trl"]))
         expected_kinds.append(0x102)
