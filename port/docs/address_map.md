@@ -146,8 +146,8 @@
   - **UI `kind == 3` Icon Badge Tables (`emulator-only`, 31 entries each):**
     - `50x38` (`0x6114cb18`): `0x110f..0x112a, 0x1c2a, 0x1c2c, 0x1cc2`
     - `64x48` (`0x6114d0f4`): `0x1130..0x114b, 0x1c27, 0x1c28, 0x1cca`
-    - `44x32` (`0x6115f1f4`): `0x11bb..0x11e1, 0x11d3, 0x11d5, 0x11da, 0x1c56, 0x1c57, 0x1cbf`
-- **Effect Key Bypass (`art_key_hook @ 0x6035712a`, 6 B `f0 61 a0 64 c0 0c`, `camera-tested` live feed on `Velvia Pop`):**
+    - `44x32` (`0x6115f1f4`): `0x11bb..0x11d1, 0x11d3, 0x11d5, 0x11da, 0x11e0, 0x11e1, 0x1c56, 0x1c57, 0x1cbf`
+- **Effect Key Bypass (`art_key_hook @ 0x6035712a`, 6 B `f0 61 a0 64 c0 0c`, `emulator-only`):**
   - Caller frame `[a2,a3],8`; preserves `d2,d3,a0,a1,a3,sp,mdr` (zero `call`s).
   - Resolves `(hw_pm, variant)` at `(4,a1)` via `art_slot_tbl` -> `slot 0..30`; active slot (`slot < n` in `P`) jumps to `0x6035711f` (`{0, 0, 2}` Natural key).
   - Unassigned ART (`slot >= n` or `LOOKS.BIN` absent) jumps to `0x60357130` (`stock_art`); non-ART (`hw_pm < 100`) jumps to `0x6035713a` (`stock_non_art`).
@@ -158,4 +158,4 @@
   - Matches `kind == 4` against `picker_str_ids` / `menu_str_ids` -> rewrites inline UTF-16 look name (`kind = 5`, `<= 15` chars).
   - Matches `kind == 3` against `icon50_ids` / `icon64_ids` / `icon44_ids` -> clears `(2,a3)` and rewrites `kind = 5` 1–2 uppercase ASCII initials (e.g. `"PW"`, `"VP"`, `"CC"`, `"DS"`).
   - Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.
-  - Note: Static background sample thumbnails in `Wizard_Multirow_SampleImage_Viewer` (`0x611c0524`, img IDs `0x0148..0x025a`) remain pre-rendered ROM guide images and are separate from live view (`camera-tested` live view confirmed crisp/accurate without Soft Focus blur).
+  - Note: Static background sample thumbnails in `Wizard_Multirow_SampleImage_Viewer` (`0x611c0524`, img IDs `0x0148..0x025a`) remain pre-rendered ROM guide images and are separate from live view (earlier Test Pass 2 `Velvia Pop` `camera-tested` live view had no Soft Focus blur; this 31-slot build is currently `emulator-only`).

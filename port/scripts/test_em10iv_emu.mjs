@@ -12,7 +12,7 @@
  * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
  * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
  * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 7 scenarios + full session smoke test)
- * 8. Stage 6: feature_art_filter (Option B ART Filter UX: effect_key_map + Builder A/B labels + pipeline + 16-look & missing fallbacks + CLI --ux flags)
+ * 8. Stage 6: feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look & missing fallbacks + CLI --ux flags)
  */
 
 import assert from 'node:assert/strict';
@@ -389,7 +389,7 @@ async function testArtFilter() {
       }
     }
   );
-  log(`- **feature_art_filter: PASS** (effect_key_map + Builder A/B labels + 16-look/missing + --ux CLI + menu/S1/S2 smoke)`);
+  log(`- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 31-look/missing + --ux CLI + menu/S1/S2 smoke)`);
 }
 
 async function main() {
@@ -421,7 +421,7 @@ async function main() {
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**');
-    log('- feature_art_filter (Option B ART Filter UX: effect_key_map + Builder A/B labels + pipeline + 16-look/missing + CLI --ux): **PASS**');
+    log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

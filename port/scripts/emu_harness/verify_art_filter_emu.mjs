@@ -1,24 +1,26 @@
 #!/usr/bin/env node
 /**
- * Direct MN10300 execution verifier for E140 feature_art_filter (Option B UX) in om-emu.
+ * Direct MN10300 execution verifier for E140 feature_art_filter (Option B 31-slot UX) in om-emu.
  * Uses official refs/om-emu/emu/host/session.mjs openSession() + native call op.
  *
  * Verifies (emulator-only):
  *   1. Boot auto-load without S1 into heap P & zero writes to 0x622caa00..0x622caa0c.
  *   2. Direct effect_key_map (0x603570f3 -> art_key_hook):
- *        - Active ART1/ART2/ART4 -> {0, 0, 2} (Natural key bypass)
- *        - Unassigned ART5/ART11/ART16 (4-look pack) -> stock {1, variant, hw_pm}
+ *        - Active Pop Art I/II (0/1), Soft Focus (2), Pale I (3) -> {0, 0, 2}
+ *        - Unassigned Pale II/ART5+/ART11/ART16 (4-look pack) -> stock {1, variant, hw_pm}
  *        - Non-ART modes (Natural=2, Color Creator=9) -> stock untouched
- *        - 16-look pack -> ART11 (0x77, slot 10) & ART16 (0x7c, slot 15) also emit {0, 0, 2}
- *   3. Direct Label Builder A (0x60deaeca -> hookA) & Builder B (0x60deaf74 -> hookB):
- *        - Active ART1..4 / ART11..16 -> kind=5 inline UTF-16 look names ("Portra Warm", etc.)
- *        - Unassigned ART (>= n) & Color Creator (0x4f6) -> stock kind=4 fallback
- *        - Non-kind-4 entries -> stock path preserved without clobber
- *   4. Direct dev pipeline (color_selector 0x603bd2ab + fs_apply) & Picture Mode menu nav:
- *        - ART1 (Look 0), ART2 (Look 1) -> exact sat[12], H/L, v4 CCM, Tone LUT + LV idempotency
- *        - Unassigned ART5, Color Creator (sid 111=21), Natural (sid 111=1) -> 100% stock untouched
- *   5. Missing LOOKS.BIN -> 100% stock effect_key_map, stock labels, and stock dev pipeline.
- *   6. build_em10iv.py --ux {color_creator,art_filter} CLI flag smoke test.
+ *        - 31-look pack -> Grainy I/II (6/7), Dramatic II (17), Key Line I (18, 0x77), Instant (30, 0x7c) -> {0, 0, 2}
+ *   3. Direct is_lv_mono (0x6031968f -> lv_mono_hook):
+ *        - Grainy Film I/II & Dramatic Tone II -> 0 when slot active, 1 when unassigned/missing
+ *   4. Direct Label Builder A (0x60deaeca -> hookA) & Builder B (0x60deaf74 -> hookB):
+ *        - kind == 4 picker & Shooting Menu 1 str_ids -> kind=5 UTF-16 look names
+ *        - kind == 3 ART icons -> kind=5 1-2 uppercase initials ("PW", "VP", "CC", "DS", "AC", "A")
+ *        - Unassigned ART (>= n), Color Creator (0x4f6) & non-3/4 kind -> stock preserved
+ *   5. Direct dev pipeline (color_selector 0x603bd2ab + fs_apply) & Picture Mode menu nav:
+ *        - Pop Art I/II (0/1), Soft Focus (2), Pale I (3) -> exact sat[12], H/L, v4 CCM, Tone LUT + LV idempotency
+ *        - Unassigned Pale II (4), Color Creator (sid 111=21), Natural (sid 111=1) -> 100% stock untouched
+ *   6. Missing LOOKS.BIN -> 100% stock effect_key_map, is_lv_mono, labels & dev pipeline.
+ *   7. build_em10iv.py --ux {color_creator,art_filter} CLI flag smoke test.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -459,6 +461,9 @@ async function verifyV4Session(fsApplyAddr) {
     const lbOtherKind = runBuilderB(s, 3, 0x0043);
     assert.equal(lbOtherKind.kind, 3);
     assert.equal(lbOtherKind.id2, 0x0043);
+    const lbKind1 = runBuilderB(s, 1, 0x0a75); // non-3/4 kind must preserve stock path
+    assert.equal(lbKind1.kind, 1);
+    assert.equal(lbKind1.strId, 0x0a75);
     console.log('  [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks');
 
     // 1. Natural (sid 111 = 1) -> 100% stock untouched

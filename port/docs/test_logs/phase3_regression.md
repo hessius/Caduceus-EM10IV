@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T21:06:42.207Z
+**Date:** 2026-12-02T21:14:02.293Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -79,7 +79,7 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
     [PASS] build_em10iv.py --ux {color_creator,art_filter} CLI preset selection
   ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)
-- **feature_art_filter: PASS** (effect_key_map + Builder A/B labels + 16-look/missing + --ux CLI + menu/S1/S2 smoke)
+- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
 ## Summary
 - Deterministic build: **PASS**
@@ -89,6 +89,6 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**
-- feature_art_filter (Option B ART Filter UX: effect_key_map + Builder A/B labels + pipeline + 16-look/missing + CLI --ux): **PASS**
+- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
