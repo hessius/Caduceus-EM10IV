@@ -229,6 +229,13 @@
       "length": 5,
       "stock_hex": "cd1fcef034",
       "callee": "0x603bb28a"
+    },
+    "wb_gain_cc_hook": {
+      "site": "0x603c2862",
+      "length": 9,
+      "stock_hex": "5804a009c805cca103",
+      "cc_run": "0x603c286b",
+      "cc_skip": "0x603c2c09"
     }
   },
   "ui": {

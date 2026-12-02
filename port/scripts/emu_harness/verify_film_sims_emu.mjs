@@ -313,6 +313,45 @@ function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, hueSid = 0, customLut = 
   };
 }
 
+function runWbGainCalc(
+  s,
+  { picmodeRaw, hue = 0, vivid = 0, wbAb = 0, wbGm = 0, inGains = [512, 512, 256, 256] }
+) {
+  assert.equal(s.step(`SET:617=${hue}`).ok, true);
+  const picKeyBuf = Buffer.alloc(4);
+  picKeyBuf.writeUInt8(0, 0);
+  picKeyBuf.writeUInt8(0, 1);
+  picKeyBuf.writeUInt16LE(picmodeRaw, 2);
+
+  const res = s.input({
+    type: 'debug',
+    op: 'call',
+    fn: Number(E140_JSON.services.wb_gain_calc),
+    frame: [0xf0, 80],
+    regs: {
+      a0: 'scratch+0x0100',
+      a1: 'scratch+0x0120',
+      d0: wbAb & 0xff,
+      d1: wbGm & 0xff,
+    },
+    stack: [
+      'scratch+0x0140', // (84,sp) -> picmode key buffer
+      0, // (88,sp) -> wb preset override ptr (0)
+      0, // (92,sp) -> unused preset mode (0)
+      hue & 0xff, // (96,sp) -> Color Creator hue step
+      vivid & 0xff, // (100,sp) -> Color Creator vividness
+    ],
+    mem: [
+      ['scratch+0x0120', u16ArrToHex(inGains)],
+      ['scratch+0x0140', picKeyBuf.toString('hex')],
+    ],
+    read: [['scratch+0x0100', 8]],
+    scratch: 0x1000,
+  });
+  assert.equal(res.debug?.ok, true, `wb_gain_calc call failed: ${JSON.stringify(res)}`);
+  return hexToU16Arr(res.debug.reads[0].hex);
+}
+
 async function verifyV4Session(fsApplyAddr) {
   const looksPath = path.join(FIXTURES_DIR, 'valid_v4.bin');
   const looksBytes = fs.readFileSync(looksPath);
@@ -358,6 +397,7 @@ async function verifyV4Session(fsApplyAddr) {
     assert.deepEqual(nat.ccmU16, STOCK_M, 'Natural mode must keep stock CCM');
     assert.equal(nat.lutPtrOffsetFromScratch, 0x2000, 'Natural mode must keep stock LUT ptr');
     console.log('  [PASS] Scenario 1: Natural mode (sid 111=1) -> 100% stock');
+    const natWbShift = runWbGainCalc(s, { picmodeRaw: 2, hue: 0, vivid: 0, wbAb: 3, wbGm: -2 });
 
     // Navigate via real camera menu to Picture Mode -> Color Creator (sid 111=21)
     navToColorCreator(s);
@@ -433,6 +473,23 @@ async function verifyV4Session(fsApplyAddr) {
     assert.deepEqual(rOut.ccmU16, STOCK_M, 'Out-of-range must keep stock CCM');
     assert.equal(rOut.lutPtrOffsetFromScratch, 0x2000, 'Out-of-range must keep stock LUT ptr');
     console.log('  [PASS] Scenario 5: Color Creator + Out-of-range (sid 617=25) -> stock fallback');
+
+    // Scenario 8: wb_gain_calc in Color Creator Look 1 (Velvia Pop, wbAb=0, wbGm=0) -> neutral WB (tint bypassed)
+    const wbNeutralGains = [512, 512, 256, 256];
+    const wbLook1 = runWbGainCalc(s, { picmodeRaw: 9, hue: 1, vivid: 0, wbAb: 0, wbGm: 0, inGains: wbNeutralGains });
+    assert.deepEqual(wbLook1, wbNeutralGains, `CC Look 1 WB tint must be bypassed, got ${wbLook1}`);
+    console.log('  [PASS] Scenario 8: Color Creator + Look 1 -> neutral WB (wheel tint bypassed)');
+
+    // Scenario 9: wb_gain_calc in Color Creator Look 1 + manual WB shift (3, -2) -> matches Natural WB shift
+    const wbLook1Shift = runWbGainCalc(s, { picmodeRaw: 9, hue: 1, vivid: 0, wbAb: 3, wbGm: -2, inGains: wbNeutralGains });
+    assert.notDeepEqual(wbLook1Shift, wbNeutralGains, 'User WB shift must modify gains');
+    assert.deepEqual(wbLook1Shift, natWbShift, `User WB shift in Look 1 (${wbLook1Shift}) must match Natural (${natWbShift})`);
+    console.log('  [PASS] Scenario 9: Color Creator + Look 1 + user WB shift -> preserved verbatim');
+
+    // Scenario 10: wb_gain_calc in Color Creator Out-of-range (Hue=25) -> stock Color Creator WB tint active
+    const wbOut = runWbGainCalc(s, { picmodeRaw: 9, hue: 25, vivid: 0, wbAb: 0, wbGm: 0, inGains: wbNeutralGains });
+    assert.notDeepEqual(wbOut, wbNeutralGains, 'Out-of-range Color Creator slot must keep stock WB tint');
+    console.log('  [PASS] Scenario 10: Color Creator + Out-of-range (sid 617=25) -> stock WB tint active');
 
     const sum = s.close();
     assert.equal(sum.ok, true, `v4 session close error: ${JSON.stringify(sum.errors)}`);
@@ -512,6 +569,10 @@ async function verifyMissingLooksSession(fsApplyAddr) {
     assert.equal(p2.hslCount, 0);
     assert.equal(p2.applyCount, 0);
     console.log('  [PASS] Scenario 7: Missing LOOKS.BIN -> 100% stock fallback');
+    const wbMissingGains = [512, 512, 256, 256];
+    const wbMissing = runWbGainCalc(s, { picmodeRaw: 9, hue: 1, vivid: 0, wbAb: 0, wbGm: 0, inGains: wbMissingGains });
+    assert.notDeepEqual(wbMissing, wbMissingGains, 'Missing LOOKS.BIN must fall back to stock Color Creator WB tint');
+    console.log('  [PASS] Scenario 11: Missing LOOKS.BIN -> stock Color Creator WB tint preserved');
     const sum = s.close();
     assert.equal(sum.ok, true);
   } catch (e) {
@@ -530,7 +591,7 @@ async function main() {
   await verifyV4Session(fsApplyAddr);
   await verifyV3NoToneSession(fsApplyAddr);
   await verifyMissingLooksSession(fsApplyAddr);
-  console.log('ALL 7 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)');
+  console.log('ALL 11 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)');
 }
 
 main().catch((e) => {
