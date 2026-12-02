@@ -166,6 +166,12 @@
       "stock_hex": "cd2d01f024",
       "callee": "0x602d71ce"
     },
+    "appevent_any": {
+      "site": "0x602d70a6",
+      "resume": "0x602d70ae",
+      "length": 8,
+      "stock_hex": "5810fcec00000002"
+    },
     "color_selector": {
       "site": "0x603bd332",
       "resume": "0x603bd337",

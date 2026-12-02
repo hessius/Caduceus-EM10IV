@@ -1,7 +1,7 @@
 /* E140 (OM-D E-M10 Mark IV v1.1) SD Card LOOKS.BIN Loader & Opt-In Logger
  * Proven Section 3 tail placement: 0x605b1900 (inside 0x605b18c0..0x605b2000).
- * Hook site: 0x602d70a1 (appevent_s1_hook_site, inside 0x100/0x101 release gate).
- * Resume:    0x602d70a6.
+ * Hook site: 0x602d70a6 (appevent_any, every event in appevent_get loop).
+ * Resume:    0x602d70ae.
  *
  * State: Heap block P (256 B aligned inside 384 B Pool 1 malloc, [0xa1f8d800, 0xa1f98440)).
  *   E140_P_HANDLE = 0x622ca682 (u16 alignment padding at OlyHfwEventManager + 174,
@@ -21,6 +21,7 @@
  *   +28  u8  lg_on (0 = unchecked, 1 = DEBUG.TXT found, 2 = DEBUG.TXT absent)
  *   +29  u8  lg_sig (last logged state signature)
  *   +32  u32 lg_count (CADLOG writes this boot)
+ *   +36  u32 lg_last_apply (last apply_count written to CADLOG)
  *
  * AM33 rules: NEVER emit `clr aN`; `call` clobbers `mdr`.
  */
@@ -46,6 +47,7 @@
 .equ P_LGON,         28
 .equ P_LG_SIG,       29
 .equ P_LGN,          32
+.equ P_LG_LAST_AP,   36
 
 .am33_2
 .text
@@ -57,13 +59,44 @@
 
 _start:
 sd_hook:
-    call E140_REL_NOTICE,[d2,d3,a2,a3],36
     mov  (E140_COPIED),d0
     and  0x1ff,d0
     cmp  0x1ff,d0
     bne  sd_hook_out
+    mov  (E140_MEDIA_STATUS),d0
+    cmp  0xf000,d0
+    bne  sd_hook_out
+    call p_get,[d2],8
+    cmp  0,a0
+    beq  sd_need_gate
+    movbu (P_SD_STATE,a0),d0
+    cmp  0,d0
+    beq  sd_need_gate
+    movbu (P_LGON,a0),d0
+    cmp  2,d0
+    beq  sd_hook_out
+    cmp  1,d0
+    bne  sd_need_gate
+    mov  (P_APPLY_COUNT,a0),d0
+    mov  (P_LG_LAST_AP,a0),d1
+    cmp  d1,d0
+    bne  sd_need_gate
+    mov  (P_LGN,a0),d0
+    cmp  0,d0
+    beq  sd_need_gate
+    movbu (P_SD_TRIES,a0),d0
+    asl  1,d0
+    movbu (P_SD_STATE,a0),d1
+    xor  d1,d0
+    and  0xff,d0
+    movbu (P_LG_SIG,a0),d1
+    cmp  d1,d0
+    beq  sd_hook_out
+sd_need_gate:
     call sd_gate,[d2,d3,a2,a3],36
 sd_hook_out:
+    mov  (16,sp),d0
+    btst 0x02000000,d0
     jmp  E140_APPEVENT_RESUME
 
 /* =========================================================================
@@ -161,6 +194,10 @@ sd_gate:
     bne  gate_exit
     movhu (4,sp),d0
     movhu (E140_HLS_TID),d1
+    cmp  0,d1
+    beq  gate_exit
+    btst 0x8000,d1
+    bne  gate_exit
     cmp  d1,d0
     bne  gate_exit
 
@@ -474,10 +511,16 @@ dbg_check_sig:
     beq  dbg_write
     movbu (P_LG_SIG,a0),d1
     cmp  d1,d0
+    bne  dbg_write
+    mov  (P_APPLY_COUNT,a0),d1
+    mov  (P_LG_LAST_AP,a0),d2
+    cmp  d2,d1
     beq  dbg_done
 
 dbg_write:
     movbu d0,(P_LG_SIG,a0)
+    mov  (P_APPLY_COUNT,a0),d0
+    mov  d0,(P_LG_LAST_AP,a0)
     mov  (P_LGN,a0),d0
     inc  d0
     mov  d0,(P_LGN,a0)

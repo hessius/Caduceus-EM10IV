@@ -43,7 +43,7 @@ fw_tail:
     assert len(blob) <= label_at - code_at, f"fw_val overflow: {len(blob)}"
 
     label_bytes = b"Caduceus\x00"
-    sfx_bytes = "C0.1".encode("utf-16le") + b"\x00\x00"
+    sfx_bytes = "0.1".encode("utf-16le") + b"\x00\x00"
     assert sfx_at + len(sfx_bytes) <= 0x6121bff0
 
     edits = [
@@ -73,7 +73,7 @@ fw_tail:
             "addr": f"0x{sfx_at:08x}",
             "expect": ("ff" * len(sfx_bytes)),
             "new": sfx_bytes.hex(),
-            "why": "UTF-16LE 'C0.1' Body version replacement in proven sec-6 tail",
+            "why": "UTF-16LE '0.1' Body version replacement in proven sec-6 tail",
         },
     ]
 

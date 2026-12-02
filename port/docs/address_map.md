@@ -7,7 +7,7 @@
 
 > **Verification Policy (`AGENTS.md` Rule 0 & Rule 12):**  
 > - Zero addresses were copied blindly from `E142` or any other body; every `E140` address below was located independently and verified against `E140` v1.1 disassembly (`mn10300-elf-objdump -m am33-2`) and/or runtime execution in `refs/om-emu`.  
-> - Status labels: **`emulator-only`** (verified in `om-emu`), **`analysis/guess`** (static disassembly/analysis, not yet executed on a real body). Zero claims are `camera-tested`.
+> - Status labels: **`camera-tested`** (verified on real `E140` body — see `port/docs/test_logs/phase4_hardware.md`), **`emulator-only`** (verified in `om-emu`), **`analysis/guess`** (static disassembly/analysis, not yet executed).
 
 ---
 
@@ -35,7 +35,8 @@
 | `MOUNT_SET` | `0x6077d590` | `0x6077d277` | opcode `0xf000` + objdump | **Y** | Low | `analysis/guess` | Sets media status by type (`d0`: `4`, `8`, `1`, `32`). |
 | `MEDIA_STATUS` (SD type 4) | `0x61fa8fd0` | `0x61fa9020` | objdump (`0x6077d28a`) | **Y** | Low | `analysis/guess` | Type 4 SD word (`0xf000 = MOUNT OK`). Sibling words: `0x61fa9008` (32), `0x61fa9010` (1), `0x61fa9018` (8). |
 | `appevent_get` | `0x602c7f5a` | `0x602d6f9c` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | HLS_EVENT message loop (`[d2,d3,a2,a3],88`). |
-| `appevent_s1_hook_site` | `0x602c805f` | `0x602d70a1` | `xmatch` + objdump | **Y** | Med | `analysis/guess` | `call 0x602d71ce,[d2,d3,a2,a3],36` (`cd 2d 01 f0 24`), inside `0x100/0x101` gate; resume `0x602d70a6`. |
+| `appevent_s1_hook_site` | `0x602c805f` | `0x602d70a1` | `xmatch` + objdump | **Y** | Med | `camera-tested` | `call 0x602d71ce,[d2,d3,a2,a3],36` (`cd 2d 01 f0 24`), inside `0x100/0x101` gate; resume `0x602d70a6` (used by `safety_step5_noop`). |
+| `appevent_any` | `0x602c8064` *(join)* | `0x602d70a6` | objdump + `om-emu` | **Y** | Med | `emulator-only` | `mov (16,sp),d0; btst 0x02000000,d0` (`58 10 fc ec 00 00 00 02`, `8` B); join point for every `appevent_get` event, resume `0x602d70ae` (`beq 0x602d70c3`, used by `feature_sd_loader` boot auto-load). |
 | `api_event_check_release_notice` | `0x602c818c` | `0x602d71ce` | objdump (`0x602d70a1` target) | **Y** | Low | `analysis/guess` | Original callee at `0x602d70a1` (`a0` = event ptr `(12,sp)`). |
 | `OlyHfwEventManager` (RAM) | `0x622cbc14` | `0x622ca5d4` | objdump (`0x6076f7e8` / `0x6076f61a`) + `om-emu` | **Y** | Low | `emulator-only` | Guarded by `0x61fa7660`/`0x61fa7664`; ctor `0x6076f61a`. |
 | `HLS_TID` (EventMgr `+172`) | `0x622cbcc0` | `0x622ca680` | objdump (`0x6076f951`) + `om-emu` | **Y** | Low | `emulator-only` | `u16` initialized to `-1`, observed `0x0092` post-boot in `om-emu`. |

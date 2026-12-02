@@ -32,4 +32,20 @@
 - [x] **3.6 Stage 5 (`feature_film_sims`):** Implemented & verified (`port/patches/feature_film_sims/{film_sims.s,patch.py}`, Section-1 tail `0x60210090`, `fs_apply=0x6021028c`). Uses `cc_sel` (`0x603bd31a`) + `cc_hl` (`0x603bd337`) + `fs_hook` (`0x603be46b`), lock-free `prop_getter` (`0x9481==9`, `0xe8f1`), canonical Control Panel `LOOKS.BIN` v3/v4 layout, and `verify_film_sims_emu.mjs` direct MN10300 execution across all 7 scenarios in `om-emu` (`emulator-only`).
 - [x] **3.7 Automated Regression Suite (`port/scripts/test_em10iv_emu.mjs`):** Rebuilt with strict assertions across all stages + direct MN10300 `verify_film_sims_emu.mjs`, logged in `port/docs/test_logs/phase3_regression.md` (deterministic build, binary audit across all targets, Stage 1-5 suites all PASS, `emulator-only`).
 - [x] **3.8 Reproducible `.pkg.bin` Packager & Binary Audit:** `build_em10iv.py --package-all` generating `firmware/builds/SHA256SUMS.txt` & `port/docs/test_logs/binary_audit.md` (`0` gap bytes, `0` `clr aN`) — hash-determinism confirmed in regression suite.
-- [ ] **[HUMAN GATE B]:** Pending Phase 3 completion before any hardware flashing.
+- [x] **[HUMAN GATE B]:** Approved after Phase 3 audit and PR #8 verification; hardware safety ladder executed end-to-end.
+
+## Phase 4: Staged Real-Camera Verification (`camera-tested` PASS)
+> Logged in `port/docs/test_logs/phase4_hardware.md` and tracked via GitHub Issues #9–#12 (all closed).
+
+- [x] **4.1 Step 1 — Official Stock v1.1 (`#10`):** Upgraded body `1.0 -> 1.1` via full stock `OLY_E_140_1100_0000_0000.BIN` (`OK + Power`); verified `Body: 1.1` (`Lens: 1.0`).
+- [x] **4.2 Step 2 — Stock Restore Round-Trip (`#10`):** Verified single-component `0x100` stock slice (`E140_stock_restore.pkg.bin`) via `OK + Power` (`solid -> blinking`, normal boot `Body: 1.1`).
+- [x] **4.3 Step 3 — Harmless Version String + Restore (`#11`):** `step3_text` displayed `Caduceus: C0.1` (`C0.1` clipped in 3-char `X.Y` box -> fixed to `0.1` in #15); restored cleanly to `BODY: 1.1`.
+- [x] **4.4 Step 4 — Harmless Data Edit (`#11`):** `step4_data` verified clean boot, menus, 2-hour (`7200s`) movie recording limit, and photo/video playback.
+- [x] **4.5 Step 5 — Verified Section-Tail Code Cave + No-Op Hook (`#11`):** `step5_noop` verified S1 half-press Section-3 tail trampoline (`0x605b1900`), P/A/S/M, burst, video, playback, and sleep/wake cycles.
+- [x] **4.6 Step 6 — MVP Film Simulations (`#12`):** `mvp_film_sims` verified stock fallback without `EM10MOD/`, `CADLOG.TXT` (`E140 C=000001FF M=0000F000 S=00000101 P=A1F96C80 N=00040004 A=00000000`), and real `RAW + JPEG` film-look application with untouched `.ORF` RAWs.
+
+## Phase 5 & Post-MVP Follow-Up Backlog
+- [ ] **#13:** Auto-load `EM10MOD/LOOKS.BIN` on boot + `P_APPLY_COUNT` refresh in `CADLOG.TXT` (`emulator-only` on `feat/phase4-log-autoload-v01`).
+- [ ] **#15:** Fix Setup -> Firmware version string clipping (`"C0.1"` -> `"0.1"`, `emulator-only` on `feat/phase4-log-autoload-v01`).
+- [ ] **#14:** UX: ART Filter mode (16 named film simulation slots) + build-time UX preference selector.
+- [ ] **#16:** Phase 5: Color/Matrix Calibration (neutralize Color Creator `Hue=2/3` magenta base CCM) & Control Panel Integration (`E140`).

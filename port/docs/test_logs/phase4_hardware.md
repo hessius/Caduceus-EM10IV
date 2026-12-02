@@ -1,0 +1,60 @@
+# Phase 4 Hardware Verification Log (E140 v1.1)
+
+**Dates:** 2026-12-01 – 2026-12-02  
+**Hardware:** Olympus OM-D E-M10 Mark IV (`E140`, TruePic VIII / MN10300 AM33-2)  
+**Baseline Tested Before Flash:** `Body: 1.0`, `Lens: 1.0`  
+**Workflow:** Single camera-formatted SD card with untouched stock packages retained safely on host Mac  
+**Issue Tracking:** [#9](https://github.com/hessius/Caduceus-OM10IV/issues/9) (Master Tracker), [#10](https://github.com/hessius/Caduceus-OM10IV/issues/10) (Steps 1–2), [#11](https://github.com/hessius/Caduceus-OM10IV/issues/11) (Steps 3–5), [#12](https://github.com/hessius/Caduceus-OM10IV/issues/12) (Step 6)
+
+> **Status Labeling (`AGENTS.md` Rule 12):** Every Phase 4 step below (Steps 1–6) is **`camera-tested`** on the physical E-M10 Mark IV body. Subsequent fixes (#13, #15) on this branch are **`emulator-only`** until re-flashed on hardware.
+
+---
+
+## 1. Summary Table (`camera-tested` PASS — All 6 Steps)
+
+| Step | Target / Package | Size (B) | SHA-256 | Hardware Outcome | Status |
+|---|---|---:|---|---|---|
+| **1 + 2A** | Full stock v1.1 (`OLY_E_140_1100_0000_0000.BIN`) | 111,017,984 | `73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd` | `OK + Power` updated Body `1.0 -> 1.1` (Lens `1.0` unaffected); clean boot | `camera-tested` PASS (#10) |
+| **2B** | Single-component `0x100` restore (`E140_stock_restore.pkg.bin`) | 26,214,400 | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` | `OK + Power` solid -> steady blink LED; clean boot to `Body: 1.1` | `camera-tested` PASS (#10) |
+| **3A / 3B** | `step3_text` (`E140_step3_text.pkg.bin`) + restore | 26,214,400 | `6f7e0e8ccb9f253e6a475d207d8cc67a8acc0796172f62aab14c49dc0f47736a` | Displayed `Caduceus: C0.1` (`C0.1` clips slightly in 3-char box); `2B` restored `BODY: 1.1` | `camera-tested` PASS (#11) |
+| **4** | `step4_data` (`E140_step4_data.pkg.bin`) | 26,214,400 | `e89c2ea9a5d6e1270b19cf16818433ded42ebfebc2d1e230decdc2785e490d30` | Clean boot; 2-hour (`7200s`) movie limit confirmed; photo & video playback normal | `camera-tested` PASS (#11) |
+| **5** | `step5_noop` (`E140_step5_noop.pkg.bin`) | 26,214,400 | `ecaa18cc1f0676ddea92203b3532692d4242c5bec60e20e29fc9d56637f4dbce` | S1 half-press trampoline in sec-3 tail + P/A/S/M, burst, video (29m stock), playback, sleep/wake stable | `camera-tested` PASS (#11) |
+| **6.1–6.4** | `mvp_film_sims` (`E140_mvp_film_sims.pkg.bin`) | 26,214,400 | `19e53e8d93c2180ec1a604bd546d2105c739f6ce8823de343d68dc194e532aa1` | Stock fallback without `EM10MOD/` OK; `LOOKS.BIN` v4 loaded & modified JPEGs while `.ORF` RAWs remained untouched | `camera-tested` PASS (#12) |
+
+---
+
+## 2. Key Hardware Findings & Telemetry
+
+### 2.1 Bootloader, `OK + Power`, and Single-Component `0x100` Packaging (`#10`)
+- Unlike TruePic VIII sibling `E-PL9` (which refused even official stock via `OK + Power`), `E140` accepts both the 5-component full stock container (`1.0 -> 1.1`) and single-component `0x100` (`26,214,400` B) packages cleanly via `OK + Power` (`solid LED -> steady ~2 Hz blink`).
+
+### 2.2 Section-Tail Loading & `CADLOG.TXT` Telemetry (`#11`, `#12`)
+- **Step 3** proved Section 6 tail code + strings (`0x6121bf00..0x6121bfca`) load and execute cleanly on hardware.
+- **Step 5** proved Section 3 tail (`0x605b1900`) loads and executes cleanly on hardware across repeated S1 half-presses and full camera stress testing.
+- **Step 6 `DEBUG.TXT -> CADLOG.TXT` output** (captured with `DEBUG.TXT` present and 1 shot taken):
+  ```text
+  E140 C=000001FF M=0000F000 S=00000101 P=A1F96C80 N=00040004 A=00000000
+  ```
+  - `C=000001FF`: all 9 firmware sections (`bits 0..8`) copied into RAM on real hardware.
+  - `M=0000F000`: SD slot mounted (`0xf000`).
+  - `S=00000101`: `EM10MOD/LOOKS.BIN` loaded cleanly on try `1` (`state = 1`).
+  - `P=A1F96C80`, `N=00040004`: v4 `LOOKS.BIN` (`n=4`) allocated on heap.
+  - `A=00000000`: explained by `sd_loader.s`'s initial `dbg_check_sig` only hashing `P_SD_TRIES` / `P_SD_STATE` (writing once on first `S1` before `S2` incremented `P_APPLY_COUNT`) — addressed in [#13](https://github.com/hessius/Caduceus-OM10IV/issues/13).
+
+### 2.3 Real-Hardware RAW + JPEG Analysis (`PC020039` & `PC020040`, `#12`)
+Measured from user-captured RAW + JPEG pairs (note: no `EM10MOD/` test also passed stock fallback first):
+
+- **`PC020039` (`CamSet 0x532` Color=`3` `Diag Shift`, `Vivid=0`, `blacks=+4, whites=-4`):**
+  - `.ORF` (`19,343,951` B) decoded cleanly (`sips`, neutral wood/floor, untouched `ImgProc 0x200` `(378, 65448, 65502, 65482, 364, 65482, 0, 65452, 340)`).
+  - RGB histogram comparison: RAW `p0.1 = 0/0/0`, `max = 237/247/251` -> JPEG (`10,116,517` B) `p0.1 = 13/12/13`, `max = 240/231/230` (lifted black floor and compressed highlight ceiling).
+- **`PC020040` (`CamSet 0x532` Color=`2` `Classic Chrome`, `Vivid=0`, `blacks=+3, whites=-2, sat=-2..-5`):**
+  - `.ORF` (`19,339,922` B) decoded cleanly (`sips`, untouched `ImgProc 0x200`).
+  - RGB histogram comparison: RAW `p0.1 = 4/1/0`, median `R=134 / G=96 / B=39` -> JPEG (`8,815,504` B) `p0.1 = 12/12/12`, median `R=122 / G=87 / B=78`.
+- **Calibration observation (`analysis/guess`):** Both `Hue=2` and `Hue=3` JPEGs exhibited a rosy/magenta tint on yellow wood compared to RAW, likely because stock Color Creator's active CCM `M` at `Hue=2/3` already applies a red/magenta shift underneath `N = L * M`.
+
+### 2.4 Real-Hardware UX & Polish Findings (`#11`, `#12`)
+- **Version box width (`#15`):** `"Caduceus: C0.1"` clipped slightly on both sides in the 3-char `"X.Y"` center-aligned Setup -> Firmware widget -> tracked & fixed to `"0.1"` in [#15](https://github.com/hessius/Caduceus-OM10IV/issues/15).
+- **Manual S1 trigger (`#13`):** User had to exit Color Creator, half-press in another mode, then re-enter Color Creator to load `LOOKS.BIN` -> boot auto-load implemented in [#13](https://github.com/hessius/Caduceus-OM10IV/issues/13).
+- **ART Filter UX & Phase 5 Calibration (`#14`, `#16`):** Future dedicated work tracked in:
+  - [#14](https://github.com/hessius/Caduceus-OM10IV/issues/14): ART Filter mode (16 named film simulation slots) + build-time UX preference selector
+  - [#16](https://github.com/hessius/Caduceus-OM10IV/issues/16): Phase 5 color/matrix calibration & Control Panel `E140` integration

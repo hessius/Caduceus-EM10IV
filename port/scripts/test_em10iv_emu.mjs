@@ -162,13 +162,13 @@ async function testSafetyStep3() {
       assert.equal(desc.hex, '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
       const lbl = Buffer.from(s.step('read:0x6121bfb0:9').hex, 'hex').toString('ascii');
       assert.equal(lbl, 'Caduceus\0', `unexpected label: ${JSON.stringify(lbl)}`);
-      const ver = Buffer.from(s.step('read:0x6121bfc0:10').hex, 'hex').toString('utf16le');
-      assert.equal(ver, 'C0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
+      const ver = Buffer.from(s.step('read:0x6121bfc0:8').hex, 'hex').toString('utf16le');
+      assert.equal(ver, '0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
     }
   );
   const hits = sum.traces?.counts?.[toNotation(0x6121bf00)] ?? 0;
   assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits}`);
-  log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='C0.1')`);
+  log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='0.1')`);
 }
 
 async function testSafetyStep4() {
@@ -227,9 +227,10 @@ function parseCadlog(text) {
 }
 
 async function testSdLoader() {
-  log('\n## 6. Stage 4: feature_sd_loader (8 Edge Cases + Retry Exhaustion + Opt-In CADLOG)');
+  log('\n## 6. Stage 4: feature_sd_loader (9 Edge/Autoload Cases + CADLOG Refresh + Opt-In Logger)');
 
   const cases = [
+    { name: 'autoload_no_s1', file: 'valid_v4.bin', tokens: ['wait:1500'], expS: '00000101', expPNonZero: true, expN: '00040004' },
     { name: 'valid_v4', file: 'valid_v4.bin', tokens: ['wait:1500', 's1', 's2'], expS: '00000101', expPNonZero: true, expN: '00040004' },
     { name: 'valid_v3', file: 'valid_v3.bin', tokens: ['wait:1500', 's1', 's2'], expS: '00000101', expPNonZero: true, expN: '00030004' },
     {
@@ -276,7 +277,42 @@ async function testSdLoader() {
     log(`  CADLOG: ${cadlog}`);
   }
 
-  // Explicit DEBUG.TXT absent test: verify 0 SD writes (no CADLOG.TXT) & P_LGON == 2 (one-shot)
+  // Explicit CADLOG P_APPLY_COUNT refresh test (P_LG_LAST_AP)
+  const refreshLog = '/tmp/cadlog_apply_refresh.txt';
+  try { fs.unlinkSync(refreshLog); } catch {}
+  await withEmuSession(
+    'sd_loader_apply_refresh',
+    [path.join(BUILD_DIR, 'sd_loader/edits.json')],
+    {
+      cardPuts: [
+        ['EM10MOD\\DEBUG.TXT', DEBUG_TRIGGER],
+        ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')],
+      ],
+      cardGets: [['EM10MOD\\CADLOG.TXT', refreshLog]],
+    },
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      const handleHex = s.step(`read:${Number(E140_JSON.ram_slots.p_handle_u16)}:2`).hex;
+      const handle = Buffer.from(handleHex, 'hex').readUInt16LE(0);
+      assert.ok(handle !== 0, 'P handle must be allocated on boot auto-load');
+      const pAddr = (Number(E140_JSON.ram_slots.p_base) + (handle << 7)) >>> 0;
+      const pBytes = Buffer.from(s.step(`read:${pAddr}:40`).hex, 'hex');
+      assert.equal(pBytes[6], 1, 'P_SD_STATE must be 1');
+      const wr = s.input({ type: 'debug', op: 'write', addr: pAddr + 16, hex: '03000000' });
+      assert.equal(wr.debug?.ok, true, `debug write P_APPLY_COUNT failed: ${JSON.stringify(wr)}`);
+      assert.equal(s.step('s1').ok, true);
+      const pAfter = Buffer.from(s.step(`read:${pAddr}:40`).hex, 'hex');
+      assert.equal(pAfter.readUInt32LE(36), 3, 'P_LG_LAST_AP must update to 3 after refresh');
+    }
+  );
+  assert.equal(fs.existsSync(refreshLog), true, 'CADLOG.TXT missing for apply_refresh');
+  const refreshedCadlog = fs.readFileSync(refreshLog, 'utf8').trim();
+  const refreshedParsed = parseCadlog(refreshedCadlog);
+  assert.equal(refreshedParsed.A, '00000003', `expected A=00000003 after P_APPLY_COUNT change, got ${refreshedParsed.A}`);
+  log(`- sd_loader_apply_refresh: PASS`);
+  log(`  CADLOG: ${refreshedCadlog}`);
+
+  // Explicit DEBUG.TXT absent test: verify boot auto-load without s1, 0 SD writes (no CADLOG.TXT) & P_LGON == 2
   log('\n### DEBUG.TXT Absent Check (0 SD writes & one-shot P_LGON == 2)');
   let lgOnVal = -1;
   const { sum: noDbgSum } = await withEmuSession(
@@ -285,14 +321,11 @@ async function testSdLoader() {
     { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
     async (s) => {
       assert.equal(s.step('wait:1500').ok, true);
-      assert.equal(s.step('s1').ok, true);
-      assert.equal(s.step('s1').ok, true);
-      assert.equal(s.step('s2').ok, true);
       const handleHex = s.step(`read:${Number(E140_JSON.ram_slots.p_handle_u16)}:2`).hex;
       const handle = Buffer.from(handleHex, 'hex').readUInt16LE(0);
-      assert.ok(handle !== 0, 'P handle must be allocated');
+      assert.ok(handle !== 0, 'P handle must be allocated on boot auto-load');
       const pAddr = (Number(E140_JSON.ram_slots.p_base) + (handle << 7)) >>> 0;
-      const pBytes = Buffer.from(s.step(`read:${pAddr}:36`).hex, 'hex');
+      const pBytes = Buffer.from(s.step(`read:${pAddr}:40`).hex, 'hex');
       assert.equal(pBytes[6], 1, 'P_SD_STATE must be 1');
       lgOnVal = pBytes[28];
       assert.equal(lgOnVal, 2, `expected P_LGON == 2 (absent one-shot), got ${lgOnVal}`);
@@ -301,7 +334,7 @@ async function testSdLoader() {
   const hasCadlog = noDbgSum.card.some((e) => e.path.toUpperCase() === 'EM10MOD/CADLOG.TXT');
   assert.equal(hasCadlog, false, 'CADLOG.TXT must NOT be created when DEBUG.TXT is absent');
   log(`- sd_loader_no_debug: PASS (0 CADLOG.TXT writes, P_LGON=${lgOnVal})`);
-  log(`- **feature_sd_loader: PASS** (8/8 edge cases + retry exhaustion + DEBUG.TXT absent check)`);
+  log(`- **feature_sd_loader: PASS** (9/9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent check)`);
 }
 
 async function testFilmSims() {
@@ -357,7 +390,7 @@ async function main() {
     log('- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**');
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
-    log('- feature_sd_loader (8 edge cases + retry exhaustion + DEBUG.TXT absent 0-write): **PASS**');
+    log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
