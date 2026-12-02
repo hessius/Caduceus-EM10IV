@@ -641,6 +641,7 @@ async function verifyMissingLooksSession(fsApplyAddr) {
 
 function verifyBuilderUxCli() {
   const outArt = '/tmp/e140_ux_art_check.json';
+  const outArtNoThumb = '/tmp/e140_ux_art_nothumb_check.json';
   const outCc = '/tmp/e140_ux_cc_check.json';
   try {
     const rArt = spawnSync('python3', ['port/scripts/build_em10iv.py', '--ux', 'art_filter', '--emit-edits', outArt], {
@@ -648,6 +649,12 @@ function verifyBuilderUxCli() {
       encoding: 'utf8',
     });
     assert.equal(rArt.status, 0, rArt.stderr);
+    const rArtNt = spawnSync(
+      'python3',
+      ['port/scripts/build_em10iv.py', '--ux', 'art_filter', '--no-art-thumbnails', '--emit-edits', outArtNoThumb],
+      { cwd: ROOT, encoding: 'utf8' }
+    );
+    assert.equal(rArtNt.status, 0, rArtNt.stderr);
     const rCc = spawnSync('python3', ['port/scripts/build_em10iv.py', '--ux', 'color_creator', '--emit-edits', outCc], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -657,15 +664,22 @@ function verifyBuilderUxCli() {
       'safety_step3_text',
       'feature_sd_loader',
       'feature_art_filter',
+      'feature_art_thumbnails',
+    ]);
+    assert.deepEqual(JSON.parse(fs.readFileSync(outArtNoThumb, 'utf8')).modules, [
+      'safety_step3_text',
+      'feature_sd_loader',
+      'feature_art_filter',
     ]);
     assert.deepEqual(JSON.parse(fs.readFileSync(outCc, 'utf8')).modules, [
       'safety_step3_text',
       'feature_sd_loader',
       'feature_film_sims',
     ]);
-    console.log('  [PASS] build_em10iv.py --ux {color_creator,art_filter} CLI preset selection');
+    console.log('  [PASS] build_em10iv.py --ux {color_creator,art_filter} (+ --no-art-thumbnails) CLI preset selection');
   } finally {
     try { fs.unlinkSync(outArt); } catch {}
+    try { fs.unlinkSync(outArtNoThumb); } catch {}
     try { fs.unlinkSync(outCc); } catch {}
   }
 }

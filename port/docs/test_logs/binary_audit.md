@@ -4,10 +4,11 @@
 - **Component `0x100` Base / Size:** `0x60020020` / `26,214,336` B
 - **Proven Section-Tail Rule (`AGENTS.md` Rule 3):** **0 bytes permitted in any of the 9 inter-section gaps (`7,080,832 B` FORBIDDEN).**
 - **Opcode Rule (`AGENTS.md` Rule 11):** **0 `clr aN` instructions permitted.**
-- **Bootloader / Updater / `OK + Power` Recovery:** Component-selective `0x100` only; bootloader/updater components (`0x101`, `0x106`, `0x10e`, `0x102`) untouched.
+- **Bootloader / Updater / `OK + Power` Recovery:** bootloader/updater components (`0x101`, `0x106`, `0x10e`) strictly untouched; `0x102` (`RES_MODE_PIC`) modified only in `mvp_art_filter` across the 43 ART sample JPEG slots (0 directory bytes changed).
 
-## 1. Stock Restore Package
+## 1. Stock Restore Packages
 - `firmware/builds/restore/E140_stock_restore.pkg.bin`: `26,214,400` B, SHA-256 `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`, `0` bytes changed vs stock `0x100`.
+- `firmware/builds/restore/E140_stock_restore_100_102.pkg.bin`: `39,321,600` B, SHA-256 `f6d1b6cb675e36f30e002e7727d18d8a3f4dd4a0b96db362d0d95e2b9c6d0a17`, `0` bytes changed vs stock `0x100 + 0x102`.
 
 ## 2. Build Matrix & Audits
 
@@ -79,11 +80,12 @@
 | `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> sec-1 cc_hl (apply 12-sector Hue/Lightness after color_builder) |
 | `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage |
 
-### Target `mvp_art_filter` (safety_step3_text, feature_sd_loader, feature_art_filter)
-- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`26,214,400` B, SHA-256 `ae4b14fdaa0cf0b6e37878205300a64d9d7a04fb00b0f19611ff5ec9b03f0f2e`)
+### Target `mvp_art_filter` (safety_step3_text, feature_sd_loader, feature_art_filter, feature_art_thumbnails)
+- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`39,321,600` B, SHA-256 `1b7c93bbaf7025c7bac149b1177c1716d5113572e4c01d8ee3534024fc9d78f2`)
 - **Edits:** `17` spans, `4351` bytes modified in `0x100` (`4358` B in proven section tails, `71` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
+- **Component `0x102` (`RES_MODE_PIC`):** `43` ART JPEG slots (`31` unique tiles), JPEG size `9005..13556` B (0 directory bytes touched, `1,244,731` B changed vs stock `0x102`; `0x101`/`0x106`/`0x10e` untouched).
 
 | Address Range | Bytes | Changed | Placement | Purpose |
 |---|---|---|---|---|

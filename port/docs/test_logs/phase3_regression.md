@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T21:14:02.293Z
+**Date:** 2026-12-02T22:05:55.685Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 46da9eb1629526115bf1e294187dd290ca5cce13a3d58ecd046231a1680a9e5d
-- Build 2 SHA256SUMS hash: 46da9eb1629526115bf1e294187dd290ca5cce13a3d58ecd046231a1680a9e5d
+- Build 1 SHA256SUMS hash: 5108ed58689a0abb91d6af8423b81a8ad7431cee0aa061e6b75a96c3aa1f7c72
+- Build 2 SHA256SUMS hash: 5108ed58689a0abb91d6af8423b81a8ad7431cee0aa061e6b75a96c3aa1f7c72
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -77,9 +77,10 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] Unassigned Pale II (slot 4), Color Creator & Natural -> 100% stock untouched
     [PASS] 31-look pack: slots 0..30, is_lv_mono bypass, menu/picker labels, initials ("AC"/"A") & pipeline OK
     [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
-    [PASS] build_em10iv.py --ux {color_creator,art_filter} CLI preset selection
+    [PASS] build_em10iv.py --ux {color_creator,art_filter} (+ --no-art-thumbnails) CLI preset selection
   ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)
-- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
+  ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
+- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
 ## Summary
 - Deterministic build: **PASS**

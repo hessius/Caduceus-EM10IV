@@ -231,6 +231,7 @@ def load_patch_module(name: str):
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
     all_edits = []
     allow_sites = set()
+    component_patches: dict[int, list] = {}
     helpers = dict(
         assemble_asm=assemble_asm,
         audit_mn10300_code=audit_mn10300_code,
@@ -242,6 +243,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
         all_edits.extend(res["edits"])
+        for ckind, patch_fn in res.get("component_patches", {}).items():
+            if ckind != 0x102:
+                raise RuntimeError(f"Unsupported non-0x100 component patch kind {ckind:#x} in {mname}")
+            component_patches.setdefault(ckind, []).append(patch_fn)
     rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites)
     spec = {
         "camera": "E140",
@@ -249,10 +254,32 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
         "components": ["0x100"],
         "edits": all_edits,
     }
-    return spec, rows
+    return spec, rows, component_patches
 
 
-def emit_pkg(cfg: dict, comps: list[dict], by_kind: dict, edits: list[dict], out_pkg: Path):
+def _audit_c102_diff(orig_102: bytes, patched_102: bytes, audit: dict) -> int:
+    if len(patched_102) != len(orig_102):
+        raise RuntimeError(f"0x102 size changed: {len(patched_102)} != {len(orig_102)}")
+    if patched_102[:0x2FE0] != orig_102[:0x2FE0]:
+        raise RuntimeError("0x102 safety violation: directory 0x0000..0x2fe0 modified!")
+    a_np = np.frombuffer(orig_102, dtype=np.uint8)
+    b_np = np.frombuffer(patched_102, dtype=np.uint8)
+    diff_mask = a_np != b_np
+    changed = int(diff_mask.sum())
+    allowed_mask = np.zeros(len(orig_102), dtype=bool)
+    for s in audit.get("slots", []):
+        allowed_mask[int(s["off"], 16) : int(s["end"], 16)] = True
+    outside = int((diff_mask & ~allowed_mask).sum())
+    if outside:
+        bad_off = int(np.flatnonzero(diff_mask & ~allowed_mask)[0])
+        raise RuntimeError(f"0x102 safety violation: modified byte at {bad_off:#x} outside allowlisted ART JPEG slots")
+    if changed != audit.get("changed_bytes"):
+        raise RuntimeError(f"0x102 audit diff count {audit.get('changed_bytes')} != actual {changed}")
+    return changed
+
+
+def emit_pkg(cfg: dict, comps: list[dict], by_kind: dict, edits: list[dict], out_pkg: Path,
+             component_patches: dict[int, list] | None = None):
     base = int(cfg["stock"]["main_base"], 16)
     orig_main = by_kind[0x100]
     buf = bytearray(orig_main["dec"])
@@ -265,18 +292,32 @@ def emit_pkg(cfg: dict, comps: list[dict], by_kind: dict, edits: list[dict], out
         buf[off : off + len(new)] = new
         total_changed += sum(x != y for x, y in zip(exp, new))
 
-    pkg_blobs = []
-    pkg_blobs.append(oe_build_component(orig_main["hdr"], bytes(buf), orig_main["trl"]))
-    # Verify re-parse & check bootloader/other components are untouched (component-selective 0x100 pkg)
+    pkg_blobs = [oe_build_component(orig_main["hdr"], bytes(buf), orig_main["trl"])]
+    expected_kinds = [0x100]
+    c102_audit = None
+
+    c102_patchers = (component_patches or {}).get(0x102, [])
+    if c102_patchers:
+        orig_102 = by_kind[0x102]
+        c102_buf = orig_102["dec"]
+        for fn in c102_patchers:
+            c102_buf, c102_audit = fn(c102_buf)
+        _audit_c102_diff(orig_102["dec"], c102_buf, c102_audit)
+        pkg_blobs.append(oe_build_component(orig_102["hdr"], c102_buf, orig_102["trl"]))
+        expected_kinds.append(0x102)
+
     out_bytes = b"".join(pkg_blobs)
     parsed = oe_parse(out_bytes)
-    assert len(parsed) == 1 and parsed[0]["kind"] == 0x100
+    if [p["kind"] for p in parsed] != expected_kinds:
+        raise RuntimeError(f"Unexpected OE component kinds {[hex(p['kind']) for p in parsed]} != {[hex(k) for k in expected_kinds]}")
     diff_bytes = sum(a != b for a, b in zip(orig_main["dec"], parsed[0]["dec"]))
     if diff_bytes != total_changed:
-        raise RuntimeError(f"Decoded diff count {diff_bytes} != expected {total_changed}")
+        raise RuntimeError(f"Decoded 0x100 diff count {diff_bytes} != expected {total_changed}")
+    if c102_audit is not None:
+        _audit_c102_diff(by_kind[0x102]["dec"], parsed[1]["dec"], c102_audit)
     out_pkg.parent.mkdir(parents=True, exist_ok=True)
     out_pkg.write_bytes(out_bytes)
-    return hashlib.sha256(out_bytes).hexdigest(), len(out_bytes), diff_bytes
+    return hashlib.sha256(out_bytes).hexdigest(), len(out_bytes), diff_bytes, c102_audit
 
 
 def emit_stock_restore(by_kind: dict, out_pkg: Path):
@@ -289,13 +330,28 @@ def emit_stock_restore(by_kind: dict, out_pkg: Path):
     return hashlib.sha256(out_bytes).hexdigest(), len(out_bytes)
 
 
+def emit_stock_restore_100_102(by_kind: dict, out_pkg: Path):
+    orig_main = by_kind[0x100]
+    orig_102 = by_kind[0x102]
+    out_bytes = (
+        oe_build_component(orig_main["hdr"], orig_main["dec"], orig_main["trl"])
+        + oe_build_component(orig_102["hdr"], orig_102["dec"], orig_102["trl"])
+    )
+    parsed = oe_parse(out_bytes)
+    assert [p["kind"] for p in parsed] == [0x100, 0x102]
+    assert parsed[0]["dec"] == orig_main["dec"] and parsed[1]["dec"] == orig_102["dec"]
+    out_pkg.parent.mkdir(parents=True, exist_ok=True)
+    out_pkg.write_bytes(out_bytes)
+    return hashlib.sha256(out_bytes).hexdigest(), len(out_bytes)
+
+
 TARGETS = {
     "step3_text": ["safety_step3_text"],
     "step4_data": ["safety_step4_data"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
-    "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter"],
+    "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
 
 UX_TARGETS = {
@@ -314,30 +370,34 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         f"- **Component `0x100` Base / Size:** `{cfg['stock']['main_base']}` / `{cfg['stock']['main_size']:,}` B",
         "- **Proven Section-Tail Rule (`AGENTS.md` Rule 3):** **0 bytes permitted in any of the 9 inter-section gaps (`7,080,832 B` FORBIDDEN).**",
         "- **Opcode Rule (`AGENTS.md` Rule 11):** **0 `clr aN` instructions permitted.**",
-        "- **Bootloader / Updater / `OK + Power` Recovery:** Component-selective `0x100` only; bootloader/updater components (`0x101`, `0x106`, `0x10e`, `0x102`) untouched.",
+        "- **Bootloader / Updater / `OK + Power` Recovery:** bootloader/updater components (`0x101`, `0x106`, `0x10e`) strictly untouched; `0x102` (`RES_MODE_PIC`) modified only in `mvp_art_filter` across the 43 ART sample JPEG slots (0 directory bytes changed).",
         "",
     ]
 
-    # Stock restore package (0x100 slice)
+    # Stock restore packages (0x100 slice + 0x100+0x102 slice)
     rest_path = builds_dir / "restore/E140_stock_restore.pkg.bin"
     rest_sha, rest_len = emit_stock_restore(by_kind, rest_path)
     sha_lines.append(f"{rest_sha}  restore/E140_stock_restore.pkg.bin")
+    rest102_path = builds_dir / "restore/E140_stock_restore_100_102.pkg.bin"
+    rest102_sha, rest102_len = emit_stock_restore_100_102(by_kind, rest102_path)
+    sha_lines.append(f"{rest102_sha}  restore/E140_stock_restore_100_102.pkg.bin")
     audit_lines += [
-        "## 1. Stock Restore Package",
+        "## 1. Stock Restore Packages",
         f"- `firmware/builds/restore/E140_stock_restore.pkg.bin`: `{rest_len:,}` B, SHA-256 `{rest_sha}`, `0` bytes changed vs stock `0x100`.",
+        f"- `firmware/builds/restore/E140_stock_restore_100_102.pkg.bin`: `{rest102_len:,}` B, SHA-256 `{rest102_sha}`, `0` bytes changed vs stock `0x100 + 0x102`.",
         "",
         "## 2. Build Matrix & Audits",
         "",
     ]
 
     for target, mods in TARGETS.items():
-        spec, rows = build_modules(cfg, by_kind[0x100]["dec"], mods)
+        spec, rows, comp_patches = build_modules(cfg, by_kind[0x100]["dec"], mods)
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
         edits_path.write_text(json.dumps(spec, indent=2) + "\n")
         pkg_path = tdir / f"E140_{target}.pkg.bin"
-        pkg_sha, pkg_len, diff_bytes = emit_pkg(cfg, comps, by_kind, spec["edits"], pkg_path)
+        pkg_sha, pkg_len, diff_bytes, c102_audit = emit_pkg(cfg, comps, by_kind, spec["edits"], pkg_path, comp_patches)
         sha_lines.append(f"{hashlib.sha256(edits_path.read_bytes()).hexdigest()}  {target}/edits.json")
         sha_lines.append(f"{pkg_sha}  {target}/E140_{target}.pkg.bin")
 
@@ -350,6 +410,13 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
             f"- **Edits:** `{len(rows)}` spans, `{diff_bytes}` bytes modified in `0x100` (`{tail_bytes}` B in proven section tails, `{hook_bytes}` B in allowlisted stock hook/data sites, **`{gap_bytes}` B in inter-section gaps**).",
             "- **`clr aN` Check:** PASS (`0` instances).",
             "- **OE Re-parse & Checksum Check:** PASS.",
+        ]
+        if c102_audit is not None:
+            audit_lines.append(
+                f"- **Component `0x102` (`RES_MODE_PIC`):** `{c102_audit['slot_count']}` ART JPEG slots (`{c102_audit['unique_labels']}` unique tiles), "
+                f"JPEG size `{c102_audit['min_jpeg_len']}..{c102_audit['max_jpeg_len']}` B (0 directory bytes touched, `{c102_audit['changed_bytes']:,}` B changed vs stock `0x102`; `0x101`/`0x106`/`0x10e` untouched)."
+            )
+        audit_lines += [
             "",
             "| Address Range | Bytes | Changed | Placement | Purpose |",
             "|---|---|---|---|---|",
@@ -373,6 +440,11 @@ def main():
         choices=sorted(UX_TARGETS.keys()),
         help="High-level film simulation UX preset (color_creator or art_filter)",
     )
+    ap.add_argument(
+        "--no-art-thumbnails",
+        action="store_true",
+        help="With --ux art_filter, omit feature_art_thumbnails (build 0x100-only)",
+    )
     ap.add_argument("--emit-edits", type=Path, help="Output edits.json path")
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
@@ -382,8 +454,8 @@ def main():
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
 
     if args.package_all:
-        if args.ux or args.module:
-            ap.error("--package-all cannot be combined with --ux or --module")
+        if args.ux or args.module or args.no_art_thumbnails:
+            ap.error("--package-all cannot be combined with --ux, --module, or --no-art-thumbnails")
         package_all(cfg, stock_bytes, comps, by_kind)
         return
 
@@ -391,13 +463,19 @@ def main():
         ap.error("--ux cannot be combined with --module")
 
     if args.ux:
-        modules = TARGETS[UX_TARGETS[args.ux]]
+        modules = list(TARGETS[UX_TARGETS[args.ux]])
+        if args.no_art_thumbnails:
+            if args.ux != "art_filter":
+                ap.error("--no-art-thumbnails is only valid with --ux art_filter")
+            modules = [m for m in modules if m != "feature_art_thumbnails"]
     elif args.module:
+        if args.no_art_thumbnails:
+            ap.error("--no-art-thumbnails is only valid with --ux art_filter")
         modules = args.module
     else:
         ap.error("Specify --ux, --module, or --package-all")
 
-    spec, rows = build_modules(cfg, by_kind[0x100]["dec"], modules)
+    spec, rows, comp_patches = build_modules(cfg, by_kind[0x100]["dec"], modules)
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)
         args.emit_edits.write_text(json.dumps(spec, indent=2) + "\n")
@@ -405,8 +483,9 @@ def main():
     if args.package:
         if args.package.name.upper() == "E1409999.BIN":
             raise RuntimeError("Phase 3 safety guard: do not emit card-flashable E1409999.BIN before Gate B!")
-        sha, length, diff_b = emit_pkg(cfg, comps, by_kind, spec["edits"], args.package)
-        print(f"Wrote {args.package} ({length} B, diff {diff_b} B, sha256 {sha})")
+        sha, length, diff_b, c102_audit = emit_pkg(cfg, comps, by_kind, spec["edits"], args.package, comp_patches)
+        c102_note = f", 0x102 diff {c102_audit['changed_bytes']} B" if c102_audit else ""
+        print(f"Wrote {args.package} ({length} B, 0x100 diff {diff_b} B{c102_note}, sha256 {sha})")
 
 
 if __name__ == "__main__":

@@ -376,6 +376,14 @@ async function testArtFilter() {
     log(`  ${line}`);
   }
 
+  const thumbRes = runCmd('python3', ['port/scripts/verify_art_thumbnails.py']);
+  if (thumbRes.status !== 0) {
+    throw new Error(`verify_art_thumbnails.py failed:\n${thumbRes.stdout}\n${thumbRes.stderr}`);
+  }
+  for (const line of thumbRes.stdout.trim().split('\n')) {
+    log(`  ${line}`);
+  }
+
   // Full ART1 menu nav + S1/S2 smoke test on mvp_art_filter
   const artPatch = path.join(BUILD_DIR, 'mvp_art_filter/edits.json');
   const navToArt1 = ['wait:1500', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
@@ -389,7 +397,7 @@ async function testArtFilter() {
       }
     }
   );
-  log(`- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 31-look/missing + --ux CLI + menu/S1/S2 smoke)`);
+  log(`- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)`);
 }
 
 async function main() {
