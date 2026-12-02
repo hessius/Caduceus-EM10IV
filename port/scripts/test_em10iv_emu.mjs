@@ -11,7 +11,7 @@
  * 4. Stage 2: safety_step4_data (direct rec_limit call -> 7200 + menu/S1/S2 boot)
  * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
  * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
- * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 7 scenarios + full session smoke test)
+ * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 11 scenarios + full session smoke test)
  */
 
 import assert from 'node:assert/strict';

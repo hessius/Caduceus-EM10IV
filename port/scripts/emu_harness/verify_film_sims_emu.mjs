@@ -6,8 +6,8 @@
  * Verifies (emulator-only):
  *   1. Heap state block P via 0x622ca682 (Pool 1 bounds, 'E14P' magic, handle copy) & ZERO writes
  *      to unsafe singleton overlap 0x622caa00..0x622caa0c.
- *   2. Direct execution of color_selector (0x603bd2ab -> cc_sel -> color_builder -> cc_hl) and
- *      fs_apply across 7 scenarios:
+ *   2. Direct execution of color_selector (0x603bd2ab -> cc_sel -> color_builder -> cc_hl),
+ *      fs_apply, and wb_gain_calc (0x603c26c0 -> cc_wb) across 11 scenarios:
  *        (1) Natural mode (raw 0x9481=2, sid 111=1) -> 100% stock untouched
  *        (2) Color Creator (raw 0x9481=9, sid 111=21) + Look 0 (Portra Warm, v4 + tone)
  *        (3) LV tone idempotency (2nd fs_apply with output+2608==output+2612, ctx+60==0 -> no compounding)
@@ -15,6 +15,10 @@
  *        (5) Color Creator + Out-of-range (sid 617=25) -> 100% stock untouched
  *        (6) v3 non-tone LOOKS.BIN (raw sat[12] at +33..44, no CCM/tone)
  *        (7) Missing LOOKS.BIN -> 100% stock untouched
+ *        (8) wb_gain_calc in Color Creator Look 1 -> neutral WB (30-step wheel tint bypassed)
+ *        (9) wb_gain_calc in Color Creator Look 1 + manual WB shift -> matches Natural WB shift
+ *       (10) wb_gain_calc in Color Creator Out-of-range (sid 617=25) -> stock Color Creator WB tint active
+ *       (11) wb_gain_calc with missing LOOKS.BIN -> stock Color Creator WB tint active
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
