@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-01T07:52:23.654Z
+**Date:** 2026-12-02T14:40:35.369Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 7a8463fba91ea64a02d92a413b47530988940f2e89c7990c3d768fbc7daa5e50
-- Build 2 SHA256SUMS hash: 7a8463fba91ea64a02d92a413b47530988940f2e89c7990c3d768fbc7daa5e50
+- Build 1 SHA256SUMS hash: 88e74cb8cb73aa5acf9a7d6a4f982cf12e09509182bcba4a67418b1b9fa4e506
+- Build 2 SHA256SUMS hash: 88e74cb8cb73aa5acf9a7d6a4f982cf12e09509182bcba4a67418b1b9fa4e506
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -19,7 +19,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **BINARY AUDIT: PASS**
 
 ## 3. Stage 1: safety_step3_text (Version String)
-- safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='C0.1')
+- safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
 
 ## 4. Stage 2: safety_step4_data (rec_limit Edit)
 - safety_step4: PASS (rec_limit(6) == 7200s; menu + S1/S2 ok)
@@ -28,6 +28,8 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
 
 ## 6. Stage 4: feature_sd_loader (8 Edge Cases + Retry Exhaustion + Opt-In CADLOG)
+- sd_loader_autoload_no_s1: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000000
 - sd_loader_valid_v4: PASS
   CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000000
 - sd_loader_valid_v3: PASS
@@ -44,10 +46,12 @@ Generating canonical LOOKS.BIN fixtures...
   CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
 - sd_loader_bad_count: PASS
   CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
+- sd_loader_apply_refresh: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000003
 
 ### DEBUG.TXT Absent Check (0 SD writes & one-shot P_LGON == 2)
 - sd_loader_no_debug: PASS (0 CADLOG.TXT writes, P_LGON=2)
-- **feature_sd_loader: PASS** (8/8 edge cases + retry exhaustion + DEBUG.TXT absent check)
+- **feature_sd_loader: PASS** (9/9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent check)
 
 ## 7. Stage 5: feature_film_sims (Direct MN10300 Verifier + End-to-End Session)
   Direct film_sims om-emu verification (fs_apply=0x6021028c)
@@ -67,7 +71,7 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
-- feature_sd_loader (8 edge cases + retry exhaustion + DEBUG.TXT absent 0-write): **PASS**
+- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

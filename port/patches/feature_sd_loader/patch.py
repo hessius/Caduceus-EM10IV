@@ -4,7 +4,7 @@ from pathlib import Path
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assemble_asm = helpers["assemble_asm"]
-    hk = cfg["hooks"]["appevent_s1"]
+    hk = cfg["hooks"]["appevent_any"]
     site = int(hk["site"], 16)
     resume = int(hk["resume"], 16)
     svc = cfg["services"]
@@ -17,7 +17,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     s_path = Path(__file__).resolve().parent / "sd_loader.s"
     syms = {
-        "E140_REL_NOTICE": hk["callee"],
         "E140_APPEVENT_RESUME": hex(resume),
         "E140_COPIED": ram["copied_bitmask"],
         "E140_MEDIA_STATUS": ram["media_status_sd"],
@@ -46,9 +45,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if cave_at + len(blob) > cave_limit:
         raise RuntimeError(f"sd_loader overflowed Section 3 tail: {len(blob)} B > {cave_limit - cave_at}")
 
-    jmp_src = ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n"
+    jmp_src = ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n nop\n nop\n nop\n"
     jmp_blob, _ = assemble_asm(jmp_src, site, {"tgt": out_syms["sd_hook"]}, audit=False)
-    assert len(jmp_blob) == 5
+    assert len(jmp_blob) == 8
 
     edits = [
         {
@@ -63,12 +62,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{site:08x}",
             "expect": hk["stock_hex"],
             "new": jmp_blob.hex(),
-            "why": "Hook appevent_s1_hook_site -> sd_hook",
+            "why": "Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load)",
         },
     ]
     return {
         "name": "feature_sd_loader",
         "edits": edits,
-        "allowlisted_sites": [(site, site + 5)],
+        "allowlisted_sites": [(site, site + 8)],
         "symbols": {k: hex(v) for k, v in out_syms.items()},
     }
