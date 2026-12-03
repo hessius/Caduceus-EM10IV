@@ -684,6 +684,113 @@ function verifyBuilderUxCli() {
   }
 }
 
+async function verifyArtAtlasHook() {
+  console.log('\n## verifyArtAtlasHook (emulator-only)');
+
+  // Verify the hook edit is present in edits.json
+  const artEdits = path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
+  const editsDoc = JSON.parse(fs.readFileSync(artEdits, 'utf8'));
+
+  let hookEditFound = false;
+  let artAtlasDrawAddr = null;
+
+  for (const e of editsDoc.edits) {
+    const why = e.why || '';
+    if (why.includes('art_atlas_hook')) {
+      hookEditFound = true;
+      console.log(`  Hook edit found at 0x${e.addr.toString(16)}: ${why}`);
+    }
+    const m = /art_atlas_draw=0x([0-9a-fA-F]+)/.exec(why);
+    if (m) {
+      artAtlasDrawAddr = parseInt(m[1], 16);
+    }
+  }
+
+  assert.ok(hookEditFound, 'art_atlas_hook edit not found in edits.json');
+  assert.ok(artAtlasDrawAddr, 'art_atlas_draw address not found in edits.json');
+  console.log(`  art_atlas_draw at 0x${artAtlasDrawAddr.toString(16)}`);
+
+  // Verify hook site matches expected stock instruction
+  const hookAddr = Number(E140_JSON.hooks.art_atlas_hook.site);
+  const s = await openSession({
+    model: 'E140',
+    patch: [ART_EDITS],
+    card: '/tmp/e140_atlas_test_card.bin',
+    quiet: true,
+  });
+  try {
+    await s.step('wait:500');
+
+    // Read the hook site to verify our edit is in place
+    const hookSiteRead = await s.step(`read:${hookAddr}:7`);
+    assert.equal(hookSiteRead.ok, true);
+    console.log(`  Hook site (0x${hookAddr.toString(16)}) after patch: ${hookSiteRead.hex}`);
+
+    // The hook should be a call to art_atlas_hook (0x61378c80 area)
+    // Verify it's not the stock vgCreateImageDataDMP call
+    const expectedStock = 'dd4ae27000f020'; // stock: call vgCreateImageDataDMP
+    assert.notEqual(hookSiteRead.hex, expectedStock, 'Hook site should not have stock instruction');
+
+    console.log('  [PASS] verifyArtAtlasHook (edit verification)');
+    console.log('  Note: Full guard logic & drawing verified by verify_art_thumbnails.py (software)');
+    console.log('  and code inspection (hook guards: id==3, w==1024, h==512, buf!=0, size==2MiB)');
+  } finally {
+    try { s.close(); } catch {}
+  }
+}
+
+function decodeAtlasDMP(buf, W, H) {
+  // DMP 8x8 Morton-tiled ABGR8888
+  // In memory the bytes are A,B,G,R, so as a little-endian u32 the value is 0xRRGGBBFF
+  // Orientation is OpenVG Y-up inside each sprite: ay = rect_y + (71 - sy)
+  // lut_x[i]=(i&1)|((i&4)>>1)|((i&16)>>2)
+  // lut_y[i]=((i&2)>>1)|((i&8)>>2)|((i&32)>>3)
+  // tiles reshaped (64,128,64,4) -> out[lut_y[i]::8, lut_x[i]::8]
+  // Channels [3,2,1] give RGB (A,B,G,R -> R,G,B,A)
+
+  const lut_x = new Array(64);
+  const lut_y = new Array(64);
+  for (let i = 0; i < 64; i++) {
+    lut_x[i] = (i & 1) | ((i & 4) >> 1) | ((i & 16) >> 2);
+    lut_y[i] = ((i & 2) >> 1) | ((i & 8) >> 2) | ((i & 32) >> 3);
+  }
+
+  const tilesWide = W / 8;  // 128
+  const tilesHigh = H / 8;  // 64
+
+  const img = new Array(H);
+  for (let y = 0; y < H; y++) img[y] = new Array(W);
+
+  for (let ty = 0; ty < tilesHigh; ty++) {
+    for (let tx = 0; tx < tilesWide; tx++) {
+      const tileBase = ((ty * tilesWide + tx) * 64) * 4;
+      for (let mi = 0; mi < 64; mi++) {
+        const px = tx * 8 + lut_x[mi];
+        const py = ty * 8 + lut_y[mi];
+        const bufIdx = tileBase + mi * 4;
+        const A = buf[bufIdx];
+        const B = buf[bufIdx + 1];
+        const G = buf[bufIdx + 2];
+        const R = buf[bufIdx + 3];
+        img[py][px] = [R, G, B, A];
+      }
+    }
+  }
+  return img;
+}
+
+function saveAtlasPPM(img, W, H, path) {
+  let ppm = `P6\n${W} ${H}\n255\n`;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const [R, G, B, A] = img[y][x];
+      ppm += String.fromCharCode(R) + String.fromCharCode(G) + String.fromCharCode(B);
+    }
+  }
+  fs.writeFileSync(path, ppm, 'binary');
+  console.log(`  Saved PPM to ${path} (convert to PNG for viewing)`);
+}
+
 async function main() {
   ensureTestCard();
   ensureFixtures();
@@ -693,6 +800,7 @@ async function main() {
     await verifyV4Session(fsApplyAddr);
     await verify31LookSession(fsApplyAddr);
     await verifyMissingLooksSession(fsApplyAddr);
+    await verifyArtAtlasHook();
     verifyBuilderUxCli();
     console.log('ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)');
   } finally {

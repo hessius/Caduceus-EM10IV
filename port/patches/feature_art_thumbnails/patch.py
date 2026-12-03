@@ -1,10 +1,15 @@
 """Replace the 43 stock 256x192 ART filter sample JPEGs in component 0x102
 (RES_MODE_PIC) with look-agnostic numbered slot tiles ("1.1", "1.2", "2",
 ..., "16") matching the camera's ART 1..ART 16 shooting UI badges.
+
+Also hooks the C3D atlas #3 upload (sole vgCreateImageDataDMP caller) to
+repaint the 43 96x72 ART sprites (atlas indices 37..79) with numbered tiles
+at runtime, overriding the stock sample thumbnails in the live-view strip.
 """
 import io
 import math
 import struct
+from pathlib import Path
 from PIL import Image, ImageDraw
 
 C102_DIR_SIZE = 0x2FE0
@@ -328,10 +333,77 @@ def patch_c102(c102_dec: bytes) -> tuple[bytes, dict]:
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
+    assemble_asm = helpers["assemble_asm"]
+
+    hk = cfg["hooks"]["art_atlas_hook"]
+    site = int(hk["site"], 16)
+    resume = int(hk["callee"], 16)  # vgCreateImageDataDMP
+    expect = hk["expect"]
+    rect_table = int(hk["rect_table"], 16)
+
+    # Proven Section 7 tail: 0x61378c68..0x61379000 (920 B).
+    # Place at 0x61378c80 with 864 B max budget.
+    sec7_at = 0x61378C80
+    sec7_limit = 0x61378FE0  # 864 B from sec7_at
+
+    # Assemble art_atlas.s with required symbols
+    syms = {
+        "E140_VG_CREATE_IMG": resume,
+        "E140_ATLAS3_RECTS": rect_table,
+    }
+    src = (Path(__file__).resolve().parent / "art_atlas.s").read_text()
+    _, pre = assemble_asm(src, sec7_at, syms, audit=False)
+    blob, out = assemble_asm(
+        src,
+        sec7_at,
+        syms,
+        code_ranges=[(sec7_at, pre.get("data_start", sec7_at + len(pre)))],
+        audit=True,
+    )
+    if sec7_at + len(blob) > sec7_limit:
+        raise RuntimeError(
+            f"art_atlas overflowed Section 7 tail: {len(blob)} B > {sec7_limit - sec7_at}"
+        )
+
+    # 7-byte jmp hook at 0x60c50d86 (stock is 7-byte call)
+    def make_jmp(src_addr: int, tgt_addr: int, total_len: int) -> bytes:
+        nops = "nop\n" * (total_len - 5)
+        jmp_src = f".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n {nops}"
+        b, _ = assemble_asm(jmp_src, src_addr, {"tgt": tgt_addr}, audit=False)
+        assert len(b) == total_len, f"expected {total_len}B jmp+nop, got {len(b)}: {b.hex()}"
+        return b
+
+    jmp_blob = make_jmp(site, out["art_atlas_hook"], 7)
+
+    edits = [
+        {
+            "kind": "0x100",
+            "addr": f"0x{sec7_at:08x}",
+            "expect": ("ff" * len(blob)),
+            "new": blob.hex(),
+            "why": (
+                f"ART atlas #3 tile drawer in proven sec-7 tail ({len(blob)} B, "
+                f"art_atlas_hook=0x{out['art_atlas_hook']:08x} art_atlas_draw=0x{out['art_atlas_draw']:08x})"
+            ),
+        },
+        {
+            "kind": "0x100",
+            "addr": f"0x{site:08x}",
+            "expect": expect,
+            "new": jmp_blob.hex(),
+            "why": "Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (repaint 43 ART sprites 37..79)",
+        },
+    ]
+
     # Keep 0x100 edits empty so edits.json remains 100% 0x100-only for om-emu.
     # Component 0x102 patching is applied at OE package emission time.
     return {
-        "edits": [],
-        "allowlisted_sites": [],
+        "name": "feature_art_thumbnails",
+        "edits": edits,
+        "allowlisted_sites": [(site, site + 7)],
         "component_patches": {0x102: patch_c102},
+        "symbols": {
+            "art_atlas_hook": hex(out["art_atlas_hook"]),
+            "art_atlas_draw": hex(out["art_atlas_draw"]),
+        },
     }

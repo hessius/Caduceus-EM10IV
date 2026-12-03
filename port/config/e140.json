@@ -263,6 +263,15 @@
       "stock_hex": "14a068c810",
       "ret_one": "0x603196a2",
       "resume": "0x60319694"
+    },
+    "art_atlas_hook": {
+      "site": "0x60c50d86",
+      "length": 7,
+      "expect": "dd4ae27000f020",
+      "callee": "0x6135efd0",
+      "rect_table": "0x60f06ff4",
+      "status": "analysis/guess",
+      "notes": "Sole call site of vgCreateImageDataDMP (0x6135efd0) in c3d_load_atlas (0x60c50cb5). Overwrites the 43 96x72 ART rects (sprites 37..79) in uncached Atlas #3 RAM buffer (1024x512 DMP 8x8 Morton ABGR8888, OpenVG Y-up) with numbered slot tiles '1.1'..'16'."
     }
   },
   "ui": {

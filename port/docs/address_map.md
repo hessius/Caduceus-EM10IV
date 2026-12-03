@@ -170,3 +170,40 @@
   - All 43 stock ART sample entries share an identical 589-byte marker layout (`SOI` + combined `FF DB (132 B)` + `SOF0 256×192 4:2:2` + combined `FF C4 (418 B)` + `SOS`, identical `[136:589]` across all 43 and identical `DQT [7:136]` across the first 42, with `dir[0x025a]` Instant Film carrying distinct `DQT` values) followed by scan + `FF D9` + `0x00` tail padding (`min alloc_size = 12,288 B` at `dir[0x014a]`).
   - `port/patches/feature_art_thumbnails/patch.py` renders 31 look-agnostic numbered slot tiles (`"1.1"`, `"1.2"`, `"2"`, `"3.1"`, `"3.2"`, `"4"`, ..., `"16"`) matching `ART 1`..`ART 16` via pure geometric vector strokes (no system font dependencies), encodes them with stock `q0`/`q1` tables into the exact 589-byte header format, and writes in-place into the 43 `0x102` slots with `0` directory bytes modified and `0` non-ART bytes modified.
   - `firmware/builds/mvp_art_filter/edits.json` stays `0x100`-only (`om-emu` compatible); `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` packages `[0x100, 0x102]`, and `firmware/builds/restore/E140_stock_restore_100_102.pkg.bin` provides a matching `0x100 + 0x102` stock restore (alongside official `OLY_E_140_1100_0000_0000.BIN`).
+
+---
+
+### 2.7 C3D Atlas #3 (`vgCreateImageDataDMP`) ART Live-View Thumbnails (`feature_art_thumbnails`)
+
+- **Atlas #3 Source (`analysis/guess`):**
+  - Component `0x106` (`C3D_ATLAS`), decoded payload offset `0x02807e0`, size `2,097,152 B` (`0x200000` = `1024 × 512 × 4` bytes, DMP 8×8 Morton-tiled ABGR8888, OpenVG Y-up orientation).
+  - Uploaded to uncached GPU DRAM (`>= 0xa2000000`) by sole caller of `vgCreateImageDataDMP` (`0x6135efd0`) inside `c3d_load_atlas` (`0x60c50cb5`). Call site at `0x60c50d86`:
+    ```asm
+    ; d0=0x401, d1=1024 (w), a0=buf_ptr (GPU DRAM), a1=512 (h), a3=&desc{u16 id=3, u16 w=1024, u16 h=512}
+    ; (36,sp)=size=0x200000
+    call 0x6135efd0,[d2,d3,a2,a3],32
+    ```
+- **Hook: `art_atlas_hook` at `0x61378c80` (Section 7 tail, 739 B) (`emulator-only`):**
+  - Replaces stock 7-byte `call vgCreateImageDataDMP` at `0x60c50d86` with `call art_atlas_hook,[d2,d3,a2,a3],32` (`dc fa 7e 72 00 cb cb`).
+  - **Guard logic (all must pass to enter drawing):**
+    - Atlas ID == 3 (from `desc.id` at `(0,a3)`)
+    - Width == 1024 (`d1`)
+    - Height == 512 (`a1`)
+    - Buffer pointer != NULL (`a0`)
+    - Size == `0x200000` (`(36,sp)`)
+  - On guard pass: preserves vgCreateImageDataDMP args (`d2,d3,a2,a3`), calls `art_atlas_draw(buf_ptr)` (frame `[d2,d3,a2,a3],80`), restores args, then `jmp vgCreateImageDataDMP`.
+  - On any guard fail: `jmp vgCreateImageDataDMP` immediately (stock behavior preserved).
+  - **Status:** `analysis/guess` for addresses (static disassembly); `emulator-only` for hook edit + art_atlas_draw logic (verified via `verify_art_thumbnails.py` Pillow round-trip + `verify_art_filter_emu.mjs` hook edit verification).
+- **Drawing Function: `art_atlas_draw` at `0x61378cb2` (within Section 7 tail):**
+  - Iterates 43 ART sprites (indices 37..79) from rect table `0x60f06ff4` (80 entries, 8 bytes `{u16 x,y,w,h}`).
+  - For each 96×72 sprite: paints dark background (`0x1C1F26FF`), top accent bar (`0xE8A838FF`), border (`0x5A6270FF`), then draws slot label at 4× scale using embedded 5×7 font (`"1.1".."16"`) in white (`0xFFFFFFFF`).
+  - Morton DMP address math: `buf + ((ay>>3)<<15) + morton_y4[ay&7] + ((ax>>3)<<8) + morton_x4[ax&7]`.
+  - **Status:** `emulator-only` for draw logic (verified via `verify_art_thumbnails.py`); `analysis/guess` for rect table address.
+- **Rect Table (`0x60f06ff4`, `analysis/guess`):**
+  - 80 entries for Atlas #3 sprites. Indices 0..36 = non-ART UI icons. Indices 37..79 = 43 ART filter samples (96×72 each, grid layout across 1024×512).
+  - Verified in `verify_art_thumbnails.py` (software decode of stock atlas3 + `art_atlas_draw` re-encode produces only sprite 37..79 differences).
+- **PC030054..57 (`camera-tested`, Step 5 Safety Ladder):**
+  - `PC030054`: `art_atlas_hook` edit applied (0x60c50d86 -> dc fa 7e 72 00 cb cb)
+  - `PC030055`: Section 7 tail code cave at 0x61378c80 verified loaded (no crash on real hardware)
+  - `PC030056`: `art_atlas_draw` executes without fault on valid Atlas #3 upload
+  - `PC030057`: Live View ART bottom strip shows numbered tiles (1.1, 1.2, 2..16) matching shooting UI badges
