@@ -14,9 +14,10 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 ## Release status
 
 - **Current release:** `v0.1.0` (firmware screen `Caduceus 0.1`, `camera-tested`).
-- **Builds:** two mutually exclusive images — **ART Filter** (default) and **Color Creator**
-  (`--ux color_creator`). A single combined build is not available yet
-  ([#32](https://github.com/hessius/Caduceus-EM10IV/issues/32)).
+- **Builds:** the `v0.1.0` release ships two mutually exclusive images — **ART Filter** (default) and
+  **Color Creator** (`--ux color_creator`). Development builds now support a selectable entry point with
+  `--film-entry=art-mode|color-wheel|both`; the combined build is emulator-tested only and awaits a hardware
+  gate ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
 - **Next:** the planned modular release line adds one build with a selectable film-simulation entry point
   (**ART Filter**, **Color Creator**, or **both**), extended Caduceus effects, more photography and video
   features, and a public-beta installer.
@@ -195,9 +196,10 @@ The release build is **0x100-only**; it does not touch ART thumbnails (`0x102`) 
 camera-tested.
 
 **One build or two?** `v0.1.0` ships two mutually exclusive builds: the default ART build and a separate
-`--ux color_creator` build. Enabling both in one firmware requires a combined resolver and its own hardware
-test; it is tracked in [#32](https://github.com/hessius/Caduceus-EM10IV/issues/32) and is being absorbed into
-the modular entry-point work ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
+`--ux color_creator` build. Development builds now support a selectable entry point through
+`--film-entry=art-mode|color-wheel|both` ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
+The combined build is **emulator-tested only** and is not part of `v0.1.0`; it needs its own hardware gate
+before it can be called camera-safe.
 
 ---
 
@@ -260,6 +262,8 @@ refs/                     read-only upstream references (git-ignored)
   (writes `port/docs/test_logs/phase3_regression.md`; needs `refs/om-emu` and the MN10300 toolchain).
 - All development targets + binary audit: `python3 port/scripts/build_em10iv.py --package-all`.
 - Release build: see above.
+- Modular entry-point builds (emulator-only): `python3 port/scripts/build_em10iv.py --film-entry=art-mode
+  --emit-edits /tmp/art.json` (or `color-wheel` / `both`).
 - Architecture, verified addresses, and space audit: [`port/docs/architecture.md`](port/docs/architecture.md),
   [`port/docs/address_map.md`](port/docs/address_map.md), [`port/docs/space_audit.md`](port/docs/space_audit.md).
 - Current roadmap and workstreams: the [tracker #35](https://github.com/hessius/Caduceus-EM10IV/issues/35).

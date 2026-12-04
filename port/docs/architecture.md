@@ -68,6 +68,11 @@ Every single byte of injected code and static constants stays strictly inside **
 | **Section 2 / 5 / 4** | `368 B / 448 B / 64 B` | `880 B` | Small accessors (`Section 2`), media helpers (`Section 5`), trampolines (`Section 4`) |
 | **9 Inter-Section Gaps** | `7,080,832 B` | **0 B (FORBIDDEN)** | **Enforced hard fail in `build_em10iv.py` if any patch touches a gap byte** |
 
+> **#36 update (2026-12-04):** the production layout is now one shared `caduceus_core` in Section 1,
+> `entry_color_wheel` in the Section 3 free tail after the loader (`0x605b1e40..0x605b1e84`), and
+> `entry_art_mode` labels in Section 9. Measured `both` usage: sec1 1,860 B, sec3 1,412 B, sec9 1,176 B.
+> See `port/docs/feature_expansion_audit.md` §8–9.
+
 ---
 
 ## 4. Opt-In On-Camera Debug Logger (`feature_debug_log`)
@@ -93,3 +98,42 @@ Modeled on `refs/caduceus-om3/debug-log/`:
 ### 5.2 TruePic VIII / `E-PL9` SD-Updater & Hardware Caveats (`AGENTS.md` Rules 2 & 10)
 - **`E-PL9` Port Lesson (`refs/caduceus-epl9/docs/EPL9_LOOK_HOOK.md`):** On TruePic VIII siblings, SD firmware updater mode uses its own minimal updater paths (`0x101`/`FIRMUP`) cleanly *unless* flash regions outside loaded section bounds or bootloader/updater tables are corrupted. Our patches **never** modify bootloader, reset vectors, `FIRMUP` handlers, or `OK + Power` emergency recovery.
 - **Hardware Gate B & 5-Step Ladder:** Zero hardware flashing instructions will be issued until Phase 3 passes `om-emu` regression and **HUMAN GATE B** approves the audited `.BIN`, followed strictly by Steps 1–6 (stock v1.1 check → `OK+Power` restore test → Step 3 harmless `Body` version string → Step 4 harmless data table edit → Step 5 section-tail no-op cave test → Step 6 MVP Film Sims).
+
+---
+
+## 6. Modular Entry Points (`#36`)
+
+The two film-simulation entry points now share one copy of the look pipeline:
+
+| Layer | Responsibility | Placement |
+|---|---|---|
+| `caduceus_core` | `fs_hook`, `cc_sel`, `cc_hl`, `p_get`, `resolve_look`, v4 CCM + Tone LUT, shared tables | Section 1 `0x60210090..<0x602107e0` |
+| `entry_art_mode` | ART key map (`effect_key_map`), LV-mono hook, ART slot resolver/table, 31-slot labels | Section 1 + Section 9 |
+| `entry_color_wheel` | Color Creator Hue resolver + `cc_wb` WB-tint bypass | Section 3 `0x605b1e40..<0x605b1ff0` |
+
+`resolve_look` reads the picture-mode property `0x9481` once: mode `9` dispatches to the Color Wheel
+continuation in Section 3; ART raw modes `100..109`/`119..124` use the ART slot table in Section 1. The
+same core installs `cc_sel`/`cc_hl`/`fs_hook` exactly once, so `both` has no competing hook owners.
+
+Build selection:
+
+```bash
+python3 port/scripts/build_em10iv.py --film-entry=art-mode  --emit-edits /tmp/art.json
+python3 port/scripts/build_em10iv.py --film-entry=color-wheel --emit-edits /tmp/cc.json
+python3 port/scripts/build_em10iv.py --film-entry=both      --emit-edits /tmp/both.json
+```
+
+Layout validation is fail-closed:
+
+- `port/config/modules.json` — module kind, dependencies, conflicts, sections, estimated bytes, hooks.
+- `port/scripts/module_layout.py` — `SectionTailAllocator`, descriptor validation, hook ownership,
+  per-section capacity, and selftests for overflow/overlap/conflict.
+- `build_em10iv.py` refuses unknown modules, missing dependencies, conflicting modules, duplicate hook
+  ownership, and any section that exceeds its proven tail.
+
+The 3-way `om-emu` matrix is part of `port/scripts/test_em10iv_emu.mjs`: full ART verifier for `art-mode`,
+full Color Creator matrix for `color-wheel`/`both`, plus the combined ART-hook verifier and a boot/S1/S2
+smoke pass for all three.
+
+**Status:** `emulator-only`; the three builds are not camera-tested and the `both` release path still needs
+a hardware gate before it can be described as camera-safe.

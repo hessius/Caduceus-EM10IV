@@ -89,3 +89,25 @@ From disassembly of `malloc` (`0x60022782`) and `free` (`0x600227b4`) on `E140`:
 1. **Do NOT hardcode a large static RAM buffer** or write into the loaded firmware image (`0x60020020..0x6191ffe0`).
 2. **Allocate `LOOKS.BIN` read/cache buffer dynamically** via `malloc` (`0x60022782`, Class 1 `<= 2048 B` or Class 2 `<= 16384 B`, or uncached allocator if hardware DMA/ISP reads it directly — to be verified in Phase 1.4–1.5).
 3. **Store only small persistent state words** (e.g., `sd_state`, `retry_count`, `looks_buf_ptr` / pool handle, `active_look_idx`) in an empirically verified unused RAM location (to be verified in Phase 1.4 by locating `E140`'s `OlyHfwEventManager` struct / `0xa272e474`-adjacent unused padding and `gapprobe`-verifying it).
+
+---
+
+## 6. Modular Entry-Point Layout (#36)
+
+Measured with the E140 toolchain on 2026-12-04 (`emulator-only`). The shared core removes the previous
+duplicate `feature_art_filter` / `feature_film_sims` pipelines; the Color Wheel resolver moves to the
+Section 3 free tail after the SD loader.
+
+| Target | sec1 | sec3 | sec6 | sec9 | Total tail bytes |
+|---|---:|---:|---:|---:|---:|
+| `caduceus_art` | 1,848 | 1,344 | 38 | 1,176 | 4,406 |
+| `caduceus_cc` | 1,256 | 1,344 + 68 | 38 | — | 2,706 |
+| `caduceus_both` | 1,860 | 1,344 + 68 | 38 | 1,176 | 4,486 |
+
+Section 1 usable range is `0x60210090..<0x602107e0` = **1,872 B**, so `both` leaves **12 B** slack.
+Section 3 usage for `both`: loader `0x605b1900..0x605b1e40` + Color Wheel `0x605b1e40..0x605b1e84`.
+No inter-section gaps are touched; `both` diff is 4,483 bytes in `0x100`.
+
+Guard margins still apply: sec1 head 24 B / tail ≥32 B, sec3 head 64 B / tail 16 B, sec6 head 376 B,
+sec9 head 28 B / tail ≥32 B. The `both` 12 B sec1 slack means any later core change must re-run the
+allocator (`port/scripts/module_layout.py`) and the full binary audit.

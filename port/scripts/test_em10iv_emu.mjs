@@ -411,8 +411,69 @@ async function testArtFilter() {
   log(`- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)`);
 }
 
+
+async function testEntrypointMatrix() {
+  log('\n## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)');
+  const layout = runCmd('python3', ['port/scripts/module_layout.py', '--selftest']);
+  if (layout.status !== 0) throw new Error(`module layout selftest failed:\n${layout.stdout}\n${layout.stderr}`);
+  const modes = ['art-mode', 'color-wheel', 'both'];
+  const edits = {};
+  for (const mode of modes) {
+    const out = `/tmp/e140_entry_${mode}.json`;
+    const r = runCmd('python3', [
+      'port/scripts/build_em10iv.py', '--film-entry', mode, '--emit-edits', out,
+    ]);
+    if (r.status !== 0) throw new Error(`--film-entry ${mode} build failed:\n${r.stdout}\n${r.stderr}`);
+    const spec = JSON.parse(fs.readFileSync(out, 'utf8'));
+    assert.equal(spec.camera, 'E140');
+    assert.ok(spec.edits.length > 0, `${mode}: no edits`);
+    assert.ok(spec.edits.every((e) => (e.kind ?? '0x100') === '0x100'), `${mode}: non-0x100 edit`);
+    assert.ok(!spec.edits.some((e) => e.addr === '0x60c50d86'), `${mode}: must not include ART thumbnails`);
+    edits[mode] = out;
+  }
+
+  // ART entry: full existing ART verifier, minus the 0x102 atlas section.
+  const art = runCmd('node', ['port/scripts/emu_harness/verify_art_filter_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: edits['art-mode'], E140_SKIP_ART_ATLAS: '1' },
+  });
+  if (art.status !== 0) throw new Error(`art-mode verifier failed:\n${art.stdout}\n${art.stderr}`);
+  log('- **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)');
+
+  // Color Wheel entry: full CC matrix, including 12/30/32-look packs and stock fallback.
+  for (const mode of ['color-wheel', 'both']) {
+    const cc = runCmd('node', ['port/scripts/emu_harness/verify_film_sims_emu.mjs'], {
+      env: { ...process.env, E140_EDITS: edits[mode] },
+    });
+    if (cc.status !== 0) throw new Error(`${mode} CC verifier failed:\n${cc.stdout}\n${cc.stderr}`);
+    log(`- **${mode}: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)`);
+  }
+
+  // Combined build: ART hooks must still work while Color Wheel is enabled.
+  const both = runCmd('node', ['port/scripts/emu_harness/verify_both_entrypoints_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: edits['both'] },
+  });
+  if (both.status !== 0) throw new Error(`both verifier failed:\n${both.stdout}\n${both.stderr}`);
+  log('- **both: PASS** (ART hooks active alongside Color Wheel)');
+
+  // Matrix boot + S1/S2 for each entry mode.
+  for (const mode of modes) {
+    await withEmuSession(
+      `entry_${mode}`,
+      [edits[mode]],
+      { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+      async (s) => {
+        for (const t of ['wait:1500', 's1', 's2']) {
+          assert.equal(s.step(t).ok, true, `${mode} boot/S1/S2 step ${t} failed`);
+        }
+      }
+    );
+    log(`- **${mode}: boot + S1/S2 PASS**`);
+  }
+  log('- **3-way entry-point matrix: PASS**');
+}
+
 async function testReleaseBuild() {
-  log('\n## 9. Release Build (`--release` + toolchain-free `--from-edits`)');
+  log('\n## 10. Release Build (`--release` + toolchain-free `--from-edits`)');
   const dirA = '/tmp/e140_release_build_a';
   const dirB = '/tmp/e140_release_build_b';
   for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
@@ -463,6 +524,7 @@ async function main() {
     await testSdLoader();
     await testFilmSims();
     await testArtFilter();
+    await testEntrypointMatrix();
     await testReleaseBuild();
 
     log('\n## Summary');
@@ -474,6 +536,7 @@ async function main() {
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
     log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
+    log('- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**');
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');

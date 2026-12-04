@@ -31,7 +31,7 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const MVP_EDITS = path.join(ROOT, 'firmware/builds/mvp_film_sims/edits.json');
+const MVP_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_film_sims/edits.json');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const TEST_CARD = '/tmp/e140_test_card.bin';
 const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
@@ -77,7 +77,7 @@ function getFsApplyAddr() {
     const m = /fs_apply=(0x[0-9a-fA-F]+)/.exec(e.why || '');
     if (m) return Number(m[1]);
   }
-  throw new Error('Could not find fs_apply address in mvp_film_sims/edits.json');
+  throw new Error(`Could not find fs_apply address in ${MVP_EDITS}`);
 }
 
 // Reference model for CCM N = L * M + stock ccm_pack
