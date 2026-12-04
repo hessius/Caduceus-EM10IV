@@ -14,6 +14,7 @@ normal webapp toolchain was used (Node 26.0.0, npm 12.0.1, vitest 3.2.7):
 | Patch applies to upstream `webapp/` | `git apply --check 0001-add-em10iv-target.patch` | PASS |
 | E-M10 IV target tests | `npx vitest run tests/em10iv-target.test.ts` | **3/3 PASS** |
 | Registry/profile tests | `npx vitest run tests/targets.test.ts` | **7/7 PASS** |
+| Full webapp suite (with repo-root fixtures) | `npm test` | **14/14 files, 196 passed, 4 skipped** |
 | Type-check + production build | `npm run build` (`tsc --noEmit && vite build`) | **PASS** |
 
 The E-M10 IV test asserts:
@@ -23,12 +24,11 @@ The E-M10 IV test asserts:
 - the output round-trips through `decodeLooksBin` without losing supported fields;
 - invalid looks are rejected (including monochrome, which the firmware does not apply).
 
-## Not tested here
+## Full-suite note
 
-The full upstream webapp suite is repository-root dependent (it reads `bundles/`, `releases/`, `tools/`, and
-`docs/` from the parent checkout). Running the webapp alone yields unrelated `ENOENT` failures; with those
-fixtures present, the registry and E-M10 IV tests pass. The upstream CI/full checkout should run the whole
-suite.
+The webapp suite is repository-root dependent (it reads `bundles/`, `releases/`, `tools/`, `sim/`, and
+`docs/` from the parent checkout). Run from a webapp-only copy it shows unrelated `ENOENT` failures; with
+those upstream fixtures present, the **entire** suite passes: 14/14 files, 196 passed, 4 skipped.
 
 ## Remaining
 
