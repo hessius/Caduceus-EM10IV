@@ -30,8 +30,9 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 - **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) with the look
   name shown in the camera UI.
 - **Film simulations in Color Creator** (Hue selects a look from `LOOKS.BIN`). The separate
-  `--ux color_creator` build is camera-tested with a **12-look pack**; larger 30/32-look packs are
-  emulator-verified. It is **not** part of the default `v0.1.0` ART artifact.
+  `--ux color_creator` build is camera-tested with **12-look** and **31-look** packs (the 31-look test used
+  the latest Color Creator build, 2026-12-04); the 32-look pack is emulator-verified. It is **not** part of
+  the default `v0.1.0` ART artifact.
 - Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
   `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
   An E140 export target is included in `port/control_panel/` (upstream PR pending
@@ -47,7 +48,7 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 
 | Camera | Model | Firmware | Status |
 |---|---|---|---|
-| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look MVP + 12-look build) |
+| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look MVP, 12-look build, 31-look pack) |
 
 Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
 verified only for `E140` v1.1.
@@ -161,7 +162,9 @@ required in `v0.1.0`.
 | Film simulations, 4-look Color Creator MVP | `camera-tested` | Phase 4, #12 |
 | 31-slot ART Filter UX + names/initials | `camera-tested` — release build `4342ea…` (Gate A) and earlier #20 build `34ea206e…` | #20, #27 |
 | Color Creator 12-look pack | `camera-tested` — camera-tested build `9929af…` (Gate B) | #22, #27 |
-| Color Creator 30/32-look packs | `emulator-only` | #22 |
+| ART 31-look pack | `camera-tested` — ART implementation (earlier build, not the final `v0.1.0` artifact) | #14 |
+| Color Creator 31-look pack | `camera-tested` — latest Color Creator build, 2026-12-04 | #22, #27 |
+| Color Creator 32-look pack | `emulator-only` | #22 |
 | Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | #20 |
 | Current `v0.1.0` release artifact | `camera-tested` (Gate A; Gate C on the CC build) | #27 |
 

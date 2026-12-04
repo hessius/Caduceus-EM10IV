@@ -46,13 +46,15 @@ bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e  EM10MOD/LOOKS.
 ### Verification status
 
 - `camera-tested`: stock v1.1 update/restore, safety steps 3–5, 4-look Color Creator MVP, 31-slot ART
-  pipeline, `v0.1.0` ART build (`4342ea…`), Color Creator 12-look build (`9929af…`).
+  pipeline, `v0.1.0` ART build (`4342ea…`), Color Creator 12-look build (`9929af…`), Color Creator 31-look
+  pack (latest Color Creator build, 2026-12-04), and an ART 31-look pack (ART implementation, earlier build).
 - Gate C (edge/stress) was run on the Color Creator build per the tester's note.
 - Not included: ART live-view numbered thumbnails (`0x102`, issue #20); combined ART+CC build (issue #32).
 
 ### Known issues
 
-- Color Creator >4 looks is camera-tested with a 12-look pack; the release artifact is the ART build.
+- Color Creator >4 looks is camera-tested with 12-look and 31-look packs; the 31-look test used the latest
+  Color Creator build, not the `v0.1.0` ART artifact. The 32-look pack remains emulator-only.
 - Colour matrix calibration beyond the neutral-WB fix is in progress (#16).
 - One combined ART+CC build is not available; use the two separate builds (issue #32).
 - ART live-view thumbnails are stock in this release.

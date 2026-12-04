@@ -152,8 +152,8 @@ More: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 - The release build patches the main `0x100` component only; ART live-view thumbnails are **not** included
   (see issue #20).
 - Colour/matrix calibration beyond the neutral-WB fix is still in progress (issue #16).
-- Color Creator 4-look MVP is camera-tested; a 12-look pack build is camera-tested (Gate B, `9929af…`);
-  larger 30/32-look packs are emulator-verified. The `v0.1.0` artifact is the **ART** build; Color Creator
-  requires a separate `--ux color_creator` build.
+- Color Creator 4-look MVP is camera-tested; 12-look and 31-look packs are camera-tested (the 31-look test
+  used the latest Color Creator build, 2026-12-04); the 32-look pack is emulator-verified. The `v0.1.0`
+  artifact is the **ART** build; Color Creator requires a separate `--ux color_creator` build.
 - Glow, halation, grain, clarity and alternative aspect ratios are not implemented; they are tracked in the
   modular expansion roadmap (#37 for extended look effects, #38 for XPan/21:9).

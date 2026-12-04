@@ -1,10 +1,10 @@
 # Phase 4 Hardware Verification Log (E140 v1.1)
 
-**Dates:** 2026-12-01 – 2026-12-02  
-**Hardware:** Olympus OM-D E-M10 Mark IV (`E140`, TruePic VIII / MN10300 AM33-2)  
-**Baseline Tested Before Flash:** `Body: 1.0`, `Lens: 1.0`  
-**Workflow:** Single camera-formatted SD card with untouched stock packages retained safely on host Mac  
-**Issue Tracking:** [#9](https://github.com/hessius/Caduceus-EM10IV/issues/9) (Master Tracker), [#10](https://github.com/hessius/Caduceus-EM10IV/issues/10) (Steps 1–2), [#11](https://github.com/hessius/Caduceus-EM10IV/issues/11) (Steps 3–5), [#12](https://github.com/hessius/Caduceus-EM10IV/issues/12) (Step 6)
+- **Dates:** 2026-12-01 – 2026-12-04
+- **Hardware:** Olympus OM-D E-M10 Mark IV (`E140`, TruePic VIII / MN10300 AM33-2)
+- **Baseline Tested Before Flash:** `Body: 1.0`, `Lens: 1.0`
+- **Workflow:** Single camera-formatted SD card with untouched stock packages retained safely on host Mac
+- **Issue Tracking:** [#9](https://github.com/hessius/Caduceus-EM10IV/issues/9) (Master Tracker), [#10](https://github.com/hessius/Caduceus-EM10IV/issues/10) (Steps 1–2), [#11](https://github.com/hessius/Caduceus-EM10IV/issues/11) (Steps 3–5), [#12](https://github.com/hessius/Caduceus-EM10IV/issues/12) (Step 6)
 
 > **Status Labeling (`AGENTS.md` Rule 12):** Every Phase 4 step below (Steps 1–6) is **`camera-tested`** on the physical E-M10 Mark IV body. Subsequent fixes (#13, #15) on this branch are **`emulator-only`** until re-flashed on hardware.
 
@@ -21,6 +21,7 @@
 | **5** | `step5_noop` (`E140_step5_noop.pkg.bin`) | 26,214,400 | `ecaa18cc1f0676ddea92203b3532692d4242c5bec60e20e29fc9d56637f4dbce` | S1 half-press trampoline in sec-3 tail + P/A/S/M, burst, video (29m stock), playback, sleep/wake stable | `camera-tested` PASS (#11) |
 | **6.1–6.4** | `mvp_film_sims` (`E140_mvp_film_sims.pkg.bin`) | 26,214,400 | `19e53e8d93c2180ec1a604bd546d2105c739f6ce8823de343d68dc194e532aa1` | Stock fallback without `EM10MOD/` OK; `LOOKS.BIN` v4 loaded & modified JPEGs while `.ORF` RAWs remained untouched | `camera-tested` PASS (#12) |
 | **ART follow-up** | `mvp_art_filter` 31-slot ART UX | — | `34ea206e4ab128ad83f8bbb48dbc03c02e7cb5ba3bef50b7e31d4aa7c5534162` | Full 31-slot LOOKS.BIN, names/initials, stock fallback reported on hardware | `camera-tested` PASS (#20) |
+| **31-look follow-up** | ART implementation + latest Color Creator build | — | not captured | 31-look `LOOKS.BIN` pack applied and rendered in both; 32-look pack remains emulator-only | `camera-tested` (user report, 2026-12-04) |
 
 ---
 
@@ -90,3 +91,17 @@ Checklist: [`port/docs/hardware_release_checklist.md`](../hardware_release_check
 - A combined ART + Color Creator build (new feature; see issue #32) was not tested.
 - ART live-view numbered thumbnails (#20) remain excluded.
 - The ART build was not separately re-run for Gate C.
+
+---
+
+## 4. 31-Look Pack Follow-Up (`camera-tested`, 2026-12-04)
+
+User-reported hardware results:
+
+- **ART implementation (earlier build, not the final `v0.1.0` artifact):** a 31-look `LOOKS.BIN` pack was
+  applied and rendered correctly.
+- **Latest Color Creator build:** a 31-look pack was applied and rendered correctly on hardware.
+- No crashes, freezes, or corruption were reported.
+- The exact build SHA-256 for this follow-up was not captured; the 12-look Gate B build remains
+  `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2`.
+- The 32-look pack remains `emulator-only` (see #22).
