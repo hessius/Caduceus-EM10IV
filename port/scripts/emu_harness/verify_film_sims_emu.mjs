@@ -19,6 +19,8 @@
  *        (9) wb_gain_calc in Color Creator Look 1 + manual WB shift -> matches Natural WB shift
  *       (10) wb_gain_calc in Color Creator Out-of-range (sid 617=25) -> stock Color Creator WB tint active
  *       (11) wb_gain_calc with missing LOOKS.BIN -> stock Color Creator WB tint active
+ *       (12) 12-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,11; hue 12 -> stock; back to look 0
+ *       (13) 30-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,15,29 (past the old 4-look limit)
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -52,7 +54,13 @@ const HL_LIGHT_LUT = [
 ].map((v) => v & 0xffff);
 
 function ensureFixtures() {
-  if (fs.existsSync(path.join(FIXTURES_DIR, 'valid_v3_notone.bin'))) return;
+  if (
+    fs.existsSync(path.join(FIXTURES_DIR, 'valid_v3_notone.bin')) &&
+    fs.existsSync(path.join(FIXTURES_DIR, 'valid_v4_12.bin')) &&
+    fs.existsSync(path.join(FIXTURES_DIR, 'valid_v4_30.bin'))
+  ) {
+    return;
+  }
   const res = spawnSync(
     'python3',
     ['port/scripts/emu_harness/make_looks_bin.py', '--fixtures-dir', FIXTURES_DIR],
@@ -182,7 +190,9 @@ function parseLooksRecords(looksBytes) {
       const e = looksBytes.subarray(64 + 64 * n + 16 * j, 64 + 64 * n + 16 * (j + 1));
       ext = Array.from({ length: 6 }, (_, k) => e.readInt8(1 + k));
     }
-    looks.push({ ver, hue, light, sat, flags, toneFlag, blacks, whites, ext });
+    const nameEnd = r.indexOf(0, 48);
+    const name = r.subarray(48, nameEnd < 0 ? 64 : nameEnd).toString('ascii');
+    looks.push({ ver, name, hue, light, sat, flags, toneFlag, blacks, whites, ext });
   }
   return looks;
 }
@@ -315,6 +325,113 @@ function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, hueSid = 0, customLut = 
       Buffer.from(fsReads[2].hex, 'hex').readUInt32LE(0) - resFs.debug.scratch,
     lutOutU16: hexToU16Arr(fsReads[3].hex),
   };
+}
+
+function checkLookPipeline(r, look, tag) {
+  for (let k = 0; k < 12; k++) {
+    assert.equal(r.satBytes.readInt8(k), look.sat[k], `${tag} sat[${k}] mismatch`);
+  }
+  for (let sec = 0; sec < 12; sec++) {
+    const w = HL_PERM[sec];
+    assert.equal(
+      r.hslBytes.readUInt16LE(sec * 24 + 18),
+      HL_HUE_LUT[look.hue[w] + 15],
+      `${tag} sector ${sec} hue mismatch`
+    );
+    assert.equal(
+      r.hslBytes.readUInt16LE(sec * 24 + 22),
+      HL_LIGHT_LUT[look.light[w] + 15],
+      `${tag} sector ${sec} light mismatch`
+    );
+  }
+  const expCcm = refCcmPack(STOCK_M, look.ext);
+  assert.deepEqual(r.ccmU16, expCcm, `${tag} CCM N=L*M mismatch`);
+  for (let row = 0; row < 3; row++) {
+    const sum = (r.ccmU16[row * 3] + r.ccmU16[row * 3 + 1] + r.ccmU16[row * 3 + 2]) & 0xffff;
+    assert.equal(sum, 0x80, `${tag} CCM row ${row} sum != 0x80`);
+  }
+  assert.equal(r.lutPtrOffsetFromScratch, 0x1a34, `${tag} must point output+2608 -> output+2612`);
+  assert.equal(r.outStatus & 0x100, 0, `${tag} must clear output+4 bit 8`);
+  assert.deepEqual(
+    r.lutOutU16,
+    refToneRemap(BASE_LUT, look.blacks, look.whites),
+    `${tag} Tone LUT mismatch`
+  );
+}
+
+/**
+ * Issue #22: prove Color Creator indexes past look 3. Opens a session with a
+ * synthetic N-look v4 pack and checks the exact HSL/CCM/Tone output for
+ * boundary + interior indices, then confirms an out-of-range hue still falls
+ * back to 100% stock and that look 0 still applies afterwards (no wedge).
+ */
+async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRange }) {
+  const looksPath = path.join(FIXTURES_DIR, file);
+  const looksBytes = fs.readFileSync(looksPath);
+  const looks = parseLooksRecords(looksBytes);
+  assert.equal(looks.length, n, `${file} must contain ${n} looks`);
+  assert.equal(looksBytes.readUInt16LE(4), 4, `${file} must be v4`);
+  assert.equal(looksBytes.readUInt16LE(24), n, `${file} header n mismatch`);
+
+  const cardPath = `/tmp/e140_verify_multi_${n}_card.bin`;
+  fs.copyFileSync(TEST_CARD, cardPath);
+  const s = await openSession({
+    model: 'E140',
+    patch: [MVP_EDITS],
+    card: cardPath,
+    cardPut: [`EM10MOD\\LOOKS.BIN=${looksPath}`],
+    say: () => {},
+  });
+  try {
+    assert.equal(s.step('wait:1500').ok, true);
+    assert.equal(s.step('s1').ok, true);
+    const p = readHeapP(s);
+    assert.ok(p, 'Heap block P must exist after s1');
+    assert.equal(p.sdState, 1, `${n}-look pack should load`);
+    assert.equal(p.looksMeta, ((4 << 16) | n) >>> 0, `${n}-look looks_meta mismatch`);
+
+    navToColorCreator(s);
+
+    let expectedHsl = 0;
+    let expectedApply = 0;
+    for (const idx of indices) {
+      assert.ok(idx < n, `test index ${idx} must be < n=${n}`);
+      const r = runDevPipeline(s, fsApplyAddr, { hueSid: idx });
+      checkLookPipeline(r, looks[idx], `${n}-look idx ${idx} (${looks[idx].name})`);
+      expectedHsl++;
+      expectedApply++;
+      const pNow = readHeapP(s);
+      assert.equal(pNow.hslCount, expectedHsl, `${n}-look idx ${idx} hslCount`);
+      assert.equal(pNow.applyCount, expectedApply, `${n}-look idx ${idx} applyCount`);
+      console.log(`  [PASS] ${n}-look pack: hue ${idx} -> look ${idx} (${looks[idx].name})`);
+    }
+
+    if (outOfRange !== undefined) {
+      const rOut = runDevPipeline(s, fsApplyAddr, { hueSid: outOfRange });
+      assert.deepEqual(rOut.ccmU16, STOCK_M, `${n}-look hue ${outOfRange} must keep stock CCM`);
+      assert.equal(rOut.lutPtrOffsetFromScratch, 0x2000, `${n}-look hue ${outOfRange} must keep stock LUT`);
+      const pOut = readHeapP(s);
+      assert.equal(pOut.hslCount, expectedHsl, `${n}-look out-of-range must not increment hslCount`);
+      assert.equal(pOut.applyCount, expectedApply, `${n}-look out-of-range must not increment applyCount`);
+      console.log(`  [PASS] ${n}-look pack: hue ${outOfRange} (>= n) -> 100% stock fallback`);
+
+      // Re-apply look 0 after the stock fallback: no stale state / wedge.
+      const back = runDevPipeline(s, fsApplyAddr, { hueSid: 0 });
+      checkLookPipeline(back, looks[0], `${n}-look return to look 0`);
+      const pBack = readHeapP(s);
+      assert.equal(pBack.hslCount, expectedHsl + 1, `${n}-look return hslCount`);
+      assert.equal(pBack.applyCount, expectedApply + 1, `${n}-look return applyCount`);
+      console.log(`  [PASS] ${n}-look pack: returned to look 0 after fallback (no stale state)`);
+    }
+
+    const sum = s.close();
+    assert.equal(sum.ok, true, `${n}-look session close error: ${JSON.stringify(sum.errors)}`);
+  } catch (e) {
+    try { s.close(); } catch {}
+    throw e;
+  } finally {
+    try { fs.unlinkSync(cardPath); } catch {}
+  }
 }
 
 function runWbGainCalc(
@@ -595,7 +712,19 @@ async function main() {
   await verifyV4Session(fsApplyAddr);
   await verifyV3NoToneSession(fsApplyAddr);
   await verifyMissingLooksSession(fsApplyAddr);
-  console.log('ALL 11 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)');
+  // Issue #22: Color Creator must index the full LOOKS.BIN range, not just 0..3.
+  await verifyMultiLookSession(fsApplyAddr, {
+    file: 'valid_v4_12.bin',
+    n: 12,
+    indices: [0, 3, 4, 9, 11],
+    outOfRange: 12,
+  });
+  await verifyMultiLookSession(fsApplyAddr, {
+    file: 'valid_v4_30.bin',
+    n: 30,
+    indices: [0, 3, 4, 9, 15, 29],
+  });
+  console.log('ALL 11 CORE + 12/30-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)');
 }
 
 main().catch((e) => {
