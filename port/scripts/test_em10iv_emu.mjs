@@ -11,7 +11,8 @@
  * 4. Stage 2: safety_step4_data (direct rec_limit call -> 7200 + menu/S1/S2 boot)
  * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
  * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
- * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 11 scenarios + full session smoke test)
+ * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 11 core + 12/30/32-look multi-slot scenarios + full session smoke test)
+ * 8. Stage 6: feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look & missing fallbacks + CLI --ux flags)
  */
 
 import assert from 'node:assert/strict';
@@ -33,7 +34,8 @@ const TEST_CARD = '/tmp/e140_test_card.bin';
 const LOOKS_FIXTURES = '/tmp/e140_looks_fixtures';
 const DEBUG_TRIGGER = '/tmp/e140_debug_trigger.txt';
 
-const toNotation = (rt) => `0x${((rt - 0x10020020) >>> 0).toString(16)}`;
+const E140_BASE = 0x60020020 >>> 0;
+const toNotation = (rt) => `0x${((rt - E140_BASE) >>> 0).toString(16)}`;
 
 let logLines = [];
 function log(msg) {
@@ -97,18 +99,18 @@ async function testBinaryAudit() {
 
   // Check ALL targets for 0 gap bytes (global regex!)
   const gapMatches = [...audit.matchAll(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/g)];
-  assert.ok(gapMatches.length >= 5, `Expected >= 5 gap-byte checks, found ${gapMatches.length}`);
+  assert.ok(gapMatches.length >= 6, `Expected >= 6 gap-byte checks, found ${gapMatches.length}`);
   for (const m of gapMatches) {
     assert.equal(m[1], '0', `Inter-section gap bytes must be 0, got ${m[1]}`);
   }
   log(`- Inter-section gap bytes: 0 across all ${gapMatches.length} targets (PASS)`);
 
   const clrPassCount = (audit.match(/`clr aN` Check:\*\* PASS/g) || []).length;
-  assert.ok(clrPassCount >= 5, `clr aN check failed: only ${clrPassCount}/5 targets PASS`);
+  assert.ok(clrPassCount >= 6, `clr aN check failed: only ${clrPassCount}/6 targets PASS`);
   log(`- clr aN instructions: 0 (PASS across ${clrPassCount} targets)`);
 
   const oePassCount = (audit.match(/OE Re-parse & Checksum Check:\*\* PASS/g) || []).length;
-  assert.ok(oePassCount >= 5, `OE re-parse check failed: only ${oePassCount}/5 targets PASS`);
+  assert.ok(oePassCount >= 6, `OE re-parse check failed: only ${oePassCount}/6 targets PASS`);
   log(`- OE re-parse & checksum: PASS across ${oePassCount} targets`);
 
   assert.ok(
@@ -166,8 +168,13 @@ async function testSafetyStep3() {
       assert.equal(ver, '0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
     }
   );
-  const hits = sum.traces?.counts?.[toNotation(0x6121bf00)] ?? 0;
-  assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits}`);
+  // Trace counts are keyed by raw emu PC address, not notation. Get from sum.traces.now.trace.pcs.
+  const tracePcs = sum.traces?.now?.trace?.pcs || [];
+  let hits = 0;
+  for (const pc of tracePcs) {
+    hits += sum.traces?.counts?.[pc] ?? 0;
+  }
+  assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits} (trace PCs: ${tracePcs.join(', ')})`);
   log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='0.1')`);
 }
 
@@ -213,8 +220,13 @@ async function testSafetyStep5() {
       assert.equal(s.step('s2').ok, true);
     }
   );
-  const hits = sum.traces?.counts?.[toNotation(0x605b1900)] ?? 0;
-  assert.ok(hits >= 1, `expected step5 trampoline (0x605b1900) hit >= 1, got ${hits}`);
+  // Trace counts are keyed by raw emu PC address, not notation. Get from sum.traces.now.trace.pcs.
+  const tracePcs = sum.traces?.now?.trace?.pcs || [];
+  let hits = 0;
+  for (const pc of tracePcs) {
+    hits += sum.traces?.counts?.[pc] ?? 0;
+  }
+  assert.ok(hits >= 1, `expected step5 trampoline (0x605b1900) hit >= 1, got ${hits} (trace PCs: ${tracePcs.join(', ')})`);
   log(`- safety_step5: PASS (sec-3 tail trampoline hit ${hits}x across S1/S2)`);
 }
 
@@ -361,7 +373,74 @@ async function testFilmSims() {
       }
     }
   );
-  log(`- **feature_film_sims: PASS** (11/11 direct MN10300 pipeline scenarios + full session smoke test)`);
+  log(`- **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)`);
+}
+
+async function testArtFilter() {
+  log('\n## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)');
+
+  const res = runCmd('node', ['port/scripts/emu_harness/verify_art_filter_emu.mjs']);
+  if (res.status !== 0) {
+    throw new Error(`verify_art_filter_emu.mjs failed:\n${res.stdout}\n${res.stderr}`);
+  }
+  for (const line of res.stdout.trim().split('\n')) {
+    log(`  ${line}`);
+  }
+
+  const thumbRes = runCmd('python3', ['port/scripts/verify_art_thumbnails.py']);
+  if (thumbRes.status !== 0) {
+    throw new Error(`verify_art_thumbnails.py failed:\n${thumbRes.stdout}\n${thumbRes.stderr}`);
+  }
+  for (const line of thumbRes.stdout.trim().split('\n')) {
+    log(`  ${line}`);
+  }
+
+  // Full ART1 menu nav + S1/S2 smoke test on mvp_art_filter
+  const artPatch = path.join(BUILD_DIR, 'mvp_art_filter/edits.json');
+  const navToArt1 = ['wait:1500', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
+  await withEmuSession(
+    'art_filter_smoke',
+    [artPatch],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of [...navToArt1, 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `ART smoke step ${t} failed`);
+      }
+    }
+  );
+  log(`- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)`);
+}
+
+async function testReleaseBuild() {
+  log('\n## 9. Release Build (`--release` + toolchain-free `--from-edits`)');
+  const dirA = '/tmp/e140_release_build_a';
+  const dirB = '/tmp/e140_release_build_b';
+  for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
+
+  const r1 = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--release', 'v0.1.0', '--ux', 'art_filter', '--gate-b', '--dist', dirA,
+  ]);
+  if (r1.status !== 0) throw new Error(`release build failed:\n${r1.stdout}\n${r1.stderr}`);
+
+  const r2 = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--gate-b', '--dist', dirB,
+  ]);
+  if (r2.status !== 0) throw new Error(`from-edits build failed:\n${r2.stdout}\n${r2.stderr}`);
+
+  const sums = (d) => fs.readFileSync(path.join(d, 'SHA256SUMS.txt'), 'utf8');
+  assert.equal(sums(dirA), sums(dirB), 'release and --from-edits trees must be byte-identical');
+  for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'README.txt', 'SHA256SUMS.txt']) {
+    assert.ok(fs.existsSync(path.join(dirA, f)), `release tree missing ${f}`);
+  }
+  const spec = JSON.parse(fs.readFileSync('port/releases/v0.1.0/edits.json', 'utf8'));
+  assert.equal(spec.release.ux, 'art_filter', 'release edits.json ux');
+  assert.equal(spec.release.fw_version, '0.1', 'release edits.json fw version');
+  assert.ok(spec.edits.every((e) => (e.kind ?? '0x100') === '0x100'), 'release edits must be 0x100-only');
+  assert.ok(!spec.edits.some((e) => e.addr === '0x60c50d86'), 'release must not touch the ART atlas hook');
+  assert.equal(spec.components.length, 1, 'release components must be 0x100-only');
+
+  for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
+  log('- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)');
 }
 
 async function main() {
@@ -383,6 +462,8 @@ async function main() {
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
+    await testArtFilter();
+    await testReleaseBuild();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -391,7 +472,9 @@ async function main() {
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
-    log('- feature_film_sims (11 direct MN10300 scenarios + full session smoke): **PASS**');
+    log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
+    log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
+    log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

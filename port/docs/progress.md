@@ -44,8 +44,24 @@
 - [x] **4.5 Step 5 — Verified Section-Tail Code Cave + No-Op Hook (`#11`):** `step5_noop` verified S1 half-press Section-3 tail trampoline (`0x605b1900`), P/A/S/M, burst, video, playback, and sleep/wake cycles.
 - [x] **4.6 Step 6 — MVP Film Simulations (`#12`):** `mvp_film_sims` verified stock fallback without `EM10MOD/`, `CADLOG.TXT` (`E140 C=000001FF M=0000F000 S=00000101 P=A1F96C80 N=00040004 A=00000000`), and real `RAW + JPEG` film-look application with untouched `.ORF` RAWs.
 
-## Phase 5 & Post-MVP Follow-Up Backlog
-- [ ] **#13:** Auto-load `EM10MOD/LOOKS.BIN` on boot + `P_APPLY_COUNT` refresh in `CADLOG.TXT` (`emulator-only` on `feat/phase4-log-autoload-v01`).
-- [ ] **#15:** Fix Setup -> Firmware version string clipping (`"C0.1"` -> `"0.1"`, `emulator-only` on `feat/phase4-log-autoload-v01`).
-- [ ] **#14:** UX: ART Filter mode (16 named film simulation slots) + build-time UX preference selector.
-- [ ] **#16:** Phase 5: Color/Matrix Calibration (neutralize Color Creator `Hue=2/3` magenta base CCM) & Control Panel Integration (`E140`).
+## Post-Phase-4 / First Public Release Roadmap
+> Current-state plan: `port/docs/release_roadmap.md`. GitHub milestone: **First Public Release** (#21-#28).
+> `PROJECT_PLAN.md` remains the original Phase 0-6 plan and is read-only.
+
+- [x] **#13:** Auto-load `EM10MOD/LOOKS.BIN` on boot + `P_APPLY_COUNT` refresh in `CADLOG.TXT` (merged #17).
+- [x] **#15:** Fix Setup -> Firmware version string clipping (`"C0.1"` -> `"0.1"`, merged #17).
+- [x] **#18:** Bypass stock Color Creator WB-wheel tint for active looks (`cc_wb` hook, merged).
+- [x] **#21 (PR #19):** Merge `main`/`#18` into `feat/art-filter-ux`, resolve conflicts; PR now `MERGEABLE`.
+- [x] **#22 (emulator):** 12/30-look `LOOKS.BIN` packs + exact HSL/CCM/Tone indexing tests (hues 0..29).
+- [x] **#23 (candidate):** `build_em10iv.py --release` + committed `port/releases/v0.1.0/edits.json` +
+      toolchain-free `--from-edits`; both paths byte-identical.
+- [x] **#24 (draft):** public `README.md`, `docs/INSTALL.md`, `docs/LOOKS.md`, `docs/TROUBLESHOOTING.md`,
+      `docs/RELEASE_NOTES.md`.
+- [ ] **#14 / PR #19:** final review + user merge to `main` (main is user-controlled).
+- [ ] **#20:** ART live-view numbered thumbnails (`0x102`) — fix + camera-test, or keep excluded from release.
+- [ ] **#22 (hardware):** camera proof of >4 Color Creator looks.
+- [ ] **#25:** Control Panel `E140` camera profile + `EM10MOD/LOOKS.BIN` export target (upstream PR).
+- [ ] **#26:** release QA gate (regression, binary audit, independent review, licensing).
+- [ ] **#27:** final hardware validation of the exact release build (Gate B).
+- [ ] **#28:** tag + source-only GitHub release + upstream `BODIES.md`/`#21` update.
+- [ ] **#16:** full color/matrix calibration (explicitly deferred; neutral-WB fix landed in #18).

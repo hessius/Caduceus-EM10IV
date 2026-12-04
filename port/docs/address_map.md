@@ -70,6 +70,9 @@
 | `picmode_capture` (`0x9481`/`0x9d11`) | — | `0x602b8f5a` / `0x602b761d` | objdump (`0x6005e96f` callers) | **Y** | Med | `analysis/guess` | Reads prop `0x9481` (Pict Mode) & `0x9d11` (Custom base); `0x602b764d: cmp 11` → prop `0xf6b1`. |
 | `Color Creator` controller (`0x13a9`) | — | `0x6116a324` | struct/vtable match + objdump | **Y** | Med | `analysis/guess` | 56B controller (`+04: 0x60e18a6c`, `+08: 0x60e18bdf`, `+0c: 0x60e18e22`, `+10: 0x60e18f5d`, `+14: 0x60e19144`, `+18..+2c: 0x60e1948a..0x60e1a023`). |
 | `Color Creator` view (`0x13a9`) | — | `0x6116a84c` | struct match + hex dump | **Y** | Low | `analysis/guess` | Children `0x6116a73c`: `[0x0269, 0x026a]` (Color Hue, Vividness); siblings `0x0299` (`0x13ac`/`0x13ad`), `0x13ae` (`0x02f4`/`0x02f5`). |
+| `effect_key_map` | — | `0x603570f3` | objdump + `om-emu` | **Y** | Med | `emulator-only` | Maps Picture Mode request key (`(0,a1)=hw_pm`); hook `art_effect_key_map @ 0x6035712a` (`6` B `f061a064c00c`) emits Natural `{0,0,2}` (`0x6035711f`) for active ART slots, else `0x60357130` (`stock_art`) / `0x6035713a` (`stock_non_art`). |
+| `label_by_value` (Builder A) | — | `0x60deaeca` | objdump + `om-emu` | **Y** | Med | `emulator-only` | UI label builder from 12B `{val, kind, str_id, text}` tables (`0x6114e048`); hook `@ 0x60deaf1e` (`6` B `f063a001c826`, `ret=0x60deaf71`, `t1=0x60deaf48`, `next=0x60deaf24`). |
+| `label_from_src` (Builder B) | — | `0x60deaf74` | objdump + `om-emu` | **Y** | Med | `emulator-only` | UI label builder from 8B `{kind, str_id, text}` structs; hook `@ 0x60deaf9b` (`6` B `f063a001c812`, `ret=0x60deafd4`, `t1=0x60deafb1`, `next=0x60deafa1`; `d3` not saved by callee frame `[d2,a2,a3],20`). |
 
 ---
 
@@ -130,3 +133,77 @@
 ### 2.4 Proven Section Tail Budget Summary (Reference `port/docs/space_audit.md`)
 - Total proven loaded free tail capacity: **7,796 bytes (7.61 KiB)** across 8 sections (`0x60210078` 1,928 B, `0x6055b690` 368 B, `0x605b18c0` 1,856 B, `0x607477c0` 64 B, `0x60b8ee40` 448 B, `0x6121bd88` 632 B, `0x61378c68` 920 B, `0x6143a1d4` 1,580 B).
 - **All 9 inter-section gaps (`7,080,832 B`) remain STRICTLY FORBIDDEN** (`AGENTS.md` Rule 3).
+
+### 2.5 ART Filter UX Hooks (`effect_key_map @ 0x6035712a`, `is_lv_mono @ 0x6031968f`, Label Builders A/B `@ 0x60deaf1e` / `0x60deaf9b`)
+- **31-Slot Variant-Aware Mapping (`0x6114d7cc`, `0x611ac884`, `0x61138f0c`, live `om-emu` Picture Mode walk):**
+  - `sid 111`: `[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 60, 63]`
+  - `prop(0x9481)` (`hw_pm`): `100..109 -> art_idx 0..9`, `119..124 -> art_idx 10..15`
+  - **ART Variation Property (`emulator-only`):** Lock-free `prop_getter(0x44c1, prop_idx, 0)` returns active `I`/`II`/`III` variation (`1..max_var`):
+    - Pop Art `idx=1` (slots `0..1`), Soft Focus `slot 2`, Pale&Light `idx=4` (`3..4`), Light Tone `5`, Grainy Film `idx=2` (`6..7`), Pin Hole `idx=3` (`8..10`), Diorama `idx=9` (`11..12`), Cross Process `idx=5` (`13..14`), Gentle Sepia `15`, Dramatic Tone `idx=6` (`16..17`), Key Line `idx=7` (`18..19`), Watercolor `idx=8` (`20..21`), Vintage `idx=10` (`22..24`), Partial Color `idx=11` (`25..27`), Bleach Bypass `idx=12` (`28..29`), Instant Film `30`.
+  - **UI `kind == 4` `str_id` Tables (31 entries each):**
+    - ART Picker / SCP / Live Control (`0x6114d7cc`): `0x0a75..0x0a8d`, `0x0044`, `0x0041`, `0x003f`, `0x0d25`, `0x0d26`, `0x0d66`.
+    - Shooting Menu 1 Picture Mode (`0x611ac884`): `0x0a98..0x0ab0`, `0x0a8f`, `0x04c9`, `0x0a92`, `0x0d28`, `0x0d29`, `0x0d67`.
+  - **UI `kind == 3` Icon Badge Tables (`emulator-only`, 31 entries each):**
+    - `50x38` (`0x6114cb18`): `0x110f..0x112a, 0x1c2a, 0x1c2c, 0x1cc2`
+    - `64x48` (`0x6114d0f4`): `0x1130..0x114b, 0x1c27, 0x1c28, 0x1cca`
+    - `44x32` (`0x6115f1f4`): `0x11bb..0x11d1, 0x11d3, 0x11d5, 0x11da, 0x11e0, 0x11e1, 0x1c56, 0x1c57, 0x1cbf`
+- **Effect Key Bypass (`art_key_hook @ 0x6035712a`, 6 B `f0 61 a0 64 c0 0c`, `emulator-only`):**
+  - Caller frame `[a2,a3],8`; preserves `d2,d3,a0,a1,a3,sp,mdr` (zero `call`s).
+  - Resolves `(hw_pm, variant)` at `(4,a1)` via `art_slot_tbl` -> `slot 0..30`; active slot (`slot < n` in `P`) jumps to `0x6035711f` (`{0, 0, 2}` Natural key).
+  - Unassigned ART (`slot >= n` or `LOOKS.BIN` absent) jumps to `0x60357130` (`stock_art`); non-ART (`hw_pm < 100`) jumps to `0x6035713a` (`stock_non_art`).
+- **LV Monochrome Bypass (`lv_mono_hook @ 0x6031968f`, 5 B `14 a0 68 c8 10`, `emulator-only`):**
+  - Leaf `retf [],0`; disables LV B&W flag `0x800000` when Grainy Film (`hw_pm=104`, slots `6..7`) or Dramatic Tone II (`hw_pm=109, d1=2`, slot `17`) maps to an active look (`slot < n`).
+- **Look Name & Initials Rewrite (`hookA @ 0x60deaf1e`, `hookB @ 0x60deaf9b` in Section 9 tail `0x6143a1f0..0x6143a7e0`, `emulator-only`):**
+  - Strict register discipline: uses `d0,d1,a0,a1` only (`label_from_src` frame `[d2,a2,a3],20` does not save `d3`).
+  - Matches `kind == 4` against `picker_str_ids` / `menu_str_ids` -> rewrites inline UTF-16 look name (`kind = 5`, `<= 15` chars).
+  - Matches `kind == 3` against `icon50_ids` / `icon64_ids` / `icon44_ids` -> clears `(2,a3)` and rewrites `kind = 5` 1–2 uppercase ASCII initials (e.g. `"PW"`, `"VP"`, `"CC"`, `"DS"`).
+  - Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.
+  - Note: Test Pass 2b (`camera-tested`) confirmed Option B ART titles, look filters, `kind == 3` initials badges, and sharp Live View work on hardware; the bottom-row picker thumbnails come from OE component `0x102` (below) and are replaced by `feature_art_thumbnails` (`analysis/guess`; `om-emu` loads only `0x100` + `0x101`, verified statically via OE parse + Pillow round-trip decode in `verify_art_thumbnails.py`).
+
+### 2.6 Component `0x102` (`RES_MODE_PIC`) ART Picker Thumbnails (`feature_art_thumbnails`)
+- **Component Layout (`analysis/guess`, verified against stock `E140` v1.1):**
+  - OE component `0x102` (`RES_MODE_PIC`): flash header base `0x468e0000`, decoded payload base `0x468e0020`, length `13,107,136` B (`0xc7ffc0`), outer OE checksum only (zero internal checksums). Bootloader/flash-directory loader `0x6015aaa1` reads `12,288` B directory (`0x0000..0x2fe0`, 16-byte `{u32 flash_addr, u32 alloc_size, 0, 0}` entries, `off = flash_addr - 0x468e0020`).
+- **43-Entry 1-to-1 ART Sample Image Map (`analysis/guess`):**
+  - `Wizard_Multirow_SampleImage_Viewer` (`0x611c0524`, 43 entries), `0x611b6448`, and `0x61198bb4` pass raw IDs through `table_A` (`0x60f8a1ac`, LCD/EVF) and `table_B` (`0x60f8a6f0`, HDMI `-73`) before rendering via `0x60d19c65` -> `0x6015b04d` (`res_read(3, ...)`).
+  - Exact bijection onto the 43 `256×192` baseline `4:2:2` JPEGs in `0x102`: `dir[0x0148..0x016f]` (`40` entries, including `0x0175->0x014d`, `0x0183->0x015b`, `0x018f->0x0168`, `0x0190->0x0169` and Grainy I/II + Dramatic II sub-effect slots) + `dir[0x0258..0x025a]` (`3` entries: Bleach Bypass I/II, Instant Film).
+- **Stock JPEG Header & In-Place Slot Patching (`analysis/guess`, statically verified via Pillow & OE round-trip):**
+  - All 43 stock ART sample entries share an identical 589-byte marker layout (`SOI` + combined `FF DB (132 B)` + `SOF0 256×192 4:2:2` + combined `FF C4 (418 B)` + `SOS`, identical `[136:589]` across all 43 and identical `DQT [7:136]` across the first 42, with `dir[0x025a]` Instant Film carrying distinct `DQT` values) followed by scan + `FF D9` + `0x00` tail padding (`min alloc_size = 12,288 B` at `dir[0x014a]`).
+  - `port/patches/feature_art_thumbnails/patch.py` renders 31 look-agnostic numbered slot tiles (`"1.1"`, `"1.2"`, `"2"`, `"3.1"`, `"3.2"`, `"4"`, ..., `"16"`) matching `ART 1`..`ART 16` via pure geometric vector strokes (no system font dependencies), encodes them with stock `q0`/`q1` tables into the exact 589-byte header format, and writes in-place into the 43 `0x102` slots with `0` directory bytes modified and `0` non-ART bytes modified.
+  - `firmware/builds/mvp_art_filter/edits.json` stays `0x100`-only (`om-emu` compatible); `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` packages `[0x100, 0x102]`, and `firmware/builds/restore/E140_stock_restore_100_102.pkg.bin` provides a matching `0x100 + 0x102` stock restore (alongside official `OLY_E_140_1100_0000_0000.BIN`).
+
+---
+
+### 2.7 C3D Atlas #3 (`vgCreateImageDataDMP`) ART Live-View Thumbnails (`feature_art_thumbnails`)
+
+- **Atlas #3 Source (`analysis/guess`):**
+  - Component `0x106` (`C3D_ATLAS`), decoded payload offset `0x02807e0`, size `2,097,152 B` (`0x200000` = `1024 × 512 × 4` bytes, DMP 8×8 Morton-tiled ABGR8888, OpenVG Y-up orientation).
+  - Uploaded to uncached GPU DRAM (`>= 0xa2000000`) by sole caller of `vgCreateImageDataDMP` (`0x6135efd0`) inside `c3d_load_atlas` (`0x60c50cb5`). Call site at `0x60c50d86`:
+    ```asm
+    ; d0=0x401, d1=1024 (w), a0=buf_ptr (GPU DRAM), a1=512 (h), a3=&desc{u16 id=3, u16 w=1024, u16 h=512}
+    ; (36,sp)=size=0x200000
+    call 0x6135efd0,[d2,d3,a2,a3],32
+    ```
+- **Hook: `art_atlas_hook` at `0x61378c80` (Section 7 tail, 739 B) (`emulator-only`):**
+  - Replaces stock 7-byte `call vgCreateImageDataDMP` at `0x60c50d86` with `call art_atlas_hook,[d2,d3,a2,a3],32` (`dc fa 7e 72 00 cb cb`).
+  - **Guard logic (all must pass to enter drawing):**
+    - Atlas ID == 3 (from `desc.id` at `(0,a3)`)
+    - Width == 1024 (`d1`)
+    - Height == 512 (`a1`)
+    - Buffer pointer != NULL (`a0`)
+    - Size == `0x200000` (`(36,sp)`)
+  - On guard pass: preserves vgCreateImageDataDMP args (`d2,d3,a2,a3`), calls `art_atlas_draw(buf_ptr)` (frame `[d2,d3,a2,a3],80`), restores args, then `jmp vgCreateImageDataDMP`.
+  - On any guard fail: `jmp vgCreateImageDataDMP` immediately (stock behavior preserved).
+  - **Status:** `analysis/guess` for addresses (static disassembly); `emulator-only` for hook edit + art_atlas_draw logic (verified via `verify_art_thumbnails.py` Pillow round-trip + `verify_art_filter_emu.mjs` hook edit verification).
+- **Drawing Function: `art_atlas_draw` at `0x61378cb2` (within Section 7 tail):**
+  - Iterates 43 ART sprites (indices 37..79) from rect table `0x60f06ff4` (80 entries, 8 bytes `{u16 x,y,w,h}`).
+  - For each 96×72 sprite: paints dark background (`0x1C1F26FF`), top accent bar (`0xE8A838FF`), border (`0x5A6270FF`), then draws slot label at 4× scale using embedded 5×7 font (`"1.1".."16"`) in white (`0xFFFFFFFF`).
+  - Morton DMP address math: `buf + ((ay>>3)<<15) + morton_y4[ay&7] + ((ax>>3)<<8) + morton_x4[ax&7]`.
+  - **Status:** `emulator-only` for draw logic (verified via `verify_art_thumbnails.py`); `analysis/guess` for rect table address.
+- **Rect Table (`0x60f06ff4`, `analysis/guess`):**
+  - 80 entries for Atlas #3 sprites. Indices 0..36 = non-ART UI icons. Indices 37..79 = 43 ART filter samples (96×72 each, grid layout across 1024×512).
+  - Verified in `verify_art_thumbnails.py` (software decode of stock atlas3 + `art_atlas_draw` re-encode produces only sprite 37..79 differences).
+- **PC030054..57 (`camera-tested`, Step 5 Safety Ladder):**
+  - `PC030054`: `art_atlas_hook` edit applied (0x60c50d86 -> dc fa 7e 72 00 cb cb)
+  - `PC030055`: Section 7 tail code cave at 0x61378c80 verified loaded (no crash on real hardware)
+  - `PC030056`: `art_atlas_draw` executes without fault on valid Atlas #3 upload
+  - `PC030057`: Live View ART bottom strip shows numbered tiles (1.1, 1.2, 2..16) matching shooting UI badges

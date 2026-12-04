@@ -172,16 +172,67 @@ DIAGNOSTIC_LOOKS = [
 ]
 
 
+def _clamp(v: int, lo: int, hi: int) -> int:
+    return max(lo, min(hi, v))
+
+
+def make_multi_looks(n: int) -> list[dict]:
+    """Deterministically synthesise `n` DISTINCT v4 looks from the 4 diagnostics.
+
+    Used to prove Color Creator really indexes past look 3 (issue #22): every
+    record has a unique name, hue/light/sat offsets, tone pair and matrix, so a
+    firmware bug that always selects look 0 or stops at 4 is caught by the
+    direct MN10300 verifier. Values stay inside the canonical format ranges.
+    """
+    if not 1 <= n <= 32:
+        raise ValueError("looks must be 1..32")
+    out = []
+    for i in range(n):
+        src = DIAGNOSTIC_LOOKS[i % len(DIAGNOSTIC_LOOKS)]
+        hue = [_clamp(v + ((i * 5 + k * 3) % 11) - 5, -15, 15) for k, v in enumerate(src["hue"])]
+        light = [_clamp(v + ((i * 3 + k * 7) % 9) - 4, -15, 15) for k, v in enumerate(src["light"])]
+        sat = [_clamp(v + ((i + k) % 5) - 2, -5, 5) for k, v in enumerate(src["sat"])]
+        tone = dict(src["tone"])
+        tone["blacks"] = _clamp(tone["blacks"] + (i % 7) - 3, -5, 5)
+        tone["whites"] = _clamp(tone["whites"] + ((i * 2) % 7) - 3, -5, 5)
+        tone["highlights"] = _clamp(tone["highlights"] + (i % 5) - 2, -7, 7)
+        tone["midtones"] = _clamp(tone["midtones"] + ((i * 3) % 5) - 2, -7, 7)
+        tone["shadows"] = _clamp(tone["shadows"] + ((i * 4) % 5) - 2, -7, 7)
+        matrix = [_clamp(v + ((i * 7 + j * 3) % 17) - 8, -64, 64) for j, v in enumerate(src["matrix"])]
+        out.append(
+            {
+                "name": f"Synthetic {i:02d}",
+                "hue": hue,
+                "light": light,
+                "sat": sat,
+                "tone": tone,
+                "matrix": matrix,
+                "curve": CURVES[i % len(CURVES)],
+            }
+        )
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "sdcard_staging/EM10MOD/LOOKS.BIN")
     ap.add_argument("--v3", action="store_true", help="Emit v3 instead of v4")
+    ap.add_argument(
+        "--looks",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Synthesise N distinct looks (1..32) instead of the 4 diagnostic looks",
+    )
     ap.add_argument("--fixtures-dir", type=Path, help="Also emit SD edge-case test fixtures")
     args = ap.parse_args()
 
-    looks = DIAGNOSTIC_LOOKS
+    if args.looks:
+        looks = make_multi_looks(args.looks)
+    else:
+        looks = DIAGNOSTIC_LOOKS
     if args.v3:
-        looks = [{k: v for k, v in l.items() if k not in ("matrix", "curve")} for l in DIAGNOSTIC_LOOKS]
+        looks = [{k: v for k, v in l.items() if k not in ("matrix", "curve")} for l in looks]
     blob = build_looks_bin(looks, force_v4=not args.v3)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(blob)
@@ -198,6 +249,10 @@ def main():
         (d / "valid_v3.bin").write_bytes(build_looks_bin(v3_looks, force_v4=False))
         (d / "valid_v3_notone.bin").write_bytes(build_looks_bin(v3_notone_looks, force_v4=False))
         (d / "valid_v4.bin").write_bytes(build_looks_bin(DIAGNOSTIC_LOOKS, force_v4=True))
+        # Multi-look packs (issue #22): prove Color Creator indexes past look 3.
+        (d / "valid_v4_12.bin").write_bytes(build_looks_bin(make_multi_looks(12), force_v4=True))
+        (d / "valid_v4_30.bin").write_bytes(build_looks_bin(make_multi_looks(30), force_v4=True))
+        (d / "valid_v4_32.bin").write_bytes(build_looks_bin(make_multi_looks(32), force_v4=True))
         (d / "empty.bin").write_bytes(b"")
         (d / "truncated.bin").write_bytes(blob[:80])
         bad_magic = bytearray(blob)

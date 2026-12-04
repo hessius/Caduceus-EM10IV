@@ -1,20 +1,20 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T18:21:39.297Z
+**Date:** 2026-12-04T15:54:45.729Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 32d3a0b5942321a50a33f11081c755cfda0fd79c30195d9423edae268966ad92
-- Build 2 SHA256SUMS hash: 32d3a0b5942321a50a33f11081c755cfda0fd79c30195d9423edae268966ad92
+- Build 1 SHA256SUMS hash: 7cde567ad0c322dd3d511c1ccd56ac379d5623a5a5e889b24a9bffdef2547bdc
+- Build 2 SHA256SUMS hash: 7cde567ad0c322dd3d511c1ccd56ac379d5623a5a5e889b24a9bffdef2547bdc
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 5 targets (PASS)
-- clr aN instructions: 0 (PASS across 5 targets)
-- OE re-parse & checksum: PASS across 5 targets
+- Inter-section gap bytes: 0 across all 6 targets (PASS)
+- clr aN instructions: 0 (PASS across 6 targets)
+- OE re-parse & checksum: PASS across 6 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -66,8 +66,54 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] Scenario 6: v3 non-tone (raw +33..44 sat, HSL, stock CCM/LUT)
     [PASS] Scenario 7: Missing LOOKS.BIN -> 100% stock fallback
     [PASS] Scenario 11: Missing LOOKS.BIN -> stock Color Creator WB tint preserved
-  ALL 11 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)
-- **feature_film_sims: PASS** (11/11 direct MN10300 pipeline scenarios + full session smoke test)
+    [PASS] 12-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 12-look pack: hue 3 -> look 3 (Synthetic 03)
+    [PASS] 12-look pack: hue 4 -> look 4 (Synthetic 04)
+    [PASS] 12-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 12-look pack: hue 11 -> look 11 (Synthetic 11)
+    [PASS] 12-look pack: hue 12 (>= n) -> 100% stock fallback
+    [PASS] 12-look pack: returned to look 0 after fallback (no stale state)
+    [PASS] 30-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 30-look pack: hue 3 -> look 3 (Synthetic 03)
+    [PASS] 30-look pack: hue 4 -> look 4 (Synthetic 04)
+    [PASS] 30-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 30-look pack: hue 12 -> look 12 (Synthetic 12)
+    [PASS] 30-look pack: hue 15 -> look 15 (Synthetic 15)
+    [PASS] 30-look pack: hue 29 -> look 29 (Synthetic 29)
+    [PASS] 32-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 32-look pack: hue 12 -> look 12 (Synthetic 12)
+    [PASS] 32-look pack: hue 29 -> look 29 (Synthetic 29)
+  ALL 11 CORE + 12/30/32-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)
+- **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)
+
+## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
+  Direct art_filter om-emu verification (fs_apply=0x60210498)
+    [PASS] Auto-load without S1 & 0x622caa00..0x622caa0c untouched
+    [PASS] effect_key_map: active slots 0..3 -> {0,0,2}, unassigned Pale II/ART5+/non-ART -> stock
+    [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks
+    [PASS] Pop Art I (slot 0) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency
+    [PASS] Pop Art II (slot 1, sid 111=8) -> Look 1
+    [PASS] Soft Focus (slot 2, sid 111=9) -> Look 2
+    [PASS] Pale I (slot 3, sid 111=10) -> Look 3
+    [PASS] Unassigned Pale II (slot 4), Color Creator & Natural -> 100% stock untouched
+    [PASS] 31-look pack: slots 0..30, is_lv_mono bypass, menu/picker labels, initials ("AC"/"A") & pipeline OK
+    [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
+  
+  ## verifyArtAtlasHook (emulator-only)
+    Hook edit found at 0x0x61378c80: ART atlas #3 tile drawer in proven sec-7 tail (748 B, art_atlas_hook=0x61378c80 art_atlas_draw=0x61378cb5)
+    Hook edit found at 0x0x60c50d86: Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (jmp + movm trampoline preserves SP for correct stack args)
+    art_atlas_draw at 0x61378cb5
+    Hook site (0x60c50d86) after patch: dcfa7e7200cbcb
+    [PASS] verifyArtAtlasHook (edit verification)
+    Note: Full guard logic & drawing verified by verify_art_thumbnails.py (software)
+    and code inspection (hook guards: id==3, w==1024, h==512, buf!=0, size==2MiB)
+    [PASS] build_em10iv.py --ux {color_creator,art_filter} (+ --no-art-thumbnails) CLI preset selection
+  ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)
+  ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
+- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
+
+## 9. Release Build (`--release` + toolchain-free `--from-edits`)
+- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
 
 ## Summary
 - Deterministic build: **PASS**
@@ -76,6 +122,8 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
-- feature_film_sims (11 direct MN10300 scenarios + full session smoke): **PASS**
+- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
+- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
+- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

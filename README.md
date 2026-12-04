@@ -1,34 +1,208 @@
-# Caduceus — Olympus OM-D E-M10 Mark IV (`E140` v1.1)
+# Caduceus for the Olympus OM-D E-M10 Mark IV (`E140`)
 
-Based on Caduceus for the Olympus PEN E-P7 by `cakelesscoder` ([github.com/cakelesscoder/caduceus-ep7](https://github.com/cakelesscoder/caduceus-ep7)).
+Custom film-simulation firmware for the **Olympus OM-D E-M10 Mark IV** (model code `E140`, firmware **v1.1**),
+based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github.com/cakelesscoder/caduceus-ep7).
 
-> **STATUS WARNING (`AGENTS.md` Rule 12): `emulator-only` / `analysis/guess` (Pre-Gate B — NOT `camera-tested`)**  
-> **DO NOT FLASH** any build from this repository onto real hardware yet. Phase 3 is at a pre-Gate B baseline with open code-review blockers that must be resolved and re-verified before hardware testing.
+> **Unofficial, experimental firmware modification.** Flashing can brick the camera or lose data. Provided
+> "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
+>
+> **⚠️ RELEASE CANDIDATE — NOT YET HARDWARE-GATED.** The `v0.1.0` artifact has passed emulator/binary QA but
+> has **not** been camera-tested as a release build (issue #27). **Do not flash it unless you are the
+> designated hardware tester.** The proven Phase 4 builds are documented in
+> [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md); the current candidate is
+> not one of them. Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
-## Target Hardware
+**Status:** first public release **candidate** (`v0.1.0`, firmware screen `Caduceus 0.1`). It has passed
+emulator and binary QA but has **not** been flashed as a release build yet. See
+[Verification status](#verification-status) for exactly what is `camera-tested` and what is still
+`emulator-only`.
 
-- **Camera:** Olympus OM-D E-M10 Mark IV (`E140`, model code `0x1400`)
-- **Processor / SoC:** TruePic VIII / Panasonic MN10300 AM33-2
-- **Stock Firmware Base:** `OLY_E_140_1100_0000_0000.BIN` (v1.1)
+---
 
-## Firmware Disclaimer
+## What it does
 
-This repository contains **no Olympus / OM Digital Solutions firmware binaries**. `firmware/stock/`, `firmware/builds/`, `refs/`, and all `*.BIN` / `*.bin` files are excluded via `.gitignore`. Stock firmware is fetched locally on the developer's machine using `refs/om-emu` and verified by exact SHA-256 before building.
+- **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) with the look
+  name shown in the camera UI.
+- **Film simulations in Color Creator** (Hue selects a look from `LOOKS.BIN`; 4 looks are camera-tested, up to
+  30 are emulator-verified — see #22/#27). **Requires a separate `--ux color_creator` build; it is not in the
+  `v0.1.0` ART release artifact.**
+- Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
+  `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
+- Applies the look's **12-sector HSL**, **v4 colour matrix** and **Blacks/Whites tone LUT** to the JPEG
+  pipeline; the RAW `.ORF` is left untouched.
+- **Auto-loads `LOOKS.BIN` on boot**; missing or corrupt files fall back silently to 100% stock behaviour.
+- Optional **`DEBUG.TXT` → `CADLOG.TXT`** diagnostic log on the card (zero writes when absent).
+- Includes a **stock restore** file for the official v1.1 `0x100` component (the only component the release modifies).
 
-## Directory Overview
+## Supported hardware
 
-- [`port/config/`](port/config/e140.json) — `E140` v1.1 target configuration (section tails, services, RAM slots, hook sites, UI SIDs)
-- [`port/patches/`](port/patches/) — Modular MN10300 assembly and Python patch builders (`safety_step3_text`, `safety_step4_data`, `safety_step5_noop`, `feature_sd_loader`, `feature_film_sims`)
-- [`port/scripts/`](port/scripts/) — Section/signature/RAM probes, deterministic OE `.pkg.bin` builder (`build_em10iv.py`), and `om-emu` harness/regression suite (`test_em10iv_emu.mjs`)
-- [`port/docs/`](port/docs/) — Space audit, address map, architecture decision (Option A: Color Creator integration), progress log, and emulator test logs
-- [`AGENTS.md`](AGENTS.md) & [`PROJECT_PLAN.md`](PROJECT_PLAN.md) — Hard safety rules and phased execution plan
+| Camera | Model | Firmware | Status |
+|---|---|---|---|
+| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look) |
 
-## Safety & Compatibility Rules
+Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
+verified only for `E140` v1.1.
 
-1. **Section Tails Only (`AGENTS.md` Rule 3):** 100% of injected code and static data must reside inside proven loaded section tails (`7,796 B` total across 8 sections). Inter-section gaps are **FORBIDDEN** (0 bytes allowed).
-2. **5-Step Hardware Safety Ladder (`AGENTS.md` Rule 10):** Real-camera testing proceeds strictly step by step (v1.1 verification -> `OK + Power` stock restore round-trip -> harmless version string -> harmless data edit -> section-tail no-op trampoline -> MVP film simulations) with a dedicated Stock Restore SD card on hand.
-3. **Control Panel Compatibility (`AGENTS.md` Rule 7):** Uses the shared Caduceus `LOOKS.BIN` v3/v4 format and `pk1_` share codes without forking the Control Panel.
+---
 
-## Attribution & License
+## Quick start
 
-Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for full upstream attributions (`cakelesscoder/caduceus-ep7`, `flatpanda/om-emu`, `emudojo/caduceus`, `androidfanman/caduceus-om3`, and `tadejs/caduceus-om5`).
+### 1. Get the stock firmware
+
+Download the official **E-M10 Mark IV firmware v1.1** (`OLY_E_140_1100_0000_0000.BIN`,
+`111,017,984` bytes, SHA-256 `73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd`)
+from OM System's firmware update page and place it at:
+
+```
+firmware/stock/OLY_E_140_1100_0000_0000.BIN
+```
+
+The builder verifies the exact size and SHA-256 and refuses any other file. The firmware is **not** included
+in this repository or its releases.
+
+### 2. Build the update on your computer
+
+Requires **Python 3.10+** with `numpy` (`python3 -m pip install numpy`).
+
+**Recommended (no compiler/toolchain needed):**
+
+```bash
+python3 port/scripts/build_em10iv.py \
+  --from-edits port/releases/v0.1.0/edits.json \
+  --gate-b --dist dist/v0.1.0
+```
+
+**From source** (also needs GNU binutils for MN10300 — see [`docs/INSTALL.md`](docs/INSTALL.md)):
+
+```bash
+python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
+```
+
+`--gate-b` is the explicit **HUMAN GATE B** switch: the builder refuses to emit a card-flashable
+`DCOLYMP/E1409999.BIN` without it. Use it only after the hardware gate (#27) is approved.
+
+Either command produces:
+
+```
+dist/v0.1.0/
+├── DCOLYMP/E1409999.BIN   patched firmware update   -> copy to the SD card
+├── restore/E1409999.BIN   stock v1.1 main component -> keep on the computer (undo)
+├── EM10MOD/LOOKS.BIN      sample look pack          -> copy to the SD card
+├── README.txt
+└── SHA256SUMS.txt
+```
+
+Use `--ux color_creator` instead of `art_filter` to build the Color Creator UX (source builds only; the
+committed `v0.1.0` release edits target ART Filter, so Color Creator is **not** in the `v0.1.0` artifact).
+
+### 3. Flash
+
+1. Battery **100%**. Camera **off**.
+2. Copy `DCOLYMP/` and `EM10MOD/` to the **root** of a camera-formatted SD card (next to `DCIM/`).
+3. Hold **OK** and switch the camera on. Keep holding until the status light comes on.
+4. **Solid** light = writing. Never power off, open the battery door, or remove the card.
+5. **Steady blink (~2 Hz)** = finished. Power off, then on.
+6. Delete `DCOLYMP/E1409999.BIN` from the shooting card after the flash.
+
+*Setup → Firmware* should show **`Caduceus`** and version **`0.1`**.
+
+### 4. Restore to stock
+
+Copy `restore/E1409999.BIN` to `DCOLYMP/E1409999.BIN` on the card and flash exactly as above. It is the
+unmodified official v1.1 `0x100` component (the release touches no other component).
+
+Full details, pre-flight checklist, and failure modes: [`docs/INSTALL.md`](docs/INSTALL.md).
+Looks, slot mapping, and Control Panel: [`docs/LOOKS.md`](docs/LOOKS.md).
+Problems: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+
+---
+
+## Using film looks
+
+Copy `EM10MOD/LOOKS.BIN` to the card root. `LOOKS.BIN` is the canonical Caduceus v3/v4 file — export it from
+the shared Control Panel and copy it to `EM10MOD/`. Every look record can carry:
+
+- 12-sector hue / lightness / saturation,
+- Blacks/Whites tone,
+- `v4` colour matrix (and optional base curve).
+
+**ART Filter UX:** Picture Mode → Art Filter → *ART1..ART16* (variations I/II/III fill 31 slots). The look
+name replaces the stock filter name; unassigned slots keep the stock ART effect.
+
+**Color Creator UX (only in the `--ux color_creator` build):** Picture Mode → Color Creator. Turn the Hue wheel: `0 .. min(n,30)-1` applies `LOOKS.BIN`
+looks by index. Hue values at or above the number of looks keep **stock** Color Creator behaviour (they are
+not clamped to the last look).
+
+Without a `LOOKS.BIN`, the camera behaves as stock. Looks are re-read on every boot; no manual half-press is
+required in `v0.1.0`.
+
+---
+
+## Verification status
+
+`AGENTS.md` Rule 12 requires every claim to be labeled:
+
+| Area | Label | Evidence |
+|---|---|---|
+| Stock v1.1 update + `OK + Power` restore round-trip | `camera-tested` | Phase 4, issues #10 |
+| Harmless text/data/no-op safety steps | `camera-tested` | Phase 4, issue #11 |
+| Film simulations, 4-look Color Creator MVP | `camera-tested` | Phase 4, issue #12 |
+| 31-slot ART Filter UX + names/initials | `camera-tested` on the #20 build (`34ea206e…`); current release artifact pending #27 | issue #20 |
+| Color Creator >4 looks (12/30-look packs) | `emulator-only` | issue #22 |
+| Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | issue #20 |
+| Current `v0.1.0` release binary | **not yet hardware-gated** | issue #27 |
+
+The release build is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is
+camera-tested.
+
+---
+
+## Repository layout
+
+```
+AGENTS.md                 hard safety rules (read before contributing)
+PROJECT_PLAN.md           original phased execution plan (read-only)
+port/config/              E140 target definitions (sections, hooks, RAM slots)
+port/patches/             modular MN10300 patch builders
+port/scripts/             builder, section/signature audits, om-emu harness
+port/releases/v0.1.0/     committed, reproducible release edits.json
+port/docs/                space audit, address map, architecture, release roadmap, test logs
+docs/                     public install / looks / troubleshooting / release notes
+firmware/                 local stock input + build outputs (git-ignored)
+refs/                     read-only upstream references (git-ignored)
+```
+
+## Building / testing from source
+
+- Full emulator regression: `node port/scripts/test_em10iv_emu.mjs`
+  (writes `port/docs/test_logs/phase3_regression.md`; needs `refs/om-emu` and the MN10300 toolchain).
+- All development targets + binary audit: `python3 port/scripts/build_em10iv.py --package-all`.
+- Release build: see above.
+- Architecture, verified addresses, and space audit: [`port/docs/architecture.md`](port/docs/architecture.md),
+  [`port/docs/address_map.md`](port/docs/address_map.md), [`port/docs/space_audit.md`](port/docs/space_audit.md).
+- Release roadmap and GitHub milestone: [`port/docs/release_roadmap.md`](port/docs/release_roadmap.md).
+
+---
+
+## Safety rules (summary)
+
+1. **Section tails only** — no injected byte may land in an inter-section gap.
+2. **Never touch** the bootloader, updater, early reset vectors, or the `OK + Power` recovery path.
+3. **Emulator first** — every patch passes `om-emu` before a flashable build is produced.
+4. **Verify before flashing** — battery 100%, dedicated Stock Restore card, never remove the card while the
+   LED is solid.
+5. **No firmware redistribution** — builds are made locally from each user's official stock file.
+
+The full rules and the hardware safety ladder are in [`AGENTS.md`](AGENTS.md).
+
+---
+
+## Attribution & license
+
+Based on Caduceus for the Olympus PEN E-P7 by **cakelesscoder**
+([github.com/cakelesscoder/caduceus-ep7](https://github.com/cakelesscoder/caduceus-ep7)), with research and
+tooling from `flatpanda/om-emu`, `emudojo/caduceus` (E-M1 II), `androidfanman/caduceus-om3`, and
+`tadejs/caduceus-om5`.
+
+Caduceus patch code, tools and docs are released under the [Apache License 2.0](LICENSE). The Olympus
+firmware itself is © OM Digital Solutions and is **not** distributed here. See [NOTICE](NOTICE).

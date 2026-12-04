@@ -143,7 +143,10 @@
     "cap_mode_record": "0x60552818",
     "setting_manager": "0x607f2719",
     "setting_get_vfunc": "0x607f2c00",
-    "ccm_pack": "0x603ba4d3"
+    "ccm_pack": "0x603ba4d3",
+    "effect_key_map": "0x603570f3",
+    "label_by_value": "0x60deaeca",
+    "label_from_src": "0x60deaf74"
   },
   "ram_slots": {
     "copied_bitmask": "0xa272e474",
@@ -230,6 +233,46 @@
       "stock_hex": "cd1fcef034",
       "callee": "0x603bb28a"
     },
+    "art_effect_key_map": {
+      "site": "0x6035712a",
+      "length": 6,
+      "stock_hex": "f061a064c00c",
+      "natural_target": "0x6035711f",
+      "stock_art": "0x60357130",
+      "stock_non_art": "0x6035713a"
+    },
+    "label_builder_a": {
+      "site": "0x60deaf1e",
+      "length": 6,
+      "stock_hex": "f063a001c826",
+      "ret": "0x60deaf71",
+      "t1": "0x60deaf48",
+      "next": "0x60deaf24"
+    },
+    "label_builder_b": {
+      "site": "0x60deaf9b",
+      "length": 6,
+      "stock_hex": "f063a001c812",
+      "ret": "0x60deafd4",
+      "t1": "0x60deafb1",
+      "next": "0x60deafa1"
+    },
+    "art_lv_mono": {
+      "site": "0x6031968f",
+      "length": 5,
+      "stock_hex": "14a068c810",
+      "ret_one": "0x603196a2",
+      "resume": "0x60319694"
+    },
+    "art_atlas_hook": {
+      "site": "0x60c50d86",
+      "length": 7,
+      "expect": "dd4ae27000f020",
+      "callee": "0x6135efd0",
+      "rect_table": "0x60f06ff4",
+      "status": "analysis/guess",
+      "notes": "Sole call site of vgCreateImageDataDMP (0x6135efd0) in c3d_load_atlas (0x60c50cb5). Overwrites the 43 96x72 ART rects (sprites 37..79) in uncached Atlas #3 RAM buffer (1024x512 DMP 8x8 Morton ABGR8888, OpenVG Y-up) with numbered slot tiles '1.1'..'16'."
+    },
     "wb_gain_cc_hook": {
       "site": "0x603c2862",
       "length": 9,
@@ -242,6 +285,7 @@
     "picture_mode_sid": 111,
     "color_creator_picmode_value": 21,
     "prop_picmode_key": "0x9481",
+    "prop_art_var_key": "0x44c1",
     "prop_picmode_cc_raw": 9,
     "color_hue_sid": 617,
     "prop_cc_hue_key": "0xe8f1",
@@ -249,6 +293,8 @@
     "highlight_sid": 383,
     "shadow_sid": 384,
     "color_creator_ctrl": "0x6116a324",
-    "color_creator_view": "0x6116a84c"
+    "color_creator_view": "0x6116a84c",
+    "art_picmode_sids": [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 60, 63],
+    "art_raw_picmodes": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 119, 120, 121, 122, 123, 124]
   }
 }
