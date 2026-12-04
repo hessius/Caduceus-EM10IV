@@ -4,7 +4,7 @@
 **Hardware:** Olympus OM-D E-M10 Mark IV (`E140`, TruePic VIII / MN10300 AM33-2)  
 **Baseline Tested Before Flash:** `Body: 1.0`, `Lens: 1.0`  
 **Workflow:** Single camera-formatted SD card with untouched stock packages retained safely on host Mac  
-**Issue Tracking:** [#9](https://github.com/hessius/Caduceus-OM10IV/issues/9) (Master Tracker), [#10](https://github.com/hessius/Caduceus-OM10IV/issues/10) (Steps 1–2), [#11](https://github.com/hessius/Caduceus-OM10IV/issues/11) (Steps 3–5), [#12](https://github.com/hessius/Caduceus-OM10IV/issues/12) (Step 6)
+**Issue Tracking:** [#9](https://github.com/hessius/Caduceus-EM10IV/issues/9) (Master Tracker), [#10](https://github.com/hessius/Caduceus-EM10IV/issues/10) (Steps 1–2), [#11](https://github.com/hessius/Caduceus-EM10IV/issues/11) (Steps 3–5), [#12](https://github.com/hessius/Caduceus-EM10IV/issues/12) (Step 6)
 
 > **Status Labeling (`AGENTS.md` Rule 12):** Every Phase 4 step below (Steps 1–6) is **`camera-tested`** on the physical E-M10 Mark IV body. Subsequent fixes (#13, #15) on this branch are **`emulator-only`** until re-flashed on hardware.
 
@@ -40,7 +40,7 @@
   - `M=0000F000`: SD slot mounted (`0xf000`).
   - `S=00000101`: `EM10MOD/LOOKS.BIN` loaded cleanly on try `1` (`state = 1`).
   - `P=A1F96C80`, `N=00040004`: v4 `LOOKS.BIN` (`n=4`) allocated on heap.
-  - `A=00000000`: explained by `sd_loader.s`'s initial `dbg_check_sig` only hashing `P_SD_TRIES` / `P_SD_STATE` (writing once on first `S1` before `S2` incremented `P_APPLY_COUNT`) — addressed in [#13](https://github.com/hessius/Caduceus-OM10IV/issues/13).
+  - `A=00000000`: explained by `sd_loader.s`'s initial `dbg_check_sig` only hashing `P_SD_TRIES` / `P_SD_STATE` (writing once on first `S1` before `S2` incremented `P_APPLY_COUNT`) — addressed in [#13](https://github.com/hessius/Caduceus-EM10IV/issues/13).
 
 ### 2.3 Real-Hardware RAW + JPEG Analysis (`PC020039` & `PC020040`, `#12`)
 Measured from user-captured RAW + JPEG pairs (note: no `EM10MOD/` test also passed stock fallback first):
@@ -54,9 +54,9 @@ Measured from user-captured RAW + JPEG pairs (note: no `EM10MOD/` test also pass
 - **Calibration observation (`analysis/guess`):** Both `Hue=2` and `Hue=3` JPEGs exhibited a rosy/magenta tint on yellow wood compared to RAW, likely because stock Color Creator's active CCM `M` at `Hue=2/3` already applies a red/magenta shift underneath `N = L * M`.
 
 ### 2.4 Real-Hardware UX & Polish Findings (`#11`, `#12`)
-- **Version box width (`#15`):** `"Caduceus: C0.1"` clipped slightly on both sides in the 3-char `"X.Y"` center-aligned Setup -> Firmware widget -> tracked & fixed to `"0.1"` in [#15](https://github.com/hessius/Caduceus-OM10IV/issues/15).
-- **Manual S1 trigger (`#13`):** User had to exit Color Creator, half-press in another mode, then re-enter Color Creator to load `LOOKS.BIN` -> boot auto-load implemented in [#13](https://github.com/hessius/Caduceus-OM10IV/issues/13).
-- **ART Filter UX (`#14`):** Implemented and reported `camera-tested` in [#20](https://github.com/hessius/Caduceus-OM10IV/issues/20) (build SHA-256 `34ea206e4ab128ad83f8bbb48dbc03c02e7cb5ba3bef50b7e31d4aa7c5534162`): 31 slots, look names/initials, stock fallback. Numbered live-view thumbnails remain open in #20 and are excluded from `v0.1.0`.
+- **Version box width (`#15`):** `"Caduceus: C0.1"` clipped slightly on both sides in the 3-char `"X.Y"` center-aligned Setup -> Firmware widget -> tracked & fixed to `"0.1"` in [#15](https://github.com/hessius/Caduceus-EM10IV/issues/15).
+- **Manual S1 trigger (`#13`):** User had to exit Color Creator, half-press in another mode, then re-enter Color Creator to load `LOOKS.BIN` -> boot auto-load implemented in [#13](https://github.com/hessius/Caduceus-EM10IV/issues/13).
+- **ART Filter UX (`#14`):** Implemented and reported `camera-tested` in [#20](https://github.com/hessius/Caduceus-EM10IV/issues/20) (build SHA-256 `34ea206e4ab128ad83f8bbb48dbc03c02e7cb5ba3bef50b7e31d4aa7c5534162`): 31 slots, look names/initials, stock fallback. Numbered live-view thumbnails remain open in #20 and are excluded from `v0.1.0`.
 - **Phase 5 calibration (`#16`):** The Color Creator neutral-WB fix is merged (#18); full matrix/curve calibration is deferred by the user.
 
 ---

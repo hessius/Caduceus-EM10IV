@@ -92,7 +92,7 @@ Open a PR against [`cakelesscoder/caduceus-ep7`](https://github.com/cakelesscode
 - the new `src/targets/em10iv.ts`,
 - the `cameras.ts` / `targets/index.ts` edits,
 - `tests/em10iv-target.test.ts`,
-- a one-line `docs/BODIES.md` update linking to `hessius/Caduceus-OM10IV`.
+- a one-line `docs/BODIES.md` update linking to `hessius/Caduceus-EM10IV`.
 
 Keep the E-P7 profile and format untouched; the E-M10 IV differences live only in this profile/target.
 

@@ -1,4 +1,4 @@
-// Olympus OM-D E-M10 Mark IV (E140 v1.1) with Caduceus for OM10IV.
+// Olympus OM-D E-M10 Mark IV (E140 v1.1) with Caduceus for EM10IV.
 // Exports the shared EP7B v3/v4 container as EM10MOD/LOOKS.BIN; the E-M10 IV firmware
 // reads it from the card root. One format, one panel, one set of pk1_ share codes.
 //
@@ -29,7 +29,7 @@ export const em10iv: Target = {
   id: 'em10iv-caduceus',
   label: 'Olympus OM-D E-M10 IV (Caduceus)',
   status: 'ready',
-  doc: 'https://github.com/hessius/Caduceus-OM10IV/blob/main/docs/LOOKS.md',
+  doc: 'https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/LOOKS.md',
   note:
     'EM10MOD/LOOKS.BIN for the ART Filter (31 slots) or Color Creator (30 slots) UX, shared Caduceus v3/v4 format. ' +
     'The current firmware applies 12-sector HSL, the v4 colour matrix and Blacks/Whites tone; base curve, H/M/S, ' +
