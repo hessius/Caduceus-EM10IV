@@ -67,8 +67,9 @@ python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
 `--ux art_filter` builds the ART Filter UX; `--ux color_creator` builds the Color Creator UX (a separate build
 — it is not part of the `v0.1.0` ART artifact).
 
-`--gate-b` is the explicit HUMAN GATE B switch. The builder refuses to emit `DCOLYMP/E1409999.BIN` without it;
-use it only after the release hardware gate (#27) is approved.
+`--gate-b` is a release-safety interlock, not a per-build hardware certification: the builder refuses to
+write a card-flashable `DCOLYMP/E1409999.BIN` without it. The `v0.1.0` release already completed its hardware
+gate (#27); passing the flag is an explicit acknowledgement that you intend to flash the build.
 
 ### Output
 
@@ -151,7 +152,8 @@ More: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 - The release build patches the main `0x100` component only; ART live-view thumbnails are **not** included
   (see issue #20).
 - Colour/matrix calibration beyond the neutral-WB fix is still in progress (issue #16).
-- Color Creator has 4 looks proven on hardware; 12/30-look packs are emulator-verified and awaiting the final
-  hardware gate (issue #22 / #27). The `v0.1.0` artifact is the **ART** build; Color Creator requires a
-  separate `--ux color_creator` build.
-- Glow, halation, grain, clarity and alternative aspect ratios are not implemented.
+- Color Creator 4-look MVP is camera-tested; a 12-look pack build is camera-tested (Gate B, `9929af…`);
+  larger 30/32-look packs are emulator-verified. The `v0.1.0` artifact is the **ART** build; Color Creator
+  requires a separate `--ux color_creator` build.
+- Glow, halation, grain, clarity and alternative aspect ratios are not implemented; they are tracked in the
+  modular expansion roadmap (#37 for extended look effects, #38 for XPan/21:9).

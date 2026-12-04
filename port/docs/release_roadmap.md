@@ -1,5 +1,9 @@
 # E-M10 IV (`E140`) — Release Roadmap
 
+> **Historical (`v0.1.0`):** this document records the first-public-release workstream (#20–#28). The
+> post-`v0.1.0` expansion plan is tracked in GitHub
+> [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35) and `ROADMAP.md`.
+
 > **Purpose:** Current-state roadmap for the **first public release** of the Caduceus port.
 > `PROJECT_PLAN.md` is the original Phase 0–6 execution plan and is **read-only** (`AGENTS.md` Rule 0.2); this file
 > records what is actually left after the color-creator and ART integrations, and links every workstream to a GitHub

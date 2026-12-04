@@ -32,7 +32,8 @@ python3 port/scripts/build_em10iv.py \
 ```
 
 Source builds (`--release v0.1.0 --ux art_filter --gate-b`) additionally need the MN10300 binutils; see
-[`INSTALL.md`](INSTALL.md). `--gate-b` is the explicit HUMAN GATE B switch and is refused before #27 approval.
+[`INSTALL.md`](INSTALL.md). `--gate-b` is a release-safety interlock: the builder refuses to write a
+card-flashable image without it. The `v0.1.0` hardware gate is recorded in #27.
 
 Release-candidate hashes (regenerate and compare at tag time):
 
@@ -57,6 +58,12 @@ bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e  EM10MOD/LOOKS.
 - ART live-view thumbnails are stock in this release.
 - Glow/halation/grain/clarity/aspect overlays are not implemented.
 - Monochrome looks are not applied in this release.
+
+### What's next
+
+Post-`v0.1.0` work — modular entry points, extended look effects, inherited photography features, video
+unlocks, the public installer, and the Tier 2 features — is tracked in
+[#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
 
 ### Upgrade / uninstall
 
