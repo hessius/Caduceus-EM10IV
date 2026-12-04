@@ -16,6 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 import numpy as np
+import module_layout as ml
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "port/config/e140.json"
@@ -119,11 +120,15 @@ def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
     with tempfile.TemporaryDirectory() as td:
         t = Path(td)
         (t / "mod.s").write_text(src_text)
-        subprocess.run([str(AS), "-o", str(t / "mod.o"), str(t / "mod.s")], check=True)
-        ld_cmd = [str(LD), "-Ttext", hex(base_addr), "-e", "_start"]
+        defs = []
         for k, v in (syms or {}).items():
             iv = int(v, 16) if isinstance(v, str) else int(v)
-            ld_cmd.append(f"--defsym={k}={iv:#x}")
+            defs.append(f"--defsym={k}={iv:#x}")
+        # Feature flags must be visible to the assembler for `.if`; all other
+        # symbols stay linker-only so existing encodings are unchanged.
+        as_defs = [d for d in defs if d.startswith("--defsym=ENABLE_")]
+        subprocess.run([str(AS), *as_defs, "-o", str(t / "mod.o"), str(t / "mod.s")], check=True)
+        ld_cmd = [str(LD), "-Ttext", hex(base_addr), "-e", "_start", *defs]
         ld_cmd += ["-o", str(t / "mod.elf"), str(t / "mod.o")]
         subprocess.run(ld_cmd, check=True)
         subprocess.run([str(OBJCOPY), "-O", "binary", "-j", ".text", str(t / "mod.elf"), str(t / "mod.bin")], check=True)
@@ -229,19 +234,25 @@ def load_patch_module(name: str):
     return mod
 
 
-def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1"):
+def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
+                  film_entry: str | None = None):
     all_edits = []
     allow_sites = set()
     component_patches: dict[int, object] = {}
+    descriptors = ml.load_modules_config()
+    ml.validate_module_set(mod_names, descriptors, film_entry=film_entry)
     helpers = dict(
         assemble_asm=assemble_asm,
         audit_mn10300_code=audit_mn10300_code,
         ROOT=ROOT,
         version=version,
+        film_entry=film_entry,
     )
+    built: dict[str, dict] = {}
     for mname in mod_names:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
+        built[mname] = res
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
         all_edits.extend(res["edits"])
@@ -251,7 +262,21 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
             if ckind in component_patches:
                 raise RuntimeError(f"Duplicate component patcher for {ckind:#x} in {mname}")
             component_patches[ckind] = patch_fn
+
+    # Fail closed on duplicate hook ownership across modules.
+    claimed: list[tuple[int, int, str]] = []
+    for mname, res in built.items():
+        for lo, hi in res.get("allowlisted_sites", []):
+            for olo, ohi, oname in claimed:
+                if lo < ohi and olo < hi:
+                    raise RuntimeError(
+                        f"hook collision: {mname} claims {lo:#x}..{hi:#x}, "
+                        f"already claimed by {oname} {olo:#x}..{ohi:#x}"
+                    )
+            claimed.append((lo, hi, mname))
+
     rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites)
+    ml.validate_section_capacity(cfg, rows)
     spec = {
         "camera": "E140",
         "modules": mod_names,
@@ -363,6 +388,19 @@ UX_TARGETS = {
     "art_filter": "mvp_art_filter",
 }
 
+# #36 modular entry points: one shared core, selectable ART / Color Wheel.
+FILM_ENTRY_TARGETS = {
+    "art-mode": "caduceus_art",
+    "color-wheel": "caduceus_cc",
+    "both": "caduceus_both",
+}
+TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
+TARGETS.update({
+    "caduceus_art": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
+    "caduceus_cc": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
+    "caduceus_both": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
+})
+
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
     builds_dir = ROOT / "firmware/builds"
@@ -395,7 +433,9 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
     ]
 
     for target, mods in TARGETS.items():
-        spec, rows, comp_patches = build_modules(cfg, by_kind[0x100]["dec"], mods)
+        spec, rows, comp_patches = build_modules(
+            cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target)
+        )
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
@@ -515,6 +555,33 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
         f"{rest_sha}  restore/E1409999.BIN\n"
         f"{looks_sha}  EM10MOD/LOOKS.BIN\n"
     )
+
+    # #36: new modular entry-point releases record exactly what was built.
+    film_entry = (spec.get("release") or {}).get("film_entry")
+    if film_entry:
+        try:
+            git_commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+                cwd=ROOT
+            ).stdout.strip()
+        except Exception:
+            git_commit = "unknown"
+        build_info = (
+            f"camera: E140\n"
+            f"tag: {tag}\n"
+            f"firmware_version: {fw_version}\n"
+            f"film_entry: {film_entry}\n"
+            f"modules: {', '.join(spec.get('modules', []))}\n"
+            f"git_commit: {git_commit}\n"
+            f"stock_sha256: {cfg['stock']['sha256']}\n"
+            f"DCOLYMP/E1409999.BIN: {pkg_sha}\n"
+            f"restore/E1409999.BIN: {rest_sha}\n"
+            f"EM10MOD/LOOKS.BIN: {looks_sha}\n"
+        )
+        (dist / "BUILD_INFO.txt").write_text(build_info)
+        info_sha = _sha256(dist / "BUILD_INFO.txt")
+        sums += f"{info_sha}  BUILD_INFO.txt\n"
+
     (dist / "SHA256SUMS.txt").write_text(sums)
     return dict(tag=tag, fw_version=fw_version, ux=ux, dist=str(dist), patch_sha=pkg_sha,
                 patch_len=pkg_len, restore_sha=rest_sha, restore_len=rest_len,
@@ -522,7 +589,7 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
 
 
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
-                  with_thumbnails: bool, force: bool = False):
+                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
     if with_thumbnails:
@@ -530,13 +597,23 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
-    mods = list(TARGETS[UX_TARGETS[ux]])
-    if ux == "art_filter":
-        mods = [m for m in mods if m != "feature_art_thumbnails"]
-    spec, rows, comp_patches = build_modules(cfg, by_kind[0x100]["dec"], mods, version=fw_version)
+    if film_entry:
+        if film_entry not in FILM_ENTRY_TARGETS:
+            raise RuntimeError(f"unknown film entry {film_entry!r}")
+        mods = list(TARGETS[FILM_ENTRY_TARGETS[film_entry]])
+        ux = film_entry
+    else:
+        mods = list(TARGETS[UX_TARGETS[ux]])
+        if ux == "art_filter":
+            mods = [m for m in mods if m != "feature_art_thumbnails"]
+    spec, rows, comp_patches = build_modules(
+        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=film_entry
+    )
     if comp_patches:
         raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")
     spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
+    if film_entry:
+        spec["release"]["film_entry"] = film_entry
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -578,7 +655,7 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path):
     unknown = set(spec.get("modules", [])) - known_mods
     if unknown:
         raise RuntimeError(f"{edits_path}: unknown patch modules {sorted(unknown)}")
-    if spec.get("release", {}).get("ux") not in (None, *UX_TARGETS.keys()):
+    if spec.get("release", {}).get("ux") not in (None, *UX_TARGETS.keys(), *FILM_ENTRY_TARGETS.keys()):
         raise RuntimeError(f"{edits_path}: unknown release ux {spec['release']['ux']!r}")
     # Never trust the JSON's own allowlist: only the target config's known hook/data
     # ranges may sit outside a proven section tail.
@@ -602,6 +679,11 @@ def main():
         "--ux",
         choices=sorted(UX_TARGETS.keys()),
         help="High-level film simulation UX preset (color_creator or art_filter)",
+    )
+    ap.add_argument(
+        "--film-entry",
+        choices=sorted(FILM_ENTRY_TARGETS.keys()),
+        help="#36 modular entry point: art-mode, color-wheel, or both",
     )
     ap.add_argument(
         "--no-art-thumbnails",
@@ -628,7 +710,7 @@ def main():
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
 
     if args.from_edits:
-        if args.ux or args.module or args.package_all or args.release or args.emit_edits or args.package or args.no_art_thumbnails:
+        if args.ux or args.film_entry or args.module or args.package_all or args.release or args.emit_edits or args.package or args.no_art_thumbnails:
             ap.error("--from-edits cannot be combined with build/edit flags")
         if not args.gate_b:
             ap.error("refusing to emit DCOLYMP/E1409999.BIN before HUMAN GATE B; pass --gate-b only after #27 approval")
@@ -642,13 +724,15 @@ def main():
     if args.release:
         if args.module or args.package_all or args.emit_edits or args.package or args.no_art_thumbnails:
             ap.error("--release cannot be combined with --module/--package-all/--emit-edits/--package/--no-art-thumbnails")
+        if args.ux and args.film_entry:
+            ap.error("--ux and --film-entry are mutually exclusive")
         if not args.gate_b:
             ap.error("refusing to emit DCOLYMP/E1409999.BIN before HUMAN GATE B; pass --gate-b only after #27 approval")
         ux = args.ux or "art_filter"
         out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
                             args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
-                            args.force_release)
-        print(f"Built {args.release} ({ux}, firmware {args.fw_version}) -> {out['dist']}")
+                            args.force_release, film_entry=args.film_entry)
+        print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
         print(f"  EM10MOD/LOOKS.BIN     {out['looks_sha']}")
@@ -659,13 +743,17 @@ def main():
         ap.error("--with-art-thumbnails is only valid with --release (and is not supported yet)")
 
     if args.package_all:
-        if args.ux or args.module or args.no_art_thumbnails:
-            ap.error("--package-all cannot be combined with --ux, --module, or --no-art-thumbnails")
+        if args.ux or args.film_entry or args.module or args.no_art_thumbnails:
+            ap.error("--package-all cannot be combined with --ux, --film-entry, --module, or --no-art-thumbnails")
         package_all(cfg, stock_bytes, comps, by_kind)
         return
 
     if args.ux and args.module:
         ap.error("--ux cannot be combined with --module")
+    if args.film_entry and args.module and "feature_caduceus" not in args.module:
+        ap.error("--film-entry with --module is only valid for feature_caduceus")
+    if args.ux and args.film_entry:
+        ap.error("--ux and --film-entry are mutually exclusive")
 
     if args.ux:
         modules = list(TARGETS[UX_TARGETS[args.ux]])
@@ -677,10 +765,14 @@ def main():
         if args.no_art_thumbnails:
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
         modules = args.module
+    elif args.film_entry:
+        modules = list(TARGETS[FILM_ENTRY_TARGETS[args.film_entry]])
     else:
-        ap.error("Specify --ux, --module, or --package-all")
+        ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
-    spec, rows, comp_patches = build_modules(cfg, by_kind[0x100]["dec"], modules)
+    spec, rows, comp_patches = build_modules(
+        cfg, by_kind[0x100]["dec"], modules, film_entry=args.film_entry
+    )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)
         args.emit_edits.write_text(json.dumps(spec, indent=2) + "\n")

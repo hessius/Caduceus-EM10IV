@@ -30,7 +30,7 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const ART_EDITS = path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
+const ART_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
 const TEST_CARD = '/tmp/e140_test_card.bin';
 const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
 const LOOKS31_PATH = '/tmp/e140_art_31looks.bin';
@@ -95,7 +95,7 @@ function getFsApplyAddr() {
     const m = /fs_apply=(0x[0-9a-fA-F]+)/.exec(e.why || '');
     if (m) return Number(m[1]);
   }
-  throw new Error('Could not find fs_apply address in mvp_art_filter/edits.json');
+  throw new Error(`Could not find fs_apply address in ${ART_EDITS}`);
 }
 
 function parseLooksRecords(looksBytes) {
@@ -800,7 +800,8 @@ async function main() {
     await verifyV4Session(fsApplyAddr);
     await verify31LookSession(fsApplyAddr);
     await verifyMissingLooksSession(fsApplyAddr);
-    await verifyArtAtlasHook();
+    if (process.env.E140_SKIP_ART_ATLAS === '1') console.log('\n## verifyArtAtlasHook skipped (no 0x102 in this build)');
+    else await verifyArtAtlasHook();
     verifyBuilderUxCli();
     console.log('ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)');
   } finally {

@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "modules": {
+    "safety_step3_text": {
+      "kind": "safety",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 38,
+      "hooks": [
+        "0x60d79642",
+        "0x60d7969e"
+      ],
+      "description": "Setup -> Firmware Body label and version suffix (Section 6 tail)."
+    },
+    "safety_step4_data": {
+      "kind": "safety",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 2,
+      "hooks": [],
+      "description": "Reversible movie rec_limit 1740s -> 7200s data edit."
+    },
+    "safety_step5_noop": {
+      "kind": "safety",
+      "depends_on": [],
+      "conflicts": [
+        "feature_sd_loader"
+      ],
+      "sections": [
+        3
+      ],
+      "estimated_bytes": 12,
+      "hooks": [
+        "0x602d70a1"
+      ],
+      "description": "Section-3 tail no-op trampoline; shares 0x605b1900 with feature_sd_loader."
+    },
+    "feature_sd_loader": {
+      "kind": "core",
+      "depends_on": [],
+      "conflicts": [
+        "safety_step5_noop"
+      ],
+      "sections": [
+        3
+      ],
+      "estimated_bytes": 1344,
+      "hooks": [
+        "0x602d70a6"
+      ],
+      "exports": [
+        "p_get",
+        "P block"
+      ],
+      "description": "LOOKS.BIN v3/v4 SD loader, heap block P, opt-in CADLOG logger."
+    },
+    "feature_film_sims": {
+      "kind": "entry",
+      "depends_on": [
+        "feature_sd_loader"
+      ],
+      "conflicts": [
+        "feature_art_filter",
+        "feature_caduceus"
+      ],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1492,
+      "hooks": [
+        "0x603bd31a",
+        "0x603bd337",
+        "0x603be46b",
+        "0x603c2862"
+      ],
+      "entry": "color-wheel",
+      "description": "Legacy Color Creator-only pipeline (pre-#36)."
+    },
+    "feature_art_filter": {
+      "kind": "entry",
+      "depends_on": [
+        "feature_sd_loader"
+      ],
+      "conflicts": [
+        "feature_film_sims",
+        "feature_caduceus"
+      ],
+      "sections": [
+        1,
+        9
+      ],
+      "estimated_bytes": 3024,
+      "hooks": [
+        "0x6035712a",
+        "0x6031968f",
+        "0x603bd31a",
+        "0x603bd337",
+        "0x603be46b",
+        "0x60deaf1e",
+        "0x60deaf9b"
+      ],
+      "entry": "art-mode",
+      "description": "Legacy ART-only pipeline + labels (pre-#36)."
+    },
+    "feature_art_thumbnails": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_art_filter"
+      ],
+      "conflicts": [],
+      "sections": [
+        7
+      ],
+      "estimated_bytes": 748,
+      "hooks": [
+        "0x60c50d86"
+      ],
+      "components": [
+        "0x102"
+      ],
+      "description": "ART live-view numbered thumbnails; not in v0.1.0 release."
+    },
+    "feature_caduceus": {
+      "kind": "core",
+      "depends_on": [
+        "feature_sd_loader"
+      ],
+      "conflicts": [
+        "feature_art_filter",
+        "feature_film_sims"
+      ],
+      "sections": [
+        1,
+        3,
+        9
+      ],
+      "estimated_bytes": {
+        "art-mode": 3024,
+        "color-wheel": 1324,
+        "both": 3104
+      },
+      "hooks": {
+        "art-mode": [
+          "0x6035712a",
+          "0x6031968f",
+          "0x603bd31a",
+          "0x603bd337",
+          "0x603be46b",
+          "0x60deaf1e",
+          "0x60deaf9b"
+        ],
+        "color-wheel": [
+          "0x603bd31a",
+          "0x603bd337",
+          "0x603be46b",
+          "0x603c2862"
+        ],
+        "both": [
+          "0x6035712a",
+          "0x6031968f",
+          "0x603bd31a",
+          "0x603bd337",
+          "0x603be46b",
+          "0x603c2862",
+          "0x60deaf1e",
+          "0x60deaf9b"
+        ]
+      },
+      "entry_modes": [
+        "art-mode",
+        "color-wheel",
+        "both"
+      ],
+      "description": "Shared look core + selectable ART / Color Wheel entry points (#36)."
+    }
+  }
+}

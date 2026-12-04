@@ -1,20 +1,20 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-04T15:54:45.729Z
+**Date:** 2026-12-04T22:08:52.848Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 7cde567ad0c322dd3d511c1ccd56ac379d5623a5a5e889b24a9bffdef2547bdc
-- Build 2 SHA256SUMS hash: 7cde567ad0c322dd3d511c1ccd56ac379d5623a5a5e889b24a9bffdef2547bdc
+- Build 1 SHA256SUMS hash: 5b5d0284ed854d0972c2ebf1466e9e8f3d7fc20d1d00d6dc3015a736b664ddba
+- Build 2 SHA256SUMS hash: 5b5d0284ed854d0972c2ebf1466e9e8f3d7fc20d1d00d6dc3015a736b664ddba
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 6 targets (PASS)
-- clr aN instructions: 0 (PASS across 6 targets)
-- OE re-parse & checksum: PASS across 6 targets
+- Inter-section gap bytes: 0 across all 9 targets (PASS)
+- clr aN instructions: 0 (PASS across 9 targets)
+- OE re-parse & checksum: PASS across 9 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -112,6 +112,16 @@ Generating canonical LOOKS.BIN fixtures...
   ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
+## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)
+- **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)
+- **color-wheel: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
+- **both: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
+- **both: PASS** (ART hooks active alongside Color Wheel)
+- **art-mode: boot + S1/S2 PASS**
+- **color-wheel: boot + S1/S2 PASS**
+- **both: boot + S1/S2 PASS**
+- **3-way entry-point matrix: PASS**
+
 ## 9. Release Build (`--release` + toolchain-free `--from-edits`)
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
 
@@ -124,6 +134,7 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
 - feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
+- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
