@@ -4,8 +4,9 @@ Based on Caduceus for the Olympus PEN E-P7 by cakelesscoder (https://github.com/
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 This repository contains no Olympus / OM Digital Solutions firmware binaries.
-Official stock firmware (OLY_E_140_1100_0000_0000.BIN) is downloaded locally
-by the developer/user via om-emu and verified against SHA-256 before building.
+Official stock firmware (OLY_E_140_1100_0000_0000.BIN) is downloaded locally by
+the developer/user from OM System's update service (or fetched with om-emu for
+development) and verified against SHA-256 before building.
 
 Upstream Credits & Acknowledgments:
 - cakelesscoder/caduceus-ep7 (Apache-2.0):

@@ -58,3 +58,22 @@ Measured from user-captured RAW + JPEG pairs (note: no `EM10MOD/` test also pass
 - **ART Filter UX & Phase 5 Calibration (`#14`, `#16`):** Future dedicated work tracked in:
   - [#14](https://github.com/hessius/Caduceus-OM10IV/issues/14): ART Filter mode (16 named film simulation slots) + build-time UX preference selector
   - [#16](https://github.com/hessius/Caduceus-OM10IV/issues/16): Phase 5 color/matrix calibration & Control Panel `E140` integration
+
+---
+
+## 3. Release Candidate `v0.1.0` (PENDING — issue #27)
+
+**Status:** `emulator-only` candidate prepared; **no release-build hardware run yet**. Awaiting explicit user
+approval before flashing (AGENTS.md Rule 4 / HUMAN GATE B).
+
+| Candidate | UX | SHA-256 | Notes |
+|---|---|---|---|
+| `v0.1.0` (ART) | ART Filter, 31 slots | `ee58201b57ade118260f0816c2be610d5c8933192d30160c20e183724db58d0e` | 0x100-only, no `0x102` thumbnails |
+| `v0.1.0-cc-hw` | Color Creator, 12 looks | `63fbd83d61795b838bbf915e21dc471f87d531277840985d274adbbadf63d876` | test build for the >4-look proof |
+| Stock restore | — | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` | official v1.1 |
+
+Checklist: [`port/docs/hardware_release_checklist.md`](../hardware_release_checklist.md).
+
+### Results
+
+_To be filled after the approved run._

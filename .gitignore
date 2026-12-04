@@ -12,3 +12,5 @@ port/sdcard_staging/
 PROJECT_PLAN.old.md
 
 dist/
+
+tmp/

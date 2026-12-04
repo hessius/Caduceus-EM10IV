@@ -543,12 +543,35 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     return out
 
 
+def cfg_allow_sites(cfg: dict) -> set[tuple[int, int]]:
+    """Known stock hook/data ranges from the config. Used by --from-edits so a
+    committed edits.json cannot widen its own allowlist to arbitrary addresses."""
+    out: set[tuple[int, int]] = set()
+    for hk in cfg.get("hooks", {}).values():
+        site, length = hk.get("site"), hk.get("length")
+        if site and length:
+            a = int(site, 16)
+            out.add((a, a + int(length)))
+        for k in ("imm_1740", "imm_7200"):
+            if hk.get(k):
+                a = int(hk[k], 16)
+                out.add((a, a + 4))
+    return out
+
+
 def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path):
     spec = json.loads(edits_path.read_text())
     if spec.get("camera") != "E140":
         raise RuntimeError(f"{edits_path}: expected camera E140, got {spec.get('camera')!r}")
-    allow = {tuple(x) for x in spec.get("allowlisted_sites", [])}
-    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], allow)
+    known_mods = {m for mods in TARGETS.values() for m in mods}
+    unknown = set(spec.get("modules", [])) - known_mods
+    if unknown:
+        raise RuntimeError(f"{edits_path}: unknown patch modules {sorted(unknown)}")
+    if spec.get("release", {}).get("ux") not in (None, *UX_TARGETS.keys()):
+        raise RuntimeError(f"{edits_path}: unknown release ux {spec['release']['ux']!r}")
+    # Never trust the JSON's own allowlist: only the target config's known hook/data
+    # ranges may sit outside a proven section tail.
+    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg))
     rel = spec.get("release", {})
     out = _write_release_tree(
         cfg, by_kind, spec, dist,
