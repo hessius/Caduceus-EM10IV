@@ -1,0 +1,151 @@
+diff --git a/webapp/src/cameras.ts b/webapp/src/cameras.ts
+--- a/webapp/src/cameras.ts
++++ b/webapp/src/cameras.ts
+@@ -1,9 +1,10 @@
+ // What the editor offers on each camera. The pack keeps one format; this only shapes the controls and preview, and
+ // out-of-range values are kept until the user moves that control. A new camera = one more entry here plus an export target.
+ import { OM3, OM3_ARTS } from './om3';
++import { EM10IV } from './targets/em10iv';
+ import type { Look } from './pack';
+ 
+-export type Cam = 'ep7' | 'om3';
++export type Cam = 'ep7' | 'om3' | 'em10iv';
+ export interface CameraProfile {
+   short: string;
+   hl: number; sat: number; wb: number;     // hue and light; saturation; WB shift
+@@ -17,4 +18,5 @@
+ export const CAMERAS: Record<Cam, CameraProfile> = {
+   ep7: { short: 'E-P7', hl: 7, sat: 5, wb: 7, mono: true, tints: true, lensCorrection: true, arts: ['off', 'star_light', 'pin_hole'], settings: false, lookNr: false, lookHw: true, halo: true },
+   om3: { short: 'OM-3', hl: OM3.hl, sat: OM3.sat, wb: OM3.wb, mono: false, tints: false, lensCorrection: true, arts: OM3_ARTS, settings: true, lookNr: true, lookHw: false, halo: true },
++  em10iv: { ...EM10IV },
+ };
+diff --git a/webapp/src/targets/index.ts b/webapp/src/targets/index.ts
+--- a/webapp/src/targets/index.ts
++++ b/webapp/src/targets/index.ts
+@@ -1,5 +1,6 @@
+ // Export target registry. A new camera = a new module implementing Target (./types.ts), listed here.
+ import { ep7 } from './ep7';
++import { em10iv } from './em10iv';
+ import { om3 } from './om3';
+ import { recipe } from './recipe';
+ import type { Target } from './types';
+@@ -14,8 +15,8 @@
+ export const TARGETS: Target[] = [
+   ep7,
+   om3,
++  em10iv,
+   recipe,
+-  soon('em10iv-caduceus', 'Olympus E-M10 IV (Caduceus port)', 'PORT_EM10IV.md'),
+   soon('canon-pf2', 'Canon (Picture Style .PF2)', 'PORT_CANON_1100D.md'),
+ ];
+ export const DEFAULT_TARGET = ep7.id;
+diff --git a/webapp/src/targets/em10iv.ts b/webapp/src/targets/em10iv.ts
+new file mode 100644
+--- /dev/null
++++ b/webapp/src/targets/em10iv.ts
+@@ -0,0 +1,43 @@
++// Olympus OM-D E-M10 Mark IV (E140 v1.1) with Caduceus for OM10IV.
++// Exports the shared EP7B v3/v4 container as EM10MOD/LOOKS.BIN; the E-M10 IV firmware
++// reads it from the card root. One format, one panel, one set of pk1_ share codes.
++//
++// Drop-in target for upstream caduceus-ep7/webapp/src/targets/em10iv.ts (see README.md).
++// Applied by the firmware (v0.1.0): 12-sector HSL, v4 colour matrix, Blacks/Whites tone.
++// Ignored by the firmware (kept in the file for other bodies): base curve, H/M/S, glow,
++// halation, clarity, vignette, grain, art effect, monochrome, lens correction.
++import { encodeLooksBin, validateLook } from '../format';
++import type { Look } from '../pack';
++import type { Target } from './types';
++
++export const EM10IV = {
++  short: 'E-M10 IV',
++  hl: 7,               // canonical hue/light range (-7..7); firmware accepts the file's wider -15..15
++  sat: 5,
++  wb: 7,
++  mono: false,         // monochrome looks are not applied by the v0.1.0 firmware
++  tints: false,
++  lensCorrection: false,
++  arts: ['off'] as Look['art_effect'][],
++  settings: false,
++  lookNr: false,
++  lookHw: true,        // v4 matrix / curve fields travel in the file
++  halo: false,
++};
++
++export const em10iv: Target = {
++  id: 'em10iv-caduceus',
++  label: 'Olympus OM-D E-M10 IV (Caduceus)',
++  status: 'ready',
++  doc: 'https://github.com/hessius/Caduceus-OM10IV/blob/main/docs/LOOKS.md',
++  note:
++    'EM10MOD/LOOKS.BIN for the ART Filter (31 slots) or Color Creator (30 slots) UX, shared Caduceus v3/v4 format. ' +
++    'The current firmware applies 12-sector HSL, the v4 colour matrix and Blacks/Whites tone; base curve, H/M/S, ' +
++    'glow/halation, clarity, vignette, grain, art effects and monochrome are kept in the file but not applied.',
++  supports(look) {
++    if (look.kind === 'mono') return 'Monochrome looks are not applied by the E-M10 IV v0.1.0 firmware';
++    const problems = validateLook(look);
++    return problems.length ? problems[0].message : true;
++  },
++  export: (pack) => [{ name: 'EM10MOD/LOOKS.BIN', data: encodeLooksBin(pack) }],
++};
+diff --git a/webapp/tests/targets.test.ts b/webapp/tests/targets.test.ts
+--- a/webapp/tests/targets.test.ts
++++ b/webapp/tests/targets.test.ts
+@@ -14,9 +14,9 @@
+   it('has unique ids, the E-P7 default, the recipe card and disabled placeholders with port docs', () => {
+     expect(new Set(TARGETS.map((t) => t.id)).size).toBe(TARGETS.length);
+     expect(DEFAULT_TARGET).toBe('ep7-caduceus');
+-    expect(TARGETS.filter((t) => t.status === 'ready').map((t) => t.id)).toEqual(['ep7-caduceus', 'om3-caduceus', 'recipe-card']);
++    expect(TARGETS.filter((t) => t.status === 'ready').map((t) => t.id)).toEqual(['ep7-caduceus', 'om3-caduceus', 'em10iv-caduceus', 'recipe-card']);
+     const soon = TARGETS.filter((t) => t.status === 'soon');
+-    expect(soon.map((t) => t.doc!.split('/').pop())).toEqual(['PORT_EM10IV.md', 'PORT_CANON_1100D.md']);
++    expect(soon.map((t) => t.doc!.split('/').pop())).toEqual(['PORT_CANON_1100D.md']);
+     for (const t of soon) {
+       expect(t.supports(LIB.looks[0])).not.toBe(true);
+       expect(() => t.export(LIB)).toThrow(/not available/);
+diff --git a/webapp/tests/em10iv-target.test.ts b/webapp/tests/em10iv-target.test.ts
+new file mode 100644
+--- /dev/null
++++ b/webapp/tests/em10iv-target.test.ts
+@@ -0,0 +1,42 @@
++// Drop-in vitest file for upstream caduceus-ep7/webapp/tests/em10iv-target.test.ts
++import { describe, expect, it } from 'vitest';
++import { decodeLooksBin, encodeLooksBin } from '../src/format';
++import { blankLook, parsePack } from '../src/pack';
++import { targetById } from '../src/targets';
++import { em10iv } from '../src/targets/em10iv';
++import libraryJson from '../src/data/packs/standard-1.0.json';
++
++const LIB = parsePack(libraryJson);
++const hex = (b: Uint8Array | string) => Buffer.from(b as Uint8Array).toString('hex');
++
++describe('E-M10 IV export target', () => {
++  it('is selectable and exports EM10MOD/LOOKS.BIN in the shared format', () => {
++    expect(targetById('em10iv-caduceus').id).toBe('em10iv-caduceus');
++    expect(targetById('em10iv-caduceus').status).toBe('ready');
++    const files = em10iv.export(LIB);
++    expect(files.map((f) => f.name)).toEqual(['EM10MOD/LOOKS.BIN']);
++    expect(hex(files[0].data)).toBe(hex(encodeLooksBin(LIB)));
++  });
++
++  it('round-trips through the shared decoder without losing supported fields', () => {
++    const bin = em10iv.export(LIB)[0].data as Uint8Array;
++    const back = decodeLooksBin(bin);
++    expect(back.looks.length).toBe(LIB.looks.length);
++    const l0 = LIB.looks[0];
++    const r0 = back.looks[0];
++    expect(r0.name).toBe(l0.name);
++    expect(r0.hue).toEqual(l0.hue);
++    expect(r0.sat).toEqual(l0.sat);
++    expect(r0.light).toEqual(l0.light);
++    expect(r0.tone).toEqual(l0.tone);
++    expect(r0.matrix).toEqual(l0.matrix);
++  });
++
++  it('reports invalid looks and accepts the standard library', () => {
++    expect(em10iv.supports(LIB.looks[0])).toBe(true);
++    const bad = blankLook('colour', 'Bad');
++    bad.hue[0] = 9;
++    expect(em10iv.supports(bad)).toMatch(/hue/i);
++    expect(em10iv.supports(blankLook('mono', 'Acros'))).toMatch(/monochrome/i);
++  });
++});
