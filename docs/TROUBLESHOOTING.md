@@ -82,5 +82,5 @@ Please include:
 - `EM10MOD/CADLOG.TXT` (with `DEBUG.TXT`) if the camera boots.
 - What you did, what you expected, what happened — with a JPEG + `.ORF` pair if it is a colour issue.
 
-Open an issue at <https://github.com/hessius/Caduceus-OM10IV/issues>. Never attach an Olympus firmware
+Open an issue at <https://github.com/hessius/Caduceus-EM10IV/issues>. Never attach an Olympus firmware
 `.BIN`; a patched build hash plus `edits.json` is enough to reproduce.
