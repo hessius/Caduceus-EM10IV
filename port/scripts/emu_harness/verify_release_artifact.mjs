@@ -7,8 +7,10 @@
  * concatenate the release's 0x100 component with the untouched stock remainder,
  * then boot it and drive MENU -> ART -> S1/S2.
  *
- * Usage: node port/scripts/emu_harness/verify_release_artifact.mjs [DIST_DIR]
+ * Usage: node port/scripts/emu_harness/verify_release_artifact.mjs [DIST_DIR] [--ux art|cc]
  *   DIST_DIR defaults to dist/v0.1.0.
+ *   --ux cc expects the Color Creator build + its LOOKS.BIN (e.g.
+ *   sdcard_staging/hardware_gate_v0.1.0/B_CC_12LOOKS).
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +21,11 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const DIST = path.resolve(process.argv[2] || path.join(ROOT, 'dist/v0.1.0'));
+const ARGS = process.argv.slice(2);
+const uxIdx = ARGS.indexOf('--ux');
+const UX = uxIdx >= 0 ? ARGS.splice(uxIdx, 2)[1] : 'art';
+if (!['art', 'cc'].includes(UX)) throw new Error(`unknown --ux ${UX}`);
+const DIST = path.resolve(ARGS[0] || path.join(ROOT, 'dist/v0.1.0'));
 const PKG = path.join(DIST, 'DCOLYMP/E1409999.BIN');
 const LOOKS = path.join(DIST, 'EM10MOD/LOOKS.BIN');
 const SUMS = path.join(DIST, 'SHA256SUMS.txt');
@@ -79,12 +85,33 @@ async function main() {
     'down', 'down', 'down', 'down', 'down', 'down', 'down',
     'ok', 'menu',
   ];
+  const NAV_CC = [
+    'wait:1500', 'menu', 'ok', 'down', 'ok',
+    'down', 'down', 'down', 'down', 'down', 'down',
+    'ok', 'menu',
+  ];
   try {
-    for (const tok of [...NAV_ART1, 's1', 's2']) {
-      const r = s.step(tok);
-      assert.equal(r.ok, true, `step ${tok} failed: ${JSON.stringify(r)}`);
+    if (UX === 'art') {
+      for (const tok of [...NAV_ART1, 's1', 's2']) {
+        const r = s.step(tok);
+        assert.equal(r.ok, true, `step ${tok} failed: ${JSON.stringify(r)}`);
+      }
+      console.log('  [PASS] boot + MENU -> ART1 + S1/S2 (exact release 0x100 block)');
+    } else {
+      for (const tok of NAV_CC) {
+        const r = s.step(tok);
+        assert.equal(r.ok, true, `step ${tok} failed: ${JSON.stringify(r)}`);
+      }
+      const st = s.step('setting:111');
+      assert.equal(st.ok, true);
+      assert.equal(st.setting.value, 21, `expected Color Creator (sid 111=21), got ${st.setting.value}`);
+      for (const hue of [0, 3, 4, 9, 11]) {
+        assert.equal(s.step(`SET:617=${hue}`).ok, true, `SET:617=${hue} failed`);
+        assert.equal(s.step('s1').ok, true, `S1 at hue ${hue} failed`);
+        assert.equal(s.step('s2').ok, true, `S2 at hue ${hue} failed`);
+      }
+      console.log('  [PASS] boot + MENU -> Color Creator + Hue 0/3/4/9/11 (exact release 0x100 block)');
     }
-    console.log('  [PASS] boot + MENU -> ART1 + S1/S2 (exact release 0x100 block)');
 
     const sum = s.close();
     assert.equal(sum.ok, true, `session errors: ${JSON.stringify(sum.errors)}`);
