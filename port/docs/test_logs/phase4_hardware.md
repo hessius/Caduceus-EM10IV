@@ -61,19 +61,32 @@ Measured from user-captured RAW + JPEG pairs (note: no `EM10MOD/` test also pass
 
 ---
 
-## 3. Release Candidate `v0.1.0` (PENDING — issue #27)
+## 3. Release Candidate `v0.1.0` (`camera-tested` PASS — issue #27)
 
-**Status:** `emulator-only` candidate prepared; **no release-build hardware run yet**. Awaiting explicit user
-approval before flashing (AGENTS.md Rule 4 / HUMAN GATE B).
+**Status:** user-reported **PASS** on 2026-12-04 (Europe/Stockholm). No crashes, freezes, or corruption
+observed. The release build is **0x100-only**; ART live-view thumbnails (`0x102`) are not included.
 
-| Candidate | UX | SHA-256 | Notes |
+> Attribution: these are the hardware tester's reported results, recorded verbatim below. Gate C was run on
+> the **Color Creator** build (tester note), not separately on the ART build.
+
+| Gate | Build | SHA-256 | Result |
 |---|---|---|---|
-| `v0.1.0` (ART) | ART Filter, 31 slots | `4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a` | 0x100-only, no `0x102` thumbnails |
-| `v0.1.0-cc-hw` | Color Creator, 12 looks | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` | test build for the >4-look proof |
-| Stock restore | — | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` | official v1.1 |
+| **A — ART** | `v0.1.0` ART Filter (31 slots) | `4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a` | **PASS** |
+| **B — CC >4** | Color Creator + 12-look pack | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` | **PASS** |
+| **C — edge/stress** | Color Creator build (tester note) | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` | **PASS** |
+| **Restore** | official v1.1 `0x100` | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` | included / verified |
 
 Checklist: [`port/docs/hardware_release_checklist.md`](../hardware_release_checklist.md).
 
-### Results
+### Reported results
 
-_To be filled after the approved run._
+- Gate A: Pass.
+- Gate B: Pass.
+- Gate C: Pass — tested with the Color Creator release.
+- No crashes, freezes, or corruption observed.
+
+### Not covered
+
+- A combined ART + Color Creator build (new feature; see issue #32) was not tested.
+- ART live-view numbered thumbnails (#20) remain excluded.
+- The ART build was not separately re-run for Gate C.

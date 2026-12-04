@@ -51,17 +51,20 @@
 - [x] **#13:** Auto-load `EM10MOD/LOOKS.BIN` on boot + `P_APPLY_COUNT` refresh in `CADLOG.TXT` (merged #17).
 - [x] **#15:** Fix Setup -> Firmware version string clipping (`"C0.1"` -> `"0.1"`, merged #17).
 - [x] **#18:** Bypass stock Color Creator WB-wheel tint for active looks (`cc_wb` hook, merged).
-- [x] **#21 (PR #19):** Merge `main`/`#18` into `feat/art-filter-ux`, resolve conflicts; PR now `MERGEABLE`.
-- [x] **#22 (emulator):** 12/30-look `LOOKS.BIN` packs + exact HSL/CCM/Tone indexing tests (hues 0..29).
-- [x] **#23 (candidate):** `build_em10iv.py --release` + committed `port/releases/v0.1.0/edits.json` +
-      toolchain-free `--from-edits`; both paths byte-identical.
-- [x] **#24 (draft):** public `README.md`, `docs/INSTALL.md`, `docs/LOOKS.md`, `docs/TROUBLESHOOTING.md`,
-      `docs/RELEASE_NOTES.md`.
-- [ ] **#14 / PR #19:** final review + user merge to `main` (main is user-controlled).
-- [ ] **#20:** ART live-view numbered thumbnails (`0x102`) — fix + camera-test, or keep excluded from release.
-- [ ] **#22 (hardware):** camera proof of >4 Color Creator looks.
-- [ ] **#25:** Control Panel `E140` camera profile + `EM10MOD/LOOKS.BIN` export target (upstream PR).
-- [ ] **#26:** release QA gate (regression, binary audit, independent review, licensing).
-- [ ] **#27:** final hardware validation of the exact release build (Gate B).
-- [ ] **#28:** tag + source-only GitHub release + upstream `BODIES.md`/`#21` update.
+- [x] **#21 (PR #19):** Merged to `main` (`e3f926f`) with #18 preserved; #14 closed.
+- [x] **#22:** 12/30/32-look `LOOKS.BIN` packs + exact HSL/CCM/Tone indexing (32-look ext-offset bug fixed); 12-look build camera-tested (`9929af…`, Gate B).
+- [x] **#23:** `build_em10iv.py --release` + committed `port/releases/v0.1.0/edits.json` + toolchain-free
+      `--from-edits`; both paths byte-identical; `--gate-b` enforced.
+- [x] **#24:** public `README.md`, `docs/INSTALL.md`, `docs/LOOKS.md`, `docs/TROUBLESHOOTING.md`,
+      `docs/RELEASE_NOTES.md`; updated for the camera-tested release.
+- [x] **#14 / PR #19:** merged to `main`; ART build camera-tested (`4342ea…`, Gate A).
+- [ ] **#20:** ART live-view numbered thumbnails (`0x102`) — excluded from `v0.1.0`; post-release work.
+- [x] **#22 (hardware):** 12-look Color Creator build camera-tested (`9929af…`, Gate B).
+- [x] **#25 (implementation):** validated patch + full webapp suite (196 passed), merged via PR #29; upstream
+      PR to `cakelesscoder/caduceus-ep7` still pending.
+- [ ] **#25 (upstream):** open the upstream Control Panel PR.
+- [x] **#26:** release QA gate (regression, binary audit, two independent reviews, licensing, exact ART+CC artifact emu boot).
+- [x] **#27:** final hardware validation: Gate A/B/C PASS (`camera-tested`, 2026-12-04); Gate C on CC build.
+- [ ] **#28:** tag + source-only GitHub release + upstream `BODIES.md`/`#21` update (in progress).
+- [ ] **#32:** combined ART + Color Creator build (post-release; requires its own camera test).
 - [ ] **#16:** full color/matrix calibration (explicitly deferred; neutral-WB fix landed in #18).

@@ -93,9 +93,19 @@ new 32-look test asserts exact CCM for looks 0/12/29.
 - **#27** final hardware gate: awaiting explicit user approval.
 - **#21** PR #19 merge: user-controlled `main`; required before tagging.
 
-## 7. Verdict
+## 7. Hardware gate (issue #27)
 
-**PASS for the hardware gate; not yet releasable.** Both independent reviews are closed, the release tree is
-deterministic, 0x100-only, and reproducible without the toolchain, and `--gate-b` now blocks accidental card
-files. Remaining: #27 camera-tests this exact hash, PR #19 is merged to `main`, and #28 publishes the
-source-only release.
+**`camera-tested` PASS — user-reported 2026-12-04** (Europe/Stockholm). No crashes, freezes, or corruption.
+
+| Gate | Build | SHA-256 |
+|---|---|---|
+| A — ART | `v0.1.0` ART build | `4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a` |
+| B — CC >4 | Color Creator + 12-look pack | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` |
+| C — edge/stress | Color Creator build (tester note) | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` |
+
+## 8. Verdict
+
+**RELEASABLE.** Both independent reviews closed, release tree deterministic/0x100-only/reproducible, exact
+ART and CC artifacts emulator-verified, and the hardware gate passed on the tested hashes. #28 publishes the
+source-only release. Post-release work: combined ART+CC build (#32), numbered thumbnails (#20), full
+calibration (#16), upstream Control Panel PR (#25).

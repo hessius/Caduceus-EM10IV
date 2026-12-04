@@ -1,8 +1,8 @@
 # Release hardware gate checklist (`v0.1.0`)
 
-> **Status: AWAITING EXPLICIT USER APPROVAL (AGENTS.md Rule 4 / HUMAN GATE B).** Do not flash until the user
-> approves this specific candidate. Every result below must be recorded in `phase4_hardware.md` and labeled
-> `camera-tested`.
+> **Status: COMPLETED — `camera-tested` PASS (2026-12-04).** Gate A (ART), Gate B (Color Creator >4) and
+> Gate C (edge/stress, Color Creator build) passed; no crashes, freezes, or corruption. Results are recorded
+> in `port/docs/test_logs/phase4_hardware.md`. This file remains as the reproducible gate runbook.
 
 ## Candidate artifacts
 

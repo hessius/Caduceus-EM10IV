@@ -18,3 +18,7 @@ tmp/
 # Local ART-atlas experiments for #20 (not part of v0.1.0); force-add if promoted.
 port/patches/test_art_atlas_*/
 port/patches/safety_step5_atlas_noop/
+
+calibration_evidence/
+
+archive/
