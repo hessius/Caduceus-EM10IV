@@ -11,7 +11,7 @@
  * 4. Stage 2: safety_step4_data (direct rec_limit call -> 7200 + menu/S1/S2 boot)
  * 5. Stage 3: safety_step5_noop (sec-3 tail no-op trampoline trace hit count >= 1 across S1/S2)
  * 6. Stage 4: feature_sd_loader (8 edge cases with strict CADLOG assertions + retry exhaustion 0xff + DEBUG.TXT absent 0-write/one-shot P_LGON==2 check)
- * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 11 core + 12/30-look multi-slot scenarios + full session smoke test)
+ * 7. Stage 5: feature_film_sims (direct MN10300 execution verifier across 11 core + 12/30/32-look multi-slot scenarios + full session smoke test)
  * 8. Stage 6: feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look & missing fallbacks + CLI --ux flags)
  */
 
@@ -373,7 +373,7 @@ async function testFilmSims() {
       }
     }
   );
-  log(`- **feature_film_sims: PASS** (11 core + 12/30-look direct MN10300 pipeline scenarios + full session smoke test)`);
+  log(`- **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)`);
 }
 
 async function testArtFilter() {
@@ -418,12 +418,12 @@ async function testReleaseBuild() {
   for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
 
   const r1 = runCmd('python3', [
-    'port/scripts/build_em10iv.py', '--release', 'v0.1.0', '--ux', 'art_filter', '--dist', dirA,
+    'port/scripts/build_em10iv.py', '--release', 'v0.1.0', '--ux', 'art_filter', '--gate-b', '--dist', dirA,
   ]);
   if (r1.status !== 0) throw new Error(`release build failed:\n${r1.stdout}\n${r1.stderr}`);
 
   const r2 = runCmd('python3', [
-    'port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--dist', dirB,
+    'port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--gate-b', '--dist', dirB,
   ]);
   if (r2.status !== 0) throw new Error(`from-edits build failed:\n${r2.stdout}\n${r2.stderr}`);
 
@@ -472,7 +472,7 @@ async function main() {
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
-    log('- feature_film_sims (11 core + 12/30-look direct MN10300 scenarios + full session smoke): **PASS**');
+    log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
     log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('');

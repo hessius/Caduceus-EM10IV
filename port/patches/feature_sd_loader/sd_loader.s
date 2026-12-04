@@ -30,7 +30,6 @@
 .equ LB_HDR,   64
 .equ LB_MIN,   128           /* v3 header + 1 look (64 + 64) */
 .equ LB_MAX,   2624          /* v4 max: header + 32*(64+16) = 64 + 2560 */
-.equ MAX_SLOTS, 31           /* ART filter slots 0..30 (look count itself stays 1..32) */
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
 
@@ -312,7 +311,7 @@ looks_load:
     bne  lk_corrupt_free
 
     /* Valid! Publish buffer pointer + (n | (ver << 16)) + status = 1.
-       looks_check bounds n to 1..32. Do NOT clamp n to MAX_SLOTS: fs_apply's
+       looks_check bounds n to 1..32. Do NOT clamp n to 31: fs_apply's
        v4 extension offset is buf + 64 + 64*n + 16*idx, so a clamped n would
        misalign every extension record (wrong CCM) for 32-look packs. The ART
        table tops out at slot 30 and Color Creator at Hue 29, so no caller can

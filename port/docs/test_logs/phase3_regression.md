@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-04T15:41:20.447Z
+**Date:** 2026-12-04T15:54:45.729Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: e3d85149b5b02d7474258fcdd2fb3846361a79cae1f6630f8750bfe847f0ee32
-- Build 2 SHA256SUMS hash: e3d85149b5b02d7474258fcdd2fb3846361a79cae1f6630f8750bfe847f0ee32
+- Build 1 SHA256SUMS hash: 7cde567ad0c322dd3d511c1ccd56ac379d5623a5a5e889b24a9bffdef2547bdc
+- Build 2 SHA256SUMS hash: 7cde567ad0c322dd3d511c1ccd56ac379d5623a5a5e889b24a9bffdef2547bdc
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -77,10 +77,14 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] 30-look pack: hue 3 -> look 3 (Synthetic 03)
     [PASS] 30-look pack: hue 4 -> look 4 (Synthetic 04)
     [PASS] 30-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 30-look pack: hue 12 -> look 12 (Synthetic 12)
     [PASS] 30-look pack: hue 15 -> look 15 (Synthetic 15)
     [PASS] 30-look pack: hue 29 -> look 29 (Synthetic 29)
-  ALL 11 CORE + 12/30-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)
-- **feature_film_sims: PASS** (11 core + 12/30-look direct MN10300 pipeline scenarios + full session smoke test)
+    [PASS] 32-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 32-look pack: hue 12 -> look 12 (Synthetic 12)
+    [PASS] 32-look pack: hue 29 -> look 29 (Synthetic 29)
+  ALL 11 CORE + 12/30/32-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)
+- **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)
 
 ## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
   Direct art_filter om-emu verification (fs_apply=0x60210498)
@@ -118,7 +122,7 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
-- feature_film_sims (11 core + 12/30-look direct MN10300 scenarios + full session smoke): **PASS**
+- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
 - feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 

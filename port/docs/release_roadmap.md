@@ -15,16 +15,17 @@
 |---|---|---|
 | Phases 0–3 (bootstrap, analysis, emulator pipeline) | Complete; full regression PASS | `port/docs/progress.md`, `port/docs/test_logs/phase3_regression.md` |
 | Phase 4 safety ladder (stock, restore, text, data, no-op, MVP) | **`camera-tested` PASS** | `port/docs/test_logs/phase4_hardware.md`, #9–#12 |
-| Color Creator film simulations | **`camera-tested` with 4 looks**; code path accepts up to 32 | #12, `PC020039`–`PC020047` |
+| Color Creator film simulations | **`camera-tested` with 4 looks**; 1–32-look packs tested in om-emu (32-look ext-offset bug fixed). Not in the `v0.1.0` ART artifact | #12, #22 |
 | Color Creator WB-tint fix (#16 root cause) | Merged on `main` via #18 (`cc_wb`) | `feat/cc-wb-neutral` |
-| ART Filter 31-slot UX (#14) | Implemented on `feat/art-filter-ux` (PR #19); **PR is `CONFLICTING`** | `git log main..feat/art-filter-ux`, `gh pr view 19` |
+| ART Filter 31-slot UX (#14) | Implemented on `feat/art-filter-ux`; PR #19 rebased on #18 and **`MERGEABLE`/CLEAN**; user merge pending | `gh pr view 19`, #21 |
 | ART live-view numbered thumbnails (#20) | Emulator/software-verified only; not camera-tested; cosmetic | #20, `feature_art_thumbnails` |
-| Public install/release docs | Stale (README still says “pre-Gate B / DO NOT FLASH”) | `README.md` |
-| Control Panel E140 support | Stub only: `soon('em10iv-caduceus')` | `refs/caduceus-ep7/webapp/src/targets/index.ts` |
-| Release build (`DCOLYMP/E1409999.BIN`) | Blocked by the in-repo Gate B guard; only `.pkg.bin` targets | `port/scripts/build_em10iv.py` |
+| Public install/release docs | Drafted (`README`, `docs/INSTALL|LOOKS|TROUBLESHOOTING|RELEASE_NOTES`), with release-candidate banners until #27 | #24 |
+| Control Panel E140 support | Drop-in `Target` + tests drafted in `port/control_panel/`; upstream PR pending | #25 |
+| Release build (`DCOLYMP/E1409999.BIN`) | Implemented: `--release` / toolchain-free `--from-edits`, both requiring `--gate-b`; candidate `4342ea57…` | #23, `port/releases/v0.1.0/edits.json` |
 
 **Baseline verification (2026-12-04):** `node port/scripts/test_em10iv_emu.mjs` → **ALL PHASE 3 TESTS PASSED**
-(`emulator-only`): deterministic build, 0 gap bytes, 0 `clr aN`, Stages 1–6 PASS.
+(`emulator-only`): deterministic build, 0 gap bytes, 0 `clr aN`, Stages 1–6 + release build PASS,
+including 12/30/32-look Color Creator packs.
 
 ---
 

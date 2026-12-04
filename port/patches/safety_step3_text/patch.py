@@ -45,7 +45,7 @@ fw_tail:
 
     label_bytes = b"Caduceus\x00"
     version = str(helpers.get("version", "0.1"))
-    if not re.fullmatch(r"\d\.\d", version):
+    if not re.fullmatch(r"[0-9]\.[0-9]", version):
         raise ValueError(f"firmware version must be X.Y (E140 3-char box), got {version!r}")
     sfx_bytes = version.encode("utf-16le") + b"\x00\x00"
     assert sfx_at + len(sfx_bytes) <= 0x6121bff0

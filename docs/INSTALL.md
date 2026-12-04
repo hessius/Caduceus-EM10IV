@@ -48,7 +48,7 @@ The firmware is not distributed with this project.
 python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.1.0/edits.json \
-  --dist dist/v0.1.0
+  --gate-b --dist dist/v0.1.0
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -61,17 +61,21 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter
+python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
 ```
 
-`--ux art_filter` builds the ART Filter UX; `--ux color_creator` builds the Color Creator UX.
+`--ux art_filter` builds the ART Filter UX; `--ux color_creator` builds the Color Creator UX (a separate build
+— it is not part of the `v0.1.0` ART artifact).
+
+`--gate-b` is the explicit HUMAN GATE B switch. The builder refuses to emit `DCOLYMP/E1409999.BIN` without it;
+use it only after the release hardware gate (#27) is approved.
 
 ### Output
 
 ```
 dist/v0.1.0/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
-├── restore/E1409999.BIN   official stock 1.1  -> keep on the computer
+├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
 ├── EM10MOD/LOOKS.BIN      sample look pack    -> SD card
 ├── README.txt
 └── SHA256SUMS.txt
@@ -116,7 +120,8 @@ written. Rebuild, re-copy, and try again.
 
 - **ART Filter:** *Picture Mode → Art Filter → ART1..ART16* (I/II/III variations). Look names replace stock
   filter names.
-- **Color Creator:** *Picture Mode → Color Creator*, turn the Hue wheel (`0..29` = look index).
+- **Color Creator (only in a `--ux color_creator` build):** *Picture Mode → Color Creator*, turn the Hue wheel
+  (`0 .. min(n,30)-1` = look index; higher values keep stock Color Creator).
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
 
 See [`LOOKS.md`](LOOKS.md).
@@ -147,5 +152,6 @@ More: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
   (see issue #20).
 - Colour/matrix calibration beyond the neutral-WB fix is still in progress (issue #16).
 - Color Creator has 4 looks proven on hardware; 12/30-look packs are emulator-verified and awaiting the final
-  hardware gate (issue #22 / #27).
+  hardware gate (issue #22 / #27). The `v0.1.0` artifact is the **ART** build; Color Creator requires a
+  separate `--ux color_creator` build.
 - Glow, halation, grain, clarity and alternative aspect ratios are not implemented.

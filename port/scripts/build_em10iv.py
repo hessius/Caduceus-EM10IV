@@ -10,7 +10,6 @@ import hashlib
 import importlib.util
 import json
 import re
-import re
 import struct
 import subprocess
 import sys
@@ -438,7 +437,7 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 
 
 RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
-RELEASE_TAG_RE = re.compile(r"^v?\d+\.\d+\.\d+(?:-[A-Za-z0-9._-]+)?$")
+RELEASE_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?$")
 
 
 def _sha256(path: Path) -> str:
@@ -618,7 +617,12 @@ def main():
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
+    ap.add_argument("--gate-b", action="store_true", help="Explicit HUMAN GATE B approval: allow emitting DCOLYMP/E1409999.BIN")
     args = ap.parse_args()
+    if args.force_release and not args.release:
+        ap.error("--force-release is only valid with --release")
+    if args.gate_b and not (args.release or args.from_edits):
+        ap.error("--gate-b is only valid with --release or --from-edits")
 
     cfg = load_cfg()
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
@@ -626,6 +630,8 @@ def main():
     if args.from_edits:
         if args.ux or args.module or args.package_all or args.release or args.emit_edits or args.package or args.no_art_thumbnails:
             ap.error("--from-edits cannot be combined with build/edit flags")
+        if not args.gate_b:
+            ap.error("refusing to emit DCOLYMP/E1409999.BIN before HUMAN GATE B; pass --gate-b only after #27 approval")
         out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"))
         print(f"Built release tree {out['dist']} from {args.from_edits}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
@@ -636,6 +642,8 @@ def main():
     if args.release:
         if args.module or args.package_all or args.emit_edits or args.package or args.no_art_thumbnails:
             ap.error("--release cannot be combined with --module/--package-all/--emit-edits/--package/--no-art-thumbnails")
+        if not args.gate_b:
+            ap.error("refusing to emit DCOLYMP/E1409999.BIN before HUMAN GATE B; pass --gate-b only after #27 approval")
         ux = args.ux or "art_filter"
         out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
                             args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,

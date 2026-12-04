@@ -13,7 +13,8 @@
 
 - **ART Filter film simulations**: 31 slots (ART1..ART16 with I/II/III variations), look names and initials
   in the camera UI, stock ART preserved for unassigned slots.
-- **Color Creator film simulations**: Hue `0..29` selects a look from `LOOKS.BIN`.
+- **Color Creator film simulations** (separate `--ux color_creator` build; **not** in the `v0.1.0` ART artifact):
+  Hue selects a look from `LOOKS.BIN`.
 - **Auto-loading** of `EM10MOD/LOOKS.BIN` (shared Caduceus v3/v4 format, Control Panel share codes).
 - **12-sector HSL + v4 colour matrix + Blacks/Whites tone** applied to JPEG; `.ORF` left untouched.
 - **Silent stock fallback** for missing, truncated, corrupt, or out-of-range looks.
@@ -27,11 +28,11 @@ Requires the official E-M10 IV v1.1 firmware (not distributed) and Python 3.10+ 
 ```bash
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.1.0/edits.json \
-  --dist dist/v0.1.0
+  --gate-b --dist dist/v0.1.0
 ```
 
-Source builds (`--release v0.1.0 --ux art_filter`) additionally need the MN10300 binutils; see
-[`INSTALL.md`](INSTALL.md).
+Source builds (`--release v0.1.0 --ux art_filter --gate-b`) additionally need the MN10300 binutils; see
+[`INSTALL.md`](INSTALL.md). `--gate-b` is the explicit HUMAN GATE B switch and is refused before #27 approval.
 
 Release-candidate hashes (regenerate and compare at tag time):
 

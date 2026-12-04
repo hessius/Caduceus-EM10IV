@@ -86,6 +86,9 @@ small badge.
 
 ## 4. Color Creator slot map (up to 30)
 
+> Color Creator is a **separate build** (`--ux color_creator`); the `v0.1.0` ART artifact does not include
+> `feature_film_sims` and leaves Color Creator stock.
+
 Select *Picture Mode → Color Creator*. The **Hue** value selects the look:
 
 | Color Creator Hue | Look |
@@ -98,7 +101,8 @@ Select *Picture Mode → Color Creator*. The **Hue** value selects the look:
 Hue values at or above the number of looks in the file keep **stock** Color Creator behaviour. Vividness
 and Highlight/Shadow remain camera controls.
 
-The stock Color Creator wheel tint is bypassed when a Caduceus look is active, so the look's own colour
+The stock Color Creator wheel tint is bypassed when a Caduceus look is active **in the `--ux color_creator`
+build** (the `cc_wb` hook lives in `feature_film_sims`, not in the ART release), so the look's own colour
 matrix is not contaminated. Manual WB shift (A–B / G–M) is still applied.
 
 ## 5. Diagnostics

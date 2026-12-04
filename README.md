@@ -24,14 +24,15 @@ emulator and binary QA but has **not** been flashed as a release build yet. See
 - **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) with the look
   name shown in the camera UI.
 - **Film simulations in Color Creator** (Hue selects a look from `LOOKS.BIN`; 4 looks are camera-tested, up to
-  30 are emulator-verified — see #22/#27).
+  30 are emulator-verified — see #22/#27). **Requires a separate `--ux color_creator` build; it is not in the
+  `v0.1.0` ART release artifact.**
 - Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
   `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
 - Applies the look's **12-sector HSL**, **v4 colour matrix** and **Blacks/Whites tone LUT** to the JPEG
   pipeline; the RAW `.ORF` is left untouched.
 - **Auto-loads `LOOKS.BIN` on boot**; missing or corrupt files fall back silently to 100% stock behaviour.
 - Optional **`DEBUG.TXT` → `CADLOG.TXT`** diagnostic log on the card (zero writes when absent).
-- Includes a **stock restore** file to return the camera to official v1.1.
+- Includes a **stock restore** file for the official v1.1 `0x100` component (the only component the release modifies).
 
 ## Supported hardware
 
@@ -68,28 +69,31 @@ Requires **Python 3.10+** with `numpy` (`python3 -m pip install numpy`).
 ```bash
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.1.0/edits.json \
-  --dist dist/v0.1.0
+  --gate-b --dist dist/v0.1.0
 ```
 
 **From source** (also needs GNU binutils for MN10300 — see [`docs/INSTALL.md`](docs/INSTALL.md)):
 
 ```bash
-python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter
+python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
 ```
+
+`--gate-b` is the explicit **HUMAN GATE B** switch: the builder refuses to emit a card-flashable
+`DCOLYMP/E1409999.BIN` without it. Use it only after the hardware gate (#27) is approved.
 
 Either command produces:
 
 ```
 dist/v0.1.0/
 ├── DCOLYMP/E1409999.BIN   patched firmware update   -> copy to the SD card
-├── restore/E1409999.BIN   untouched stock v1.1      -> keep on the computer (undo)
+├── restore/E1409999.BIN   stock v1.1 main component -> keep on the computer (undo)
 ├── EM10MOD/LOOKS.BIN      sample look pack          -> copy to the SD card
 ├── README.txt
 └── SHA256SUMS.txt
 ```
 
 Use `--ux color_creator` instead of `art_filter` to build the Color Creator UX (source builds only; the
-committed `v0.1.0` release edits target ART Filter).
+committed `v0.1.0` release edits target ART Filter, so Color Creator is **not** in the `v0.1.0` artifact).
 
 ### 3. Flash
 
@@ -125,7 +129,7 @@ the shared Control Panel and copy it to `EM10MOD/`. Every look record can carry:
 **ART Filter UX:** Picture Mode → Art Filter → *ART1..ART16* (variations I/II/III fill 31 slots). The look
 name replaces the stock filter name; unassigned slots keep the stock ART effect.
 
-**Color Creator UX:** Picture Mode → Color Creator. Turn the Hue wheel: `0 .. min(n,30)-1` applies `LOOKS.BIN`
+**Color Creator UX (only in the `--ux color_creator` build):** Picture Mode → Color Creator. Turn the Hue wheel: `0 .. min(n,30)-1` applies `LOOKS.BIN`
 looks by index. Hue values at or above the number of looks keep **stock** Color Creator behaviour (they are
 not clamped to the last look).
 

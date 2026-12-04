@@ -30,8 +30,8 @@ patch set with `--ux color_creator`; it is not the default release artifact.
 - [ ] Flash `dist/v0.1.0/DCOLYMP/E1409999.BIN` with `dist/v0.1.0/EM10MOD/LOOKS.BIN`.
 - [ ] `Setup → Firmware` shows `Caduceus 0.1`; clean boot.
 - [ ] ART1 (slot 0), ART1 II (slot 1), Soft Focus (slot 2), Pale I (slot 3) show the four names and apply.
-- [ ] A higher slot (e.g. ART8 / slot 15, ART16 / slot 30) applies the expected look or stock fallback when
-      the pack has only 4 looks.
+- [ ] A higher slot applies the expected look or stock fallback when the pack has only 4 looks: ART8/slot 13
+      (Cross Process I), ART9/slot 15 (Gentle Sepia), ART16/slot 30 (Instant Film).
 - [ ] Remove `EM10MOD/` → stock ART names/effects, stock JPEGs.
 - [ ] P/A/S/M, S1/S2, burst, video, playback, sleep/wake.
 - [ ] RAW + JPEG pair for 2 looks; `.ORF` remains clean.
