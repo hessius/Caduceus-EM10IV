@@ -11,9 +11,17 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 > Evidence: [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md). Read
 > [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
-**Status:** first public release (`v0.1.0`, firmware screen `Caduceus 0.1`). Two separate builds are
-available — **ART Filter** (default) and **Color Creator** (`--ux color_creator`). A single build that binds
-both is not yet available (issue #32).
+## Release status
+
+- **Current release:** `v0.1.0` (firmware screen `Caduceus 0.1`, `camera-tested`).
+- **Builds:** two mutually exclusive images — **ART Filter** (default) and **Color Creator**
+  (`--ux color_creator`). A single combined build is not available yet
+  ([#32](https://github.com/hessius/Caduceus-EM10IV/issues/32)).
+- **Next:** the planned modular release line adds one build with a selectable film-simulation entry point
+  (**ART Filter**, **Color Creator**, or **both**), extended Caduceus effects, more photography and video
+  features, and a public-beta installer.
+- **Tracking:** the full plan lives in the
+  [roadmap tracker #35](https://github.com/hessius/Caduceus-EM10IV/issues/35) and its child issues.
 
 ---
 
@@ -21,13 +29,17 @@ both is not yet available (issue #32).
 
 - **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) with the look
   name shown in the camera UI.
-- **Film simulations in Color Creator** (Hue selects a look from `LOOKS.BIN`; 4 looks are camera-tested, up to
-  30 are emulator-verified — see #22/#27). **Requires a separate `--ux color_creator` build; it is not in the
-  `v0.1.0` ART release artifact.**
+- **Film simulations in Color Creator** (Hue selects a look from `LOOKS.BIN`). The separate
+  `--ux color_creator` build is camera-tested with **12-look** and **31-look** packs (the 31-look test used
+  the latest Color Creator build, 2026-12-04); the 32-look pack is emulator-verified. It is **not** part of
+  the default `v0.1.0` ART artifact.
 - Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
   `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
+  An E140 export target is included in `port/control_panel/` (upstream PR pending
+  [#25](https://github.com/hessius/Caduceus-EM10IV/issues/25)).
 - Applies the look's **12-sector HSL**, **v4 colour matrix** and **Blacks/Whites tone LUT** to the JPEG
   pipeline; the RAW `.ORF` is left untouched.
+- Fixes the Color Creator **white-balance tint** for active looks (neutral-WB fix).
 - **Auto-loads `LOOKS.BIN` on boot**; missing or corrupt files fall back silently to 100% stock behaviour.
 - Optional **`DEBUG.TXT` → `CADLOG.TXT`** diagnostic log on the card (zero writes when absent).
 - Includes a **stock restore** file for the official v1.1 `0x100` component (the only component the release modifies).
@@ -36,7 +48,7 @@ both is not yet available (issue #32).
 
 | Camera | Model | Firmware | Status |
 |---|---|---|---|
-| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look) |
+| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look MVP, 12-look build, 31-look pack) |
 
 Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
 verified only for `E140` v1.1.
@@ -76,8 +88,10 @@ python3 port/scripts/build_em10iv.py \
 python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
 ```
 
-`--gate-b` is the explicit **HUMAN GATE B** switch: the builder refuses to emit a card-flashable
-`DCOLYMP/E1409999.BIN` without it. Use it only after the hardware gate (#27) is approved.
+`--gate-b` is a deliberate **release-safety interlock**, not a per-build hardware certification: the builder
+refuses to write a card-flashable `DCOLYMP/E1409999.BIN` unless the flag is present. The `v0.1.0` release
+already completed its hardware gate ([#27](https://github.com/hessius/Caduceus-EM10IV/issues/27)); passing the
+flag is an explicit "I intend to flash this" acknowledgement.
 
 Either command produces:
 
@@ -122,14 +136,15 @@ the shared Control Panel and copy it to `EM10MOD/`. Every look record can carry:
 
 - 12-sector hue / lightness / saturation,
 - Blacks/Whites tone,
-- `v4` colour matrix (and optional base curve).
+- `v4` colour matrix. The optional base-curve field is carried in the format but is **not applied** on this
+  port yet; parity work is tracked in [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37).
 
 **ART Filter UX:** Picture Mode → Art Filter → *ART1..ART16* (variations I/II/III fill 31 slots). The look
 name replaces the stock filter name; unassigned slots keep the stock ART effect.
 
-**Color Creator UX (only in the `--ux color_creator` build):** Picture Mode → Color Creator. Turn the Hue wheel: `0 .. min(n,30)-1` applies `LOOKS.BIN`
-looks by index. Hue values at or above the number of looks keep **stock** Color Creator behaviour (they are
-not clamped to the last look).
+**Color Creator UX (only in the `--ux color_creator` build):** Picture Mode → Color Creator. Turn the Hue wheel:
+`0 .. min(n,30)-1` applies `LOOKS.BIN` looks by index. Hue values at or above the number of looks keep
+**stock** Color Creator behaviour (they are not clamped to the last look).
 
 Without a `LOOKS.BIN`, the camera behaves as stock. Looks are re-read on every boot; no manual half-press is
 required in `v0.1.0`.
@@ -142,20 +157,61 @@ required in `v0.1.0`.
 
 | Area | Label | Evidence |
 |---|---|---|
-| Stock v1.1 update + `OK + Power` restore round-trip | `camera-tested` | Phase 4, issues #10 |
-| Harmless text/data/no-op safety steps | `camera-tested` | Phase 4, issue #11 |
-| Film simulations, 4-look Color Creator MVP | `camera-tested` | Phase 4, issue #12 |
+| Stock v1.1 update + `OK + Power` restore round-trip | `camera-tested` | Phase 4, #10 |
+| Harmless text/data/no-op safety steps | `camera-tested` | Phase 4, #11 |
+| Film simulations, 4-look Color Creator MVP | `camera-tested` | Phase 4, #12 |
 | 31-slot ART Filter UX + names/initials | `camera-tested` — release build `4342ea…` (Gate A) and earlier #20 build `34ea206e…` | #20, #27 |
-| Color Creator >4 looks (12/30-look packs) | `camera-tested` — 12-look release build `9929af…` (Gate B) | #22, #27 |
-| Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | issue #20 |
-| Current `v0.1.0` release binary | `camera-tested` (Gate A; Gate C on the CC build) | issue #27 |
+| Color Creator 12-look pack | `camera-tested` — camera-tested build `9929af…` (Gate B) | #22, #27 |
+| ART 31-look pack | `camera-tested` — ART implementation (earlier build, not the final `v0.1.0` artifact) | #14 |
+| Color Creator 31-look pack | `camera-tested` — latest Color Creator build, 2026-12-04 | #22, #27 |
+| Color Creator 32-look pack | `emulator-only` | #22 |
+| Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | #20 |
+| Current `v0.1.0` release artifact | `camera-tested` (Gate A; Gate C on the CC build) | #27 |
 
 The release build is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is
 camera-tested.
 
 **One build or two?** `v0.1.0` ships two mutually exclusive builds: the default ART build and a separate
 `--ux color_creator` build. Enabling both in one firmware requires a combined resolver and its own hardware
-test; it is tracked in issue #32.
+test; it is tracked in [#32](https://github.com/hessius/Caduceus-EM10IV/issues/32) and is being absorbed into
+the modular entry-point work ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
+
+---
+
+## Roadmap
+
+The next stage is tracked in GitHub. The coordinating issue is
+[**#35 — E-M10 Mark IV (E140) Modular Feature Expansion & Public Release Tracker**](https://github.com/hessius/Caduceus-EM10IV/issues/35);
+it links every child issue, acceptance criteria, and the current space/RAM budget.
+
+| Stage | What it means for users | Tracking |
+|---|---|---|
+| Modular entry points | One firmware with **ART Filter**, **Color Creator**, or **both** | [#36](https://github.com/hessius/Caduceus-EM10IV/issues/36) |
+| Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD colour fix | [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37) |
+| Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
+| More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
+| Public beta & installer | Double-click installer, entry-point picker, firmware fetch/verify, public docs, feedback workflow | [#40](https://github.com/hessius/Caduceus-EM10IV/issues/40) |
+
+Tier 2 is executed one feature at a time, in this order:
+[button/dial customization (#41)](https://github.com/hessius/Caduceus-EM10IV/issues/41),
+[quality-of-life tweaks (#42)](https://github.com/hessius/Caduceus-EM10IV/issues/42),
+[bracketing drive modes (#43)](https://github.com/hessius/Caduceus-EM10IV/issues/43),
+[RAW Data Edit (#44)](https://github.com/hessius/Caduceus-EM10IV/issues/44),
+[Live ND (#45)](https://github.com/hessius/Caduceus-EM10IV/issues/45),
+[MySets / quick profiles (#46)](https://github.com/hessius/Caduceus-EM10IV/issues/46).
+
+These are plans, not shipped features. Every item still has to pass `om-emu`, a binary/section audit, and a
+real-camera gate before it is described as camera-tested.
+
+### Hardware limits (not planned)
+
+- **PDAF & AI subject tracking** — the E-M10 IV sensor is CDAF-only and TruePic VIII has no PDAF pixels or
+  TruePic X NPU, so phase-detect/AI tracking cannot be added by patching.
+- **Handheld High Res Shot (HHHR)** — requires more RAM and a secondary ARM coprocessor that the E-M10 IV
+  does not have.
+- **USB charging during operation / native USB UVC webcam** — the USB power circuit only charges while the
+  camera is off, and TruePic VIII has no UVC stack. Clean HDMI is the planned alternative (#39); use a
+  BLS-50 dummy battery and an HDMI-to-USB capture dongle for long calls.
 
 ---
 
@@ -166,9 +222,10 @@ AGENTS.md                 hard safety rules (read before contributing)
 PROJECT_PLAN.md           original phased execution plan (read-only)
 port/config/              E140 target definitions (sections, hooks, RAM slots)
 port/patches/             modular MN10300 patch builders
+port/control_panel/       E140 Control Panel export target + validation
 port/scripts/             builder, section/signature audits, om-emu harness
 port/releases/v0.1.0/     committed, reproducible release edits.json
-port/docs/                space audit, address map, architecture, release roadmap, test logs
+port/docs/                space audit, address map, architecture, test logs
 docs/                     public install / looks / troubleshooting / release notes
 firmware/                 local stock input + build outputs (git-ignored)
 refs/                     read-only upstream references (git-ignored)
@@ -182,7 +239,7 @@ refs/                     read-only upstream references (git-ignored)
 - Release build: see above.
 - Architecture, verified addresses, and space audit: [`port/docs/architecture.md`](port/docs/architecture.md),
   [`port/docs/address_map.md`](port/docs/address_map.md), [`port/docs/space_audit.md`](port/docs/space_audit.md).
-- Release roadmap and GitHub milestone: [`port/docs/release_roadmap.md`](port/docs/release_roadmap.md).
+- Current roadmap and workstreams: the [tracker #35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
 
 ---
 

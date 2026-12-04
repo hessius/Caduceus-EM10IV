@@ -32,7 +32,8 @@ python3 port/scripts/build_em10iv.py \
 ```
 
 Source builds (`--release v0.1.0 --ux art_filter --gate-b`) additionally need the MN10300 binutils; see
-[`INSTALL.md`](INSTALL.md). `--gate-b` is the explicit HUMAN GATE B switch and is refused before #27 approval.
+[`INSTALL.md`](INSTALL.md). `--gate-b` is a release-safety interlock: the builder refuses to write a
+card-flashable image without it. The `v0.1.0` hardware gate is recorded in #27.
 
 Release-candidate hashes (regenerate and compare at tag time):
 
@@ -45,18 +46,26 @@ bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e  EM10MOD/LOOKS.
 ### Verification status
 
 - `camera-tested`: stock v1.1 update/restore, safety steps 3–5, 4-look Color Creator MVP, 31-slot ART
-  pipeline, `v0.1.0` ART build (`4342ea…`), Color Creator 12-look build (`9929af…`).
+  pipeline, `v0.1.0` ART build (`4342ea…`), Color Creator 12-look build (`9929af…`), Color Creator 31-look
+  pack (latest Color Creator build, 2026-12-04), and an ART 31-look pack (ART implementation, earlier build).
 - Gate C (edge/stress) was run on the Color Creator build per the tester's note.
 - Not included: ART live-view numbered thumbnails (`0x102`, issue #20); combined ART+CC build (issue #32).
 
 ### Known issues
 
-- Color Creator >4 looks is camera-tested with a 12-look pack; the release artifact is the ART build.
+- Color Creator >4 looks is camera-tested with 12-look and 31-look packs; the 31-look test used the latest
+  Color Creator build, not the `v0.1.0` ART artifact. The 32-look pack remains emulator-only.
 - Colour matrix calibration beyond the neutral-WB fix is in progress (#16).
 - One combined ART+CC build is not available; use the two separate builds (issue #32).
 - ART live-view thumbnails are stock in this release.
 - Glow/halation/grain/clarity/aspect overlays are not implemented.
 - Monochrome looks are not applied in this release.
+
+### What's next
+
+Post-`v0.1.0` work — modular entry points, extended look effects, inherited photography features, video
+unlocks, the public installer, and the Tier 2 features — is tracked in
+[#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
 
 ### Upgrade / uninstall
 

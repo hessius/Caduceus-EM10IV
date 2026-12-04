@@ -20,7 +20,9 @@ OM-3 and E-M1 II ports. Looks and `pk1_` share codes stay portable.
 The sample pack in `dist/<version>/EM10MOD/LOOKS.BIN` contains four diagnostic looks:
 `Portra Warm`, `Velvia Pop`, `Classic Chrome`, `Diag Shift`. Replace it with your own pack.
 
-A pack can contain **1–32** looks (the E-M10 IV uses at most 30 via Color Creator, 31 via ART).
+A pack can contain **1–32** looks. A **31-look pack** has been camera-tested on the ART implementation and
+on the latest Color Creator build (the pack loads and its looks apply); the 32-look pack remains
+emulator-verified. Color Creator exposes up to 30 look positions via its Hue wheel, while ART has 31 slots.
 
 ## 2. What a look carries
 
