@@ -65,7 +65,7 @@
 | `tone_lut_build` | `0x603b0a70` | `0x603bda3e` | objdump (`0x603be456`) | **Y** | Med | `analysis/guess` | Builds 256 × `u16` luminance tone LUT at `output+2608`/`2612`; calls `0x6035ddef` `@ 0x603bdb6e` (`dd 81 02 fa ff f0 10`). |
 | `tone_ctrl_spline` / knots | — | `0x6035ddef` / `0x604eac82` | objdump (`0x6035ddef`) | **Y** | Low | `analysis/guess` | Applies Highlight/Shadow control (`input+64`); 5 x-knots `@ 0x604eac82`, 27-entry lut `@ 0x604eac4c`. |
 | `chroma_stage` | `0x603b132a` | `0x603be286` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Writes Cb/Cr gains (`output+76` in `(12,a3)`). |
-| `wb_gain_calc` | `0x603b5769` | `0x603c26ab` | `xmatch` | **Y** | Low | `analysis/guess` | White balance gain calculation. |
+| `wb_gain_calc` | `0x603b5769` | `0x603c26ab` | `xmatch` + objdump + `om-emu` | **Y** | Med | `emulator-only` | White balance gain calculation (`[d2,d3,a2,a3],80`); `0x603c2862` (`9` B: `58 04 a0 09 c8 05 cc a1 03`) gates Color Creator 30-step WB table `0x6050ce04` (`wb_gain_cc_hook`: `cc_run=0x603c286b`, `cc_skip=0x603c2c09`). |
 | `cap_mode_record` | `0x60555739` | `0x60552818` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Scans 45 × 48-byte capture mode records from `0x60559b00`. |
 | `picmode_capture` (`0x9481`/`0x9d11`) | — | `0x602b8f5a` / `0x602b761d` | objdump (`0x6005e96f` callers) | **Y** | Med | `analysis/guess` | Reads prop `0x9481` (Pict Mode) & `0x9d11` (Custom base); `0x602b764d: cmp 11` → prop `0xf6b1`. |
 | `Color Creator` controller (`0x13a9`) | — | `0x6116a324` | struct/vtable match + objdump | **Y** | Med | `analysis/guess` | 56B controller (`+04: 0x60e18a6c`, `+08: 0x60e18bdf`, `+0c: 0x60e18e22`, `+10: 0x60e18f5d`, `+14: 0x60e19144`, `+18..+2c: 0x60e1948a..0x60e1a023`). |

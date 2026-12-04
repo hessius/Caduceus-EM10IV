@@ -9,6 +9,7 @@
  *   1. cc_sel @ 0x603bd31a (7B -> 5B jmp + 2x nop) in color_selector
  *   2. cc_hl  @ 0x603bd337 (6B -> 5B jmp + 1x nop) after color_builder
  *   3. fs_hook @ 0x603be46b (5B -> 5B jmp) before gamma_stage in dev_stage_list
+ *   4. cc_wb  @ 0x603c2862 (9B -> 5B jmp + 4x nop) in wb_gain_calc (bypass CC WB tint)
  *
  * State: Heap block P via handle at 0x622ca682 (allocated by sd_loader).
  * Lock-free property lookup via E140_PROP_GETTER (0x6005e96f) — never SettingManager!
@@ -22,6 +23,7 @@
     .global _start
     .global cc_sel
     .global cc_hl
+    .global cc_wb
     .global fs_hook
     .global fs_apply
     .global data_start
@@ -271,6 +273,23 @@ hl_out:
     mov   (60,a2),d0             /* displaced 0x603bd337 */
     btst  2,d0                   /* displaced 0x603bd33a (sets Z for 0x603bd33d) */
     jmp   E140_HL_RESUME         /* 0x603bd33d */
+
+/* =========================================================================
+ * Hook 4: cc_wb @ 0x603c2862 in wb_gain_calc (replaces 9B:
+ *   mov (4,sp),d0; cmp 9,d0; beq 0x603c286b; jmp 0x603c2c09).
+ * Bypass Color Creator's 30-step WB wheel tint when a Caduceus look is active
+ * (resolve_look != 0), preserving user WB / WB-shift already computed above.
+ * ========================================================================= */
+cc_wb:
+    mov   (4,sp),d0
+    cmp   9,d0
+    bne   wb_skip
+    call  resolve_look,[d2,d3,a2,a3],32
+    cmp   0,a0
+    bne   wb_skip
+    jmp   E140_WB_CC_RUN
+wb_skip:
+    jmp   E140_WB_CC_SKIP
 
 /* =========================================================================
  * p_get: validate 0x622ca682 handle -> a0 = P or 0.
