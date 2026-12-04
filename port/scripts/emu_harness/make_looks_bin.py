@@ -252,6 +252,7 @@ def main():
         # Multi-look packs (issue #22): prove Color Creator indexes past look 3.
         (d / "valid_v4_12.bin").write_bytes(build_looks_bin(make_multi_looks(12), force_v4=True))
         (d / "valid_v4_30.bin").write_bytes(build_looks_bin(make_multi_looks(30), force_v4=True))
+        (d / "valid_v4_32.bin").write_bytes(build_looks_bin(make_multi_looks(32), force_v4=True))
         (d / "empty.bin").write_bytes(b"")
         (d / "truncated.bin").write_bytes(blob[:80])
         bad_magic = bytearray(blob)

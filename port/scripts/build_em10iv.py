@@ -10,6 +10,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import re
 import struct
 import subprocess
 import sys
@@ -437,6 +438,7 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 
 
 RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
+RELEASE_TAG_RE = re.compile(r"^v?\d+\.\d+\.\d+(?:-[A-Za-z0-9._-]+)?$")
 
 
 def _sha256(path: Path) -> str:
@@ -449,6 +451,8 @@ def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str) -> str:
 
 Firmware screen : Caduceus {fw_version}
 Film-look UX    : {ux}
+STATUS          : RELEASE CANDIDATE - not yet camera-tested as a release build (issue #27).
+                  Do not flash unless you are the designated hardware tester.
 Stock base      : {cfg['stock']['filename']}
 Stock SHA-256   : {cfg['stock']['sha256']}
 (Stock firmware is NOT included; each user builds from their own verified v1.1 file.)
@@ -519,7 +523,9 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
 
 
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
-                  with_thumbnails: bool):
+                  with_thumbnails: bool, force: bool = False):
+    if not RELEASE_TAG_RE.fullmatch(tag):
+        raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
     if with_thumbnails:
         raise RuntimeError(
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
@@ -536,7 +542,13 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
     edits_path = rel_dir / "edits.json"
-    edits_path.write_text(json.dumps(spec, indent=2) + "\n")
+    new_spec = json.dumps(spec, indent=2) + "\n"
+    if edits_path.exists() and edits_path.read_text() != new_spec and not force:
+        raise RuntimeError(
+            f"{edits_path} already exists and differs from this build; "
+            "bump the tag or pass --force-release to replace the reviewed spec"
+        )
+    edits_path.write_text(new_spec)
     out = _write_release_tree(cfg, by_kind, spec, dist, tag=tag, fw_version=fw_version, ux=ux)
     out["edits_json"] = str(edits_path)
     out["spans"] = len(rows)
@@ -605,6 +617,7 @@ def main():
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
+    ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     args = ap.parse_args()
 
     cfg = load_cfg()
@@ -625,7 +638,8 @@ def main():
             ap.error("--release cannot be combined with --module/--package-all/--emit-edits/--package/--no-art-thumbnails")
         ux = args.ux or "art_filter"
         out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
-                            args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails)
+                            args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
+                            args.force_release)
         print(f"Built {args.release} ({ux}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")

@@ -1,4 +1,5 @@
 """Stage 1 safety patch: Setup -> Firmware label & Body version suffix in Section 6 tail."""
+import re
 import struct
 
 
@@ -44,8 +45,8 @@ fw_tail:
 
     label_bytes = b"Caduceus\x00"
     version = str(helpers.get("version", "0.1"))
-    if len(version) != 3 or version[1] != ".":
-        raise ValueError(f"firmware version must be 3 chars X.Y (E140 3-char box), got {version!r}")
+    if not re.fullmatch(r"\d\.\d", version):
+        raise ValueError(f"firmware version must be X.Y (E140 3-char box), got {version!r}")
     sfx_bytes = version.encode("utf-16le") + b"\x00\x00"
     assert sfx_at + len(sfx_bytes) <= 0x6121bff0
 

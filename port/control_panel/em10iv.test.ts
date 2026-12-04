@@ -37,5 +37,6 @@ describe('E-M10 IV export target', () => {
     const bad = blankLook('colour', 'Bad');
     bad.hue[0] = 9;
     expect(em10iv.supports(bad)).toMatch(/hue/i);
+    expect(em10iv.supports(blankLook('mono', 'Acros'))).toMatch(/monochrome/i);
   });
 });

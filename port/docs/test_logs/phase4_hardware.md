@@ -20,6 +20,7 @@
 | **4** | `step4_data` (`E140_step4_data.pkg.bin`) | 26,214,400 | `e89c2ea9a5d6e1270b19cf16818433ded42ebfebc2d1e230decdc2785e490d30` | Clean boot; 2-hour (`7200s`) movie limit confirmed; photo & video playback normal | `camera-tested` PASS (#11) |
 | **5** | `step5_noop` (`E140_step5_noop.pkg.bin`) | 26,214,400 | `ecaa18cc1f0676ddea92203b3532692d4242c5bec60e20e29fc9d56637f4dbce` | S1 half-press trampoline in sec-3 tail + P/A/S/M, burst, video (29m stock), playback, sleep/wake stable | `camera-tested` PASS (#11) |
 | **6.1–6.4** | `mvp_film_sims` (`E140_mvp_film_sims.pkg.bin`) | 26,214,400 | `19e53e8d93c2180ec1a604bd546d2105c739f6ce8823de343d68dc194e532aa1` | Stock fallback without `EM10MOD/` OK; `LOOKS.BIN` v4 loaded & modified JPEGs while `.ORF` RAWs remained untouched | `camera-tested` PASS (#12) |
+| **ART follow-up** | `mvp_art_filter` 31-slot ART UX | — | `34ea206e4ab128ad83f8bbb48dbc03c02e7cb5ba3bef50b7e31d4aa7c5534162` | Full 31-slot LOOKS.BIN, names/initials, stock fallback reported on hardware | `camera-tested` PASS (#20) |
 
 ---
 
@@ -55,9 +56,8 @@ Measured from user-captured RAW + JPEG pairs (note: no `EM10MOD/` test also pass
 ### 2.4 Real-Hardware UX & Polish Findings (`#11`, `#12`)
 - **Version box width (`#15`):** `"Caduceus: C0.1"` clipped slightly on both sides in the 3-char `"X.Y"` center-aligned Setup -> Firmware widget -> tracked & fixed to `"0.1"` in [#15](https://github.com/hessius/Caduceus-OM10IV/issues/15).
 - **Manual S1 trigger (`#13`):** User had to exit Color Creator, half-press in another mode, then re-enter Color Creator to load `LOOKS.BIN` -> boot auto-load implemented in [#13](https://github.com/hessius/Caduceus-OM10IV/issues/13).
-- **ART Filter UX & Phase 5 Calibration (`#14`, `#16`):** Future dedicated work tracked in:
-  - [#14](https://github.com/hessius/Caduceus-OM10IV/issues/14): ART Filter mode (16 named film simulation slots) + build-time UX preference selector
-  - [#16](https://github.com/hessius/Caduceus-OM10IV/issues/16): Phase 5 color/matrix calibration & Control Panel `E140` integration
+- **ART Filter UX (`#14`):** Implemented and reported `camera-tested` in [#20](https://github.com/hessius/Caduceus-OM10IV/issues/20) (build SHA-256 `34ea206e4ab128ad83f8bbb48dbc03c02e7cb5ba3bef50b7e31d4aa7c5534162`): 31 slots, look names/initials, stock fallback. Numbered live-view thumbnails remain open in #20 and are excluded from `v0.1.0`.
+- **Phase 5 calibration (`#16`):** The Color Creator neutral-WB fix is merged (#18); full matrix/curve calibration is deferred by the user.
 
 ---
 
@@ -68,8 +68,8 @@ approval before flashing (AGENTS.md Rule 4 / HUMAN GATE B).
 
 | Candidate | UX | SHA-256 | Notes |
 |---|---|---|---|
-| `v0.1.0` (ART) | ART Filter, 31 slots | `ee58201b57ade118260f0816c2be610d5c8933192d30160c20e183724db58d0e` | 0x100-only, no `0x102` thumbnails |
-| `v0.1.0-cc-hw` | Color Creator, 12 looks | `63fbd83d61795b838bbf915e21dc471f87d531277840985d274adbbadf63d876` | test build for the >4-look proof |
+| `v0.1.0` (ART) | ART Filter, 31 slots | `4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a` | 0x100-only, no `0x102` thumbnails |
+| `v0.1.0-cc-hw` | Color Creator, 12 looks | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` | test build for the >4-look proof |
 | Stock restore | — | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` | official v1.1 |
 
 Checklist: [`port/docs/hardware_release_checklist.md`](../hardware_release_checklist.md).

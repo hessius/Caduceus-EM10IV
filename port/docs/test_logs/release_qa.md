@@ -23,7 +23,7 @@
 
 | File | Size | SHA-256 |
 |---|---:|---|
-| `dist/v0.1.0/DCOLYMP/E1409999.BIN` | 26,214,400 | `ee58201b57ade118260f0816c2be610d5c8933192d30160c20e183724db58d0e` |
+| `dist/v0.1.0/DCOLYMP/E1409999.BIN` | 26,214,400 | `4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a` |
 | `dist/v0.1.0/restore/E1409999.BIN` | 26,214,400 | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` |
 | `dist/v0.1.0/EM10MOD/LOOKS.BIN` | 384 | `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e` |
 
@@ -54,10 +54,29 @@
 
 ## 5. Independent review
 
-- [ ] Reviewer 1 (ABI / hook / release-path correctness) — pending
-- [ ] Reviewer 2 (docs accuracy + hardware-safety policy) — pending
+Reviewer 1 (ABI / hook / release-path correctness) completed at `0567339`. Findings and resolutions:
 
-Findings must be triaged here before the hardware gate.
+| Sev | Finding | Resolution |
+|---|---|---|
+| HIGH | Docs told users to flash the un-gated candidate (AGENTS Rule 4) | prominent **release candidate — not hardware-gated** banners added to README, INSTALL, RELEASE_NOTES, `dist/README.txt`; flash instructions tied to #27 |
+| HIGH | 31-slot ART claim lacked a matching hardware-log row | added the camera-tested `34ea206e…` build row + #20 evidence to `phase4_hardware.md`; current artifact explicitly pending #27 |
+| MEDIUM | `LB_MAX` bound removed; unbounded `LOOKS.BIN` allocation | size is rejected before `malloc` (`LB_MAX=2624`); `looks_check` rejects `n > 32` |
+| MEDIUM | `--release` could overwrite a reviewed spec / path-traverse | tag regex (`vX.Y.Z[-suffix]`), refuse differing overwrite without `--force-release` |
+| MEDIUM | Docs said out-of-range Hue is “clamped”; it falls back to stock | README/LOOKS wording corrected; >4 looks labelled `emulator-only` |
+| LOW | Version validator accepted non-digits | `re.fullmatch(r"\d\.\d", version)` |
+| LOW | Multi-look gaps (no 30-look out-of-range, no 31/32 case) | 30-look now covers 0/3/4/9/12/15/29; 32-look covers ext alignment + clamp behaviour |
+| LOW | Control Panel target accepted mono / advertised curve | `supports()` rejects mono; note says base curve is ignored |
+| LOW | Restore called “official v1.1 byte-for-byte” but is `0x100` only | wording corrected to the official `0x100` component |
+| LOW | Hygiene: untracked experiments | `tmp/` ignored; experimental atlas patches remain untracked work for #20 |
+
+**Extra bug found while adding the 31/32-look case:** a 32-look v4 pack was accepted but `P_LOOKS_META` clamped
+`n` to 31, so `fs_apply` computed the v4 extension at `64 + 64*31` instead of `64 + 64*32` — every look's
+matrix was read from the wrong record (wrong CCM). Fixed by storing the file's `n` (bounded 1..32 by
+`looks_check`); ART tops out at slot 30 and Color Creator at Hue 29, so no caller can reach a bad slot. The
+new 32-look test asserts exact CCM for looks 0/12/29.
+
+- [x] Reviewer 1 — findings addressed above; re-check requested
+- [ ] Reviewer 2 (docs accuracy + hardware-safety policy) — pending
 
 ## 6. Open items / deferrals
 

@@ -4,6 +4,10 @@
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
 > [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
+>
+> **⚠️ Release candidate — not hardware-gated.** The `v0.1.0` artifact has passed emulator/binary QA but has
+> not been camera-tested as a release build (issue #27). Do not flash it unless you are the designated
+> hardware tester; the proven Phase 4 builds are in `port/docs/test_logs/phase4_hardware.md`.
 
 ### Highlights
 
@@ -32,7 +36,7 @@ Source builds (`--release v0.1.0 --ux art_filter`) additionally need the MN10300
 Release-candidate hashes (regenerate and compare at tag time):
 
 ```
-ee58201b57ade118260f0816c2be610d5c8933192d30160c20e183724db58d0e  DCOLYMP/E1409999.BIN
+4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
 bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e  EM10MOD/LOOKS.BIN
 ```

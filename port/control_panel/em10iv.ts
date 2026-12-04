@@ -35,6 +35,7 @@ export const em10iv: Target = {
     'The current firmware applies 12-sector HSL, the v4 colour matrix and Blacks/Whites tone; base curve, H/M/S, ' +
     'glow/halation, clarity, vignette, grain, art effects and monochrome are kept in the file but not applied.',
   supports(look) {
+    if (look.kind === 'mono') return 'Monochrome looks are not applied by the E-M10 IV v0.1.0 firmware';
     const problems = validateLook(look);
     return problems.length ? problems[0].message : true;
   },

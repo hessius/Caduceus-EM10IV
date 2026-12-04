@@ -8,7 +8,7 @@
 # Only needed for `--release` / `--module` builds; `--from-edits` does not use it.
 set -euo pipefail
 
-BU_URL="${BU_URL:-http://archive.ubuntu.com/ubuntu/pool/main/b/binutils/binutils_2.42.orig.tar.xz}"
+BU_URL="${BU_URL:-https://archive.ubuntu.com/ubuntu/pool/main/b/binutils/binutils_2.42.orig.tar.xz}"
 BU_SHA="${BU_SHA:-f6e4d41fd5fc778b06b7891457b3620da5ecea1006c6a4a41ae998109f85a800}"
 WORK="${TC_DIR:-$HOME/ep7fw-toolchains}"
 PREFIX="$WORK/mn10300"

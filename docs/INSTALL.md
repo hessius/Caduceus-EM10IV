@@ -2,6 +2,10 @@
 
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
+>
+> **⚠️ `v0.1.0` IS A RELEASE CANDIDATE.** The current artifact has passed emulator/binary QA but has **not**
+> been camera-tested as a release build (issue #27). Do not flash it unless you are the designated hardware
+> tester. The proven Phase 4 builds and hashes are in `port/docs/test_logs/phase4_hardware.md`.
 
 ## 0. Check your camera
 
@@ -121,7 +125,8 @@ See [`LOOKS.md`](LOOKS.md).
 
 1. Copy `restore/E1409999.BIN` to the card as `DCOLYMP/E1409999.BIN` (replace the patched file).
 2. Flash exactly as in step 4.
-3. *Setup → Firmware* returns to **`1.1`**.
+3. *Setup → Firmware* returns to **`1.1`**. This restores the official v1.1 `0x100` component; the release
+touches no other component.
 4. Delete `DCOLYMP/E1409999.BIN` from the card and remove `EM10MOD/` if you no longer want looks.
 
 Keep the restore file on your computer for as long as you use the modified firmware.

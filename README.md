@@ -5,11 +5,17 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 
 > **Unofficial, experimental firmware modification.** Flashing can brick the camera or lose data. Provided
 > "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
-> Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
+>
+> **⚠️ RELEASE CANDIDATE — NOT YET HARDWARE-GATED.** The `v0.1.0` artifact has passed emulator/binary QA but
+> has **not** been camera-tested as a release build (issue #27). **Do not flash it unless you are the
+> designated hardware tester.** The proven Phase 4 builds are documented in
+> [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md); the current candidate is
+> not one of them. Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
-**Status:** first public release candidate (`v0.1.0`, firmware screen `Caduceus 0.1`), built from the
-hardware-tested Phase 4 ladder. See [Verification status](#verification-status) for exactly what is
-`camera-tested` and what is still `emulator-only`.
+**Status:** first public release **candidate** (`v0.1.0`, firmware screen `Caduceus 0.1`). It has passed
+emulator and binary QA but has **not** been flashed as a release build yet. See
+[Verification status](#verification-status) for exactly what is `camera-tested` and what is still
+`emulator-only`.
 
 ---
 
@@ -17,7 +23,8 @@ hardware-tested Phase 4 ladder. See [Verification status](#verification-status) 
 
 - **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) with the look
   name shown in the camera UI.
-- **Film simulations in Color Creator** (Hue `0..29` selects a look from `LOOKS.BIN`).
+- **Film simulations in Color Creator** (Hue selects a look from `LOOKS.BIN`; 4 looks are camera-tested, up to
+  30 are emulator-verified — see #22/#27).
 - Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
   `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
 - Applies the look's **12-sector HSL**, **v4 colour matrix** and **Blacks/Whites tone LUT** to the JPEG
@@ -97,8 +104,8 @@ committed `v0.1.0` release edits target ART Filter).
 
 ### 4. Restore to stock
 
-Copy `restore/E1409999.BIN` to `DCOLYMP/E1409999.BIN` on the card and flash exactly as above. This is the
-official v1.1 firmware, byte-for-byte.
+Copy `restore/E1409999.BIN` to `DCOLYMP/E1409999.BIN` on the card and flash exactly as above. It is the
+unmodified official v1.1 `0x100` component (the release touches no other component).
 
 Full details, pre-flight checklist, and failure modes: [`docs/INSTALL.md`](docs/INSTALL.md).
 Looks, slot mapping, and Control Panel: [`docs/LOOKS.md`](docs/LOOKS.md).
@@ -118,8 +125,9 @@ the shared Control Panel and copy it to `EM10MOD/`. Every look record can carry:
 **ART Filter UX:** Picture Mode → Art Filter → *ART1..ART16* (variations I/II/III fill 31 slots). The look
 name replaces the stock filter name; unassigned slots keep the stock ART effect.
 
-**Color Creator UX:** Picture Mode → Color Creator. Turn the Hue wheel: `0..29` maps to `LOOKS.BIN` looks
-`0..29` (clamped to the number of looks in the file). Out-of-range slots keep stock Color Creator behaviour.
+**Color Creator UX:** Picture Mode → Color Creator. Turn the Hue wheel: `0 .. min(n,30)-1` applies `LOOKS.BIN`
+looks by index. Hue values at or above the number of looks keep **stock** Color Creator behaviour (they are
+not clamped to the last look).
 
 Without a `LOOKS.BIN`, the camera behaves as stock. Looks are re-read on every boot; no manual half-press is
 required in `v0.1.0`.
@@ -135,10 +143,10 @@ required in `v0.1.0`.
 | Stock v1.1 update + `OK + Power` restore round-trip | `camera-tested` | Phase 4, issues #10 |
 | Harmless text/data/no-op safety steps | `camera-tested` | Phase 4, issue #11 |
 | Film simulations, 4-look Color Creator MVP | `camera-tested` | Phase 4, issue #12 |
-| 31-slot ART Filter UX + names/initials | `camera-tested` | issue #20 |
+| 31-slot ART Filter UX + names/initials | `camera-tested` on the #20 build (`34ea206e…`); current release artifact pending #27 | issue #20 |
 | Color Creator >4 looks (12/30-look packs) | `emulator-only` | issue #22 |
 | Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | issue #20 |
-| Current `v0.1.0` release binary | pending final hardware gate | issue #27 |
+| Current `v0.1.0` release binary | **not yet hardware-gated** | issue #27 |
 
 The release build is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is
 camera-tested.

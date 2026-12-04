@@ -8,8 +8,8 @@
 
 | Build | UX | Package SHA-256 | Staged at |
 |---|---|---|---|
-| `v0.1.0` release | ART Filter (31 slots) | `ee58201b57ade118260f0816c2be610d5c8933192d30160c20e183724db58d0e` | `dist/v0.1.0/` |
-| `v0.1.0-cc-hw` | Color Creator (12-look pack) | `63fbd83d61795b838bbf915e21dc471f87d531277840985d274adbbadf63d876` | `sdcard_staging/mvp_builds/v0.1.0_cc_12looks/` |
+| `v0.1.0` release | ART Filter (31 slots) | `4342ea577cc57bfba641d390b65f2760f0a93c6a8e0179e122906aa10a75a90a` | `dist/v0.1.0/` |
+| `v0.1.0-cc-hw` | Color Creator (12-look pack) | `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2` | `sdcard_staging/mvp_builds/v0.1.0_cc_12looks/` |
 | Stock restore | — | `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579` | both `restore/` folders |
 | 12-look pack | — | `13bec34a0e04e7d87197c1ec917b1ffeab30d59e155bb5d4fec5cb7a737d27f1` | CC staging `EM10MOD/LOOKS.BIN` |
 

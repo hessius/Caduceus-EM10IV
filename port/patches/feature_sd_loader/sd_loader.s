@@ -30,7 +30,7 @@
 .equ LB_HDR,   64
 .equ LB_MIN,   128           /* v3 header + 1 look (64 + 64) */
 .equ LB_MAX,   2624          /* v4 max: header + 32*(64+16) = 64 + 2560 */
-.equ MAX_SLOTS, 31           /* ART filter slots 0..30; clamp n_looks here */
+.equ MAX_SLOTS, 31           /* ART filter slots 0..30 (look count itself stays 1..32) */
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
 
@@ -270,7 +270,9 @@ looks_load:
     mov  d0,d3               /* d3 = file size */
     cmp  LB_MIN,d3
     bcs  lk_corrupt_close
-    /* No LB_MAX upper bound — looks_check validates format-specific size */
+    /* AGENTS.md Rule 8: bound the allocation before malloc (v4 max = 2624 B) */
+    cmp  LB_MAX,d3
+    bhi  lk_corrupt_close
 
     /* Rewind: fseek(SET, 0) */
     mov  a3,a0
@@ -309,15 +311,15 @@ looks_load:
     cmp  0,d0
     bne  lk_corrupt_free
 
-    /* Valid! Publish buffer pointer + (clamped n | (ver << 16)) + status = 1 */
+    /* Valid! Publish buffer pointer + (n | (ver << 16)) + status = 1.
+       looks_check bounds n to 1..32. Do NOT clamp n to MAX_SLOTS: fs_apply's
+       v4 extension offset is buf + 64 + 64*n + 16*idx, so a clamped n would
+       misalign every extension record (wrong CCM) for 32-look packs. The ART
+       table tops out at slot 30 and Color Creator at Hue 29, so no caller can
+       reach an out-of-range slot. */
     mov  (4,sp),a0
     mov  a2,(P_LOOKS_PTR,a0)
-    movhu (24,a2),d0           /* d0 = n from file */
-    mov  MAX_SLOTS,d1
-    cmp  d1,d0
-    bcs  1f                    /* if n <= MAX_SLOTS, keep n */
-    mov  d1,d0                 /* else clamp n = MAX_SLOTS (31) */
-1:
+    movhu (24,a2),d0           /* d0 = n from file (1..32) */
     movhu (4,a2),d1            /* d1 = ver from file */
     asl  16,d1
     or   d1,d0
@@ -374,12 +376,13 @@ looks_check:
     cmp  64,d0
     bne  chk_bad
 
-    /* n must be >= 1, payload == 64*n (v3) or 80*n (v4) */
-    /* Clamp n to MAX_SLOTS (31) when storing in P_LOOKS_META; silently ignore excess */
+    /* n must be 1..32, payload == 64*n (v3) or 80*n (v4) */
     movhu (24,a2),d2         /* d2 = n */
     cmp  1,d2
     bcs  chk_bad
-    /* Don't reject n >= 33 — clamp later in looks_meta store */
+    cmp  32,d2
+    bhi  chk_bad
+    /* n is stored as-is (1..32); the ART table tops out at slot 30. */
     mov  d2,d1
     asl  6,d1                /* d1 = 64*n */
     mov  (12,a2),d0

@@ -20,7 +20,8 @@
  *       (10) wb_gain_calc in Color Creator Out-of-range (sid 617=25) -> stock Color Creator WB tint active
  *       (11) wb_gain_calc with missing LOOKS.BIN -> stock Color Creator WB tint active
  *       (12) 12-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,11; hue 12 -> stock; back to look 0
- *       (13) 30-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,15,29 (past the old 4-look limit)
+ *       (13) 30-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,12,15,29
+ *       (14) 32-look v4 pack: v4 ext alignment with n=32; hues 0/12/29 exact
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -57,7 +58,8 @@ function ensureFixtures() {
   if (
     fs.existsSync(path.join(FIXTURES_DIR, 'valid_v3_notone.bin')) &&
     fs.existsSync(path.join(FIXTURES_DIR, 'valid_v4_12.bin')) &&
-    fs.existsSync(path.join(FIXTURES_DIR, 'valid_v4_30.bin'))
+    fs.existsSync(path.join(FIXTURES_DIR, 'valid_v4_30.bin')) &&
+    fs.existsSync(path.join(FIXTURES_DIR, 'valid_v4_32.bin'))
   ) {
     return;
   }
@@ -365,7 +367,7 @@ function checkLookPipeline(r, look, tag) {
  * boundary + interior indices, then confirms an out-of-range hue still falls
  * back to 100% stock and that look 0 still applies afterwards (no wedge).
  */
-async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRange }) {
+async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRange, metaN = n }) {
   const looksPath = path.join(FIXTURES_DIR, file);
   const looksBytes = fs.readFileSync(looksPath);
   const looks = parseLooksRecords(looksBytes);
@@ -388,7 +390,7 @@ async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRang
     const p = readHeapP(s);
     assert.ok(p, 'Heap block P must exist after s1');
     assert.equal(p.sdState, 1, `${n}-look pack should load`);
-    assert.equal(p.looksMeta, ((4 << 16) | n) >>> 0, `${n}-look looks_meta mismatch`);
+    assert.equal(p.looksMeta, ((4 << 16) | metaN) >>> 0, `${n}-look looks_meta mismatch (clamped ${metaN})`);
 
     navToColorCreator(s);
 
@@ -719,12 +721,21 @@ async function main() {
     indices: [0, 3, 4, 9, 11],
     outOfRange: 12,
   });
+  // All 30 hues (0..29) are reachable, so this pack has no out-of-range hue.
   await verifyMultiLookSession(fsApplyAddr, {
     file: 'valid_v4_30.bin',
     n: 30,
-    indices: [0, 3, 4, 9, 15, 29],
+    indices: [0, 3, 4, 9, 12, 15, 29],
   });
-  console.log('ALL 11 CORE + 12/30-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)');
+  // 32 records are legal (canonical max) and must keep their v4 extension
+  // alignment (ext = buf + 64 + 64*n + 16*idx). Hue 30/31 are outside the
+  // camera's 0..29 control, so only 0/12/29 are reachable.
+  await verifyMultiLookSession(fsApplyAddr, {
+    file: 'valid_v4_32.bin',
+    n: 32,
+    indices: [0, 12, 29],
+  });
+  console.log('ALL 11 CORE + 12/30/32-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)');
 }
 
 main().catch((e) => {
