@@ -1,7 +1,7 @@
 # Release QA — `v0.1.0`
 
 > **Status:** `emulator-only` QA complete; **independent review and final hardware gate pending**.
-> Branch: `feat/art-filter-ux` (PR #19) · candidate commit: `37500dc` + QA fixes
+> Branch: `feat/art-filter-ux` (PR #19) · candidate commit: `375fa84`
 > Date: 2026-12-04
 
 ## 1. Automated regression
@@ -75,8 +75,8 @@ matrix was read from the wrong record (wrong CCM). Fixed by storing the file's `
 `looks_check`); ART tops out at slot 30 and Color Creator at Hue 29, so no caller can reach a bad slot. The
 new 32-look test asserts exact CCM for looks 0/12/29.
 
-- [x] Reviewer 1 — findings addressed above; re-check requested
-- [ ] Reviewer 2 (docs accuracy + hardware-safety policy) — pending
+- [x] Reviewer 1 — re-checked at `985b23c`: all HIGH/MEDIUM resolved; verdict: may proceed to the #27 gate.
+- [x] Reviewer 2 (docs accuracy + safety labeling) — found v0.1.0/CC overstatement, Hue wording, ART8 slot example, stale roadmap/audit, advisory-only Gate B; all fixed (CC scoped to `--ux color_creator`, `--gate-b` now enforced, audit/logs committed).
 
 ## 6. Open items / deferrals
 
@@ -89,6 +89,7 @@ new 32-look test asserts exact CCM for looks 0/12/29.
 
 ## 7. Verdict
 
-**Conditional PASS for the hardware gate.** No P0/P1 findings in the emulator/binary/QA checks; release tree
-is deterministic, 0x100-only, and reproducible without the toolchain. Not releasable until: independent review
-is signed off, #27 camera-tests this exact hash, and PR #19 is merged.
+**PASS for the hardware gate; not yet releasable.** Both independent reviews are closed, the release tree is
+deterministic, 0x100-only, and reproducible without the toolchain, and `--gate-b` now blocks accidental card
+files. Remaining: #27 camera-tests this exact hash, PR #19 is merged to `main`, and #28 publishes the
+source-only release.
