@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-04T15:36:30.282Z
+**Date:** 2026-12-04T15:41:20.447Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 921f1c5e4d6d8dad6e110b5a3f7591a41548ac835f9b1b695fa2b3c0b4ab9524
-- Build 2 SHA256SUMS hash: 921f1c5e4d6d8dad6e110b5a3f7591a41548ac835f9b1b695fa2b3c0b4ab9524
+- Build 1 SHA256SUMS hash: e3d85149b5b02d7474258fcdd2fb3846361a79cae1f6630f8750bfe847f0ee32
+- Build 2 SHA256SUMS hash: e3d85149b5b02d7474258fcdd2fb3846361a79cae1f6630f8750bfe847f0ee32
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -108,6 +108,9 @@ Generating canonical LOOKS.BIN fixtures...
   ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
+## 9. Release Build (`--release` + toolchain-free `--from-edits`)
+- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
+
 ## Summary
 - Deterministic build: **PASS**
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
@@ -117,5 +120,6 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (11 core + 12/30-look direct MN10300 scenarios + full session smoke): **PASS**
 - feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
+- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
