@@ -51,7 +51,7 @@ if [ ! -f "$BUILD/Makefile" ]; then
     --prefix="$PREFIX" \
     --disable-nls --disable-werror --disable-gdb --disable-sim \
     --disable-gprof --disable-gold --disable-libctf --disable-gprofng \
-    --disable-shared >configure.log 2>&1) || die "configure failed: see $BUILD/configure.log"
+    --disable-shared --with-system-zlib >configure.log 2>&1) || die "configure failed: see $BUILD/configure.log"
 fi
 
 say "4/4 build + install (several minutes)"
