@@ -77,7 +77,7 @@ gate (#27); passing the flag is an explicit acknowledgement that you intend to f
 dist/v0.1.0/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
-├── EM10MOD/LOOKS.BIN      sample look pack    -> SD card
+├── EM10MOD/LOOKS.BIN      sample look pack (replace with a Control Panel export) -> SD card
 ├── README.txt
 └── SHA256SUMS.txt
 ```
@@ -124,8 +124,12 @@ written. Rebuild, re-copy, and try again.
 - **Color Creator (only in a `--ux color_creator` build):** *Picture Mode → Color Creator*, turn the Hue wheel
   (`0 .. min(n,30)-1` = look index; higher values keep stock Color Creator).
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
+- The `LOOKS.BIN` in the build is only a **four-look diagnostic sample**. For real looks, open the live
+  [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7
+  target until the E-M10 IV target is upstream), and replace `EM10MOD/LOOKS.BIN`. The E-P7 export is
+  byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
 
-See [`LOOKS.md`](LOOKS.md).
+See [`LOOKS.md`](LOOKS.md) for slot mapping, share codes, and diagnostics.
 
 ## 6. Restore to stock / uninstall
 
