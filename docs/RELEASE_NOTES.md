@@ -1,13 +1,13 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.1.0 — first public release (release candidate)
+## v0.1.0 — first public release (`camera-tested`)
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
 > [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
 >
-> **⚠️ Release candidate — not hardware-gated.** The `v0.1.0` artifact has passed emulator/binary QA but has
-> not been camera-tested as a release build (issue #27). Do not flash it unless you are the designated
-> hardware tester; the proven Phase 4 builds are in `port/docs/test_logs/phase4_hardware.md`.
+> **Hardware status:** `camera-tested` PASS on 2026-12-04 — Gate A (ART, `4342ea…`), Gate B (Color Creator
+> 12-look build, `9929af…`) and Gate C (edge/stress, Color Creator build). No crashes, freezes, or corruption
+> reported. Evidence: `port/docs/test_logs/phase4_hardware.md`.
 
 ### Highlights
 
@@ -45,15 +45,15 @@ bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e  EM10MOD/LOOKS.
 ### Verification status
 
 - `camera-tested`: stock v1.1 update/restore, safety steps 3–5, 4-look Color Creator MVP, 31-slot ART
-  pipeline.
-- `emulator-only`: 12/30-look Color Creator indexing, current `v0.1.0` release binary (final hardware gate
-  pending, issue #27).
-- Not included: ART live-view numbered thumbnails (`0x102`), pending issue #20.
+  pipeline, `v0.1.0` ART build (`4342ea…`), Color Creator 12-look build (`9929af…`).
+- Gate C (edge/stress) was run on the Color Creator build per the tester's note.
+- Not included: ART live-view numbered thumbnails (`0x102`, issue #20); combined ART+CC build (issue #32).
 
 ### Known issues
 
-- Color Creator has 4 looks proven on hardware; >4 looks is emulator-verified only until #27.
+- Color Creator >4 looks is camera-tested with a 12-look pack; the release artifact is the ART build.
 - Colour matrix calibration beyond the neutral-WB fix is in progress (#16).
+- One combined ART+CC build is not available; use the two separate builds (issue #32).
 - ART live-view thumbnails are stock in this release.
 - Glow/halation/grain/clarity/aspect overlays are not implemented.
 - Monochrome looks are not applied in this release.

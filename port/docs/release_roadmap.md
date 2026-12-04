@@ -15,13 +15,13 @@
 |---|---|---|
 | Phases 0–3 (bootstrap, analysis, emulator pipeline) | Complete; full regression PASS | `port/docs/progress.md`, `port/docs/test_logs/phase3_regression.md` |
 | Phase 4 safety ladder (stock, restore, text, data, no-op, MVP) | **`camera-tested` PASS** | `port/docs/test_logs/phase4_hardware.md`, #9–#12 |
-| Color Creator film simulations | **`camera-tested` with 4 looks**; 1–32-look packs tested in om-emu (32-look ext-offset bug fixed). Not in the `v0.1.0` ART artifact | #12, #22 |
+| Color Creator film simulations | **`camera-tested` with 12 looks** (`9929af…`, Gate B); 1–32-look packs tested in om-emu (32-look ext-offset bug fixed) | #12, #22, #27 |
 | Color Creator WB-tint fix (#16 root cause) | Merged on `main` via #18 (`cc_wb`) | `feat/cc-wb-neutral` |
-| ART Filter 31-slot UX (#14) | Implemented on `feat/art-filter-ux`; PR #19 rebased on #18 and **`MERGEABLE`/CLEAN**; user merge pending | `gh pr view 19`, #21 |
+| ART Filter 31-slot UX (#14) | Landed via PR #19; `v0.1.0` ART build camera-tested (`4342ea…`, Gate A) | #14, #21, #27 |
 | ART live-view numbered thumbnails (#20) | Emulator/software-verified only; not camera-tested; cosmetic | #20, `feature_art_thumbnails` |
-| Public install/release docs | Drafted (`README`, `docs/INSTALL|LOOKS|TROUBLESHOOTING|RELEASE_NOTES`), with release-candidate banners until #27 | #24 |
-| Control Panel E140 support | Drop-in `Target` + tests drafted in `port/control_panel/`; upstream PR pending | #25 |
-| Release build (`DCOLYMP/E1409999.BIN`) | Implemented: `--release` / toolchain-free `--from-edits`, both requiring `--gate-b`; candidate `4342ea57…` | #23, `port/releases/v0.1.0/edits.json` |
+| Public install/release docs | Published (`README`, `docs/INSTALL|LOOKS|TROUBLESHOOTING|RELEASE_NOTES`) and updated for the hardware pass | #24 |
+| Control Panel E140 support | Validated patch + full webapp suite (196 passed) merged to `main`; upstream PR still pending | #25, PR #29 |
+| Release build (`DCOLYMP/E1409999.BIN`) | Released: `--release` / toolchain-free `--from-edits`, `--gate-b` enforced; `4342ea57…` camera-tested | #23, `port/releases/v0.1.0/edits.json` |
 
 **Baseline verification (2026-12-04):** `node port/scripts/test_em10iv_emu.mjs` → **ALL PHASE 3 TESTS PASSED**
 (`emulator-only`): deterministic build, 0 gap bytes, 0 `clr aN`, Stages 1–6 + release build PASS,
@@ -70,7 +70,7 @@ A public release is ready when **all** of the following are true:
 | # | Workstream | Issue | Depends on |
 |---|---|---|---|
 | R2.1 | Release QA gate: regression, binary/section audit, independent review, licensing, hygiene | **#26** | #21–#25 |
-| R2.2 | Final hardware validation of the exact release build (Gate B) | **#27** | #23, #20, #22 |
+| R2.2 | Final hardware validation of the exact release build (Gates A/B/C) | **#27** | #23, #20, #22 |
 | R2.3 | Tag, source-only GitHub Release, upstream `BODIES.md` / `#21` update | **#28** | #26, #27 |
 
 ---
@@ -85,6 +85,8 @@ A public release is ready when **all** of the following are true:
 6. **#26** — freeze and audit the release tree.
 7. **#27** — flash the audited build; log `camera-tested` results.
 8. **#28** — publish.
+
+Post-release: **#32** dual ART+CC build, **#20** thumbnails, **#16** calibration, **#25** upstream Control Panel PR.
 
 ---
 

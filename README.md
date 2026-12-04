@@ -6,16 +6,14 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 > **Unofficial, experimental firmware modification.** Flashing can brick the camera or lose data. Provided
 > "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
 >
-> **⚠️ RELEASE CANDIDATE — NOT YET HARDWARE-GATED.** The `v0.1.0` artifact has passed emulator/binary QA but
-> has **not** been camera-tested as a release build (issue #27). **Do not flash it unless you are the
-> designated hardware tester.** The proven Phase 4 builds are documented in
-> [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md); the current candidate is
-> not one of them. Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
+> **`v0.1.0` is camera-tested (`camera-tested` PASS, 2026-12-04):** Gate A (ART), Gate B (Color Creator,
+> 12-look pack) and Gate C (edge/stress, Color Creator build) passed with no crashes, freezes, or corruption.
+> Evidence: [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md). Read
+> [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
-**Status:** first public release **candidate** (`v0.1.0`, firmware screen `Caduceus 0.1`). It has passed
-emulator and binary QA but has **not** been flashed as a release build yet. See
-[Verification status](#verification-status) for exactly what is `camera-tested` and what is still
-`emulator-only`.
+**Status:** first public release (`v0.1.0`, firmware screen `Caduceus 0.1`). Two separate builds are
+available — **ART Filter** (default) and **Color Creator** (`--ux color_creator`). A single build that binds
+both is not yet available (issue #32).
 
 ---
 
@@ -147,13 +145,17 @@ required in `v0.1.0`.
 | Stock v1.1 update + `OK + Power` restore round-trip | `camera-tested` | Phase 4, issues #10 |
 | Harmless text/data/no-op safety steps | `camera-tested` | Phase 4, issue #11 |
 | Film simulations, 4-look Color Creator MVP | `camera-tested` | Phase 4, issue #12 |
-| 31-slot ART Filter UX + names/initials | `camera-tested` on the #20 build (`34ea206e…`); current release artifact pending #27 | issue #20 |
-| Color Creator >4 looks (12/30-look packs) | `emulator-only` | issue #22 |
+| 31-slot ART Filter UX + names/initials | `camera-tested` — release build `4342ea…` (Gate A) and earlier #20 build `34ea206e…` | #20, #27 |
+| Color Creator >4 looks (12/30-look packs) | `camera-tested` — 12-look release build `9929af…` (Gate B) | #22, #27 |
 | Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | issue #20 |
-| Current `v0.1.0` release binary | **not yet hardware-gated** | issue #27 |
+| Current `v0.1.0` release binary | `camera-tested` (Gate A; Gate C on the CC build) | issue #27 |
 
 The release build is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is
 camera-tested.
+
+**One build or two?** `v0.1.0` ships two mutually exclusive builds: the default ART build and a separate
+`--ux color_creator` build. Enabling both in one firmware requires a combined resolver and its own hardware
+test; it is tracked in issue #32.
 
 ---
 

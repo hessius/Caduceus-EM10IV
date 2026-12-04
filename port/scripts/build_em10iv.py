@@ -450,8 +450,8 @@ def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str) -> str:
 
 Firmware screen : Caduceus {fw_version}
 Film-look UX    : {ux}
-STATUS          : RELEASE CANDIDATE - not yet camera-tested as a release build (issue #27).
-                  Do not flash unless you are the designated hardware tester.
+STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
+                  camera-tested status of this tag before flashing.
 Stock base      : {cfg['stock']['filename']}
 Stock SHA-256   : {cfg['stock']['sha256']}
 (Stock firmware is NOT included; each user builds from their own verified v1.1 file.)

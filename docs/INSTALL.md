@@ -3,9 +3,9 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> **⚠️ `v0.1.0` IS A RELEASE CANDIDATE.** The current artifact has passed emulator/binary QA but has **not**
-> been camera-tested as a release build (issue #27). Do not flash it unless you are the designated hardware
-> tester. The proven Phase 4 builds and hashes are in `port/docs/test_logs/phase4_hardware.md`.
+> **`v0.1.0` is camera-tested** (2026-12-04): Gate A (ART), Gate B (Color Creator >4) and Gate C
+> (edge/stress, Color Creator build) passed with no crashes, freezes, or corruption. Evidence:
+> `port/docs/test_logs/phase4_hardware.md`.
 
 ## 0. Check your camera
 
