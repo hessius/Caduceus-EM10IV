@@ -16,6 +16,7 @@
 | Film sims: 11 core + 12/30-look indexing, stock fallbacks | PASS | `phase3_regression.md` |
 | ART Filter: 31 slots, labels/initials, fallbacks, `--ux` | PASS | `phase3_regression.md` |
 | Release build: `--release` vs `--from-edits` byte-identical | PASS | `phase3_regression.md` §9 |
+| Exact release `0x100` artifact boots in om-emu (MENU → ART1 → S1/S2, 0 errors) | PASS | `verify_release_artifact.mjs` |
 
 **Full suite command:** `node port/scripts/test_em10iv_emu.mjs` → `ALL PHASE 3 TESTS PASSED (emulator-only)`.
 
@@ -30,6 +31,9 @@
 - 17 edit spans, **0x100-only**; `0x102` (ART thumbnails) is not touched.
 - `port/releases/v0.1.0/edits.json` is committed and reproducible.
 - Source base: `OLY_E_140_1100_0000_0000.BIN` v1.1 (`73b42ea5…d212cd`).
+- **Exact artifact boot:** `node port/scripts/emu_harness/verify_release_artifact.mjs` assembles the release
+  `0x100` component with the stock remainder, boots the real patched main block (81 runs / 4,399 B changed,
+  main SHA-256 after `52bbec56…`), drives MENU → ART1 → S1/S2 and reports zero errors (`emulator-only`).
 
 ## 3. Negative-path checks
 
