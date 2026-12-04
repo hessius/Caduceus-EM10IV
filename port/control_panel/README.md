@@ -1,5 +1,8 @@
 # Control Panel integration — E-M10 IV (`E140`)
 
+> **Validated** against upstream `1bda928` (v0.36.1): patch applies cleanly, E-M10 IV target tests 3/3,
+> registry tests 7/7, `npm run build` PASS. See [`VALIDATION.md`](VALIDATION.md).
+
 The shared [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) already writes the canonical
 `EP7B` v3/v4 `LOOKS.BIN` that this port reads. Upstream has a placeholder for the E-M10 IV:
 
@@ -13,6 +16,7 @@ not fork the panel or the format.
 
 - `em10iv.ts` → `webapp/src/targets/em10iv.ts`
 - `em10iv.test.ts` → `webapp/tests/em10iv-target.test.ts`
+- `0001-add-em10iv-target.patch` → applies the above at the upstream repo root (`webapp/...`)
 
 > Until the upstream PR lands, use the existing **E-P7** export and rename the folder:
 > `EP7MOD/LOOKS.BIN` → `EM10MOD/LOOKS.BIN`. The file bytes are identical; the E-M10 IV firmware only reads
