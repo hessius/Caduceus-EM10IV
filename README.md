@@ -99,10 +99,15 @@ Either command produces:
 dist/v0.1.0/
 ├── DCOLYMP/E1409999.BIN   patched firmware update   -> copy to the SD card
 ├── restore/E1409999.BIN   stock v1.1 main component -> keep on the computer (undo)
-├── EM10MOD/LOOKS.BIN      sample look pack          -> copy to the SD card
+├── EM10MOD/LOOKS.BIN      4-look diagnostic sample -> replace with a Control Panel export
 ├── README.txt
 └── SHA256SUMS.txt
 ```
+
+> **The `LOOKS.BIN` in the build is a four-look diagnostic sample** (`Portra Warm`, `Velvia Pop`,
+> `Classic Chrome`, `Diag Shift`). It proves SD loading and the colour pipeline work; it is **not** a curated
+> film pack. For real looks, export a pack from the live Control Panel — see
+> [Get film looks](#get-film-looks).
 
 Use `--ux color_creator` instead of `art_filter` to build the Color Creator UX (source builds only; the
 committed `v0.1.0` release edits target ART Filter, so Color Creator is **not** in the `v0.1.0` artifact).
@@ -129,10 +134,28 @@ Problems: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 ---
 
+## Get film looks
+
+The release build writes a **four-look diagnostic sample** to `dist/<version>/EM10MOD/LOOKS.BIN`
+(`Portra Warm`, `Velvia Pop`, `Classic Chrome`, `Diag Shift`). It is there to prove the SD loader and colour
+pipeline work — replace it before real shooting.
+
+1. Open the live **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**.
+2. Pick/tweak looks, or paste a `pk1_` share code.
+3. Export `LOOKS.BIN`. Until the E-M10 IV target lands upstream, choose the **E-P7** target.
+4. Replace `dist/<version>/EM10MOD/LOOKS.BIN`, or copy the export directly to `EM10MOD/LOOKS.BIN` on the
+   card. The E-P7 export is byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
+5. Reboot the camera; looks auto-load on boot.
+
+The E140 export target is implemented in [`port/control_panel/`](port/control_panel/README.md) but is still
+an upstream PR ([#25](https://github.com/hessius/Caduceus-EM10IV/issues/25)). Until it lands, the E-P7 export
+is the supported path. See [`docs/LOOKS.md`](docs/LOOKS.md) for slot mapping, share codes, and diagnostics.
+
+---
+
 ## Using film looks
 
-Copy `EM10MOD/LOOKS.BIN` to the card root. `LOOKS.BIN` is the canonical Caduceus v3/v4 file — export it from
-the shared Control Panel and copy it to `EM10MOD/`. Every look record can carry:
+Copy your exported `EM10MOD/LOOKS.BIN` to the card root. Every look record can carry:
 
 - 12-sector hue / lightness / saturation,
 - Blacks/Whites tone,
