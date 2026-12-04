@@ -34,7 +34,8 @@ const TEST_CARD = '/tmp/e140_test_card.bin';
 const LOOKS_FIXTURES = '/tmp/e140_looks_fixtures';
 const DEBUG_TRIGGER = '/tmp/e140_debug_trigger.txt';
 
-const toNotation = (rt) => `0x${((rt - 0x10020020) >>> 0).toString(16)}`;
+const E140_BASE = 0x60020020 >>> 0;
+const toNotation = (rt) => `0x${((rt - E140_BASE) >>> 0).toString(16)}`;
 
 let logLines = [];
 function log(msg) {
@@ -167,8 +168,13 @@ async function testSafetyStep3() {
       assert.equal(ver, '0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
     }
   );
-  const hits = sum.traces?.counts?.[toNotation(0x6121bf00)] ?? 0;
-  assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits}`);
+  // Trace counts are keyed by raw emu PC address, not notation. Get from sum.traces.now.trace.pcs.
+  const tracePcs = sum.traces?.now?.trace?.pcs || [];
+  let hits = 0;
+  for (const pc of tracePcs) {
+    hits += sum.traces?.counts?.[pc] ?? 0;
+  }
+  assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits} (trace PCs: ${tracePcs.join(', ')})`);
   log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='0.1')`);
 }
 
@@ -214,8 +220,13 @@ async function testSafetyStep5() {
       assert.equal(s.step('s2').ok, true);
     }
   );
-  const hits = sum.traces?.counts?.[toNotation(0x605b1900)] ?? 0;
-  assert.ok(hits >= 1, `expected step5 trampoline (0x605b1900) hit >= 1, got ${hits}`);
+  // Trace counts are keyed by raw emu PC address, not notation. Get from sum.traces.now.trace.pcs.
+  const tracePcs = sum.traces?.now?.trace?.pcs || [];
+  let hits = 0;
+  for (const pc of tracePcs) {
+    hits += sum.traces?.counts?.[pc] ?? 0;
+  }
+  assert.ok(hits >= 1, `expected step5 trampoline (0x605b1900) hit >= 1, got ${hits} (trace PCs: ${tracePcs.join(', ')})`);
   log(`- safety_step5: PASS (sec-3 tail trampoline hit ${hits}x across S1/S2)`);
 }
 

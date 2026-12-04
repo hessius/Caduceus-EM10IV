@@ -404,11 +404,11 @@ async function verifyV4Session(fsApplyAddr) {
     assert.deepEqual(runEffectKeyMap(s, 9), { artFlag: 0, sub: 0, key: 9 });
     console.log('  [PASS] effect_key_map: active slots 0..3 -> {0,0,2}, unassigned Pale II/ART5+/non-ART -> stock');
 
-    // is_lv_mono checks (4-look pack: Grainy Film slots 6,7 & Dramatic Tone II slot 17 are unassigned -> 1)
+    // is_lv_mono checks (4-look pack: Grainy Film slots 6,7, Dramatic Tone I slot 16, Dramatic Tone II slot 17 are unassigned -> 1)
     assert.equal(runIsLvMono(s, 104, 1), 1);
     assert.equal(runIsLvMono(s, 104, 2), 1);
+    assert.equal(runIsLvMono(s, 109, 1), 1);
     assert.equal(runIsLvMono(s, 109, 2), 1);
-    assert.equal(runIsLvMono(s, 109, 1), 0);
     assert.equal(runIsLvMono(s, 5, 1), 1);
 
     // Label Builder A (table 0x6114d7cc) & B (picker + Shooting Menu 1 + kind=3 icon badges)

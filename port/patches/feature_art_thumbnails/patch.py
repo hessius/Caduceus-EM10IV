@@ -337,9 +337,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     hk = cfg["hooks"]["art_atlas_hook"]
     site = int(hk["site"], 16)
-    resume = int(hk["callee"], 16)  # vgCreateImageDataDMP
+    stock_callee = int(hk["callee"], 16)  # vgCreateImageDataDMP
+    stock_resume = site + 7  # instruction after the 7-byte hook site
     expect = hk["expect"]
-    rect_table = int(hk["rect_table"], 16)
 
     # Proven Section 7 tail: 0x61378c68..0x61379000 (920 B).
     # Place at 0x61378c80 with 864 B max budget.
@@ -348,8 +348,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # Assemble art_atlas.s with required symbols
     syms = {
-        "E140_VG_CREATE_IMG": resume,
-        "E140_ATLAS3_RECTS": rect_table,
+        "E140_VG_CREATE_IMG": stock_callee,
+        "E140_ATLAS_RESUME": stock_resume,
     }
     src = (Path(__file__).resolve().parent / "art_atlas.s").read_text()
     _, pre = assemble_asm(src, sec7_at, syms, audit=False)
@@ -365,8 +365,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             f"art_atlas overflowed Section 7 tail: {len(blob)} B > {sec7_limit - sec7_at}"
         )
 
-    # 7-byte jmp hook at 0x60c50d86 (stock is 7-byte call)
+    # 7-byte jmp hook at 0x60c50d86 (stock is 7-byte call with frame size 32)
+    # Replace with jmp to art_atlas_hook + 2 nops (7 bytes total)
+    # Trampoline uses jmp + movm to preserve SP exactly for vgCreateImageDataDMP
     def make_jmp(src_addr: int, tgt_addr: int, total_len: int) -> bytes:
+        # MN33 AM33 jmp encoding: jmp tgt (5 bytes)
+        # Pad with nops to total_len
         nops = "nop\n" * (total_len - 5)
         jmp_src = f".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n {nops}"
         b, _ = assemble_asm(jmp_src, src_addr, {"tgt": tgt_addr}, audit=False)
@@ -391,7 +395,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{site:08x}",
             "expect": expect,
             "new": jmp_blob.hex(),
-            "why": "Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (repaint 43 ART sprites 37..79)",
+            "why": "Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (jmp + movm trampoline preserves SP for correct stack args)",
         },
     ]
 

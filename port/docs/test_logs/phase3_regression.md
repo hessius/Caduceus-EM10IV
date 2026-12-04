@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-02T22:13:18.099Z
+**Date:** 2026-12-04T12:05:53.549Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 5108ed58689a0abb91d6af8423b81a8ad7431cee0aa061e6b75a96c3aa1f7c72
-- Build 2 SHA256SUMS hash: 5108ed58689a0abb91d6af8423b81a8ad7431cee0aa061e6b75a96c3aa1f7c72
+- Build 1 SHA256SUMS hash: 2c10fa83ca71becfba06ca316998dcc51737f5f7a3e03c5c4d11356cca7462ae
+- Build 2 SHA256SUMS hash: 2c10fa83ca71becfba06ca316998dcc51737f5f7a3e03c5c4d11356cca7462ae
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -66,7 +66,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)
 
 ## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
-  Direct art_filter om-emu verification (fs_apply=0x60210468)
+  Direct art_filter om-emu verification (fs_apply=0x60210498)
     [PASS] Auto-load without S1 & 0x622caa00..0x622caa0c untouched
     [PASS] effect_key_map: active slots 0..3 -> {0,0,2}, unassigned Pale II/ART5+/non-ART -> stock
     [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks
@@ -77,6 +77,15 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] Unassigned Pale II (slot 4), Color Creator & Natural -> 100% stock untouched
     [PASS] 31-look pack: slots 0..30, is_lv_mono bypass, menu/picker labels, initials ("AC"/"A") & pipeline OK
     [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
+  
+  ## verifyArtAtlasHook (emulator-only)
+    Hook edit found at 0x0x61378c80: ART atlas #3 tile drawer in proven sec-7 tail (748 B, art_atlas_hook=0x61378c80 art_atlas_draw=0x61378cb5)
+    Hook edit found at 0x0x60c50d86: Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (jmp + movm trampoline preserves SP for correct stack args)
+    art_atlas_draw at 0x61378cb5
+    Hook site (0x60c50d86) after patch: dcfa7e7200cbcb
+    [PASS] verifyArtAtlasHook (edit verification)
+    Note: Full guard logic & drawing verified by verify_art_thumbnails.py (software)
+    and code inspection (hook guards: id==3, w==1024, h==512, buf!=0, size==2MiB)
     [PASS] build_em10iv.py --ux {color_creator,art_filter} (+ --no-art-thumbnails) CLI preset selection
   ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)
   ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...

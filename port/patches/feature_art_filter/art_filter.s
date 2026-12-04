@@ -90,6 +90,10 @@ fs_hook:
     add   E140_P_BASE,d0
     cmp   d0,\p_reg
     bne   \fail_lbl
+    /* Require SD loader completed successfully (state == 1) */
+    movbu (P_SD_STATE,\p_reg),d0
+    cmp   1,d0
+    bne   \fail_lbl
     mov   (P_LOOKS_PTR,\p_reg),d0
     cmp   0,d0
     beq   \fail_lbl
@@ -160,7 +164,7 @@ ak_non_art:
  * Hook 0b: lv_mono_hook @ 0x6031968f in is_lv_mono (retf [],0)
  * Replaces 5 B: extbu d0; cmp 104,d0; beq 0x603196a2.
  * Disables LV B&W flag (0x800000) when Grainy Film I/II (hw_pm=104 -> slots 6,7)
- * or Dramatic Tone II (hw_pm=109, d1=2 -> slot 17) is mapped to an active look.
+ * or Dramatic Tone I/II (hw_pm=109, d1=1/2 -> slots 16,17) mapped to active look.
  * STRICT ABI: preserve d2,d3,a2,a3,sp,mdr (ZERO calls, ZERO clr aN).
  * Only clobbers d0, d1, a0, a1.
  * ========================================================================= */
@@ -186,10 +190,13 @@ lvm_104:
 lvm_109:
     extbu d1
     cmp   2,d1
-    bne   3f
+    bne   1f
     mov   17,d1
+    bra   2f
+1:
+    mov   16,d1
+2:
     CHK_SLOT_ACTIVE a0, d1, lvm_stock_one
-3:
     clr   d0
     retf  [],0
 lvm_stock_one:

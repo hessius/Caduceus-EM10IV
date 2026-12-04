@@ -52,6 +52,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_P_POOL1_LO": ram["p_pool1_lo"],
         "E140_P_POOL1_HI": ram["p_pool1_hi"],
         "E140_P_MAGIC": ram["p_magic"],
+        "P_SD_STATE": 6,
         "E140_PROP_GETTER": svc["prop_getter"],
         "E140_PROP_PICMODE_KEY": ui["prop_picmode_key"],
         "E140_PROP_ART_VAR_KEY": ui["prop_art_var_key"],
