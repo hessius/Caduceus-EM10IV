@@ -60,8 +60,8 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) |
 
 ### Target `mvp_film_sims` (safety_step3_text, feature_sd_loader, feature_film_sims)
-- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `2d8a51c57991e0f148690289aadaa1f6fff187da865c57bb49216f1a8db52b8b`)
-- **Edits:** `12` spans, `2824` bytes modified in `0x100` (`2834` B in proven section tails, `48` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `63fbd83d61795b838bbf915e21dc471f87d531277840985d274adbbadf63d876`)
+- **Edits:** `13` spans, `2860` bytes modified in `0x100` (`2862` B in proven section tails, `57` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -75,10 +75,11 @@
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
 | `0x605b1900..0x605b1e34` | 1332 | 1309 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1332 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) |
-| `0x60210090..0x60210648` | 1464 | 1441 | `section_1_tail` | Stage 5 Option A film_sims pipeline in proven sec-1 tail (1464 B, fs_apply=0x6021028c) |
+| `0x60210090..0x60210664` | 1492 | 1468 | `section_1_tail` | Stage 5 Option A film_sims pipeline in proven sec-1 tail (1492 B, fs_apply=0x602102a8) |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> sec-1 cc_sel (unpack sat + route Color Creator via color_builder) |
 | `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> sec-1 cc_hl (apply 12-sector Hue/Lightness after color_builder) |
 | `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage |
+| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> sec-1 cc_wb (bypass Color Creator WB wheel tint when look active) |
 
 ### Target `mvp_art_filter` (safety_step3_text, feature_sd_loader, feature_art_filter, feature_art_thumbnails)
 - **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`39,321,600` B, SHA-256 `219b2182c8ef5ae6cee201a8a1d96bc0c2b3c237cd52347d24036bdc89012bad`)

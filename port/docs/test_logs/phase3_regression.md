@@ -1,14 +1,14 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-04T15:28:34.234Z
+**Date:** 2026-12-04T15:36:30.282Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 2c10fa83ca71becfba06ca316998dcc51737f5f7a3e03c5c4d11356cca7462ae
-- Build 2 SHA256SUMS hash: 2c10fa83ca71becfba06ca316998dcc51737f5f7a3e03c5c4d11356cca7462ae
+- Build 1 SHA256SUMS hash: 921f1c5e4d6d8dad6e110b5a3f7591a41548ac835f9b1b695fa2b3c0b4ab9524
+- Build 2 SHA256SUMS hash: 921f1c5e4d6d8dad6e110b5a3f7591a41548ac835f9b1b695fa2b3c0b4ab9524
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -54,16 +54,33 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_sd_loader: PASS** (9/9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent check)
 
 ## 7. Stage 5: feature_film_sims (Direct MN10300 Verifier + End-to-End Session)
-  Direct film_sims om-emu verification (fs_apply=0x6021028c)
+  Direct film_sims om-emu verification (fs_apply=0x602102a8)
     [PASS] Scenario 1: Natural mode (sid 111=1) -> 100% stock
     [PASS] Scenario 2: Color Creator + Look 0 (HSL + v4 CCM + Tone LUT)
     [PASS] Scenario 3: LV Tone idempotency (zero compounding)
     [PASS] Scenario 4: Color Creator + Look 1 (Velvia Pop)
     [PASS] Scenario 5: Color Creator + Out-of-range (sid 617=25) -> stock fallback
+    [PASS] Scenario 8: Color Creator + Look 1 -> neutral WB (wheel tint bypassed)
+    [PASS] Scenario 9: Color Creator + Look 1 + user WB shift -> preserved verbatim
+    [PASS] Scenario 10: Color Creator + Out-of-range (sid 617=25) -> stock WB tint active
     [PASS] Scenario 6: v3 non-tone (raw +33..44 sat, HSL, stock CCM/LUT)
     [PASS] Scenario 7: Missing LOOKS.BIN -> 100% stock fallback
-  ALL 7 DIRECT FILM_SIMS SCENARIOS PASSED (emulator-only)
-- **feature_film_sims: PASS** (7/7 direct MN10300 pipeline scenarios + full session smoke test)
+    [PASS] Scenario 11: Missing LOOKS.BIN -> stock Color Creator WB tint preserved
+    [PASS] 12-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 12-look pack: hue 3 -> look 3 (Synthetic 03)
+    [PASS] 12-look pack: hue 4 -> look 4 (Synthetic 04)
+    [PASS] 12-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 12-look pack: hue 11 -> look 11 (Synthetic 11)
+    [PASS] 12-look pack: hue 12 (>= n) -> 100% stock fallback
+    [PASS] 12-look pack: returned to look 0 after fallback (no stale state)
+    [PASS] 30-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 30-look pack: hue 3 -> look 3 (Synthetic 03)
+    [PASS] 30-look pack: hue 4 -> look 4 (Synthetic 04)
+    [PASS] 30-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 30-look pack: hue 15 -> look 15 (Synthetic 15)
+    [PASS] 30-look pack: hue 29 -> look 29 (Synthetic 29)
+  ALL 11 CORE + 12/30-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)
+- **feature_film_sims: PASS** (11 core + 12/30-look direct MN10300 pipeline scenarios + full session smoke test)
 
 ## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
   Direct art_filter om-emu verification (fs_apply=0x60210498)
@@ -98,7 +115,7 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
-- feature_film_sims (7 direct MN10300 scenarios + full session smoke): **PASS**
+- feature_film_sims (11 core + 12/30-look direct MN10300 scenarios + full session smoke): **PASS**
 - feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
