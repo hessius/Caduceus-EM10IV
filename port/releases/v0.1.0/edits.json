@@ -1,0 +1,189 @@
+{
+  "camera": "E140",
+  "modules": [
+    "safety_step3_text",
+    "feature_sd_loader",
+    "feature_art_filter"
+  ],
+  "components": [
+    "0x100"
+  ],
+  "fw_version": "0.1",
+  "edits": [
+    {
+      "kind": "0x100",
+      "addr": "0x61142680",
+      "expect": "0400bd067c261461",
+      "new": "0500bd06b0bf2161",
+      "why": "Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6121bf00",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffff",
+      "new": "b500c80ef061a000c808fcddc0bf2161dceec1b2ff",
+      "why": "fw_val Body version suffix helper in proven sec-6 tail"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6121bfb0",
+      "expect": "ffffffffffffffffff",
+      "new": "436164756365757300",
+      "why": "ASCII 'Caduceus' label in proven sec-6 tail"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6121bfc0",
+      "expect": "ffffffffffffffff",
+      "new": "30002e0031000000",
+      "why": "UTF-16LE '{version}' Body version replacement in proven sec-6 tail"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x60d79642",
+      "expect": "ddbceafcfff018",
+      "new": "ddbe284a00f018",
+      "why": "Redirect 2-version Body setter call to fw_val"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x60d7969e",
+      "expect": "dd60eafcfff018",
+      "new": "dd62284a00f018",
+      "why": "Redirect 1-version Body setter call to fw_val"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x605b1900",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fca474e472a2fae0ff01fac8ff01c954fca42090fa61fcc800f00000c946cd51008008b000c838f84006a000c831f8401ca002c82fa001c926f80010f80424a4c91df80020a000c816f84007f8c001f84406f224f8e0fff8441da4c807cdce00f0245810fcec00000002dc4457d2fffcac82a62c62a000c83bf8c007fcdc0000b0a1f160f1d1fcce00d8f8a1a9c425fcce4084f9a1a9c61cf80000fcc845313450c911f86004fcad82a62c62a4c905df80089000df8008cdb8ff8008b000c95d2c8001ddbf0da7ff0004b000c84f92f1d0287ffce080fffffff1e0fccd00d8f8a1a4c43cfccd4084f9a1a4c633912d00010061210429fcc9fbf1d0fccd0000b0a1f104f8c407f83818f87004fccd45313450f81400fc8382a62c62dfa00c98dd950da7ff00049000dfa00cf8fef03c2004dd7bfda7ff2004a000c94ef8bc04fcad80a62c62a500c841faed0080c93ba4c938fca42090fa61fcc800f00000c92acd57ffa00cb000c82193f84306a000c913f84707a508c60c44f857079ccd1100f0249ccdb201f024f8fe10dff024f8fef843049a009f0000f81008f8100cfcdcd01d5b60fcdd101e5b60ddc1320800000493bf00c905cc8c009c008501dd35350800f014a000c805cc9b009cddbc340800b01083facb8000c605cc89009c008502dd11350800f014a000c9798cdd950ca7ff000492ba00c8629880018d9dddfc330800f018829cdd6d320800b0109f00aec95a988ccd6400f018a000c94f5c04f83808f86218851fa4c40384f86604f8c110f214f8100c8001f85006f8fe08dff0245c04f84007a008c40a5c042cff00f85006f8fe08dff0249cdd1a320800b010cae19cdd10320800b010ba00c8de98dd440ca7ff0004cad49283f80200fcc845503742c805cc8500f86206a040c97df8621aa040c976f86a18aa01c46f89f8c106f8020ca4c965f86204a003c831a004c95af86224a010c95388f8c004e42840a3c94980ff982040f16489f8c104cd4100c00cf230f80620a4c931ca08842840a3c92980ff988510cd2700c00cf86a18f8c2062a2c89982014cd1600c00cf230f80610a4c90600dff0188001dff018f048f2288f08f8ec01c80df8c401fce82083b8edca05f8c4012bffc9eb4129ffc9e0dfc00cf8fef8b000c905cc60014304f8401ca002c905cc5401a001c831fcdce51d5b60fcdd101e5b60dd103108000004b000c90c5c048002f8501ccc2f01dd04310800b0105c048001f8501c5c04f84007f8c001f84406f224f8e0fff80420a500c814f8441da4c90ef80410f80824a9c905ccf800f8501df80010f81024f8002040f810208060ddc90aa7ff000492ba00c905ccd7009bfcdc161e5b60cdd3000004fca474e472a2cdd7008008fcdc1e1e5b60cdbd000004fca42090fa61cdc1008008fcdc221e5b60cda70000045c04f84007f8c008f84406f214cda4008008fcdc261e5b60cd8a0000045c04f80008cd8f008008fcdc2a1e5b60cd750000045c04f8000ccd7a008008fcdc2e1e5b60cd600000045c04f80010cd6500800898205eb3c6098020f0534dcaf8800df0534d800af053fcdcfa1d5b60fcdd131e5b60ddf82f08000004b000c8189398800185609ddd6b300800f0189cdde72f0800b01098dd1f0aa7ff0004f8fe08dff024f040a000c808f053414dcaf6df00048a088184f8c41ca00ac4062837ca042830f0534df8c1042affc9eadf800800433a5c454d31304d4f445c4c4f4f4b532e42494e00433a5c454d31304d4f445c44454255472e54585400433a5c454d31304d4f445c4341444c4f472e545854007262007762004531343020433d00204d3d0020533d0020503d00204e3d0020413d000000",
+      "why": "SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1332 B)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x602d70a6",
+      "expect": "5810fcec00000002",
+      "new": "dc5aa82d00cbcbcb",
+      "why": "Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x60210090",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "f1eccd0604f080f1ecddf1b11a00f034dcd0e31a00f061a064c205ccb100a06dc106289cca12a077c205cc9d00a07cc305cc9600289381e0e4fcde98072160f162f84601a501c313f84104a001c2048001a4c3038428ffca0300f84600e1fcac82a62c62a000c861f8c007fcde0000b0a1f162fccc00d8f8a1f1a2c44cfccc4084f9a1f1a2c642f80200fcc845313450c937f86204f8c007fcc00000b0a1f1a2c927fc4206000000a001c91df80208a000c816f8020c1ca001c40ea021c60aa1c607dccd6f1400dcd96f1400dcde6f140014a068c80ea06dc905cc9300dc2795100015a502c9068507ca048506fcac82a62c62a000c905cce900f8c007fcdc0000b0a1f160fccc00d8f8a1f1a0c605ccd100fccc4084f9a1f1a0c405ccc400f80000fcc845313450c805ccb600f86004f8c007fcc00000b0a1f1a0c805cca300fc4006000000a001c805cc9600f80008a000c905cc8c00f8000c1ca001c605cc8100a021c67ca1c67900de000015a502c9068511ca048510fcac82a62c62a000c860f8c007fcdc0000b0a1f160fccc00d8f8a1f1a0c44bfccc4084f9a1f1a0c641f80000fcc845313450c936f86004f8c007fcc00000b0a1f1a0c926fc4006000000a001c91cf80008a000c815f8000c1ca001c40da021c609a1c60600de0000dc32941000a50bc872f8feecf2e042044e084b0c4f10cd7401f020b000c8645f10fad31807f84d20f8492c04af01c924aa01c91d84f8c4012826f401f8ed01c805f8c404f8e00ff8c01cf8c81cca0b00ca08842821f40110a005c3048005a0fbc20480fbf0534d44a50cc9c25804f2f25b085e0c5f10f8fe14f8060cdc35d01a005804f2f25b085e0c5f10f8fe14dc54d01a00f8fee046044a084e0c431047144f18f2e0421cfa47f0f8fa43f1f8fa6bf2f8f8c118f8c010f211f219a50bc866cdca00f020b000c85df8001440f81014f8411ff8ec02c84ef82e0cfad3c20208fcdc6e072160f418f40510a00fc304800fa0f1c20480f12f18fcf243f07f290cf40510a00fc304800fa0f1c20480f1280fe0fcdc30072160f4b0f87f04231848aa0cc9be581cf2f259045a085b0c5c105d145f18f8fe20f8023cf8ec02dc90cf1a00fcac82a62c62a000c83bf8c007fcdc0000b0a1f160f1d1fcce00d8f8a1a9c425fcce4084f9a1a9c61cf80000fcc845313450c911f86004fcad82a62c62a4c905df80089000df8008cdb8ff8008b000c905cc8e0092f82e08bf00c905cc8300f80e0c8e1eaa01c479aa21c675fccc81940000049000dd48e5e4ffc00ca064c061a06dc106289cca0ca077c055a07cc151289381e0e4fcdc98072160f160f84000f84402a500c8294204f840014208fcccc14400009000dd07e5e4ffc00ca001c20480015908a4c3038428ff5904e4a8c61081f8c10629409df165988ddff0209000dff0200000b000c905cc8e02f82c0cbf00c905cc840243044f14cd4dfff020b000c905cc740243184720421cf828084b10841df8c4104608420ca004c805cc25015808f8c0062840591cf8c104e45d10f161472421018a060cf04110f2132840fac88100c405ccfd00452affc9edaf00c905ccf1005d14215071f89328f8c410f8932af80104f8932cf8c410f8932ef80108f89330f8c410f89332f8010cf89334f8c410f89336f80110f893383c20288a03f060f86402e4f86404e41cfac88000c805cca00020062affc9e85d24fcdc7a072160fcdf980721603e2228f84000f48218f84401f49619f101f84803f42912f249f84c02f4be1bf103f84804f42912f24bed2940f8c907e4f844002914f4c62005bcc9c93c20503d213cdd249f1a00b00c5d142150f8bc50f8bd52f8c110f21461f8bc54f8bd56f8c110f214f81104f8bc58f8bd5af8c110f214f81108f8bc5cf8bd5ef8c110f214f8110cf8bc60f811105d20f84120a001c805cc22015f14fa03300aa000c905cc1501f1ddfac1340aa4c9215c04f82804ba00c80afa06f405a500c910f8043cfce13e066882c905cced00f8412110a005c3048005a0fbc20480fbf8452211a505c3048505a5fbc20485fb82f216c905ccc500080ca000c00882f8c203ca068ff4f2434a284e2c2fff0308a500c0088a0cf246ca07800af244e34a305828f1032c0104f2434e349cfad0340afa27300ab1c81304f485f4c42902fac90002c9f6fa33300af80304fce0fffefffff8130491fad100020cf060fac8ff03c7052cff032dff03f10186f246f8c60af246f8c60a592cf246f8c60af108c2030082f242f8c60af242f8c60a5930f246f8c60ae8fac8ff03c7052cff035934f244fcc0ffff0f00f8c4145928e4acc6038c83f0702002b4c9a35c18f8001040f81010dff08000000018fc7cfce0fc44fda8fd0cfe70fea2fed4fe06ff38ff6aff9cffceffe7ff00001900320064009600c800fa002c015e019001f4015802bc0220038403e80300020406080a01030507090b02080e0102040a10010206000c03040a041003040c000605060e020805060002010201000302040501000602020803030b02090d02050f010010020612020714020816030a19030b1c020c1e0100",
+      "why": "Option B 31-slot ART Filter pipeline in proven sec-1 tail (1848 B, fs_apply=0x60210498 art_key_hook=0x602100a5 lv_mono_hook=0x60210161)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6143a1f0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "f063a004c809a003c836cc9701fcdc52a54361fcddcea54361f86704f060a4c80a2002b4c9f8cc7901f1d1fccc52a54361f101f8c501a51fc03729e1ca33fcdccea54361fcdd88a64361f86702f060a4c80a2002b4c9f8cc4801f1d1fccccea54361f101f8c501a51fc00629e1cafafcac82a62c62a000c905cc2601f8c007f1e0fcd00000b0a1fcdd00d8f8a1b4c605cc0f01fcdd4084f9a1b4c405cc0301f80000fcc845313450c805ccf500f86004f8c007fcc00000b0a1f1e1b1c805cce100f82408b500c905ccd700f8600ca001c205cccd00a020c305ccc600a1c405ccc00084f8c00694f1602070f040a000c905ccae009d2108852100f071210229ffc9faf0678005f0739d2108a503c81a04f040a000c80d10f07141210244a50fc9f184dc5f0c9bff00f87302f040a061c008a07ac10428e010f07141f040a000c9098001dc3e0c9bffa061c008a07ac10428e010f87102850ef040a000c82aa020c9214129ffc821f040a000c81ba020c8f3a061c008a07ac10428e010f87102ca194129ffc9d4f86102a020c90d00f871028001dcee0b9bff8002dce70b9bff5c04f063a001c907dcb10b9bffdc880b9bfff063a004c809a003c836cc9701fcdc52a54361fcddcea54361f86704f060a4c80a2002b4c9f8cc7901f1d1fccc52a54361f101f8c501a51fc03729e1ca33fcdccea54361fcdd88a64361f86702f060a4c80a2002b4c9f8cc4801f1d1fccccea54361f101f8c501a51fc00629e1cafafcac82a62c62a000c905cc2601f8c007f1e0fcd00000b0a1fcdd00d8f8a1b4c605cc0f01fcdd4084f9a1b4c405cc0301f80000fcc845313450c805ccf500f86004f8c007fcc00000b0a1f1e1b1c805cce100f82408b500c905ccd700f8600ca001c205cccd00a020c305ccc600a1c405ccc00084f8c00694f1602070f040a000c905ccae009d2108852100f071210229ffc9faf0678005f0739d2108a503c81a04f040a000c80d10f07141210244a50fc9f184dc110b9bff00f87302f040a061c008a07ac10428e010f07141f040a000c9098001dcf00a9bffa061c008a07ac10428e010f87102850ef040a000c82aa020c9214129ffc821f040a000c81ba020c8f3a061c008a07ac10428e010f87102ca194129ffc9d4f86102a020c90d00f871028001dca00a9bff8002dc990a9bff5c04f063a001c907dc690a9bffdc540a9bff750a760a4400770a780a4100790a7a0a7b0a7c0a7d0a7e0a7f0a800a810a3f00820a830a840a850a860a870a880a890a8a0a8b0a8c0a8d0a250d260d660d980a990a8f0a9a0a9b0ac9049c0a9d0a9e0a9f0aa00aa10aa20aa30aa40a920aa50aa60aa70aa80aa90aaa0aab0aac0aad0aae0aaf0ab00a280d290d670d0f1110111111121113111411151116111711181119111a111b111c111d111e111f1120112111221123112411251126112711281129112a112a1c2c1cc21c30113111321133113411351136113711381139113a113b113c113d113e113f1140114111421143114411451146114711481149114a114b11271c281cca1cbb11bc11d311bd11be11d511bf11c011c111c211c311c411c511c611c711da11c811c911ca11cb11cc11cd11ce11cf11d011d111e011e111561c571cbf1c",
+      "why": "Option B 31-slot ART Filter look labels & initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6035712a",
+      "expect": "f061a064c00c",
+      "new": "dc7b8febffcb",
+      "why": "Hook effect_key_map @ 0x6035712a -> sec-1 art_key_hook (route active 31 ART slots via {0,0,2})"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6031968f",
+      "expect": "14a068c810",
+      "new": "dcd26aefff",
+      "why": "Hook is_lv_mono @ 0x6031968f -> sec-1 lv_mono_hook (clear LV B&W flag for active Grainy/Dramatic looks)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x603bd31a",
+      "expect": "a50bc936f8060c",
+      "new": "dc5b2fe5ffcbcb",
+      "why": "Hook color_selector @ 0x603bd31a -> sec-1 cc_sel (unpack sat + route ART looks via color_builder)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x603bd337",
+      "expect": "f8023cf8ec02",
+      "new": "dccc2fe5ffcb",
+      "why": "Hook color_selector @ 0x603bd337 -> sec-1 cc_hl (apply 12-sector Hue/Lightness after color_builder)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x603be46b",
+      "expect": "cd1fcef034",
+      "new": "dc251ce5ff",
+      "why": "Hook dev_stage_list @ 0x603be46b -> sec-1 fs_hook before gamma_stage"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x60deaf1e",
+      "expect": "f063a001c826",
+      "new": "dcd2f26400cb",
+      "why": "Hook label_by_value @ 0x60deaf1e -> sec-9 hookA (display 31-slot ART look names & initials)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x60deaf9b",
+      "expect": "f063a001c812",
+      "new": "dc06f46400cb",
+      "why": "Hook label_from_src @ 0x60deaf9b -> sec-9 hookB (display 31-slot ART look names & initials)"
+    }
+  ],
+  "allowlisted_sites": [
+    [
+      1613590694,
+      1613590702
+    ],
+    [
+      1613862543,
+      1613862548
+    ],
+    [
+      1614115114,
+      1614115120
+    ],
+    [
+      1614533402,
+      1614533409
+    ],
+    [
+      1614533431,
+      1614533437
+    ],
+    [
+      1614537835,
+      1614537840
+    ],
+    [
+      1624741442,
+      1624741449
+    ],
+    [
+      1624741534,
+      1624741541
+    ],
+    [
+      1625206558,
+      1625206564
+    ],
+    [
+      1625206683,
+      1625206689
+    ],
+    [
+      1628710528,
+      1628710536
+    ]
+  ],
+  "release": {
+    "tag": "v0.1.0",
+    "fw_version": "0.1",
+    "ux": "art_filter",
+    "modules": [
+      "safety_step3_text",
+      "feature_sd_loader",
+      "feature_art_filter"
+    ]
+  }
+}

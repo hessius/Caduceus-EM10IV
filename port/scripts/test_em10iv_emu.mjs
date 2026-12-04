@@ -411,6 +411,38 @@ async function testArtFilter() {
   log(`- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)`);
 }
 
+async function testReleaseBuild() {
+  log('\n## 9. Release Build (`--release` + toolchain-free `--from-edits`)');
+  const dirA = '/tmp/e140_release_build_a';
+  const dirB = '/tmp/e140_release_build_b';
+  for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
+
+  const r1 = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--release', 'v0.1.0', '--ux', 'art_filter', '--dist', dirA,
+  ]);
+  if (r1.status !== 0) throw new Error(`release build failed:\n${r1.stdout}\n${r1.stderr}`);
+
+  const r2 = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--dist', dirB,
+  ]);
+  if (r2.status !== 0) throw new Error(`from-edits build failed:\n${r2.stdout}\n${r2.stderr}`);
+
+  const sums = (d) => fs.readFileSync(path.join(d, 'SHA256SUMS.txt'), 'utf8');
+  assert.equal(sums(dirA), sums(dirB), 'release and --from-edits trees must be byte-identical');
+  for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'README.txt', 'SHA256SUMS.txt']) {
+    assert.ok(fs.existsSync(path.join(dirA, f)), `release tree missing ${f}`);
+  }
+  const spec = JSON.parse(fs.readFileSync('port/releases/v0.1.0/edits.json', 'utf8'));
+  assert.equal(spec.release.ux, 'art_filter', 'release edits.json ux');
+  assert.equal(spec.release.fw_version, '0.1', 'release edits.json fw version');
+  assert.ok(spec.edits.every((e) => (e.kind ?? '0x100') === '0x100'), 'release edits must be 0x100-only');
+  assert.ok(!spec.edits.some((e) => e.addr === '0x60c50d86'), 'release must not touch the ART atlas hook');
+  assert.equal(spec.components.length, 1, 'release components must be 0x100-only');
+
+  for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
+  log('- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -431,6 +463,7 @@ async function main() {
     await testSdLoader();
     await testFilmSims();
     await testArtFilter();
+    await testReleaseBuild();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -441,6 +474,7 @@ async function main() {
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (11 core + 12/30-look direct MN10300 scenarios + full session smoke): **PASS**');
     log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
+    log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

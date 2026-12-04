@@ -43,7 +43,10 @@ fw_tail:
     assert len(blob) <= label_at - code_at, f"fw_val overflow: {len(blob)}"
 
     label_bytes = b"Caduceus\x00"
-    sfx_bytes = "0.1".encode("utf-16le") + b"\x00\x00"
+    version = str(helpers.get("version", "0.1"))
+    if len(version) != 3 or version[1] != ".":
+        raise ValueError(f"firmware version must be 3 chars X.Y (E140 3-char box), got {version!r}")
+    sfx_bytes = version.encode("utf-16le") + b"\x00\x00"
     assert sfx_at + len(sfx_bytes) <= 0x6121bff0
 
     edits = [
@@ -73,7 +76,7 @@ fw_tail:
             "addr": f"0x{sfx_at:08x}",
             "expect": ("ff" * len(sfx_bytes)),
             "new": sfx_bytes.hex(),
-            "why": "UTF-16LE '0.1' Body version replacement in proven sec-6 tail",
+            f"why": "UTF-16LE '{version}' Body version replacement in proven sec-6 tail",
         },
     ]
 

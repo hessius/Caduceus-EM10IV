@@ -12,6 +12,7 @@ import json
 import re
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 import numpy as np
@@ -228,7 +229,7 @@ def load_patch_module(name: str):
     return mod
 
 
-def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
+def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1"):
     all_edits = []
     allow_sites = set()
     component_patches: dict[int, object] = {}
@@ -236,6 +237,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
         assemble_asm=assemble_asm,
         audit_mn10300_code=audit_mn10300_code,
         ROOT=ROOT,
+        version=version,
     )
     for mname in mod_names:
         mod = load_patch_module(mname)
@@ -254,7 +256,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str]):
         "camera": "E140",
         "modules": mod_names,
         "components": ["0x100"],
+        "fw_version": version,
         "edits": all_edits,
+        "allowlisted_sites": [[lo, hi] for lo, hi in sorted(allow_sites)],
     }
     return spec, rows, component_patches
 
@@ -432,6 +436,131 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
     print(f"Packaged all targets -> {builds_dir / 'SHA256SUMS.txt'} & {audit_path}")
 
 
+RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str) -> str:
+    return f"""Caduceus for the Olympus OM-D E-M10 Mark IV (E140) - {tag}
+=====================================================================
+
+Firmware screen : Caduceus {fw_version}
+Film-look UX    : {ux}
+Stock base      : {cfg['stock']['filename']}
+Stock SHA-256   : {cfg['stock']['sha256']}
+(Stock firmware is NOT included; each user builds from their own verified v1.1 file.)
+
+SAFETY
+------
+Unofficial, experimental firmware modification. Flashing can brick the camera or
+lose data. Provided "as is", without warranty. Never flash a build for another body.
+Read the repository docs/INSTALL.md and keep a dedicated Stock Restore SD card.
+
+CARD LAYOUT
+-----------
+DCOLYMP/E1409999.BIN   patched update for OK + Power
+restore/E1409999.BIN   untouched stock v1.1 (keep on the computer, to undo)
+EM10MOD/LOOKS.BIN      sample film-look pack (replace with a Control Panel export)
+
+FLASH
+-----
+1. Battery 100%. Copy DCOLYMP/ and EM10MOD/ to the card root (next to DCIM).
+2. Camera off. Hold OK and switch on; keep holding until the status light comes on.
+3. Solid light = writing. Do NOT power off, open the battery door or remove the card.
+4. Steady blink (~2 Hz) = finished. Power off, then on.
+5. Delete DCOLYMP/E1409999.BIN from the shooting card after flashing.
+
+RESTORE TO STOCK
+----------------
+Copy restore/E1409999.BIN to DCOLYMP/E1409999.BIN on the card and flash exactly as above.
+
+Files were generated deterministically from the verified stock file; see SHA256SUMS.txt.
+"""
+
+
+def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag: str,
+                        fw_version: str, ux: str):
+    if spec.get("components", ["0x100"]) != ["0x100"]:
+        raise RuntimeError(f"release expects a 0x100-only edit set, got {spec.get('components')}")
+    if any(int(e.get("kind", "0x100"), 16) != 0x100 for e in spec["edits"]):
+        raise RuntimeError("release edits must all target 0x100")
+
+    dcolymp = dist / "DCOLYMP"
+    restore = dist / "restore"
+    mod = dist / "EM10MOD"
+    for d in (dcolymp, restore, mod):
+        d.mkdir(parents=True, exist_ok=True)
+
+    patch_path = dcolymp / "E1409999.BIN"
+    pkg_sha, pkg_len, diff_bytes, c102 = emit_pkg(cfg, [], by_kind, spec["edits"], patch_path, None)
+    if c102 is not None:
+        raise RuntimeError("release must not patch 0x102")
+    restore_path = restore / "E1409999.BIN"
+    rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
+
+    looks_path = mod / "LOOKS.BIN"
+    subprocess.run([sys.executable, str(RELEASE_LOOKS_GENERATOR), "--out", str(looks_path)],
+                   check=True, capture_output=True, text=True)
+    looks_sha = _sha256(looks_path)
+
+    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux))
+    sums = (
+        f"{pkg_sha}  DCOLYMP/E1409999.BIN\n"
+        f"{rest_sha}  restore/E1409999.BIN\n"
+        f"{looks_sha}  EM10MOD/LOOKS.BIN\n"
+    )
+    (dist / "SHA256SUMS.txt").write_text(sums)
+    return dict(tag=tag, fw_version=fw_version, ux=ux, dist=str(dist), patch_sha=pkg_sha,
+                patch_len=pkg_len, restore_sha=rest_sha, restore_len=rest_len,
+                looks_sha=looks_sha, diff_bytes=diff_bytes)
+
+
+def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
+                  with_thumbnails: bool):
+    if with_thumbnails:
+        raise RuntimeError(
+            "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
+            "serialisable and #20 is not camera-tested. Use --package-all for test builds."
+        )
+    mods = list(TARGETS[UX_TARGETS[ux]])
+    if ux == "art_filter":
+        mods = [m for m in mods if m != "feature_art_thumbnails"]
+    spec, rows, comp_patches = build_modules(cfg, by_kind[0x100]["dec"], mods, version=fw_version)
+    if comp_patches:
+        raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")
+    spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
+
+    rel_dir = ROOT / "port/releases" / tag
+    rel_dir.mkdir(parents=True, exist_ok=True)
+    edits_path = rel_dir / "edits.json"
+    edits_path.write_text(json.dumps(spec, indent=2) + "\n")
+    out = _write_release_tree(cfg, by_kind, spec, dist, tag=tag, fw_version=fw_version, ux=ux)
+    out["edits_json"] = str(edits_path)
+    out["spans"] = len(rows)
+    return out
+
+
+def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path):
+    spec = json.loads(edits_path.read_text())
+    if spec.get("camera") != "E140":
+        raise RuntimeError(f"{edits_path}: expected camera E140, got {spec.get('camera')!r}")
+    allow = {tuple(x) for x in spec.get("allowlisted_sites", [])}
+    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], allow)
+    rel = spec.get("release", {})
+    out = _write_release_tree(
+        cfg, by_kind, spec, dist,
+        tag=rel.get("tag", edits_path.parent.name),
+        fw_version=rel.get("fw_version", spec.get("fw_version", "0.1")),
+        ux=rel.get("ux", "release"),
+    )
+    out["edits_json"] = str(edits_path)
+    out["spans"] = len(rows)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--module", nargs="+", help="Patch module(s) under port/patches/<name>/")
@@ -448,10 +577,41 @@ def main():
     ap.add_argument("--emit-edits", type=Path, help="Output edits.json path")
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
+    ap.add_argument("--release", metavar="TAG", help="Build a public release tree (e.g. v0.1.0); writes port/releases/<TAG>/edits.json + dist/")
+    ap.add_argument("--fw-version", default="0.1", help="3-char Setup->Firmware version for --release (default 0.1)")
+    ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
+    ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
+    ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
     args = ap.parse_args()
 
     cfg = load_cfg()
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
+
+    if args.from_edits:
+        if args.ux or args.module or args.package_all or args.release or args.emit_edits or args.package or args.no_art_thumbnails:
+            ap.error("--from-edits cannot be combined with build/edit flags")
+        out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"))
+        print(f"Built release tree {out['dist']} from {args.from_edits}")
+        print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
+        print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
+        print(f"  EM10MOD/LOOKS.BIN     {out['looks_sha']}")
+        return
+
+    if args.release:
+        if args.module or args.package_all or args.emit_edits or args.package or args.no_art_thumbnails:
+            ap.error("--release cannot be combined with --module/--package-all/--emit-edits/--package/--no-art-thumbnails")
+        ux = args.ux or "art_filter"
+        out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
+                            args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails)
+        print(f"Built {args.release} ({ux}, firmware {args.fw_version}) -> {out['dist']}")
+        print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
+        print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
+        print(f"  EM10MOD/LOOKS.BIN     {out['looks_sha']}")
+        print(f"  edits.json            {out['edits_json']} ({out['spans']} spans)")
+        return
+
+    if args.with_art_thumbnails:
+        ap.error("--with-art-thumbnails is only valid with --release (and is not supported yet)")
 
     if args.package_all:
         if args.ux or args.module or args.no_art_thumbnails:
