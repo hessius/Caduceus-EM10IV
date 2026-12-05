@@ -148,3 +148,14 @@ Next probe options:
 2. set the ART filter property directly through the property setter;
 3. brute-force the `sid 111` ART values (8..27) with a grain-table breakpoint and S1, which avoids the picker
    entirely if a property write is found.
+
+## 11. ART property-setter probe (negative, 2026-12-05)
+
+The host exposes the nav session's `set_group`, so I tried to bypass the ART picker:
+
+- `set_group(111, [8])` succeeds.
+- `setting:111` still reads `20`; the setter likely needs the full 13-u32 group record, not a one-element record.
+- A grain-table breakpoint on `0x604ed5fe` during **S1** still reports **0 hits**.
+
+So the shortcut did not select a grain-bearing ART filter. The allowed record list starts `[7], [1], [2], [3], [4], [5], [6], [8], [9], [100]…`; the full group schema or
+Live Control/SCP route is still needed.
