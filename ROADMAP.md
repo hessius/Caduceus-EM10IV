@@ -254,3 +254,121 @@ Modeled directly on `caduceus-ep7` and `caduceus-om3` so non-technical photograp
 
 To continue, instruct `agy`:
 > `Read ROADMAP.md and continue from the GitHub tracker (#35). If the tracker or child issues are missing, create them first (Step 1.3); otherwise execute Sections 1.1 and 1.2: audit our current E140 port against upstream caduceus-ep7, audit how our Art Mode and Color Wheel film-simulation entry points can be cleanly decoupled into selectable modules (art-mode / color-wheel / both), scan git history read-only for any accidentally committed firmware binaries or dumps, calculate our remaining section-tail and RAM budget, research all tiers, and write port/docs/feature_expansion_audit.md. Stop at [HUMAN GATE 0] and present the audit summary, entry-point decoupling plan, git-hygiene status, and issue links before writing any patch code or modifying git history.`
+
+---
+
+## 4. Post-Release: Film-Simulation-Aware ART Indicators & Real Previews (Appended 2026-12-05)
+
+> **Status:** proposed post-release workstream. This section is appended after Tier 2 and does **not**
+> renumber or reorder any existing tier. It begins with open issue **#20** and adds the follow-on work
+> requested by the project owner: **[#60](https://github.com/hessius/Caduceus-EM10IV/issues/60)** tracker, **[#61](https://github.com/hessius/Caduceus-EM10IV/issues/61)** active OSD indicator, **[#62](https://github.com/hessius/Caduceus-EM10IV/issues/62)** optional
+> build-time `LOOKS.BIN` profile, and **[#63](https://github.com/hessius/Caduceus-EM10IV/issues/63)** real preview thumbnails.
+
+### 4.1 Why this is a separate workstream
+
+`#20` replaces the **false stock ART previews** in the ART live-view strip with numbered tiles. That is only
+the first step. The strip still needs a truthful identity for the overridden filter, and the owner reports
+that the shooting OSD still indicates the stock `ART n` filter. The desired end state is:
+
+1. **#20:** numbered tiles prove the live-view atlas path is controllable.
+2. **#61:** the two ART indicators show the real film simulation — **(A)** the picker/SCP badge (already
+   showing initials) and **(B)** the active shooting OSD indicator (still stock per the owner): name on the
+   OSD, abbreviation on the small badge if the width demands it.
+3. **#62:** an optional build step reads a specific `LOOKS.BIN` and bakes the per-slot display names, so a
+   pack-locked build can carry the indicators without a runtime name lookup.
+4. **#63:** replace the numbered tiles with real previews rendered from the film pack, while the OSD keeps the
+   name/abbreviation.
+
+This is deliberately **post-release**: none of it is required for `v0.1.0`, and `#20` / `#63` are excluded
+until camera-tested.
+
+### 4.2 Feasibility verdict
+
+| Piece | Verdict | Evidence / label |
+|---|---|---|
+| Picker / SCP / Live Control ART badges | **Already controlled** | `art_labels.s` rewrites the 50×38, 64×48, 44×32 `kind == 3` icon labels to 1–2 letter initials; `camera-tested` (#20 / Phase 4). |
+| Active ART status indicator | **Feasible, medium confidence** | Static candidate `0x60d8331b` reads `object+808`, maps 0..47 through the `u16` table `0x61049680` (entries 17..47 = the 31 ART string ids `0x0a75..`), then calls the generic OSD label setter `0x60e7759f`. The existing label hooks do not cover this direct path. `analysis/guess` — needs an emulator/hardware probe. |
+| Build-time `--looks-profile` | **Feasible, low risk** | The shared v3/v4 `LOOKS.BIN` already stores a 15-char ASCII name at record `+48`; the repo already has a canonical packer/validator for it. No new field, no panel fork. |
+| Real previews in the `0x102` picker strip | **Feasible, low–medium risk** | `feature_art_thumbnails/patch.py` already renders 256×192 tiles and re-encodes them in place into the 43 stock JPEG slots with zero directory changes. The Control Panel has `renderLook()` and sample images for offline rendering. |
+| Real previews in the live-view C3D atlas (`0x106`) | **Feasible but high risk** | The atlas repaint path is open in #20; `0x106` is intentionally untouched. Runtime repaint keeps the safety rule, while a build-time `0x106` patch would need an explicit safety re-review. The section-tail budget is tight (Section 7: 748 B used, leaving 116 B in the 864 B placement budget). |
+
+**Bottom line:** yes, this is possible. The only genuine unknown is whether the active ART indicator can accept
+runtime text without a `0x101` string-table edit. The look data, the pack format, and the `0x102` preview
+encoder are already available; the live-view preview storage is the expensive part.
+
+### 4.3 Step 0 — #20 (existing first step)
+
+- [ ] Finish the numbered-tile atlas repaint and get it **`camera-tested`**.
+- [ ] Keep the current `0x100`-only release fallback (no `0x102`) until that test passes.
+- [ ] Record the runtime atlas geometry, guard values, and sprite mapping in `port/docs/address_map.md`.
+
+**Gate:** #61 can start in parallel (it does not depend on the atlas), but **#63 must not start** until #20 is
+camera-tested.
+
+### 4.4 Step 1 — `#61`: control the active ART indicator and show the look name
+
+- [ ] Prove which indicator is still stock with a focused emulator trace or one-shot diagnostic.
+- [ ] Hook the ART-specific path and substitute the `LOOKS.BIN` name/abbreviation for active slots; replay
+      the stock `ART n` text for unassigned slots or a missing/corrupt pack.
+- [ ] Reuse the existing `P_LOOKS_PTR` heap name (`looks_ptr + 112 + (slot << 6)`) so no new RAM or pack
+      format is needed.
+- [ ] Keep the current `kind == 3` initials badges unchanged; document both indicators in `README.md`.
+
+**Fallback if runtime text substitution fails:** add the optional build-time name table from #62 or patch the
+`0x101` ART strings. Do not ship a build that loses the stock fallback.
+
+**Budget:** ~120–250 B of code, zero heap allocation. Section 9 has ~404 B free after the current labels;
+Section 6 has 632 B if the debug/version modules are disabled. Section 7 is effectively full with the atlas
+painter.
+
+### 4.5 Step 2 — `#62`: optional build-time `--looks-profile`
+
+- [ ] Add `--looks-profile <LOOKS.BIN>` to the builder and installer (ART-mode / both only).
+- [ ] Validate the shared v3/v4 format and refuse corrupt / wrong-body / wrong-firmware files loudly.
+- [ ] Derive a display name (existing `+48` field, ≤ 15 chars) and a deterministic 1–2 letter abbreviation.
+- [ ] Emit a compact read-only table (or a `0x101` string patch only if #61 proves runtime text impossible).
+- [ ] Record the pack SHA-256 and per-slot names in `BUILD_INFO.txt`.
+- [ ] A build without the option stays byte-identical to the current build.
+
+**Budget:** a full 31 × (16 B name + 2 B abbrev) table is 558 B and does not fit Section 9 alongside the
+current labels. Prefer runtime names from the loaded pack, or store only abbreviations (62 B), or land #51’s
+dynamic allocator first.
+
+### 4.6 Step 3 — `#63`: real previews from the film pack
+
+- [ ] Render deterministic 256×192 previews offline with the Control Panel `renderLook()` + a fixed sample.
+- [ ] Replace the numbered tiles in the `0x102` picker strip first; keep the stock JPEG header/encoder and
+      zero directory changes.
+- [ ] For the live-view atlas, choose and document **one** path:
+      - **B (default):** runtime repaint from a compact preview payload; `0x106` stays untouched.
+      - **A:** build-time `0x106` atlas patch; only after explicit owner safety approval.
+      - **C:** parameter-derived swatch if a real image is not affordable.
+- [ ] Keep the OSD name/abbreviation visible while previews are enabled.
+- [ ] Make the preview module opt-in and exclude it from the default release until camera-tested.
+
+**Budget:** the current atlas painter already uses 748 B of the 864 B Section 7 placement budget; a real
+preview payload cannot live in the ~7.8 KB section tails. Path B needs a compact RLE payload or a new `0x102` resource with a restore
+story; Path A needs a large `0x106` change and a separate safety decision.
+
+### 4.7 Dependencies, risks, and gates
+
+- **Dependencies:** #20 → #63; #61 → #63 for the retained name; #62 is optional for #61 and useful for #63’s
+  preview manifest. #51 (dynamic section-tail placement) becomes relevant if more than one of these modules is
+  enabled in the same build.
+- **Hard constraints:** no new `LOOKS.BIN` field; no Control Panel fork; no bootloader/updater changes; no
+  inter-section-gap placement; no `0x106` edit without explicit approval.
+- **Main risks:** the active indicator may be a bitmap or a shared OSD field rather than a normal label; the
+  `0x101` string edit is multi-language and needs a restore story; the live-view atlas preview is the largest
+  storage and safety risk; preview fidelity depends on the offline renderer matching the camera pipeline.
+- **Gates:** #61 and #62 → emulator regression + one hardware build; #63 → #20 camera-tested first, then its
+  own hardware gate. Any `0x106` proposal requires a separate review before it is even prototyped.
+
+### 4.8 Definition of done for the workstream
+
+- [ ] With a named pack, the active ART OSD indicator and the badge show the real look identity.
+- [ ] The thumbnail strip shows numbered tiles or real look previews — never the old stock preview for an
+      overridden slot.
+- [ ] No pack / unassigned slot / corrupt pack = 100% stock UI.
+- [ ] `BUILD_INFO.txt` records the pack and the chosen display mode.
+- [ ] Emulator matrix and real-camera tests are recorded with the required status labels.
+- [ ] `README.md`, `docs/LOOKS.md`, and release notes describe the optional profile and previews.
