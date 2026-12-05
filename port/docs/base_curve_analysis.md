@@ -77,3 +77,39 @@ pointer/hash. Only then can the table rows be mapped and a hook be written.
 
 `port/scripts/e140_gamma_table.py` dumps the pointer table and basic curve statistics. It is read-only and
 takes `--table/--rows/--stride/--cols/--json` for mapping experiments.
+
+
+---
+
+## 8. Update (2026-12-05): ABI, tables and curve indices resolved
+
+The earlier table-shape uncertainty is resolved.
+
+**Debug-call ABI**
+- `gamma_select 0x603bb8fd` — frame `[d2,d3,a2,a3]`,28 → debug mask **`0xf0`**.
+- row picker `0x603bb8a6` — frame `[d2,d3]`,8 → debug mask **`0xc0`**.
+
+**Gamma tables**
+- `0x6052e710`, `0x6052e730`, `0x6052e750`, `0x6052e770` are 16-pointer blocks (64 B each), selected by context byte `+1879` and the helpers `0x603c258f` / `0x603c2548`.
+- `0x6052ea10` is the table used by the `(1838)=257` path.
+- Row picker `0x603bb8a6` returns one of the 16 pointers from the selected block.
+
+**Curve indices (same as upstream `look_hw`)**
+- Base curve table starts at **`0x604ef1a8`**, 512 B per curve:
+  - index 1 → `0x604ef3a8` = standard
+  - index 2 → `0x604ef5a8` = auto (Gradation Auto)
+  - index 49 → `0x604f53a8` = pale
+  - index 3 → `0x604ef7a8` = light
+  - index 4 → `0x604ef9a8` = pop
+  - index 51 → `0x604f57a8` = flat
+  - index 52 → `0x604f59a8` = log
+- All seven are valid 256×u16 curves starting at 0 and ending at 4095.
+
+**Implementation plan**
+1. Hook `0x603bbdd0` (`call gamma_select`) with a 5-B jump to `gm_e` in Section 2.
+2. `gm_e` makes the same call, then calls `caduceus_core.resolve_look` to get `P`, `rec`, `idx`, `meta`.
+3. Compute `ext = P->looks_buf + 64 + 64*n + 16*idx`; read `ext[0]` (v4 curve byte).
+4. For `1..7`, map to the table above and write the chosen pointer to the caller's R/G/B slots at `(68/72/76,sp)`, force `d0=1`, and jump back to `0x603bbdd5`.
+5. For `0`/invalid/missing look, return the stock `d0` and jump back unchanged.
+
+**Space:** Section 2 has 368 B; the wrapper + 7-pointer table should fit (~250–300 B). The hook site is within jump range (~1.9 MB). No new RAM.
