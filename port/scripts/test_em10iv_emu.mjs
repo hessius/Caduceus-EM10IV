@@ -512,7 +512,10 @@ async function testEntrypointMatrix() {
       }
     }
   );
-  log('- **LCD tint: build + boot/S1/S2 PASS** (Tier -1; display-only data edit, camera visual check pending)');
+  const lcdVerify = runCmd('python3', ['port/scripts/verify_lcd_tint.py']);
+  if (lcdVerify.status !== 0) throw new Error(`LCD tint verifier failed:\n${lcdVerify.stdout}\n${lcdVerify.stderr}`);
+  log(`- ${lcdVerify.stdout.trim()}`);
+  log('- **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera visual check pending)');
 
   const instDir = '/tmp/e140_installer_features';
   const inst = runCmd('python3', [
