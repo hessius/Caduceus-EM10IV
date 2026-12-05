@@ -38,7 +38,11 @@ hook\p:
     beq   k4_\p
     cmp   3,d0
     beq   k3_\p
-    bra   rep\p                  /* non-kind-3/4: replay stock without touching d1/a0/a1 */
+    cmp   1,d0
+    beq   k4_\p                  /* quick-menu kind 1 also carries the ART str_id at (4,a3) */
+    cmp   2,d0
+    beq   k4_\p                  /* quick-menu kind 2 likewise */
+    bra   rep\p                  /* other kinds: replay stock without touching d1/a0/a1 */
 
 k4_\p:
     mov   picker_str_ids,a0
