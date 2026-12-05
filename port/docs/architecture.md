@@ -2,7 +2,9 @@
 
 > **Purpose:** Phase 2 architecture specification and **HUMAN GATE A** decision document (**Approved: Option A** — Color Creator Integration + Dormant `COLOR` Engine Pipeline).  
 > **Credit (`AGENTS.md` Rule 9):** Based on Caduceus for the Olympus PEN E-P7 by `cakelesscoder` (`github.com/cakelesscoder/caduceus-ep7`), informed by `emudojo/caduceus` (E-M1 II), `androidfanman/caduceus-om3` (OM-3 Section-Tails-Only rule & debug logger), `tadejs/caduceus-om5`, and `flatpanda/om-emu`.  
-> **Status:** All `E140` runtime findings below are **`emulator-only`** (`om-emu`); all unexecuted target designs are **`analysis/guess`**. Zero findings are **`camera-tested`**.
+> **Status:** Findings are labeled individually. The `v0.1.0` ART/Color Creator builds and the combined
+> `--film-entry=both` functional pass are **`camera-tested`** (user reports); the full combined edge/stress
+> gate and all unexecuted target designs remain **`analysis/guess`**.
 
 ---
 
@@ -135,5 +137,6 @@ The 3-way `om-emu` matrix is part of `port/scripts/test_em10iv_emu.mjs`: full AR
 full Color Creator matrix for `color-wheel`/`both`, plus the combined ART-hook verifier and a boot/S1/S2
 smoke pass for all three.
 
-**Status:** `emulator-only`; the three builds are not camera-tested and the `both` release path still needs
-a hardware gate before it can be described as camera-safe.
+**Status:** `both` has a user-reported `camera-tested` functional pass (2026-12-05); `art-mode` and
+`color-wheel` are covered by the existing camera-tested ART and Color Creator builds. A full combined
+edge/stress gate is still required before a release that includes `both`.

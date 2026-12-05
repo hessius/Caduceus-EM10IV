@@ -16,8 +16,9 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 - **Current release:** `v0.1.0` (firmware screen `Caduceus 0.1`, `camera-tested`).
 - **Builds:** the `v0.1.0` release ships two mutually exclusive images — **ART Filter** (default) and
   **Color Creator** (`--ux color_creator`). Development builds now support a selectable entry point with
-  `--film-entry=art-mode|color-wheel|both`; the combined build is emulator-tested only and awaits a hardware
-  gate ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
+  `--film-entry=art-mode|color-wheel|both`; the combined build is camera-tested (user report, 2026-12-05)
+  but is not part of `v0.1.0` and still needs a full edge/stress gate before release
+  ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
 - **Next:** the planned modular release line adds one build with a selectable film-simulation entry point
   (**ART Filter**, **Color Creator**, or **both**), extended Caduceus effects, more photography and video
   features, and a public-beta installer.
@@ -49,7 +50,7 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 
 | Camera | Model | Firmware | Status |
 |---|---|---|---|
-| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look MVP, 12-look build, 31-look pack) |
+| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator 4-look MVP, 12/31-look packs, combined `both` build) |
 
 Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
 verified only for `E140` v1.1.
@@ -189,6 +190,7 @@ required in `v0.1.0`.
 | ART 31-look pack | `camera-tested` — ART implementation (earlier build, not the final `v0.1.0` artifact) | #14 |
 | Color Creator 31-look pack | `camera-tested` — latest Color Creator build, 2026-12-04 | #22, #27 |
 | Color Creator 32-look pack | `emulator-only` | #22 |
+| Combined ART + Color Creator (`--film-entry=both`) | `camera-tested` — user report, 2026-12-05 | #36, #50 |
 | Numbered ART live-view thumbnails (`0x102`) | `emulator-only` — **not in v0.1.0** | #20 |
 | Current `v0.1.0` release artifact | `camera-tested` (Gate A; Gate C on the CC build) | #27 |
 
@@ -198,8 +200,8 @@ camera-tested.
 **One build or two?** `v0.1.0` ships two mutually exclusive builds: the default ART build and a separate
 `--ux color_creator` build. Development builds now support a selectable entry point through
 `--film-entry=art-mode|color-wheel|both` ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
-The combined build is **emulator-tested only** and is not part of `v0.1.0`; it needs its own hardware gate
-before it can be called camera-safe.
+The combined build has a user-reported `camera-tested` functional pass (2026-12-05) but is not part of
+`v0.1.0` and still needs a full edge/stress gate before release.
 
 ---
 
