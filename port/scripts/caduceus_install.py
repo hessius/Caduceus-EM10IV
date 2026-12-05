@@ -11,7 +11,7 @@ Builds a ready-to-copy SD card folder from official E140 v1.1 firmware:
 It never flashes, downloads, or redistributes firmware. The user supplies the
 official stock file; the script verifies its exact size/SHA-256 before building.
 
---features base-curve,lcd-tint opts into the experimental emulator-only modules.
+--features base-curve,lcd-tint,ir-swap opts into the experimental emulator-only modules.
 """
 from __future__ import annotations
 
@@ -118,7 +118,7 @@ def main() -> int:
     by_kind = load_stock(stock_path, cfg)
     target = b.FILM_ENTRY_TARGETS[entry]
     mods = list(b.TARGETS[target])
-    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint"}
+    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint", "ir-swap": "feature_ir_swap"}
     features = []
     if args.features:
         for name in (x.strip() for x in args.features.split(",") if x.strip()):
