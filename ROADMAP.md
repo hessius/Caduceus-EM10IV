@@ -144,10 +144,10 @@ Execute early so that all subsequent tiers (Tier -1, Tier 0, Tier 1, and the Pub
 
 * [ ] **Core Look Pipeline Parity Check:** Confirm 3×3 matrix, tone curve, HSL, `LOOKS.BIN` / `BUNDLES.BIN`, and Control Panel compatibility are complete with no missing fields in both `Art Mode` and `Color Wheel`.
 * [ ] **Split Toning:** Separate shadow/highlight tinting in live view + JPEG.
-* [x] **Base Curve:** Per-look base curve selector (`Standard`, `Auto`, `Pale`, `Light`, `Pop`, `Flat`, `Log`) — `emulator-only`, experimental `caduceus_both_base_curve` target; camera gate pending. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
+* [x] **Base Curve:** Per-look base curve selector (`Standard`, `Auto`, `Pale`, `Light`, `Pop`, `Flat`, `Log`) — `camera-tested` (user-reported, 2026-12-05) on the controlled 7-curve pack in Color Creator and ART slots 0..3. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
 * [ ] **Blacks/Whites endpoint shifts:** still open.
 * [ ] **Film Grain, Bloom/Clarity & Halation:** Audit status; implement as an optional/toggleable module in the builder (watch JPEG save latency, section-tail footprint, and known `om-emu` grain+S2 emulation quirks).
-* [x] **LCD Colour Fix:** E140 panel-table green/magenta trim implemented as an experimental data-only target (`caduceus_both_lcd_tint`) — `emulator-only` build/boot; `om-emu` does not render the panel tint, camera visual gate pending. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
+* [x] **LCD Colour Fix:** E140 panel-table green/magenta trim implemented as a data-only target (`caduceus_both_lcd_tint`) — `camera-tested` (user-reported, 2026-12-05); Monitor Adjust PASS and 0 neutral enough. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
 
 ---
 
