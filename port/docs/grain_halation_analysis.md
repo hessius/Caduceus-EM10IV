@@ -133,3 +133,18 @@ Emulator probe:
   the caller PC, then map that caller to the COLOR/look path.
 - Reusable probe: `port/scripts/emu_harness/probe_grain_reads.mjs` (default: two-pass grain table; `--addr`,
   `--tokens`).
+
+## 10. ART mode-dial probe (2026-12-05)
+
+E140's mode-dial table names `ARTFILTER` at code `0x33`. In the scripted session:
+
+- `switch:mode_dial=3` selects the ART position (the screen shows `ART1`).
+- Pressing `ok`, `right`, `down`, or `menu` from that state did not leave
+  `SS_COMMON/ID_ST_CA_REQ_DISP`, so the stock ART-filter picker did not open in the script.
+
+Next probe options:
+
+1. use Live Control/SCP navigation after a half-press;
+2. set the ART filter property directly through the property setter;
+3. brute-force the `sid 111` ART values (8..27) with a grain-table breakpoint and S1, which avoids the picker
+   entirely if a property write is found.
