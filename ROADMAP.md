@@ -144,16 +144,17 @@ Execute early so that all subsequent tiers (Tier -1, Tier 0, Tier 1, and the Pub
 
 * [ ] **Core Look Pipeline Parity Check:** Confirm 3×3 matrix, tone curve, HSL, `LOOKS.BIN` / `BUNDLES.BIN`, and Control Panel compatibility are complete with no missing fields in both `Art Mode` and `Color Wheel`.
 * [ ] **Split Toning:** Separate shadow/highlight tinting in live view + JPEG.
-* [ ] **Base Curve & Blacks/Whites:** Per-look base curve selector (`Standard`, `Auto`, `Pale`, `Light`, `Pop`, `Flat`, `Log`) plus black/white endpoint shifts.
+* [x] **Base Curve:** Per-look base curve selector (`Standard`, `Auto`, `Pale`, `Light`, `Pop`, `Flat`, `Log`) — `emulator-only`, experimental `caduceus_both_base_curve` target; camera gate pending. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
+* [ ] **Blacks/Whites endpoint shifts:** still open.
 * [ ] **Film Grain, Bloom/Clarity & Halation:** Audit status; implement as an optional/toggleable module in the builder (watch JPEG save latency, section-tail footprint, and known `om-emu` grain+S2 emulation quirks).
-* [ ] **LCD Colour Fix:** Audit whether the E-M10 IV LCD exhibits the same slight magenta cast as E-P7 and whether porting the green↔magenta Monitor Adjust remap makes sense as an opt-in checkbox.
+* [x] **LCD Colour Fix:** E140 panel-table green/magenta trim implemented as an experimental data-only target (`caduceus_both_lcd_tint`) — `emulator-only` build/boot; `om-emu` does not render the panel tint, camera visual gate pending. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
 
 ---
 
 ### Tier 0 (Batch): Ensure Inherited `caduceus-ep7` Features Are Present
 **Goal:** Audit and verify that the core non-color photography unlocks from `caduceus-ep7` actually made it into the `E140` port, and implement/wire any missing pieces cleanly as selectable modules.
 
-* [ ] **Auto ISO Minimum Shutter Speed (`Lowest S/S Setting`):** Allows setting longest allowed shutter speed (`Auto` or `1/1.3`–`1/8000`) in P/A modes before Auto ISO ramps up.
+* [ ] **Auto ISO Minimum Shutter Speed (`Lowest S/S Setting`):** AE builder already implements `sid1146 ? sid1147 : unset`; stock Custom Menu D1 → ISO-Auto Set hides the row. Menu exposure still open. [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38)
 * [ ] **Vignetting Compensation Off (`Shading Comp Off`) & `Sharpness Off`:** Restores natural optical vignetting and removes digital oversharpening for film-like JPEGs.
 * [ ] **XPan (`65:24`) & `21:9` Aspect Ratios:** Unlocks dormant panorama aspect slots with live-view crop guides.
 
