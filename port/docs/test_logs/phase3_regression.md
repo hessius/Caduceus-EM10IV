@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-05T07:05:23.864Z
+**Date:** 2026-12-05T07:17:24.650Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 82185a3de2346f34216f724ee4bb6ee6d6b27054fc6b87dff06aaac00bb44233
-- Build 2 SHA256SUMS hash: 82185a3de2346f34216f724ee4bb6ee6d6b27054fc6b87dff06aaac00bb44233
+- Build 1 SHA256SUMS hash: 3955e28493acb5c80e50d32253a9dda5568f031fb459b73eb7f511e8f46f8f21
+- Build 2 SHA256SUMS hash: 3955e28493acb5c80e50d32253a9dda5568f031fb459b73eb7f511e8f46f8f21
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 10 targets (PASS)
-- clr aN instructions: 0 (PASS across 10 targets)
-- OE re-parse & checksum: PASS across 10 targets
+- Inter-section gap bytes: 0 across all 11 targets (PASS)
+- clr aN instructions: 0 (PASS across 11 targets)
+- OE re-parse & checksum: PASS across 11 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -124,6 +124,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] pop: curve pop -> 604ef9a8 on all three pointers
   [PASS] pale: curve pale -> 604f53a8 on all three pointers
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1)
+- **LCD tint: build + boot/S1/S2 PASS** (Tier -1; display-only data edit, camera visual check pending)
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)

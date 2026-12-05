@@ -191,6 +191,15 @@
         "0x603bbdd0"
       ],
       "description": "Per-look v4 base curve via the gamma-stage R/G/B pointer rewrite (#37)."
+    },
+    "feature_lcd_tint": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 5850,
+      "hooks": [],
+      "description": "LCD green/magenta panel trim (display-only data edit, #37)."
     }
   }
 }
