@@ -280,6 +280,7 @@ refs/                     read-only upstream references (git-ignored)
 4. **Verify before flashing** — battery 100%, dedicated Stock Restore card, never remove the card while the
    LED is solid.
 5. **No firmware redistribution** — builds are made locally from each user's official stock file.
+6. **CI binary guard** — every pull request is scanned for firmware, ROM, RAW, and large opaque artifacts.
 
 The full rules and the hardware safety ladder are in [`AGENTS.md`](AGENTS.md).
 

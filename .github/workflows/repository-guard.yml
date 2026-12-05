@@ -1,0 +1,22 @@
+name: repository-guard
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Guard selftest
+        run: python3 port/scripts/check_repo_guard.py --selftest
+      - name: Scan tracked files
+        run: python3 port/scripts/check_repo_guard.py
