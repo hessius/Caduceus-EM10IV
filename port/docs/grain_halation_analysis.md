@@ -131,3 +131,5 @@ Emulator probe:
   Grainy Film / movie / another path) or dormant.
 - Next probe should select the stock Grainy Film Art filter (or movie) and repeat the breakpoint to capture
   the caller PC, then map that caller to the COLOR/look path.
+- Reusable probe: `port/scripts/emu_harness/probe_grain_reads.mjs` (default: two-pass grain table; `--addr`,
+  `--tokens`).
