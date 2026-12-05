@@ -52,3 +52,15 @@ approach; its addresses are leads only and must be re-mapped to E140.
 - AE logic: already present (`analysis/guess` from disassembly).
 - Menu row: hidden/absent on stock (`emulator-only` screenshot).
 - No patch has been written.
+
+## 6. Menu row-list trace update (2026-12-05)
+
+A candidate was tested and rejected:
+
+- `0x61136b9a` holds u16 row IDs `[112, 1146, 1150, 1157, …]`.
+- `0x611378ac` holds `{ptr=0x61136b9a, count=2, id=0xac}`.
+- `trace:mem:0x611378b0:4:r` during menu navigation reported **0 hits**, and writing `count=4`
+  at `0x611378b0` did not change the ISO-Auto Set page.
+
+So this is not the live page row list. The next trace should start from the page record that is actually
+read when the ISO-Auto Set screen opens.
