@@ -99,3 +99,18 @@ Custom D1 → ISO-Auto Set page hides the row. Viable avenues:
 3. build a custom page/row as a last resort.
 
 This remains a parallel trace; grain/halation are the higher-value priority.
+
+## 8. Menu check: Monochrome has no Film Grain control (2026-12-05)
+
+`om-emu` menu walk on stock E140:
+
+- **Shooting Menu 1 → Picture Mode → Monochrome → right**
+- The detail page contains only **Sharpness, Contrast, Color Filter, Monochrome Color, Gradation**.
+- There is **no Film Grain Effect row**.
+
+So the `Film Grain Effect` strings and sids `981–986` are not exposed on the E140 Monochrome page. They
+may belong to an Art Filter/movie path, or be dormant. Repurposing them is not a simple "turn on the
+hidden grain setting" route.
+
+This strengthens the recommendation: use the per-look `LOOKS.BIN` fields and wire the stock grain/bloom
+stages, rather than relying on an existing camera menu control.
