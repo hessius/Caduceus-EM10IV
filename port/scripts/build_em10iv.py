@@ -247,12 +247,14 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         ROOT=ROOT,
         version=version,
         film_entry=film_entry,
+        symbols={},
     )
     built: dict[str, dict] = {}
     for mname in mod_names:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
+        helpers.setdefault("symbols", {}).update(res.get("symbols", {}))
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
         all_edits.extend(res["edits"])
@@ -399,7 +401,11 @@ TARGETS.update({
     "caduceus_art": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
     "caduceus_cc": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
     "caduceus_both": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
+    "caduceus_both_base_curve": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_base_curve",
+    ],
 })
+TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):

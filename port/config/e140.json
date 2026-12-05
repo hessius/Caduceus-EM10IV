@@ -280,6 +280,14 @@
       "cc_run": "0x603c286b",
       "cc_skip": "0x603c2c09"
     }
+    ,
+    "base_curve_gamma_hook": {
+      "site": "0x603bbdd0",
+      "length": 5,
+      "stock_hex": "cd2dfbf01c",
+      "resume": "0x603bbdd5",
+      "callee": "0x603bb8fd"
+    }
   },
   "ui": {
     "picture_mode_sid": 111,

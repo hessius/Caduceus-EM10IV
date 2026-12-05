@@ -1,20 +1,20 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-04T22:08:52.848Z
+**Date:** 2026-12-05T06:59:41.316Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 5b5d0284ed854d0972c2ebf1466e9e8f3d7fc20d1d00d6dc3015a736b664ddba
-- Build 2 SHA256SUMS hash: 5b5d0284ed854d0972c2ebf1466e9e8f3d7fc20d1d00d6dc3015a736b664ddba
+- Build 1 SHA256SUMS hash: 82185a3de2346f34216f724ee4bb6ee6d6b27054fc6b87dff06aaac00bb44233
+- Build 2 SHA256SUMS hash: 82185a3de2346f34216f724ee4bb6ee6d6b27054fc6b87dff06aaac00bb44233
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 9 targets (PASS)
-- clr aN instructions: 0 (PASS across 9 targets)
-- OE re-parse & checksum: PASS across 9 targets
+- Inter-section gap bytes: 0 across all 10 targets (PASS)
+- clr aN instructions: 0 (PASS across 10 targets)
+- OE re-parse & checksum: PASS across 10 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -120,9 +120,10 @@ Generating canonical LOOKS.BIN fixtures...
 - **art-mode: boot + S1/S2 PASS**
 - **color-wheel: boot + S1/S2 PASS**
 - **both: boot + S1/S2 PASS**
+- **base-curve wrapper: build + boot/S1/S2 PASS** (Tier -1; rewrite logic in probe_gamma_select)
 - **3-way entry-point matrix: PASS**
 
-## 9. Release Build (`--release` + toolchain-free `--from-edits`)
+## 10. Release Build (`--release` + toolchain-free `--from-edits`)
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
 
 ## Summary

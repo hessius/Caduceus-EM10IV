@@ -113,3 +113,23 @@ The earlier table-shape uncertainty is resolved.
 5. For `0`/invalid/missing look, return the stock `d0` and jump back unchanged.
 
 **Space:** Section 2 has 368 B; the wrapper + 7-pointer table should fit (~250–300 B). The hook site is within jump range (~1.9 MB). No new RAM.
+
+---
+
+## 9. Implementation status (2026-12-05)
+
+`feature_base_curve` is implemented as an experimental module (not in the `v0.1.0` release and not part of
+the default entry-point targets):
+
+- `port/patches/feature_base_curve/base_curve.s` — 160-B wrapper in the proven Section 2 tail
+  (`0x6055b6b0..<0x6055b7f0`).
+- Hook `0x603bbdd0` (`call gamma_select`) → 5-B `jmp gm_e`.
+- `gm_e` makes the stock call, calls `caduceus_core.resolve_look`, reads the v4 curve byte, rewrites the
+  caller's R/G/B pointers, and forces `d0=1` so the gamma stage's change path runs.
+- Build target: `caduceus_both_base_curve` (`--package-all` includes it; binary audit: 0 gap bytes,
+  0 `clr aN`).
+- Regression: build + boot/S1/S2 PASS. A direct synthetic-context test of the rewrite is not yet reliable
+  because `gamma_select` calls a divide-by-zero helper when the synthetic context is incomplete; the
+  pointer rewrite still needs a valid-context unit test or a hardware probe.
+
+**Status:** `emulator-only` (build/boot); the curve rewrite itself is not yet camera-tested.
