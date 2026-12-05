@@ -398,9 +398,18 @@ FILM_ENTRY_TARGETS = {
 }
 TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
 TARGETS.update({
-    "caduceus_art": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
-    "caduceus_cc": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
-    "caduceus_both": ["safety_step3_text", "feature_sd_loader", "feature_caduceus"],
+    "caduceus_art": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint",
+    ],
+    "caduceus_cc": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint",
+    ],
+    "caduceus_both": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint",
+    ],
     "caduceus_both_base_curve": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_base_curve",
     ],
@@ -408,7 +417,8 @@ TARGETS.update({
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_lcd_tint",
     ],
     "caduceus_both_ir_swap": [
-        "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_ir_swap",
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint", "feature_ir_swap",
     ],
     "caduceus_both_experimental": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",

@@ -38,7 +38,7 @@ proof.
 | Color Creator UX | 12-look and 31-look packs camera-tested; 32-look pack emulator-only | #22, #27 |
 | Combined ART + Color Creator | **not available**; the two pipelines currently claim the same Section 1 tail | #32, #36 |
 | `LOOKS.BIN` v3/v4 + Control Panel | HSL, v4 matrix, Blacks/Whites tone applied; auto-load + stock fallback | #13, #25 |
-| Extended effects | split/grain/halation missing; base curve + LCD fix implemented as experimental `emulator-only` modules | §4 |
+| Extended effects | split/grain/halation missing; base curve + LCD fix shipped in default builds and camera-tested (user-reported, 2026-12-05) | §4 |
 | Tier 0 | `Lowest S/S`, shading/sharpness off, XPan/21:9 missing | §5 |
 | Tier 1 | photography/video unlocks missing | §6 |
 | Tier 2 | all six not started | §7 |
