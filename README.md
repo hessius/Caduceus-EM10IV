@@ -76,7 +76,11 @@ in this repository or its releases.
 
 Requires **Python 3.10+** with `numpy` (`python3 -m pip install numpy`).
 
-**Recommended (no compiler/toolchain needed):**
+**Turnkey (no CLI):** double-click `Build Caduceus (Mac).command` (macOS), `Build Caduceus (Windows).bat`
+(Windows), or run `./build-caduceus-linux.sh` (Linux). The installer asks for the film-simulation entry point
+and writes a ready-to-copy `SD card files/` folder.
+
+**Recommended CLI (no compiler/toolchain needed):**
 
 ```bash
 python3 port/scripts/build_em10iv.py \
@@ -247,6 +251,10 @@ real-camera gate before it is described as camera-tested.
 ```
 AGENTS.md                 hard safety rules (read before contributing)
 PROJECT_PLAN.md           original phased execution plan (read-only)
+Build Caduceus (Mac).command / Build Caduceus (Windows).bat / build-caduceus-linux.sh
+                          turnkey installer launchers
+port/scripts/caduceus_install.py
+                          installer: verify stock, choose entry point, write SD card files
 port/config/              E140 target definitions (sections, hooks, RAM slots)
 port/patches/             modular MN10300 patch builders
 port/control_panel/       E140 Control Panel export target + validation

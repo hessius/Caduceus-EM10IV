@@ -7,6 +7,28 @@
 > (edge/stress, Color Creator build) passed with no crashes, freezes, or corruption. Evidence:
 > `port/docs/test_logs/phase4_hardware.md`.
 
+## Quick path — turnkey installer
+
+If you do not want to run the CLI manually, use the launcher for your OS:
+
+- macOS: double-click **`Build Caduceus (Mac).command`**
+- Windows: double-click **`Build Caduceus (Windows).bat`**
+- Linux: run **`./build-caduceus-linux.sh`**
+
+The installer asks where film simulations should live (**ART Filter**, **Color Creator**, or **Both**),
+finds/verifies the official stock firmware, and writes a ready-to-copy **`SD card files/`** folder:
+
+```
+SD card files/
+├── DCOLYMP/E1409999.BIN
+├── restore/E1409999.BIN
+├── EM10MOD/LOOKS.BIN
+├── BUILD_INFO.txt
+└── SHA256SUMS.txt
+```
+
+It does **not** flash the camera. Continue with §3–§4 to copy and flash, or use the CLI below.
+
 ## 0. Check your camera
 
 - Camera: **Olympus OM-D E-M10 Mark IV**, model code **`E140`**.
