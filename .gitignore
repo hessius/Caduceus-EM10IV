@@ -22,3 +22,14 @@ port/patches/safety_step5_atlas_noop/
 calibration_evidence/
 
 archive/
+
+# Public-release hygiene (#40): never stage firmware/ROM/RAW artifacts.
+*.ORF
+*.orf
+*.rom
+*.dump
+*.elf
+*.img
+*.zip
+firmware/
+SD card files/
