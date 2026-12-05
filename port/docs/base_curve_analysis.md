@@ -132,4 +132,4 @@ the default entry-point targets):
 - Direct rewrite verification: `verify_base_curve_emu.mjs` calls the real gamma-stage function, stops after the
   hook, and asserts the R/G/B pointers. `pop` (curve 5) → `0x604ef9a8`; `pale` (curve 3) → `0x604f53a8`.
 
-**Status:** `emulator-only` (build/boot/rewrite); the base-curve behavior is not camera-tested.
+**Status:** `camera-tested` (user-reported, 2026-12-05) for the controlled C1..C7 pack in Color Creator and ART slots 0..3; see `port/docs/test_logs/phase4_hardware.md` §6. IR swap is separate and remains emulator-only.

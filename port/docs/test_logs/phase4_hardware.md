@@ -121,3 +121,26 @@ User-reported hardware result:
 - **Scope:** functional confirmation of the combined entry-point build, not a full Gate A/B/C edge/stress
   pass. A full combined-build gate is still required before a release that includes `both`.
 - **Status:** `camera-tested` for the combined build; the release artifact remains `v0.1.0` (ART only).
+
+---
+
+## 6. Experimental Base Curve + LCD Tint (`camera-tested`, 2026-12-05)
+
+User-reported hardware result for the opt-in Tier -1 build:
+
+- **Build:** `caduceus_both` + `feature_base_curve` + `feature_lcd_tint`; the package is
+  `02ac3a2178a86f78dbda83d64bdfc3b3b427a1f44675f5f3863d076d49096f86`.
+- **Test pack:** `LOOKS_curves_controlled.bin`
+  (`be5f65fb3c9aecdfc8257551f43df8592580382d1b66870d252076d06955cbde`), seven looks with
+  identical HSL/tone/matrix and only the base curve differing.
+- **Results:**
+  - Baseline boot, ART and Color Creator film simulations: **PASS**.
+  - Base curve in Color Creator, C1..C7: **PASS**.
+  - Base curve in ART slots 0..3: **PASS**.
+  - Monitor Adjust: **PASS**; at 0 the LCD is neutral enough.
+- **IR swap:** not tested; the tester has no IR-converted body. The tested build does not contain
+  `feature_ir_swap`.
+- **Status:** `camera-tested` (user-reported). Base curve and LCD tint are no longer emulator-only;
+  IR swap remains `emulator-only`.
+- **Not covered:** objective LCD measurements, every Monitor Adjust step, long-run stress, and IR
+  bodies. The report is a functional visual check, not a full Gate A/B/C pass.
