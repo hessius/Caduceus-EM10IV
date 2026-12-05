@@ -128,8 +128,8 @@ the default entry-point targets):
   caller's R/G/B pointers, and forces `d0=1` so the gamma stage's change path runs.
 - Build target: `caduceus_both_base_curve` (`--package-all` includes it; binary audit: 0 gap bytes,
   0 `clr aN`).
-- Regression: build + boot/S1/S2 PASS. A direct synthetic-context test of the rewrite is not yet reliable
-  because `gamma_select` calls a divide-by-zero helper when the synthetic context is incomplete; the
-  pointer rewrite still needs a valid-context unit test or a hardware probe.
+- Regression: build + boot/S1/S2 PASS.
+- Direct rewrite verification: `verify_base_curve_emu.mjs` calls the real gamma-stage function, stops after the
+  hook, and asserts the R/G/B pointers. `pop` (curve 5) → `0x604ef9a8`; `pale` (curve 3) → `0x604f53a8`.
 
-**Status:** `emulator-only` (build/boot); the curve rewrite itself is not yet camera-tested.
+**Status:** `emulator-only` (build/boot/rewrite); the base-curve behavior is not camera-tested.

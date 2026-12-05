@@ -1,9 +1,10 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-05T06:59:41.316Z
+**Date:** 2026-12-05T07:05:23.864Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
+Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
@@ -120,7 +121,9 @@ Generating canonical LOOKS.BIN fixtures...
 - **art-mode: boot + S1/S2 PASS**
 - **color-wheel: boot + S1/S2 PASS**
 - **both: boot + S1/S2 PASS**
-- **base-curve wrapper: build + boot/S1/S2 PASS** (Tier -1; rewrite logic in probe_gamma_select)
+  [PASS] pop: curve pop -> 604ef9a8 on all three pointers
+  [PASS] pale: curve pale -> 604f53a8 on all three pointers
+- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1)
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
