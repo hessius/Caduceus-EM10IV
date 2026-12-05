@@ -159,3 +159,12 @@ The host exposes the nav session's `set_group`, so I tried to bypass the ART pic
 
 So the shortcut did not select a grain-bearing ART filter. The allowed record list starts `[7], [1], [2], [3], [4], [5], [6], [8], [9], [100]…`; the full group schema or
 Live Control/SCP route is still needed.
+
+## 12. Full `sid 111` group record (negative, 2026-12-05)
+
+`e140_settings.py --sid 111` shows a 1600-byte, type-64 group. Records are 64 bytes (16 u32); the first
+u32 is the value and the rest are zero. `set_group(111, [8, 0×15])` succeeds, but `setting:111` still
+reads **20**, and S1 still reads **0** grain tables.
+
+So this group is the allowed-mode table, not the current ART filter selector. The current filter/value
+lives elsewhere (scalar property or Live Control/SCP state). The ART picker route remains the next step.
