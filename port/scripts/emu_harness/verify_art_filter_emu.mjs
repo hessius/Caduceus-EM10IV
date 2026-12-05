@@ -31,6 +31,8 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
 const ART_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
+const ART_DOC = JSON.parse(fs.readFileSync(ART_EDITS, 'utf8'));
+const NEW_ART_LABELS = (ART_DOC.modules || []).includes('feature_caduceus');
 const TEST_CARD = '/tmp/e140_test_card.bin';
 const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
 const LOOKS31_PATH = '/tmp/e140_art_31looks.bin';
@@ -461,9 +463,17 @@ async function verifyV4Session(fsApplyAddr) {
     const lbOtherKind = runBuilderB(s, 3, 0x0043);
     assert.equal(lbOtherKind.kind, 3);
     assert.equal(lbOtherKind.id2, 0x0043);
-    const lbKind1 = runBuilderB(s, 1, 0x0a75); // non-3/4 kind must preserve stock path
-    assert.equal(lbKind1.kind, 1);
-    assert.equal(lbKind1.strId, 0x0a75);
+    const lbKind1 = runBuilderB(s, 1, 0x0a75);
+    if (NEW_ART_LABELS) {
+      assert.equal(lbKind1.kind, 5, `new ART kind=1 must rewrite, got ${lbKind1.kind}`);
+      assert.equal(lbKind1.text, 'Portra Warm', `new ART kind=1 text, got ${JSON.stringify(lbKind1.text)}`);
+      const lbKind2 = runBuilderB(s, 2, 0x0a76);
+      assert.equal(lbKind2.kind, 5, `new ART kind=2 must rewrite, got ${lbKind2.kind}`);
+    } else {
+      assert.equal(lbKind1.kind, 1);
+      assert.equal(lbKind1.strId, 0x0a75);
+    }
+
     console.log('  [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks');
 
     // 1. Natural (sid 111 = 1) -> 100% stock untouched
