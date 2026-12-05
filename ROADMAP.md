@@ -163,7 +163,7 @@ Execute early so that all subsequent tiers (Tier -1, Tier 0, Tier 1, and the Pub
 ### Tier 1 (Batch): Additional Photography Mods & Hidden Video Unlocks
 **Goal:** Implement the remaining high-value Tier 1 modules and TruePic VIII video unlocks as toggleable checkboxes.
 
-> **Experimental bundle:** `caduceus_both_experimental` combines per-look base curve, LCD green/magenta trim, and IR R↔B swap. Installer opt-in: `--features base-curve,lcd-tint,ir-swap`. All three are `emulator-only` until camera-tested.
+> **Default + opt-in:** per-look base curve and LCD green/magenta trim are now in the default entry-point builds and are `camera-tested` (user-reported, 2026-12-05). IR R↔B swap remains opt-in (`--features ir-swap`) for IR-converted bodies and is `emulator-only`; `caduceus_both_experimental` combines all three for testing.
 
 #### Photography Modules
 * [ ] **Panasonic Lens Aperture Ring Support:** Enables physical aperture rings on Panasonic Lumix/Leica lenses in A and M modes without disrupting P/S.

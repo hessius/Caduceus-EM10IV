@@ -494,7 +494,7 @@ async function testEntrypointMatrix() {
   for (const line of bcVerify.stdout.trim().split('\n')) {
     if (line.includes('[PASS]')) log(`  ${line.trim()}`);
   }
-  log('- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1)');
+  log('- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)');
 
   const lcdJson = '/tmp/e140_lcd_tint.json';
   const lcd = runCmd('python3', [
@@ -515,18 +515,22 @@ async function testEntrypointMatrix() {
   const lcdVerify = runCmd('python3', ['port/scripts/verify_lcd_tint.py']);
   if (lcdVerify.status !== 0) throw new Error(`LCD tint verifier failed:\n${lcdVerify.stdout}\n${lcdVerify.stderr}`);
   log(`- ${lcdVerify.stdout.trim()}`);
-  log('- **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera visual check pending)');
+  log('- **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)');
 
   const instDir = '/tmp/e140_installer_features';
   const inst = runCmd('python3', [
     'port/scripts/caduceus_install.py', '--yes', '--film-entry', 'both',
-    '--features', 'base-curve,lcd-tint,ir-swap', '--out', instDir, '--force',
+    '--features', 'ir-swap', '--out', instDir, '--force',
   ]);
   if (inst.status !== 0) throw new Error(`installer feature build failed:\n${inst.stdout}\n${inst.stderr}`);
   for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'BUILD_INFO.txt', 'SHA256SUMS.txt']) {
     assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
   }
-  log('- **installer --features base-curve,lcd-tint,ir-swap: PASS**');
+  const bi = fs.readFileSync(path.join(instDir, 'BUILD_INFO.txt'), 'utf8');
+  for (const mod of ['feature_base_curve', 'feature_lcd_tint', 'feature_ir_swap']) {
+    assert.ok(bi.includes(mod), `installer BUILD_INFO missing ${mod}`);
+  }
+  log('- **installer default base curve + LCD tint, --features ir-swap: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [

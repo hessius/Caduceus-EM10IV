@@ -20,8 +20,9 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
   but is not part of `v0.1.0` and still needs a full edge/stress gate before release
   ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
 - **Next:** the planned modular release line adds one build with a selectable film-simulation entry point
-  (**ART Filter**, **Color Creator**, or **both**), extended Caduceus effects, more photography and video
-  features, and a public-beta installer.
+  (**ART Filter**, **Color Creator**, or **both**), the camera-tested per-look base curve and LCD tint,
+  more photography and video features, and a public-beta installer. IR R↔B swap remains opt-in for
+  IR-converted bodies and is still `emulator-only`.
 - **Tracking:** the full plan lives in the
   [roadmap tracker #35](https://github.com/hessius/Caduceus-EM10IV/issues/35) and its child issues.
 

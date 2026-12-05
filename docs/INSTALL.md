@@ -29,13 +29,16 @@ SD card files/
 
 It does **not** flash the camera. Continue with §3–§4 to copy and flash, or use the CLI below.
 
-**Experimental opt-in:** `--features base-curve,lcd-tint,ir-swap` adds the per-look base curve, the
-LCD green/magenta trim, and/or the IR R↔B channel swap. These are `emulator-only` and not camera-tested; omit the flag for the default
-build. Example:
+**Default features:** the default build now includes the per-look base curve and the LCD
+green/magenta trim. Both are camera-tested (user-reported, 2026-12-05) on the combined build.
+
+**IR swap opt-in:** `--features ir-swap` adds the IR R↔B channel swap for infrared-converted
+bodies only. It is `emulator-only` and not camera-tested; do **not** use it on a normal camera.
+Example:
 
 ```bash
 python3 port/scripts/caduceus_install.py --yes --film-entry both \
-  --features base-curve,lcd-tint,ir-swap --out "SD card files"
+  --features ir-swap --out "SD card files"
 ```
 
 ## 0. Check your camera
