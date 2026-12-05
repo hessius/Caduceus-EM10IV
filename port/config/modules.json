@@ -200,6 +200,21 @@
       "estimated_bytes": 5850,
       "hooks": [],
       "description": "LCD green/magenta panel trim (display-only data edit, #37)."
+    },
+    "feature_ir_swap": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [
+        2
+      ],
+      "estimated_bytes": 128,
+      "hooks": [
+        "0x603be3fb"
+      ],
+      "description": "IR-converted sensor R/B swap at the stock CCM stage (opt-in, image-only)."
     }
   }
 }

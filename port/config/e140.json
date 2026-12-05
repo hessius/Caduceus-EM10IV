@@ -287,6 +287,13 @@
       "stock_hex": "cd2dfbf01c",
       "resume": "0x603bbdd5",
       "callee": "0x603bb8fd"
+    },
+    "ir_swap_hook": {
+      "site": "0x603be3fb",
+      "length": 5,
+      "stock_hex": "cd83c1f054",
+      "resume": "0x603be400",
+      "callee": "0x603ba57e"
     }
   },
   "ui": {
