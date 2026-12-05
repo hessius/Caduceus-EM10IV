@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-05T07:17:24.650Z
+**Date:** 2026-12-05T07:32:56.150Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -125,6 +125,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] pale: curve pale -> 604f53a8 on all three pointers
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1)
 - **LCD tint: build + boot/S1/S2 PASS** (Tier -1; display-only data edit, camera visual check pending)
+- **installer --features base-curve,lcd-tint: PASS**
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
