@@ -469,6 +469,25 @@ async function testEntrypointMatrix() {
     );
     log(`- **${mode}: boot + S1/S2 PASS**`);
   }
+  // Tier -1 base-curve wrapper: build + boot/S1/S2 (pointer rewrite itself is
+  // exercised by the direct gamma probe; this catches hook/ABI regressions).
+  const bcJson = '/tmp/e140_base_curve.json';
+  const bc = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
+    'feature_caduceus', 'feature_base_curve', '--film-entry', 'both', '--emit-edits', bcJson,
+  ]);
+  if (bc.status !== 0) throw new Error(`base-curve build failed:\n${bc.stdout}\n${bc.stderr}`);
+  await withEmuSession(
+    'base_curve_boot',
+    [bcJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `base-curve boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **base-curve wrapper: build + boot/S1/S2 PASS** (Tier -1; rewrite logic in probe_gamma_select)');
   log('- **3-way entry-point matrix: PASS**');
 }
 

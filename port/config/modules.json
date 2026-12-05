@@ -176,6 +176,21 @@
         "both"
       ],
       "description": "Shared look core + selectable ART / Color Wheel entry points (#36)."
+    },
+    "feature_base_curve": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [
+        2
+      ],
+      "estimated_bytes": 300,
+      "hooks": [
+        "0x603bbdd0"
+      ],
+      "description": "Per-look v4 base curve via the gamma-stage R/G/B pointer rewrite (#37)."
     }
   }
 }
