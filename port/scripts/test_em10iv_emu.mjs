@@ -495,6 +495,24 @@ async function testEntrypointMatrix() {
     if (line.includes('[PASS]')) log(`  ${line.trim()}`);
   }
   log('- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1)');
+
+  const lcdJson = '/tmp/e140_lcd_tint.json';
+  const lcd = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
+    'feature_caduceus', 'feature_lcd_tint', '--film-entry', 'both', '--emit-edits', lcdJson,
+  ]);
+  if (lcd.status !== 0) throw new Error(`LCD tint build failed:\n${lcd.stdout}\n${lcd.stderr}`);
+  await withEmuSession(
+    'lcd_tint_boot',
+    [lcdJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `LCD tint boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **LCD tint: build + boot/S1/S2 PASS** (Tier -1; display-only data edit, camera visual check pending)');
   log('- **3-way entry-point matrix: PASS**');
 }
 
