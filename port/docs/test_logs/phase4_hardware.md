@@ -1,6 +1,6 @@
 # Phase 4 Hardware Verification Log (E140 v1.1)
 
-- **Dates:** 2026-12-01 – 2026-12-04
+- **Dates:** 2026-12-01 – 2026-12-05
 - **Hardware:** Olympus OM-D E-M10 Mark IV (`E140`, TruePic VIII / MN10300 AM33-2)
 - **Baseline Tested Before Flash:** `Body: 1.0`, `Lens: 1.0`
 - **Workflow:** Single camera-formatted SD card with untouched stock packages retained safely on host Mac
@@ -22,6 +22,7 @@
 | **6.1–6.4** | `mvp_film_sims` (`E140_mvp_film_sims.pkg.bin`) | 26,214,400 | `19e53e8d93c2180ec1a604bd546d2105c739f6ce8823de343d68dc194e532aa1` | Stock fallback without `EM10MOD/` OK; `LOOKS.BIN` v4 loaded & modified JPEGs while `.ORF` RAWs remained untouched | `camera-tested` PASS (#12) |
 | **ART follow-up** | `mvp_art_filter` 31-slot ART UX | — | `34ea206e4ab128ad83f8bbb48dbc03c02e7cb5ba3bef50b7e31d4aa7c5534162` | Full 31-slot LOOKS.BIN, names/initials, stock fallback reported on hardware | `camera-tested` PASS (#20) |
 | **31-look follow-up** | ART implementation + latest Color Creator build | — | not captured | 31-look `LOOKS.BIN` pack applied and rendered in both; 32-look pack remains emulator-only | `camera-tested` (user report, 2026-12-04) |
+| **both follow-up** | `caduceus_both` (#36 / #50) | — | `3e5f1a2acf5906eb686732af6716cbfcc342b3679591e156e30ed4409790f05e` (workspace build) | Film simulations present in both ART Filter and Color Creator; both function as expected | `camera-tested` (user report, 2026-12-05) |
 
 ---
 
@@ -105,3 +106,18 @@ User-reported hardware results:
 - The exact build SHA-256 for this follow-up was not captured; the 12-look Gate B build remains
   `9929af2bc79786ec55ab44f293fa6a376f400778d47f75be2eb5b106056335f2`.
 - The 32-look pack remains `emulator-only` (see #22).
+
+---
+
+## 5. Combined ART + Color Wheel (`--film-entry=both`) — `camera-tested` (2026-12-05)
+
+User-reported hardware result:
+
+- **Build:** `caduceus_both` from #36 / #50. The workspace build is
+  `3e5f1a2acf5906eb686732af6716cbfcc342b3679591e156e30ed4409790f05e`; the exact flashed hash was not
+  independently captured.
+- **Result:** film simulations appear in **both** the ART Filter menu and Color Creator, and both function
+  as expected. No crash, freeze, or corruption was reported.
+- **Scope:** functional confirmation of the combined entry-point build, not a full Gate A/B/C edge/stress
+  pass. A full combined-build gate is still required before a release that includes `both`.
+- **Status:** `camera-tested` for the combined build; the release artifact remains `v0.1.0` (ART only).

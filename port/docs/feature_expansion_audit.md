@@ -264,3 +264,12 @@ work, not blockers for #36.
   re-run the allocator/audit.
 - `analysis/guess` addresses in this report are leads, not camera-tested facts.
 - No hardware flashing or camera interaction is part of this phase.
+
+---
+
+## 13. Post-audit update (2026-12-05)
+
+The combined `--film-entry=both` build from #36 / PR #50 was **camera-tested by the user**: film simulations
+appear in both ART Filter and Color Creator and function as expected, with no crash/freeze reported. This is
+a functional pass (`camera-tested`), not the full combined edge/stress gate; the latter is still required
+before a release that includes `both`. The release artifact remains `v0.1.0` (ART only).
