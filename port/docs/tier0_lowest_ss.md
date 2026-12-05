@@ -64,3 +64,22 @@ A candidate was tested and rejected:
 
 So this is not the live page row list. The next trace should start from the page record that is actually
 read when the ISO-Auto Set screen opens.
+
+## 7. D1-vs-submenu read trace (2026-12-05)
+
+The full row-ID sequence also exists at `0x6113643c`, `0x61137dda`, and `0x61168598`. Tracing 64-byte
+windows during the D1 page vs the ISO-Auto Set submenu gives:
+
+| Window | D1 reads | ISO-Auto reads |
+|---|---:|---:|
+| `0x61137d00` | 0 | 64 |
+| `0x61137d40` | 0 | 64 |
+| `0x61137d80` | 0 | 64 |
+| `0x61137dc0` | 0 | 1 |
+| `0x61136400` | 0 | 0 |
+| `0x61168580` | 0 | 0 |
+
+So only the `0x61137d00..0x61137e00` copy is used by the submenu. It contains sid 1147 (`0x47b`) at
+`0x61137dac`, but replacing the second visible row ID at `0x61137d02` did not change the page. The
+submenu therefore applies a page-specific filter/count to this global row table; the filter record is
+still unidentified.
