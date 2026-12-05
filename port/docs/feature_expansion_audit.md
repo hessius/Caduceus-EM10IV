@@ -38,7 +38,7 @@ proof.
 | Color Creator UX | 12-look and 31-look packs camera-tested; 32-look pack emulator-only | #22, #27 |
 | Combined ART + Color Creator | **not available**; the two pipelines currently claim the same Section 1 tail | #32, #36 |
 | `LOOKS.BIN` v3/v4 + Control Panel | HSL, v4 matrix, Blacks/Whites tone applied; auto-load + stock fallback | #13, #25 |
-| Extended effects | split/grain/halation missing; base curve + LCD fix shipped in default builds and camera-tested (user-reported, 2026-12-05) | §4 |
+| Extended effects | split missing; grain/halation engine present but unwired; base curve + LCD fix shipped in default builds and camera-tested (user-reported, 2026-12-05) | §4 |
 | Tier 0 | `Lowest S/S`, shading/sharpness off, XPan/21:9 missing | §5 |
 | Tier 1 | photography/video unlocks missing | §6 |
 | Tier 2 | all six not started | §7 |
@@ -83,7 +83,7 @@ entry-point picker are part of #40.
 | Core look pipeline parity | **PARTIAL** | `feature_film_sims.s` and `feature_art_filter.s` are two copies of the same HSL/CCM/Tone engine; both claim Section 1. |
 | Split Toning | **MISSING** | no `split` token in `port/`; upstream uses the name bytes at `+61..62` and needs `BUNDLES.BIN` storage. |
 | Base Curve & Blacks/Whites | **PARTIAL — base curve emulator-only** | Blacks/Whites applied. v4 `curve` 1..7 now maps to the E140 stock curves through `feature_base_curve` (`caduceus_both_base_curve`), verified by `verify_base_curve_emu.mjs`; user-reported camera-tested with the controlled 7-curve pack. |
-| Film Grain / Bloom / Clarity / Halation | **MISSING** | only data bytes (`grain +24`, `bloom_tint +47`) exist; zero effect code. |
+| Film Grain / Bloom / Clarity / Halation | **PARTIAL — engine present** | E140 has the E-P7 grain gain tables (`0x604ed5fe`/`0x604ed604`) and bloom weight table (`0x604ed57a`); the COLOR/look wiring is not mapped. See `grain_halation_analysis.md`. |
 | LCD Colour Fix | **IMPLEMENTED — emulator-only** | `feature_lcd_tint` edits the E140 panel table at `0x60244746` (225 × 26 B) plus three init G bytes; target `caduceus_both_lcd_tint`. User-reported camera-tested: Monitor Adjust PASS, 0 neutral enough. |
 | `BUNDLES.BIN` | **MISSING** | E140 SD layout has only `LOOKS.BIN`/`DEBUG.TXT`; runtime state is heap block `P`. |
 | Control Panel format parity | **PARTIAL** | E140 target patch validated against upstream `1bda928`; upstream PR pending (#25). |
