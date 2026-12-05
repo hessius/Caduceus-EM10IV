@@ -29,6 +29,15 @@ SD card files/
 
 It does **not** flash the camera. Continue with §3–§4 to copy and flash, or use the CLI below.
 
+**Experimental opt-in:** `--features base-curve,lcd-tint` adds the per-look base curve and/or the
+LCD green/magenta trim. These are `emulator-only` and not camera-tested; omit the flag for the default
+build. Example:
+
+```bash
+python3 port/scripts/caduceus_install.py --yes --film-entry both \
+  --features base-curve,lcd-tint --out "SD card files"
+```
+
 ## 0. Check your camera
 
 - Camera: **Olympus OM-D E-M10 Mark IV**, model code **`E140`**.

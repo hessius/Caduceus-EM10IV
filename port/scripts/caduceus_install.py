@@ -10,6 +10,8 @@ Builds a ready-to-copy SD card folder from official E140 v1.1 firmware:
 
 It never flashes, downloads, or redistributes firmware. The user supplies the
 official stock file; the script verifies its exact size/SHA-256 before building.
+
+--features base-curve,lcd-tint opts into the experimental emulator-only modules.
 """
 from __future__ import annotations
 
@@ -84,6 +86,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--stock", help="path to official OLY_E_140_1100_0000_0000.BIN")
     ap.add_argument("--film-entry", choices=["art-mode", "color-wheel", "both"])
+    ap.add_argument("--features", help="comma-separated experimental modules: base-curve,lcd-tint")
     ap.add_argument("--out", type=Path, default=ROOT / "SD card files",
                     help="output folder (default: 'SD card files')")
     ap.add_argument("--force", action="store_true", help="replace an existing output folder")
@@ -115,6 +118,19 @@ def main() -> int:
     by_kind = load_stock(stock_path, cfg)
     target = b.FILM_ENTRY_TARGETS[entry]
     mods = list(b.TARGETS[target])
+    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint"}
+    features = []
+    if args.features:
+        for name in (x.strip() for x in args.features.split(",") if x.strip()):
+            if name not in feature_map:
+                print(f"Unknown experimental feature: {name}", file=sys.stderr)
+                return 2
+            mod = feature_map[name]
+            if mod not in mods:
+                mods.append(mod)
+            features.append(name)
+        if interactive:
+            print(f"Experimental features: {', '.join(features)} (not camera-tested)")
     spec, rows, comp_patches = b.build_modules(
         cfg, by_kind[0x100]["dec"], mods, version="0.1", film_entry=entry
     )
@@ -126,6 +142,7 @@ def main() -> int:
         "ux": entry,
         "modules": mods,
         "film_entry": entry,
+        "features": features,
     }
     out = b._write_release_tree(
         cfg, by_kind, spec, args.out,

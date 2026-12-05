@@ -513,6 +513,17 @@ async function testEntrypointMatrix() {
     }
   );
   log('- **LCD tint: build + boot/S1/S2 PASS** (Tier -1; display-only data edit, camera visual check pending)');
+
+  const instDir = '/tmp/e140_installer_features';
+  const inst = runCmd('python3', [
+    'port/scripts/caduceus_install.py', '--yes', '--film-entry', 'both',
+    '--features', 'base-curve,lcd-tint', '--out', instDir, '--force',
+  ]);
+  if (inst.status !== 0) throw new Error(`installer feature build failed:\n${inst.stdout}\n${inst.stderr}`);
+  for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'BUILD_INFO.txt', 'SHA256SUMS.txt']) {
+    assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
+  }
+  log('- **installer --features base-curve,lcd-tint: PASS**');
   log('- **3-way entry-point matrix: PASS**');
 }
 
