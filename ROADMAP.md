@@ -163,10 +163,12 @@ Execute early so that all subsequent tiers (Tier -1, Tier 0, Tier 1, and the Pub
 ### Tier 1 (Batch): Additional Photography Mods & Hidden Video Unlocks
 **Goal:** Implement the remaining high-value Tier 1 modules and TruePic VIII video unlocks as toggleable checkboxes.
 
+> **Experimental bundle:** `caduceus_both_experimental` combines per-look base curve, LCD green/magenta trim, and IR R↔B swap. Installer opt-in: `--features base-curve,lcd-tint,ir-swap`. All three are `emulator-only` until camera-tested.
+
 #### Photography Modules
 * [ ] **Panasonic Lens Aperture Ring Support:** Enables physical aperture rings on Panasonic Lumix/Leica lenses in A and M modes without disrupting P/S.
 * [ ] **Hybrid Shutter (Auto Mechanical → Electronic > 1/4000s):** Automatically switches from mechanical shutter (1/4000s cap) to silent electronic shutter (up to 1/16000s) in bright light with fast lenses (`f/1.2–1.8`), without manual drive-mode switching.
-* [ ] **IR R↔B Channel Swap (Niche Opt-In Checkbox):** Hardware matrix swap for infrared-converted cameras.
+* [x] **IR R↔B Channel Swap (Niche Opt-In Checkbox):** Experimental `caduceus_both_ir_swap` hook at the stock CCM stage; matrix swap verified in `om-emu`; camera gate pending. [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39)
 
 #### Video Unlocks (Dormant in TruePic VIII)
 * [ ] **True Log / Flat Video Profile:** Port from `caduceus-ep7`.
