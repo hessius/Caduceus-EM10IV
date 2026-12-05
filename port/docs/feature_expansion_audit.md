@@ -38,7 +38,7 @@ proof.
 | Color Creator UX | 12-look and 31-look packs camera-tested; 32-look pack emulator-only | #22, #27 |
 | Combined ART + Color Creator | **not available**; the two pipelines currently claim the same Section 1 tail | #32, #36 |
 | `LOOKS.BIN` v3/v4 + Control Panel | HSL, v4 matrix, Blacks/Whites tone applied; auto-load + stock fallback | #13, #25 |
-| Extended effects | split toning, base curve, grain/bloom/clarity/halation, LCD fix missing | §4 |
+| Extended effects | split/grain/halation missing; base curve + LCD fix implemented as experimental `emulator-only` modules | §4 |
 | Tier 0 | `Lowest S/S`, shading/sharpness off, XPan/21:9 missing | §5 |
 | Tier 1 | photography/video unlocks missing | §6 |
 | Tier 2 | all six not started | §7 |
@@ -82,9 +82,9 @@ entry-point picker are part of #40.
 |---|---|---|
 | Core look pipeline parity | **PARTIAL** | `feature_film_sims.s` and `feature_art_filter.s` are two copies of the same HSL/CCM/Tone engine; both claim Section 1. |
 | Split Toning | **MISSING** | no `split` token in `port/`; upstream uses the name bytes at `+61..62` and needs `BUNDLES.BIN` storage. |
-| Base Curve & Blacks/Whites | **PARTIAL** | Blacks/Whites applied; v4 `curve` byte is written by the harness but `fs_apply` reads only `ext[1..6]`. |
+| Base Curve & Blacks/Whites | **PARTIAL — base curve emulator-only** | Blacks/Whites applied. v4 `curve` 1..7 now maps to the E140 stock curves through `feature_base_curve` (`caduceus_both_base_curve`), verified by `verify_base_curve_emu.mjs`; camera gate pending. |
 | Film Grain / Bloom / Clarity / Halation | **MISSING** | only data bytes (`grain +24`, `bloom_tint +47`) exist; zero effect code. |
-| LCD Colour Fix | **MISSING** | upstream `patches/lcd_tint/`; E140 has no work. Upstream signature scan is a **lead**, not an E140 test. |
+| LCD Colour Fix | **IMPLEMENTED — emulator-only** | `feature_lcd_tint` edits the E140 panel table at `0x60244746` (225 × 26 B) plus three init G bytes; target `caduceus_both_lcd_tint`. `om-emu` does not render the SPI tint, so visual/camera gate pending. |
 | `BUNDLES.BIN` | **MISSING** | E140 SD layout has only `LOOKS.BIN`/`DEBUG.TXT`; runtime state is heap block `P`. |
 | Control Panel format parity | **PARTIAL** | E140 target patch validated against upstream `1bda928`; upstream PR pending (#25). |
 
@@ -97,7 +97,7 @@ Consequence: split tone, per-slot Blacks/Whites/NR/sharp/vignette overrides cann
 
 | Item | Class | E140 evidence / lead |
 |---|---|---|
-| Auto ISO `Lowest S/S` | **MISSING (port)**; likely hidden stock (`analysis/guess`) | validator record #1028, sid 1147 @ `0x604d3f24`, 110-entry value list; OSD string at `0x101+0x5d33c4`. Menu row not traced. |
+| Auto ISO `Lowest S/S` | **AE present; menu hidden** (`analysis/guess` + `emulator-only`) | AE builder at `0x60433f20` already does `sid1146 ? sid1147 : unset`; stock Custom D1 → ISO-Auto Set shows only Upper Limit/Default. Validator sid 1147 @ `0x604d3f24`; OSD string `0x101+0x5d33c4`. Menu render source still untraced. |
 | `Shading Comp Off` | **NOT_APPLICABLE** as an unlock; **MISSING** as per-look | stock sid 61 validator `[0,1]` (record #299 @ `0x604d0630`), OSD string `0x101+0x5af706`. |
 | `Sharpness Off` | **NOT_APPLICABLE** as an unlock; **MISSING** as per-look | stock Sharpness string `0x101+0x5af738`; upstream −2 is not off; a slot must report −5 to reach gain 0. |
 | XPan 65:24 / 21:9 | **MISSING** | E140 aspect validator sid 270 = `[1,3,2,4,9]` (record #440 @ `0x604cf134`); hidden ids 6/7 rejected. |
