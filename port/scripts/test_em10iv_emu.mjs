@@ -54,9 +54,11 @@ function runCmd(cmd, args, opts = {}) {
 }
 
 function ensureTestCard() {
-  if (fs.existsSync(TEST_CARD)) return;
-  log('Creating test card...');
-  const res = runCmd('node', [CARD_MJS, 'new', TEST_CARD], { timeout: 120000 });
+  // Always start from a blank card: direct verifiers and manual probes may have
+  // left EM10MOD/LOOKS.BIN on the shared image, which would break missing-file cases.
+  if (fs.existsSync(TEST_CARD)) fs.rmSync(TEST_CARD);
+  log('Creating fresh test card...');
+  const res = runCmd('node', [CARD_MJS, 'new', TEST_CARD, '--model', 'E140', '--force'], { timeout: 120000 });
   if (res.status !== 0) throw new Error(`Card creation failed: ${res.stderr}`);
 }
 
@@ -487,7 +489,12 @@ async function testEntrypointMatrix() {
       }
     }
   );
-  log('- **base-curve wrapper: build + boot/S1/S2 PASS** (Tier -1; rewrite logic in probe_gamma_select)');
+  const bcVerify = runCmd('node', ['port/scripts/emu_harness/verify_base_curve_emu.mjs']);
+  if (bcVerify.status !== 0) throw new Error(`base-curve verifier failed:\n${bcVerify.stdout}\n${bcVerify.stderr}`);
+  for (const line of bcVerify.stdout.trim().split('\n')) {
+    if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  }
+  log('- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1)');
   log('- **3-way entry-point matrix: PASS**');
 }
 
