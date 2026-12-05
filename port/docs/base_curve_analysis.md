@@ -1,0 +1,79 @@
+# Base-curve analysis (`E140` v1.1)
+
+**Status:** `analysis/guess` — read-only static analysis; no firmware hook yet.
+**Parent:** #37 (Tier -1). **Related:** `LOOK_FORMAT_V4.md` (curve byte at v4 extension +0).
+
+## 1. Why this is the next Tier -1 slice
+
+The v4 `LOOKS.BIN` extension already carries a per-look `curve` byte (`make_looks_bin.py` +0, values 0..7).
+The E140 firmware reads the v4 matrix (`ext[1..6]`) but ignores the curve; the current pipeline uses the
+camera's stock tone curve. Base curve is therefore a self-contained missing field, unlike split tone which
+needs new look-record storage/`BUNDLES.BIN`.
+
+## 2. Live gamma call site
+
+- `gamma_select` function: **`0x603bb8fd`**.
+- Live call site: **`0x603bbdd0`** — `call 0x603bb8fd,[d2,d3,a2,a3],28`, followed by
+  `movbu d0,(60,sp)`.
+- This is the same call/return shape as upstream `look_hw`'s gamma hook (E-P7 `0x603ae82b`), so a
+  post-call wrapper is the preferred hook shape:
+  1. perform the stock `call gamma_select`;
+  2. inspect the returned R/G/B curve pointers in the caller's frame;
+  3. if a Caduceus look is active and its v4 curve byte is 1..7, replace those pointers with the chosen
+     stock curve and re-run/allow the stage's own change test.
+
+A second call at `0x603a88a1` is in a different path and is not the look/store gamma stage.
+
+## 3. Gamma row table
+
+The selector uses a table at **`0x6052ea10`** and a row-picker helper at **`0x603bb8a6`**. The helper
+reads a high-nibble type from `(14,a2)`/variant and chooses an offset within a row block.
+
+Observed via `python3 port/scripts/e140_gamma_table.py --rows 4 --cols 4`:
+
+| Row | First pointers | Notes |
+|---|---|---|
+| 0 | `0x604f4fa8` (0..2866), `0x604f51a8` (0..4095), repeating | Looks like raw 256×u16 gamma curves |
+| 1 | `0x6050d4d8`, `0x6050d4dc`, `0x6050d4e0` … | These do **not** look like raw 512-byte curves; likely descriptor/record pointers or a different stride |
+| 2 | `0x6050d4f8`, `0x6050d4fc`, `0x6050d500`, `0x60510c08` … | Same caveat |
+
+The table shape is therefore **not yet proven** to be a simple 97 × 8 pointer array. Do not assume the
+upstream E-P7 row indices (`standard=0`, `auto=2`, `pale=3`, `light=4`, `pop=8`, flat/log curves 51/52)
+apply to E140 without a runtime trace.
+
+## 4. Next step: runtime trace (no camera needed)
+
+Use `om-emu` to call `gamma_select` at `0x603bb8fd` with a controlled context and inspect:
+
+- the `a0` context fields read at `(14,a2)` and `(1838,a2)`;
+- the `a1`/`d0`/`d1` pointers passed at the call site;
+- the returned `d0` (stored at `(60,sp)`);
+- the R/G/B pointers the caller keeps at `(68,sp)`, `(72,sp)`, `(76,sp)`.
+
+Once a known stock call is traced, repeat with each curve byte 1..7 and record the resulting curve
+pointer/hash. Only then can the table rows be mapped and a hook be written.
+
+## 5. Hook design (provisional)
+
+- Hook the 5-byte call at `0x603bbdd0` with `jmp gm_e`.
+- `gm_e` performs the same `call gamma_select` and returns the stock `d0`/leftovers.
+- Gate: heap P valid + active look has v4 curve byte 1..7 + look is in COLOR mode (same guards as
+  `feature_caduceus`); otherwise jump back to `0x603bbdd5` (stock continuation).
+- For a mapped curve, replace the R/G/B pointers at caller `(68/72/76,sp)` with the chosen stock curve
+  (all three equal unless the selected curve is per-channel), then jump back.
+- No new RAM is required for a pointer-only implementation; if the chosen curve must be copied/bent, use a
+  section-tail allocator block and a heap buffer.
+
+## 6. Space / risk
+
+- Current `both` build has **12 B** of Section 1 slack; a base-curve wrapper needs a new tail. Section 2
+  (368 B), Section 5 (448 B), or Section 7 (920 B, if thumbnails are excluded) are candidates, subject to
+  call-range checks.
+- Risks: table semantics, gamma stage change detection, live-view vs still paths, and whether the stock
+  selector already collapses R=G=B (upstream checks this explicitly). A hardware gate is required before
+  claiming behavior.
+
+## 7. Tool
+
+`port/scripts/e140_gamma_table.py` dumps the pointer table and basic curve statistics. It is read-only and
+takes `--table/--rows/--stride/--cols/--json` for mapping experiments.
