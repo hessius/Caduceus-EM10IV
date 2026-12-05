@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-05T07:37:26.782Z
+**Date:** 2026-12-05T07:48:21.567Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 3955e28493acb5c80e50d32253a9dda5568f031fb459b73eb7f511e8f46f8f21
-- Build 2 SHA256SUMS hash: 3955e28493acb5c80e50d32253a9dda5568f031fb459b73eb7f511e8f46f8f21
+- Build 1 SHA256SUMS hash: 54d15507dfd97bc3d9d63190a9d369444d889a4d59bcc020865098613c964cf0
+- Build 2 SHA256SUMS hash: 54d15507dfd97bc3d9d63190a9d369444d889a4d59bcc020865098613c964cf0
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 11 targets (PASS)
-- clr aN instructions: 0 (PASS across 11 targets)
-- OE re-parse & checksum: PASS across 11 targets
+- Inter-section gap bytes: 0 across all 12 targets (PASS)
+- clr aN instructions: 0 (PASS across 12 targets)
+- OE re-parse & checksum: PASS across 12 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -127,6 +127,8 @@ Generating canonical LOOKS.BIN fixtures...
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera visual check pending)
 - **installer --features base-curve,lcd-tint: PASS**
+  IR swap verify PASS: 9 s16 columns 0/2 swapped per row
+- **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)

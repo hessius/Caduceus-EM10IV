@@ -407,9 +407,13 @@ TARGETS.update({
     "caduceus_both_lcd_tint": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_lcd_tint",
     ],
+    "caduceus_both_ir_swap": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_ir_swap",
+    ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_lcd_tint"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_ir_swap"] = "both"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):

@@ -527,6 +527,27 @@ async function testEntrypointMatrix() {
     assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
   }
   log('- **installer --features base-curve,lcd-tint: PASS**');
+
+  const irJson = '/tmp/e140_both_ir.json';
+  const irBuild = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
+    'feature_caduceus', 'feature_ir_swap', '--film-entry', 'both', '--emit-edits', irJson,
+  ]);
+  if (irBuild.status !== 0) throw new Error(`IR swap build failed:\n${irBuild.stdout}\n${irBuild.stderr}`);
+  const irVerify = runCmd('node', ['port/scripts/emu_harness/verify_ir_swap_emu.mjs'], { env: { ...process.env, E140_EDITS: irJson } });
+  if (irVerify.status !== 0) throw new Error(`IR swap verifier failed:\n${irVerify.stdout}\n${irVerify.stderr}`);
+  log(`  ${irVerify.stdout.trim()}`);
+  await withEmuSession(
+    'ir_swap_boot',
+    [irJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `IR swap boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)');
   log('- **3-way entry-point matrix: PASS**');
 }
 
