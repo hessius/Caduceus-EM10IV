@@ -520,13 +520,13 @@ async function testEntrypointMatrix() {
   const instDir = '/tmp/e140_installer_features';
   const inst = runCmd('python3', [
     'port/scripts/caduceus_install.py', '--yes', '--film-entry', 'both',
-    '--features', 'base-curve,lcd-tint', '--out', instDir, '--force',
+    '--features', 'base-curve,lcd-tint,ir-swap', '--out', instDir, '--force',
   ]);
   if (inst.status !== 0) throw new Error(`installer feature build failed:\n${inst.stdout}\n${inst.stderr}`);
   for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'BUILD_INFO.txt', 'SHA256SUMS.txt']) {
     assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
   }
-  log('- **installer --features base-curve,lcd-tint: PASS**');
+  log('- **installer --features base-curve,lcd-tint,ir-swap: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [
@@ -548,6 +548,25 @@ async function testEntrypointMatrix() {
     }
   );
   log('- **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)');
+
+  const expJson = '/tmp/e140_experimental.json';
+  const expBuild = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
+    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_ir_swap',
+    '--film-entry', 'both', '--emit-edits', expJson,
+  ]);
+  if (expBuild.status !== 0) throw new Error(`experimental bundle build failed:\n${expBuild.stdout}\n${expBuild.stderr}`);
+  await withEmuSession(
+    'experimental_bundle_boot',
+    [expJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `experimental bundle boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **experimental bundle (base curve + LCD tint + IR swap): build + boot/S1/S2 PASS**');
   log('- **3-way entry-point matrix: PASS**');
 }
 
