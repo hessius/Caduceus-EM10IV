@@ -114,3 +114,20 @@ hidden grain setting" route.
 
 This strengthens the recommendation: use the per-look `LOOKS.BIN` fields and wire the stock grain/bloom
 stages, rather than relying on an existing camera menu control.
+
+## 9. Combiner callers and stock-shot probe (2026-12-05)
+
+Static:
+
+- The E140 bloom weight function `0x603ad6db` is called from `0x603adcc2` and `0x603add16`.
+- The surrounding combiner setup (`0x603adc8d..`) writes mode `0x00200001`, stage `3822`, and the
+  A/B gains; this is the same shape as E-P7 combiner 11/12. It confirms the bloom path is wired, not dead data.
+
+Emulator probe:
+
+- Armed a read breakpoint on the grain tables (`0x604ed5fe`, `0x604ed604`) and ran a stock **S1** in the
+  default picture mode.
+- **0 hits.** So the default still path does not read the grain tables; grain is mode-specific (Art
+  Grainy Film / movie / another path) or dormant.
+- Next probe should select the stock Grainy Film Art filter (or movie) and repeat the breakpoint to capture
+  the caller PC, then map that caller to the COLOR/look path.
