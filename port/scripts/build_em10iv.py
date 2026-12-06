@@ -427,12 +427,16 @@ TARGETS.update({
     "caduceus_both_grain_host": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain_gain",
     ],
+    "caduceus_both_grain_select": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain_select",
+    ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_lcd_tint"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_ir_swap"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_experimental"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain_host"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_grain_select"] = "both"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
