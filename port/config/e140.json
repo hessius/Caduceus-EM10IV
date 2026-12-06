@@ -288,6 +288,11 @@
       "resume": "0x603bbdd5",
       "callee": "0x603bb8fd"
     },
+    "grain_select_hook": {
+      "site": "0x603c2290",
+      "length": 5,
+      "stock_hex": "8022df2008"
+    },
     "ir_swap_hook": {
       "site": "0x603be3fb",
       "length": 5,

@@ -224,6 +224,21 @@
       "estimated_bytes": 12,
       "hooks": [],
       "description": "Experimental halved E140 grain gain tables (data-only)."
+    },
+    "feature_grain_select": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [
+        3
+      ],
+      "estimated_bytes": 100,
+      "hooks": [
+        "0x603c2290"
+      ],
+      "description": "Experimental per-look grain combiner selector (effect_id 2 -> Film 35)."
     }
   }
 }
