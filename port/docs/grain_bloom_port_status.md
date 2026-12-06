@@ -49,3 +49,22 @@ site is `0x603f7a3c` (`fa43ee5da000`). A scaffold with that flag hook plus the m
 
 The scaffold was removed. Bloom needs a **job/work-list hook** that runs for every still, not this
 converter. The matched weight site remains useful once the flag is set elsewhere.
+
+## 2026-12-06: combiner table lacks the grain handlers
+
+E140's combiner handler table at `0x60522200` (`{handler,id}` pairs) lists ids 11–39, including:
+
+- 11 → `0x603adc8d`
+- 12 → `0x603adcb8`
+- 13 → `0x603add06`
+- 34–38, 27, 29, 30, 39
+
+It has **no entries for 31 or 32**, the two E-P7 grain combiners. The E140 grain gain tables exist, but the
+E-P7 grain route cannot be ported by hooking the selector: there is no 31/32 handler to select.
+
+Bloom 11/12 handlers exist, but the flag side is conditional and not reached on Color Creator/default
+ART1 S1. A high-risk port would need a **new combiner handler** plus a work-list hook, not just a
+relocation of E-P7 code.
+
+**Conclusion:** stop the inference-only port. Further work needs either a real-camera trace of a path
+that sets grain/bloom flags, or a deliberate new ISP-combiner design. No behavior change shipped.
