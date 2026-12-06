@@ -118,7 +118,7 @@ def main() -> int:
     by_kind = load_stock(stock_path, cfg)
     target = b.FILM_ENTRY_TARGETS[entry]
     mods = list(b.TARGETS[target])
-    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint", "ir-swap": "feature_ir_swap"}
+    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint", "ir-swap": "feature_ir_swap", "grain-low": "feature_grain_gain"}
     features = []
     if args.features:
         for name in (x.strip() for x in args.features.split(",") if x.strip()):
