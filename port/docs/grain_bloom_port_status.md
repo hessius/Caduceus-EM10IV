@@ -1,0 +1,37 @@
+# Grain/bloom high-risk port — E140 status
+
+**Status:** `analysis/guess`; no behavior change. User approved the higher-risk route.
+**Issues:** #37.
+
+## Matched
+
+- E140 **bloom/Soft-Focus weight function** `0x603ad6db` is an exact shape match for E-P7
+  `0x6039fee8`; stock bytes `f824342c5802`.
+- E140 grain gain tables `0x604ed5fe` (`110/300/600`) and `0x604ed604` (`50/75/100`).
+- E140 bloom weight table `0x604ed57a`.
+- E-P7 grain code placement `0x60210ce0` and bloom code placement `0x60210e10` are **not usable**:
+  E140 section 1 loads only to `0x60210800`, so those addresses are outside the loaded tail.
+
+## Missing
+
+- E140 **Art Effect → job flag 0x80** site (E-P7 `0x603eabd7`; E140 stock bytes differ).
+- E140 **work-list builder key branch** (E-P7 `0x6035749f`; E140 `cmp 12` sites found so far are
+  unrelated UI/lens code).
+- E140 **combiner selector** (E-P7 `0x603b5249`).
+- E140 **combiner 11/12 weight callers**; the weight function is matched, but no bloom pass is pushed
+  because the flag/work-list side is unknown.
+
+## Why this blocks code
+
+Bloom needs both the flag (push the Soft Focus passes) and the weight. Grain needs the work-list stage
+plus the selector rule. With only the weight function, a hook does nothing.
+
+## Viable next steps
+
+1. Shape-match the E-P7 work-list/selector functions across E140 by instruction sequence (not just
+   fixed bytes), then verify each candidate against the stock job/request layout.
+2. Obtain a real-camera trace of Grainy Film/Soft Focus to identify the flag/work-list path.
+3. Test whether stock **Grainy Film** adds fixed grain to JPEG. If it does, evaluate reusing its grain
+   stage for looks instead of porting the E-P7 hooks.
+
+Until one of these lands, no grain/bloom module should be built; a guessed hook is a brick risk.
