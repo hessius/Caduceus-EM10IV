@@ -142,11 +142,15 @@ Execute early so that all subsequent tiers (Tier -1, Tier 0, Tier 1, and the Pub
 ### Tier -1 (Batch): Extended Caduceus Effects Audit & Parity
 **Goal:** Before auditing anything else, verify and ensure 100% parity with the extended color/look effects from `caduceus-ep7` (v0.32–v0.36) and Caduceus Control Panel — working consistently across **both** `Art Mode` and `Color Wheel` entry points.
 
+> Cross-port references for grain, halation, OSD naming, and menu rows: [`port/docs/cross_port_research.md`](port/docs/cross_port_research.md).
+
 * [ ] **Core Look Pipeline Parity Check:** Confirm 3×3 matrix, tone curve, HSL, `LOOKS.BIN` / `BUNDLES.BIN`, and Control Panel compatibility are complete with no missing fields in both `Art Mode` and `Color Wheel`.
 * [ ] **Split Toning:** Separate shadow/highlight tinting in live view + JPEG.
 * [x] **Base Curve:** Per-look base curve selector (`Standard`, `Auto`, `Pale`, `Light`, `Pop`, `Flat`, `Log`) — `camera-tested` (user-reported, 2026-12-05) on the controlled 7-curve pack in Color Creator and ART slots 0..3. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
 * [ ] **Blacks/Whites endpoint shifts:** still open.
-* [ ] **Film Grain, Bloom/Clarity & Halation:** Audit status; implement as an optional/toggleable module in the builder (watch JPEG save latency, section-tail footprint, and known `om-emu` grain+S2 emulation quirks).
+* [ ] **Film Grain (Hardware combiner 35/36):** Port the E-M5 II Fine/Film grain path (job ctor, work-list, selector) to E140; stock Grainy Film proves the stage exists but has no strength control. Optional/toggleable; watch JPEG latency, section-tail footprint, and `om-emu` grain quirks. [#98](https://github.com/hessius/Caduceus-EM10IV/issues/98)
+* [ ] **Bloom/Clarity & Halation (combiners 11/12):** Port the E-M5 II Soft Focus pass and red/amber tint table, driven by per-look `effect_id`/strength/tint. [#99](https://github.com/hessius/Caduceus-EM10IV/issues/99)
+* [ ] **Quick-menu/localized OSD look names:** Hook E140's global OSD GetString for ART string IDs so the OK strip shows look names in English and Swedish. [#100](https://github.com/hessius/Caduceus-EM10IV/issues/100)
 * [x] **LCD Colour Fix:** E140 panel-table green/magenta trim implemented as a data-only target (`caduceus_both_lcd_tint`) — `camera-tested` (user-reported, 2026-12-05); Monitor Adjust PASS and 0 neutral enough. [#37](https://github.com/hessius/Caduceus-EM10IV/issues/37)
 
 ---
@@ -154,7 +158,7 @@ Execute early so that all subsequent tiers (Tier -1, Tier 0, Tier 1, and the Pub
 ### Tier 0 (Batch): Ensure Inherited `caduceus-ep7` Features Are Present
 **Goal:** Audit and verify that the core non-color photography unlocks from `caduceus-ep7` actually made it into the `E140` port, and implement/wire any missing pieces cleanly as selectable modules.
 
-* [ ] **Auto ISO Minimum Shutter Speed (`Lowest S/S Setting`):** AE builder already implements `sid1146 ? sid1147 : unset`; stock Custom Menu D1 → ISO-Auto Set hides the row. Menu exposure still open. [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38)
+* [ ] **Auto ISO Minimum Shutter Speed (`Lowest S/S Setting`):** AE builder already implements `sid1146 ? sid1147 : unset`; stock Custom Menu D1 → ISO-Auto Set hides the row. Menu exposure still open. Menu-table row injection (OM-3/E-M10 recipe) is the next approach: [#101](https://github.com/hessius/Caduceus-EM10IV/issues/101). Parent: [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38)
 * [ ] **Vignetting Compensation Off (`Shading Comp Off`) & `Sharpness Off`:** Restores natural optical vignetting and removes digital oversharpening for film-like JPEGs.
 * [ ] **XPan (`65:24`) & `21:9` Aspect Ratios:** Unlocks dormant panorama aspect slots with live-view crop guides.
 
