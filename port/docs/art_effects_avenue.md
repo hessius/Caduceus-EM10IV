@@ -74,3 +74,23 @@ Consequences:
   `LOOKS.BIN` fields plus image-pipeline hooks.
 - Quick-menu labels need a separate renderer/table hook, not the label builder. That is a UI-only
   follow-up.
+
+## 7. Swedish UI and the quick-menu label path (2026-12-06)
+
+The camera photos are in **Swedish**:
+
+- Main picker: ART5 **“Grovkornig Film I”**.
+- Quick menu: ART4 **“Mjuk Ton”**.
+- Grainy Film I left menu: **Filter R**, **Color N**; no Film Grain Effect.
+
+The port's label tables may be tied to the English string IDs, while the quick menu resolves
+**localized** names. That would explain why the same hook works in the main picker but not the quick
+menu.
+
+Cheap discriminator: set the camera language to **English** and re-open the quick menu.
+
+- If the quick-menu names become film-sim names, the fix is localized string-ID mapping.
+- If they remain stock, it is a separate renderer/table and needs its own hook.
+
+The quick-menu photo also shows only 8 entries at a time (ART2..ART8, arrows), consistent with the
+16-base-filter surface rather than the 31-slot full picker.
