@@ -215,6 +215,15 @@
         "0x603be3fb"
       ],
       "description": "IR-converted sensor R/B swap at the stock CCM stage (opt-in, image-only)."
+    },
+    "feature_grain_gain": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 12,
+      "hooks": [],
+      "description": "Experimental halved E140 grain gain tables (data-only)."
     }
   }
 }
