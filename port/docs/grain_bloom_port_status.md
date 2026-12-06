@@ -82,3 +82,25 @@ So E-P7's grain combiner IDs 31/32 are absent, but E140 has a **grain combiner u
 
 Remaining: find which stage/work-list entry selects combiner 34, and whether it can be selected for a
 COLOR/look job. The handler itself is mapped; the selector is the missing piece.
+
+## 2026-12-06: E140 grain selector found
+
+The E140 combiner selector at `0x603c227d` maps effect descriptor IDs to combiners:
+
+| effect ID | combiner |
+|---:|---:|
+| 2561 | **34** |
+| 2562 | **35** |
+| 2817 | 36 |
+| 2818 | 37 |
+| 2820 | 38 |
+
+This is the missing selector that E-P7's 31/32 route could not provide. The 34/35 pair is the likely
+Fine/Film grain pair; 36/37/38 select a different effect family. The selector reads the ID from
+`(12,a0)` and returns via `ret [a2],8`.
+
+Still needed for non-Grainy slots: the job-ctor tile allocation and work-list entries that make the
+grain passes exist. For a look already mapped to a Grainy Film slot, the stock job may supply them —
+which is exactly what the pending camera host test checks.
+
+Related: #98.
