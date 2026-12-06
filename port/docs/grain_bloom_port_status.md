@@ -35,3 +35,17 @@ plus the selector rule. With only the weight function, a hook does nothing.
    stage for looks instead of porting the E-P7 hooks.
 
 Until one of these lands, no grain/bloom module should be built; a guessed hook is a brick risk.
+
+## 2026-12-06: bloom flag hook is conditional
+
+The E140 Art Effect converter shape-matches E-P7 `0x603eab39` at `0x603f799e`; the bloom flag
+site is `0x603f7a3c` (`fa43ee5da000`). A scaffold with that flag hook plus the matched weight hook
+(`0x603ad6db`) built and survived boot/S1/S2, but:
+
+- `bf_e` was **never executed** on a Color Creator S1 or a default ART1 S1 (trace PC zero hits).
+- `bloom_strength` stayed 0; `bw_e` was never called.
+- The Art Effect converter is therefore conditional on an Art Effect being present; it is not a
+  per-still hook for a default look.
+
+The scaffold was removed. Bloom needs a **job/work-list hook** that runs for every still, not this
+converter. The matched weight site remains useful once the flag is set elsewhere.
