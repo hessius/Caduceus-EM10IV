@@ -168,3 +168,11 @@ reads **20**, and S1 still reads **0** grain tables.
 
 So this group is the allowed-mode table, not the current ART filter selector. The current filter/value
 lives elsewhere (scalar property or Live Control/SCP state). The ART picker route remains the next step.
+
+## 13. Camera check: Grainy Film has no grain control (2026-12-06)
+
+User photos show E140 **Grainy Film I** exposes only **Color Filter** and **Color** in its left menu;
+there is no `Film Grain Effect` row. The stock ART UI therefore cannot set grain or halation for a
+look. The per-look `LOOKS.BIN` + pipeline-hook route is the only viable grain/halation path; an
+inference-based E-P7-shaped port would need explicit approval because the emulator cannot select
+Grainy Film to capture the caller.
