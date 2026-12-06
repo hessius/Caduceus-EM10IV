@@ -68,3 +68,17 @@ relocation of E-P7 code.
 
 **Conclusion:** stop the inference-only port. Further work needs either a real-camera trace of a path
 that sets grain/bloom flags, or a deliberate new ISP-combiner design. No behavior change shipped.
+
+## 2026-12-06: grain combiner found under ID 34
+
+The E140 combiner table entry **34** is `0x603addeb`, which calls `0x603ad7ce`. That handler:
+
+- keeps a random state at `0xa2737734` (`xorshift` sequence),
+- sets pixel gain/mask fields (80/84/104/108/112/124/128/148/152/156),
+- is the only E140 handler examined so far with grain-like randomisation.
+
+So E-P7's grain combiner IDs 31/32 are absent, but E140 has a **grain combiner under ID 34**. The earlier
+"no grain combiner" conclusion is corrected.
+
+Remaining: find which stage/work-list entry selects combiner 34, and whether it can be selected for a
+COLOR/look job. The handler itself is mapped; the selector is the missing piece.
