@@ -48,3 +48,29 @@ H2/H3 are the important ones for grain. H1 is the quick win for bloom/halation.
 The OK quick-menu list is a **16-entry base-filter surface**. The new label hook (kinds 1/2) now shows
 film-sim names there for the 16 it lists. The I/II/III variants (slots 16–30) are only in the full ART
 picker; expanding the quick menu to 31 is a separate UI change.
+
+## 6. Camera photos: the ART UI route is narrower than hoped (2026-12-06)
+
+User photos in `tmp/`:
+
+- `ArtGrain.MainArtMenu.png` — ART5, central label **“Grovkornig Film I”** (Swedish Grainy Film I).
+- `ArtGrain.ColorFilterMenu.png` — Grainy Film I left menu: **Filter R** and **Color N**; submenu
+  **“Färgfilter: Röd”** with `N Ye Or R G`.
+- `ArtGrain.OSDCameraView.png` — ART5 live view.
+- `ArtSofFocus.QuickMenu.png` — the OK quick menu: bottom strip ART2..ART8, central label **“Mjuk Ton”**
+  (Soft Tone), ART4 selected.
+
+Findings:
+
+1. **Grainy Film I has no Film Grain Effect setting.** The only per-filter items are Color Filter and
+   Color. The `Film Grain Effect` strings/sids are not exposed on this E140 screen.
+2. **The quick menu is a separate localized OSD surface.** It shows stock Swedish names, not our
+   film-sim labels. The label-builder kind-1/2 change did not reach it and was reverted.
+3. **Soft Focus/glow was not observed.** No Soft Focus art-effect control was found in these menus.
+
+Consequences:
+
+- The stock ART UI cannot drive grain or halation on E140. Those must come from the per-look
+  `LOOKS.BIN` fields plus image-pipeline hooks.
+- Quick-menu labels need a separate renderer/table hook, not the label builder. That is a UI-only
+  follow-up.

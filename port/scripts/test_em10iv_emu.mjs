@@ -571,16 +571,6 @@ async function testEntrypointMatrix() {
     }
   );
   log('- **experimental bundle (base curve + LCD tint + IR swap): build + boot/S1/S2 PASS**');
-  const quickJson = '/tmp/e140_quick_labels.json';
-  const quickBuild = runCmd('python3', [
-    'port/scripts/build_em10iv.py', '--film-entry', 'both', '--emit-edits', quickJson,
-  ]);
-  if (quickBuild.status !== 0) throw new Error(`quick-label build failed:\n${quickBuild.stdout}\n${quickBuild.stderr}`);
-  const quick = runCmd('node', ['port/scripts/emu_harness/verify_quick_art_labels_emu.mjs'], {
-    env: { ...process.env, E140_EDITS: quickJson },
-  });
-  if (quick.status !== 0) throw new Error(`quick-label verifier failed:\n${quick.stdout}\n${quick.stderr}`);
-  log(`- ${quick.stdout.trim()}`);
   log('- **3-way entry-point matrix: PASS**');
 }
 

@@ -146,7 +146,6 @@ User-reported hardware result for the opt-in Tier -1 build:
   bodies. The report is a functional visual check, not a full Gate A/B/C pass.
 
 **Promotion:** base curve and LCD tint are now part of the default `caduceus_art`, `caduceus_cc`, and
-`caduceus_both` targets. The tested package was
-`02ac3a2178a86f78dbda83d64bdfc3b3b427a1f44675f5f3863d076d49096f86`; the current default also includes
-the quick-menu kind-1/2 ART label fix, so its exact hash differs. Base-curve/LCD behavior is unchanged;
-the label fix needs a short camera confirmation.
+`caduceus_both` targets. The default `caduceus_both` package hashes to
+`02ac3a2178a86f78dbda83d64bdfc3b3b427a1f44675f5f3863d076d49096f86` — byte-identical to the tested
+package above. IR swap remains opt-in (`--features ir-swap`) and is not in the default targets.
