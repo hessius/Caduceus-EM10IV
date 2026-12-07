@@ -45,6 +45,7 @@ gr_wl:
     cmp   0,d1
     bne   gr_wl_stock
     mov   (16,a2),d0
+    and   -129,d0                    /* allow 0x00 or 0x80 (Soft Focus / Bloom) */
     cmp   0,d0
     bne   gr_wl_stock
     movbu (21,a3),d0

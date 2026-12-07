@@ -148,6 +148,81 @@ def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
         return blob, sym_map
 
 
+def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
+    """Reject 0xf9 / 0xfb extended forms not emulated/supported cleanly in stock E140."""
+    if not blob:
+        return
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "code.bin"
+        p.write_bytes(blob)
+        res = subprocess.run(
+            [str(OBJDUMP), "-b", "binary", "-m", "am33-2", "-D",
+             f"--adjust-vma={base_addr:#x}", str(p)],
+            capture_output=True, text=True, check=True,
+        )
+        for line in res.stdout.splitlines():
+            m = re.match(r"^\s*([0-9a-f]+):\s+([0-9a-f ]+?)\t(.*)$", line)
+            if not m:
+                continue
+            addr_s, hex_s, insn = m.groups()
+            first_byte = int(hex_s.strip().split()[0], 16)
+            if first_byte in (0xF9, 0xFB):
+                raise RuntimeError(
+                    f"OPCODE AUDIT FAIL ({label}) at 0x{addr_s}: forbidden 0x{first_byte:02x}-prefixed form `{insn.strip()}`"
+                )
+
+
+def assemble_multi_asm(src_text: str, regions: dict[str, tuple[int, int]], syms: dict | None = None, *,
+                       code_ranges_by_sec: dict[str, list[tuple[int, int]]] | None = None,
+                       audit: bool = True) -> tuple[dict[str, bytes], dict[str, int]]:
+    """Assemble multi-section .s source with explicit section-tail starts and return ({sec: bytes}, sym_map)."""
+    with tempfile.TemporaryDirectory() as td:
+        t = Path(td)
+        (t / "mod.s").write_text(src_text)
+        defs = []
+        for k, v in (syms or {}).items():
+            iv = int(v, 16) if isinstance(v, str) else int(v)
+            defs.append(f"--defsym={k}={iv:#x}")
+        as_defs = [d for d in defs if d.startswith("--defsym=ENABLE_")]
+        subprocess.run([str(AS), *as_defs, "-o", str(t / "mod.o"), str(t / "mod.s")], check=True)
+        sec_flags = []
+        for sec_name, (lo, _) in regions.items():
+            if sec_name == ".text":
+                sec_flags.extend(["-Ttext", hex(lo)])
+            else:
+                sec_flags.append(f"--section-start={sec_name}={lo:#x}")
+        ld_cmd = [str(LD), "-e", "0", *sec_flags, *defs, "-o", str(t / "mod.elf"), str(t / "mod.o")]
+        subprocess.run(ld_cmd, check=True)
+        out: dict[str, bytes] = {}
+        for sec_name, (lo, hi) in regions.items():
+            bin_path = t / f"sec_{sec_name.lstrip('.')}.bin"
+            subprocess.run([str(OBJCOPY), "-O", "binary", "-j", sec_name, str(t / "mod.elf"), str(bin_path)], check=True)
+            blob = bin_path.read_bytes()
+            if lo + len(blob) > hi:
+                raise RuntimeError(f"Section {sec_name} overflow: 0x{lo:08x}..0x{lo+len(blob):08x} > 0x{hi:08x}")
+            out[sec_name] = blob
+        nm_out = subprocess.run([str(NM), "-n", str(t / "mod.elf")], capture_output=True, text=True, check=True).stdout
+        sym_map = {}
+        for line in nm_out.splitlines():
+            parts = line.split()
+            if len(parts) == 3:
+                sym_map[parts[2]] = int(parts[0], 16)
+        if audit:
+            for sec_name, (lo, _) in regions.items():
+                blob = out[sec_name]
+                if code_ranges_by_sec is not None:
+                    ranges = code_ranges_by_sec.get(sec_name, [])
+                else:
+                    ranges = [(lo, lo + len(blob))]
+                for r_lo, r_hi in ranges:
+                    if r_hi <= r_lo:
+                        continue
+                    sub = blob[r_lo - lo : r_hi - lo]
+                    audit_mn10300_code(sub, r_lo, f"{sec_name}@0x{r_lo:08x}..0x{r_hi:08x}")
+                    _audit_forbidden_ext_forms(sub, r_lo, f"{sec_name}@0x{r_lo:08x}..0x{r_hi:08x}")
+        return out, sym_map
+
+
 def check_stock_and_decode(cfg: dict):
     stock_path = ROOT / "firmware/stock" / cfg["stock"]["filename"]
     if not stock_path.exists():
@@ -243,10 +318,12 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     ml.validate_module_set(mod_names, descriptors, film_entry=film_entry)
     helpers = dict(
         assemble_asm=assemble_asm,
+        assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
         ROOT=ROOT,
         version=version,
         film_entry=film_entry,
+        selected_modules=set(mod_names),
         symbols={},
     )
     built: dict[str, dict] = {}
@@ -433,6 +510,14 @@ TARGETS.update({
     "caduceus_both_grain": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain",
     ],
+    "caduceus_both_halation": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation",
+    ],
+    "caduceus_both_halation_cpu": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation", "feature_halation_cpu",
+    ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_lcd_tint"] = "both"
@@ -441,6 +526,8 @@ TARGET_FILM_ENTRY["caduceus_both_experimental"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain_host"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain_select"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
