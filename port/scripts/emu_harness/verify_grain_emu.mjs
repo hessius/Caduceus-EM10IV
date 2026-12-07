@@ -41,6 +41,7 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_grain/edits.json');
+const GRAIN_MODE = process.env.E140_GRAIN_MODE || 'both';
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const BASE_CARD = '/tmp/e140_test_card.bin';
 const CARD = '/tmp/e140_grain_card.bin';
@@ -162,7 +163,32 @@ function probeScratch(s, size = 16384) {
 }
 
 await runWithSession(true, async (s) => {
+  s.step('wait:800');
+  assert.equal(s.step('setting:111').setting.value, 1, 'initial mode must be Natural (sid 111 = 1)');
+  const resNat = callWorkList(s, { key: 2, jobType: 0x1000 });
+  assert.notEqual(resNat.entry2, GF_DEV_ENTRY, 'Natural (sid 111=1) must stay stock');
+
   navToColorCreatorHue(s, 2); // Grain2 -> grain=2
+
+  if (GRAIN_MODE !== 'both') {
+    const resCcMode = callWorkList(s, { key: 11, jobType: 0x1000 });
+    for (const tok of ['ok', 'down', 'ok', 'ok', 'down', 'ok']) {
+      assert.equal(s.step(tok).ok, true, `step to Pop Art II ${tok}`);
+    }
+    assert.equal(s.step('setting:111').setting.value, 8, 'expected Pop Art II (sid 111 = 8)');
+    const resArtMode = callWorkList(s, { key: 2, jobType: 0x1000 });
+    if (GRAIN_MODE === 'art-mode') {
+      assert.notEqual(resCcMode.entry2, GF_DEV_ENTRY, 'art-mode must keep Color Creator stock');
+      assert.equal(resArtMode.entry2, GF_DEV_ENTRY, 'art-mode must apply grain on ART slot 1');
+    } else if (GRAIN_MODE === 'color-wheel') {
+      assert.equal(resCcMode.entry2, GF_DEV_ENTRY, 'color-wheel must apply grain on Color Creator');
+      assert.notEqual(resArtMode.entry2, GF_DEV_ENTRY, 'color-wheel must keep ART stock');
+    } else {
+      throw new Error(`unknown E140_GRAIN_MODE: ${GRAIN_MODE}`);
+    }
+    console.log(`  [PASS] Entry-point isolation (${GRAIN_MODE})`);
+    return;
+  }
 
   // 1. Work-list dispatch positive (key=11 and key=2)
   for (const key of [11, 2]) {
@@ -254,8 +280,15 @@ await runWithSession(true, async (s) => {
       regs: { a0: 'scratch' }, mem: [['scratch', jobTile.toString('hex')]], scratch: 16384,
     });
     assert.equal(r1.debug?.end, 'stop', 'free with tileObj!=0 must route to 0x60363fb4');
+
+    const jobGfNoTile = makeJobBuf({ job12: 1, tileObj: 0 });
+    const r2 = s.input({
+      type: 'debug', op: 'call', fn: 0x60362502, frame: [0x00, 4], stops: [0x60363fb4],
+      regs: { a0: 'scratch' }, mem: [['scratch', jobGfNoTile.toString('hex')]], scratch: 16384,
+    });
+    assert.equal(r2.debug?.end, 'stop', 'free with job12==1 must preserve stock route to 0x60363fb4');
   }
-  console.log('  [PASS] Tile free dispatch (tileObj!=0 -> 0x60363fb4; tileObj==0 -> skip)');
+  console.log('  [PASS] Tile free dispatch (tileObj!=0 & job12==1 -> 0x60363fb4; job12==0 & tileObj==0 -> skip)');
 
   // 4 & 5. Combiner selector (0x603c215c) & Combiner dispatcher (0x603ad92e)
   // Probe scratch address for pointer-linked ctx/req/bank structs.
@@ -346,15 +379,35 @@ await runWithSession(true, async (s) => {
   assert.equal(cPlain.mode4, 0x00200000);
   assert.equal(cPlain.mode8, 0);
   console.log('  [PASS] Combiner 1 setup (grain 1/2/3 -> B_Y=160/352/640 + colour chroma; stock GF/plain preserved)');
+
+  // 5b. Real ART Picture Mode selection (Pop Art I grain=0, Pop Art II grain=1, Soft Focus grain=2)
+  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+  const resArt0 = callWorkList(s, { key: 2, jobType: 0x1000 });
+  assert.notEqual(resArt0.entry2, GF_DEV_ENTRY, 'Pop Art I (slot 0, grain=0) must stay stock');
+  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+  assert.equal(s.step('setting:111').setting.value, 8, 'expected Pop Art II (sid 111 = 8)');
+  const resArt1 = callWorkList(s, { key: 2, jobType: 0x1000 });
+  assert.equal(resArt1.entry2, GF_DEV_ENTRY, 'Pop Art II (slot 1, grain=1) must build grain work list');
+  const cArt1 = runComb(2, 0, 0x0100);
+  assert.equal(cArt1.bYCb136, 160, 'Pop Art II (grain=1) Combiner 1 B_Y=160');
+  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+  assert.equal(s.step('setting:111').setting.value, 9, 'expected Soft Focus (sid 111 = 9)');
+  const resArt2 = callWorkList(s, { key: 2, jobType: 0x1000 });
+  assert.equal(resArt2.entry2, GF_DEV_ENTRY, 'Soft Focus (slot 2, grain=2) must build grain work list');
+  const cArt2 = runComb(2, 0, 0x0100);
+  assert.equal(cArt2.bYCb136, 352, 'Soft Focus (grain=2) Combiner 1 B_Y=352');
+  console.log('  [PASS] Real ART Picture Mode selection (Natural/PopArtI stock; PopArtII=160, SoftFocus=352)');
 });
 
-// 6. Missing LOOKS.BIN -> 100% stock work-list fallback
-await runWithSession(false, async (s) => {
-  s.step('wait:800');
-  const res = callWorkList(s, { key: 11, jobType: 0x1000 });
-  assert.notEqual(res.entry2, GF_DEV_ENTRY, 'missing LOOKS.BIN entry2 must stay stock');
-  assert.notEqual(res.entry3, GF_DEV_ENTRY, 'missing LOOKS.BIN entry3 must stay stock');
-  console.log('  [PASS] Missing LOOKS.BIN -> stock fallback');
-});
+if (GRAIN_MODE === 'both') {
+  // 6. Missing LOOKS.BIN -> 100% stock work-list fallback
+  await runWithSession(false, async (s) => {
+    s.step('wait:800');
+    const res = callWorkList(s, { key: 11, jobType: 0x1000 });
+    assert.notEqual(res.entry2, GF_DEV_ENTRY, 'missing LOOKS.BIN entry2 must stay stock');
+    assert.notEqual(res.entry3, GF_DEV_ENTRY, 'missing LOOKS.BIN entry3 must stay stock');
+    console.log('  [PASS] Missing LOOKS.BIN -> stock fallback');
+  });
+}
 
 console.log('GRAIN VERIFY PASS (emulator-only)');

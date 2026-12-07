@@ -15,6 +15,7 @@
     .global gr_free
     .global gr_sel
     .global gr_c1
+    .global gr_gains
 
     .equ GF_II_KEY, 0x01020068
     .equ GF_I_KEY,  0x01010068

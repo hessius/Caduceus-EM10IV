@@ -3,7 +3,7 @@
 ## Current state on branch `feat/grain-texture-combiner1`
 
 Project: Caduceus port for Olympus OM-D E-M10 Mark IV (`E140`, fw 1.1, TruePic VIII).
-Full suite (`node port/scripts/test_em10iv_emu.mjs`): **16 targets**, 0 inter-section gap bytes, 0 `clr aN`, OE re-parse PASS, deterministic `SHA256SUMS` hash `a3c6d9d73186cdc7c1281d6068581d27d6e8b9433a772c0dc4ece121b91f8200`.
+Full suite (`node port/scripts/test_em10iv_emu.mjs`): **16 targets**, 0 inter-section gap bytes, 0 `clr aN`, OE re-parse PASS, deterministic `SHA256SUMS` hash `91ec0f80cd55db61dd8e0dd9754d81933d7951c1f244b422e1deffc70ecc17c9`.
 
 Hard rules: never modify `refs/` or `PROJECT_PLAN.md`; never flash hardware or instruct flashing; every address must be E140-verified; code/data only in proven loaded section tails; label everything `camera-tested`, `emulator-only`, or `analysis/guess`.
 
@@ -22,7 +22,7 @@ Hard rules: never modify `refs/` or `PROJECT_PLAN.md`; never flash hardware or i
 
 ## Camera-tested verification pack (`camera_test/`)
 
-- Package dir: `camera_test/SD card files (grain-tex)/` (`caduceus_both_grain` v2, **`camera-tested` PASS**)
+- Package dir: `camera_test/SD card files (grain-tex)/` (default `base-curve + lcd-tint + grain` stack v2, **`camera-tested` PASS**)
 - `DCOLYMP/E1409999.BIN`: `529790aca522cc77988c2abe5031bdac35b7ed522e511a7353bffde8ac94f8e2`
 - `EM10MOD/LOOKS.BIN` (`LOOKS_grain_tex.bin`, 384 B, unchanged): `b2e7e3364f25f332940beb003a881dccae694ae601f3b5577df29bc9a9bf8ae8`
 - Results documented in `camera_test/GRAIN_TEX_TEST.md`.

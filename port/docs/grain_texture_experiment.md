@@ -62,7 +62,7 @@ Ported cleanly from OM-3's camera-proven fast colour-grain route (`refs/caduceus
   - Combiner selector (`key=2/11 kind=0 stage=0x0100 -> 1`; `kind=3`/`stage=0 -> 0`; stock `0x01010068 -> 1`)
   - Combiner 1 setup (`grain=1/2/3 -> B_Y=160/352/640` + full colour chroma; stock Grainy Film monochrome & plain Combiner 0 preserved)
   - Missing `LOOKS.BIN` -> 100% stock fallback
-- Full Phase 3 regression (`node port/scripts/test_em10iv_emu.mjs`, `emulator-only` v2): **ALL 16 TARGETS PASS**, deterministic `SHA256SUMS` hash `a3c6d9d73186cdc7c1281d6068581d27d6e8b9433a772c0dc4ece121b91f8200`, `0` gap bytes, `0` `clr aN`, OE re-parse PASS, and `caduceus_both_grain` (`529790aca522cc77…`) boot/S1/S2 PASS.
+- Full Phase 3 regression (`node port/scripts/test_em10iv_emu.mjs`, `emulator-only` v2): **ALL 16 TARGETS PASS**, deterministic `SHA256SUMS` hash `91ec0f80cd55db61dd8e0dd9754d81933d7951c1f244b422e1deffc70ecc17c9`, `0` gap bytes, `0` `clr aN`, OE re-parse PASS, and `caduceus_both` / `caduceus_both_grain` boot/S1/S2 PASS.
 
 ---
 

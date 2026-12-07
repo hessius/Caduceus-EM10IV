@@ -101,18 +101,18 @@ async function testBinaryAudit() {
 
   // Check ALL targets for 0 gap bytes (global regex!)
   const gapMatches = [...audit.matchAll(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/g)];
-  assert.ok(gapMatches.length >= 6, `Expected >= 6 gap-byte checks, found ${gapMatches.length}`);
+  assert.ok(gapMatches.length >= 16, `Expected >= 16 gap-byte checks, found ${gapMatches.length}`);
   for (const m of gapMatches) {
     assert.equal(m[1], '0', `Inter-section gap bytes must be 0, got ${m[1]}`);
   }
   log(`- Inter-section gap bytes: 0 across all ${gapMatches.length} targets (PASS)`);
 
   const clrPassCount = (audit.match(/`clr aN` Check:\*\* PASS/g) || []).length;
-  assert.ok(clrPassCount >= 6, `clr aN check failed: only ${clrPassCount}/6 targets PASS`);
+  assert.ok(clrPassCount >= 16, `clr aN check failed: only ${clrPassCount}/16 targets PASS`);
   log(`- clr aN instructions: 0 (PASS across ${clrPassCount} targets)`);
 
   const oePassCount = (audit.match(/OE Re-parse & Checksum Check:\*\* PASS/g) || []).length;
-  assert.ok(oePassCount >= 6, `OE re-parse check failed: only ${oePassCount}/6 targets PASS`);
+  assert.ok(oePassCount >= 16, `OE re-parse check failed: only ${oePassCount}/16 targets PASS`);
   log(`- OE re-parse & checksum: PASS across ${oePassCount} targets`);
 
   assert.ok(
@@ -578,6 +578,14 @@ async function testEntrypointMatrix() {
   });
   if (grainVer.status !== 0) {
     throw new Error(`verify_grain_emu failed:\n${grainVer.stdout}\n${grainVer.stderr}`);
+  }
+  for (const isoMode of ['art-mode', 'color-wheel']) {
+    const isoVer = runCmd('node', ['port/scripts/emu_harness/verify_grain_emu.mjs'], {
+      env: { ...process.env, E140_EDITS: edits[isoMode], E140_GRAIN_MODE: isoMode },
+    });
+    if (isoVer.status !== 0) {
+      throw new Error(`verify_grain_emu (${isoMode}) failed:\n${isoVer.stdout}\n${isoVer.stderr}`);
+    }
   }
   await withEmuSession(
     'caduceus_both_grain_boot',

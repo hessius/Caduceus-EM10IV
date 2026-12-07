@@ -52,7 +52,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_C1_CONT": C1_CONT,
         "E140_C1_EXIT": C1_EXIT,
     }
-    blob, out = assemble_asm(src, CODE_AT, syms, audit=True)
+    _, pre = assemble_asm(src, CODE_AT, syms, audit=False)
+    blob, out = assemble_asm(
+        src, CODE_AT, syms, code_ranges=[(CODE_AT, pre["gr_gains"])], audit=True
+    )
     if CODE_AT + len(blob) > CODE_LIMIT:
         raise RuntimeError(
             f"feature_grain overflow: {len(blob)} B > {CODE_LIMIT - CODE_AT} B"
