@@ -299,6 +299,37 @@
       "stock_hex": "cd83c1f054",
       "resume": "0x603be400",
       "callee": "0x603ba57e"
+    },
+    "grain_wl_hook": {
+      "site": "0x6036248a",
+      "resume": "0x60362492",
+      "length": 8,
+      "stock_hex": "98ddc12401000004"
+    },
+    "grain_alloc_hook": {
+      "site": "0x603624f0",
+      "resume": "0x603624fe",
+      "length": 6,
+      "stock_hex": "a500c80bca0a"
+    },
+    "grain_free_hook": {
+      "site": "0x60362502",
+      "resume_free": "0x60362509",
+      "resume_ret": "0x6036250e",
+      "length": 7,
+      "stock_hex": "f8400ca001c907"
+    },
+    "grain_comb_sel_hook": {
+      "site": "0x603c21a2",
+      "resume": "0x603c21ab",
+      "length": 9,
+      "stock_hex": "f80034fcc868000101"
+    },
+    "grain_c1_hook": {
+      "site": "0x603ad9b2",
+      "resume": "0x603ad9b8",
+      "length": 6,
+      "stock_hex": "fccc01002000"
     }
   },
   "ui": {

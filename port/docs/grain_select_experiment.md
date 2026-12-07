@@ -1,6 +1,8 @@
 # Per-look grain selector experiment
 
-**Status:** `emulator-only`; boot/S1/S2 pass. Not default/release. Camera test pending.
+**Status:** **Superseded / do not ship (`analysis/guess`).** Not in default/release targets.
+
+> **2026-12-07 update:** E140 v1.1 disassembly at `0x603c21d8` shows `0x603c227d` / `0x603c2290` (`2561->34`, `2562->35`) is **Bleach Bypass II** (`0x0102007b`), NOT Grainy Film (`0x01010068`/`0x01020068` -> Combiner 1). Moreover `select.s` stores registers into `.text` globals (`gs_a2`/`gs_d2`/`gs_d3`), which is unsafe on real hardware. Superseded by `feature_grain` (`grain_texture_experiment.md`).
 
 ## What it does
 

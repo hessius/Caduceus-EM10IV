@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-06T12:34:44.477Z
+**Date:** 2026-12-07T11:24:28.080Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 8d353f1bbf1926537b834566d2fca927cb7469ae6698f8c0f50c09373127234d
-- Build 2 SHA256SUMS hash: 8d353f1bbf1926537b834566d2fca927cb7469ae6698f8c0f50c09373127234d
+- Build 1 SHA256SUMS hash: 91ec0f80cd55db61dd8e0dd9754d81933d7951c1f244b422e1deffc70ecc17c9
+- Build 2 SHA256SUMS hash: 91ec0f80cd55db61dd8e0dd9754d81933d7951c1f244b422e1deffc70ecc17c9
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 15 targets (PASS)
-- clr aN instructions: 0 (PASS across 15 targets)
-- OE re-parse & checksum: PASS across 15 targets
+- Inter-section gap bytes: 0 across all 16 targets (PASS)
+- clr aN instructions: 0 (PASS across 16 targets)
+- OE re-parse & checksum: PASS across 16 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -126,10 +126,11 @@ Generating canonical LOOKS.BIN fixtures...
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
-- **installer default base curve + LCD tint, --features ir-swap: PASS**
+- **installer default base curve + LCD tint + grain, --features ir-swap: PASS**
   IR swap verify PASS: 9 s16 columns 0/2 swapped per row
 - **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)
-- **experimental bundle (base curve + LCD tint + IR swap): build + boot/S1/S2 PASS**
+- **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**
+- **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)

@@ -69,6 +69,7 @@ def pack_look_record(spec: dict) -> bytes:
 
     rec[0:12] = struct.pack("<12b", *hue)
     rec[12:24] = struct.pack("<12b", *light)
+    rec[24] = int(spec.get("grain", 0)) & 0xFF
     flags = spec.get("flags")
     if flags is None:
         flags = 2 if (any(hue) or any(light)) else 0

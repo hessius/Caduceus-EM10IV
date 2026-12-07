@@ -105,6 +105,12 @@ which is exactly what the pending camera host test checks.
 
 Related: #98.
 
-## 2026-12-07 camera result
+## 2026-12-07 disassembly correction & `#98` resolution (`analysis/guess` + `emulator-only`)
 
-The host route preserves colour on ART5/6, but the halved-gain build shows only subtle/absent grain, and ART2 shows no glow. The stock-gain host build is the next discriminator: heavy grain means the tables control it; subtle grain means the host/look path suppresses the stage. Halation still needs the 11/12 + flag/work-list route, not the Soft Focus host.
+Full E140 v1.1 disassembly resolved both dead ends above:
+
+- **Table layout correction:** The combiner handler table starts at `0x605221ac` in `{id, handler}` pairs (prior notes read `0x60522200` off by 4 bytes as `{handler, id}`): `0 -> 0x603ae175`, **`1 -> 0x603ad9a2` (Grainy Film)**, **`11 -> 0x603adcb8`**, **`12 -> 0x603add06`** (Soft Focus/Bloom; weight fn `0x603ad6db`), `21 -> 0x603addeb` (LFSR `0xa2737734`), `34..38 -> 0x603adef9..0x603ae0d1`.
+- **Why host tests showed no grain/glow (`camera-tested` + `analysis/guess`):** `art_key_hook` (`0x6035712a`) rewrites every active ART slot to Natural `{0, 0, 2}`, so Grainy Film and Soft Focus hosts never constructed grain/bloom work lists.
+- **`0x604ed5fe`/`0x604ed604` & `0x603c2290`:** `0x604ed5fe`/`0x604ed604` have **0 code xrefs** in E140 `0x100`, and `0x603c227d`/`0x603c2290` (`34/35`) runs only for `0x0102007b` (**Bleach Bypass II**), not Grainy Film.
+- **Working `#98` colour grain route (`camera-tested` v1 `98028379…` & calibrated v2 `529790ac…`):** `feature_grain` in Section 5 tail (`0x60b8ee50`, `394` B) drives Grainy Film's real `0x8001` texture + Combiner 1 (`0x603ad9a2`) while restoring colour chroma and scaling Y-only grain (`160/352/640` in v2, `camera-tested` PASS). See [grain_texture_experiment.md](grain_texture_experiment.md).
+- **Remaining `#99` Halation leads (`analysis/guess`):** Job ctor sets `job+16 |= 0x80` around `0x60361880` (`0x6051f99c`); ART work-list checks `btst 128, (job+16)` at `0x60365d1d` -> Soft Focus passes -> combiners `11`/`12` (`0x603adcb8`/`0x603add06`).

@@ -527,10 +527,10 @@ async function testEntrypointMatrix() {
     assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
   }
   const bi = fs.readFileSync(path.join(instDir, 'BUILD_INFO.txt'), 'utf8');
-  for (const mod of ['feature_base_curve', 'feature_lcd_tint', 'feature_ir_swap']) {
+  for (const mod of ['feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_ir_swap']) {
     assert.ok(bi.includes(mod), `installer BUILD_INFO missing ${mod}`);
   }
-  log('- **installer default base curve + LCD tint, --features ir-swap: PASS**');
+  log('- **installer default base curve + LCD tint + grain, --features ir-swap: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [
@@ -556,7 +556,7 @@ async function testEntrypointMatrix() {
   const expJson = '/tmp/e140_experimental.json';
   const expBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
-    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_ir_swap',
+    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_ir_swap',
     '--film-entry', 'both', '--emit-edits', expJson,
   ]);
   if (expBuild.status !== 0) throw new Error(`experimental bundle build failed:\n${expBuild.stdout}\n${expBuild.stderr}`);
@@ -570,7 +570,27 @@ async function testEntrypointMatrix() {
       }
     }
   );
-  log('- **experimental bundle (base curve + LCD tint + IR swap): build + boot/S1/S2 PASS**');
+  log('- **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**');
+
+  const defaultGrainEdits = path.join(BUILD_DIR, 'caduceus_both/edits.json');
+  const grainVer = runCmd('node', ['port/scripts/emu_harness/verify_grain_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: defaultGrainEdits },
+  });
+  if (grainVer.status !== 0) {
+    throw new Error(`verify_grain_emu failed:\n${grainVer.stdout}\n${grainVer.stderr}`);
+  }
+  await withEmuSession(
+    'caduceus_both_grain_boot',
+    [path.join(BUILD_DIR, 'caduceus_both_grain/edits.json')],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_grain boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)');
+
   log('- **3-way entry-point matrix: PASS**');
 }
 

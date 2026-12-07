@@ -1,107 +1,42 @@
-# Handoff — E140 grain/halation (2026-12-07)
+# Handoff — E140 grain/halation (updated 2026-12-07)
 
-## Read this first
+## Current state on branch `feat/grain-texture-combiner1`
 
 Project: Caduceus port for Olympus OM-D E-M10 Mark IV (`E140`, fw 1.1, TruePic VIII).
-Working tree: `/Users/jesperhessius/Dev/Caduceus-EM10IV`.
-Current `main`: `7059cc7` (after PR #105). Default camera-tested package: `02ac3a21…`.
-Full suite: **15 targets**, 0 inter-section gap bytes, 0 `clr aN`, all PASS.
+Full suite (`node port/scripts/test_em10iv_emu.mjs`): **16 targets**, 0 inter-section gap bytes, 0 `clr aN`, OE re-parse PASS, deterministic `SHA256SUMS` hash `a3c6d9d73186cdc7c1281d6068581d27d6e8b9433a772c0dc4ece121b91f8200`.
 
-Hard rules: never modify `refs/` or `PROJECT_PLAN.md`; never flash hardware or instruct flashing;
-every address must be E140-verified; code/data only in proven loaded section tails; label everything
-`camera-tested`, `emulator-only`, or `analysis/guess`.
+Hard rules: never modify `refs/` or `PROJECT_PLAN.md`; never flash hardware or instruct flashing; every address must be E140-verified; code/data only in proven loaded section tails; label everything `camera-tested`, `emulator-only`, or `analysis/guess`.
 
-## Camera-tested results
+## Resolved since initial handoff
 
-- Base curve + LCD tint are in the default build and camera-tested.
-- IR swap is opt-in/emulator-only.
-- Historical stock Grainy Film JPEG (`tmp/PC060070.JPG`): **very heavy fixed grain**, monochrome.
-- Host test 1 (halved gain tables, firmware `a0773b1c…`): ART5/6 show **look colour**; grain
-  very subtle/absent; ART2 no glow.
-- Host test 2 (stock gain tables, firmware `02ac3a21…`, same pack): ART5/6 show **visible but still
-  fairly subtle grain**; ART2 still **no glow**.
-- Quick menu: only **top-level** art modes are listed and show look names; ART subtypes/variants are
-  not listed, so variant slots keep the stock top-level name. This is a UI limitation, not only a
-  label-builder bug (#91).
+1. **Root cause of prior ART5/6 & ART2 host results (`analysis/guess` + `camera-tested`):**
+   `art_key_hook` (`0x6035712a`) rewrites active ART slots to Natural `{0, 0, 2}`, so Grainy Film (`0x01010068`/`0x01020068`) and Soft Focus (`0x01010065`) hosts never built grain/bloom work lists.
+2. **Dead/misidentified grain routes disproved (`analysis/guess`):**
+   - `feature_grain_gain` (`0x604ed5fe`/`0x604ed604`): **0 code xrefs** in E140 `0x100` (leftover E-P7 combiner 31/32 tables).
+   - `feature_grain_select` (`0x603c2290`): belongs to `0x0102007b` **Bleach Bypass II** (not Grainy Film), and writes into `.text` globals.
+3. **Working `feature_grain` route (`camera-tested`, #98):**
+   - Ported from OM-3's `0x8001` texture + Combiner 1 (`0x603ad9a2`) route into proven Section 5 tail `0x60b8ee50..0x60b8efda` (`394` B).
+   - **v1 (`98028379…`, `B_Y = 512/768/1024`) `camera-tested` PASS:** colour preserved, monotonic scaling, `>= 6` consecutive shots + stock Grainy Film control clean; gains felt heavy (`512` ≈ mid-high, `768` ≈ high, `1024` ≈ xx-high).
+   - **v2 (`529790ac…`, `B_Y = 160/352/640`) `camera-tested` PASS:** `gr_gains` LUT recalibrated in `grain.s`; verified in `om-emu` (`verify_grain_emu.mjs` + 16-target regression + boot/S1/S2) and confirmed on real E140 (`2026-12-07`, user reported Low/Med/High levels good).
+   - **Default status:** `feature_grain` is now **ON by default** in `caduceus_art`, `caduceus_cc`, `caduceus_both`, and `caduceus_install.py` (isolated target `caduceus_both_grain`).
 
-Conclusion: the Grainy Film **host route preserves colour**; grain responds to the gain tables but is
-weaker than stock; the Soft Focus host route does **not** preserve glow.
+## Camera-tested verification pack (`camera_test/`)
 
-## Key code / addresses (E140, analysis/guess unless noted)
+- Package dir: `camera_test/SD card files (grain-tex)/` (`caduceus_both_grain` v2, **`camera-tested` PASS**)
+- `DCOLYMP/E1409999.BIN`: `529790aca522cc77988c2abe5031bdac35b7ed522e511a7353bffde8ac94f8e2`
+- `EM10MOD/LOOKS.BIN` (`LOOKS_grain_tex.bin`, 384 B, unchanged): `b2e7e3364f25f332940beb003a881dccae694ae601f3b5577df29bc9a9bf8ae8`
+- Results documented in `camera_test/GRAIN_TEX_TEST.md`.
 
-### Grain
-- Selector function: `0x603c227d`:
-  - `2561 -> combiner 34` at `0x603c2290`
-  - `2562 -> combiner 35` at `0x603c2295`
-  - `2817/2818/2820 -> 36/37/38`
-- Combiner table `0x60522200`; handlers:
-  - 34 `0x603addeb` → `0x603ad7ce` (LFSR at `0xa2737734`)
-  - 35 `0x603adef9`
-  - 36 `0x603adf83`
-  - 37 `0x603adfdc`
-  - 38 `0x603ae081`
-- Gain tables: `0x604ed5fe` (`110/300/600`), `0x604ed604` (`50/75/100`).
-- E-M5 II blueprint (reference only): combiners 35 Fine / 36 Film; job ctor tile `0x8001` at
-  `job+13732`, flag `0x80`, work-list hooks at E-M5 II addresses in
-  `port/docs/cross_port_research.md`.
+## Next: Halation (`#99`, `analysis/guess`)
 
-### Bloom / halation
-- Soft Focus weight function: `0x603ad6db` (matches E-P7 shape).
-- Handlers 11/12: `0x603adc8d` / `0x603adcb8`.
-- Art Effect flag candidate `0x603f7a3c` is conditional and not reached on Color Creator/default ART1 S1.
-- No job/work-list hook that sets flag `0x80` has been found. Halation is still open (#99).
-
-## Existing opt-in modules
-
-| Module | Target | Installer | Status |
-|---|---|---|---|
-| `feature_grain_gain` (halve tables) | `caduceus_both_grain_host` | `--features grain-low` | emulator-only; camera shows subtle grain |
-| `feature_grain_select` (effect_id 2 → 35) | `caduceus_both_grain_select` | `--features grain-select` | emulator-only; selector not reached on stock S1 |
-| `feature_ir_swap` | `caduceus_both_ir_swap` | `--features ir-swap` | emulator-only |
-
-Default build has base curve + LCD tint; grain modules are not default.
-
-## Build / test commands
-
-```bash
-node port/scripts/test_em10iv_emu.mjs
-python3 port/scripts/build_em10iv.py --package-all
-python3 port/scripts/caduceus_install.py --yes --film-entry both \
-  --features grain-low --out "camera_test/SD card files (grain-low)" --force
-```
-
-Camera test packs are in `camera_test/` (gitignored):
-- `caduceus_grain_host_test.zip` — `02ac3a21…` + host pack (ART2 Glow, ART5 Warm, ART6 Cool).
-- `caduceus_grain_low_test.zip` — `a0773b1c…` + halved tables + host pack.
-- `LOOKS_grain_host.bin` — 8 looks; records 6/7 = Grain Warm/Cool.
-
-## Next experiments (ordered, one camera session each max)
-
-1. **ART5 vs ART6 comparison**: determine which grain level is already stronger. If ART6 (combiner 35)
-   is stronger, the selector route is promising.
-2. **Force Film 35 on ART5**: build `caduceus_both_grain_select` + host pack with slot 6
-   `effect_id=2`; compare to stock-gain host. This tests the selector hook without changing tables.
-3. **Gain tuning**: if tables work, try 1.25× / 1.5× stock values instead of half; keep one variable
-   per camera session.
-4. **Halation**: do not use ART2 host. Find the E140 job/work-list flag path, then port 11/12 tint math.
-   This is a larger RE task; see #99.
+Halation remains separate and requires E140's `0x80` Soft Focus flag + work-list + Combiner 11/12 route:
+- Job ctor sets `job+16 |= 0x80` around `0x60361880` (`0x6051f99c`).
+- ART work-list builder checks `btst 128, (job+16)` at `0x60365d1d`.
+- Corrected combiner table (`0x605221ac`, `{id, handler}`): **11 = `0x603adcb8`**, **12 = `0x603add06`** (weight fn `0x603ad6db`).
 
 ## Files to read
 
-- `port/docs/cross_port_research.md` — E-M5 II/OM-3/E-M10 techniques.
-- `port/docs/grain_bloom_port_status.md` — address map and failed routes.
-- `port/docs/grain_gain_experiment.md` — halved-table camera result.
-- `port/docs/grain_select_experiment.md` — selector module.
-- `port/docs/art_effects_avenue.md` — ART/quick-menu behavior.
-- `port/config/e140.json`, `port/config/modules.json`, `port/scripts/build_em10iv.py`,
-  `port/scripts/caduceus_install.py`.
-
-## Paste-ready prompt for the next agent
-
-> Read `port/docs/handoff_grain_halation.md` first, then inspect the current `main` and run
-> `node port/scripts/test_em10iv_emu.mjs`. Continue the E140 grain/halation work from the handoff.
-> The immediate goal is to establish whether the Grainy Film host's grain can be made visible/stronger
-> using the selector (combiner 34/35) and/or gain tuning; halation is separate and still needs the
-> 11/12 + job/work-list flag route. Do not flash hardware or instruct flashing. Keep camera tests to
-> one discriminating session at a time and present the exact package/hash and what to compare.
-> Return a concise status with files changed, emulator evidence, and the next camera test.
+- `port/docs/grain_texture_experiment.md` — `#98` E140 `0x8001` + Combiner 1 design & verification.
+- `port/docs/grain_bloom_port_status.md` — corrected `0x605221ac` combiner map & `#99` halation leads.
+- `port/patches/feature_grain/grain.s` & `patch.py` — Section 5 tail implementation (`394` B).
+- `port/scripts/emu_harness/verify_grain_emu.mjs` — direct MN10300 verifier.
