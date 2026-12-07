@@ -28,3 +28,7 @@ The selector mapping is `2561 -> 34`, `2562 -> 35`; 34/35 is the likely Fine/Fil
 
 The 34/35 = Fine/Film mapping is inferred from E-M5 II; if wrong, the hook changes an unrelated
 combiner. Keep opt-in until camera-tested.
+
+## Camera result — 2026-12-07
+
+Not included in the tested halved-gain host build. The host test established colour on ART5/6 but only subtle/absent grain, so the selector's 34/35 Fine/Film choice is still unproven. The stock-gain host comparison comes first.

@@ -104,3 +104,7 @@ grain passes exist. For a look already mapped to a Grainy Film slot, the stock j
 which is exactly what the pending camera host test checks.
 
 Related: #98.
+
+## 2026-12-07 camera result
+
+The host route preserves colour on ART5/6, but the halved-gain build shows only subtle/absent grain, and ART2 shows no glow. The stock-gain host build is the next discriminator: heavy grain means the tables control it; subtle grain means the host/look path suppresses the stage. Halation still needs the 11/12 + flag/work-list route, not the Soft Focus host.
