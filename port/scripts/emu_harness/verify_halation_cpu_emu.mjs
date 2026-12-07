@@ -428,32 +428,35 @@ await runWithSession(true, async (s) => {
   }
   console.log(`  [PASS] hl_run coverage cap (>1/3 cells, steps=${skipSteps['daylight coverage cap']}, flushes=${skipFlushes['daylight coverage cap']}) & empty grid (steps=${skipSteps['empty dark grid']}, flushes=${skipFlushes['empty dark grid']}) skip Pass C`);
 
-  // 4. Record validation guards on hl_run
-  const tinyW = 64, tinyH = 8;
-  const tinyScene = makeScene(tinyW, tinyH, tinyW, [[32, 4, 4]]);
+  // 4. Record validation guards on hl_run (uncapped 256x256 + stops:[E140_MALLOC] so bypassing guards fails loudly)
+  const gW = 256, gH = 256;
+  const guardScene = makeScene(gW, gH, gW, [[128, 128, 8]]);
   const guardCases = [
-    ['bad format 0x0305', { bus: picBus, fmt: 0x0305, stride: tinyW, w: tinyW, h: tinyH, size: tinyW * tinyH * 2 }],
-    ['W < 64 (60)',       { bus: picBus, stride: 64, w: 60, h: tinyH, size: 64 * tinyH * 2 }],
-    ['W % 8 != 0 (68)',   { bus: picBus, stride: 68, w: 68, h: tinyH, size: 68 * tinyH * 2 }],
-    ['H < 4 (2)',         { bus: picBus, stride: tinyW, w: tinyW, h: 2, size: tinyW * 2 * 2 }],
-    ['xoff != 0',         { bus: picBus, stride: tinyW, w: tinyW, h: tinyH, xoff: 2, size: tinyW * tinyH * 2 }],
-    ['size < pitch*H',    { bus: picBus, stride: tinyW, w: tinyW, h: tinyH, size: tinyW * tinyH * 2 - 4 }],
-    ['bus < 0xa0000000',  { bus: 0x50000000, stride: tinyW, w: tinyW, h: tinyH, size: tinyW * tinyH * 2 }],
-    ['bus 0xc0..0xc3',    { bus: 0xc1000000, stride: tinyW, w: tinyW, h: tinyH, size: tinyW * tinyH * 2 }],
+    ['bad format 0x0305', { bus: picBus, fmt: 0x0305, stride: gW, w: gW, h: gH, size: gW * gH * 2 }],
+    ['W < 64 (60)',       { bus: picBus, stride: 64, w: 60, h: gH, size: 64 * gH * 2 }],
+    ['W % 8 != 0 (68)',   { bus: picBus, stride: 68, w: 68, h: gH, size: 68 * gH * 2 }],
+    ['W % 4 != 0 (66)',   { bus: picBus, stride: 66, w: 66, h: gH, size: 66 * gH * 2 }],
+    ['pitch < W',         { bus: picBus, stride: 248, w: 256, h: gH, size: 248 * gH * 2 }],
+    ['H < 4 (2)',         { bus: picBus, stride: gW, w: gW, h: 2, size: gW * 2 * 2 }],
+    ['xoff != 0',         { bus: picBus, stride: gW, w: gW, h: gH, xoff: 2, size: gW * gH * 2 }],
+    ['size < pitch*H',    { bus: picBus, stride: gW, w: gW, h: gH, size: gW * gH * 2 - 4 }],
+    ['bus < 0xa0000000',  { bus: 0x50000000, stride: gW, w: gW, h: gH, size: gW * gH * 2 }],
+    ['bus 0xc0..0xc3',    { bus: 0xc1000000, stride: gW, w: gW, h: gH, size: gW * gH * 2 }],
   ];
   for (const [label, rOpts] of guardCases) {
     const rec = makeRec(rOpts);
     const r = s.input({
       type: 'debug', op: 'call', fn: HL_RUN, frame: [0xf0, 96], limit: 2000000,
+      stops: [0x60022782], // E140_MALLOC must not be reached when a guard rejects
       regs: { a0: 'scratch', d0: (1 << 4) | 2 },
-      mem: [['scratch', rec.toString('hex')], [picCached, tinyScene.toString('hex')]],
+      mem: [['scratch', rec.toString('hex')], [picCached, guardScene.toString('hex')]],
       scratch: 256,
     });
-    assert.equal(r.debug?.end, 'return', `guard ${label} trapped`);
-    const got = readMemBuf(s, picCached, tinyScene.length);
-    assert.equal(Buffer.compare(got, tinyScene), 0, `guard ${label} modified photo`);
+    assert.equal(r.debug?.end, 'return', `guard ${label} reached malloc or trapped (end=${r.debug?.end})`);
+    const got = readMemBuf(s, picCached, guardScene.length);
+    assert.equal(Buffer.compare(got, guardScene), 0, `guard ${label} modified photo`);
   }
-  console.log('  [PASS] hl_run record guards (format, W/H bounds, xoff, size, bad bus)');
+  console.log('  [PASS] hl_run record guards (format, W/H/pitch bounds, W%8, xoff, size, bad bus, 0 malloc)');
 
   // 5. Work-list + hlc_sf_final entry gating
   navToColorCreatorHue(s, 2); // HaloRedM

@@ -262,7 +262,7 @@ hl_run:
     add   -64,d2
     cmp   8129,d2
     bcc   97f
-    btst  3,d1
+    btst  7,d1
     bne   97f
     movhu (10,a0),d2                 /* pitch_px >= W */
     cmp   d1,d2
