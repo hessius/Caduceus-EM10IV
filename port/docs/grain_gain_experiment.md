@@ -31,3 +31,13 @@ gain tables should make it usable. If the JPEG grain is unchanged, Grainy Film u
 - ART5/6 monochrome → effect-key path suppresses the stock stage.
 
 No camera action was taken by the agent.
+
+## Camera result — 2026-12-07
+
+Reported after the halved-gain host build (`a0773b1c…`):
+
+- ART5/6 show **colour** (host route works for colour).
+- Grain is **very subtle or absent**; hard to see even on a large monitor, with only a slight texture difference between ORF and JPEG.
+- ART2 Glow Test shows **no glow**.
+
+Interpretation: halving the tables may be too much, **or** the look/effect-key path suppresses the stock grain stage. The next discriminator is the same host pack with **stock gain tables** (`02ac3a21…`, no `feature_grain_gain`). If that is heavy like `PC060070`, the tables control the grain and can be tuned; if it is still subtle, the host pipeline is suppressing the stage.

@@ -94,3 +94,10 @@ Cheap discriminator: set the camera language to **English** and re-open the quic
 
 The quick-menu photo also shows only 8 entries at a time (ART2..ART8, arrows), consistent with the
 16-base-filter surface rather than the 31-slot full picker.
+
+## 8. Camera result: host colour vs grain/glow (2026-12-07)
+
+- ART5/6 (Grainy Film slots) with a look assigned: **colour works**.
+- Grain with the halved-gain build: **very subtle or absent**; only a slight ORF/JPEG texture difference.
+- ART2 Soft Focus host: **no glow**.
+- Quick menu: it does **not** show ART subtypes/variants. Top-level art modes show the look name; variant slots keep the stock top-level name. The earlier "quick menu broken" observation is largely this UI limitation, not only a label-hook failure.
