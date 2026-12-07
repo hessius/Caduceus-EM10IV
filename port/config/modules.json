@@ -239,6 +239,25 @@
         "0x603c2290"
       ],
       "description": "Experimental per-look grain combiner selector (effect_id 2 -> Film 35)."
+    },
+    "feature_grain": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [
+        5
+      ],
+      "estimated_bytes": 400,
+      "hooks": [
+        "0x6036248a",
+        "0x603624f0",
+        "0x60362502",
+        "0x603c21a2",
+        "0x603ad9b2"
+      ],
+      "description": "Experimental per-look colour-preserving hardware grain via stock 0x8001 texture + Combiner 1 (#98)."
     }
   }
 }

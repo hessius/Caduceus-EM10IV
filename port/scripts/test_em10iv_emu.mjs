@@ -101,18 +101,18 @@ async function testBinaryAudit() {
 
   // Check ALL targets for 0 gap bytes (global regex!)
   const gapMatches = [...audit.matchAll(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/g)];
-  assert.ok(gapMatches.length >= 6, `Expected >= 6 gap-byte checks, found ${gapMatches.length}`);
+  assert.ok(gapMatches.length >= 16, `Expected >= 16 gap-byte checks, found ${gapMatches.length}`);
   for (const m of gapMatches) {
     assert.equal(m[1], '0', `Inter-section gap bytes must be 0, got ${m[1]}`);
   }
   log(`- Inter-section gap bytes: 0 across all ${gapMatches.length} targets (PASS)`);
 
   const clrPassCount = (audit.match(/`clr aN` Check:\*\* PASS/g) || []).length;
-  assert.ok(clrPassCount >= 6, `clr aN check failed: only ${clrPassCount}/6 targets PASS`);
+  assert.ok(clrPassCount >= 16, `clr aN check failed: only ${clrPassCount}/16 targets PASS`);
   log(`- clr aN instructions: 0 (PASS across ${clrPassCount} targets)`);
 
   const oePassCount = (audit.match(/OE Re-parse & Checksum Check:\*\* PASS/g) || []).length;
-  assert.ok(oePassCount >= 6, `OE re-parse check failed: only ${oePassCount}/6 targets PASS`);
+  assert.ok(oePassCount >= 16, `OE re-parse check failed: only ${oePassCount}/16 targets PASS`);
   log(`- OE re-parse & checksum: PASS across ${oePassCount} targets`);
 
   assert.ok(
@@ -527,10 +527,10 @@ async function testEntrypointMatrix() {
     assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
   }
   const bi = fs.readFileSync(path.join(instDir, 'BUILD_INFO.txt'), 'utf8');
-  for (const mod of ['feature_base_curve', 'feature_lcd_tint', 'feature_ir_swap']) {
+  for (const mod of ['feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_ir_swap']) {
     assert.ok(bi.includes(mod), `installer BUILD_INFO missing ${mod}`);
   }
-  log('- **installer default base curve + LCD tint, --features ir-swap: PASS**');
+  log('- **installer default base curve + LCD tint + grain, --features ir-swap: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [
@@ -556,7 +556,7 @@ async function testEntrypointMatrix() {
   const expJson = '/tmp/e140_experimental.json';
   const expBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
-    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_ir_swap',
+    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_ir_swap',
     '--film-entry', 'both', '--emit-edits', expJson,
   ]);
   if (expBuild.status !== 0) throw new Error(`experimental bundle build failed:\n${expBuild.stdout}\n${expBuild.stderr}`);
@@ -570,7 +570,35 @@ async function testEntrypointMatrix() {
       }
     }
   );
-  log('- **experimental bundle (base curve + LCD tint + IR swap): build + boot/S1/S2 PASS**');
+  log('- **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**');
+
+  const defaultGrainEdits = path.join(BUILD_DIR, 'caduceus_both/edits.json');
+  const grainVer = runCmd('node', ['port/scripts/emu_harness/verify_grain_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: defaultGrainEdits },
+  });
+  if (grainVer.status !== 0) {
+    throw new Error(`verify_grain_emu failed:\n${grainVer.stdout}\n${grainVer.stderr}`);
+  }
+  for (const isoMode of ['art-mode', 'color-wheel']) {
+    const isoVer = runCmd('node', ['port/scripts/emu_harness/verify_grain_emu.mjs'], {
+      env: { ...process.env, E140_EDITS: edits[isoMode], E140_GRAIN_MODE: isoMode },
+    });
+    if (isoVer.status !== 0) {
+      throw new Error(`verify_grain_emu (${isoMode}) failed:\n${isoVer.stdout}\n${isoVer.stderr}`);
+    }
+  }
+  await withEmuSession(
+    'caduceus_both_grain_boot',
+    [path.join(BUILD_DIR, 'caduceus_both_grain/edits.json')],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_grain boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)');
+
   log('- **3-way entry-point matrix: PASS**');
 }
 

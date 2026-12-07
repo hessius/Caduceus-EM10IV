@@ -1,6 +1,8 @@
 # Grain gain table experiment
 
-**Status:** `emulator-only` data edit; camera test pending. Not in default/release targets.
+**Status:** **Disproved / superseded (`analysis/guess` + `camera-tested`).** Not in default/release targets.
+
+> **2026-12-07 update:** E140 v1.1 disassembly shows **0 code xrefs** to `0x604ed5fe` and `0x604ed604` across all `26,214,336` B of `0x100` (leftover E-P7 combiner 31/32 gain tables; E140 lacks combiners 31/32), and `art_key_hook` (`0x6035712a`) rewrites active ART5/6 host slots to Natural `{0, 0, 2}`. The slight ORF vs JPEG grain difference seen across `a0773b1c…` and `02ac3a21…` was unrelated to these tables; real E140 colour grain is now implemented in `feature_grain` via `0x8001` texture + Combiner 1 (`grain_texture_experiment.md`).
 
 ## What it changes
 

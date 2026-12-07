@@ -16,8 +16,10 @@ Upstream Credits & Acknowledgments:
 - emudojo/caduceus (Apache-2.0):
   E-M1 II Color Creator integration and multi-target architecture.
 - androidfanman/caduceus-om3 (Apache-2.0):
-  MN10300 tooling, section-tails-only safety methodology, gapprobe, and
-  opt-in DEBUG.TXT -> CADLOG.TXT logging.
+  MN10300 tooling, section-tails-only safety methodology, gapprobe,
+  opt-in DEBUG.TXT -> CADLOG.TXT logging, and the fast colour-grain method
+  (Grainy Film's texture blended in development, Combiner 1 with colour
+  chroma gains; firmware/src/xblock.s and research/NOTES.md).
 - tadejs/caduceus-om5 (Apache-2.0):
   5-step hardware safety ladder methodology.
 

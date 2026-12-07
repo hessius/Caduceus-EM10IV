@@ -11,7 +11,7 @@ Builds a ready-to-copy SD card folder from official E140 v1.1 firmware:
 It never flashes, downloads, or redistributes firmware. The user supplies the
 official stock file; the script verifies its exact size/SHA-256 before building.
 
---features ir-swap opts into the IR R/B swap (IR-converted bodies only). Base curve and LCD tint are default.
+--features ir-swap opts into the IR R/B swap (IR-converted bodies only). Base curve, LCD tint, and colour grain are default.
 """
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--stock", help="path to official OLY_E_140_1100_0000_0000.BIN")
     ap.add_argument("--film-entry", choices=["art-mode", "color-wheel", "both"])
-    ap.add_argument("--features", help="comma-separated opt-in modules: ir-swap (base-curve/lcd-tint are default)")
+    ap.add_argument("--features", help="comma-separated opt-in modules: ir-swap (base-curve/lcd-tint/grain are default)")
     ap.add_argument("--out", type=Path, default=ROOT / "SD card files",
                     help="output folder (default: 'SD card files')")
     ap.add_argument("--force", action="store_true", help="replace an existing output folder")
@@ -118,7 +118,7 @@ def main() -> int:
     by_kind = load_stock(stock_path, cfg)
     target = b.FILM_ENTRY_TARGETS[entry]
     mods = list(b.TARGETS[target])
-    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint", "ir-swap": "feature_ir_swap", "grain-low": "feature_grain_gain", "grain-select": "feature_grain_select"}
+    feature_map = {"base-curve": "feature_base_curve", "lcd-tint": "feature_lcd_tint", "ir-swap": "feature_ir_swap", "grain": "feature_grain", "grain-low": "feature_grain_gain", "grain-select": "feature_grain_select"}
     features = []
     if args.features:
         for name in (x.strip() for x in args.features.split(",") if x.strip()):
