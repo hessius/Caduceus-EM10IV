@@ -125,6 +125,7 @@ function callWorkList(s, opts) {
     ret: r.debug.regs.d0 >>> 0,
     keyAfter: meta.readUInt32LE(0),
     countAfter: meta.readUInt16LE(6),
+    entries: Array.from({ length: 7 }, (_, i) => entries.readUInt32LE(i * 12)),
     entry2: entries.readUInt32LE(24),
     mod2: entries.readUInt32LE(28),
     entry3: entries.readUInt32LE(36),
@@ -202,9 +203,9 @@ await runWithSession(true, async (s) => {
   }
   console.log('  [PASS] Work-list dispatch (key=11 & key=2, grain=2 -> 0x60368bb8/0x60368b3f/0x60368f31, key restored)');
 
-  // 1b. Work-list negative controls
+  // 1b. Work-list negative controls (note 0x80 Soft Focus flag is allowed for Halation composition)
   for (const [label, opts] of [
-    ['flags!=0 (0x80)', { key: 11, flags: 0x80 }],
+    ['flags!=0 (0x40)', { key: 11, flags: 0x40 }],
     ['split==2', { key: 11, split: 2 }],
     ['job12==2', { key: 11, job12: 2 }],
     ['type 0x10', { key: 11, jobType: 0x10 }],
@@ -218,6 +219,9 @@ await runWithSession(true, async (s) => {
     assert.notEqual(res.entry2, GF_DEV_ENTRY, `wl negative ${label} entry2 must stay stock`);
     assert.notEqual(res.entry3, GF_DEV_ENTRY, `wl negative ${label} entry3 must stay stock`);
   }
+  const resSf = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0x80 });
+  assert.equal(resSf.entry2, GF_DEV_ENTRY, 'wl flags=0x80 + grain=2 must compose GF Block-2');
+  assert.ok(resSf.entries.slice(0, resSf.countAfter).includes(0x6036ac36), 'wl flags=0x80 + grain=2 must push Soft Focus pass');
   assert.equal(s.step('SET:617=0').ok, true); // Grain0 -> grain=0
   const resOff = callWorkList(s, { key: 11, jobType: 0x1000 });
   assert.notEqual(resOff.entry2, GF_DEV_ENTRY, 'wl grain=0 entry2 must stay stock');

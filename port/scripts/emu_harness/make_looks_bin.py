@@ -72,6 +72,12 @@ def pack_look_record(spec: dict) -> bytes:
     grain = int(spec.get("grain", 0))
     assert 0 <= grain <= 3, f"grain out of range: {grain}"
     rec[24] = grain
+    effect_id = int(spec.get("effect_id", 0))
+    assert 0 <= effect_id <= 3, f"effect_id out of range: {effect_id}"
+    rec[28] = effect_id
+    effect_strength = int(spec.get("effect_strength", 0))
+    assert 0 <= effect_strength <= 5, f"effect_strength out of range: {effect_strength}"
+    rec[29] = effect_strength
     flags = spec.get("flags")
     if flags is None:
         flags = 2 if (any(hue) or any(light)) else 0
@@ -94,7 +100,9 @@ def pack_look_record(spec: dict) -> bytes:
 
     rec[45] = int(spec.get("class", 0))
     rec[46] = int(spec.get("slot_mask", 1))
-    rec[47] = int(spec.get("bloom_tint", 0))
+    bloom_tint = int(spec.get("bloom_tint", 0))
+    assert 0 <= bloom_tint <= 4, f"bloom_tint out of range: {bloom_tint}"
+    rec[47] = bloom_tint
     name_b = spec["name"].encode("ascii")[:15]
     rec[48 : 48 + len(name_b)] = name_b
     return bytes(rec)

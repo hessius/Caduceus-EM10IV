@@ -111,7 +111,9 @@
       "depends_on": [
         "feature_art_filter"
       ],
-      "conflicts": [],
+      "conflicts": [
+        "feature_halation"
+      ],
       "sections": [
         7
       ],
@@ -258,6 +260,54 @@
         "0x603ad9b2"
       ],
       "description": "Experimental per-look colour-preserving hardware grain via stock 0x8001 texture + Combiner 1 (#98)."
+    },
+    "feature_halation": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [
+        "feature_art_thumbnails"
+      ],
+      "sections": [
+        7
+      ],
+      "estimated_bytes": 520,
+      "hooks": [
+        "0x60362471",
+        "0x603ad6db",
+        "0x603adcfd"
+      ],
+      "description": "Experimental per-look Bloom / Halation Tint / Clarity via job flag 0x80 + Combiner 11/12 (#99)."
+    },
+    "feature_halation_cpu": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_halation"
+      ],
+      "conflicts": [
+        "feature_art_thumbnails",
+        "feature_grain_select",
+        "feature_ir_swap"
+      ],
+      "sections": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9
+      ],
+      "estimated_bytes": 1961,
+      "hooks": [
+        "0x60365d97",
+        "0x6005b241",
+        "0x6005bcfd"
+      ],
+      "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99)."
     }
   }
 }

@@ -1,0 +1,91 @@
+"""Per-look Bloom / Halation Tint / Clarity via 0x80 job flag + Combiner 11/12 (#99)."""
+from pathlib import Path
+
+CODE_AT = 0x61378C80
+CODE_LIMIT = 0x61378FE0
+C11_RET = 0x603ADCC7
+
+
+def _jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
+    blob, _ = assemble_asm(
+        ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n",
+        site,
+        {"tgt": target},
+        audit=False,
+    )
+    if len(blob) != 5:
+        raise RuntimeError(f"Expected 5-byte jmp at 0x{site:08x}, got {len(blob)} B")
+    if length < 5:
+        raise RuntimeError(f"Hook length {length} < 5 at 0x{site:08x}")
+    return blob + (b"\xcb" * (length - 5))
+
+
+def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
+    assemble_asm = helpers["assemble_asm"]
+    resolve = helpers.get("symbols", {}).get("resolve_look")
+    if not resolve:
+        raise RuntimeError("feature_halation requires feature_caduceus")
+
+    hk_wl = cfg["hooks"]["halation_wl_hook"]
+    hk_w = cfg["hooks"]["halation_weight_hook"]
+    hk_c11 = cfg["hooks"]["halation_c11_hook"]
+    selected = helpers.get("selected_modules", ())
+    has_grain = int("feature_grain" in selected)
+    has_halation_cpu = int("feature_halation_cpu" in selected)
+
+    src = (Path(__file__).resolve().parent / "halation.s").read_text()
+    syms = {
+        "E140_RESOLVE_LOOK": resolve,
+        "E140_WL_RESUME": hk_wl["resume"],
+        "E140_WL_ART": hk_wl["art_wl"],
+        "E140_W_RESUME": hk_w["resume"],
+        "E140_C11_RET": hex(C11_RET),
+        "E140_C11_EXIT": hk_c11["exit"],
+        "ENABLE_GRAIN": has_grain,
+        "ENABLE_HALATION_CPU": has_halation_cpu,
+    }
+    _, pre = assemble_asm(src, CODE_AT, syms, audit=False)
+    blob, out = assemble_asm(
+        src, CODE_AT, syms, code_ranges=[(CODE_AT, pre["hl_data"])], audit=True
+    )
+    code_limit = 0x61378E54 if has_halation_cpu else CODE_LIMIT
+    if CODE_AT + len(blob) > code_limit:
+        raise RuntimeError(
+            f"feature_halation overflow: {len(blob)} B > {code_limit - CODE_AT} B"
+        )
+
+    edits = [{
+        "kind": "0x100",
+        "addr": f"0x{CODE_AT:08x}",
+        "expect": "ff" * len(blob),
+        "new": blob.hex(),
+        "why": (
+            f"feature_halation code ({len(blob)} B, "
+            f"hl_wl=0x{out['hl_wl']:08x} hl_w=0x{out['hl_w']:08x} "
+            f"hl_c11=0x{out['hl_c11']:08x})"
+        ),
+    }]
+
+    allowlisted = []
+    for hk, sym_name, why in (
+        (hk_wl, "hl_wl", "hook work-list dispatch -> hl_wl (job+16 |= 0x80)"),
+        (hk_w, "hl_w", "hook Soft Focus weight fn -> hl_w (bloom/halation/clarity)"),
+        (hk_c11, "hl_c11", "hook Combiner 11 tail -> hl_c11 (tinted chroma spread)"),
+    ):
+        site = int(hk["site"], 16)
+        length = int(hk["length"])
+        patch_bytes = _jmp_pad(assemble_asm, site, out[sym_name], length)
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{site:08x}",
+            "expect": hk["stock_hex"],
+            "new": patch_bytes.hex(),
+            "why": why,
+        })
+        allowlisted.append((site, site + length))
+
+    return {
+        "name": "feature_halation",
+        "edits": edits,
+        "allowlisted_sites": allowlisted,
+    }

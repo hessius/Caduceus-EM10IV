@@ -1,42 +1,34 @@
-# Handoff — E140 grain/halation (updated 2026-12-07)
+# Handoff: E140 Grain (`#98`) & Halation/Bloom (`#99`)
 
-## Current state on branch `feat/grain-texture-combiner1`
+## Current State (`feat/halation-bloom`, working tree dirty — uncommitted)
 
-Project: Caduceus port for Olympus OM-D E-M10 Mark IV (`E140`, fw 1.1, TruePic VIII).
-Full suite (`node port/scripts/test_em10iv_emu.mjs`): **16 targets**, 0 inter-section gap bytes, 0 `clr aN`, OE re-parse PASS, deterministic `SHA256SUMS` hash `91ec0f80cd55db61dd8e0dd9754d81933d7951c1f244b422e1deffc70ecc17c9`.
+1. **`feature_grain` (default ON — `camera-tested` v2 `529790ac…`):**
+   - Calibrated Y-only `0x8001` grain (`160 / 352 / 640`, Combiner 1 chromatic preservation, composed with `0x80` Soft Focus flag). Hardware-verified (`2026-12-07`).
 
-Hard rules: never modify `refs/` or `PROJECT_PLAN.md`; never flash hardware or instruct flashing; every address must be E140-verified; code/data only in proven loaded section tails; label everything `camera-tested`, `emulator-only`, or `analysis/guess`.
+2. **`feature_halation` (opt-in `--features halation` — `camera-tested` `125f900b…`):**
+   - Optical Bloom (`effect_id=1`), Clarity (`effect_id=3`), and Combiner-11 tint weights (`effect_id=1..2`). Hardware-verified; standalone build unchanged under `ENABLE_HALATION_CPU=0` (`verify_halation_emu.mjs` PASS `emulator-only`).
 
-## Resolved since initial handoff
+3. **`feature_halation_cpu` v1 & v2 (opt-in `--features halation-cpu` — `camera-tested` `284dce91…` & `38f1694b…`, `LOOKS.BIN` `a58631fe…`):**
+   - v1 (`284dce91…`, `2026-12-07`): Red & cool halo polarity **PASS**, zero stalls/reboots, active saves ~6 s, `Halo Red H` attenuated by SF pre-blur.
+   - v2 (`38f1694b…`, `2026-12-07`): Neutral `1024` SF weight on `effect_id=2` fixed `Halo Red H > Halo Red M` (**PASS**); active save time ~5 s; `Halo Off` / `Halo Cool M` / `Halo + Grain` **PASS**.
 
-1. **Root cause of prior ART5/6 & ART2 host results (`analysis/guess` + `camera-tested`):**
-   `art_key_hook` (`0x6035712a`) rewrites active ART slots to Natural `{0, 0, 2}`, so Grainy Film (`0x01010068`/`0x01020068`) and Soft Focus (`0x01010065`) hosts never built grain/bloom work lists.
-2. **Dead/misidentified grain routes disproved (`analysis/guess`):**
-   - `feature_grain_gain` (`0x604ed5fe`/`0x604ed604`): **0 code xrefs** in E140 `0x100` (leftover E-P7 combiner 31/32 tables).
-   - `feature_grain_select` (`0x603c2290`): belongs to `0x0102007b` **Bleach Bypass II** (not Grainy Film), and writes into `.text` globals.
-3. **Working `feature_grain` route (`camera-tested`, #98):**
-   - Ported from OM-3's `0x8001` texture + Combiner 1 (`0x603ad9a2`) route into proven Section 5 tail `0x60b8ee50..0x60b8efda` (`394` B).
-   - **v1 (`98028379…`, `B_Y = 512/768/1024`) `camera-tested` PASS:** colour preserved, monotonic scaling, `>= 6` consecutive shots + stock Grainy Film control clean; gains felt heavy (`512` ≈ mid-high, `768` ≈ high, `1024` ≈ xx-high).
-   - **v2 (`529790ac…`, `B_Y = 160/352/640`) `camera-tested` PASS:** `gr_gains` LUT recalibrated in `grain.s`; verified in `om-emu` (`verify_grain_emu.mjs` + 16-target regression + boot/S1/S2) and confirmed on real E140 (`2026-12-07`, user reported Low/Med/High levels good).
-   - **Default status:** `feature_grain` is now **ON by default** in `caduceus_art`, `caduceus_cc`, `caduceus_both`, and `caduceus_install.py` (isolated target `caduceus_both_grain`).
+4. **`feature_halation_cpu` v3 (speed pass — `camera-tested`, `b1522ea6…`, `2026-12-07`):**
+   - Full E-P7 `h6` speed port in `port/patches/feature_halation_cpu/halation_cpu.s` (`1,961` B across 10 proven tails in Sections `1, 2, 3, 4, 5, 6, 7, 9`; `feature_ir_swap` conflict; `0` gap bytes, `0` `clr aN`, `0` `0xf9`/`0xfb`): Pass A 8-sample OR + `T_THR+3` (`227`), `h6_band` `[c0..c1]` column bounds + `h6_z[33]` zero-pair clipping, row-level `h6_map`, shared `g*dY` + 1-compare chroma clamp (`cmp 256` / `asr 31` / `not`) in `h6_p1`, and `budget = 2800` Pass C lock batching.
+   - Hardware test (`2026-12-07`, `b1522ea6…`, `LOOKS.BIN` `a58631fe…`): both save-time speed improvement and visual parity/regressions (`Halo Off`, `Halo Red H > Halo Red M`, `Halo Cool M`, `Halo + Grain`) **PASS** with zero stalls/reboots.
+   - Local camera bundle at `camera_test/SD card files (halation-cpu)/`:
+     - `DCOLYMP/E1409999.BIN`: `b1522ea668d70a08684d516f21bbba079f5e086aec40c326457f8876eb7fc3ae`
+     - `restore/E1409999.BIN`: `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`
+     - `EM10MOD/LOOKS.BIN`: `a58631fe7edece1d30f6ea71a0b20e1bd7202dcf37be0f7438ee226dd7e68eec`
 
-## Camera-tested verification pack (`camera_test/`)
+## Emulator Verification (`emulator-only`)
 
-- Package dir: `camera_test/SD card files (grain-tex)/` (default `base-curve + lcd-tint + grain` stack v2, **`camera-tested` PASS**)
-- `DCOLYMP/E1409999.BIN`: `529790aca522cc77988c2abe5031bdac35b7ed522e511a7353bffde8ac94f8e2`
-- `EM10MOD/LOOKS.BIN` (`LOOKS_grain_tex.bin`, 384 B, unchanged): `b2e7e3364f25f332940beb003a881dccae694ae601f3b5577df29bc9a9bf8ae8`
-- Results documented in `camera_test/GRAIN_TEX_TEST.md`.
+- `python3 port/scripts/module_layout.py --check`: **16 descriptors OK** (`feature_halation_cpu` `[1, 2, 3, 4, 5, 6, 7, 9]`, `1961` B)
+- `python3 port/scripts/build_em10iv.py --package-all`: **18/18 packages PASS**, deterministic `SHA256SUMS` (`83ee4b871e62b711dd8c29b7fedeaa4722fdcbd1428842773a281dd32c785c1f`)
+- `node port/scripts/emu_harness/verify_halation_emu.mjs`: **PASS**
+- `node port/scripts/emu_harness/verify_halation_cpu_emu.mjs`: **PASS** (`Red Med` `2,651,142` steps / `58` flushes vs v2 `3,385,196` / `77`; `W=336 H=200` `558,911` steps / `19` flushes; `2048x256` `2,205,148` steps / `36` flushes vs v2 `3,078,951` / `48`; coverage cap skip `100,590` steps / `32` flushes; empty dark grid skip `303,021` steps / `32` flushes; Combiner 11/12 neutral `1024` on `effect_id=2` + `748` Bloom4 + `1340` Clarity4; live S1/S2 smoke)
+- `node port/scripts/test_em10iv_emu.mjs`: **ALL 18 TARGETS PASS**
+- `python3 port/scripts/check_repo_guard.py`: **PASS** (`98` tracked files)
 
-## Next: Halation (`#99`, `analysis/guess`)
+## Next Gate / Remaining Work
 
-Halation remains separate and requires E140's `0x80` Soft Focus flag + work-list + Combiner 11/12 route:
-- Job ctor sets `job+16 |= 0x80` around `0x60361880` (`0x6051f99c`).
-- ART work-list builder checks `btst 128, (job+16)` at `0x60365d1d`.
-- Corrected combiner table (`0x605221ac`, `{id, handler}`): **11 = `0x603adcb8`**, **12 = `0x603add06`** (weight fn `0x603ad6db`).
-
-## Files to read
-
-- `port/docs/grain_texture_experiment.md` — `#98` E140 `0x8001` + Combiner 1 design & verification.
-- `port/docs/grain_bloom_port_status.md` — corrected `0x605221ac` combiner map & `#99` halation leads.
-- `port/patches/feature_grain/grain.s` & `patch.py` — Section 5 tail implementation (`394` B).
-- `port/scripts/emu_harness/verify_grain_emu.mjs` — direct MN10300 verifier.
+- PR opened on `feat/halation-bloom` -> stacked on `feat/grain-texture-combiner1` (#107). Next: evaluate two previously deferred film-sim items for feasibility.

@@ -101,18 +101,18 @@ async function testBinaryAudit() {
 
   // Check ALL targets for 0 gap bytes (global regex!)
   const gapMatches = [...audit.matchAll(/\*\*`(\d+)`\s+B in inter-section gaps\*\*/g)];
-  assert.ok(gapMatches.length >= 16, `Expected >= 16 gap-byte checks, found ${gapMatches.length}`);
+  assert.ok(gapMatches.length >= 18, `Expected >= 18 gap-byte checks, found ${gapMatches.length}`);
   for (const m of gapMatches) {
     assert.equal(m[1], '0', `Inter-section gap bytes must be 0, got ${m[1]}`);
   }
   log(`- Inter-section gap bytes: 0 across all ${gapMatches.length} targets (PASS)`);
 
   const clrPassCount = (audit.match(/`clr aN` Check:\*\* PASS/g) || []).length;
-  assert.ok(clrPassCount >= 16, `clr aN check failed: only ${clrPassCount}/16 targets PASS`);
+  assert.ok(clrPassCount >= 18, `clr aN check failed: only ${clrPassCount}/18 targets PASS`);
   log(`- clr aN instructions: 0 (PASS across ${clrPassCount} targets)`);
 
   const oePassCount = (audit.match(/OE Re-parse & Checksum Check:\*\* PASS/g) || []).length;
-  assert.ok(oePassCount >= 16, `OE re-parse check failed: only ${oePassCount}/16 targets PASS`);
+  assert.ok(oePassCount >= 18, `OE re-parse check failed: only ${oePassCount}/18 targets PASS`);
   log(`- OE re-parse & checksum: PASS across ${oePassCount} targets`);
 
   assert.ok(
@@ -598,6 +598,44 @@ async function testEntrypointMatrix() {
     }
   );
   log('- **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)');
+
+  const halationEdits = path.join(BUILD_DIR, 'caduceus_both_halation/edits.json');
+  const haloVer = runCmd('node', ['port/scripts/emu_harness/verify_halation_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: halationEdits },
+  });
+  if (haloVer.status !== 0) {
+    throw new Error(`verify_halation_emu failed:\n${haloVer.stdout}\n${haloVer.stderr}`);
+  }
+  await withEmuSession(
+    'caduceus_both_halation_boot',
+    [halationEdits],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_halation boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)');
+
+  const halationCpuEdits = path.join(BUILD_DIR, 'caduceus_both_halation_cpu/edits.json');
+  const haloCpuVer = runCmd('node', ['port/scripts/emu_harness/verify_halation_cpu_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: halationCpuEdits },
+  });
+  if (haloCpuVer.status !== 0) {
+    throw new Error(`verify_halation_cpu_emu failed:\n${haloCpuVer.stdout}\n${haloCpuVer.stderr}`);
+  }
+  await withEmuSession(
+    'caduceus_both_halation_cpu_boot',
+    [halationCpuEdits],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_halation_cpu boot step ${t} failed`);
+      }
+    }
+  );
+  log('- **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)');
 
   log('- **3-way entry-point matrix: PASS**');
 }

@@ -146,7 +146,17 @@
     "ccm_pack": "0x603ba4d3",
     "effect_key_map": "0x603570f3",
     "label_by_value": "0x60deaeca",
-    "label_from_src": "0x60deaf74"
+    "label_from_src": "0x60deaf74",
+    "bus_lock": "0x6006a932",
+    "bus_unlock": "0x6006a97b",
+    "cache_flush": "0x60066593",
+    "bus_winmap": "0x60066719",
+    "bus_modeget": "0x600668c1",
+    "bus_modeset": "0x600668d1",
+    "job_bufidx": "0x6035e7d1",
+    "sf_blend_intermediate": "0x6036aca8",
+    "sf_blend_final": "0x6036ae23",
+    "sf_final_out": "0x60369b3d"
   },
   "ram_slots": {
     "copied_bitmask": "0xa272e474",
@@ -330,6 +340,45 @@
       "resume": "0x603ad9b8",
       "length": 6,
       "stock_hex": "fccc01002000"
+    },
+    "halation_wl_hook": {
+      "site": "0x60362471",
+      "resume": "0x60362478",
+      "art_wl": "0x60362482",
+      "length": 7,
+      "stock_hex": "f84708a501c80c"
+    },
+    "halation_weight_hook": {
+      "site": "0x603ad6db",
+      "resume": "0x603ad6e1",
+      "length": 6,
+      "stock_hex": "f824342c5802"
+    },
+    "halation_c11_hook": {
+      "site": "0x603adcfd",
+      "exit": "0x603ade6e",
+      "length": 9,
+      "stock_hex": "8df8c110f214cc6b01"
+    },
+    "halation_cpu_sf_word": {
+      "site": "0x60365d97",
+      "length": 4,
+      "stock_hex": "23ae3660",
+      "sf_final": "0x6036ae23",
+      "sf_intermediate": "0x6036aca8",
+      "sf_out": "0x60369b3d"
+    },
+    "halation_cpu_wdt_1": {
+      "site": "0x6005b241",
+      "length": 2,
+      "stock_hex": "800a",
+      "new_hex": "801e"
+    },
+    "halation_cpu_wdt_2": {
+      "site": "0x6005bcfd",
+      "length": 2,
+      "stock_hex": "800a",
+      "new_hex": "801e"
     }
   },
   "ui": {
