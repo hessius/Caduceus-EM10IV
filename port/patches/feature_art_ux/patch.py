@@ -45,6 +45,10 @@ SB_ICON3_SITE = 0x60D5A518       # 10 B: call 0x607f2719,[],4; mov (8,a2),d0
 SB_ICON3_EXPECT = "dd0182a9ff0004f80208"
 SB_ICON4_SITE = 0x60D5A593       # 10 B: call 0x607f2719,[],4; mov (12,a2),d0
 SB_ICON4_EXPECT = "dd8681a9ff0004f8020c"
+SB_LBLS_SITE = 0x60D59D99        # 5 B: call 0x60d59ea5,[d2,d3,a2,a3],116
+SB_LBLS_EXPECT = "cd0c01f074"
+SB_VIEWER_INIT = 0x60D59EA5
+SB_LBL_EMPTY_STR = 0x60FBB3BC
 SETTINGS_MGR = 0x607F2719
 
 # Picture Mode -> right ART submenu page descriptors (24 B each; indices 1..41 & 46..47)
@@ -88,6 +92,19 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     site = int(hk["site"], 16)
     length = int(hk["length"])
 
+    # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
+    # so asm_syms can reference sb_row2..4_desc directly in ux_art_sb_lbls.
+    menu_blob = bytearray()
+    sb_row_descs = []
+    for strs in (GRAIN_VAL_STRS, HAL_VAL_STRS, HAL_COLOR_VAL_STRS):
+        vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(strs):
+            menu_blob += struct.pack("<3I", val_idx, strw, SB_LBL_EMPTY_STR)
+        desc_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob += struct.pack("<2I", vals_ptr, 5)
+        sb_row_descs.append(desc_ptr)
+    sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
+
     asm_syms = {
         "E140_P_GET": syms["p_get"],
         "E140_LANG_BANK_GET": LANG_BANK_GET,
@@ -107,6 +124,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_ICON2_RESUME": 0x60D5A4AF,
         "E140_SB_ICON3_RESUME": 0x60D5A522,
         "E140_SB_ICON4_RESUME": 0x60D5A59D,
+        "E140_SB_LBL_ROW2": sb_row2_desc,
+        "E140_SB_LBL_ROW3": sb_row3_desc,
+        "E140_SB_LBL_ROW4": sb_row4_desc,
+        "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
+        "E140_SB_LBLS_RESUME": 0x60D59D9E,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
     }
@@ -157,6 +179,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SB_ICON2_SITE, 10, SB_ICON2_EXPECT, out["ux_art_sb_icon2"], "ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2)"),
         (SB_ICON3_SITE, 10, SB_ICON3_EXPECT, out["ux_art_sb_icon3"], "ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3)"),
         (SB_ICON4_SITE, 10, SB_ICON4_EXPECT, out["ux_art_sb_icon4"], "ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4)"),
+        (SB_LBLS_SITE, 5, SB_LBLS_EXPECT, out["ux_art_sb_lbls"], "ART viewer row2/3/4 option labels -> ux_art_sb_lbls"),
     ):
         edits.append({
             "kind": "0x100",
@@ -169,7 +192,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # Picture Mode -> right ART submenu pages: drop unused Add Effects + old filter SIDs,
     # append Grain (461), Halation (463), Halo Color (889) backed by extended Section 6 tables.
-    menu_blob = bytearray()
     for tbl_name, tbl_base, empty_str_ptr in PM_ART_TABLES:
         grain_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
         for val_idx, strw in enumerate(GRAIN_VAL_STRS):
@@ -408,6 +430,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_art_sb_icon2": hex(out["ux_art_sb_icon2"]),
             "ux_art_sb_icon3": hex(out["ux_art_sb_icon3"]),
             "ux_art_sb_icon4": hex(out["ux_art_sb_icon4"]),
+            "ux_art_sb_lbls": hex(out["ux_art_sb_lbls"]),
             "ux_grain_level": hex(out["ux_grain_level"]),
             "ux_hl_should_run": hex(out["ux_hl_should_run"]),
             "ux_hl_weight": hex(out["ux_hl_weight"]),

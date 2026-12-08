@@ -582,8 +582,8 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
 ### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `a3929c8951ad4d55ce8309dc9a64df5a90e74b79f4bff9d07f8253e9089560fc`)
-- **Edits:** `267` spans, `25599` bytes modified in `0x100` (`24352` B in proven section tails, `7706` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `6d4a0a68b62b8568af55e65756a7fbe38f56d7570fd4a12007867ffbc31fe238`)
+- **Edits:** `268` spans, `25856` bytes modified in `0x100` (`24612` B in proven section tails, `7711` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -618,7 +618,7 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 | `0x6121c040..0x6121cc4c` | 3084 | 3015 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3084 B, data @ 0x6121c928) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
-| `0x6121d000..0x6121d6b4` | 1716 | 1672 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (1716 B) |
+| `0x6121d000..0x6121d6ec` | 1772 | 1726 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (1772 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
 | `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
@@ -627,6 +627,7 @@
 | `0x60d5a4a5..0x60d5a4af` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2) |
 | `0x60d5a518..0x60d5a522` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3) |
 | `0x60d5a593..0x60d5a59d` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4) |
+| `0x60d59d99..0x60d59d9e` | 5 | 5 | `allowlisted_hook_or_data` | ART viewer row2/3/4 option labels -> ux_art_sb_lbls |
 | `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->4) w/ Grain+Halation+HaloColor |
 | `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611a4e84..0x611a4e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[3] pg=0x4f items (3->4) w/ Grain+Halation+HaloColor |
@@ -644,7 +645,7 @@
 | `0x611a4fa4..0x611a4fac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[15] pg=0x5b items (3->4) w/ Grain+Halation+HaloColor |
 | `0x611a4fbc..0x611a4fc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[16] pg=0x5c items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611a4fd4..0x611a4fdc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[17] pg=0x5d items (1->3) w/ Grain+Halation+HaloColor |
-| `0x611a4fec..0x611a4ff4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[18] pg=0x5e items (1->3) w/ Grain+Halation+HaloColor |
+| `0x611a4fec..0x611a4ff4` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmA[18] pg=0x5e items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611a5004..0x611a500c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[19] pg=0x5f items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611a501c..0x611a5024` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[20] pg=0x60 items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611a5034..0x611a503c` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmA[21] pg=0x61 items (3->3) w/ Grain+Halation+HaloColor |
@@ -695,7 +696,7 @@
 | `0x611b1cfc..0x611b1d04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[23] pg=0x63 items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611b1d14..0x611b1d1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[24] pg=0x64 items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611b1d2c..0x611b1d34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[25] pg=0x65 items (1->3) w/ Grain+Halation+HaloColor |
-| `0x611b1d44..0x611b1d4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[26] pg=0x66 items (1->3) w/ Grain+Halation+HaloColor |
+| `0x611b1d44..0x611b1d4c` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmB[26] pg=0x66 items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611b1d5c..0x611b1d64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[27] pg=0x67 items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611b1d74..0x611b1d7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[28] pg=0x68 items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611b1d8c..0x611b1d94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[29] pg=0x69 items (1->3) w/ Grain+Halation+HaloColor |
@@ -795,9 +796,9 @@
 | `0x61132838..0x61132840` | 8 | 4 | `allowlisted_hook_or_data` | PM act[9] pg=0x12 (5->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x6113285c..0x61132864` | 8 | 4 | `allowlisted_hook_or_data` | PM act[10] pg=0x13 (3->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132880..0x61132888` | 8 | 4 | `allowlisted_hook_or_data` | PM act[11] pg=0x14 (3->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
-| `0x611328a4..0x611328ac` | 8 | 3 | `allowlisted_hook_or_data` | PM act[12] pg=0x15 (4->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
-| `0x611328c8..0x611328d0` | 8 | 3 | `allowlisted_hook_or_data` | PM act[13] pg=0x16 (4->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
-| `0x611328ec..0x611328f4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[14] pg=0x17 (3->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
+| `0x611328a4..0x611328ac` | 8 | 2 | `allowlisted_hook_or_data` | PM act[12] pg=0x15 (4->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
+| `0x611328c8..0x611328d0` | 8 | 2 | `allowlisted_hook_or_data` | PM act[13] pg=0x16 (4->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
+| `0x611328ec..0x611328f4` | 8 | 3 | `allowlisted_hook_or_data` | PM act[14] pg=0x17 (3->4) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132910..0x61132918` | 8 | 4 | `allowlisted_hook_or_data` | PM act[15] pg=0x18 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132934..0x6113293c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[16] pg=0x90 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132958..0x61132960` | 8 | 4 | `allowlisted_hook_or_data` | PM act[17] pg=0x91 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
@@ -812,7 +813,7 @@
 | `0x61132a9c..0x61132aa4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[26] pg=0x9a (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132ac0..0x61132ac8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[27] pg=0x9b (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132ae4..0x61132aec` | 8 | 4 | `allowlisted_hook_or_data` | PM act[28] pg=0x9c (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
-| `0x61132b08..0x61132b10` | 8 | 4 | `allowlisted_hook_or_data` | PM act[29] pg=0x9d (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
+| `0x61132b08..0x61132b10` | 8 | 3 | `allowlisted_hook_or_data` | PM act[29] pg=0x9d (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132b2c..0x61132b34` | 8 | 3 | `allowlisted_hook_or_data` | PM act[30] pg=0x9e (3->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132b50..0x61132b58` | 8 | 4 | `allowlisted_hook_or_data` | PM act[31] pg=0x9f (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132b74..0x61132b7c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[32] pg=0xa0 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
@@ -825,14 +826,14 @@
 | `0x61132c70..0x61132c78` | 8 | 4 | `allowlisted_hook_or_data` | PM act[39] pg=0xa7 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132c94..0x61132c9c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[40] pg=0xa8 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x61132cb8..0x61132cc0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[41] pg=0xa9 (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
-| `0x61132cdc..0x61132ce4` | 8 | 3 | `allowlisted_hook_or_data` | PM act[42] pg=0xaa (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
+| `0x61132cdc..0x61132ce4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[42] pg=0xaa (1->3) w/ Grain(405)+Halation(409)+HaloColor(410) |
 | `0x611bd5c0..0x611bd5c8` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Grain(0x69) vals + blank help |
 | `0x611bd620..0x611bd628` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Halation(0x6d) vals + blank help |
 | `0x611bd638..0x611bd640` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) vals + blank help |
 | `0x611bd630..0x611bd634` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) header -> Halo Color (0x7f00) |
 | `0x611b514c..0x611b5150` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid461) |
 | `0x611b5164..0x611b5168` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid463) |
-| `0x6121f000..0x61221fb0` | 12208 | 12202 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (12208 B) |
+| `0x6121f000..0x6122207c` | 12412 | 12405 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (12412 B) |
 | `0x60b8ee50..0x60b8efe0` | 400 | 386 | `section_5_tail` | feature_grain code (400 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee8 gr_free=0x60b8ef3a gr_sel=0x60b8ef51 gr_c1=0x60b8ef7e) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc |

@@ -359,7 +359,8 @@
         "0x60d5e996",
         "0x60d5a4a5",
         "0x60d5a518",
-        "0x60d5a593"
+        "0x60d5a593",
+        "0x60d59d99"
       ],
       "description": "Global OSD GetString localized/quick-menu ART names (#100) + 3 independent ART Film-Sim/Grain/Halation/HaloColor sliders (sid 461/463/889)."
     }

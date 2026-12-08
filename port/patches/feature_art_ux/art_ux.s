@@ -24,6 +24,7 @@
     .global ux_art_sb_icon2
     .global ux_art_sb_icon3
     .global ux_art_sb_icon4
+    .global ux_art_sb_lbls
     .global ux_grain_level
     .global ux_hl_should_run
     .global ux_hl_weight
@@ -533,6 +534,22 @@ ux_art_sb_icon4:
     call    E140_SETTINGS_MGR, [], 4
     mov     (12, a2), d0
     jmp     E140_SB_ICON4_RESUME
+
+ux_art_sb_lbls:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    mov     d2, a0
+    mov     E140_SB_LBL_ROW2, d0     /* {sb_grain_vals, 5} */
+    mov     d0, (1828, a0)
+    mov     E140_SB_LBL_ROW3, d0     /* {sb_hal_vals, 5} */
+    mov     d0, (1832, a0)
+    mov     E140_SB_LBL_ROW4, d0     /* {sb_hcol_vals, 5} */
+    mov     d0, (1836, a0)
+1:
+    mov     d2, a0
+    call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
+    jmp     E140_SB_LBLS_RESUME
 
 /* ============================================================================
  * Read-only Data Tables (never executed)

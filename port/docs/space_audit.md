@@ -122,8 +122,8 @@ To host `feature_art_atlas` (`1,408 B`) and `feature_art_ux` (`~1.3 KiB` code + 
 - **Copied flash band (`camera-tested`):** `0x6121c000 .. 0x6122c000` inside the `700,416 B` pure-`0xFF` region below Section 7 (`0x612c7000`). A 16-byte sentinel (`E14S`) is written at `0x6121c000`.
 - **Module allocations inside extended Section 6:**
   - `feature_art_atlas` (`camera-tested` for Atlas #3 live-view tiles; `emulator-only` for Atlas #1/#2 + option/swatch tiles): `0x6121c040 .. <0x6121d000` (`4,032 B` budget; `3,084 B` used).
-  - `feature_art_ux` code (`camera-tested` for OSD GetString, `row3`/`row4` sidebar hooks, and PM pickers; `emulator-only` for `row2`, `icon2..4`, `0x7f00..0x7f05` Halo Color, and `Add Effects` removal): `0x6121d000 .. <0x6121f000` (`8,192 B` budget; `1,716 B` used).
-  - `feature_art_ux` menu data (`emulator-only` for Layer 1/2/3/4 ART submenu item, visibility, right-key action, and picker label tables for Grain `461` / Halation `463` / Halo Color `889`): `0x6121f000 .. <0x61225000` (`24,576 B` budget; `12,208 B` used).
+  - `feature_art_ux` code (`camera-tested` for OSD GetString, `row3`/`row4` sidebar hooks, and PM pickers; `emulator-only` for `row2`, `icon2..4`, `ux_art_sb_lbls`, `0x7f00..0x7f05` Halo Color, and `Add Effects` removal): `0x6121d000 .. <0x6121f000` (`8,192 B` budget; `1,772 B` used).
+  - `feature_art_ux` menu data (`emulator-only` for ART viewer strip row2/3/4 label tables + Layer 1/2/3/4 ART submenu item, visibility, right-key action, and picker label tables for Grain `461` / Halation `463` / Halo Color `889`): `0x6121f000 .. <0x61225000` (`24,576 B` budget; `12,412 B` used).
   - Remaining extended Section 6 headroom: `0x61225000 .. 0x6122c000` (`28 KiB`).
 - **Remaining uncopied gaps stay strictly FORBIDDEN:** `0x6122c000 .. 0x612c7000` (`634,880 B`) and all other inter-section gaps remain `0` permitted bytes.
 - **Why Section 9 is NOT extended:** Static disassembly revealed boot staging code/data immediately above Section 9 (`0x6143ca00 .. 0x6143d4db`), so Section 9's `loaded_end` (`0x6143a800`) is left untouched.
