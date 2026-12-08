@@ -251,12 +251,28 @@ console.log('=== verify_art_ux_emu ===');
       assert.equal(parseInt(r.debug.regs.a2, 16) >>> 0, a2Ptr, `sb icon 0x${site.toString(16)} must preserve a2`);
       return parseInt(r.debug.regs.d0, 16) | 0;
     };
-    assert.equal(runSbRows(69), 5, 'Pop Art (69) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.equal(runSbRows(70), 5, 'Soft Focus (70) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.equal(runSbRows(74), 5, 'Grainy Film (74) with LOOKS.BIN must expose 5 ART sidebar rows');
+    assert.equal(runSbRows(69), 9, 'Pop Art (69) with LOOKS.BIN must expose 9 ART sidebar rows');
+    assert.equal(runSbRows(70), 9, 'Soft Focus (70) with LOOKS.BIN must expose 9 ART sidebar rows');
+    assert.equal(runSbRows(74), 9, 'Grainy Film (74) with LOOKS.BIN must expose 9 ART sidebar rows');
     assert.deepEqual(runSbRowItem(0x60d5e89b, 0x60d5e8a2), { pc: 0x60d5ea26, sidOut: 461 });
     assert.deepEqual(runSbRowItem(0x60d5e923, 0x60d5e92a), { pc: 0x60d5ea26, sidOut: 463 });
     assert.deepEqual(runSbRowItem(0x60d5e996, 0x60d5e99d), { pc: 0x60d5ea26, sidOut: 889 });
+    // rows 5..8 (split) dispatched through the fallback at 0x60d5e891
+    const runSbRowFb = (d2) => {
+      const r = s.input({
+        type: 'debug', op: 'call', fn: 0x60d5e891, stops: [0x60d5ea26, 0x60d5ea1e], limit: 200000,
+        regs: { d2 }, frame: [0xf0, 48],
+      });
+      assert.equal(r.debug?.end, 'stop', `sb row fb d2=${d2} failed: ${JSON.stringify(r.debug?.error)}`);
+      const pc = parseInt(r.debug.regs.pc, 16) >>> 0;
+      const sp = parseInt(r.debug.regs.sp, 16) >>> 0;
+      assert.equal(pc, 0x60d5ea26, `sb row fb d2=${d2} must reach row-done (0x60d5ea26)`);
+      return readBuf(s, sp + 12, 4).readUInt32LE(0);
+    };
+    assert.equal(runSbRowFb(5), 891, 'sb row 5 -> Shadow Tint (891)');
+    assert.equal(runSbRowFb(6), 892, 'sb row 6 -> Shadow Amount (892)');
+    assert.equal(runSbRowFb(7), 893, 'sb row 7 -> Highlight Tint (893)');
+    assert.equal(runSbRowFb(8), 894, 'sb row 8 -> Highlight Amount (894)');
     assert.equal(runSbIcon(0x60d5a4a5, 0x60d5a4af), 461);
     assert.equal(runSbIcon(0x60d5a518, 0x60d5a522), 463);
     assert.equal(runSbIcon(0x60d5a593, 0x60d5a59d), 889);
@@ -277,26 +293,33 @@ console.log('=== verify_art_ux_emu ===');
       assert.equal(parseInt(r.debug.regs.pc, 16) >>> 0, 0x60d59ea5);
       assert.equal(parseInt(r.debug.regs.a0, 16) >>> 0, VIEWER, 'a0 entering 0x60d59ea5 must equal this (d2)');
       assert.equal(parseInt(r.debug.regs.d2, 16) >>> 0, VIEWER, 'd2 entering 0x60d59ea5 must be preserved');
-      const ptrs = readBuf(s, VIEWER + 1828, 12);
-      return [ptrs.readUInt32LE(0), ptrs.readUInt32LE(4), ptrs.readUInt32LE(8)];
+      const ptrs = readBuf(s, VIEWER + 1828, 28);
+      return Array.from({ length: 7 }, (_, i) => ptrs.readUInt32LE(i * 4));
     };
-    const [p2, p3, p4] = runSbLbls();
+    const SPLIT_HUE_STRS = [0x7f100004, 0x7f110004];
+    for (let i = 0; i < 12; i++) SPLIT_HUE_STRS.push(((0x7f15 + i) << 16) | 0x0004);
+    const [p2, p3, p4, p5, p6, p7, p8] = runSbLbls();
     for (const [descPtr, expStrs, label] of [
       [p2, [0x0afc0004, 0x0afd0004, 0x0afe0004, 0x0aff0004, 0x0b000004], 'Row2 Grain'],
       [p3, [0x0b010004, 0x0b020004, 0x0b030004, 0x0b040004, 0x0b050004], 'Row3 Halation'],
       [p4, [0x7f010004, 0x7f020004, 0x7f030004, 0x7f040004, 0x7f050004], 'Row4 HaloColor'],
+      [p5, SPLIT_HUE_STRS, 'Row5 ShadowTint'],
+      [p6, [0x7f100004, 0x7f110004, 0x7f120004, 0x7f130004, 0x7f140004], 'Row6 ShadowAmt'],
+      [p7, SPLIT_HUE_STRS, 'Row7 HighlightTint'],
+      [p8, [0x7f100004, 0x7f110004, 0x7f120004, 0x7f130004, 0x7f140004], 'Row8 HighlightAmt'],
     ]) {
-      assert.ok(descPtr >= 0x6121f000 && descPtr < 0x61225000, `${label} desc 0x${descPtr.toString(16)} outside Sec 6 menu data`);
+      assert.ok(descPtr >= 0x6121f000 && descPtr < 0x61227000, `${label} desc 0x${descPtr.toString(16)} outside Sec 6 menu data`);
       const desc = readBuf(s, descPtr, 8);
       const arrPtr = desc.readUInt32LE(0);
-      assert.equal(desc.readUInt32LE(4), 5, `${label} count != 5`);
-      const ents = readBuf(s, arrPtr, 60);
-      for (let i = 0; i < 5; i++) {
+      const n = expStrs.length;
+      assert.equal(desc.readUInt32LE(4), n, `${label} count != ${n}`);
+      const ents = readBuf(s, arrPtr, n * 12);
+      for (let i = 0; i < n; i++) {
         assert.equal(ents.readUInt32LE(i * 12 + 0), i, `${label}[${i}] val_idx != ${i}`);
         assert.equal(ents.readUInt32LE(i * 12 + 4), expStrs[i], `${label}[${i}] strw mismatch`);
       }
     }
-    console.log('  [PASS] ART sidebar hooks (5 rows + row2/3/4 & icon2/3/4 -> 461/463/889 + row2/3/4 strip labels), stock tables & Monochrome untouched');
+    console.log('  [PASS] ART sidebar hooks (9 rows + row2..8 & icon2/3/4 -> 461/463/889/891..894 + row2..8 strip labels), stock tables & Monochrome untouched');
 
     // 3. Global OSD GetString (0x60d0c550)
     assert.equal(getOsdStr(s, 0x0249).text, 'Grain');
