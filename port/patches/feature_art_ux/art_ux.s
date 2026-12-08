@@ -1,0 +1,572 @@
+/* ============================================================================
+ * Caduceus OM-D E-M10 Mark IV (E140 v1.1) — Global OSD GetString (#100)
+ * + Independent ART Mode Film-Sim / Grain / Halation Sliders (Track 2 Option B)
+ *
+ * Placement: Extended Section 6 (0x6121d000 .. <0x6121f000, 0x100-only).
+ * Hooks:
+ *   - osd_str_hook @ 0x60d0c550 (6 B -> jmp osd_str_hook; nop)
+ * Exports (for feature_grain, feature_halation, feature_halation_cpu):
+ *   - ux_grain_level(a1 = look_rec) -> d0 = effective grain level (0..3), preserves a1
+ *   - ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (enable 0x80), 2 (grain handoff), preserves a1
+ *   - ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = combiner weight, preserves a1
+ *   - ux_hl_stage(a1 = look_rec, d2 = enable_cpu_check) -> d0 = 0 (bail) or (tint<<4)|stage, preserves a1
+ *
+ * Rules: zero clr aN; zero 0xf9/0xfb forms; 100% stock fallback when LOOKS.BIN absent.
+ * ============================================================================ */
+    .am33_2
+    .text
+    .global _start
+    .global osd_str_hook
+    .global ux_grain_level
+    .global ux_hl_should_run
+    .global ux_hl_weight
+    .global ux_hl_stage
+    .global data_start
+
+    .equ P_SD_STATE,   6
+    .equ P_LOOKS_PTR,  8
+    .equ P_LOOKS_META, 12
+    .equ P_RING_IDX,   40
+    .equ P_RING_BUF,   48        /* 4 x 48B UTF-16LE slots in 256B P block */
+
+_start:
+
+/* ============================================================================
+ * 1. Global OSD GetString hook @ 0x60d0c550
+ *    Stock fn ABI: call 0x60d0c550,[d2],8 (d0 = str_id -> a0 = wchar*, ret [d2],8).
+ *    Displaced 6B: mov d0,d2; call E140_LANG_BANK_GET,[],0 -> resume 0x60d0c556.
+ * ============================================================================ */
+osd_str_hook:
+    mov     d0, d2
+    call    osd_str_resolve, [d2, d3, a2, a3], 24
+    cmp     0, a0
+    beq     .Losd_stock
+    ret     [d2], 8
+
+.Losd_stock:
+    mov     d2, d0                   /* restore d0 = str_id before bank helper */
+    call    E140_LANG_BANK_GET, [], 0
+    jmp     E140_OSD_STR_RESUME      /* 0x60d0c556 (d2 == str_id intact!) */
+
+/* osd_str_resolve(d0 = str_id) -> a0 = wchar* or 0 for stock fallback */
+osd_str_resolve:
+    mov     d0, d2                   /* d2 = str_id */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lres_null
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     .Lres_null
+    mov     (P_LOOKS_PTR, a0), d1
+    cmp     0, d1
+    beq     .Lres_null
+    movhu   (P_LOOKS_META, a0), d0   /* n_looks */
+    cmp     1, d0
+    blt     .Lres_null
+    cmp     32, d0
+    bgt     .Lres_null
+
+    mov     a0, a2                   /* a2 = P */
+    mov     d1, a3                   /* a3 = looks_ptr */
+
+    /* 1a. Check static Grain/Halation label overrides */
+    mov     ux_str_tbl, a0
+.Lux_str_loop:
+    movhu   (0, a0), d0
+    cmp     0, d0
+    beq     .Lchk_art_osd
+    cmp     d2, d0
+    beq     .Lux_str_hit
+    add     4, a0
+    bra     .Lux_str_loop
+
+.Lux_str_hit:
+    movhu   (2, a0), d0
+    mov     ux_str_pool, a0
+    add     d0, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lchk_art_osd:
+    /* 1b. Check 16 base ART filter OSD string IDs (plain, @A032@, @A051@) */
+    mov     art_osd_tbl, a0
+.Lart_loop:
+    movhu   (0, a0), d0
+    cmp     0, d0
+    beq     .Lres_null
+    cmp     d2, d0
+    beq     .Lart_hit
+    add     4, a0
+    bra     .Lart_loop
+
+.Lart_hit:
+    movbu   (2, a0), d0              /* art_idx 0..15 */
+    mov     d0, d1
+    add     d0, d0
+    add     d1, d0                   /* d0 = art_idx * 3 */
+    mov     art_slot_tbl, a0
+    add     d0, a0
+    movbu   (0, a0), d2              /* d2 = base_slot */
+    movbu   (1, a0), d3              /* d3 = max_var */
+    movbu   (2, a0), d1              /* d1 = prop_idx (0 or 1..12) */
+    cmp     0, d1
+    beq     .Lslot_ok
+
+    mov     E140_PROP_ART_VAR_KEY, d0
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    cmp     1, d0
+    blt     .Lslot_ok
+    cmp     d3, d0
+    bgt     .Lslot_ok
+    add     -1, d0
+    add     d0, d2                   /* d2 = slot = base_slot + var - 1 */
+
+.Lslot_ok:
+    movhu   (P_LOOKS_META, a2), d0
+    cmp     d0, d2
+    bcc     .Lres_null               /* slot >= n_looks -> stock fallback */
+
+    /* name_ptr = looks_ptr + 112 + (slot << 6) */
+    mov     d2, d0
+    asl     6, d0
+    mov     a3, a0
+    add     d0, a0
+    add     112, a0
+    movbu   (a0), d0
+    cmp     0, d0
+    beq     .Lres_null               /* empty name -> stock fallback */
+
+    /* Allocate rotating slot in P+48..P+239 (4 x 48 B) */
+    mov     (P_RING_IDX, a2), d0
+    mov     d0, d1
+    inc     d1
+    mov     d1, (P_RING_IDX, a2)
+    and     3, d0
+    mov     d0, d1
+    asl     5, d0                    /* idx * 32 */
+    asl     4, d1                    /* idx * 16 */
+    add     d1, d0                   /* idx * 48 */
+    mov     a2, a1
+    add     P_RING_BUF, a1
+    add     d0, a1                   /* a1 = dest UTF-16LE buffer */
+    mov     a1, a3                   /* save start ptr in a3 */
+
+    clr     d1
+.Lutf16_cp:
+    movbu   (a0), d0
+    cmp     0, d0
+    beq     .Lutf16_end
+    movhu   d0, (a1)
+    inc     a0
+    add     2, a1
+    inc     d1
+    cmp     15, d1
+    bne     .Lutf16_cp
+
+.Lutf16_end:
+    clr     d0
+    movhu   d0, (a1)
+    mov     a3, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lres_null:
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 2. Slider Helper: ux_grain_level(a1 = look_rec) -> d0 = 0..3 (preserves a1)
+ *    sid 461 (prop 0xdd61, 0): 0=Look, 1=Off(0), 2=Low(1), 3=Med(2), 4=High(3)
+ * ============================================================================ */
+ux_grain_level:
+    mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
+    mov     E140_PROP_GRAIN_KEY, d0
+    clr     d1
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    mov     (4, sp), a1
+
+    cmp     1, d0
+    blt     .Lgl_look
+    cmp     4, d0
+    bgt     .Lgl_look
+    add     -1, d0                   /* 1->0, 2->1, 3->2, 4->3 */
+    ret     [d2, d3, a2, a3], 24
+
+.Lgl_look:
+    movbu   (24, a1), d0
+    cmp     3, d0
+    bls     1f
+    clr     d0
+1:
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 3. Internal helper: ux_hl_read(a1 = look_rec) ->
+ *      d0 = effect_id (1..3 or 0), d1 = strength (1..5 or 0), a0 = tint (0..4)
+ *    Clobbers d0, d1, a0; preserves a1, d2, d3, a2, a3.
+ * ============================================================================ */
+ux_hl_read:
+    mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
+    mov     E140_PROP_HAL_KEY, d0
+    clr     d1
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    mov     (4, sp), a1
+
+    cmp     1, d0
+    beq     .Lhl_off
+    cmp     2, d0
+    beq     .Lhl_low
+    cmp     3, d0
+    beq     .Lhl_med
+    cmp     4, d0
+    beq     .Lhl_high
+
+    /* Look Default (0 or unknown) */
+    movbu   (28, a1), d0
+    movbu   (29, a1), d1
+    movbu   (47, a1), d2
+    mov     d2, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lhl_off:
+    clr     d0
+    clr     d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lhl_low:
+    mov     2, d0
+    mov     1, d1
+    mov     1, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lhl_med:
+    mov     2, d0
+    mov     3, d1
+    mov     1, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lhl_high:
+    mov     2, d0
+    mov     5, d1
+    mov     1, a0
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 4. ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (go_art), 2 (grain handoff)
+ * ============================================================================ */
+ux_hl_should_run:
+    mov     a1, a2
+    call    ux_hl_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    blt     .Lsr_skip
+    cmp     3, d0
+    bhi     .Lsr_skip
+    cmp     1, d1
+    blt     .Lsr_skip
+    cmp     5, d1
+    bhi     .Lsr_skip
+
+.if ENABLE_GRAIN
+    mov     a2, a1
+    call    ux_grain_level, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lsr_go
+    mov     2, d0                    /* grain + halation -> let gr_wl build GF Block-2 */
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+.endif
+
+.Lsr_go:
+    mov     1, d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+.Lsr_skip:
+    clr     d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 5. ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = SF weight (or 1024), preserves a1
+ * ============================================================================ */
+ux_hl_weight:
+    mov     a1, a2
+    mov     d2, a3                   /* save caller PC across call */
+    call    ux_hl_read, [d2, d3, a2, a3], 24
+    mov     a0, d3
+    /* d0=effect_id, d1=strength, d3=tint */
+    cmp     1, d0
+    blt     .Lw_neutral
+    cmp     3, d0
+    bhi     .Lw_neutral
+    cmp     1, d1
+    blt     .Lw_neutral
+    cmp     5, d1
+    bhi     .Lw_neutral
+
+    add     -1, d1
+    add     d1, d1                   /* offset = (strength - 1) * 2 */
+    cmp     3, d0
+    bne     .Lw_bloom
+
+    /* Clarity (effect_id == 3): Combiner 11 uses clarity LUT, C12 neutral 1024 */
+    cmp     E140_C11_RET, a3
+    bne     .Lw_neutral
+    mov     ux_clarity_w, a0
+    add     d1, a0
+    movhu   (a0), d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+.Lw_bloom:
+.if ENABLE_HALATION_CPU
+    cmp     2, d0
+    beq     .Lw_neutral              /* effect_id=2 handled crisp by h6 CPU pass */
+.endif
+    mov     d0, d2                   /* save effect_id */
+    mov     ux_bloom_w, a0
+    add     d1, a0
+    movhu   (a0), d0
+    cmp     E140_C11_RET, a3
+    bne     .Lw_done                 /* C12 gets base bloom weight */
+    cmp     4, d3
+    bls     1f
+    clr     d3
+1:
+    cmp     2, d2
+    bne     2f
+    cmp     0, d3
+    bne     2f
+    mov     1, d3                    /* effect_id == 2 tint 0 defaults to Red (1) */
+2:
+    add     d3, d0
+.Lw_done:
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+.Lw_neutral:
+    mov     1024, d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 6. ux_hl_stage(a1 = look_rec) -> d0 = (tint << 4) | stage (or 0 to bail)
+ * ============================================================================ */
+ux_hl_stage:
+    mov     a1, a2
+    call    ux_hl_read, [d2, d3, a2, a3], 24
+    mov     a0, d3
+    /* d0=effect_id, d1=strength, d3=tint */
+    add     -1, d1
+    cmp     5, d1
+    bcc     .Lst_zero
+    lsr     1, d1
+    inc     d1                       /* stage 1..3 */
+
+    cmp     2, d0
+    beq     .Lst_eff2
+    cmp     1, d0
+    bne     .Lst_zero
+    cmp     1, d3
+    blt     .Lst_zero
+    cmp     4, d3
+    bhi     .Lst_zero
+    bra     .Lst_pack
+
+.Lst_eff2:
+    add     -1, d3
+    cmp     4, d3
+    bcs     1f
+    clr     d3
+1:
+    inc     d3
+
+.Lst_pack:
+    asl     4, d3
+    or      d1, d3
+    mov     d3, d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+.Lst_zero:
+    clr     d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * Read-only Data Tables (never executed)
+ * ============================================================================ */
+    .balign 2
+data_start:
+
+ux_bloom_w:
+    .hword 942, 881, 819, 748, 666
+ux_clarity_w:
+    .hword 1100, 1180, 1260, 1340, 1420
+
+art_slot_tbl:
+    /* {base_slot, max_var, prop_idx} for art_idx 0..15 */
+    .byte 0,  2, 1     /*  0: hw_pm 100 Pop Art I/II */
+    .byte 2,  1, 0     /*  1: hw_pm 101 Soft Focus */
+    .byte 3,  2, 4     /*  2: hw_pm 102 Pale&Light I/II */
+    .byte 5,  1, 0     /*  3: hw_pm 103 Light Tone */
+    .byte 6,  2, 2     /*  4: hw_pm 104 Grainy Film I/II */
+    .byte 8,  3, 3     /*  5: hw_pm 105 Pin Hole I/II/III */
+    .byte 11, 2, 9     /*  6: hw_pm 106 Diorama I/II */
+    .byte 13, 2, 5     /*  7: hw_pm 107 Cross Process I/II */
+    .byte 15, 1, 0     /*  8: hw_pm 108 Gentle Sepia */
+    .byte 16, 2, 6     /*  9: hw_pm 109 Dramatic Tone I/II */
+    .byte 18, 2, 7     /* 10: hw_pm 119 Key Line I/II */
+    .byte 20, 2, 8     /* 11: hw_pm 120 Watercolor I/II */
+    .byte 22, 3, 10    /* 12: hw_pm 121 Vintage I/II/III */
+    .byte 25, 3, 11    /* 13: hw_pm 122 Partial Color I/II/III */
+    .byte 28, 2, 12    /* 14: hw_pm 123 Bleach Bypass I/II */
+    .byte 30, 1, 0     /* 15: hw_pm 124 Instant Film */
+
+    .balign 2
+art_osd_tbl:
+    /* {u16 str_id, u8 art_idx, u8 0} — plain, @A032@, and @A051@ base ART filter IDs */
+    /* Plain base IDs (quick menu / active OSD indicator) */
+    .hword 0x0043
+    .byte 0, 0
+    .hword 0x0044
+    .byte 1, 0
+    .hword 0x0042
+    .byte 2, 0
+    .hword 0x0041
+    .byte 3, 0
+    .hword 0x0040
+    .byte 4, 0
+    .hword 0x0045
+    .byte 5, 0
+    .hword 0x003d
+    .byte 6, 0
+    .hword 0x003c
+    .byte 7, 0
+    .hword 0x003f
+    .byte 8, 0
+    .hword 0x003e
+    .byte 9, 0
+    .hword 0x05ff
+    .byte 10, 0
+    .hword 0x0708
+    .byte 11, 0
+    .hword 0x0489
+    .byte 12, 0
+    .hword 0x048a
+    .byte 13, 0
+    .hword 0x0d24
+    .byte 14, 0
+    .hword 0x0d66
+    .byte 15, 0
+    /* @A032@.. prefixed IDs */
+    .hword 0x0255
+    .byte 0, 0
+    .hword 0x0256
+    .byte 1, 0
+    .hword 0x0257
+    .byte 2, 0
+    .hword 0x0258
+    .byte 3, 0
+    .hword 0x0259
+    .byte 4, 0
+    .hword 0x025a
+    .byte 5, 0
+    .hword 0x025b
+    .byte 6, 0
+    .hword 0x0246
+    .byte 7, 0
+    .hword 0x028a
+    .byte 8, 0
+    .hword 0x0247
+    .byte 9, 0
+    .hword 0x0600
+    .byte 10, 0
+    .hword 0x0709
+    .byte 11, 0
+    .hword 0x048b
+    .byte 12, 0
+    .hword 0x048c
+    .byte 13, 0
+    .hword 0x0d27
+    .byte 14, 0
+    /* @A051@.. Picture Mode / SCP base IDs */
+    .hword 0x0a8e
+    .byte 0, 0
+    .hword 0x0a8f
+    .byte 1, 0
+    .hword 0x04a3
+    .byte 2, 0
+    .hword 0x04c9
+    .byte 3, 0
+    .hword 0x04d6
+    .byte 4, 0
+    .hword 0x04f7
+    .byte 5, 0
+    .hword 0x0a90
+    .byte 6, 0
+    .hword 0x0a91
+    .byte 7, 0
+    .hword 0x0a92
+    .byte 8, 0
+    .hword 0x0a93
+    .byte 9, 0
+    .hword 0x0a94
+    .byte 10, 0
+    .hword 0x0a95
+    .byte 11, 0
+    .hword 0x0a96
+    .byte 12, 0
+    .hword 0x0a97
+    .byte 13, 0
+    .hword 0x0d67
+    .byte 15, 0
+    .hword 0, 0
+
+ux_str_tbl:
+    .hword 0x0249, (.Ls_grain - ux_str_pool)
+    .hword 0x024a, (.Ls_hal - ux_str_pool)
+    .hword 0x0afc, (.Ls_gr_look - ux_str_pool)
+    .hword 0x0afd, (.Ls_gr_off - ux_str_pool)
+    .hword 0x0afe, (.Ls_gr_low - ux_str_pool)
+    .hword 0x0aff, (.Ls_gr_med - ux_str_pool)
+    .hword 0x0b00, (.Ls_gr_high - ux_str_pool)
+    .hword 0x0b01, (.Ls_hl_look - ux_str_pool)
+    .hword 0x0b02, (.Ls_hl_off - ux_str_pool)
+    .hword 0x0b03, (.Ls_hl_low - ux_str_pool)
+    .hword 0x0b04, (.Ls_hl_med - ux_str_pool)
+    .hword 0x0b05, (.Ls_hl_high - ux_str_pool)
+    .hword 0x0b0e, (.Ls_look - ux_str_pool)
+    .hword 0x0b0f, (.Ls_look - ux_str_pool)
+    .hword 0, 0
+
+    .balign 2
+ux_str_pool:
+.Ls_grain:
+    .hword 'G','r','a','i','n',0
+.Ls_hal:
+    .hword 'H','a','l','a','t','i','o','n',0
+.Ls_look:
+    .hword 'N',':','L','o','o','k',0
+.Ls_gr_look:
+    .hword 'G','r','a','i','n',':',' ','L','o','o','k',0
+.Ls_gr_off:
+    .hword 'G','r','a','i','n',':',' ','O','f','f',0
+.Ls_gr_low:
+    .hword 'G','r','a','i','n',':',' ','L','o','w',0
+.Ls_gr_med:
+    .hword 'G','r','a','i','n',':',' ','M','e','d',0
+.Ls_gr_high:
+    .hword 'G','r','a','i','n',':',' ','H','i','g','h',0
+.Ls_hl_look:
+    .hword 'H','a','l','a','t','i','o','n',':',' ','L','o','o','k',0
+.Ls_hl_off:
+    .hword 'H','a','l','a','t','i','o','n',':',' ','O','f','f',0
+.Ls_hl_low:
+    .hword 'H','a','l','a','t','i','o','n',':',' ','L','o','w',0
+.Ls_hl_med:
+    .hword 'H','a','l','a','t','i','o','n',':',' ','M','e','d',0
+.Ls_hl_high:
+    .hword 'H','a','l','a','t','i','o','n',':',' ','H','i','g','h',0

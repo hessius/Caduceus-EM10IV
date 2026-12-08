@@ -111,3 +111,18 @@ No inter-section gaps are touched; `both` diff is 4,483 bytes in `0x100`.
 Guard margins still apply: sec1 head 24 B / tail ≥32 B, sec3 head 64 B / tail 16 B, sec6 head 376 B,
 sec9 head 28 B / tail ≥32 B. The `both` 12 B sec1 slack means any later core change must re-run the
 allocator (`port/scripts/module_layout.py`) and the full binary audit.
+
+---
+
+## 7. Track 3: Extended Section 6 (`feature_sec6_ext`)
+
+To host `feature_art_atlas` (`1,404 B`) and `feature_art_ux` (`~1.5 KiB`) without touching Section 9 or any uncopied inter-section gap, `feature_sec6_ext` raises Section 6's `loaded_end` word in `section_end` (`0x60045794`):
+
+- **Patch site (`analysis/guess` + `emulator-only`):** `0x600457cc` (`section_end(6)` immediate): `0x6121c000 -> 0x6122c000` (`+65,536 B` / `+64 KiB`, `0x800`-aligned).
+- **Copied flash band:** `0x6121c000 .. 0x6122c000` inside the `700,416 B` pure-`0xFF` region below Section 7 (`0x612c7000`). A 16-byte sentinel (`E14S`) is written at `0x6121c000`.
+- **Module allocations inside extended Section 6:**
+  - `feature_art_atlas`: `0x6121c040 .. <0x6121d000` (`4,032 B` budget).
+  - `feature_art_ux`: `0x6121d000 .. <0x6121f000` (`8,192 B` budget).
+  - Remaining extended Section 6 headroom: `0x6121f000 .. 0x6122c000` (`52 KiB`).
+- **Remaining uncopied gaps stay strictly FORBIDDEN:** `0x6122c000 .. 0x612c7000` (`634,880 B`) and all other inter-section gaps remain `0` permitted bytes.
+- **Why Section 9 is NOT extended:** Static disassembly revealed boot staging code/data immediately above Section 9 (`0x6143ca00 .. 0x6143d4db`), so Section 9's `loaded_end` (`0x6143a800`) is left untouched.

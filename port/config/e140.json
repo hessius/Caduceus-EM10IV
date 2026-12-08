@@ -103,7 +103,7 @@
     "pool_blk_size_table": "0x600267a4",
     "get_tid": "0x600317ac",
     "prop_getter": "0x6005e96f",
-    "prop_setter": "0x6005e9ee",
+    "prop_setter": "0x6005ea20",
     "fopen": "0x60634d6b",
     "fclose": "0x60634d74",
     "fwrite": "0x60634df0",
@@ -379,6 +379,25 @@
       "length": 2,
       "stock_hex": "800a",
       "new_hex": "801e"
+    },
+    "sec6_end_imm": {
+      "site": "0x600457cc",
+      "length": 4,
+      "stock_hex": "00c02161",
+      "ext_end": "0x6122c000"
+    },
+    "osd_string_get_hook": {
+      "site": "0x60d0c550",
+      "length": 6,
+      "stock_hex": "82cd16000000",
+      "bank_get": "0x60d0c567",
+      "resume": "0x60d0c556"
+    },
+    "art_ux_submenus": {
+      "extra_sites": [
+        { "site": "0x60fbb64c", "length": 868 },
+        { "site": "0x60fbcf1c", "length": 868 }
+      ]
     }
   },
   "ui": {

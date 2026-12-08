@@ -25,7 +25,7 @@
 | Heap Pool Tables | `0x60026df4`/`e04`/`e34` | `0x60026764`/`6774`/`67a4` | objdump (`0x60022a61`) | **Y** | Med | `analysis/guess` | `base`: `[0xa1bce7c0, 0xa1f8d800, 0xa1dd8d40, 0xa27f3500]`; `count`: `[0xb2, 0x15, 0x2b, 0x64]`; `blk`: `[0xc0, 0x840, 0x4040, 0xc0]`. |
 | `get_tid` | `0x600317ac` | `0x600317ac` | `xmatch` | **Y** | Low | `analysis/guess` | `a0 = &u16 out` → `d0 = 0` ok / `-25` not a task. |
 | `prop_getter` | `0x6005e971` | `0x6005e96f` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `(d0 key, d1 idx, a0 0)` → `d0` value (`Set/Get` setting storage). |
-| `prop_setter` | — | `0x6005e9ee` | objdump (next to `prop_getter`) | **Y** | Med | `analysis/guess` | `(d0 key, a1 src)` property writer (`0x6005d922` lookup). |
+| `prop_setter` | — | `0x6005ea20` | objdump (next to `prop_getter`) | **Y** | Med | `emulator-only` | `(d0 key, d1 idx, a0 0, a1 val)` property writer (`ret [d2,d3,a2,a3],40`). Note: `0x6005e9ee` is `prop_read_bytes`. |
 | `fopen` | `0x60634fbc` | `0x60634d6b` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `a0 path, a1 mode -> a0 FILE*` (`ret [],4`). |
 | `fclose` | `0x60634fc5` | `0x60634d74` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Msg `0x10002`, `a0 handle` (`ret [d2,a2,a3],16`). |
 | `fwrite` | — | `0x60634df0` | objdump + string xref `"fwrite"` | **Y** | Low | `analysis/guess` | Msg `0x10003`, 77 callers; wraps `0x606454f0` (`ret [d2,d3,a2,a3],24`). |

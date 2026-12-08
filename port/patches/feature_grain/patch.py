@@ -28,9 +28,14 @@ def _jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assemble_asm = helpers["assemble_asm"]
-    resolve = helpers.get("symbols", {}).get("resolve_look")
+    syms = helpers.get("symbols", {})
+    resolve = syms.get("resolve_look")
     if not resolve:
         raise RuntimeError("feature_grain requires feature_caduceus")
+    selected = helpers.get("selected_modules", ())
+    enable_ux = int("feature_art_ux" in selected)
+    if enable_ux and "ux_grain_level" not in syms:
+        raise RuntimeError("feature_grain with feature_art_ux requires ux_grain_level symbol")
 
     hk_wl = cfg["hooks"]["grain_wl_hook"]
     hk_al = cfg["hooks"]["grain_alloc_hook"]
@@ -41,6 +46,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     src = (Path(__file__).resolve().parent / "grain.s").read_text()
     syms = {
         "E140_RESOLVE_LOOK": resolve,
+        "E140_UX_GRAIN_LEVEL": syms.get("ux_grain_level", 0),
+        "ENABLE_ART_UX_SLIDERS": enable_ux,
         "E140_WL_GF": WL_GF,
         "E140_WL_STOCK": WL_STOCK,
         "E140_ALLOC_GF": ALLOC_GF,

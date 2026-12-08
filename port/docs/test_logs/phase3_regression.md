@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-07T20:46:15.228Z
+**Date:** 2026-12-08T05:54:14.852Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 6ec238aca3e3ce2cb131d4dceaa21c33c2f582523bb8b7a8eb06577974308ea9
-- Build 2 SHA256SUMS hash: 6ec238aca3e3ce2cb131d4dceaa21c33c2f582523bb8b7a8eb06577974308ea9
+- Build 1 SHA256SUMS hash: f5ff232b759347f8143f6ddeccbfb40dad2fae757d26b97bdfceb1ad8dc628d9
+- Build 2 SHA256SUMS hash: f5ff232b759347f8143f6ddeccbfb40dad2fae757d26b97bdfceb1ad8dc628d9
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 18 targets (PASS)
-- clr aN instructions: 0 (PASS across 18 targets)
-- OE re-parse & checksum: PASS across 18 targets
+- Inter-section gap bytes: 0 across all 20 targets (PASS)
+- clr aN instructions: 0 (PASS across 20 targets)
+- OE re-parse & checksum: PASS across 20 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -133,6 +133,8 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
+- **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
+- **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
@@ -148,6 +150,8 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
 - feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
 - #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**
+- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)
+- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

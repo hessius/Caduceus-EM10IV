@@ -22,7 +22,8 @@ def _jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assemble_asm = helpers["assemble_asm"]
-    resolve = helpers.get("symbols", {}).get("resolve_look")
+    syms_in = helpers.get("symbols", {})
+    resolve = syms_in.get("resolve_look")
     if not resolve:
         raise RuntimeError("feature_halation requires feature_caduceus")
 
@@ -32,10 +33,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     selected = helpers.get("selected_modules", ())
     has_grain = int("feature_grain" in selected)
     has_halation_cpu = int("feature_halation_cpu" in selected)
+    enable_ux = int("feature_art_ux" in selected)
+    if enable_ux and ("ux_hl_should_run" not in syms_in or "ux_hl_weight" not in syms_in):
+        raise RuntimeError("feature_halation with feature_art_ux requires ux_hl_should_run & ux_hl_weight")
 
     src = (Path(__file__).resolve().parent / "halation.s").read_text()
     syms = {
         "E140_RESOLVE_LOOK": resolve,
+        "E140_UX_HL_SHOULD_RUN": syms_in.get("ux_hl_should_run", 0),
+        "E140_UX_HL_WEIGHT": syms_in.get("ux_hl_weight", 0),
+        "ENABLE_ART_UX_SLIDERS": enable_ux,
         "E140_WL_RESUME": hk_wl["resume"],
         "E140_WL_ART": hk_wl["art_wl"],
         "E140_W_RESUME": hk_w["resume"],

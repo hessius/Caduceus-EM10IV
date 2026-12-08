@@ -1,0 +1,399 @@
+#!/usr/bin/env node
+/**
+ * Direct MN10300 execution verifier for E140 feature_art_ux (#100 + Option B 3 sliders) in om-emu.
+ *
+ * Verifies (emulator-only):
+ *   1. Sec 6 +64 KiB extension (section_end(6)==0x6122c000, sentinel E14S).
+ *   2. Global OSD GetString (0x60d0c550):
+ *        - Plain, @A032@, and @A051@ base ART IDs -> active slot LOOKS.BIN names
+ *        - Unassigned slots (>= n_looks) and Color Creator (0x04f6) -> 100% stock
+ *        - Grain / Halation labels (0x0249, 0x024a, 0x0afc..0x0b05, 0x0b0e..0x0b0f)
+ *        - 4-slot ring buffer rotation in P+40..P+239
+ *        - Missing LOOKS.BIN -> 100% stock strings for ALL IDs
+ *   3. Both 31-slot ART sidebar tables (0x60fbb644 & 0x60fbcf14) expose sid 461 + sid 463.
+ *   4. Three independent sliders (Film Sim x sid 461 Grain x sid 463 Halation):
+ *        - Clean look (Kodak Chrome): sid 461 Look/Off/Low/Med/High -> 0 / 0 / 160 / 352 / 640
+ *        - Clean look: sid 463 Look/Off/Low/Med/High -> off / 0x11 Red Low / 0x12 Red Med / 0x13 Red High
+ *        - Composition (sid 461=3, sid 463=3) -> hl_wl handoff + gr_wl Block-2 + SF 0x80 + hlc_sf_final
+ *        - Persistence: switching Film Sim slot keeps sid 461 & sid 463 values intact
+ *        - Override Off (sid 461=1, sid 463=1) suppresses built-in look grain & halation
+ *        - S1/S2 boot & capture stability in ART mode
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
+const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+
+const EDITS = process.env.E140_EDITS || '/tmp/caduceus_both_full_ux.json';
+const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const BASE_CARD = '/tmp/e140_test_card.bin';
+const CARD = '/tmp/e140_art_ux_card.bin';
+const LOOKS = '/tmp/e140_art_ux_looks.bin';
+
+const OSD_STR_GET = 0x60d0c550;
+const GF_DEV_ENTRY = 0x60368bb8;
+const PLAIN_DEV_ENTRY = 0x60376acf;
+const SF_FINAL_STOCK = 0x6036ae23;
+const SF_INTERMEDIATE = 0x6036aca8;
+
+const LOOK_SPECS = [
+  { name: 'Kodak Chrome',   grain: 0, effect_id: 0, effect_strength: 0, bloom_tint: 0 }, // 0 Pop Art I
+  { name: 'Portra Warm',    grain: 0, effect_id: 0, effect_strength: 0, bloom_tint: 0 }, // 1 Pop Art II
+  { name: 'Velvia 50',      grain: 0, effect_id: 0, effect_strength: 0, bloom_tint: 0 }, // 2 Soft Focus
+  { name: 'Classic Chrome', grain: 0, effect_id: 0, effect_strength: 0, bloom_tint: 0 }, // 3 Pale&Light I
+  { name: 'Tri-X Heavy',    grain: 3, effect_id: 2, effect_strength: 5, bloom_tint: 1 }, // 4 Pale&Light II
+  { name: 'Cinestill 800T', grain: 1, effect_id: 2, effect_strength: 3, bloom_tint: 2 }, // 5 Light Tone (Amber Med default)
+  { name: 'Acros 100',      grain: 2, effect_id: 0, effect_strength: 0, bloom_tint: 0 }, // 6 Grainy Film I
+];
+
+function ensureCardAndLooks() {
+  if (!fs.existsSync(BASE_CARD)) {
+    const r = spawnSync('node', [CARD_MJS, 'new', BASE_CARD, '--model', 'E140', '--force'], {
+      cwd: ROOT, encoding: 'utf8', timeout: 120000,
+    });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  fs.copyFileSync(BASE_CARD, CARD);
+  const py = `
+import sys
+sys.path.insert(0, 'port/scripts/emu_harness')
+from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
+specs = ${JSON.stringify(LOOK_SPECS)}
+looks = []
+for i, sp in enumerate(specs):
+    l = dict(DIAGNOSTIC_LOOKS[i % len(DIAGNOSTIC_LOOKS)])
+    l.update(sp)
+    looks.append(l)
+open(${JSON.stringify(LOOKS)}, 'wb').write(build_looks_bin(looks, force_v4=True))
+`;
+  const r = spawnSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const put = spawnSync('node', [CARD_MJS, 'put', CARD, LOOKS, 'EM10MOD/LOOKS.BIN'], { encoding: 'utf8' });
+  assert.equal(put.status, 0, put.stderr);
+}
+
+function readBuf(s, addr, len) {
+  const r = s.input({ type: 'debug', op: 'read', addr: addr >>> 0, size: len });
+  assert.equal(r.debug?.ok, true, `read @0x${(addr >>> 0).toString(16)} failed`);
+  return Buffer.from(r.debug.hex, 'hex');
+}
+
+function writeBuf(s, addr, buf) {
+  const r = s.input({ type: 'debug', op: 'write', addr: addr >>> 0, hex: buf.toString('hex') });
+  assert.equal(r.debug?.ok, true, `write @0x${(addr >>> 0).toString(16)} failed`);
+}
+
+function readUtf16(s, addr) {
+  const b = readBuf(s, addr, 64);
+  let out = '';
+  for (let i = 0; i < 32; i++) {
+    const ch = b.readUInt16LE(i * 2);
+    if (!ch) break;
+    out += String.fromCharCode(ch);
+  }
+  return out;
+}
+
+function getOsdStr(s, id) {
+  const r = s.input({ type: 'debug', op: 'call', fn: OSD_STR_GET, frame: [0x80, 8], regs: { d0: id } });
+  assert.equal(r.debug?.end, 'return', `osd_string_get(0x${id.toString(16)}) failed: ${JSON.stringify(r.debug?.error)}`);
+  const ptr = parseInt(r.debug.regs.a0, 16) >>> 0;
+  return { ptr, text: readUtf16(s, ptr) };
+}
+
+function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0 } = {}) {
+  const job = Buffer.alloc(15520);
+  job.writeUInt8(job12 & 0xff, 12);
+  job.writeUInt32LE(flags >>> 0, 16);
+  job.writeUInt16LE(jobType & 0xffff, 20);
+  job.writeUInt8(split & 0xff, 25);
+  job.writeUInt32LE(key >>> 0, 11308);
+  job.writeUInt16LE(entCount & 0xffff, 11314);
+  return job;
+}
+
+if (!fs.existsSync(EDITS)) throw new Error(`Missing ${EDITS}`);
+const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+const sfEdit = spec.edits.find((e) => (e.why || '').includes('hook SF final work-list word'));
+const hlWlEdit = spec.edits.find((e) => (e.why || '').includes('hook work-list dispatch -> hl_wl'));
+const hlWEdit = spec.edits.find((e) => (e.why || '').includes('hook Soft Focus weight fn -> hl_w'));
+const grC1Edit = spec.edits.find((e) => (e.why || '').includes('hook Combiner 1 -> gr_c1'));
+assert.ok(sfEdit && hlWlEdit && hlWEdit && grC1Edit, 'missing halation/grain/cpu hooks in edits.json');
+const HLC_SF_FINAL = Buffer.from(sfEdit.new, 'hex').readUInt32LE(0);
+
+ensureCardAndLooks();
+console.log('=== verify_art_ux_emu ===');
+
+// Pass 1: Active 7-look LOOKS.BIN -> OSD names, sidebar tables, and 3 independent sliders
+{
+  const s = await openSession({ model: 'E140', patch: [EDITS], card: CARD, say: () => {} });
+  try {
+    s.step('wait:800');
+
+    // 1. Check Sec 6 extension & sentinel
+    const r6 = s.input({ type: 'debug', op: 'call', fn: 0x60045794, regs: { d0: 6 } });
+    const r9 = s.input({ type: 'debug', op: 'call', fn: 0x60045794, regs: { d0: 9 } });
+    assert.equal(parseInt(r6.debug.regs.d0, 16) >>> 0, 0x6122c000);
+    assert.equal(parseInt(r9.debug.regs.d0, 16) >>> 0, 0x6143a800);
+    assert.equal(readBuf(s, 0x6121c000, 4).toString('ascii'), 'E14S');
+    console.log('  [PASS] Sec 6 +64 KiB extension (0x6122c000) & sentinel E14S');
+
+    // 2. Verify ART sidebar tables (tbl1 0x60fbb644 & tbl2 0x60fbcf14) give ALL 31 slots 461 + 463
+    for (const tblBase of [0x60fbb644, 0x60fbcf14]) {
+      for (let i = 0; i < 31; i++) {
+        const b = readBuf(s, tblBase + i * 28 + 8, 8);
+        assert.equal(b.readUInt32LE(0), 461, `0x${tblBase.toString(16)}[${i}] sub1 != 461`);
+        assert.equal(b.readUInt32LE(4), 463, `0x${tblBase.toString(16)}[${i}] sub2 != 463`);
+      }
+    }
+    console.log('  [PASS] Both ART sidebar tables expose Grain (461) + Halation (463) on all 31 slots');
+
+    // 3. Global OSD GetString (0x60d0c550)
+    assert.equal(getOsdStr(s, 0x0249).text, 'Grain');
+    assert.equal(getOsdStr(s, 0x024a).text, 'Halation');
+    assert.equal(getOsdStr(s, 0x0afc).text, 'Grain: Look');
+    assert.equal(getOsdStr(s, 0x0afd).text, 'Grain: Off');
+    assert.equal(getOsdStr(s, 0x0afe).text, 'Grain: Low');
+    assert.equal(getOsdStr(s, 0x0aff).text, 'Grain: Med');
+    assert.equal(getOsdStr(s, 0x0b00).text, 'Grain: High');
+    assert.equal(getOsdStr(s, 0x0b01).text, 'Halation: Look');
+    assert.equal(getOsdStr(s, 0x0b02).text, 'Halation: Off');
+    assert.equal(getOsdStr(s, 0x0b03).text, 'Halation: Low');
+    assert.equal(getOsdStr(s, 0x0b04).text, 'Halation: Med');
+    assert.equal(getOsdStr(s, 0x0b05).text, 'Halation: High');
+    assert.equal(getOsdStr(s, 0x0b0e).text, 'N:Look');
+    assert.equal(getOsdStr(s, 0x0b0f).text, 'N:Look');
+
+    // ART base IDs: Soft Focus (slot 2 -> Velvia 50), Light Tone (slot 5 -> Cinestill 800T),
+    // Grainy Film (slot 6 -> Acros 100), Pin Hole (slot 8 >= 7 -> stock Pin Hole), Color Creator -> stock
+    const sf = getOsdStr(s, 0x0044);
+    const lt = getOsdStr(s, 0x0041);
+    const gf = getOsdStr(s, 0x0040);
+    const sfIcon = getOsdStr(s, 0x0256);
+    const gfMenu = getOsdStr(s, 0x04d6);
+    const ph = getOsdStr(s, 0x0045);
+    const cc = getOsdStr(s, 0x04f6);
+    assert.equal(sf.text, 'Velvia 50');
+    assert.equal(lt.text, 'Cinestill 800T');
+    assert.equal(gf.text, 'Acros 100');
+    assert.equal(sfIcon.text, 'Velvia 50');
+    assert.equal(gfMenu.text, 'Acros 100');
+    assert.equal(ph.text, 'Pin Hole');
+    assert.equal(cc.text, 'Color Creator');
+    // Verify rotating pointers don't collide across consecutive calls
+    assert.notEqual(sf.ptr, lt.ptr);
+    assert.notEqual(lt.ptr, gf.ptr);
+    assert.notEqual(gf.ptr, sfIcon.ptr);
+    assert.equal(sf.ptr, gfMenu.ptr, 'expected 4-slot ring wrap on 5th look string');
+    console.log('  [PASS] Global OSD GetString (0x60d0c550): quick-menu/localized ART names, ring buffer & stock fallbacks');
+
+    // Helper: invoke work-list at 0x60362441, hlc_sf_final, and Combiner 1 (0x603ad92e)
+    const runWorkList = (flags = 0) => {
+      const job = makeJobBuf({ key: 2, flags, entCount: 0 });
+      const r = s.input({
+        type: 'debug', op: 'call', fn: 0x60362441, frame: [0xb0, 16], limit: 200000,
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', job.toString('hex')]],
+        read: [['scratch+16', 4], ['scratch+10984', 60], ['scratch+11308', 8]],
+        scratch: 16384,
+      });
+      assert.equal(r.debug?.end, 'return', `worklist call failed: ${JSON.stringify(r.debug?.error)}`);
+      const fl = Buffer.from(r.debug.reads[0].hex, 'hex').readUInt32LE(0);
+      const ents = Buffer.from(r.debug.reads[1].hex, 'hex');
+      const meta = Buffer.from(r.debug.reads[2].hex, 'hex');
+      return {
+        flags: fl,
+        entCount: meta.readUInt16LE(6),
+        entry2: ents.readUInt32LE(24),
+        entry3: ents.readUInt32LE(36),
+      };
+    };
+
+    const rProbe = s.input({
+      type: 'debug', op: 'call', fn: 0x603624fd, frame: [0x20, 8],
+      regs: { a0: 'scratch' }, scratch: 16384,
+    });
+    assert.equal(rProbe.debug?.ok, true, 'probeScratch failed');
+    const baseAddr = rProbe.debug.regs.d0 >>> 0;
+
+    const runC1GrainGain = () => {
+      const ctxAddr = baseAddr;
+      const reqAddr = (baseAddr + 0x100) >>> 0;
+      const bankAddr = (baseAddr + 0x200) >>> 0;
+      const ctx = Buffer.alloc(64);
+      ctx.writeUInt32LE(reqAddr, 4);
+      ctx.writeUInt32LE(((bankAddr - 7364) >>> 0), 8);
+      ctx.writeUInt32LE(2, 52); // ART Natural key 2
+      const req = Buffer.alloc(32);
+      req.writeUInt16LE(0x0100, 12); // stage = 0x0100
+      req.writeUInt8(0, 16); // kind = 0
+      const r = s.input({
+        type: 'debug', op: 'call', fn: 0x603ad92e, frame: [0xf0, 24], limit: 200000,
+        regs: { a0: ctxAddr, d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [
+          [ctxAddr, ctx.toString('hex')],
+          [reqAddr, req.toString('hex')],
+          [bankAddr, Buffer.alloc(200).toString('hex')],
+        ],
+        read: [[bankAddr, 192]],
+        scratch: 16384,
+      });
+      assert.equal(r.debug?.end, 'return', `Combiner 1 failed: ${JSON.stringify(r.debug?.error)}`);
+      const b = Buffer.from(r.debug.reads[0].hex, 'hex');
+      return {
+        chroma92: b.readUInt32LE(92),
+        chroma96: b.readUInt32LE(96),
+        ygain136: b.readUInt32LE(136),
+        z140: b.readUInt32LE(140),
+      };
+    };
+
+    const runHlcStage = () => {
+      const job = makeJobBuf({ key: 2, flags: 0x80 });
+      const r = s.input({
+        type: 'debug', op: 'call', fn: HLC_SF_FINAL, frame: [0xf0, 32], limit: 200000,
+        stops: [SF_FINAL_STOCK, SF_INTERMEDIATE],
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', job.toString('hex')]],
+        scratch: 16384,
+      });
+      assert.equal(r.debug?.end, 'stop', `hlc_sf_final expected stop, got ${r.debug?.end}`);
+      const pc = parseInt(r.debug.regs.pc, 16) >>> 0;
+      const sp = parseInt(r.debug.regs.sp, 16) >>> 0;
+      const d0 = pc === SF_INTERMEDIATE ? readBuf(s, sp + 8, 4).readUInt32LE(0) : 0;
+      return { pc, word: d0 };
+    };
+
+    const setProp = (key, idx, val) => {
+      const r = s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: key, d1: idx, a0: 0, a1: val } });
+      assert.equal(r.debug?.end, 'return', `prop_setter(0x${key.toString(16)}) failed`);
+      const rg = s.input({ type: 'debug', op: 'call', fn: 0x6005e96f, frame: [0xc0, 12], regs: { d0: key, d1: idx, a0: 0 } });
+      return parseInt(rg.debug.regs.d0, 16) >>> 0;
+    };
+    const getProp = (key, idx) => {
+      const rg = s.input({ type: 'debug', op: 'call', fn: 0x6005e96f, frame: [0xc0, 12], regs: { d0: key, d1: idx, a0: 0 } });
+      return parseInt(rg.debug.regs.d0, 16) >>> 0;
+    };
+
+    // 4. Walk Picture Mode menu to ART Soft Focus (sid 111 = 9 -> slot 2: Velvia 50 clean look)
+    for (const tok of ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) {
+      assert.equal(s.step(tok).ok, true, `CC nav step ${tok} failed`);
+    }
+    for (let stepIdx = 0; stepIdx < 3; stepIdx++) { // Pop Art I -> Pop Art II -> Soft Focus
+      for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    }
+    assert.equal(s.step('setting:111').setting.value, 9, 'expected Soft Focus (sid 111 == 9)');
+    assert.equal(setProp(0xdd61, 0, 0), 0);
+    assert.equal(setProp(0xdd71, 0, 0), 0);
+
+    // 4a. Look / Look on clean Velvia 50 -> no grain, no halation
+    let wl = runWorkList();
+    assert.equal(wl.flags, 0, 'clean Look/Look must not set 0x80');
+    assert.equal(wl.entry2, PLAIN_DEV_ENTRY, 'clean Look/Look must use PLAIN_DEV_ENTRY');
+    assert.equal(runHlcStage().pc, SF_FINAL_STOCK, 'clean Look/Look must bail at hlc_sf_final');
+
+    // 4b. Grain slider: Off(1)=0, Low(2)=160, Med(3)=352, High(4)=640
+    for (const [val, expGain] of [[2, 160], [3, 352], [4, 640]]) {
+      assert.equal(setProp(0xdd61, 0, val), val);
+      wl = runWorkList();
+      assert.equal(wl.entry2, GF_DEV_ENTRY, `sid 461=${val} must build GF_DEV_ENTRY`);
+      assert.equal(wl.flags, 0, 'grain alone must not set 0x80');
+      const g = runC1GrainGain();
+      assert.equal(g.chroma92, 0x04000400);
+      assert.equal(g.chroma96, 1024);
+      assert.equal(g.ygain136, expGain, `sid 461=${val} expected grain gain ${expGain}, got ${g.ygain136}`);
+      assert.equal(g.z140, 0);
+    }
+    console.log('  [PASS] Grain slider (sid 461): Look / Low(160) / Med(352) / High(640) on clean Velvia 50');
+
+    // 4c. Halation slider + Grain composition (sid 461=3 Med, sid 463=2/3/4 -> Red Low/Med/High)
+    assert.equal(setProp(0xdd61, 0, 3), 3);
+    for (const [val, expWord] of [[2, 0x11], [3, 0x12], [4, 0x13]]) {
+      assert.equal(setProp(0xdd71, 0, val), val);
+      wl = runWorkList();
+      assert.equal(wl.flags, 0x80, `sid 463=${val} must set 0x80 flag`);
+      assert.equal(wl.entry2, GF_DEV_ENTRY, 'composition must build GF Block-2 grain + SF 0x80');
+      const h = runHlcStage();
+      assert.equal(h.pc, SF_INTERMEDIATE, `sid 463=${val} must enter hlc_sf_final`);
+      assert.equal(h.word, expWord, `sid 463=${val} expected word 0x${expWord.toString(16)}, got 0x${h.word.toString(16)}`);
+    }
+    // Halation alone (sid 461=1 Off, sid 463=3 Med)
+    assert.equal(setProp(0xdd61, 0, 1), 1);
+    assert.equal(setProp(0xdd71, 0, 3), 3);
+    wl = runWorkList();
+    assert.equal(wl.flags, 0x80);
+    assert.notEqual(wl.entry2, GF_DEV_ENTRY, 'sid 461=1 (Off) must disable grain while keeping halation');
+    assert.equal(runHlcStage().word, 0x12);
+    console.log('  [PASS] Halation slider (sid 463): Red Low(0x11) / Med(0x12) / High(0x13) + Grain+Halation composition');
+
+    // 5. Persistence across Film Sim switch: step Pale I -> Pale II -> Light Tone -> Grainy Film I
+    assert.equal(setProp(0xdd61, 0, 3), 3);
+    assert.equal(setProp(0xdd71, 0, 4), 4);
+    for (let stepIdx = 0; stepIdx < 3; stepIdx++) { // Pale I -> Pale II -> Light Tone
+      for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    }
+    assert.equal(s.step('setting:111').setting.value, 11, 'expected Light Tone (sid 111 == 11)');
+    assert.equal(getProp(0xdd61, 0), 3, 'sid 461 must persist across Film Sim change');
+    assert.equal(getProp(0xdd71, 0), 4, 'sid 463 must persist across Film Sim change');
+    assert.equal(runHlcStage().word, 0x13);
+    // Look Default (sid 463=0) on Cinestill 800T must pick up look bloom_tint=2 (Amber Med -> 0x22)
+    assert.equal(setProp(0xdd71, 0, 0), 0);
+    assert.equal(runHlcStage().word, 0x22, 'Look Default on Cinestill 800T must preserve bloom_tint=2 (0x22)');
+
+    // Step to Grainy Film I (sid 111 == 12 -> slot 6: Acros 100)
+    for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    assert.equal(s.step('setting:111').setting.value, 12, 'expected Grainy Film (sid 111 == 12)');
+    assert.equal(s.step('menu').ok, true, 'close Picture Mode menu');
+
+    // Also verify SET:461 & SET:463 work through the validator while in Grainy Film I!
+    assert.equal(s.step('SET:461=1').ok, true);
+    assert.equal(s.step('SET:463=1').ok, true);
+    assert.equal(s.step('setting:461').setting.value, 1);
+    assert.equal(s.step('setting:463').setting.value, 1);
+
+    // Check effect_key_map returns Natural {0,0,2} on Grainy Film I
+    const pmBuf = Buffer.alloc(8);
+    pmBuf.writeUInt16LE(104, 0);
+    pmBuf[4] = 1;
+    const ek = s.input({ type: 'debug', op: 'call', fn: 0x603570f3, regs: { a0: 'scratch', d0: 0 }, mem: [['scratch', pmBuf.toString('hex')]], scratch: 32 });
+    assert.equal(parseInt(ek.debug.regs.d0, 16) >>> 0, 2, 'Grainy Film I (Acros 100) effect_key_map must stay Natural (2)');
+
+    wl = runWorkList();
+    assert.equal(wl.flags, 0, 'Off overrides must clear 0x80');
+    assert.equal(wl.entry2, PLAIN_DEV_ENTRY, 'sid 461=1 must suppress Acros 100 look grain');
+    assert.equal(runHlcStage().pc, SF_FINAL_STOCK, 'sid 463=1 must suppress halation');
+    console.log('  [PASS] 3-slider persistence + Grainy Film I Natural key + Off override suppression');
+
+    // 6. Live S1/S2 shutter smoke test in ART mode with active Grain Med + Halation Red Med
+    assert.equal(s.step('SET:461=3').ok, true);
+    assert.equal(s.step('SET:463=3').ok, true);
+    assert.equal(s.step('s1').ok, true);
+    assert.equal(s.step('s2').ok, true);
+    console.log('  [PASS] Live S1/S2 shutter capture with ART UX sliders active');
+  } finally {
+    s.close();
+  }
+}
+
+// Pass 2: Missing LOOKS.BIN -> Global OSD GetString falls back 100% to stock
+{
+  const s = await openSession({ model: 'E140', patch: [EDITS], card: BASE_CARD, say: () => {} });
+  try {
+    s.step('wait:800');
+    assert.equal(getOsdStr(s, 0x0044).text, 'Soft Focus');
+    assert.equal(getOsdStr(s, 0x0040).text, 'Grainy Film');
+    assert.equal(getOsdStr(s, 0x0249).text, 'Color Filter');
+    assert.equal(getOsdStr(s, 0x024a).text, 'Monochrome Color');
+    assert.equal(getOsdStr(s, 0x0afc).text, 'Color Filter: None');
+    assert.equal(getOsdStr(s, 0x0b01).text, 'Normal Monochrome');
+    assert.equal(getOsdStr(s, 0x0b0e).text, 'N:None');
+    console.log('  [PASS] Missing LOOKS.BIN: Global OSD GetString 100% stock fallback');
+  } finally {
+    s.close();
+  }
+}
+
+console.log('ART UX EMU VERIFY PASS');

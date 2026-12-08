@@ -75,6 +75,19 @@ hlc_sf_final:
     cmp   0,a0
     beq   hlc_bail
 
+.if ENABLE_ART_UX_SLIDERS
+    call  E140_UX_HL_STAGE,[d2,d3,a2,a3],24
+    cmp   0,d0
+    beq   hlc_bail
+    mov   d0,(8,sp)
+    bra   hlc_run_pass
+
+hlc_bail:
+    mov   (4,sp),a0
+    add   16,sp
+    movm  (sp),[d2,d3,a2,a3]
+    jmp   E140_SF_FINAL
+.else
     movbu (28,a1),d3                 /* effect_id */
     movbu (29,a1),d0                 /* effect_strength 1..5 */
     add   -1,d0
@@ -112,6 +125,9 @@ hlc_pack:
     asl   4,d1
     or    d0,d1
     mov   d1,(8,sp)
+.endif
+
+hlc_run_pass:
 
     mov   (4,sp),a0
     mov   E140_SF_INTERMEDIATE,a1

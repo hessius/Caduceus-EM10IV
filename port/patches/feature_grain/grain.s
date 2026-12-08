@@ -29,10 +29,15 @@ gr_level:
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
     beq   1f
+.if ENABLE_ART_UX_SLIDERS
+    call  E140_UX_GRAIN_LEVEL,[d2,d3,a2,a3],24
+    ret   [],4
+.else
     movbu (24,a1),d0
     cmp   3,d0
     bhi   1f
     ret   [],4
+.endif
 1:
     clr   d0
     ret   [],4
