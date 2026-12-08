@@ -52,10 +52,10 @@
     .equ L_HL_TINT, 120
     .equ L_HL_AMT, 124
 
-    .equ RAM_HDR, 0x61225000       /* +0 source (u32), +4 split word (u16) */
-    .equ RAM_R,   0x61225010
-    .equ RAM_G,   0x61225210
-    .equ RAM_B,   0x61225410
+    .equ RAM_HDR, 0x61227000       /* +0 source (u32), +4 split word (u16) */
+    .equ RAM_R,   0x61227010
+    .equ RAM_G,   0x61227210
+    .equ RAM_B,   0x61227410
 
 _start:
 gm_hook:
@@ -121,22 +121,22 @@ gm_nosel:
     mov   d0,(L_HIGHLIGHT,sp)
 
     mov   E140_PROP_SH_TINT,d0
-    clr   d1
+    mov   E140_PROP_SH_TINT_IDX,d1
     mov   0,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_SH_TINT,sp)
     mov   E140_PROP_SH_AMT,d0
-    clr   d1
+    mov   E140_PROP_SH_AMT_IDX,d1
     mov   0,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_SH_AMT,sp)
     mov   E140_PROP_HL_TINT,d0
-    clr   d1
+    mov   E140_PROP_HL_TINT_IDX,d1
     mov   0,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_HL_TINT,sp)
     mov   E140_PROP_HL_AMT,d0
-    clr   d1
+    mov   E140_PROP_HL_AMT_IDX,d1
     mov   0,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_HL_AMT,sp)

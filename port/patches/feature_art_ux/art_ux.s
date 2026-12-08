@@ -1568,6 +1568,27 @@ ux_custom_str_tbl:
     .hword 0x7f03, (.Ls_hc_amber - ux_str_pool)
     .hword 0x7f04, (.Ls_hc_warm - ux_str_pool)
     .hword 0x7f05, (.Ls_hc_blue - ux_str_pool)
+    .hword 0x7f10, (.Ls_look_plain - ux_str_pool)
+    .hword 0x7f11, (.Ls_off_plain - ux_str_pool)
+    .hword 0x7f12, (.Ls_low_plain - ux_str_pool)
+    .hword 0x7f13, (.Ls_med_plain - ux_str_pool)
+    .hword 0x7f14, (.Ls_high_plain - ux_str_pool)
+    .hword 0x7f15, (.Ls_yellow - ux_str_pool)
+    .hword 0x7f16, (.Ls_orange - ux_str_pool)
+    .hword 0x7f17, (.Ls_orange_red - ux_str_pool)
+    .hword 0x7f18, (.Ls_red - ux_str_pool)
+    .hword 0x7f19, (.Ls_magenta - ux_str_pool)
+    .hword 0x7f1a, (.Ls_violet - ux_str_pool)
+    .hword 0x7f1b, (.Ls_blue - ux_str_pool)
+    .hword 0x7f1c, (.Ls_blue_cyan - ux_str_pool)
+    .hword 0x7f1d, (.Ls_cyan - ux_str_pool)
+    .hword 0x7f1e, (.Ls_green_cyan - ux_str_pool)
+    .hword 0x7f1f, (.Ls_green - ux_str_pool)
+    .hword 0x7f20, (.Ls_yellow_green - ux_str_pool)
+    .hword 0x7f21, (.Ls_shadow_tint - ux_str_pool)
+    .hword 0x7f22, (.Ls_shadow_amt - ux_str_pool)
+    .hword 0x7f23, (.Ls_highlight_tint - ux_str_pool)
+    .hword 0x7f24, (.Ls_highlight_amt - ux_str_pool)
     .hword 0, 0
 
 ux_str_tbl:
@@ -1627,6 +1648,48 @@ ux_str_pool:
     .hword 'C','o','l','o','r',':',' ','W','a','r','m',0
 .Ls_hc_blue:
     .hword 'C','o','l','o','r',':',' ','B','l','u','e',0
+.Ls_look_plain:
+    .hword 'L','o','o','k',0
+.Ls_off_plain:
+    .hword 'O','f','f',0
+.Ls_low_plain:
+    .hword 'L','o','w',0
+.Ls_med_plain:
+    .hword 'M','e','d',0
+.Ls_high_plain:
+    .hword 'H','i','g','h',0
+.Ls_yellow:
+    .hword 'Y','e','l','l','o','w',0
+.Ls_orange:
+    .hword 'O','r','a','n','g','e',0
+.Ls_orange_red:
+    .hword 'O','r','a','n','g','e','-','r','e','d',0
+.Ls_red:
+    .hword 'R','e','d',0
+.Ls_magenta:
+    .hword 'M','a','g','e','n','t','a',0
+.Ls_violet:
+    .hword 'V','i','o','l','e','t',0
+.Ls_blue:
+    .hword 'B','l','u','e',0
+.Ls_blue_cyan:
+    .hword 'B','l','u','e','-','c','y','a','n',0
+.Ls_cyan:
+    .hword 'C','y','a','n',0
+.Ls_green_cyan:
+    .hword 'G','r','e','e','n','-','c','y','a','n',0
+.Ls_green:
+    .hword 'G','r','e','e','n',0
+.Ls_yellow_green:
+    .hword 'Y','e','l','l','o','w','-','g','r','e','e','n',0
+.Ls_shadow_tint:
+    .hword 'S','h','a','d','o','w',' ','T','i','n','t',0
+.Ls_shadow_amt:
+    .hword 'S','h','a','d','o','w',' ','A','m','o','u','n','t',0
+.Ls_highlight_tint:
+    .hword 'H','i','g','h','l','i','g','h','t',' ','T','i','n','t',0
+.Ls_highlight_amt:
+    .hword 'H','i','g','h','l','i','g','h','t',' ','A','m','o','u','n','t',0
 
     .balign 2
 oi_var31_ids:

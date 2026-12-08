@@ -22,7 +22,7 @@ const BASE_CARD = '/tmp/e140_test_card.bin';
 const CARD = '/tmp/e140_gamma_card.bin';
 const LOOKS = '/tmp/e140_gamma_looks.bin';
 
-const RAM_R = 0x61225010, RAM_G = 0x61225210, RAM_B = 0x61225410;
+const RAM_R = 0x61227010, RAM_G = 0x61227210, RAM_B = 0x61227410;
 const STD = 0x604ef3a8, POP = 0x604ef9a8;
 
 const ST_K = [[7,7,-57],[26,-4,-47],[37,-12,-33],[43,-18,-18],[39,-26,29],[17,-19,53],
@@ -128,7 +128,7 @@ fs.copyFileSync(BASE_CARD, CARD);
   }
   console.log('  [PASS] split: bent buffers bit-exact vs JS model (3 x 256)');
   // header source + split word
-  const hdr = readBuf(s, 0x61225000, 8);
+  const hdr = readBuf(s, 0x61227000, 8);
   assert.equal(hdr.readUInt32LE(0), STD, 'header source ptr');
   assert.equal(hdr.readUInt16LE(4), 0x5158, "header split word"); // (0x51<<8)|0x58
   console.log('  [PASS] split: RAM header (source + split word)');

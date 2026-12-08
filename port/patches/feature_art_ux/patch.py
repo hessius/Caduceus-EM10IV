@@ -19,7 +19,7 @@ import struct
 UX_CODE_AT = 0x6121D000
 UX_CODE_LIMIT = 0x6121F000  # 8 KiB in extended Section 6 (0x6121c000..0x6122c000)
 UX_MENU_DATA_AT = 0x6121F000
-UX_MENU_DATA_LIMIT = 0x61225000  # 24 KiB for ART submenu item/value tables
+UX_MENU_DATA_LIMIT = 0x61227000  # 32 KiB for ART submenu item/value tables
 E140_MAIN_BASE = 0x60020020
 
 LANG_BANK_GET = 0x60D0C567
@@ -75,6 +75,27 @@ DROP_SIDS = FILTER_SIDS | ADD_EFFECT_SIDS
 GRAIN_VAL_STRS = (0x0AFC0004, 0x0AFD0004, 0x0AFE0004, 0x0AFF0004, 0x0B000004)
 HAL_VAL_STRS = (0x0B010004, 0x0B020004, 0x0B030004, 0x0B040004, 0x0B050004)
 HAL_COLOR_VAL_STRS = (0x7F010004, 0x7F020004, 0x7F030004, 0x7F040004, 0x7F050004)
+
+# Split tone (Tier -1): 4 sliders. Tint = Look/Off + 12 hues; Amount = Look/Off/Low/Med/High.
+SID_SH_TINT = 891
+SID_SH_AMT = 892
+SID_HL_TINT = 893
+SID_HL_AMT = 894
+SPLIT_LOOK = 0x7F100004
+SPLIT_OFF = 0x7F110004
+SPLIT_LOW = 0x7F120004
+SPLIT_MED = 0x7F130004
+SPLIT_HIGH = 0x7F140004
+SPLIT_HUES = tuple((0x7F15 + i) << 16 | 0x0004 for i in range(12))
+SH_TINT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF) + SPLIT_HUES
+SH_AMT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, SPLIT_LOW, SPLIT_MED, SPLIT_HIGH)
+HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
+HL_AMT_VAL_STRS = SH_AMT_VAL_STRS
+SH_TINT_STR = 0x7F210004
+SH_AMT_STR = 0x7F220004
+HL_TINT_STR = 0x7F230004
+HL_AMT_STR = 0x7F240004
+SPLIT_PAGES = (406, 407, 408, 411)  # repurposed dropped Add-Effect popup pages (0x6a..0x6c, 0x6f)
 
 
 def _make_jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
@@ -213,10 +234,26 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         hcol_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
         for val_idx, strw in enumerate(HAL_COLOR_VAL_STRS):
             menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        sh_tint_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(SH_TINT_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        sh_amt_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(SH_AMT_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        hl_tint_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(HL_TINT_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        hl_amt_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(HL_AMT_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
 
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hcol_item = struct.pack("<9I", SID_HAL_COLOR, 0x7F000004, empty_str_ptr, hcol_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+        sh_tint_item = struct.pack("<9I", SID_SH_TINT, SH_TINT_STR, empty_str_ptr, sh_tint_vals_ptr, 14, 0, empty_str_ptr, 0, 0)
+        sh_amt_item = struct.pack("<9I", SID_SH_AMT, SH_AMT_STR, empty_str_ptr, sh_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+        hl_tint_item = struct.pack("<9I", SID_HL_TINT, HL_TINT_STR, empty_str_ptr, hl_tint_vals_ptr, 14, 0, empty_str_ptr, 0, 0)
+        hl_amt_item = struct.pack("<9I", SID_HL_AMT, HL_AMT_STR, empty_str_ptr, hl_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
 
         for idx in PM_ART_INDICES:
             desc_addr = tbl_base + idx * 24
@@ -231,9 +268,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 sid = struct.unpack_from("<I", chunk, 0)[0]
                 if sid not in DROP_SIDS:
                     kept.append(chunk)
-            new_items_bytes = b"".join(kept) + grain_item + hal_item + hcol_item
+            new_items_bytes = b"".join(kept) + grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item
             new_items_ptr = UX_MENU_DATA_AT + len(menu_blob)
-            new_n = len(kept) + 3
+            new_n = len(kept) + 7
             menu_blob += new_items_bytes
 
             edits.append({
@@ -241,7 +278,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 "addr": f"0x{desc_addr + 8:08x}",
                 "expect": struct.pack("<2I", items_ptr, n_items).hex(),
                 "new": struct.pack("<2I", new_items_ptr, new_n).hex(),
-                "why": f"PM ART {tbl_name}[{idx}] pg=0x{pg:02x} items ({n_items}->{new_n}) w/ Grain+Halation+HaloColor",
+                "why": f"PM ART {tbl_name}[{idx}] pg=0x{pg:02x} items ({n_items}->{new_n}) w/ Grain+Halation+HaloColor+SplitTone",
             })
             allowlisted.append((desc_addr + 8, desc_addr + 16))
 
@@ -273,7 +310,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
                 raise RuntimeError(f"Unexpected multi-var 0x{ent_addr:08x}+{slot_off}: ptr=0x{ptr:08x} n={cnt}")
             raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
-            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + [SID_GRAIN, SID_HALATION, SID_HAL_COLOR]
+            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + [SID_GRAIN, SID_HALATION, SID_HAL_COLOR, SID_SH_TINT, SID_SH_AMT, SID_HL_TINT, SID_HL_AMT]
             new_ptr, new_cnt = emit_u16_list(kept_sids)
             edits.append({
                 "kind": "0x100",
@@ -296,7 +333,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
                 raise RuntimeError(f"Unexpected {tbl_label}[{k}] id={page_id} ptr=0x{ptr:08x} n={cnt}")
             raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
-            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + [SID_GRAIN, SID_HALATION, SID_HAL_COLOR]
+            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + [SID_GRAIN, SID_HALATION, SID_HAL_COLOR, SID_SH_TINT, SID_SH_AMT, SID_HL_TINT, SID_HL_AMT]
             new_ptr, new_cnt = emit_u16_list(kept_sids)
             edits.append({
                 "kind": "0x100",
@@ -315,6 +352,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     grain_act = struct.pack("<6I", 1, SID_GRAIN, 0, 8, 405, 0)
     hal_act = struct.pack("<6I", 1, SID_HALATION, 0, 8, 409, 0)
     hcol_act = struct.pack("<6I", 1, SID_HAL_COLOR, 0, 8, 410, 0)
+    sh_tint_act = struct.pack("<6I", 1, SID_SH_TINT, 0, 8, SPLIT_PAGES[0], 0)
+    sh_amt_act = struct.pack("<6I", 1, SID_SH_AMT, 0, 8, SPLIT_PAGES[1], 0)
+    hl_tint_act = struct.pack("<6I", 1, SID_HL_TINT, 0, 8, SPLIT_PAGES[2], 0)
+    hl_amt_act = struct.pack("<6I", 1, SID_HL_AMT, 0, 8, SPLIT_PAGES[3], 0)
     valid_art_pgs = set(range(0x09, 0x19)) | set(range(0x90, 0xAB))
     for k in range(43):
         ent_addr = 0x611326E0 + k * 36
@@ -330,8 +371,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             act_sid = struct.unpack_from("<I", chunk, 4)[0]
             if act_sid not in DROP_SIDS:
                 kept_acts.append(chunk)
-        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act
-        new_cnt = len(kept_acts) + 3
+        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act
+        new_cnt = len(kept_acts) + 7
         cached_act = act_list_cache.get(new_act_bytes)
         if cached_act is None:
             new_ptr = UX_MENU_DATA_AT + len(menu_blob)
@@ -365,14 +406,38 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     popup_hcol_vals = UX_MENU_DATA_AT + len(menu_blob)
     for i, strw in enumerate(HAL_COLOR_VAL_STRS):
         menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_sh_tint_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(SH_TINT_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_sh_amt_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(SH_AMT_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_hl_tint_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(HL_TINT_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_hl_amt_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(HL_AMT_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
     popup_empty_help = UX_MENU_DATA_AT + len(menu_blob)
     for i in range(5):
         menu_blob += struct.pack("<3I", i, 0, POPUP_EMPTY_STR)
+    popup_sh_tint_hdr = UX_MENU_DATA_AT + len(menu_blob)
+    menu_blob += struct.pack("<2I", SH_TINT_STR, POPUP_EMPTY_STR)
+    popup_sh_amt_hdr = UX_MENU_DATA_AT + len(menu_blob)
+    menu_blob += struct.pack("<2I", SH_AMT_STR, POPUP_EMPTY_STR)
+    popup_hl_tint_hdr = UX_MENU_DATA_AT + len(menu_blob)
+    menu_blob += struct.pack("<2I", HL_TINT_STR, POPUP_EMPTY_STR)
+    popup_hl_amt_hdr = UX_MENU_DATA_AT + len(menu_blob)
+    menu_blob += struct.pack("<2I", HL_AMT_STR, POPUP_EMPTY_STR)
 
     for desc_addr, exp_vals, exp_help, new_vals, label in (
         (0x611BD5B4, 0x611B9E34, 0x611B9E70, popup_grain_vals, "Grain(0x69)"),
         (0x611BD614, 0x611B9EE4, 0x611B9F20, popup_hal_vals, "Halation(0x6d)"),
         (0x611BD62C, 0x611B9EE4, 0x611B9F20, popup_hcol_vals, "HaloColor(0x6e)"),
+        (0x611BD5CC, 0x611B9E34, 0x611B9E70, popup_sh_tint_vals, "ShadowTint(0x6a)"),
+        (0x611BD5E4, 0x611B9E34, 0x611B9E70, popup_sh_amt_vals, "ShadowAmt(0x6b)"),
+        (0x611BD5FC, 0x611B9E34, 0x611B9E70, popup_hl_tint_vals, "HighlightTint(0x6c)"),
+        (0x611BD644, 0x611B9EE4, 0x611B9F20, popup_hl_amt_vals, "HighlightAmt(0x6f)"),
     ):
         patch_addr = desc_addr + 12
         edits.append({
@@ -383,6 +448,22 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"PM picker {label} vals + blank help",
         })
         allowlisted.append((patch_addr, patch_addr + 8))
+
+    # Split-tone popup headers (repurposed Add-Effect pages 0x6a..0x6c, 0x6f)
+    for desc_addr, exp_hdr, new_hdr, label in (
+        (0x611BD5CC, 0x611B9E2C, popup_sh_tint_hdr, "ShadowTint"),
+        (0x611BD5E4, 0x611B9E2C, popup_sh_amt_hdr, "ShadowAmt"),
+        (0x611BD5FC, 0x611B9E2C, popup_hl_tint_hdr, "HighlightTint"),
+        (0x611BD644, 0x611B9EDC, popup_hl_amt_hdr, "HighlightAmt"),
+    ):
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{desc_addr + 4:08x}",
+            "expect": struct.pack("<I", exp_hdr).hex(),
+            "new": struct.pack("<I", new_hdr).hex(),
+            "why": f"PM picker {label} header -> split title",
+        })
+        allowlisted.append((desc_addr + 4, desc_addr + 8))
 
     # Override Halo Color popup header (0x611bd62c+4) -> "Halo Color" (0x7f000004)
     edits.append({

@@ -7,8 +7,8 @@ Section 6 headroom.
 """
 from pathlib import Path
 
-GAMMA_AT = 0x61226000
-GAMMA_LIMIT = 0x61228000
+GAMMA_AT = 0x61228000
+GAMMA_LIMIT = 0x61229000
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -26,10 +26,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_GAMMA_RETURN": hex(resume),
         "E140_RESOLVE_LOOK": resolve_look,
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
-        "E140_PROP_SH_TINT": 0xDD62,
-        "E140_PROP_SH_AMT": 0xDD63,
-        "E140_PROP_HL_TINT": 0xDD72,
-        "E140_PROP_HL_AMT": 0xDD73,
+        "E140_PROP_SH_TINT": 0xDD71,
+        "E140_PROP_SH_TINT_IDX": 1,
+        "E140_PROP_SH_AMT": 0xDD71,
+        "E140_PROP_SH_AMT_IDX": 3,
+        "E140_PROP_HL_TINT": 0xDD71,
+        "E140_PROP_HL_TINT_IDX": 6,
+        "E140_PROP_HL_AMT": 0xDD71,
+        "E140_PROP_HL_AMT_IDX": 7,
     }
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()
