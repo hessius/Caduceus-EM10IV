@@ -582,8 +582,8 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
 ### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `6d4a0a68b62b8568af55e65756a7fbe38f56d7570fd4a12007867ffbc31fe238`)
-- **Edits:** `268` spans, `25856` bytes modified in `0x100` (`24612` B in proven section tails, `7711` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `40a0157ec6ee99b93a5c6e2841c00475004721417e4865f8529426b11e52b43e`)
+- **Edits:** `269` spans, `28100` bytes modified in `0x100` (`26866` B in proven section tails, `7718` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -618,7 +618,7 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 | `0x6121c040..0x6121cc4c` | 3084 | 3015 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3084 B, data @ 0x6121c928) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
-| `0x6121d000..0x6121d6ec` | 1772 | 1726 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (1772 B) |
+| `0x6121d000..0x6121dfba` | 4026 | 3964 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (4026 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
 | `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
@@ -628,6 +628,7 @@
 | `0x60d5a518..0x60d5a522` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3) |
 | `0x60d5a593..0x60d5a59d` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4) |
 | `0x60d59d99..0x60d59d9e` | 5 | 5 | `allowlisted_hook_or_data` | ART viewer row2/3/4 option labels -> ux_art_sb_lbls |
+| `0x60d05896..0x60d0589d` | 7 | 6 | `allowlisted_hook_or_data` | Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook |
 | `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->4) w/ Grain+Halation+HaloColor |
 | `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->3) w/ Grain+Halation+HaloColor |
 | `0x611a4e84..0x611a4e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[3] pg=0x4f items (3->4) w/ Grain+Halation+HaloColor |

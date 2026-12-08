@@ -5,6 +5,7 @@
  * Placement: Extended Section 6 (0x6121d000 .. <0x6121f000, 0x100-only).
  * Hooks:
  *   - osd_str_hook @ 0x60d0c550 (6 B -> jmp osd_str_hook; nop)
+ *   - osd_icon_hook @ 0x60d05896 (7 B -> jmp osd_icon_hook; nop; nop)
  * Exports (for feature_grain, feature_halation, feature_halation_cpu):
  *   - ux_grain_level(a1 = look_rec) -> d0 = effective grain level (0..3), preserves a1
  *   - ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (enable 0x80), 2 (grain handoff), preserves a1
@@ -17,6 +18,7 @@
     .text
     .global _start
     .global osd_str_hook
+    .global osd_icon_hook
     .global ux_art_sb_rows
     .global ux_art_sb_row2
     .global ux_art_sb_row3
@@ -552,6 +554,884 @@ ux_art_sb_lbls:
     jmp     E140_SB_LBLS_RESUME
 
 /* ============================================================================
+ * 8. Global OSD Icon Draw Hook (0x60d05896 -> osd_icon_hook)
+ *    Replaces ART icons across LV bottom-left (54x54 white badge),
+ *    Quick Menu / Live Control / SCP (44x32, 50x38, 64x48 dark pills), and
+ *    resolves 1.1/1.2/1.3 active variations on base ART RIDs via prop 0x44c1.
+ *    100% stock fallback when LOOKS.BIN is missing or slot >= n_looks.
+ * ============================================================================ */
+    .equ OI_PR_CANVAS, 0
+    .equ OI_PR_X,      4
+    .equ OI_PR_Y,      8
+    .equ OI_PR_CW,     12
+    .equ OI_PR_CH,     16
+    .equ OI_PR_W,      20
+    .equ OI_PR_H,      22
+    .equ OI_PR_SLOT,   24
+    .equ OI_PR_STYLE,  25
+    .equ OI_PR_INI0,   26
+    .equ OI_PR_INI1,   27
+
+    .equ OI_HDR_OFF,   20            /* 24 B fmt=10 osd_icon header at (20, sp) */
+    .equ OI_LOC_OFF,   44            /* 20 B layout & glyph scratch at (44..63, sp) */
+    .equ OI_ROW_OFF,   64            /* 64 B uncompressed row_buf at (64..127, sp) */
+    .equ OI_ROW_REL,   20            /* OI_ROW_OFF - OI_LOC_OFF */
+    .equ OI_RLE_OFF,   128           /* 928 B PackBits RLE buffer at (128..1055, sp) */
+    .equ OI_RLE_CAP,   928
+
+osd_icon_hook:
+    mov     a0, a3                   /* displaced: canvas */
+    mov     d1, d2                   /* displaced: y */
+    mov     d0, d3                   /* displaced: x */
+    cmp     0, a1
+    bne     1f
+    ret     [d2, d3, a2, a3], 40
+1:
+    mov     (E140_ICON_TBL_PTR), a0
+    cmp     0, a0
+    beq     .Loi_stock
+    cmp     a0, a1
+    bcs     .Loi_stock               /* a1 < iconTblPtr */
+    mov     a1, d0
+    sub     a0, d0                   /* byte offset */
+    mov     d0, d1
+    and     3, d1
+    cmp     0, d1
+    bne     .Loi_stock               /* not 4-byte aligned */
+    lsr     2, d0                    /* d0 = rid */
+    cmp     0x1e00, d0
+    bcc     .Loi_stock               /* rid >= 0x1e00 */
+
+    mov     (a1), a0                 /* a0 = icon_entry_ptr */
+    cmp     0, a0
+    bne     2f
+    ret     [d2, d3, a2, a3], 40
+2:
+    mov     a1, a2                   /* preserve icon_entry_ptr_ptr */
+    movhu   (44, sp), d1
+    mov     d1, (8, sp)              /* clip_w */
+    movhu   (48, sp), d1
+    mov     d1, (12, sp)             /* clip_h */
+    mov     d2, (4, sp)              /* y */
+    mov     d3, d1                   /* x */
+    mov     a3, a1                   /* canvas */
+    call    osd_icon_try_draw, [d2, d3, a2, a3], 52
+    cmp     0, d0
+    beq     .Loi_restore_stock
+    ret     [d2, d3, a2, a3], 40
+
+.Loi_restore_stock:
+    mov     a2, a1
+.Loi_stock:
+    jmp     E140_OSD_ICON_RESUME
+
+/* osd_icon_try_draw(d0=rid, a0=icon_entry, a1=canvas, d1=x; caller y/cw/ch at +56/+60/+64) */
+osd_icon_try_draw:
+    mov     a0, (4, sp)              /* icon_entry */
+    mov     a1, (8, sp)              /* canvas */
+    mov     d1, (12, sp)             /* x */
+    mov     d0, d2                   /* d2 = rid */
+
+    /* 1. Check 4 x 31-slot variation RID tables (style = 0 dark pill) */
+    mov     oi_var31_ids, a0
+    mov     oi_var31_end, a1
+.Loi_v31_loop:
+    movhu   (a0), d0
+    cmp     d2, d0
+    beq     .Loi_v31_hit
+    add     2, a0
+    cmp     a1, a0
+    bne     .Loi_v31_loop
+
+    /* 2. Check 4 x 16-slot base ART RID tables (first 16 = lv54 style 1, rest = dark pill) */
+    mov     oi_base16_ids, a0
+    mov     oi_base16_end, a1
+.Loi_b16_loop:
+    movhu   (a0), d0
+    cmp     d2, d0
+    beq     .Loi_b16_hit
+    add     2, a0
+    cmp     a1, a0
+    bne     .Loi_b16_loop
+    bra     .Loi_fail
+
+.Loi_v31_hit:
+    mov     a0, d1
+    mov     oi_var31_ids, d0
+    sub     d0, d1
+    lsr     1, d1                    /* 0..123 */
+.Loi_mod31:
+    cmp     31, d1
+    blt     1f
+    add     -31, d1
+    bra     .Loi_mod31
+1:
+    mov     d1, d2                   /* d2 = slot 0..30 */
+    clr     d3                       /* style = 0 */
+    bra     .Loi_chk_looks
+
+.Loi_b16_hit:
+    mov     a0, d1
+    mov     oi_base16_ids, d0
+    sub     d0, d1
+    lsr     1, d1                    /* 0..63 */
+    clr     d3                       /* style = 0 */
+    cmp     16, d1
+    bge     1f
+    mov     1, d3                    /* lv54 -> style = 1 (white LV badge) */
+1:
+    and     15, d1                   /* base_idx 0..15 */
+    mov     d1, d0
+    add     d0, d0
+    add     d1, d0                   /* d0 = base_idx * 3 */
+    mov     art_slot_tbl, a0
+    add     d0, a0
+    movbu   (0, a0), d2              /* base_slot */
+    movbu   (1, a0), d0              /* max_var */
+    movbu   (2, a0), d1              /* prop_idx */
+    mov     d0, (16, sp)             /* save max_var across prop_getter */
+    cmp     0, d1
+    beq     .Loi_chk_looks
+    mov     E140_PROP_ART_VAR_KEY, d0
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    mov     (16, sp), d1             /* d1 = max_var */
+    cmp     1, d0
+    blt     .Loi_chk_looks
+    cmp     d1, d0
+    bgt     .Loi_chk_looks
+    add     -1, d0
+    add     d0, d2                   /* slot = base_slot + var - 1 */
+
+.Loi_chk_looks:
+    /* Validate w, h from icon_entry before heap lookup */
+    mov     (4, sp), a0
+    movhu   (2, a0), d0              /* w */
+    movhu   (4, a0), d1              /* h */
+    cmp     32, d0
+    blt     .Loi_fail
+    cmp     64, d0
+    bgt     .Loi_fail
+    cmp     28, d1
+    blt     .Loi_fail
+    cmp     60, d1
+    bgt     .Loi_fail
+
+    mov     d3, (16, sp)             /* save style across p_get([d2],8) */
+    call    E140_P_GET, [d2], 8
+    mov     (16, sp), d3
+    cmp     0, a0
+    beq     .Loi_fail
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     .Loi_fail
+    mov     (P_LOOKS_PTR, a0), a3
+    cmp     0, a3
+    beq     .Loi_fail
+    movhu   (P_LOOKS_META, a0), d0
+    cmp     1, d0
+    blt     .Loi_fail
+    cmp     32, d0
+    bgt     .Loi_fail
+    cmp     d0, d2
+    bcc     .Loi_fail                /* slot >= n_looks -> stock */
+
+    /* ascii name = looks_ptr + 112 + (slot << 6) */
+    mov     d2, d0
+    asl     6, d0
+    mov     a3, a2
+    add     d0, a2
+    add     112, a2
+    movbu   (a2), d0
+    cmp     0, d0
+    beq     .Loi_fail
+
+    /* Pack params struct at (4..31, sp): copy (4,8,12,sp) strictly before overwriting! */
+    mov     (4, sp), a0              /* icon_entry */
+    movhu   (2, a0), d0              /* w */
+    movhu   (4, a0), d1              /* h */
+    mov     sp, a3
+    add     4, a3                    /* a3 = params */
+    movhu   d0, (OI_PR_W, a3)
+    movhu   d1, (OI_PR_H, a3)
+    movbu   d2, (OI_PR_SLOT, a3)
+    movbu   d3, (OI_PR_STYLE, a3)
+    mov     (8, sp), d0              /* canvas (saved before PR_CANVAS=(4,sp) and PR_X=(8,sp)) */
+    mov     d0, (OI_PR_CANVAS, a3)
+    mov     (12, sp), d0             /* x */
+    exth    d0
+    mov     d0, (OI_PR_X, a3)
+    mov     (56, sp), d0             /* caller y */
+    exth    d0
+    mov     d0, (OI_PR_Y, a3)
+    mov     (60, sp), d0             /* caller clip_w */
+    exth    d0
+    mov     d0, (OI_PR_CW, a3)
+    mov     (64, sp), d0             /* caller clip_h */
+    exth    d0
+    mov     d0, (OI_PR_CH, a3)
+
+    /* Extract 1..2 uppercase/digit glyph indices from ASCII name @(a2) */
+    movbu   (a2), d0
+    call    oi_ascii_to_glyph, [], 4
+    cmp     0, d0
+    blt     .Loi_fail
+    movbu   d0, (OI_PR_INI0, a3)
+    mov     255, d0
+    movbu   d0, (OI_PR_INI1, a3)
+
+    inc     a2
+    movbu   (a2), d0
+    cmp     0, d0
+    beq     .Loi_ini_done
+    cmp     32, d0
+    beq     .Loi_ini_scan
+    call    oi_ascii_to_glyph, [], 4
+    cmp     0, d0
+    blt     .Loi_ini_scan
+    movbu   d0, (OI_PR_INI1, a3)     /* tentative 2nd char */
+
+.Loi_ini_scan:
+    mov     14, d2
+.Loi_is_lp:
+    movbu   (a2), d0
+    cmp     0, d0
+    beq     .Loi_ini_done
+    cmp     32, d0
+    bne     .Loi_is_adv
+.Loi_is_sk:
+    inc     a2
+    add     -1, d2
+    beq     .Loi_ini_done
+    movbu   (a2), d0
+    cmp     0, d0
+    beq     .Loi_ini_done
+    cmp     32, d0
+    beq     .Loi_is_sk
+    call    oi_ascii_to_glyph, [], 4
+    cmp     0, d0
+    blt     .Loi_ini_done
+    movbu   d0, (OI_PR_INI1, a3)
+    bra     .Loi_ini_done
+.Loi_is_adv:
+    inc     a2
+    add     -1, d2
+    bne     .Loi_is_lp
+
+.Loi_ini_done:
+    mov     a3, a0
+    call    osd_icon_render_blit, [d2, d3, a2, a3], 24
+    ret     [d2, d3, a2, a3], 52
+
+.Loi_fail:
+    clr     d0
+    ret     [d2, d3, a2, a3], 52
+
+/* Leaf helper: d0 = ASCII -> d0 = oi_font5x7 glyph index (0..36) or -1 */
+oi_ascii_to_glyph:
+    cmp     48, d0
+    blt     1f
+    cmp     57, d0
+    bgt     1f
+    add     -48, d0
+    ret     [], 4
+1:
+    cmp     97, d0
+    blt     2f
+    cmp     122, d0
+    bgt     .Loi_bad_ch
+    add     -32, d0
+2:
+    cmp     65, d0
+    blt     .Loi_bad_ch
+    cmp     90, d0
+    bgt     .Loi_bad_ch
+    add     -54, d0
+    ret     [], 4
+.Loi_bad_ch:
+    mov     -1, d0
+    ret     [], 4
+
+/* ============================================================================
+ * osd_icon_render_blit(a0 = params*) -> d0 = 1 if blitted, 0 on bail
+ * Uses 1056 B stack buffer (128 B locals + 928 B PackBits RLE icon data).
+ * ============================================================================ */
+osd_icon_render_blit:
+    add     -1056, sp
+    mov     a0, (16, sp)             /* params* */
+    mov     a0, a2                   /* a2 = params* */
+
+    movbu   (OI_PR_STYLE, a2), d0
+    cmp     0, d0
+    bne     .Lorb_white
+    mov     0x10, d0                 /* bg = black */
+    mov     0x05, d1                 /* bdr = light gray */
+    mov     0x04, d2                 /* ini_col = white */
+    bra     .Lorb_setcol
+.Lorb_white:
+    mov     0x04, d0                 /* bg = white */
+    mov     0x10, d1                 /* bdr = black */
+    mov     0x10, d2                 /* ini_col = black */
+.Lorb_setcol:
+    mov     sp, a3
+    add     OI_LOC_OFF, a3           /* a3 = loc_base */
+    movbu   d0, (0, a3)              /* bg */
+    movbu   d1, (1, a3)              /* bdr */
+    mov     0x0d, d0
+    movbu   d0, (2, a3)              /* tag_col = Olympus orange */
+    movbu   d2, (3, a3)              /* ini_col */
+
+    movhu   (OI_PR_W, a2), d0
+    movbu   d0, (16, a3)             /* cached u8 w */
+    movhu   (OI_PR_H, a2), d0        /* h */
+    mov     2, d1
+    cmp     34, d0
+    bgt     1f
+    mov     1, d1                    /* margin = 1 for 44x32 */
+1:
+    movbu   d1, (4, a3)              /* margin */
+    mov     2, d1
+    cmp     46, d0
+    blt     2f
+    mov     3, d1                    /* ini_scale = 3 for 64x48 & 54x54 */
+2:
+    movbu   d1, (5, a3)
+
+    mov     4, d1
+    mov     13, d2
+    cmp     34, d0
+    ble     3f
+    mov     6, d1
+    mov     17, d2
+    cmp     40, d0
+    ble     3f
+    mov     7, d1
+    mov     19, d2
+    cmp     50, d0
+    ble     3f
+    mov     8, d1
+    mov     21, d2
+3:
+    movbu   d1, (6, a3)              /* tag_y */
+    movbu   d2, (7, a3)              /* ini_y */
+
+    /* Decode slot -> tag_glyphs[0..3] & tag_n */
+    movbu   (OI_PR_SLOT, a2), d0
+    mov     oi_slot_labels, a0
+    movbu   (d0, a0), d2
+    mov     d2, d3
+    lsr     4, d3
+    and     15, d2
+    inc     d3                       /* major 1..16 */
+    mov     a3, a1
+    add     10, a1                   /* a1 = tag_glyphs[0..3] */
+    clr     d1
+    cmp     10, d3
+    blt     4f
+    mov     1, d0
+    movbu   d0, (a1)
+    inc     a1
+    add     -10, d3
+    movbu   d3, (a1)
+    inc     a1
+    mov     2, d1
+    bra     5f
+4:
+    movbu   d3, (a1)
+    inc     a1
+    mov     1, d1
+5:
+    cmp     0, d2
+    beq     6f
+    mov     10, d0                   /* '.' */
+    movbu   d0, (a1)
+    inc     a1
+    movbu   d2, (a1)
+    add     2, d1
+6:
+    movbu   d1, (8, a3)              /* tag_n */
+
+    /* Store ini_glyphs[0..1] & ini_n */
+    movbu   (OI_PR_INI0, a2), d0
+    movbu   d0, (14, a3)
+    mov     1, d1
+    movbu   (OI_PR_INI1, a2), d0
+    cmp     255, d0
+    beq     7f
+    movbu   d0, (15, a3)
+    mov     2, d1
+7:
+    movbu   d1, (9, a3)              /* ini_n */
+
+    /* Initialize RLE cursor: a2 = rle_base (u16 row_offs[h]), d3 = write_off = h*2 */
+    movhu   (OI_PR_H, a2), d0
+    mov     d0, d3
+    add     d3, d3
+    mov     sp, a2
+    add     OI_RLE_OFF, a2           /* a2 = rle_base */
+
+    /* Structural 0: off_empty */
+    movbu   (16, a3), d0             /* w */
+    mov     0, d1
+    call    oi_fill_row, [d2, d3, a2], 16
+    movbu   (16, a3), d0
+    mov     sp, a0
+    add     OI_ROW_OFF, a0
+    mov     a2, a1
+    add     d3, a1
+    mov     OI_RLE_CAP, d1
+    sub     d3, d1
+    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lorb_bail
+    mov     d3, d2                   /* d2 = off_empty */
+    add     d0, d3
+
+    /* Pre-fill ALL row_offs[0..h-1] with off_empty */
+    mov     (16, sp), a0
+    movhu   (OI_PR_H, a0), d1        /* h */
+    clr     d0
+.Lorb_init_off:
+    mov     d0, a1
+    add     a1, a1
+    add     a2, a1
+    movhu   d2, (a1)
+    inc     d0
+    cmp     d1, d0
+    blt     .Lorb_init_off
+
+    /* Structural 1: off_cap */
+    movbu   (16, a3), d0
+    mov     1, d1
+    call    oi_fill_row, [d2, d3, a2], 16
+    movbu   (16, a3), d0
+    mov     sp, a0
+    add     OI_ROW_OFF, a0
+    mov     a2, a1
+    add     d3, a1
+    mov     OI_RLE_CAP, d1
+    sub     d3, d1
+    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lorb_bail
+    movbu   (4, a3), d1              /* margin */
+    mov     d1, a0
+    add     a0, a0
+    add     a2, a0
+    movhu   d3, (a0)
+    mov     (16, sp), a1
+    movhu   (OI_PR_H, a1), d2
+    add     -1, d2
+    sub     d1, d2
+    add     d2, d2
+    mov     a2, a0
+    add     d2, a0
+    movhu   d3, (a0)
+    add     d0, d3
+
+    /* Structural 2: off_corner */
+    movbu   (16, a3), d0
+    mov     2, d1
+    call    oi_fill_row, [d2, d3, a2], 16
+    movbu   (16, a3), d0
+    mov     sp, a0
+    add     OI_ROW_OFF, a0
+    mov     a2, a1
+    add     d3, a1
+    mov     OI_RLE_CAP, d1
+    sub     d3, d1
+    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lorb_bail
+    movbu   (4, a3), d1
+    inc     d1
+    mov     d1, a0
+    add     a0, a0
+    add     a2, a0
+    movhu   d3, (a0)
+    mov     (16, sp), a1
+    movhu   (OI_PR_H, a1), d2
+    add     -1, d2
+    sub     d1, d2
+    add     d2, d2
+    mov     a2, a0
+    add     d2, a0
+    movhu   d3, (a0)
+    add     d0, d3
+
+    /* Structural 3: off_plain */
+    movbu   (16, a3), d0
+    mov     3, d1
+    call    oi_fill_row, [d2, d3, a2], 16
+    movbu   (16, a3), d0
+    mov     sp, a0
+    add     OI_ROW_OFF, a0
+    mov     a2, a1
+    add     d3, a1
+    mov     OI_RLE_CAP, d1
+    sub     d3, d1
+    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lorb_bail
+    movbu   (4, a3), d1
+    add     2, d1                    /* y_start = margin + 2 */
+    mov     (16, sp), a1
+    movhu   (OI_PR_H, a1), d2
+    sub     d1, d2                   /* y_end = h - (margin + 2) */
+.Lorb_fill_plain:
+    cmp     d2, d1
+    bge     .Lorb_plain_done
+    mov     d1, a0
+    add     a0, a0
+    add     a2, a0
+    movhu   d3, (a0)
+    inc     d1
+    bra     .Lorb_fill_plain
+.Lorb_plain_done:
+    add     d0, d3
+
+    /* Render 7 rows for TAG at scale=1 */
+    clr     d2                       /* gy = 0..6 */
+.Lorb_tag_y:
+    movbu   (16, a3), d0
+    mov     3, d1
+    call    oi_fill_row, [d2, d3, a2], 16
+    mov     d2, d0                   /* gy */
+    clr     d1                       /* is_ini = 0 */
+    call    oi_draw_text_row, [d2, d3, a2, a3], 36
+    movbu   (16, a3), d0
+    mov     sp, a0
+    add     OI_ROW_OFF, a0
+    mov     a2, a1
+    add     d3, a1
+    mov     OI_RLE_CAP, d1
+    sub     d3, d1
+    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lorb_bail
+    movbu   (6, a3), d1
+    add     d2, d1
+    add     d1, d1
+    mov     a2, a0
+    add     d1, a0
+    movhu   d3, (a0)
+    add     d0, d3
+    inc     d2
+    cmp     7, d2
+    blt     .Lorb_tag_y
+
+    /* Render 7 unique rows for INITIALS at ini_scale (duplicate u16 offset per scale row!) */
+    clr     d2                       /* gy = 0..6 */
+.Lorb_ini_y:
+    movbu   (16, a3), d0
+    mov     3, d1
+    call    oi_fill_row, [d2, d3, a2], 16
+    mov     d2, d0                   /* gy */
+    mov     1, d1                    /* is_ini = 1 */
+    call    oi_draw_text_row, [d2, d3, a2, a3], 36
+    movbu   (16, a3), d0
+    mov     sp, a0
+    add     OI_ROW_OFF, a0
+    mov     a2, a1
+    add     d3, a1
+    mov     OI_RLE_CAP, d1
+    sub     d3, d1
+    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lorb_bail
+    mov     d3, (4, sp)              /* row_off for this ini row */
+    add     d0, d3                   /* advance write_off immediately */
+    movbu   (5, a3), d0              /* scale (2 or 3) */
+    mov     d0, a1                   /* rem = scale */
+    mov     d2, a0
+    add     a0, a0                   /* gy*2 */
+    cmp     2, d0
+    beq     8f
+    add     d2, a0                   /* gy*3 */
+8:
+    movbu   (7, a3), d1
+    add     a0, d1                   /* y0 = ini_y + gy*scale */
+    mov     (4, sp), d0              /* d0 = row_off */
+.Lorb_dup_s:
+    mov     d1, a0
+    add     a0, a0
+    add     a2, a0
+    movhu   d0, (a0)
+    inc     d1
+    add     -1, a1
+    cmp     0, a1
+    bne     .Lorb_dup_s
+    inc     d2
+    cmp     7, d2
+    blt     .Lorb_ini_y
+
+    /* Populate 24 B osd_icon header at (OI_HDR_OFF, sp) */
+    mov     sp, a1
+    add     OI_HDR_OFF, a1
+    mov     10, d0                   /* fmt = 10 */
+    movhu   d0, (0, a1)
+    mov     (16, sp), a0             /* params* */
+    movhu   (OI_PR_W, a0), d0
+    movhu   d0, (2, a1)
+    movhu   (OI_PR_H, a0), d0
+    movhu   d0, (4, a1)
+    mov     8, d0
+    movhu   d0, (6, a1)              /* bpp = 8 */
+    mov     1, d0
+    movhu   d0, (8, a1)              /* flags = 1 (16-bit row offsets) */
+    clr     d0
+    movhu   d0, (10, a1)
+    mov     d3, (12, a1)             /* data_size */
+    mov     a2, (16, a1)             /* data_ptr = rle_base */
+    mov     d0, (20, a1)             /* tr = 0 */
+
+    /* Call E140_OSD_ICON_BLIT_INNER(a0=canvas, a1=&custom_hdr, d0=x, d1=y; (4)=data_ptr, (8)=cw, (12)=ch) */
+    mov     a2, (4, sp)
+    mov     (OI_PR_CW, a0), d0
+    mov     d0, (8, sp)
+    mov     (OI_PR_CH, a0), d0
+    mov     d0, (12, sp)
+    mov     (OI_PR_X, a0), d0
+    mov     (OI_PR_Y, a0), d1
+    mov     (OI_PR_CANVAS, a0), a0
+    call    E140_OSD_ICON_BLIT_INNER, [d2, d3, a2, a3], 92
+
+    mov     1, d0
+    add     1056, sp
+    ret     [d2, d3, a2, a3], 24
+
+.Lorb_bail:
+    clr     d0
+    add     1056, sp
+    ret     [d2, d3, a2, a3], 24
+
+/* Leaf helper: oi_fill_row(d0 = w, d1 = mode 0..3), a3 = loc_base */
+oi_fill_row:
+    mov     a3, a0
+    add     OI_ROW_REL, a0  /* a0 = row_buf */
+    mov     d0, d3                   /* d3 = w */
+    mov     d1, a2                   /* a2 = mode */
+    clr     d1
+    clr     d2
+1:
+    movbu   d2, (d1, a0)
+    inc     d1
+    cmp     d3, d1
+    blt     1b
+
+    cmp     0, a2
+    beq     .Lofr_done
+    movbu   (4, a3), d2              /* margin */
+    cmp     1, a2
+    bne     .Lofr_box
+
+    /* mode == 1: top/bottom cap */
+    inc     d2                       /* x0 = margin + 1 */
+    mov     d3, d1
+    sub     d2, d1                   /* x1 = w - (margin + 1) */
+    movbu   (1, a3), d0              /* bdr */
+2:
+    cmp     d1, d2
+    bge     .Lofr_done
+    movbu   d0, (d2, a0)
+    inc     d2
+    bra     2b
+
+.Lofr_box:
+    /* mode == 2 (corner) or 3 (plain): fill [margin .. w-margin-1] with bg */
+    mov     d3, a1
+    sub     d2, a1                   /* x1 = w - margin */
+    movbu   (0, a3), d0              /* bg */
+    mov     d2, d1
+3:
+    cmp     a1, d1
+    bge     4f
+    movbu   d0, (d1, a0)
+    inc     d1
+    bra     3b
+4:
+    /* Borders at margin and w-margin-1 (plus margin+1 and w-margin-2 if corner) */
+    movbu   (1, a3), d0              /* bdr */
+    movbu   d0, (d2, a0)
+    mov     a1, d1
+    add     -1, d1
+    movbu   d0, (d1, a0)
+    cmp     2, a2
+    bne     .Lofr_done
+    inc     d2
+    movbu   d0, (d2, a0)
+    add     -1, d1
+    movbu   d0, (d1, a0)
+.Lofr_done:
+    ret     [d2, d3, a2], 16
+
+/* oi_draw_text_row(d0 = gy, d1 = is_ini), a3 = loc_base */
+oi_draw_text_row:
+    mov     d0, (4, sp)              /* gy */
+    cmp     0, d1
+    bne     1f
+    mov     1, d0
+    mov     d0, (8, sp)              /* scale = 1 */
+    movbu   (2, a3), d0
+    mov     d0, (12, sp)             /* fgcol = tag_col */
+    movbu   (8, a3), d2              /* nchars = tag_n */
+    mov     a3, a2
+    add     10, a2                   /* glyphs = tag_glyphs */
+    bra     2f
+1:
+    movbu   (5, a3), d0
+    mov     d0, (8, sp)              /* scale = ini_scale */
+    movbu   (3, a3), d0
+    mov     d0, (12, sp)             /* fgcol = ini_col */
+    movbu   (9, a3), d2              /* nchars = ini_n */
+    mov     a3, a2
+    add     14, a2                   /* glyphs = ini_glyphs */
+2:
+    mov     a2, (16, sp)             /* glyph ptr */
+    movbu   d2, (17, a3)             /* nchars */
+    cmp     0, d2
+    beq     .Lodtr_done
+
+    /* Compute 1x pixel width -> multiply by scale (1, 2, or 3) */
+    clr     d0
+    clr     d3
+.Lodtr_w_lp:
+    movbu   (d3, a2), d1
+    cmp     10, d1
+    beq     3f
+    add     5, d0
+    bra     4f
+3:
+    add     2, d0
+4:
+    inc     d3
+    cmp     d2, d3
+    blt     .Lodtr_w_lp
+    add     d2, d0
+    add     -1, d0                   /* 1x width */
+    mov     (8, sp), d1              /* scale */
+    cmp     1, d1
+    beq     5f
+    cmp     2, d1
+    bne     6f
+    add     d0, d0
+    bra     5f
+6:
+    mov     d0, d1
+    add     d0, d0
+    add     d1, d0                   /* width * 3 */
+5:
+    movbu   (16, a3), d1             /* w */
+    sub     d0, d1
+    lsr     1, d1                    /* cx = (w - width) / 2 */
+    movbu   d1, (18, a3)
+
+    mov     a3, a2
+    add     OI_ROW_REL, a2 /* a2 = row_buf */
+    clr     d3                       /* cidx = 0..nchars-1 */
+.Lodtr_char:
+    mov     (16, sp), a0
+    movbu   (d3, a0), d0             /* glyph index */
+    mov     16, a1                   /* bit mask = 0x10 for gw=5 */
+    cmp     10, d0
+    bne     7f
+    mov     2, a1                    /* bit mask = 0x02 for '.' */
+7:
+    mov     d0, d1
+    asl     3, d1
+    sub     d0, d1                   /* glyph * 7 */
+    mov     oi_font5x7, a0
+    add     d1, a0
+    mov     (4, sp), d0              /* gy */
+    movbu   (d0, a0), d2             /* d2 = glyph row bitmask */
+    movbu   (18, a3), d1             /* d1 = cx */
+
+.Lodtr_mask_lp:
+    cmp     0, a1
+    beq     .Lodtr_next_ch
+    mov     a1, d0
+    and     d2, d0
+    cmp     0, d0
+    beq     .Lodtr_skip_px
+
+    mov     (8, sp), a0              /* scale */
+    mov     (12, sp), d0             /* fgcol */
+.Lodtr_px:
+    movbu   d0, (d1, a2)
+    inc     d1
+    add     -1, a0
+    cmp     0, a0
+    bne     .Lodtr_px
+    bra     .Lodtr_adv_mask
+
+.Lodtr_skip_px:
+    mov     (8, sp), d0
+    add     d0, d1
+
+.Lodtr_adv_mask:
+    mov     a1, d0
+    lsr     1, d0
+    mov     d0, a1
+    bra     .Lodtr_mask_lp
+
+.Lodtr_next_ch:
+    mov     (8, sp), d0
+    add     d0, d1                   /* inter-char gap = scale */
+    movbu   d1, (18, a3)
+    inc     d3
+    movbu   (17, a3), d0             /* nchars */
+    cmp     d0, d3
+    blt     .Lodtr_char
+
+.Lodtr_done:
+    ret     [d2, d3, a2, a3], 36
+
+/* oi_rle_encode_row(a0=row_buf, a1=dst_ptr, d0=w, d1=rem_bytes) -> d0=written (0 on overflow) */
+oi_rle_encode_row:
+    mov     a1, (4, sp)              /* dst_start */
+    mov     d0, a2                   /* w */
+    mov     d1, a3                   /* rem_bytes */
+    clr     d2                       /* x = 0 */
+.Loer_x:
+    cmp     a2, d2
+    bge     .Loer_end
+    movbu   (d2, a0), d0             /* val */
+    mov     1, d3                    /* cnt = 1 */
+    inc     d2
+.Loer_run:
+    cmp     a2, d2
+    bge     .Loer_emit
+    movbu   (d2, a0), d1
+    cmp     d0, d1
+    bne     .Loer_emit
+    inc     d3
+    inc     d2
+    bra     .Loer_run
+.Loer_emit:
+    cmp     3, a3
+    blt     .Loer_ovf                /* need 2 B run + 1 B terminator */
+    mov     0x80, d1
+    or      d3, d1
+    movbu   d1, (0, a1)
+    movbu   d0, (1, a1)
+    add     2, a1
+    add     -2, a3
+    bra     .Loer_x
+.Loer_end:
+    cmp     1, a3
+    blt     .Loer_ovf
+    clr     d0
+    movbu   d0, (0, a1)
+    inc     a1
+    mov     (4, sp), d1
+    mov     a1, d0
+    sub     d1, d0
+    ret     [d2, d3, a2, a3], 24
+.Loer_ovf:
+    clr     d0
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
  * Read-only Data Tables (never executed)
  * ============================================================================ */
     .balign 2
@@ -747,3 +1627,96 @@ ux_str_pool:
     .hword 'C','o','l','o','r',':',' ','W','a','r','m',0
 .Ls_hc_blue:
     .hword 'C','o','l','o','r',':',' ','B','l','u','e',0
+
+    .balign 2
+oi_var31_ids:
+    /* 31 slots 50x38 (0x6114cb18) */
+    .hword 0x110f, 0x1110, 0x1111, 0x1112, 0x1113, 0x1114, 0x1115, 0x1116
+    .hword 0x1117, 0x1118, 0x1119, 0x111a, 0x111b, 0x111c, 0x111d, 0x111e
+    .hword 0x111f, 0x1120, 0x1121, 0x1122, 0x1123, 0x1124, 0x1125, 0x1126
+    .hword 0x1127, 0x1128, 0x1129, 0x112a, 0x1c2a, 0x1c2c, 0x1cc2
+    /* 31 slots 64x48 (0x6114d0f4) */
+    .hword 0x1130, 0x1131, 0x1132, 0x1133, 0x1134, 0x1135, 0x1136, 0x1137
+    .hword 0x1138, 0x1139, 0x113a, 0x113b, 0x113c, 0x113d, 0x113e, 0x113f
+    .hword 0x1140, 0x1141, 0x1142, 0x1143, 0x1144, 0x1145, 0x1146, 0x1147
+    .hword 0x1148, 0x1149, 0x114a, 0x114b, 0x1c27, 0x1c28, 0x1cca
+    /* 31 slots 50x38b (0x6114e3c0; slot 13 is 0x117a) */
+    .hword 0x1156, 0x1157, 0x1158, 0x1159, 0x115a, 0x115b, 0x115c, 0x115d
+    .hword 0x115e, 0x115f, 0x1160, 0x1161, 0x1162, 0x117a, 0x1164, 0x1165
+    .hword 0x1166, 0x1167, 0x1168, 0x1169, 0x116a, 0x116b, 0x116c, 0x116d
+    .hword 0x116e, 0x116f, 0x1170, 0x1171, 0x1c2b, 0x1c2d, 0x1cc3
+    /* 31 slots 44x32 (0x6115f1f4) */
+    .hword 0x11bb, 0x11bc, 0x11d3, 0x11bd, 0x11be, 0x11d5, 0x11bf, 0x11c0
+    .hword 0x11c1, 0x11c2, 0x11c3, 0x11c4, 0x11c5, 0x11c6, 0x11c7, 0x11da
+    .hword 0x11c8, 0x11c9, 0x11ca, 0x11cb, 0x11cc, 0x11cd, 0x11ce, 0x11cf
+    .hword 0x11d0, 0x11d1, 0x11e0, 0x11e1, 0x1c56, 0x1c57, 0x1cbf
+oi_var31_end:
+
+oi_base16_ids:
+    /* 16 base Live View 54x54 ART icons (0x610d5fc0) -> style = 1 (white LV badge) */
+    .hword 0x04a4, 0x04a5, 0x04a6, 0x04a7, 0x04a8, 0x04a9, 0x04aa, 0x04ab
+    .hword 0x04a3, 0x0515, 0x093b, 0x06c4, 0x0259, 0x025a, 0x1c14, 0x1d40
+    /* 16 base 50x38 ART icons (0x61148f08 / 0x61159c34) -> style = 0 */
+    .hword 0x00a3, 0x00ba, 0x00bc, 0x00be, 0x00c0, 0x00c2, 0x00c4, 0x00c6
+    .hword 0x00c8, 0x00ca, 0x096f, 0x0266, 0x0257, 0x0258, 0x1c2e, 0x1cc1
+    /* 16 base 64x48 ART icons (0x61148fd4 / 0x61159d00) -> style = 0 */
+    .hword 0x00a4, 0x00a5, 0x00bb, 0x00bd, 0x00bf, 0x00c1, 0x00c3, 0x00c5
+    .hword 0x00c7, 0x00c9, 0x096c, 0x026f, 0x0078, 0x0079, 0x1c29, 0x1cc9
+    /* 16 base 44x32 ART icons (0x6115f344) -> style = 0 */
+    .hword 0x11d2, 0x11d3, 0x11d4, 0x11d5, 0x11d6, 0x11d7, 0x11d8, 0x11d9
+    .hword 0x11da, 0x11db, 0x11dc, 0x11dd, 0x11de, 0x11df, 0x1c55, 0x1cbf
+oi_base16_end:
+
+oi_slot_labels:
+    .byte 0x01, 0x02, 0x10, 0x21, 0x22, 0x30
+    .byte 0x41, 0x42
+    .byte 0x51, 0x52, 0x53
+    .byte 0x61, 0x62, 0x71, 0x72, 0x80
+    .byte 0x91, 0x92
+    .byte 0xA1, 0xA2, 0xB1, 0xB2
+    .byte 0xC1, 0xC2, 0xC3
+    .byte 0xD1, 0xD2, 0xD3
+    .byte 0xE1, 0xE2
+    .byte 0xF0
+
+oi_font5x7:
+    /* 0..9 */
+    .byte 0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E
+    .byte 0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E
+    .byte 0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F
+    .byte 0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E
+    .byte 0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02
+    .byte 0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E
+    .byte 0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E
+    .byte 0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08
+    .byte 0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E
+    .byte 0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C
+    /* 10: '.' (width 2) */
+    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x03
+    /* 11..36: 'A'..'Z' */
+    .byte 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11
+    .byte 0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E
+    .byte 0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E
+    .byte 0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C
+    .byte 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F
+    .byte 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10
+    .byte 0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F
+    .byte 0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11
+    .byte 0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E
+    .byte 0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0C
+    .byte 0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11
+    .byte 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F
+    .byte 0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11
+    .byte 0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11
+    .byte 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E
+    .byte 0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10
+    .byte 0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D
+    .byte 0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11
+    .byte 0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E
+    .byte 0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04
+    .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E
+    .byte 0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04
+    .byte 0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11
+    .byte 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11
+    .byte 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04
+    .byte 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F

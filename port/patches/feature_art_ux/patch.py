@@ -51,6 +51,13 @@ SB_VIEWER_INIT = 0x60D59EA5
 SB_LBL_EMPTY_STR = 0x60FBB3BC
 SETTINGS_MGR = 0x607F2719
 
+# Global osd_icon_draw hook (0x60d05896) -> dynamic Film Sim badges (LV bottom-left & Quick Menu)
+OSD_ICON_DRAW_SITE = 0x60D05896
+OSD_ICON_DRAW_EXPECT = "938683b500c905"   # mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne 0x60d058a0
+OSD_ICON_DRAW_RESUME = 0x60D058A0
+OSD_ICON_BLIT_INNER = 0x60D05939
+ICON_TBL_PTR = 0x61FC0E58
+
 # Picture Mode -> right ART submenu page descriptors (24 B each; indices 1..41 & 46..47)
 PM_ART_TABLES = (
     ("pmA", 0x611A4E34, 0x611994C4),
@@ -129,6 +136,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_LBL_ROW4": sb_row4_desc,
         "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
         "E140_SB_LBLS_RESUME": 0x60D59D9E,
+        "E140_ICON_TBL_PTR": ICON_TBL_PTR,
+        "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
+        "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
     }
@@ -180,6 +190,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SB_ICON3_SITE, 10, SB_ICON3_EXPECT, out["ux_art_sb_icon3"], "ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3)"),
         (SB_ICON4_SITE, 10, SB_ICON4_EXPECT, out["ux_art_sb_icon4"], "ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4)"),
         (SB_LBLS_SITE, 5, SB_LBLS_EXPECT, out["ux_art_sb_lbls"], "ART viewer row2/3/4 option labels -> ux_art_sb_lbls"),
+        (OSD_ICON_DRAW_SITE, 7, OSD_ICON_DRAW_EXPECT, out["osd_icon_hook"], "Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook"),
     ):
         edits.append({
             "kind": "0x100",
@@ -423,6 +434,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "allowlisted_sites": allowlisted,
         "symbols": {
             "osd_str_hook": hex(out["osd_str_hook"]),
+            "osd_icon_hook": hex(out["osd_icon_hook"]),
             "ux_art_sb_rows": hex(out["ux_art_sb_rows"]),
             "ux_art_sb_row2": hex(out["ux_art_sb_row2"]),
             "ux_art_sb_row3": hex(out["ux_art_sb_row3"]),
