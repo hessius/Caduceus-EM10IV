@@ -1,5 +1,77 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.2.0 — full ART UX (`camera-tested`)
+
+> **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
+> [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
+>
+> **Hardware status:** `camera-tested` PASS on 2026-12-08 — full-UX build `40a0157e…` (Section 6 extension,
+> ART atlas strip, menu/SCP/Quick-Menu names, 3 sliders + composition/persistence, dynamic icon badges).
+> No crashes, freezes, or corruption reported. Evidence: `port/docs/test_logs/phase4_hardware.md`.
+
+### Highlights
+
+- **One `0x100`-only build** (`caduceus_both_full_ux`) binding **ART Filter + Color Creator** film
+  simulations with the full UX.
+- **Extended Section 6** (`+64 KiB` loaded, `0x6121c000..0x6122c000`) hosting new code/data in a proven
+  loaded tail.
+- **Runtime ART Atlas thumbnails** (Atlases #1/#2/#3) for Film Sim, Grain, Halation, and Halo Color tiles.
+- **Global OSD GetString (#100)** look names in Quick Menu / SCP / active indicator.
+- **Three independent ART sliders** — Grain (`sid 461`), Halation (`sid 463`), Halo Color (`sid 889`) —
+  in the ART sidebar and Menu → Picture Mode → `right`, persisting across Film Sim switches.
+- **Dynamic OSD icon badges** (`osd_icon_hook` @ `0x60d05896`): Live View ART touch button (`54x54` white
+  badge) and Quick Menu pills (dark, gray border) with orange `1.1`/`1.2` slot tag and look initials;
+  `1.1` vs `1.2` variation; stock `fmt=14` fallback.
+- **Halation / bloom / clarity** + **CPU Y>224 halation**; **base curve + LCD tint** included by default.
+- Shared Caduceus `LOOKS.BIN` v3/v4, auto-loaded on boot; `.ORF` untouched; silent stock fallback.
+
+### Build
+
+Requires the official E-M10 IV v1.1 firmware (not distributed) and Python 3.10+ with `numpy`:
+
+```bash
+python3 port/scripts/build_em10iv.py \
+  --from-edits port/releases/v0.2.0/edits.json \
+  --gate-b --dist dist/v0.2.0
+```
+
+Source builds use `--release v0.2.0 --film-entry full-ux --gate-b` (needs the MN10300 binutils; see
+[`INSTALL.md`](INSTALL.md)).
+
+Release-candidate hashes (regenerate and compare at tag time):
+
+```
+40a0157ec6ee99b93a5c6e2841c00475004721417e4865f8529426b11e52b43e  DCOLYMP/E1409999.BIN
+9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
+bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e  EM10MOD/LOOKS.BIN
+```
+
+### Verification status
+
+- `camera-tested` (2026-12-08): full-UX build `40a0157e…` — Section 6 extension, ART atlas strip tiles,
+  menu/SCP/Quick-Menu names, 3 sliders + composition/persistence, and dynamic icon badges (`1.1 KC` ↔
+  `1.2 PW` on LV touch button + Quick Menu, stock fallbacks).
+- `emulator-only`: full Phase 3 regression (`test_em10iv_emu.mjs` → ALL PASSED), deterministic build,
+  0 inter-section gap bytes, 0 `clr aN`.
+
+### Known issues
+
+- Full colour/matrix calibration beyond the neutral-WB fix remains in progress (#16).
+- IR R↔B swap is opt-in and still `emulator-only`.
+
+### Upgrade / uninstall
+
+Replace `DCOLYMP/E1409999.BIN` with the new build and flash. To uninstall, flash
+`restore/E1409999.BIN` and remove `EM10MOD/`.
+
+### Credits
+
+Based on [Caduceus for the Olympus PEN E-P7](https://github.com/cakelesscoder/caduceus-ep7) by
+**cakelesscoder**. Research/tooling from `flatpanda/om-emu`, `emudojo/caduceus`, `androidfanman/caduceus-om3`,
+and `tadejs/caduceus-om5`. See `NOTICE`. Licensed Apache-2.0; Olympus firmware is not distributed.
+
+---
+
 ## v0.1.0 — first public release (`camera-tested`)
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
