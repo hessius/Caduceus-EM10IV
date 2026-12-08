@@ -528,7 +528,7 @@ TARGETS.update({
     ],
     "caduceus_both_full_ux": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint",
+        "feature_gamma", "feature_lcd_tint",
         "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
         "feature_grain", "feature_halation", "feature_halation_cpu",
     ],

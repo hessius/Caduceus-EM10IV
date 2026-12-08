@@ -203,3 +203,9 @@
   - **Live View ART touch button** (`0x04a4..` base `54x54`, `style 1`): white rounded badge, orange `1.1` slot tag, black look initials (`KC`).
   - **Quick Menu / Live Control / SCP pills** (`31-slot` RIDs `0x110f..`, `0x1130..`, `0x1156..` (`0x117a` at slot 13), `0x11bb..`; `16-slot` base RIDs `0x00a3..` `50x38`, `0x00a4..` `64x48`, `0x11d2..` `44x32`, `style 0`): dark pill, gray border, orange tag, white initials.
   - **1.1 vs 1.2 telling-apart:** 31-slot RIDs map directly to a slot; base RIDs call `prop_getter(0x44c1, idx, 0)` at draw time to pick the active variation (slot = `base_slot + var - 1`). Missing `LOOKS.BIN`, unassigned slots, and non-ART RIDs fall back 100% to the stock `fmt=14` icon.
+
+### 2.9 Per-look Base Curve + Split Tone (`feature_gamma`, `emulator-only`)
+- **Hook:** `0x603bbdd0` (`call gamma_select,[d2,d3,a2,a3],28` → 5-B `jmp gm_hook`), code at `0x61226000` in extended Section 6; resumes stock at `0x603bbdd5`. Merges and replaces `feature_base_curve` in `caduceus_both_full_ux`.
+- **Base curve (v4 `ext[0]` 1..7):** when the stock selector returns R=G=B, points all three R/G/B gamma slots (`caller (68/72/76,sp)`) at the mapped stock curve (`standard/auto/pale/light/pop/flat/log`, table `0x604ef1a8` + 512 B/curve).
+- **Split tone (v4 `ext[7]` shadows / `ext[8]` highlights, OM-3 st_run formula):** copies the (possibly base-curve-selected) 256×u16 gamma curve into the Sec-6 headroom (`0x61225010/0x61225210/0x61225410`), bends R/G/B, and re-points the slots; rebuilt only when the source pointer or split word changes (`header @ 0x61225000`).
+- **On-camera override:** `prop_getter` reads `0xdd62` (Shadow Tint: Look/Off/12 hues), `0xdd63` (Shadow Amount: Look/Off/Low/Med/High), `0xdd72`/`0xdd73` (Highlight Tint/Amount), overriding the look's split; Look+Look uses the look's bytes, Off disables.

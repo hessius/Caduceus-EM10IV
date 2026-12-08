@@ -108,6 +108,15 @@ def pack_look_record(spec: dict) -> bytes:
     return bytes(rec)
 
 
+def pack_split_field(color: int, strength: int) -> int:
+    """Encode one split-tone field (upstream v0.32: low nibble colour 0..11,
+    high nibble strength s4 -5..5; 0 or out-of-range = off)."""
+    if not (0 <= color < 12) or not (-5 <= strength <= 5) or strength == 0:
+        return 0
+    nib = strength if strength > 0 else strength + 16  # +5 -> 5, -5 -> 11
+    return ((nib & 0xF) << 4) | (color & 0xF)
+
+
 def pack_ext_record(spec: dict) -> bytes:
     e = bytearray(16)
     curve = spec.get("curve")
@@ -117,13 +126,17 @@ def pack_ext_record(spec: dict) -> bytes:
     if mat:
         assert len(mat) == 6
         e[1:7] = struct.pack("<6b", *mat)
+    split = spec.get("split")
+    if split:
+        e[7] = pack_split_field(int(split.get("sh_color", 0)), int(split.get("sh", 0)))
+        e[8] = pack_split_field(int(split.get("hl_color", 0)), int(split.get("hl", 0)))
     return bytes(e)
 
 
 def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     n = len(looks)
     assert 1 <= n <= 32
-    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") for l in looks)
+    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") for l in looks)
     recs = b"".join(pack_look_record(l) for l in looks)
     ext = b"".join(pack_ext_record(l) for l in looks) if use_v4 else b""
     ext_crc = (zlib.crc32(ext) & 0xFFFFFFFF) if use_v4 else 0
