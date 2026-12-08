@@ -198,7 +198,7 @@
   - **Layer 2 (Runtime Visibility `u16 sid[]`):** `0x61136df4` (`12 x 32 B` multi-variation, read by `0x60ddc232`), `0x61137314` (`16 x 12 B` base), `0x61137764` (`27 x 12 B` variation, read by `0x60ddc3ca`).
   - **Layer 3 (Right-Key Action Dispatch):** `0x611326e0` (`43 x 36 B`), appending `[1, 461, 0, 8, 405, 0]`, `[1, 463, 0, 8, 409, 0]`, and `[1, 889, 0, 8, 410, 0]` for all 43 ART pages.
   - **Layer 4 (Value Picker Popup Descriptors):** `0x611bd5b4` (`page 405 / id 0x69` Grain), `0x611bd614` (`page 409 / id 0x6d` Halation), and `0x611bd62c` (`page 410 / id 0x6e` Halo Color — `+4` header patched to `0x7f000004` via `popup_hcol_hdr`, `+12/+16` patched to `0x7f01..0x7f05` + blank help); `Monochrome` descriptors (`0x611bd584`, `0x611bd59c`) remain 100% stock untouched.
-- **Global OSD Icon Draw Hook (`osd_icon_hook` @ `0x60d05896`, `emulator-only`):**
+- **Global OSD Icon Draw Hook (`osd_icon_hook` @ `0x60d05896`, `camera-tested` build `40a0157e…`, 2026-12-08):**
   - Replaces stock ART icons with dynamic Film Sim look badges (custom `fmt=10` PackBits, 16-bit row offsets, `8 bpp`, palette `{0x00, 0x04 white, 0x05 gray, 0x0d orange, 0x10 black}`). Displaced 7 B (`mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne`), resumes stock at `0x60d058a0`; inner blit `0x60d05939`; icon table pointer read from `0x61fc0e58`.
   - **Live View ART touch button** (`0x04a4..` base `54x54`, `style 1`): white rounded badge, orange `1.1` slot tag, black look initials (`KC`).
   - **Quick Menu / Live Control / SCP pills** (`31-slot` RIDs `0x110f..`, `0x1130..`, `0x1156..` (`0x117a` at slot 13), `0x11bb..`; `16-slot` base RIDs `0x00a3..` `50x38`, `0x00a4..` `64x48`, `0x11d2..` `44x32`, `style 0`): dark pill, gray border, orange tag, white initials.

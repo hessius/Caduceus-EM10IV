@@ -476,6 +476,7 @@ FILM_ENTRY_TARGETS = {
     "art-mode": "caduceus_art",
     "color-wheel": "caduceus_cc",
     "both": "caduceus_both",
+    "full-ux": "caduceus_both_full_ux",
 }
 TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
 TARGETS.update({
@@ -739,17 +740,22 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
+    entry_mode = None
     if film_entry:
         if film_entry not in FILM_ENTRY_TARGETS:
             raise RuntimeError(f"unknown film entry {film_entry!r}")
-        mods = list(TARGETS[FILM_ENTRY_TARGETS[film_entry]])
+        target = FILM_ENTRY_TARGETS[film_entry]
+        mods = list(TARGETS[target])
         ux = film_entry
+        entry_mode = TARGET_FILM_ENTRY.get(target)
+        if entry_mode is None:
+            raise RuntimeError(f"film entry {film_entry!r} target {target!r} has no entry mode")
     else:
         mods = list(TARGETS[UX_TARGETS[ux]])
         if ux == "art_filter":
             mods = [m for m in mods if m != "feature_art_thumbnails"]
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=film_entry
+        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode
     )
     if comp_patches:
         raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")

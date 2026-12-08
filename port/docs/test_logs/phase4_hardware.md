@@ -149,3 +149,24 @@ User-reported hardware result for the opt-in Tier -1 build:
 `caduceus_both` targets. The default `caduceus_both` package hashes to
 `02ac3a2178a86f78dbda83d64bdfc3b3b427a1f44675f5f3863d076d49096f86` — byte-identical to the tested
 package above. IR swap remains opt-in (`--features ir-swap`) and is not in the default targets.
+
+---
+
+## 7. Full UX (`caduceus_both_full_ux`) — `camera-tested` (2026-12-08)
+
+User-reported hardware results for the full `0x100`-only UX build:
+
+- **Build:** `caduceus_both_full_ux` (`safety_step3_text`, `feature_sd_loader`, `feature_caduceus`,
+  `feature_base_curve`, `feature_lcd_tint`, `feature_sec6_ext`, `feature_art_atlas`, `feature_art_ux`,
+  `feature_grain`, `feature_halation`, `feature_halation_cpu`). Package
+  `40a0157ec6ee99b93a5c6e2841c00475004721417e4865f8529426b11e52b43e`.
+- **Results (emulator regression + hardware):**
+  - **Track 3** (Section 6 +64 KiB extension, boot/version, cold fallback): `camera-tested` PASS.
+  - **Track 1** (runtime ART Atlas live-view strip tiles): `camera-tested` PASS.
+  - **Track 2** (menu/SCP/Quick-Menu names, Picture Mode submenu, Grain/Halation/Halo Color sliders,
+    composition & persistence, Look-default reset): `camera-tested` PASS.
+  - **Track 4** (`osd_icon_hook` @ `0x60d05896` dynamic Film Sim badges — Live View ART touch button
+    `54x54` white badge + Quick Menu pills, `1.1`/`1.2` variation, stock fallback): `camera-tested`
+    PASS (2026-12-08).
+- **Status:** `camera-tested` (user-reported functional PASS; this build is the basis for release
+  `v0.2.0`).
