@@ -6,23 +6,23 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 > **Unofficial, experimental firmware modification.** Flashing can brick the camera or lose data. Provided
 > "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
 >
-> **`v0.1.0` is camera-tested (`camera-tested` PASS, 2026-12-04):** Gate A (ART), Gate B (Color Creator,
-> 12-look pack) and Gate C (edge/stress, Color Creator build) passed with no crashes, freezes, or corruption.
-> Evidence: [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md). Read
+> **`v0.2.0` is camera-tested (`camera-tested` PASS, 2026-12-08):** the full ART UX build (Section 6
+> extension, ART atlas tiles, three ART sliders, halation/bloom, dynamic OSD icon badges) passed with no
+> crashes, freezes, or corruption. Evidence:
+> [`port/docs/test_logs/phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md). Read
 > [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
 ## Release status
 
-- **Current release:** `v0.1.0` (firmware screen `Caduceus 0.1`, `camera-tested`).
-- **Builds:** the `v0.1.0` release ships two mutually exclusive images — **ART Filter** (default) and
-  **Color Creator** (`--ux color_creator`). Development builds now support a selectable entry point with
-  `--film-entry=art-mode|color-wheel|both`; the combined build is camera-tested (user report, 2026-12-05)
-  but is not part of `v0.1.0` and still needs a full edge/stress gate before release
-  ([#36](https://github.com/hessius/Caduceus-EM10IV/issues/36)).
-- **Next:** the planned modular release line adds one build with a selectable film-simulation entry point
-  (**ART Filter**, **Color Creator**, or **both**), the camera-tested per-look base curve and LCD tint,
-  more photography and video features, and a public-beta installer. IR R↔B swap remains opt-in for
-  IR-converted bodies and is still `emulator-only`.
+- **Current release:** `v0.2.0` (firmware screen `Caduceus 0.1`, `camera-tested` PASS 2026-12-08).
+- **Build:** `v0.2.0` ships one `0x100`-only **`full-ux`** build (`--film-entry full-ux`, target
+  `caduceus_both_full_ux`) binding ART Filter + Color Creator film simulations with the extended Section 6
+  ART atlas thumbnails, three independent ART sliders (Grain `461` / Halation `463` / Halo Color `889`),
+  halation/bloom, and dynamic OSD icon badges (`osd_icon_hook`). `DCOLYMP/E1409999.BIN` = `40a0157e…`.
+- **Previous:** `v0.1.0` shipped two mutually exclusive images — ART Filter (default) and Color Creator
+  (`--ux color_creator`); see [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
+- **Next:** full colour/matrix calibration (#16), IR R↔B swap (still `emulator-only`), and a public-beta
+  installer.
 - **Tracking:** the full plan lives in the
   [roadmap tracker #35](https://github.com/hessius/Caduceus-EM10IV/issues/35) and its child issues.
 
