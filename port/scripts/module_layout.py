@@ -187,11 +187,13 @@ def section_usage(rows: list[dict]) -> dict[int, int]:
     return out
 
 
-def validate_section_capacity(cfg: dict, rows: list[dict]) -> None:
+def validate_section_capacity(cfg: dict, rows: list[dict], *, sec6_ext_bytes: int = 0) -> None:
     caps = {
         int(s["section"]): int(s["bytes"])
         for s in cfg["proven_section_tails"]["sections"]
     }
+    if sec6_ext_bytes:
+        caps[6] = caps[6] + sec6_ext_bytes
     for sec, used in sorted(section_usage(rows).items()):
         cap = caps.get(sec)
         if cap is None:

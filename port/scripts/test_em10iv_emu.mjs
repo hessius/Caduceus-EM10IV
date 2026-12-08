@@ -637,6 +637,48 @@ async function testEntrypointMatrix() {
   );
   log('- **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)');
 
+  const sec6ProbeEdits = path.join(BUILD_DIR, 'sec6_ext_probe/edits.json');
+  await withEmuSession(
+    'sec6_ext_probe_boot',
+    [sec6ProbeEdits],
+    {},
+    async (s) => {
+      for (const t of ['wait:800', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `sec6_ext_probe step ${t} failed`);
+      }
+      const r6 = s.input({ type: 'debug', op: 'call', fn: 0x60045794, regs: { d0: 6 } });
+      assert.equal(parseInt(r6.debug.regs.d0, 16) >>> 0, 0x6122c000, 'section_end(6) must be 0x6122c000');
+      const sent = Buffer.from(s.step(`read:${0x6121c000}:4`).hex, 'hex').toString('ascii');
+      assert.equal(sent, 'E14S', 'expected E14S sentinel at 0x6121c000');
+    }
+  );
+  log('- **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)');
+
+  const fullUxEdits = path.join(BUILD_DIR, 'caduceus_both_full_ux/edits.json');
+  const atlasVer = runCmd('node', ['port/scripts/emu_harness/verify_art_atlas_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (atlasVer.status !== 0) {
+    throw new Error(`verify_art_atlas_emu failed:\n${atlasVer.stdout}\n${atlasVer.stderr}`);
+  }
+  const uxVer = runCmd('node', ['port/scripts/emu_harness/verify_art_ux_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (uxVer.status !== 0) {
+    throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
+  }
+  await withEmuSession(
+    'caduceus_both_full_ux_boot',
+    [fullUxEdits],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_full_ux step ${t} failed`);
+      }
+    }
+  );
+  log('- **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)');
+
   log('- **3-way entry-point matrix: PASS**');
 }
 
@@ -705,6 +747,8 @@ async function main() {
     log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
     log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
     log('- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**');
+    log('- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)');
+    log('- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)');
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');

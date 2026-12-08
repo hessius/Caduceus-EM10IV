@@ -51,9 +51,14 @@ def render_source(*, swap: bool = False) -> str:
 
 def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> dict:
     assemble_multi_asm = helpers["assemble_multi_asm"]
-    resolve = helpers.get("symbols", {}).get("resolve_look")
+    syms_in = helpers.get("symbols", {})
+    resolve = syms_in.get("resolve_look")
     if not resolve:
         raise RuntimeError("feature_halation_cpu requires feature_caduceus")
+    selected = helpers.get("selected_modules", ())
+    enable_ux = int("feature_art_ux" in selected)
+    if enable_ux and "ux_hl_stage" not in syms_in:
+        raise RuntimeError("feature_halation_cpu with feature_art_ux requires ux_hl_stage symbol")
 
     svc = cfg["services"]
     hk_sf = cfg["hooks"]["halation_cpu_sf_word"]
@@ -62,6 +67,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
 
     syms = {
         "E140_RESOLVE_LOOK": resolve,
+        "E140_UX_HL_STAGE": syms_in.get("ux_hl_stage", 0),
+        "ENABLE_ART_UX_SLIDERS": enable_ux,
         "E140_MALLOC": svc["malloc"],
         "E140_FREE": svc["free"],
         "E140_LOCK": svc["bus_lock"],

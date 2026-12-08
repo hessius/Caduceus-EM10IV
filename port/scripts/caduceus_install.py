@@ -127,6 +127,9 @@ def main() -> int:
         "halation-cpu": "feature_halation_cpu",
         "grain-low": "feature_grain_gain",
         "grain-select": "feature_grain_select",
+        "sec6-ext": "feature_sec6_ext",
+        "art-atlas": "feature_art_atlas",
+        "art-ux": "feature_art_ux",
     }
     features = []
     if args.features:
@@ -135,11 +138,21 @@ def main() -> int:
                 print(f"Unknown experimental feature: {name}", file=sys.stderr)
                 return 2
             mod = feature_map[name]
+            if mod in ("feature_art_atlas", "feature_art_ux") and "feature_sec6_ext" not in mods:
+                mods.append("feature_sec6_ext")
             if mod == "feature_halation_cpu" and "feature_halation" not in mods:
                 mods.append("feature_halation")
             if mod not in mods:
                 mods.append(mod)
             features.append(name)
+        # Ensure feature_art_ux is built before grain / halation / halation_cpu (provides slider symbols)
+        if "feature_art_ux" in mods:
+            ux_idx = mods.index("feature_art_ux")
+            for later in ("feature_grain", "feature_halation", "feature_halation_cpu"):
+                if later in mods and mods.index(later) < ux_idx:
+                    mods.remove("feature_art_ux")
+                    mods.insert(mods.index(later), "feature_art_ux")
+                    ux_idx = mods.index("feature_art_ux")
         if interactive:
             print(f"Experimental features: {', '.join(features)} (not camera-tested)")
     spec, rows, comp_patches = b.build_modules(

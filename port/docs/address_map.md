@@ -25,7 +25,7 @@
 | Heap Pool Tables | `0x60026df4`/`e04`/`e34` | `0x60026764`/`6774`/`67a4` | objdump (`0x60022a61`) | **Y** | Med | `analysis/guess` | `base`: `[0xa1bce7c0, 0xa1f8d800, 0xa1dd8d40, 0xa27f3500]`; `count`: `[0xb2, 0x15, 0x2b, 0x64]`; `blk`: `[0xc0, 0x840, 0x4040, 0xc0]`. |
 | `get_tid` | `0x600317ac` | `0x600317ac` | `xmatch` | **Y** | Low | `analysis/guess` | `a0 = &u16 out` → `d0 = 0` ok / `-25` not a task. |
 | `prop_getter` | `0x6005e971` | `0x6005e96f` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `(d0 key, d1 idx, a0 0)` → `d0` value (`Set/Get` setting storage). |
-| `prop_setter` | — | `0x6005e9ee` | objdump (next to `prop_getter`) | **Y** | Med | `analysis/guess` | `(d0 key, a1 src)` property writer (`0x6005d922` lookup). |
+| `prop_setter` | — | `0x6005ea20` | objdump (next to `prop_getter`) | **Y** | Med | `emulator-only` | `(d0 key, d1 idx, a0 0, a1 val)` property writer (`ret [d2,d3,a2,a3],40`). Note: `0x6005e9ee` is `prop_read_bytes`. |
 | `fopen` | `0x60634fbc` | `0x60634d6b` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | `a0 path, a1 mode -> a0 FILE*` (`ret [],4`). |
 | `fclose` | `0x60634fc5` | `0x60634d74` | `xmatch` + objdump | **Y** | Low | `analysis/guess` | Msg `0x10002`, `a0 handle` (`ret [d2,a2,a3],16`). |
 | `fwrite` | — | `0x60634df0` | objdump + string xref `"fwrite"` | **Y** | Low | `analysis/guess` | Msg `0x10003`, 77 callers; wraps `0x606454f0` (`ret [d2,d3,a2,a3],24`). |
@@ -173,37 +173,33 @@
 
 ---
 
-### 2.7 C3D Atlas #3 (`vgCreateImageDataDMP`) ART Live-View Thumbnails (`feature_art_thumbnails`)
+### 2.7 Dynamic C3D Atlases #1/#2/#3 (`vgCreateImageDataDMP`) (`feature_art_atlas`)
 
-- **Atlas #3 Source (`analysis/guess`):**
-  - Component `0x106` (`C3D_ATLAS`), decoded payload offset `0x02807e0`, size `2,097,152 B` (`0x200000` = `1024 × 512 × 4` bytes, DMP 8×8 Morton-tiled ABGR8888, OpenVG Y-up orientation).
-  - Uploaded to uncached GPU DRAM (`>= 0xa2000000`) by sole caller of `vgCreateImageDataDMP` (`0x6135efd0`) inside `c3d_load_atlas` (`0x60c50cb5`). Call site at `0x60c50d86`:
-    ```asm
-    ; d0=0x401, d1=1024 (w), a0=buf_ptr (GPU DRAM), a1=512 (h), a3=&desc{u16 id=3, u16 w=1024, u16 h=512}
-    ; (36,sp)=size=0x200000
-    call 0x6135efd0,[d2,d3,a2,a3],32
-    ```
-- **Hook: `art_atlas_hook` at `0x61378c80` (Section 7 tail, 739 B) (`emulator-only`):**
-  - Replaces stock 7-byte `call vgCreateImageDataDMP` at `0x60c50d86` with `call art_atlas_hook,[d2,d3,a2,a3],32` (`dc fa 7e 72 00 cb cb`).
-  - **Guard logic (all must pass to enter drawing):**
-    - Atlas ID == 3 (from `desc.id` at `(0,a3)`)
-    - Width == 1024 (`d1`)
-    - Height == 512 (`a1`)
-    - Buffer pointer != NULL (`a0`)
-    - Size == `0x200000` (`(36,sp)`)
-  - On guard pass: preserves vgCreateImageDataDMP args (`d2,d3,a2,a3`), calls `art_atlas_draw(buf_ptr)` (frame `[d2,d3,a2,a3],80`), restores args, then `jmp vgCreateImageDataDMP`.
-  - On any guard fail: `jmp vgCreateImageDataDMP` immediately (stock behavior preserved).
-  - **Status:** `analysis/guess` for addresses (static disassembly); `emulator-only` for hook edit + art_atlas_draw logic (verified via `verify_art_thumbnails.py` Pillow round-trip + `verify_art_filter_emu.mjs` hook edit verification).
-- **Drawing Function: `art_atlas_draw` at `0x61378cb2` (within Section 7 tail):**
-  - Iterates 43 ART sprites (indices 37..79) from rect table `0x60f06ff4` (80 entries, 8 bytes `{u16 x,y,w,h}`).
-  - For each 96×72 sprite: paints dark background (`0x1C1F26FF`), top accent bar (`0xE8A838FF`), border (`0x5A6270FF`), then draws slot label at 4× scale using embedded 5×7 font (`"1.1".."16"`) in white (`0xFFFFFFFF`).
-  - Morton DMP address math: `buf + ((ay>>3)<<15) + morton_y4[ay&7] + ((ax>>3)<<8) + morton_x4[ax&7]`.
-  - **Status:** `emulator-only` for draw logic (verified via `verify_art_thumbnails.py`); `analysis/guess` for rect table address.
-- **Rect Table (`0x60f06ff4`, `analysis/guess`):**
-  - 80 entries for Atlas #3 sprites. Indices 0..36 = non-ART UI icons. Indices 37..79 = 43 ART filter samples (96×72 each, grid layout across 1024×512).
-  - Verified in `verify_art_thumbnails.py` (software decode of stock atlas3 + `art_atlas_draw` re-encode produces only sprite 37..79 differences).
-- **PC030054..57 (`camera-tested`, Step 5 Safety Ladder):**
-  - `PC030054`: `art_atlas_hook` edit applied (0x60c50d86 -> dc fa 7e 72 00 cb cb)
-  - `PC030055`: Section 7 tail code cave at 0x61378c80 verified loaded (no crash on real hardware)
-  - `PC030056`: `art_atlas_draw` executes without fault on valid Atlas #3 upload
-  - `PC030057`: Live View ART bottom strip shows numbered tiles (1.1, 1.2, 2..16) matching shooting UI badges
+- **Atlas Hook (`art_atlas_hook` @ `0x60c50d86` -> `0x6121c040`, `3,084 B` in extended Section 6):**
+  - Hooks the sole `vgCreateImageDataDMP` call in `c3d_load_atlas` (`d0=0x401, d1=w, a0=buf_ptr, a1=h, a3=&desc{u16 id,w,h}`).
+  - **Dispatch & Cold-Boot Behavior:**
+    - Atlas `#1` (`id=1`, `512x256`, `rshift=14`, rect table `0x60f06c94`, `emulator-only`): repaints unfocused Film Sim sidebar icons `A1[1..31]` (`56x48`, white `2x` initials + silver `1x` slot + amber top bar) for assigned slots `< n_looks`; `0` writes when `LOOKS.BIN` absent (`A1[0]` and unassigned slots untouched).
+    - Atlas `#2` (`id=2`, `512x512`, `rshift=14`, rect table `0x60f06d94`, `emulator-only`): repaints focused Film Sim sidebar icons `A2[21..51]` (`56x48`, lime border & initials) for assigned slots + sidebar/option icons `A2[0..4, 52..56, 73..75]` (Grain `LOOK/OFF/LOW/HI/MED`), `A2[10..14, 62..66]` (Halation), and `A2[15..19, 67..71]` (Halo Color + swatch bars); `0` writes when `LOOKS.BIN` absent (`A2[20]` Exp Comp and stock sprites untouched).
+    - Atlas `#3` (`id=3`, `1024x512`, `rshift=15`, rect table `0x60f06ff4`): repaints `A3[37..79]` (`camera-tested` initials/numbered fallback) and (`emulator-only` when `LOOKS.BIN` loaded) horizontal option tiles `A3[0..1, 17..21]` (Grain, `val` order `[0,1,2,4,3]` -> `A3[0]=HIGH`, `A3[1]=MED`), `A3[7..11, 27..31]` (Halation), and `A3[12..16, 32..36]` (Halo Color `LOOK/RED/AMBER/WARM/BLUE` + swatches). Cold boot keeps `A3[0..36]` stock and paints `A3[37..79]` numbered.
+
+### 2.8 ART Left-Hand Sidebar & Picture Mode Submenu Pickers (`feature_art_ux`)
+- **ART Left-Hand Sidebar (`0x13c3` `Art_Select_Menu_Actuator` / `Art_Select_Menu_Viewer`):**
+  - Stock `tbl1` (`0x60fbb644`) & `tbl2` (`0x60fbcf14`) remain **100% stock untouched**; all sidebar overrides gate dynamically on `ux_has_looks()`.
+  - Row count check at `0x60de29ae` inside `0x60de2941` (`camera-tested`): hooked to `ux_art_sb_rows`, returning `5` rows (`0x60de29b8`) for all ART filters when `LOOKS.BIN` is active while preserving stock `3` rows (`0x60de29b4`) when `LOOKS.BIN` is absent and preserving Art Bracketing (`sid 280 == 3`) clamp to `2` rows (`0x60de29c8`).
+  - Sidebar row SID hooks inside `0x60d5e849` (`emulator-only`): Row 2 (`0x60d5e89b` -> `ux_art_sb_row2`, `sid 461` Grain), Row 3 (`0x60d5e923` -> `ux_art_sb_row3`, `sid 463` Halation), and Row 4 (`0x60d5e996` -> `ux_art_sb_row4`, `sid 889` Halo Color -> `prop(0xdd71, 2, 0)`), jumping to `0x60d5ea26` when `LOOKS.BIN` is active and calling `settings_mgr` (`0x607f2719`) -> stock resume (`0x60d5e8a2` / `0x60d5e92a` / `0x60d5e99d`) otherwise.
+  - Sidebar vertical icon SID hooks (`0x60d5a4a5` -> `ux_art_sb_icon2`, `0x60d5a518` -> `ux_art_sb_icon3`, `0x60d5a593` -> `ux_art_sb_icon4`, `emulator-only`): test `ux_has_looks()` before `settings_mgr` (`0x607f2719`), preserving `a2`/`a3`/`d2` and dynamically supplying `461 / 463 / 889` (or stock `(4/8/12, a2)` when `LOOKS.BIN` absent).
+  - Sidebar bottom option-label descriptor hook (`0x60d59d99` -> `ux_art_sb_lbls` before `0x60d59ea5` viewer init, `emulator-only`): rewrites `Art_Select_Menu_Viewer` `(1828/1832/1836, d2)` descriptors from stock Add Effect / Filter / Color (`0x60fbb5b4/5f8/63c`) to extended Section 6 5-entry descriptors (`Grain: Look..High`, `Halation: Look..High`, `Color: Look..Blue`) when `LOOKS.BIN` is active; leaves stock untouched otherwise.
+  - Sidebar horizontal item value tables (`0x611b5138` `sid 461`, `0x611b5150` `sid 463`): `vals` pointer fields at `0x611b514c` / `0x611b5164` redirected to `0x6121f000..` tables mapping values `0..4` to `Grain: Look..High` (`0x0afc..0x0b00`) and `Halation: Look..High` (`0x0b01..0x0b05`).
+- **Global OSD Custom String IDs (`0x7f00..0x7f05` in `osd_str_hook`, `emulator-only`):**
+  - Resolved before stock `E140_P_GET` / `LANG_BANK_GET`: `0x7f00 -> "Halo Color"`, `0x7f01..0x7f05 -> "Color: Look / Red / Amber / Warm / Blue"`.
+- **Menu -> Picture Mode -> `right` ART Submenu Layers 1–4 (`emulator-only`):**
+  - Filters out 31 unused stock `Add Effects` SIDs (`370..380, 467, 662, 664, 873..886, 1455, 1456, 1461`) plus old filter/color SIDs (`FILTER_SIDS`), keeping stock Variation (`I/II/III`) items and appending 3 rows: `Grain` (`sid 461`, `0x02490004`, `page 405`), `Halation` (`sid 463`, `0x024a0004`, `page 409`), and `Halo Color` (`sid 889`, `0x7f000004`, `page 410`).
+  - **Layer 1 (Menu Descriptors):** `Table A` (`0x611a4e34`, empty str `0x611994c4`) & `Table B` (`0x611b1acc`, empty str `0x611a6084`), 43 ART pages (`indices 1..41, 46, 47`).
+  - **Layer 2 (Runtime Visibility `u16 sid[]`):** `0x61136df4` (`12 x 32 B` multi-variation, read by `0x60ddc232`), `0x61137314` (`16 x 12 B` base), `0x61137764` (`27 x 12 B` variation, read by `0x60ddc3ca`).
+  - **Layer 3 (Right-Key Action Dispatch):** `0x611326e0` (`43 x 36 B`), appending `[1, 461, 0, 8, 405, 0]`, `[1, 463, 0, 8, 409, 0]`, and `[1, 889, 0, 8, 410, 0]` for all 43 ART pages.
+  - **Layer 4 (Value Picker Popup Descriptors):** `0x611bd5b4` (`page 405 / id 0x69` Grain), `0x611bd614` (`page 409 / id 0x6d` Halation), and `0x611bd62c` (`page 410 / id 0x6e` Halo Color — `+4` header patched to `0x7f000004` via `popup_hcol_hdr`, `+12/+16` patched to `0x7f01..0x7f05` + blank help); `Monochrome` descriptors (`0x611bd584`, `0x611bd59c`) remain 100% stock untouched.
+- **Global OSD Icon Draw Hook (`osd_icon_hook` @ `0x60d05896`, `camera-tested` build `40a0157e…`, 2026-12-08):**
+  - Replaces stock ART icons with dynamic Film Sim look badges (custom `fmt=10` PackBits, 16-bit row offsets, `8 bpp`, palette `{0x00, 0x04 white, 0x05 gray, 0x0d orange, 0x10 black}`). Displaced 7 B (`mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne`), resumes stock at `0x60d058a0`; inner blit `0x60d05939`; icon table pointer read from `0x61fc0e58`.
+  - **Live View ART touch button** (`0x04a4..` base `54x54`, `style 1`): white rounded badge, orange `1.1` slot tag, black look initials (`KC`).
+  - **Quick Menu / Live Control / SCP pills** (`31-slot` RIDs `0x110f..`, `0x1130..`, `0x1156..` (`0x117a` at slot 13), `0x11bb..`; `16-slot` base RIDs `0x00a3..` `50x38`, `0x00a4..` `64x48`, `0x11d2..` `44x32`, `style 0`): dark pill, gray border, orange tag, white initials.
+  - **1.1 vs 1.2 telling-apart:** 31-slot RIDs map directly to a slot; base RIDs call `prop_getter(0x44c1, idx, 0)` at draw time to pick the active variation (slot = `base_slot + var - 1`). Missing `LOOKS.BIN`, unassigned slots, and non-ART RIDs fall back 100% to the stock `fmt=14` icon.

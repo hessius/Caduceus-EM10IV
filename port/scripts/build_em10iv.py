@@ -247,11 +247,12 @@ def check_stock_and_decode(cfg: dict):
     return stock_bytes, comps, by_kind
 
 
-def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], allow_sites: set[tuple[int, int]]):
+def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], allow_sites: set[tuple[int, int]], *,
+                              sec6_ext_end: int | None = None):
     """Enforce AGENTS.md Rule 3 (Section Tails Only) + exact expect check + no overlaps."""
     base = int(cfg["stock"]["main_base"], 16)
     tails = [
-        (int(s["tail_start"], 16), int(s["loaded_end"], 16), s["section"])
+        (int(s["tail_start"], 16), sec6_ext_end if (sec6_ext_end and int(s["section"]) == 6) else int(s["loaded_end"], 16), s["section"])
         for s in cfg["proven_section_tails"]["sections"]
     ]
     spans = []
@@ -320,6 +321,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         assemble_asm=assemble_asm,
         assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
+        audit_forbidden_ext_forms=_audit_forbidden_ext_forms,
         ROOT=ROOT,
         version=version,
         film_entry=film_entry,
@@ -354,8 +356,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
                     )
             claimed.append((lo, hi, mname))
 
-    rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites)
-    ml.validate_section_capacity(cfg, rows)
+    sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
+    sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
+    rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites, sec6_ext_end=sec6_ext_end)
+    ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes)
     spec = {
         "camera": "E140",
         "modules": mod_names,
@@ -472,6 +476,7 @@ FILM_ENTRY_TARGETS = {
     "art-mode": "caduceus_art",
     "color-wheel": "caduceus_cc",
     "both": "caduceus_both",
+    "full-ux": "caduceus_both_full_ux",
 }
 TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
 TARGETS.update({
@@ -518,6 +523,15 @@ TARGETS.update({
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation", "feature_halation_cpu",
     ],
+    "sec6_ext_probe": [
+        "safety_step3_text", "feature_sec6_ext",
+    ],
+    "caduceus_both_full_ux": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_base_curve", "feature_lcd_tint",
+        "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
+        "feature_grain", "feature_halation", "feature_halation_cpu",
+    ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_lcd_tint"] = "both"
@@ -528,6 +542,7 @@ TARGET_FILM_ENTRY["caduceus_both_grain_select"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -725,17 +740,22 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
+    entry_mode = None
     if film_entry:
         if film_entry not in FILM_ENTRY_TARGETS:
             raise RuntimeError(f"unknown film entry {film_entry!r}")
-        mods = list(TARGETS[FILM_ENTRY_TARGETS[film_entry]])
+        target = FILM_ENTRY_TARGETS[film_entry]
+        mods = list(TARGETS[target])
         ux = film_entry
+        entry_mode = TARGET_FILM_ENTRY.get(target)
+        if entry_mode is None:
+            raise RuntimeError(f"film entry {film_entry!r} target {target!r} has no entry mode")
     else:
         mods = list(TARGETS[UX_TARGETS[ux]])
         if ux == "art_filter":
             mods = [m for m in mods if m != "feature_art_thumbnails"]
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=film_entry
+        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode
     )
     if comp_patches:
         raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")
@@ -772,6 +792,9 @@ def cfg_allow_sites(cfg: dict) -> set[tuple[int, int]]:
             if hk.get(k):
                 a = int(hk[k], 16)
                 out.add((a, a + 4))
+        for p in hk.get("extra_sites", []):
+            a, ln = int(p["site"], 16), int(p["length"])
+            out.add((a, a + ln))
     return out
 
 
@@ -787,7 +810,8 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path):
         raise RuntimeError(f"{edits_path}: unknown release ux {spec['release']['ux']!r}")
     # Never trust the JSON's own allowlist: only the target config's known hook/data
     # ranges may sit outside a proven section tail.
-    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg))
+    sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec.get("modules", []) else None
+    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg), sec6_ext_end=sec6_ext_end)
     rel = spec.get("release", {})
     out = _write_release_tree(
         cfg, by_kind, spec, dist,

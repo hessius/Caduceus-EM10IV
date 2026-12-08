@@ -60,6 +60,17 @@ hl_wl:
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
     beq   hl_wl_stock_zero_d1
+.if ENABLE_ART_UX_SLIDERS
+    call  E140_UX_HL_SHOULD_RUN,[d2,d3,a2,a3],24
+    cmp   0,d0
+    beq   hl_wl_stock_zero_d1
+    mov   d0,d1
+    mov   (16,a2),d0
+    or    0x80,d0
+    mov   d0,(16,a2)                 /* job+16 |= 0x80 (Soft Focus / Bloom passes) */
+    cmp   2,d1
+    beq   hl_wl_stock_zero_d1        /* grain + halation -> handoff to gr_wl */
+.else
     movbu (28,a1),d0                 /* effect_id: 1=bloom, 2=halation, 3=clarity */
     cmp   1,d0
     blt   hl_wl_stock_zero_d1
@@ -81,6 +92,7 @@ hl_wl:
     beq   hl_wl_go_art
     cmp   3,d0
     bls   hl_wl_stock_zero_d1
+.endif
 .endif
 
 hl_wl_go_art:
@@ -119,6 +131,10 @@ hl_w_inner:
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
     beq   hl_w_neutral
+.if ENABLE_ART_UX_SLIDERS
+    call  E140_UX_HL_WEIGHT,[d2,d3,a2,a3],24
+    bra   hl_w_done
+.else
     movbu (28,a1),d3                 /* d3 = effect_id (1..3) */
     cmp   1,d3
     blt   hl_w_neutral
@@ -166,6 +182,7 @@ hl_w_bloom:
 3:
     add   d1,d0                      /* Combiner 11 encodes tint as w + tint (0..4) */
     bra   hl_w_done
+.endif
 
 hl_w_neutral:
     mov   1024,d0
