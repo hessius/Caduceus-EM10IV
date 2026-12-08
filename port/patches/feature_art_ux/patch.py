@@ -28,27 +28,24 @@ PROP_GRAIN_KEY = 0xDD61  # sid 461 (0=Look, 1=Off, 2=Low, 3=Med, 4=High)
 PROP_HAL_KEY = 0xDD71    # sid 463 (0=Look, 1=Off, 2=Low, 3=Med, 4=High)
 SID_GRAIN = 461
 SID_HALATION = 463
+SID_HAL_COLOR = 889
 
 # ART left-hand sidebar (0x13c3) hook sites & resume addresses
 SB_ROWS_SITE = 0x60DE29AE        # 6 B: mov (12,sp),d0; cmp 74,d0; beq 0x60de29b8
 SB_ROWS_EXPECT = "580ca04ac806"
+SB_ROW2_SITE = 0x60D5E89B        # 7 B: call 0x607f2719,[],4
+SB_ROW2_EXPECT = "dd7e3ea9ff0004"
 SB_ROW3_SITE = 0x60D5E923        # 7 B: call 0x607f2719,[],4
 SB_ROW3_EXPECT = "ddf63da9ff0004"
 SB_ROW4_SITE = 0x60D5E996        # 7 B: call 0x607f2719,[],4
 SB_ROW4_EXPECT = "dd833da9ff0004"
+SB_ICON2_SITE = 0x60D5A4A5       # 10 B: call 0x607f2719,[],4; mov (4,a2),d0
+SB_ICON2_EXPECT = "dd7482a9ff0004f80204"
+SB_ICON3_SITE = 0x60D5A518       # 10 B: call 0x607f2719,[],4; mov (8,a2),d0
+SB_ICON3_EXPECT = "dd0182a9ff0004f80208"
+SB_ICON4_SITE = 0x60D5A593       # 10 B: call 0x607f2719,[],4; mov (12,a2),d0
+SB_ICON4_EXPECT = "dd8681a9ff0004f8020c"
 SETTINGS_MGR = 0x607F2719
-
-ART_SUBMENU_TABLES = (
-    ("tbl1", 0x60FBB644),
-    ("tbl2", 0x60FBCF14),
-)
-
-# Stock sub1 / sub2 values at (+8, +12) across slots 0..30 (entry stride 28 B)
-STOCK_SUBS = {
-    6: (461, 463),
-    7: (887, 889),
-    17: (888, 890),
-}
 
 # Picture Mode -> right ART submenu page descriptors (24 B each; indices 1..41 & 46..47)
 PM_ART_TABLES = (
@@ -57,8 +54,16 @@ PM_ART_TABLES = (
 )
 PM_ART_INDICES = tuple(range(1, 42)) + (46, 47)
 FILTER_SIDS = {461, 463, 887, 888, 889, 890}
+ADD_EFFECT_SIDS = {
+    370, 371, 372, 373, 374, 375, 376, 377, 378, 379, 380,
+    467, 662, 664,
+    873, 874, 875, 876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886,
+    1455, 1456, 1461,
+}
+DROP_SIDS = FILTER_SIDS | ADD_EFFECT_SIDS
 GRAIN_VAL_STRS = (0x0AFC0004, 0x0AFD0004, 0x0AFE0004, 0x0AFF0004, 0x0B000004)
 HAL_VAL_STRS = (0x0B010004, 0x0B020004, 0x0B030004, 0x0B040004, 0x0B050004)
+HAL_COLOR_VAL_STRS = (0x7F010004, 0x7F020004, 0x7F030004, 0x7F040004, 0x7F050004)
 
 
 def _make_jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
@@ -96,8 +101,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_ROWS_CHK_DT": 0x60DE29B4,
         "E140_SB_ROWS_FIVE": 0x60DE29B8,
         "E140_SB_ROW_DONE": 0x60D5EA26,
+        "E140_SB_ROW2_RESUME": 0x60D5E8A2,
         "E140_SB_ROW3_RESUME": 0x60D5E92A,
         "E140_SB_ROW4_RESUME": 0x60D5E99D,
+        "E140_SB_ICON2_RESUME": 0x60D5A4AF,
+        "E140_SB_ICON3_RESUME": 0x60D5A522,
+        "E140_SB_ICON4_RESUME": 0x60D5A59D,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
     }
@@ -142,8 +151,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     for h_site, h_len, h_exp, h_tgt, h_why in (
         (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"], "ART sidebar row count 3->5 -> ux_art_sb_rows"),
-        (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 461 (ux_art_sb_row3)"),
-        (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 463 (ux_art_sb_row4)"),
+        (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
+        (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
+        (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
+        (SB_ICON2_SITE, 10, SB_ICON2_EXPECT, out["ux_art_sb_icon2"], "ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2)"),
+        (SB_ICON3_SITE, 10, SB_ICON3_EXPECT, out["ux_art_sb_icon3"], "ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3)"),
+        (SB_ICON4_SITE, 10, SB_ICON4_EXPECT, out["ux_art_sb_icon4"], "ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4)"),
     ):
         edits.append({
             "kind": "0x100",
@@ -154,26 +167,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         })
         allowlisted.append((h_site, h_site + h_len))
 
-    # Enable sid 461 (Grain) + sid 463 (Halation) across all 31 ART slots in both sidebar tables
-    sub_new = struct.pack("<II", SID_GRAIN, SID_HALATION).hex()
-    for tbl_name, tbl_base in ART_SUBMENU_TABLES:
-        for slot in range(31):
-            exp_s1, exp_s2 = STOCK_SUBS.get(slot, (0xFFFFFFFF, 0xFFFFFFFF))
-            exp_hex = struct.pack("<II", exp_s1, exp_s2).hex()
-            if exp_hex == sub_new:
-                continue
-            addr = tbl_base + slot * 28 + 8
-            edits.append({
-                "kind": "0x100",
-                "addr": f"0x{addr:08x}",
-                "expect": exp_hex,
-                "new": sub_new,
-                "why": f"ART sidebar {tbl_name}[{slot}] -> Grain(461) + Halation(463)",
-            })
-            allowlisted.append((addr, addr + 8))
-
-    # Picture Mode -> right ART submenu pages: append Grain (461) & Halation (463)
-    # backed by dedicated 5-entry value tables in extended Section 6 (0x6121f000..)
+    # Picture Mode -> right ART submenu pages: drop unused Add Effects + old filter SIDs,
+    # append Grain (461), Halation (463), Halo Color (889) backed by extended Section 6 tables.
     menu_blob = bytearray()
     for tbl_name, tbl_base, empty_str_ptr in PM_ART_TABLES:
         grain_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
@@ -182,9 +177,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         hal_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
         for val_idx, strw in enumerate(HAL_VAL_STRS):
             menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        hcol_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(HAL_COLOR_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
 
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+        hcol_item = struct.pack("<9I", SID_HAL_COLOR, 0x7F000004, empty_str_ptr, hcol_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
 
         for idx in PM_ART_INDICES:
             desc_addr = tbl_base + idx * 24
@@ -197,11 +196,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             for k in range(n_items):
                 chunk = main_dec[items_off + k * 36 : items_off + (k + 1) * 36]
                 sid = struct.unpack_from("<I", chunk, 0)[0]
-                if sid not in FILTER_SIDS:
+                if sid not in DROP_SIDS:
                     kept.append(chunk)
-            new_items_bytes = b"".join(kept) + grain_item + hal_item
+            new_items_bytes = b"".join(kept) + grain_item + hal_item + hcol_item
             new_items_ptr = UX_MENU_DATA_AT + len(menu_blob)
-            new_n = len(kept) + 2
+            new_n = len(kept) + 3
             menu_blob += new_items_bytes
 
             edits.append({
@@ -209,7 +208,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 "addr": f"0x{desc_addr + 8:08x}",
                 "expect": struct.pack("<2I", items_ptr, n_items).hex(),
                 "new": struct.pack("<2I", new_items_ptr, new_n).hex(),
-                "why": f"PM ART {tbl_name}[{idx}] pg=0x{pg:02x} items ({n_items}->{new_n}) w/ Grain+Halation",
+                "why": f"PM ART {tbl_name}[{idx}] pg=0x{pg:02x} items ({n_items}->{new_n}) w/ Grain+Halation+HaloColor",
             })
             allowlisted.append((desc_addr + 8, desc_addr + 16))
 
@@ -241,14 +240,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
                 raise RuntimeError(f"Unexpected multi-var 0x{ent_addr:08x}+{slot_off}: ptr=0x{ptr:08x} n={cnt}")
             raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
-            kept_sids = [s for s in raw_sids if s not in FILTER_SIDS] + [SID_GRAIN, SID_HALATION]
+            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + [SID_GRAIN, SID_HALATION, SID_HAL_COLOR]
             new_ptr, new_cnt = emit_u16_list(kept_sids)
             edits.append({
                 "kind": "0x100",
                 "addr": f"0x{ent_addr + slot_off:08x}",
                 "expect": struct.pack("<2I", ptr, cnt).hex(),
                 "new": struct.pack("<2I", new_ptr, new_cnt).hex(),
-                "why": f"PM multi-var pg={page_id}+{slot_off} sids ({cnt}->{new_cnt}) w/ Grain+Halation",
+                "why": f"PM multi-var pg={page_id}+{slot_off} sids ({cnt}->{new_cnt}) w/ Grain+Halation+HaloColor",
             })
             allowlisted.append((ent_addr + slot_off, ent_addr + slot_off + 8))
 
@@ -264,14 +263,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
                 raise RuntimeError(f"Unexpected {tbl_label}[{k}] id={page_id} ptr=0x{ptr:08x} n={cnt}")
             raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
-            kept_sids = [s for s in raw_sids if s not in FILTER_SIDS] + [SID_GRAIN, SID_HALATION]
+            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + [SID_GRAIN, SID_HALATION, SID_HAL_COLOR]
             new_ptr, new_cnt = emit_u16_list(kept_sids)
             edits.append({
                 "kind": "0x100",
                 "addr": f"0x{ent_addr + 4:08x}",
                 "expect": struct.pack("<2I", ptr, cnt).hex(),
                 "new": struct.pack("<2I", new_ptr, new_cnt).hex(),
-                "why": f"PM {tbl_label}[{k}] id={page_id} sids ({cnt}->{new_cnt}) w/ Grain+Halation",
+                "why": f"PM {tbl_label}[{k}] id={page_id} sids ({cnt}->{new_cnt}) w/ Grain+Halation+HaloColor",
             })
             allowlisted.append((ent_addr + 4, ent_addr + 12))
 
@@ -282,6 +281,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     act_list_cache: dict[bytes, tuple[int, int]] = {}
     grain_act = struct.pack("<6I", 1, SID_GRAIN, 0, 8, 405, 0)
     hal_act = struct.pack("<6I", 1, SID_HALATION, 0, 8, 409, 0)
+    hcol_act = struct.pack("<6I", 1, SID_HAL_COLOR, 0, 8, 410, 0)
     valid_art_pgs = set(range(0x09, 0x19)) | set(range(0x90, 0xAB))
     for k in range(43):
         ent_addr = 0x611326E0 + k * 36
@@ -295,10 +295,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         for j in range(cnt):
             chunk = main_dec[raw_off + j * 24 : raw_off + (j + 1) * 24]
             act_sid = struct.unpack_from("<I", chunk, 4)[0]
-            if act_sid not in FILTER_SIDS:
+            if act_sid not in DROP_SIDS:
                 kept_acts.append(chunk)
-        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act
-        new_cnt = len(kept_acts) + 2
+        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act
+        new_cnt = len(kept_acts) + 3
         cached_act = act_list_cache.get(new_act_bytes)
         if cached_act is None:
             new_ptr = UX_MENU_DATA_AT + len(menu_blob)
@@ -312,11 +312,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{ent_addr + 20:08x}",
             "expect": struct.pack("<2I", ptr, cnt).hex(),
             "new": struct.pack("<2I", new_ptr, new_cnt).hex(),
-            "why": f"PM act[{k}] pg={ws[2]:#x} ({cnt}->{new_cnt}) w/ Grain(405)+Halation(409)",
+            "why": f"PM act[{k}] pg={ws[2]:#x} ({cnt}->{new_cnt}) w/ Grain(405)+Halation(409)+HaloColor(410)",
         })
         allowlisted.append((ent_addr + 20, ent_addr + 28))
 
-    # Layer 4a: Picture Mode value-picker popup labels & blank help (pages 405=0x69, 409=0x6d)
+    # Layer 4a: Picture Mode value-picker popup labels & blank help (pages 405=0x69, 409=0x6d, 410=0x6e)
     # Leaves Monochrome descriptors (0x611bd584, 0x611bd59c) 100% untouched.
     POPUP_EMPTY_STR = 0x611B96B4
     while len(menu_blob) & 3:
@@ -327,6 +327,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     popup_hal_vals = UX_MENU_DATA_AT + len(menu_blob)
     for i, strw in enumerate(HAL_VAL_STRS):
         menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_hcol_hdr = UX_MENU_DATA_AT + len(menu_blob)
+    menu_blob += struct.pack("<2I", 0x7F000004, POPUP_EMPTY_STR)
+    popup_hcol_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(HAL_COLOR_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
     popup_empty_help = UX_MENU_DATA_AT + len(menu_blob)
     for i in range(5):
         menu_blob += struct.pack("<3I", i, 0, POPUP_EMPTY_STR)
@@ -334,6 +339,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     for desc_addr, exp_vals, exp_help, new_vals, label in (
         (0x611BD5B4, 0x611B9E34, 0x611B9E70, popup_grain_vals, "Grain(0x69)"),
         (0x611BD614, 0x611B9EE4, 0x611B9F20, popup_hal_vals, "Halation(0x6d)"),
+        (0x611BD62C, 0x611B9EE4, 0x611B9F20, popup_hcol_vals, "HaloColor(0x6e)"),
     ):
         patch_addr = desc_addr + 12
         edits.append({
@@ -344,6 +350,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"PM picker {label} vals + blank help",
         })
         allowlisted.append((patch_addr, patch_addr + 8))
+
+    # Override Halo Color popup header (0x611bd62c+4) -> "Halo Color" (0x7f000004)
+    edits.append({
+        "kind": "0x100",
+        "addr": "0x611bd630",
+        "expect": struct.pack("<I", 0x611B9EDC).hex(),
+        "new": struct.pack("<I", popup_hcol_hdr).hex(),
+        "why": "PM picker HaloColor(0x6e) header -> Halo Color (0x7f00)",
+    })
+    allowlisted.append((0x611BD630, 0x611BD634))
 
     # Layer 4b: ART Sidebar / Live Control strip value labels for sid 461 & 463
     SCP_EMPTY_STR = 0x611B4A34
@@ -386,8 +402,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "symbols": {
             "osd_str_hook": hex(out["osd_str_hook"]),
             "ux_art_sb_rows": hex(out["ux_art_sb_rows"]),
+            "ux_art_sb_row2": hex(out["ux_art_sb_row2"]),
             "ux_art_sb_row3": hex(out["ux_art_sb_row3"]),
             "ux_art_sb_row4": hex(out["ux_art_sb_row4"]),
+            "ux_art_sb_icon2": hex(out["ux_art_sb_icon2"]),
+            "ux_art_sb_icon3": hex(out["ux_art_sb_icon3"]),
+            "ux_art_sb_icon4": hex(out["ux_art_sb_icon4"]),
             "ux_grain_level": hex(out["ux_grain_level"]),
             "ux_hl_should_run": hex(out["ux_hl_should_run"]),
             "ux_hl_weight": hex(out["ux_hl_weight"]),

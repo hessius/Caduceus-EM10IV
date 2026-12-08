@@ -141,14 +141,14 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(readBuf(s, 0x6121c000, 4).toString('ascii'), 'E14S');
     console.log('  [PASS] Sec 6 +64 KiB extension (0x6122c000) & sentinel E14S');
 
-    // 2. Verify ART sidebar tables (tbl1 0x60fbb644 & tbl2 0x60fbcf14) give ALL 31 slots 461 + 463,
-    //    Monochrome popup descriptors remain untouched, and ART sidebar hooks return 5 rows + 461/463
+    // 2. Verify ART sidebar tables (tbl1 0x60fbb644 & tbl2 0x60fbcf14) stay 100% stock untouched,
+    //    Monochrome popup descriptors remain untouched, and ART sidebar row/icon hooks return 5 rows + 461/463/889
     for (const tblBase of [0x60fbb644, 0x60fbcf14]) {
-      for (let i = 0; i < 31; i++) {
-        const b = readBuf(s, tblBase + i * 28 + 8, 8);
-        assert.equal(b.readUInt32LE(0), 461, `0x${tblBase.toString(16)}[${i}] sub1 != 461`);
-        assert.equal(b.readUInt32LE(4), 463, `0x${tblBase.toString(16)}[${i}] sub2 != 463`);
-      }
+      const s0 = readBuf(s, tblBase + 0 * 28 + 8, 8);
+      const s6 = readBuf(s, tblBase + 6 * 28 + 8, 8);
+      assert.equal(s0.readInt32LE(0), -1, `0x${tblBase.toString(16)}[0] sub1 must stay stock (-1)`);
+      assert.equal(s6.readUInt32LE(0), 461, `0x${tblBase.toString(16)}[6] sub1 must stay stock (461)`);
+      assert.equal(s6.readUInt32LE(4), 463, `0x${tblBase.toString(16)}[6] sub2 must stay stock (463)`);
     }
     const monoDesc = readBuf(s, 0x611bd584, 48).toString('hex');
     assert.equal(
@@ -180,12 +180,26 @@ console.log('=== verify_art_ux_emu ===');
       const sidOut = pc === 0x60d5ea26 ? readBuf(s, sp + 12, 4).readUInt32LE(0) : null;
       return { pc, sidOut };
     };
+    const runSbIcon = (site, resumeStop, a2Ptr = 0x60fbb644) => {
+      const r = s.input({
+        type: 'debug', op: 'call', fn: site, stops: [resumeStop], limit: 200000,
+        regs: { a2: a2Ptr, d2: 2, a3: 0 },
+        frame: [0xf0, 48],
+      });
+      assert.equal(r.debug?.end, 'stop', `sb icon 0x${site.toString(16)} failed: ${JSON.stringify(r.debug?.error)}`);
+      assert.equal(parseInt(r.debug.regs.a2, 16) >>> 0, a2Ptr, `sb icon 0x${site.toString(16)} must preserve a2`);
+      return parseInt(r.debug.regs.d0, 16) | 0;
+    };
     assert.equal(runSbRows(69), 5, 'Pop Art (69) with LOOKS.BIN must expose 5 ART sidebar rows');
     assert.equal(runSbRows(70), 5, 'Soft Focus (70) with LOOKS.BIN must expose 5 ART sidebar rows');
     assert.equal(runSbRows(74), 5, 'Grainy Film (74) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.deepEqual(runSbRowItem(0x60d5e923, 0x60d5e92a), { pc: 0x60d5ea26, sidOut: 461 });
-    assert.deepEqual(runSbRowItem(0x60d5e996, 0x60d5e99d), { pc: 0x60d5ea26, sidOut: 463 });
-    console.log('  [PASS] ART sidebar hooks (5 rows + sid 461/463), tables, and Monochrome descriptors untouched');
+    assert.deepEqual(runSbRowItem(0x60d5e89b, 0x60d5e8a2), { pc: 0x60d5ea26, sidOut: 461 });
+    assert.deepEqual(runSbRowItem(0x60d5e923, 0x60d5e92a), { pc: 0x60d5ea26, sidOut: 463 });
+    assert.deepEqual(runSbRowItem(0x60d5e996, 0x60d5e99d), { pc: 0x60d5ea26, sidOut: 889 });
+    assert.equal(runSbIcon(0x60d5a4a5, 0x60d5a4af), 461);
+    assert.equal(runSbIcon(0x60d5a518, 0x60d5a522), 463);
+    assert.equal(runSbIcon(0x60d5a593, 0x60d5a59d), 889);
+    console.log('  [PASS] ART sidebar hooks (5 rows + row2/3/4 & icon2/3/4 -> 461/463/889), stock tables & Monochrome untouched');
 
     // 3. Global OSD GetString (0x60d0c550)
     assert.equal(getOsdStr(s, 0x0249).text, 'Grain');
@@ -202,6 +216,12 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(getOsdStr(s, 0x0b05).text, 'Halation: High');
     assert.equal(getOsdStr(s, 0x0b0e).text, 'N:Look');
     assert.equal(getOsdStr(s, 0x0b0f).text, 'N:Look');
+    assert.equal(getOsdStr(s, 0x7f00).text, 'Halo Color');
+    assert.equal(getOsdStr(s, 0x7f01).text, 'Color: Look');
+    assert.equal(getOsdStr(s, 0x7f02).text, 'Color: Red');
+    assert.equal(getOsdStr(s, 0x7f03).text, 'Color: Amber');
+    assert.equal(getOsdStr(s, 0x7f04).text, 'Color: Warm');
+    assert.equal(getOsdStr(s, 0x7f05).text, 'Color: Blue');
 
     // ART base IDs: Soft Focus (slot 2 -> Velvia 50), Light Tone (slot 5 -> Cinestill 800T),
     // Grainy Film (slot 6 -> Acros 100), Pin Hole (slot 8 >= 7 -> stock Pin Hole), Color Creator -> stock
@@ -356,27 +376,36 @@ console.log('=== verify_art_ux_emu ===');
       assert.equal(h.pc, SF_INTERMEDIATE, `sid 463=${val} must enter hlc_sf_final`);
       assert.equal(h.word, expWord, `sid 463=${val} expected word 0x${expWord.toString(16)}, got 0x${h.word.toString(16)}`);
     }
-    // Halation alone (sid 461=1 Off, sid 463=3 Med)
+    // Halation alone (sid 461=1 Off, sid 463=3 Med) + Halo Color tint override (sid 889 = 1..4)
     assert.equal(setProp(0xdd61, 0, 1), 1);
     assert.equal(setProp(0xdd71, 0, 3), 3);
     wl = runWorkList();
     assert.equal(wl.flags, 0x80);
     assert.notEqual(wl.entry2, GF_DEV_ENTRY, 'sid 461=1 (Off) must disable grain while keeping halation');
     assert.equal(runHlcStage().word, 0x12);
-    console.log('  [PASS] Halation slider (sid 463): Red Low(0x11) / Med(0x12) / High(0x13) + Grain+Halation composition');
+    for (const [tintVal, expWord] of [[1, 0x12], [2, 0x22], [3, 0x32], [4, 0x42]]) {
+      assert.equal(setProp(0xdd71, 2, tintVal), tintVal);
+      assert.equal(runHlcStage().word, expWord, `sid 463=3 + sid 889=${tintVal} expected 0x${expWord.toString(16)}`);
+    }
+    assert.equal(setProp(0xdd71, 2, 0), 0);
+    console.log('  [PASS] Halation (sid 463) + Halo Color (sid 889 Red/Amber/Warm/Blue) + Grain composition');
 
     // 5. Persistence across Film Sim switch: step Pale I -> Pale II -> Light Tone -> Grainy Film I
     assert.equal(setProp(0xdd61, 0, 3), 3);
     assert.equal(setProp(0xdd71, 0, 4), 4);
+    assert.equal(setProp(0xdd71, 2, 4), 4); // Blue tint override
     for (let stepIdx = 0; stepIdx < 3; stepIdx++) { // Pale I -> Pale II -> Light Tone
       for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
     }
     assert.equal(s.step('setting:111').setting.value, 11, 'expected Light Tone (sid 111 == 11)');
     assert.equal(getProp(0xdd61, 0), 3, 'sid 461 must persist across Film Sim change');
     assert.equal(getProp(0xdd71, 0), 4, 'sid 463 must persist across Film Sim change');
-    assert.equal(runHlcStage().word, 0x13);
-    // Look Default (sid 463=0) on Cinestill 800T must pick up look bloom_tint=2 (Amber Med -> 0x22)
+    assert.equal(getProp(0xdd71, 2), 4, 'sid 889 must persist across Film Sim change');
+    assert.equal(runHlcStage().word, 0x43, 'sid 463=4 + sid 889=4 must produce Blue High (0x43)');
+    // Look Halation (sid 463=0) + Blue tint override (sid 889=4) on Cinestill 800T -> 0x42; reset 889=0 -> look tint 2 (0x22)
     assert.equal(setProp(0xdd71, 0, 0), 0);
+    assert.equal(runHlcStage().word, 0x42, 'Look Halation + sid 889=4 on Cinestill 800T -> 0x42');
+    assert.equal(setProp(0xdd71, 2, 0), 0);
     assert.equal(runHlcStage().word, 0x22, 'Look Default on Cinestill 800T must preserve bloom_tint=2 (0x22)');
 
     // Step to Grainy Film I (sid 111 == 12 -> slot 6: Acros 100)
@@ -423,27 +452,34 @@ console.log('=== verify_art_ux_emu ===');
       assert.equal(s.step(tok).ok, true, `PM open step ${tok} failed`);
     }
     for (let i = 0; i < 8; i++) assert.equal(s.step('down').ok, true);
-    assert.equal(s.step('right').ok, true); // open Portra Warm (Pop Art II) submenu
-    const grBefore = s.step('down');      // highlight Grain
+    const grBefore = s.step('right');     // open Portra Warm (Pop Art II) 3-row submenu (Row 0 = Grain)
+    assert.equal(grBefore.ok, true);
     const grOpen = s.step('right');       // open Grain picker
     assert.notEqual(grOpen.frame, grBefore.frame, 'Grain -> right must open value picker');
     for (const tok of ['down', 'down', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
     assert.equal(s.step('setting:461').setting.value, 3, 'Grain picker Med must set sid 461 = 3');
 
-    const hlBefore = s.step('down');      // highlight Halation
+    const hlBefore = s.step('down');      // highlight Row 1: Halation
     const hlOpen = s.step('right');       // open Halation picker
     assert.notEqual(hlOpen.frame, hlBefore.frame, 'Halation -> right must open value picker');
     for (const tok of ['down', 'down', 'down', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
     assert.equal(s.step('setting:463').setting.value, 4, 'Halation picker High must set sid 463 = 4');
 
-    // Switch to next ART filter (Velvia 50): right -> Grain -> right must open with persisted values
-    for (const tok of ['left', 'down', 'right']) assert.equal(s.step(tok).ok, true);
-    const sfBefore = s.step('down');
+    const hcBefore = s.step('down');      // highlight Row 2: Halo Color
+    const hcOpen = s.step('right');       // open Halo Color picker
+    assert.notEqual(hcOpen.frame, hcBefore.frame, 'Halo Color -> right must open value picker');
+    for (const tok of ['down', 'down', 'down', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    assert.equal(s.step('setting:889').setting.value, 4, 'Halo Color picker Blue must set sid 889 = 4');
+
+    // Switch to next ART filter (Velvia 50): right -> Row 0 (Grain) -> right must open with persisted values
+    for (const tok of ['left', 'down']) assert.equal(s.step(tok).ok, true);
+    const sfBefore = s.step('right');
     const sfOpen = s.step('right');
     assert.notEqual(sfOpen.frame, sfBefore.frame, 'Soft Focus Grain -> right must open value picker');
     assert.equal(s.step('setting:461').setting.value, 3);
     assert.equal(s.step('setting:463').setting.value, 4);
-    console.log('  [PASS] Live Picture Mode -> right Grain & Halation value pickers + persistence');
+    assert.equal(s.step('setting:889').setting.value, 4);
+    console.log('  [PASS] Live Picture Mode -> right Grain, Halation & Halo Color value pickers + persistence');
   } finally {
     s.close();
   }
@@ -461,6 +497,9 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(getOsdStr(s, 0x0afc).text, 'Color Filter: None');
     assert.equal(getOsdStr(s, 0x0b01).text, 'Normal Monochrome');
     assert.equal(getOsdStr(s, 0x0b0e).text, 'N:None');
+    // Custom 0x7f00..0x7f05 Halo Color strings always resolve cleanly (never hit LANG_BANK_GET)
+    assert.equal(getOsdStr(s, 0x7f00).text, 'Halo Color');
+    assert.equal(getOsdStr(s, 0x7f02).text, 'Color: Red');
 
     const runSbRowsStock = (sid280) => {
       assert.equal(s.step(`SET:280=${sid280}`).ok, true);
@@ -476,10 +515,19 @@ console.log('=== verify_art_ux_emu ===');
     };
     assert.equal(runSbRowsStock(69), 3, 'Missing LOOKS.BIN: Pop Art (69) must fall back to 3 rows');
     assert.equal(runSbRowsStock(74), 5, 'Missing LOOKS.BIN: Grainy Film (74) must keep stock 5 rows');
+    const r2 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e89b, stops: [0x60d5ea26, 0x60d5e8a2], frame: [0xf0, 48] });
     const r3 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e923, stops: [0x60d5ea26, 0x60d5e92a], frame: [0xf0, 48] });
     const r4 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e996, stops: [0x60d5ea26, 0x60d5e99d], frame: [0xf0, 48] });
+    assert.equal(parseInt(r2.debug.regs.pc, 16) >>> 0, 0x60d5e8a2, 'Missing LOOKS.BIN: row 2 must resume stock');
     assert.equal(parseInt(r3.debug.regs.pc, 16) >>> 0, 0x60d5e92a, 'Missing LOOKS.BIN: row 3 must resume stock');
     assert.equal(parseInt(r4.debug.regs.pc, 16) >>> 0, 0x60d5e99d, 'Missing LOOKS.BIN: row 4 must resume stock');
+    const slot6Ptr = 0x60fbb644 + 6 * 28;
+    const i2 = s.input({ type: 'debug', op: 'call', fn: 0x60d5a4a5, stops: [0x60d5a4af], regs: { a2: slot6Ptr }, frame: [0xf0, 48] });
+    const i3 = s.input({ type: 'debug', op: 'call', fn: 0x60d5a518, stops: [0x60d5a522], regs: { a2: slot6Ptr }, frame: [0xf0, 48] });
+    const i4 = s.input({ type: 'debug', op: 'call', fn: 0x60d5a593, stops: [0x60d5a59d], regs: { a2: slot6Ptr }, frame: [0xf0, 48] });
+    assert.equal(parseInt(i2.debug.regs.d0, 16) >>> 0, 371, 'Missing LOOKS.BIN: slot 6 icon 2 must keep stock sid 371');
+    assert.equal(parseInt(i3.debug.regs.d0, 16) >>> 0, 461, 'Missing LOOKS.BIN: slot 6 icon 3 must keep stock sid 461');
+    assert.equal(parseInt(i4.debug.regs.d0, 16) >>> 0, 463, 'Missing LOOKS.BIN: slot 6 icon 4 must keep stock sid 463');
     console.log('  [PASS] Missing LOOKS.BIN: Global OSD GetString & ART sidebar hooks 100% stock fallback');
   } finally {
     s.close();

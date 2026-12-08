@@ -32,13 +32,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     length = int(hk["length"])
     callee = int(hk["callee"], 16)
     expect = hk["expect"]
-    rect_tbl = int(hk["rect_table"], 16) + 37 * 8
+    a3_rect_tbl = int(hk["rect_table"], 16)
 
     asm_syms = {
         "E140_VG_CREATE_IMG": callee,
         "E140_ATLAS_RESUME": site + length,
         "E140_P_GET": syms["p_get"],
-        "E140_ART_RECTS": rect_tbl,
+        "E140_A1_RECTS": 0x60F06C94,
+        "E140_A2_RECTS": 0x60F06D94,
+        "E140_A3_RECTS": a3_rect_tbl,
     }
     src = (Path(__file__).resolve().parent / "art_atlas.s").read_text()
     _, pre = assemble_asm(src, ATLAS_CODE_AT, asm_syms, audit=False)

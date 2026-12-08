@@ -18,8 +18,12 @@
     .global _start
     .global osd_str_hook
     .global ux_art_sb_rows
+    .global ux_art_sb_row2
     .global ux_art_sb_row3
     .global ux_art_sb_row4
+    .global ux_art_sb_icon2
+    .global ux_art_sb_icon3
+    .global ux_art_sb_icon4
     .global ux_grain_level
     .global ux_hl_should_run
     .global ux_hl_weight
@@ -54,6 +58,18 @@ osd_str_hook:
 /* osd_str_resolve(d0 = str_id) -> a0 = wchar* or 0 for stock fallback */
 osd_str_resolve:
     mov     d0, d2                   /* d2 = str_id */
+    /* 1a-pre. Custom Halo Color IDs (0x7f00..0x7f05) active even without LOOKS.BIN */
+    mov     ux_custom_str_tbl, a0
+.Lcust_loop:
+    movhu   (0, a0), d0
+    cmp     0, d0
+    beq     .Lchk_looks
+    cmp     d2, d0
+    beq     .Lux_str_hit
+    add     4, a0
+    bra     .Lcust_loop
+
+.Lchk_looks:
     call    E140_P_GET, [d2], 8
     cmp     0, a0
     beq     .Lres_null
@@ -209,28 +225,33 @@ ux_grain_level:
  *    Clobbers d0, d1, a0; preserves a1, d2, d3, a2, a3.
  * ============================================================================ */
 ux_hl_read:
-    mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
+    mov     a1, a2                   /* preserve look_rec in callee-saved a2 */
     mov     E140_PROP_HAL_KEY, d0
-    clr     d1
+    clr     d1                       /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
     mov     0, a0
     call    E140_PROP_GETTER, [d2, d3], 12
-    mov     (4, sp), a1
+    mov     d0, d2                   /* d2 = sid 463 val */
 
-    cmp     1, d0
+    mov     E140_PROP_HAL_KEY, d0
+    mov     2, d1                    /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    mov     d0, d3                   /* d3 = sid 889 val */
+    mov     a2, a1                   /* restore a1 = look_rec */
+
+    cmp     1, d2
     beq     .Lhl_off
-    cmp     2, d0
+    cmp     2, d2
     beq     .Lhl_low
-    cmp     3, d0
+    cmp     3, d2
     beq     .Lhl_med
-    cmp     4, d0
+    cmp     4, d2
     beq     .Lhl_high
 
     /* Look Default (0 or unknown) */
     movbu   (28, a1), d0
     movbu   (29, a1), d1
-    movbu   (47, a1), d2
-    mov     d2, a0
-    ret     [d2, d3, a2, a3], 24
+    bra     .Lhl_tint_pick
 
 .Lhl_off:
     clr     d0
@@ -241,19 +262,27 @@ ux_hl_read:
 .Lhl_low:
     mov     2, d0
     mov     1, d1
-    mov     1, a0
-    ret     [d2, d3, a2, a3], 24
+    bra     .Lhl_tint_pick
 
 .Lhl_med:
     mov     2, d0
     mov     3, d1
-    mov     1, a0
-    ret     [d2, d3, a2, a3], 24
+    bra     .Lhl_tint_pick
 
 .Lhl_high:
     mov     2, d0
     mov     5, d1
-    mov     1, a0
+
+.Lhl_tint_pick:
+    cmp     1, d3
+    blt     1f
+    cmp     4, d3
+    bgt     1f
+    mov     d3, a0
+    ret     [d2, d3, a2, a3], 24
+1:
+    movbu   (47, a1), d2
+    mov     d2, a0
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
@@ -399,8 +428,9 @@ ux_hl_stage:
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
- * 7. ART Left-Hand Sidebar Hooks (0x13c3: 0x60de29ae, 0x60d5e923, 0x60d5e996)
- *    Enable Grain (461) + Halation (463) on all ART slots when LOOKS.BIN loaded.
+ * 7. ART Left-Hand Sidebar Hooks (0x13c3: row2..4 + icon2..4)
+ *    Enable Grain (461), Halation (463), Halo Color (889) on all ART slots when
+ *    LOOKS.BIN is loaded, while keeping tbl1/tbl2 100% stock untouched.
  * ============================================================================ */
 ux_has_looks:
     call    E140_P_GET, [d2], 8
@@ -435,11 +465,22 @@ ux_art_sb_rows:
 .Lsb_five:
     jmp     E140_SB_ROWS_FIVE        /* 0x60de29b8 (5 rows; d0==3 clamps to 2 at 0x60de29c8) */
 
-ux_art_sb_row3:
+ux_art_sb_row2:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
     mov     461, d0
+    mov     d0, (12, sp)
+    jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
+1:
+    call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
+    jmp     E140_SB_ROW2_RESUME      /* 0x60d5e8a2 */
+
+ux_art_sb_row3:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    mov     463, d0
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
@@ -450,12 +491,48 @@ ux_art_sb_row4:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
-    mov     463, d0
+    mov     889, d0
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
+
+ux_art_sb_icon2:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    call    E140_SETTINGS_MGR, [], 4
+    mov     461, d0
+    jmp     E140_SB_ICON2_RESUME     /* 0x60d5a4af */
+1:
+    call    E140_SETTINGS_MGR, [], 4
+    mov     (4, a2), d0
+    jmp     E140_SB_ICON2_RESUME
+
+ux_art_sb_icon3:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    call    E140_SETTINGS_MGR, [], 4
+    mov     463, d0
+    jmp     E140_SB_ICON3_RESUME     /* 0x60d5a522 */
+1:
+    call    E140_SETTINGS_MGR, [], 4
+    mov     (8, a2), d0
+    jmp     E140_SB_ICON3_RESUME
+
+ux_art_sb_icon4:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    call    E140_SETTINGS_MGR, [], 4
+    mov     889, d0
+    jmp     E140_SB_ICON4_RESUME     /* 0x60d5a59d */
+1:
+    call    E140_SETTINGS_MGR, [], 4
+    mov     (12, a2), d0
+    jmp     E140_SB_ICON4_RESUME
 
 /* ============================================================================
  * Read-only Data Tables (never executed)
@@ -587,6 +664,15 @@ art_osd_tbl:
     .byte 15, 0
     .hword 0, 0
 
+ux_custom_str_tbl:
+    .hword 0x7f00, (.Ls_hcol - ux_str_pool)
+    .hword 0x7f01, (.Ls_hc_look - ux_str_pool)
+    .hword 0x7f02, (.Ls_hc_red - ux_str_pool)
+    .hword 0x7f03, (.Ls_hc_amber - ux_str_pool)
+    .hword 0x7f04, (.Ls_hc_warm - ux_str_pool)
+    .hword 0x7f05, (.Ls_hc_blue - ux_str_pool)
+    .hword 0, 0
+
 ux_str_tbl:
     .hword 0x0249, (.Ls_grain - ux_str_pool)
     .hword 0x024a, (.Ls_hal - ux_str_pool)
@@ -632,3 +718,15 @@ ux_str_pool:
     .hword 'H','a','l','a','t','i','o','n',':',' ','M','e','d',0
 .Ls_hl_high:
     .hword 'H','a','l','a','t','i','o','n',':',' ','H','i','g','h',0
+.Ls_hcol:
+    .hword 'H','a','l','o',' ','C','o','l','o','r',0
+.Ls_hc_look:
+    .hword 'C','o','l','o','r',':',' ','L','o','o','k',0
+.Ls_hc_red:
+    .hword 'C','o','l','o','r',':',' ','R','e','d',0
+.Ls_hc_amber:
+    .hword 'C','o','l','o','r',':',' ','A','m','b','e','r',0
+.Ls_hc_warm:
+    .hword 'C','o','l','o','r',':',' ','W','a','r','m',0
+.Ls_hc_blue:
+    .hword 'C','o','l','o','r',':',' ','B','l','u','e',0
