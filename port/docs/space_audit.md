@@ -116,13 +116,14 @@ allocator (`port/scripts/module_layout.py`) and the full binary audit.
 
 ## 7. Track 3: Extended Section 6 (`feature_sec6_ext`)
 
-To host `feature_art_atlas` (`1,404 B`) and `feature_art_ux` (`~1.5 KiB`) without touching Section 9 or any uncopied inter-section gap, `feature_sec6_ext` raises Section 6's `loaded_end` word in `section_end` (`0x60045794`):
+To host `feature_art_atlas` (`1,408 B`) and `feature_art_ux` (`~1.3 KiB` code + `~15.6 KiB` ART submenu tables) without touching Section 9 or any uncopied inter-section gap, `feature_sec6_ext` raises Section 6's `loaded_end` word in `section_end` (`0x60045794`):
 
-- **Patch site (`analysis/guess` + `emulator-only`):** `0x600457cc` (`section_end(6)` immediate): `0x6121c000 -> 0x6122c000` (`+65,536 B` / `+64 KiB`, `0x800`-aligned).
-- **Copied flash band:** `0x6121c000 .. 0x6122c000` inside the `700,416 B` pure-`0xFF` region below Section 7 (`0x612c7000`). A 16-byte sentinel (`E14S`) is written at `0x6121c000`.
+- **Patch site (`camera-tested`):** `0x600457cc` (`section_end(6)` immediate): `0x6121c000 -> 0x6122c000` (`+65,536 B` / `+64 KiB`, `0x800`-aligned).
+- **Copied flash band (`camera-tested`):** `0x6121c000 .. 0x6122c000` inside the `700,416 B` pure-`0xFF` region below Section 7 (`0x612c7000`). A 16-byte sentinel (`E14S`) is written at `0x6121c000`.
 - **Module allocations inside extended Section 6:**
-  - `feature_art_atlas`: `0x6121c040 .. <0x6121d000` (`4,032 B` budget).
-  - `feature_art_ux`: `0x6121d000 .. <0x6121f000` (`8,192 B` budget).
-  - Remaining extended Section 6 headroom: `0x6121f000 .. 0x6122c000` (`52 KiB`).
+  - `feature_art_atlas` (`camera-tested` for Atlas #3 live-view tiles): `0x6121c040 .. <0x6121d000` (`4,032 B` budget).
+  - `feature_art_ux` code (`emulator-only` for sidebar hooks + 3-slider helpers; OSD GetString `camera-tested`): `0x6121d000 .. <0x6121f000` (`8,192 B` budget).
+  - `feature_art_ux` menu data (`emulator-only` for Layer 1/2/3/4 ART submenu item, visibility, right-key action, and picker label tables): `0x6121f000 .. <0x61225000` (`24,576 B` budget; `15,920 B` used).
+  - Remaining extended Section 6 headroom: `0x61225000 .. 0x6122c000` (`28 KiB`).
 - **Remaining uncopied gaps stay strictly FORBIDDEN:** `0x6122c000 .. 0x612c7000` (`634,880 B`) and all other inter-section gaps remain `0` permitted bytes.
 - **Why Section 9 is NOT extended:** Static disassembly revealed boot staging code/data immediately above Section 9 (`0x6143ca00 .. 0x6143d4db`), so Section 9's `loaded_end` (`0x6143a800`) is left untouched.

@@ -18,6 +18,9 @@ import struct
 
 UX_CODE_AT = 0x6121D000
 UX_CODE_LIMIT = 0x6121F000  # 8 KiB in extended Section 6 (0x6121c000..0x6122c000)
+UX_MENU_DATA_AT = 0x6121F000
+UX_MENU_DATA_LIMIT = 0x61225000  # 24 KiB for ART submenu item/value tables
+E140_MAIN_BASE = 0x60020020
 
 LANG_BANK_GET = 0x60D0C567
 C11_RET = 0x603ADCC7
@@ -25,6 +28,15 @@ PROP_GRAIN_KEY = 0xDD61  # sid 461 (0=Look, 1=Off, 2=Low, 3=Med, 4=High)
 PROP_HAL_KEY = 0xDD71    # sid 463 (0=Look, 1=Off, 2=Low, 3=Med, 4=High)
 SID_GRAIN = 461
 SID_HALATION = 463
+
+# ART left-hand sidebar (0x13c3) hook sites & resume addresses
+SB_ROWS_SITE = 0x60DE29AE        # 6 B: mov (12,sp),d0; cmp 74,d0; beq 0x60de29b8
+SB_ROWS_EXPECT = "580ca04ac806"
+SB_ROW3_SITE = 0x60D5E923        # 7 B: call 0x607f2719,[],4
+SB_ROW3_EXPECT = "ddf63da9ff0004"
+SB_ROW4_SITE = 0x60D5E996        # 7 B: call 0x607f2719,[],4
+SB_ROW4_EXPECT = "dd833da9ff0004"
+SETTINGS_MGR = 0x607F2719
 
 ART_SUBMENU_TABLES = (
     ("tbl1", 0x60FBB644),
@@ -37,6 +49,16 @@ STOCK_SUBS = {
     7: (887, 889),
     17: (888, 890),
 }
+
+# Picture Mode -> right ART submenu page descriptors (24 B each; indices 1..41 & 46..47)
+PM_ART_TABLES = (
+    ("pmA", 0x611A4E34, 0x611994C4),
+    ("pmB", 0x611B1ACC, 0x611A6084),
+)
+PM_ART_INDICES = tuple(range(1, 42)) + (46, 47)
+FILTER_SIDS = {461, 463, 887, 888, 889, 890}
+GRAIN_VAL_STRS = (0x0AFC0004, 0x0AFD0004, 0x0AFE0004, 0x0AFF0004, 0x0B000004)
+HAL_VAL_STRS = (0x0B010004, 0x0B020004, 0x0B030004, 0x0B040004, 0x0B050004)
 
 
 def _make_jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
@@ -70,6 +92,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PROP_GRAIN_KEY": PROP_GRAIN_KEY,
         "E140_PROP_HAL_KEY": PROP_HAL_KEY,
         "E140_C11_RET": C11_RET,
+        "E140_SETTINGS_MGR": SETTINGS_MGR,
+        "E140_SB_ROWS_CHK_DT": 0x60DE29B4,
+        "E140_SB_ROWS_FIVE": 0x60DE29B8,
+        "E140_SB_ROW_DONE": 0x60D5EA26,
+        "E140_SB_ROW3_RESUME": 0x60D5E92A,
+        "E140_SB_ROW4_RESUME": 0x60D5E99D,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
     }
@@ -100,7 +128,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{UX_CODE_AT:08x}",
             "expect": "ff" * len(blob),
             "new": blob.hex(),
-            "why": f"feature_art_ux OSD GetString + 3-slider helpers in extended Sec 6 ({len(blob)} B)",
+            "why": f"feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 ({len(blob)} B)",
         },
         {
             "kind": "0x100",
@@ -111,6 +139,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         },
     ]
     allowlisted = [(site, site + length)]
+
+    for h_site, h_len, h_exp, h_tgt, h_why in (
+        (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"], "ART sidebar row count 3->5 -> ux_art_sb_rows"),
+        (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 461 (ux_art_sb_row3)"),
+        (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 463 (ux_art_sb_row4)"),
+    ):
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{h_site:08x}",
+            "expect": h_exp,
+            "new": _make_jmp_pad(assemble_asm, h_site, h_tgt, h_len).hex(),
+            "why": h_why,
+        })
+        allowlisted.append((h_site, h_site + h_len))
 
     # Enable sid 461 (Grain) + sid 463 (Halation) across all 31 ART slots in both sidebar tables
     sub_new = struct.pack("<II", SID_GRAIN, SID_HALATION).hex()
@@ -130,12 +172,222 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             })
             allowlisted.append((addr, addr + 8))
 
+    # Picture Mode -> right ART submenu pages: append Grain (461) & Halation (463)
+    # backed by dedicated 5-entry value tables in extended Section 6 (0x6121f000..)
+    menu_blob = bytearray()
+    for tbl_name, tbl_base, empty_str_ptr in PM_ART_TABLES:
+        grain_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(GRAIN_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        hal_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_idx, strw in enumerate(HAL_VAL_STRS):
+            menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+
+        grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+        hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+
+        for idx in PM_ART_INDICES:
+            desc_addr = tbl_base + idx * 24
+            desc_off = desc_addr - E140_MAIN_BASE
+            _w0, pg, items_ptr, n_items, _w4, _w5 = struct.unpack_from("<6I", main_dec, desc_off)
+            if not (0x60020020 <= items_ptr < 0x6143A800 and 1 <= n_items <= 12):
+                raise RuntimeError(f"Unexpected {tbl_name}[{idx}] pg=0x{pg:02x} items=0x{items_ptr:08x} n={n_items}")
+            items_off = items_ptr - E140_MAIN_BASE
+            kept = []
+            for k in range(n_items):
+                chunk = main_dec[items_off + k * 36 : items_off + (k + 1) * 36]
+                sid = struct.unpack_from("<I", chunk, 0)[0]
+                if sid not in FILTER_SIDS:
+                    kept.append(chunk)
+            new_items_bytes = b"".join(kept) + grain_item + hal_item
+            new_items_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            new_n = len(kept) + 2
+            menu_blob += new_items_bytes
+
+            edits.append({
+                "kind": "0x100",
+                "addr": f"0x{desc_addr + 8:08x}",
+                "expect": struct.pack("<2I", items_ptr, n_items).hex(),
+                "new": struct.pack("<2I", new_items_ptr, new_n).hex(),
+                "why": f"PM ART {tbl_name}[{idx}] pg=0x{pg:02x} items ({n_items}->{new_n}) w/ Grain+Halation",
+            })
+            allowlisted.append((desc_addr + 8, desc_addr + 16))
+
+    # Layer 2 Picture Mode u16 sid[] visibility tables read by 0x60ddc232 / 0x60ddc3ca
+    u16_list_cache: dict[tuple[int, ...], tuple[int, int]] = {}
+
+    def emit_u16_list(sids: list[int]) -> tuple[int, int]:
+        key = tuple(sids)
+        cached = u16_list_cache.get(key)
+        if cached is not None:
+            return cached
+        if len(menu_blob) & 1:
+            menu_blob.append(0xFF)
+        addr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob.extend(struct.pack(f"<{len(sids)}H", *sids))
+        res = (addr, len(sids))
+        u16_list_cache[key] = res
+        return res
+
+    # 2a. Multi-variation ART page overrides (0x61136df4, 12 entries x 32 B)
+    for k in range(12):
+        ent_addr = 0x61136DF4 + k * 32
+        ent_off = ent_addr - E140_MAIN_BASE
+        page_id = struct.unpack_from("<I", main_dec, ent_off)[0]
+        for slot_off in (8, 16, 24):
+            ptr, cnt = struct.unpack_from("<2I", main_dec, ent_off + slot_off)
+            if ptr == 0 and cnt == 0:
+                continue
+            if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
+                raise RuntimeError(f"Unexpected multi-var 0x{ent_addr:08x}+{slot_off}: ptr=0x{ptr:08x} n={cnt}")
+            raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
+            kept_sids = [s for s in raw_sids if s not in FILTER_SIDS] + [SID_GRAIN, SID_HALATION]
+            new_ptr, new_cnt = emit_u16_list(kept_sids)
+            edits.append({
+                "kind": "0x100",
+                "addr": f"0x{ent_addr + slot_off:08x}",
+                "expect": struct.pack("<2I", ptr, cnt).hex(),
+                "new": struct.pack("<2I", new_ptr, new_cnt).hex(),
+                "why": f"PM multi-var pg={page_id}+{slot_off} sids ({cnt}->{new_cnt}) w/ Grain+Halation",
+            })
+            allowlisted.append((ent_addr + slot_off, ent_addr + slot_off + 8))
+
+    # 2b. Single-list ART pages: base pages (0x61137314 x 16) + variation pages (0x61137764 x 27)
+    for tbl_label, tbl_addr, tbl_cnt in (
+        ("vis_base", 0x61137314, 16),
+        ("vis_var", 0x61137764, 27),
+    ):
+        for k in range(tbl_cnt):
+            ent_addr = tbl_addr + k * 12
+            ent_off = ent_addr - E140_MAIN_BASE
+            page_id, ptr, cnt = struct.unpack_from("<3I", main_dec, ent_off)
+            if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
+                raise RuntimeError(f"Unexpected {tbl_label}[{k}] id={page_id} ptr=0x{ptr:08x} n={cnt}")
+            raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
+            kept_sids = [s for s in raw_sids if s not in FILTER_SIDS] + [SID_GRAIN, SID_HALATION]
+            new_ptr, new_cnt = emit_u16_list(kept_sids)
+            edits.append({
+                "kind": "0x100",
+                "addr": f"0x{ent_addr + 4:08x}",
+                "expect": struct.pack("<2I", ptr, cnt).hex(),
+                "new": struct.pack("<2I", new_ptr, new_cnt).hex(),
+                "why": f"PM {tbl_label}[{k}] id={page_id} sids ({cnt}->{new_cnt}) w/ Grain+Halation",
+            })
+            allowlisted.append((ent_addr + 4, ent_addr + 12))
+
+    # Layer 3: Picture Mode right-key action table (0x611326e0, 43 entries x 36 B)
+    # Stock non-Grainy-Film pages omit sid 461 (page 405) & sid 463 (page 409).
+    while len(menu_blob) & 3:
+        menu_blob.append(0xFF)
+    act_list_cache: dict[bytes, tuple[int, int]] = {}
+    grain_act = struct.pack("<6I", 1, SID_GRAIN, 0, 8, 405, 0)
+    hal_act = struct.pack("<6I", 1, SID_HALATION, 0, 8, 409, 0)
+    valid_art_pgs = set(range(0x09, 0x19)) | set(range(0x90, 0xAB))
+    for k in range(43):
+        ent_addr = 0x611326E0 + k * 36
+        ent_off = ent_addr - E140_MAIN_BASE
+        ws = struct.unpack_from("<9I", main_dec, ent_off)
+        ptr, cnt = ws[5], ws[6]
+        if ws[1] != 3 or ws[2] not in valid_art_pgs or not (0x61131000 <= ptr <= 0x61131A00) or not (1 <= cnt <= 12):
+            raise RuntimeError(f"Unexpected PM action[{k}] @{ent_addr:#x}: w1={ws[1]} pg={ws[2]:#x} ptr={ptr:#x} cnt={cnt}")
+        raw_off = ptr - E140_MAIN_BASE
+        kept_acts = []
+        for j in range(cnt):
+            chunk = main_dec[raw_off + j * 24 : raw_off + (j + 1) * 24]
+            act_sid = struct.unpack_from("<I", chunk, 4)[0]
+            if act_sid not in FILTER_SIDS:
+                kept_acts.append(chunk)
+        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act
+        new_cnt = len(kept_acts) + 2
+        cached_act = act_list_cache.get(new_act_bytes)
+        if cached_act is None:
+            new_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            menu_blob.extend(new_act_bytes)
+            cached_act = (new_ptr, new_cnt)
+            act_list_cache[new_act_bytes] = cached_act
+        else:
+            new_ptr, new_cnt = cached_act
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{ent_addr + 20:08x}",
+            "expect": struct.pack("<2I", ptr, cnt).hex(),
+            "new": struct.pack("<2I", new_ptr, new_cnt).hex(),
+            "why": f"PM act[{k}] pg={ws[2]:#x} ({cnt}->{new_cnt}) w/ Grain(405)+Halation(409)",
+        })
+        allowlisted.append((ent_addr + 20, ent_addr + 28))
+
+    # Layer 4a: Picture Mode value-picker popup labels & blank help (pages 405=0x69, 409=0x6d)
+    # Leaves Monochrome descriptors (0x611bd584, 0x611bd59c) 100% untouched.
+    POPUP_EMPTY_STR = 0x611B96B4
+    while len(menu_blob) & 3:
+        menu_blob.append(0xFF)
+    popup_grain_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(GRAIN_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_hal_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(HAL_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+    popup_empty_help = UX_MENU_DATA_AT + len(menu_blob)
+    for i in range(5):
+        menu_blob += struct.pack("<3I", i, 0, POPUP_EMPTY_STR)
+
+    for desc_addr, exp_vals, exp_help, new_vals, label in (
+        (0x611BD5B4, 0x611B9E34, 0x611B9E70, popup_grain_vals, "Grain(0x69)"),
+        (0x611BD614, 0x611B9EE4, 0x611B9F20, popup_hal_vals, "Halation(0x6d)"),
+    ):
+        patch_addr = desc_addr + 12
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{patch_addr:08x}",
+            "expect": struct.pack("<2I", exp_vals, exp_help).hex(),
+            "new": struct.pack("<2I", new_vals, popup_empty_help).hex(),
+            "why": f"PM picker {label} vals + blank help",
+        })
+        allowlisted.append((patch_addr, patch_addr + 8))
+
+    # Layer 4b: ART Sidebar / Live Control strip value labels for sid 461 & 463
+    SCP_EMPTY_STR = 0x611B4A34
+    scp_grain_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(GRAIN_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, SCP_EMPTY_STR)
+    scp_hal_vals = UX_MENU_DATA_AT + len(menu_blob)
+    for i, strw in enumerate(HAL_VAL_STRS):
+        menu_blob += struct.pack("<3I", i, strw, SCP_EMPTY_STR)
+
+    for patch_addr, exp_ptr, new_ptr, label in (
+        (0x611B514C, 0x611B5010, scp_grain_vals, "sid461"),
+        (0x611B5164, 0x611B50CC, scp_hal_vals, "sid463"),
+    ):
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{patch_addr:08x}",
+            "expect": struct.pack("<I", exp_ptr).hex(),
+            "new": struct.pack("<I", new_ptr).hex(),
+            "why": f"ART sidebar/SCP value labels ({label})",
+        })
+        allowlisted.append((patch_addr, patch_addr + 4))
+
+    if UX_MENU_DATA_AT + len(menu_blob) > UX_MENU_DATA_LIMIT:
+        raise RuntimeError(
+            f"feature_art_ux menu data overflow: {len(menu_blob)} B > {UX_MENU_DATA_LIMIT - UX_MENU_DATA_AT} B"
+        )
+    edits.append({
+        "kind": "0x100",
+        "addr": f"0x{UX_MENU_DATA_AT:08x}",
+        "expect": "ff" * len(menu_blob),
+        "new": menu_blob.hex(),
+        "why": f"feature_art_ux ART submenu item/value tables in extended Sec 6 ({len(menu_blob)} B)",
+    })
+
     return {
         "name": "feature_art_ux",
         "edits": edits,
         "allowlisted_sites": allowlisted,
         "symbols": {
             "osd_str_hook": hex(out["osd_str_hook"]),
+            "ux_art_sb_rows": hex(out["ux_art_sb_rows"]),
+            "ux_art_sb_row3": hex(out["ux_art_sb_row3"]),
+            "ux_art_sb_row4": hex(out["ux_art_sb_row4"]),
             "ux_grain_level": hex(out["ux_grain_level"]),
             "ux_hl_should_run": hex(out["ux_hl_should_run"]),
             "ux_hl_weight": hex(out["ux_hl_weight"]),

@@ -141,7 +141,8 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(readBuf(s, 0x6121c000, 4).toString('ascii'), 'E14S');
     console.log('  [PASS] Sec 6 +64 KiB extension (0x6122c000) & sentinel E14S');
 
-    // 2. Verify ART sidebar tables (tbl1 0x60fbb644 & tbl2 0x60fbcf14) give ALL 31 slots 461 + 463
+    // 2. Verify ART sidebar tables (tbl1 0x60fbb644 & tbl2 0x60fbcf14) give ALL 31 slots 461 + 463,
+    //    Monochrome popup descriptors remain untouched, and ART sidebar hooks return 5 rows + 461/463
     for (const tblBase of [0x60fbb644, 0x60fbcf14]) {
       for (let i = 0; i < 31; i++) {
         const b = readBuf(s, tblBase + i * 28 + 8, 8);
@@ -149,7 +150,42 @@ console.log('=== verify_art_ux_emu ===');
         assert.equal(b.readUInt32LE(4), 463, `0x${tblBase.toString(16)}[${i}] sub2 != 463`);
       }
     }
-    console.log('  [PASS] Both ART sidebar tables expose Grain (461) + Halation (463) on all 31 slots');
+    const monoDesc = readBuf(s, 0x611bd584, 48).toString('hex');
+    assert.equal(
+      monoDesc,
+      '050000002c9e1b6105000000349e1b61709e1b61ac9e1b6106000000dc9e1b6105000000e49e1b61209f1b615c9f1b61',
+      'Monochrome popup descriptors (0x611bd584, 0x611bd59c) must stay stock untouched',
+    );
+    const runSbRows = (sid280) => {
+      assert.equal(s.step(`SET:280=${sid280}`).ok, true);
+      const r = s.input({
+        type: 'debug', op: 'call', fn: 0x60de2941, frame: [0, 0], stops: [0x60de29d8], limit: 200000,
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', Buffer.alloc(128).toString('hex')]],
+        read: [['scratch+88', 2]],
+        scratch: 256,
+      });
+      assert.equal(r.debug?.end, 'stop', `0x60de2941 sid280=${sid280} failed: ${JSON.stringify(r.debug?.error)}`);
+      assert.equal(parseInt(r.debug.regs.pc, 16) >>> 0, 0x60de29d8);
+      return Buffer.from(r.debug.reads[0].hex, 'hex').readUInt16LE(0);
+    };
+    const runSbRowItem = (site, resumeStop) => {
+      const r = s.input({
+        type: 'debug', op: 'call', fn: site, stops: [0x60d5ea26, resumeStop], limit: 200000,
+        frame: [0xf0, 48],
+      });
+      assert.equal(r.debug?.end, 'stop', `sb row 0x${site.toString(16)} failed: ${JSON.stringify(r.debug?.error)}`);
+      const pc = parseInt(r.debug.regs.pc, 16) >>> 0;
+      const sp = parseInt(r.debug.regs.sp, 16) >>> 0;
+      const sidOut = pc === 0x60d5ea26 ? readBuf(s, sp + 12, 4).readUInt32LE(0) : null;
+      return { pc, sidOut };
+    };
+    assert.equal(runSbRows(69), 5, 'Pop Art (69) with LOOKS.BIN must expose 5 ART sidebar rows');
+    assert.equal(runSbRows(70), 5, 'Soft Focus (70) with LOOKS.BIN must expose 5 ART sidebar rows');
+    assert.equal(runSbRows(74), 5, 'Grainy Film (74) with LOOKS.BIN must expose 5 ART sidebar rows');
+    assert.deepEqual(runSbRowItem(0x60d5e923, 0x60d5e92a), { pc: 0x60d5ea26, sidOut: 461 });
+    assert.deepEqual(runSbRowItem(0x60d5e996, 0x60d5e99d), { pc: 0x60d5ea26, sidOut: 463 });
+    console.log('  [PASS] ART sidebar hooks (5 rows + sid 461/463), tables, and Monochrome descriptors untouched');
 
     // 3. Global OSD GetString (0x60d0c550)
     assert.equal(getOsdStr(s, 0x0249).text, 'Grain');
@@ -378,7 +414,42 @@ console.log('=== verify_art_ux_emu ===');
   }
 }
 
-// Pass 2: Missing LOOKS.BIN -> Global OSD GetString falls back 100% to stock
+// Pass 1b: Clean boot -> Live Picture Mode -> right -> Grain / Halation UI picker & cross-slot persistence
+{
+  const s = await openSession({ model: 'E140', patch: [EDITS], card: CARD, say: () => {} });
+  try {
+    s.step('wait:2000');
+    for (const tok of ['menu', 'right', 'down', 'ok']) {
+      assert.equal(s.step(tok).ok, true, `PM open step ${tok} failed`);
+    }
+    for (let i = 0; i < 8; i++) assert.equal(s.step('down').ok, true);
+    assert.equal(s.step('right').ok, true); // open Portra Warm (Pop Art II) submenu
+    const grBefore = s.step('down');      // highlight Grain
+    const grOpen = s.step('right');       // open Grain picker
+    assert.notEqual(grOpen.frame, grBefore.frame, 'Grain -> right must open value picker');
+    for (const tok of ['down', 'down', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    assert.equal(s.step('setting:461').setting.value, 3, 'Grain picker Med must set sid 461 = 3');
+
+    const hlBefore = s.step('down');      // highlight Halation
+    const hlOpen = s.step('right');       // open Halation picker
+    assert.notEqual(hlOpen.frame, hlBefore.frame, 'Halation -> right must open value picker');
+    for (const tok of ['down', 'down', 'down', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+    assert.equal(s.step('setting:463').setting.value, 4, 'Halation picker High must set sid 463 = 4');
+
+    // Switch to next ART filter (Velvia 50): right -> Grain -> right must open with persisted values
+    for (const tok of ['left', 'down', 'right']) assert.equal(s.step(tok).ok, true);
+    const sfBefore = s.step('down');
+    const sfOpen = s.step('right');
+    assert.notEqual(sfOpen.frame, sfBefore.frame, 'Soft Focus Grain -> right must open value picker');
+    assert.equal(s.step('setting:461').setting.value, 3);
+    assert.equal(s.step('setting:463').setting.value, 4);
+    console.log('  [PASS] Live Picture Mode -> right Grain & Halation value pickers + persistence');
+  } finally {
+    s.close();
+  }
+}
+
+// Pass 2: Missing LOOKS.BIN -> Global OSD GetString & ART sidebar hooks fall back 100% to stock
 {
   const s = await openSession({ model: 'E140', patch: [EDITS], card: BASE_CARD, say: () => {} });
   try {
@@ -390,7 +461,26 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(getOsdStr(s, 0x0afc).text, 'Color Filter: None');
     assert.equal(getOsdStr(s, 0x0b01).text, 'Normal Monochrome');
     assert.equal(getOsdStr(s, 0x0b0e).text, 'N:None');
-    console.log('  [PASS] Missing LOOKS.BIN: Global OSD GetString 100% stock fallback');
+
+    const runSbRowsStock = (sid280) => {
+      assert.equal(s.step(`SET:280=${sid280}`).ok, true);
+      const r = s.input({
+        type: 'debug', op: 'call', fn: 0x60de2941, frame: [0, 0], stops: [0x60de29d8], limit: 200000,
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', Buffer.alloc(128).toString('hex')]],
+        read: [['scratch+88', 2]],
+        scratch: 256,
+      });
+      assert.equal(r.debug?.end, 'stop');
+      return Buffer.from(r.debug.reads[0].hex, 'hex').readUInt16LE(0);
+    };
+    assert.equal(runSbRowsStock(69), 3, 'Missing LOOKS.BIN: Pop Art (69) must fall back to 3 rows');
+    assert.equal(runSbRowsStock(74), 5, 'Missing LOOKS.BIN: Grainy Film (74) must keep stock 5 rows');
+    const r3 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e923, stops: [0x60d5ea26, 0x60d5e92a], frame: [0xf0, 48] });
+    const r4 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e996, stops: [0x60d5ea26, 0x60d5e99d], frame: [0xf0, 48] });
+    assert.equal(parseInt(r3.debug.regs.pc, 16) >>> 0, 0x60d5e92a, 'Missing LOOKS.BIN: row 3 must resume stock');
+    assert.equal(parseInt(r4.debug.regs.pc, 16) >>> 0, 0x60d5e99d, 'Missing LOOKS.BIN: row 4 must resume stock');
+    console.log('  [PASS] Missing LOOKS.BIN: Global OSD GetString & ART sidebar hooks 100% stock fallback');
   } finally {
     s.close();
   }

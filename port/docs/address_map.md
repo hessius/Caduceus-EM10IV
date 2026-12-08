@@ -207,3 +207,14 @@
   - `PC030055`: Section 7 tail code cave at 0x61378c80 verified loaded (no crash on real hardware)
   - `PC030056`: `art_atlas_draw` executes without fault on valid Atlas #3 upload
   - `PC030057`: Live View ART bottom strip shows numbered tiles (1.1, 1.2, 2..16) matching shooting UI badges
+
+### 2.8 ART Left-Hand Sidebar & Picture Mode Submenu Pickers (`feature_art_ux`)
+- **ART Left-Hand Sidebar (`0x13c3` `Art_Select_Menu_Actuator`, `emulator-only`):**
+  - Row count check at `0x60de29ae` inside `0x60de2941`: hooked to `ux_art_sb_rows`, returning `5` rows (`0x60de29b8`) for all ART filters when `LOOKS.BIN` is active while preserving stock `3` rows (`0x60de29b4`) when `LOOKS.BIN` is absent and preserving Art Bracketing (`sid 280 == 3`) clamp to `2` rows (`0x60de29c8`).
+  - Row 3 (`0x60d5e923` -> `ux_art_sb_row3`) and Row 4 (`0x60d5e996` -> `ux_art_sb_row4`) inside `0x60d5e849`: assign `sid 461` (Grain) and `sid 463` (Halation) and jump to `0x60d5ea26` when `LOOKS.BIN` is active; otherwise call `settings_mgr` (`0x607f2719`) and resume stock (`0x60d5e92a` / `0x60d5e99d`).
+  - Sidebar horizontal item value tables (`0x611b5138` `sid 461`, `0x611b5150` `sid 463`): `vals` pointer fields at `0x611b514c` / `0x611b5164` redirected to `0x6121f000..` tables mapping values `0..4` to `Grain: Look..High` (`0x0afc..0x0b00`) and `Halation: Look..High` (`0x0b01..0x0b05`).
+- **Menu -> Picture Mode -> `right` ART Submenu Layers 1–4 (`emulator-only`):**
+  - **Layer 1 (Menu Descriptors):** `Table A` (`0x611a4e34`, empty str `0x611994c4`) & `Table B` (`0x611b1acc`, empty str `0x611a6084`), 43 ART pages (`indices 1..41, 46, 47`), appended with Grain (`sid 461`, `0x02490004`) and Halation (`sid 463`, `0x024a0004`).
+  - **Layer 2 (Runtime Visibility `u16 sid[]`):** `0x61136df4` (`12 x 32 B` multi-variation, read by `0x60ddc232`), `0x61137314` (`16 x 12 B` base), `0x61137764` (`27 x 12 B` variation, read by `0x60ddc3ca`).
+  - **Layer 3 (Right-Key Action Dispatch):** `0x611326e0` (`43 x 36 B`), appending `[1, 461, 0, 8, 405, 0]` and `[1, 463, 0, 8, 409, 0]` for all 43 ART pages.
+  - **Layer 4 (Value Picker Popup Descriptors):** `0x611bd5b4` (`page 405 / id 0x69` Grain) and `0x611bd614` (`page 409 / id 0x6d` Halation) patched at `+12/+16` (`0x611bd5c0`, `0x611bd620`) for `Look / Off / Low / Med / High` and blank help text; `Monochrome` descriptors (`0x611bd584`, `0x611bd59c`) remain 100% stock untouched.

@@ -350,9 +350,12 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 1500,
+      "estimated_bytes": 24576,
       "hooks": [
-        "0x60d0c550"
+        "0x60d0c550",
+        "0x60de29ae",
+        "0x60d5e923",
+        "0x60d5e996"
       ],
       "description": "Global OSD GetString localized/quick-menu ART names (#100) + 3 independent ART Film-Sim/Grain/Halation sliders (sid 461/463)."
     }

@@ -17,6 +17,9 @@
     .text
     .global _start
     .global osd_str_hook
+    .global ux_art_sb_rows
+    .global ux_art_sb_row3
+    .global ux_art_sb_row4
     .global ux_grain_level
     .global ux_hl_should_run
     .global ux_hl_weight
@@ -394,6 +397,65 @@ ux_hl_stage:
     clr     d0
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 7. ART Left-Hand Sidebar Hooks (0x13c3: 0x60de29ae, 0x60d5e923, 0x60d5e996)
+ *    Enable Grain (461) + Halation (463) on all ART slots when LOOKS.BIN loaded.
+ * ============================================================================ */
+ux_has_looks:
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lhl_no
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     .Lhl_no
+    mov     (P_LOOKS_PTR, a0), d0
+    cmp     0, d0
+    beq     .Lhl_no
+    movhu   (P_LOOKS_META, a0), d0
+    cmp     1, d0
+    blt     .Lhl_no
+    cmp     32, d0
+    bgt     .Lhl_no
+    mov     1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lhl_no:
+    clr     d0
+    ret     [d2, d3, a2, a3], 24
+
+ux_art_sb_rows:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    mov     d0, d1
+    mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
+    cmp     0, d1
+    bne     .Lsb_five
+    cmp     74, d0                   /* stock Grainy Film -> 5 rows */
+    beq     .Lsb_five
+    jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
+.Lsb_five:
+    jmp     E140_SB_ROWS_FIVE        /* 0x60de29b8 (5 rows; d0==3 clamps to 2 at 0x60de29c8) */
+
+ux_art_sb_row3:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    mov     461, d0
+    mov     d0, (12, sp)
+    jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
+1:
+    call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
+    jmp     E140_SB_ROW3_RESUME      /* 0x60d5e92a */
+
+ux_art_sb_row4:
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    mov     463, d0
+    mov     d0, (12, sp)
+    jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
+1:
+    call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
+    jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
 
 /* ============================================================================
  * Read-only Data Tables (never executed)
