@@ -26,22 +26,28 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_GAMMA_RETURN": hex(resume),
         "E140_RESOLVE_LOOK": resolve_look,
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
-        # Correct sid -> DSE prop mapping (verified on real firmware, see issue #109):
-        #   sid 891 (Shadow Tint)     -> 0xf609
-        #   sid 892 (Shadow Amount)   -> 0xf619
-        #   sid 893 (Highlight Tint)  -> 0xf629
-        #   sid 890 (Highlight Amount)-> 0xdd71 idx 3 (5-value, matches amount range)
-        "E140_PROP_SH_TINT": 0xF609,
-        "E140_PROP_SH_TINT_IDX": 0,
-        "E140_PROP_SH_AMT": 0xF619,
-        "E140_PROP_SH_AMT_IDX": 0,
-        "E140_PROP_HL_TINT": 0xF629,
-        "E140_PROP_HL_TINT_IDX": 0,
+        # 4 free 5-value "slider" sids (standard setter, verified storage):
+        #   sid 462 Shadow Tint      -> 0xdd61 idx1 -> 0x6250c8dd
+        #   sid 887 Shadow Amount    -> 0xdd61 idx2 -> 0x6250c8de
+        #   sid 888 Highlight Tint   -> 0xdd61 idx3 -> 0x6250c8df
+        #   sid 464 Highlight Amount -> 0xdd71 idx1 -> 0x6250c8e1
+        "E140_PROP_SH_TINT": 0xDD61,
+        "E140_PROP_SH_TINT_IDX": 1,
+        "E140_PROP_SH_AMT": 0xDD61,
+        "E140_PROP_SH_AMT_IDX": 2,
+        "E140_PROP_HL_TINT": 0xDD61,
+        "E140_PROP_HL_TINT_IDX": 3,
         "E140_PROP_HL_AMT": 0xDD71,
-        "E140_PROP_HL_AMT_IDX": 3,
+        "E140_PROP_HL_AMT_IDX": 1,
     }
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()
+    presets = [int(h) for h in cfg["ui"].get("split_tint_presets", [1, 10, 6])]
+    assert len(presets) == 3 and all(0 <= h < 12 for h in presets), presets
+    src = src.replace(
+        "    .byte 1, 10, 6               /* Orange (Warm), Green (Neutral), Blue (Cool) */",
+        f"    .byte {presets[0]}, {presets[1]}, {presets[2]}               /* split tint presets */",
+    )
     _, pre = assemble_asm(src, GAMMA_AT, syms, audit=False)
     blob, out = assemble_asm(
         src, GAMMA_AT, syms, code_ranges=[(GAMMA_AT, pre["curve_tbl"])], audit=True

@@ -364,7 +364,9 @@ split_resolve_axis:
     clr   d0                      /* Off -> 0 */
     ret   [],4
 3:
-    add   -2,d0                   /* colour = tint - 2 */
+    add   -2,d0                   /* d0 = 0..2 (preset index) */
+    mov   split_tint_presets,a3
+    movbu (d0,a3),d0              /* d0 = preset hue (0..11) */
     mov   d1,d2
     asl   1,d2
     add   -3,d2                   /* strength = 2*amount - 3 */
@@ -398,3 +400,6 @@ st_k_tbl:
     .byte -45,  24,  -5
     .byte -36,  25, -36
     .byte -13,  17, -55
+
+split_tint_presets:
+    .byte 1, 10, 6               /* Orange (Warm), Green (Neutral), Blue (Cool) */

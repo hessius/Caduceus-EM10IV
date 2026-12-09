@@ -168,8 +168,14 @@
     "p_pool1_lo": "0xa1f8d800",
     "p_pool1_hi": "0xa1f98440",
     "p_magic": "0x50343145",
-    "heap_class1_pool": ["0xa1f8d800", "0xa1f98540"],
-    "heap_class2_pool": ["0xa1dd8d40", "0xa1e85800"]
+    "heap_class1_pool": [
+      "0xa1f8d800",
+      "0xa1f98540"
+    ],
+    "heap_class2_pool": [
+      "0xa1dd8d40",
+      "0xa1e85800"
+    ]
   },
   "hooks": {
     "appevent_s1": {
@@ -289,8 +295,7 @@
       "stock_hex": "5804a009c805cca103",
       "cc_run": "0x603c286b",
       "cc_skip": "0x603c2c09"
-    }
-    ,
+    },
     "base_curve_gamma_hook": {
       "site": "0x603bbdd0",
       "length": 5,
@@ -395,8 +400,14 @@
     },
     "art_ux_submenus": {
       "extra_sites": [
-        { "site": "0x60fbb64c", "length": 868 },
-        { "site": "0x60fbcf1c", "length": 868 }
+        {
+          "site": "0x60fbb64c",
+          "length": 868
+        },
+        {
+          "site": "0x60fbcf1c",
+          "length": 868
+        }
       ]
     }
   },
@@ -413,7 +424,46 @@
     "shadow_sid": 384,
     "color_creator_ctrl": "0x6116a324",
     "color_creator_view": "0x6116a84c",
-    "art_picmode_sids": [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 60, 63],
-    "art_raw_picmodes": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 119, 120, 121, 122, 123, 124]
+    "art_picmode_sids": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      26,
+      27,
+      60,
+      63
+    ],
+    "art_raw_picmodes": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+    ],
+    "split_tint_presets": [
+      1,
+      10,
+      6
+    ]
   }
 }

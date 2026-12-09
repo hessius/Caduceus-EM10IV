@@ -76,20 +76,18 @@ GRAIN_VAL_STRS = (0x0AFC0004, 0x0AFD0004, 0x0AFE0004, 0x0AFF0004, 0x0B000004)
 HAL_VAL_STRS = (0x0B010004, 0x0B020004, 0x0B030004, 0x0B040004, 0x0B050004)
 HAL_COLOR_VAL_STRS = (0x7F010004, 0x7F020004, 0x7F030004, 0x7F040004, 0x7F050004)
 
-# Split tone (Tier -1): 4 sliders. Tint = Look/Off + 12 hues; Amount = Look/Off/Low/Med/High.
-SID_SH_TINT = 891
-SID_SH_AMT = 892
-SID_HL_TINT = 893
-SID_HL_AMT = 890  # 5-value stock sid (DSE 0xdd71 idx3); sid 894 has no settings-table entry
+# Split tone (Tier -1): 4 sliders. Tint = Look/Off + 3 configurable hue presets (ui.split_tint_presets);
+# Amount = Look/Off/Low/Med/High. Sids are free 5-value "slider" settings (standard setter).
+SID_SH_TINT = 462   # DSE 0xdd61 idx1 -> 0x6250c8dd
+SID_SH_AMT = 887    # DSE 0xdd61 idx2 -> 0x6250c8de
+SID_HL_TINT = 888   # DSE 0xdd61 idx3 -> 0x6250c8df
+SID_HL_AMT = 464    # DSE 0xdd71 idx1 -> 0x6250c8e1
 SPLIT_LOOK = 0x7F100004
 SPLIT_OFF = 0x7F110004
 SPLIT_LOW = 0x7F120004
 SPLIT_MED = 0x7F130004
 SPLIT_HIGH = 0x7F140004
-SPLIT_HUES = tuple((0x7F15 + i) << 16 | 0x0004 for i in range(12))
-SH_TINT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF) + SPLIT_HUES
 SH_AMT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, SPLIT_LOW, SPLIT_MED, SPLIT_HIGH)
-HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
 HL_AMT_VAL_STRS = SH_AMT_VAL_STRS
 SH_TINT_STR = 0x7F210004
 SH_AMT_STR = 0x7F220004
@@ -119,6 +117,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     hk = cfg["hooks"]["osd_string_get_hook"]
     site = int(hk["site"], 16)
     length = int(hk["length"])
+
+    # Split-tone tint = Look/Off + 3 configurable hue presets (build-process selectable).
+    presets = [int(h) for h in ui.get("split_tint_presets", [1, 10, 6])]
+    assert len(presets) == 3 and all(0 <= h < 12 for h in presets), presets
+    SH_TINT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF) + tuple((0x7F15 + h) << 16 | 0x0004 for h in presets)
+    HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
 
     # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
     # so asm_syms can reference sb_row2..4_desc directly in ux_art_sb_lbls.
@@ -464,17 +468,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"PM picker {label} header -> split title",
         })
         allowlisted.append((desc_addr + 4, desc_addr + 8))
-
-    # Tint pickers hold 14 values (Look/Off + 12 hues); stock Add-Effect pages had n=5.
-    for desc_addr, label in ((0x611BD5CC, "ShadowTint(0x6a)"), (0x611BD5FC, "HighlightTint(0x6c)")):
-        edits.append({
-            "kind": "0x100",
-            "addr": f"0x{desc_addr + 8:08x}",
-            "expect": struct.pack("<I", 5).hex(),
-            "new": struct.pack("<I", 14).hex(),
-            "why": f"PM picker {label} value count 5 -> 14",
-        })
-        allowlisted.append((desc_addr + 8, desc_addr + 12))
 
     # Override Halo Color popup header (0x611bd62c+4) -> "Halo Color" (0x7f000004)
     edits.append({
