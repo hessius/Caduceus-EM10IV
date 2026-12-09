@@ -120,10 +120,8 @@ gm_nosel:
     movbu (8,a1),d0
     mov   d0,(L_HIGHLIGHT,sp)
 
-    mov   E140_PROP_SH_TINT,d0
-    mov   E140_PROP_SH_TINT_IDX,d1
-    mov   0,a0
-    call  E140_PROP_GETTER,[d2,d3],12
+    mov   E140_PROP_SH_TINT_STORAGE,a0
+    movbu (a0),d0
     mov   d0,(L_SH_TINT,sp)
     mov   E140_PROP_SH_AMT,d0
     mov   E140_PROP_SH_AMT_IDX,d1
