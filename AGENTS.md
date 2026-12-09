@@ -199,5 +199,5 @@ From `refs/caduceus-ep7/AGENTS.md` and `refs/caduceus-em1ii/AGENTS.md`:
 │   ├── patches/              # Modular MN10300 assembly/C/binary patch definitions
 │   ├── scripts/              # Signature/shape matching, section audit, builder, emu harness
 │   └── docs/                 # baseline_notes.md, address_map.md, architecture.md, test_logs/
-└── sdcard_staging/           # Staging mirror for SD card tests (DCOLYMP/ + looks folder)
+└── camera_test/             # Local camera-test SD card files (DCOLYMP/ + EM10MOD/ + restore/), never committed
 ```

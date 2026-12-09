@@ -239,7 +239,7 @@ def make_multi_looks(n: int) -> list[dict]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=ROOT / "sdcard_staging/EM10MOD/LOOKS.BIN")
+    ap.add_argument("--out", type=Path, default=ROOT / "camera_test/EM10MOD/LOOKS.BIN")
     ap.add_argument("--v3", action="store_true", help="Emit v3 instead of v4")
     ap.add_argument(
         "--looks",
