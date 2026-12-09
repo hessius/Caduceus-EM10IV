@@ -254,9 +254,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hcol_item = struct.pack("<9I", SID_HAL_COLOR, 0x7F000004, empty_str_ptr, hcol_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
-        sh_tint_item = struct.pack("<9I", SID_SH_TINT, SH_TINT_STR, empty_str_ptr, sh_tint_vals_ptr, 14, 0, empty_str_ptr, 0, 0)
+        sh_tint_item = struct.pack("<9I", SID_SH_TINT, SH_TINT_STR, empty_str_ptr, sh_tint_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         sh_amt_item = struct.pack("<9I", SID_SH_AMT, SH_AMT_STR, empty_str_ptr, sh_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
-        hl_tint_item = struct.pack("<9I", SID_HL_TINT, HL_TINT_STR, empty_str_ptr, hl_tint_vals_ptr, 14, 0, empty_str_ptr, 0, 0)
+        hl_tint_item = struct.pack("<9I", SID_HL_TINT, HL_TINT_STR, empty_str_ptr, hl_tint_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hl_amt_item = struct.pack("<9I", SID_HL_AMT, HL_AMT_STR, empty_str_ptr, hl_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
 
         for idx in PM_ART_INDICES:
