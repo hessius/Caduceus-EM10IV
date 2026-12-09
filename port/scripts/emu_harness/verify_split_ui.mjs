@@ -55,7 +55,7 @@ try {
   assert.equal(hdr.readUInt16LE(4), 0x5158, 'default split word (Cyan+5 shadow, Orange+5 highlight)');
   // override shadow tint=Red(5), amount=High(4) -> shadow 0x53, highlight stays 0x51 -> 0x5153
   const setProp = (k,i,v)=>s.input({type:'debug',op:'call',fn:0x6005ea20,frame:[0xf0,40],regs:{d0:k,d1:i,a0:0,a1:v}});
-  setProp(0xdd61, 1, 2); setProp(0xdd71, 3, 4);
+  setProp(0xdd71, 3, 2); setProp(0xdd61, 1, 4);
   g = callG(); assert.equal(g.debug?.end,'stop');
   hdr = readBuf(s, 0x61227000, 8);
   console.log('override split word = 0x'+hdr.readUInt16LE(4).toString(16));

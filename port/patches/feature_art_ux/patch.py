@@ -78,8 +78,8 @@ HAL_COLOR_VAL_STRS = (0x7F010004, 0x7F020004, 0x7F030004, 0x7F040004, 0x7F050004
 
 # Split tone (Tier -1): 4 sliders. Tint = Look/Off + 3 configurable hue presets (ui.split_tint_presets);
 # Amount = Look/Off/Low/Med/High. Sids are free 5-value "slider" settings (standard setter).
-SID_SH_TINT = 462   # DSE 0xdd61 idx1 -> 0x6250c8dd
-SID_SH_AMT = 890    # DSE 0xdd71 idx3 -> 0x6250c8e3 (avoids the 462/887 crossed display pair)
+SID_SH_TINT = 890   # DSE 0xdd71 idx3 -> 0x6250c8e3 (Tint at idx3, matching Highlight Tint's idx3)
+SID_SH_AMT = 462    # DSE 0xdd61 idx1 -> 0x6250c8dd (Amount at idx1, matching Highlight Amount's idx1)
 SID_HL_TINT = 888   # DSE 0xdd61 idx3 -> 0x6250c8df
 SID_HL_AMT = 464    # DSE 0xdd71 idx1 -> 0x6250c8e1
 SPLIT_LOOK = 0x7F100004

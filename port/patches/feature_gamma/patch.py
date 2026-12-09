@@ -27,14 +27,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_RESOLVE_LOOK": resolve_look,
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
         # 4 free 5-value "slider" sids (standard setter, verified storage):
-        #   sid 462 Shadow Tint      -> 0xdd61 idx1 -> 0x6250c8dd
-        #   sid 890 Shadow Amount    -> 0xdd71 idx3 -> 0x6250c8e3 (avoids 462/887 crossed pair)
+        #   sid 890 Shadow Tint      -> 0xdd71 idx3 -> 0x6250c8e3 (Tint at idx3, like Highlight Tint 888)
+        #   sid 462 Shadow Amount    -> 0xdd61 idx1 -> 0x6250c8dd (Amount at idx1, like Highlight Amount 464)
         #   sid 888 Highlight Tint   -> 0xdd61 idx3 -> 0x6250c8df
         #   sid 464 Highlight Amount -> 0xdd71 idx1 -> 0x6250c8e1
-        "E140_PROP_SH_TINT": 0xDD61,
-        "E140_PROP_SH_TINT_IDX": 1,
-        "E140_PROP_SH_AMT": 0xDD71,
-        "E140_PROP_SH_AMT_IDX": 3,
+        "E140_PROP_SH_TINT": 0xDD71,
+        "E140_PROP_SH_TINT_IDX": 3,
+        "E140_PROP_SH_AMT": 0xDD61,
+        "E140_PROP_SH_AMT_IDX": 1,
         "E140_PROP_HL_TINT": 0xDD61,
         "E140_PROP_HL_TINT_IDX": 3,
         "E140_PROP_HL_AMT": 0xDD71,
