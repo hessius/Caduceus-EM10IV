@@ -55,6 +55,7 @@
 .global sd_hook
 .global p_get
 .global p_ensure
+.global looks_load
 .global strings_start
 
 _start:

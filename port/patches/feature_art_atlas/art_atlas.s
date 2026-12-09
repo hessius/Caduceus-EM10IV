@@ -130,11 +130,44 @@ art_atlas_hook:
     jmp     E140_ATLAS_RESUME
 
 /* ============================================================================
+ * ensure_looks_loaded(): synchronously (re)load LOOKS.BIN if the SD is mounted
+ * but the heap P block hasn't reached sd_state==1 yet. Fixes the first-open
+ * ART-menu race where c3d_load_atlas repaints before the HLS appevent autoload
+ * has parsed LOOKS.BIN. Mirrors sd_gate's load logic without the HLS_TID gate.
+ * ============================================================================ */
+ensure_looks_loaded:
+    /* Require SD mounted (same 0xf000 gate as sd_hook) */
+    mov     E140_MEDIA_STATUS, d0
+    cmp     0xf000, d0
+    bne     .Lell_done
+
+    /* p_ensure -> a0 = P (idempotent; allocates on first use) */
+    call    E140_P_ENSURE, [d2, a2], 12
+    cmp     0, a0
+    beq     .Lell_done
+
+    /* Load only if still trying (sd_state==0) and retries remain */
+    movbu   (6, a0), d0              /* P_SD_STATE */
+    cmp     0, d0
+    bne     .Lell_done
+    movbu   (7, a0), d1              /* P_SD_TRIES */
+    cmp     8, d1                    /* SD_TRIES */
+    bcc     .Lell_done
+    inc     d1
+    movbu   d1, (7, a0)
+    call    E140_LOOKS_LOAD, [d2, d3, a2, a3], 36
+.Lell_done:
+    ret     [d2, d3, a2, a3], 20
+
+/* ============================================================================
  * art_atlas_draw(a0 = buf_ptr, d0 = atlas_id)
  * ============================================================================ */
 art_atlas_draw:
     mov     a0, (ST_BUF, sp)
     mov     d0, (ST_AID, sp)
+
+    /* Synchronously (re)load LOOKS.BIN on the first-open race */
+    call    ensure_looks_loaded, [d2, d3, a2, a3], 20
 
     /* Probe heap P for LOOKS.BIN */
     call    E140_P_GET, [d2], 8
