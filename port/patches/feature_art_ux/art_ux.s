@@ -23,7 +23,6 @@
     .global ux_art_sb_row2
     .global ux_art_sb_row3
     .global ux_art_sb_row4
-    .global ux_art_sb_row_fb
     .global ux_art_sb_icon2
     .global ux_art_sb_icon3
     .global ux_art_sb_icon4
@@ -462,15 +461,10 @@ ux_art_sb_rows:
     mov     d0, d1
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
-    bne     .Lsb_nine                /* LOOKS.BIN active -> 9 rows (Grain+Halation+Halo+4 split) */
+    bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
     cmp     74, d0                   /* stock Grainy Film -> 5 rows */
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
-.Lsb_nine:
-    mov     (8, sp), a2
-    mov     9, d1
-    add     88, a2
-    jmp     E140_SB_ROWS_STORE       /* 0x60de29c6 (store row count + Art Bracketing clamp) */
 .Lsb_five:
     jmp     E140_SB_ROWS_FIVE        /* 0x60de29b8 (5 rows; d0==3 clamps to 2 at 0x60de29c8) */
 
@@ -506,27 +500,6 @@ ux_art_sb_row4:
 1:
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
-
-ux_art_sb_row_fb:
-    /* Displaces stock cmp0/bne/jmp/jmp at 0x60d5e891: d2 = row index 0,1,5..8.
-       d0=2 and (12,sp)=2 already set by the stock fallback at 0x60d5e88d. */
-    cmp     0, d2
-    beq     .Lfb_done                /* d2==0 (Exp) -> keep (12,sp)=2 */
-    call    ux_has_looks, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lfb_stock               /* no LOOKS.BIN -> stock fallback */
-    cmp     5, d2
-    blt     .Lfb_stock               /* d2<5 (d2=1 Film Sim) -> stock */
-    cmp     8, d2
-    bgt     .Lfb_stock               /* d2>8 -> stock */
-    mov     891, d0                  /* d2 = 5..8 -> sid 891..894 */
-    add     -5, d2
-    add     d2, d0
-    mov     d0, (12, sp)
-.Lfb_done:
-    jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
-.Lfb_stock:
-    jmp     E140_SB_ROW_FALLBACK     /* 0x60d5ea1e */
 
 ux_art_sb_icon2:
     call    ux_has_looks, [d2, d3, a2, a3], 24
@@ -575,14 +548,6 @@ ux_art_sb_lbls:
     mov     d0, (1832, a0)
     mov     E140_SB_LBL_ROW4, d0     /* {sb_hcol_vals, 5} */
     mov     d0, (1836, a0)
-    mov     E140_SB_LBL_ROW5, d0     /* {sb_sh_tint_vals, 14} */
-    mov     d0, (1840, a0)
-    mov     E140_SB_LBL_ROW6, d0     /* {sb_sh_amt_vals, 5} */
-    mov     d0, (1844, a0)
-    mov     E140_SB_LBL_ROW7, d0     /* {sb_hl_tint_vals, 14} */
-    mov     d0, (1848, a0)
-    mov     E140_SB_LBL_ROW8, d0     /* {sb_hl_amt_vals, 5} */
-    mov     d0, (1852, a0)
 1:
     mov     d2, a0
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116

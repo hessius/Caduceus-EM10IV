@@ -39,8 +39,6 @@ SB_ROW3_SITE = 0x60D5E923        # 7 B: call 0x607f2719,[],4
 SB_ROW3_EXPECT = "ddf63da9ff0004"
 SB_ROW4_SITE = 0x60D5E996        # 7 B: call 0x607f2719,[],4
 SB_ROW4_EXPECT = "dd833da9ff0004"
-SB_ROW_FB_SITE = 0x60D5E891       # 10 B: cmp 0,d2; bne; jmp row0; jmp fallback (rows 5..8 dispatch)
-SB_ROW_FB_EXPECT = "aa00c905cc9101cc8601"
 SB_ICON2_SITE = 0x60D5A4A5       # 10 B: call 0x607f2719,[],4; mov (4,a2),d0
 SB_ICON2_EXPECT = "dd7482a9ff0004f80204"
 SB_ICON3_SITE = 0x60D5A518       # 10 B: call 0x607f2719,[],4; mov (8,a2),d0
@@ -122,20 +120,18 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     site = int(hk["site"], 16)
     length = int(hk["length"])
 
-    # Emit ART sidebar Row 2..8 option-label tables at start of extended Sec 6 data
-    # so asm_syms can reference sb_row2..8_desc directly in ux_art_sb_lbls.
+    # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
+    # so asm_syms can reference sb_row2..4_desc directly in ux_art_sb_lbls.
     menu_blob = bytearray()
     sb_row_descs = []
-    for strs in (GRAIN_VAL_STRS, HAL_VAL_STRS, HAL_COLOR_VAL_STRS,
-                 SH_TINT_VAL_STRS, SH_AMT_VAL_STRS, HL_TINT_VAL_STRS, HL_AMT_VAL_STRS):
+    for strs in (GRAIN_VAL_STRS, HAL_VAL_STRS, HAL_COLOR_VAL_STRS):
         vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
         for val_idx, strw in enumerate(strs):
             menu_blob += struct.pack("<3I", val_idx, strw, SB_LBL_EMPTY_STR)
         desc_ptr = UX_MENU_DATA_AT + len(menu_blob)
         menu_blob += struct.pack("<2I", vals_ptr, len(strs))
         sb_row_descs.append(desc_ptr)
-    (sb_row2_desc, sb_row3_desc, sb_row4_desc,
-     sb_row5_desc, sb_row6_desc, sb_row7_desc, sb_row8_desc) = sb_row_descs
+    sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
 
     asm_syms = {
         "E140_P_GET": syms["p_get"],
@@ -149,9 +145,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SETTINGS_MGR": SETTINGS_MGR,
         "E140_SB_ROWS_CHK_DT": 0x60DE29B4,
         "E140_SB_ROWS_FIVE": 0x60DE29B8,
-        "E140_SB_ROWS_STORE": 0x60DE29C6,
         "E140_SB_ROW_DONE": 0x60D5EA26,
-        "E140_SB_ROW_FALLBACK": 0x60D5EA1E,
         "E140_SB_ROW2_RESUME": 0x60D5E8A2,
         "E140_SB_ROW3_RESUME": 0x60D5E92A,
         "E140_SB_ROW4_RESUME": 0x60D5E99D,
@@ -161,10 +155,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_LBL_ROW2": sb_row2_desc,
         "E140_SB_LBL_ROW3": sb_row3_desc,
         "E140_SB_LBL_ROW4": sb_row4_desc,
-        "E140_SB_LBL_ROW5": sb_row5_desc,
-        "E140_SB_LBL_ROW6": sb_row6_desc,
-        "E140_SB_LBL_ROW7": sb_row7_desc,
-        "E140_SB_LBL_ROW8": sb_row8_desc,
         "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
         "E140_SB_LBLS_RESUME": 0x60D59D9E,
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
@@ -217,7 +207,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
         (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
         (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
-        (SB_ROW_FB_SITE, 10, SB_ROW_FB_EXPECT, out["ux_art_sb_row_fb"], "ART sidebar rows 5..8 -> sids 891..894 (ux_art_sb_row_fb)"),
         (SB_ICON2_SITE, 10, SB_ICON2_EXPECT, out["ux_art_sb_icon2"], "ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2)"),
         (SB_ICON3_SITE, 10, SB_ICON3_EXPECT, out["ux_art_sb_icon3"], "ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3)"),
         (SB_ICON4_SITE, 10, SB_ICON4_EXPECT, out["ux_art_sb_icon4"], "ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4)"),
