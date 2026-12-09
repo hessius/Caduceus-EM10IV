@@ -193,7 +193,20 @@
 - **Global OSD Custom String IDs (`0x7f00..0x7f05` + `0x7f10..0x7f24` in `osd_str_hook`, `emulator-only`):**
   - Resolved before stock `E140_P_GET` / `LANG_BANK_GET`: `0x7f00 -> "Halo Color"`, `0x7f01..0x7f05 -> "Color: Look / Red / Amber / Warm / Blue"`; `0x7f10..0x7f14 -> "Look / Off / Low / Med / High"`, `0x7f15..0x7f20 -> 12 split hues (Yellow..Yellow-green)`, `0x7f21..0x7f24 -> "Shadow Tint" / "Shadow Amount" / "Highlight Tint" / "Highlight Amount"`.
 - **Menu -> Picture Mode -> `right` ART Submenu Layers 1–4 (`emulator-only`):**
-  - Filters out 31 unused stock `Add Effects` SIDs (`370..380, 467, 662, 664, 873..886, 1455, 1456, 1461`) plus old filter/color SIDs (`FILTER_SIDS`), keeping stock Variation (`I/II/III`) items and appending 7 rows: `Grain` (`sid 461`, `0x02490004`, `page 405`), `Halation` (`sid 463`, `0x024a0004`, `page 409`), `Halo Color` (`sid 889`, `0x7f000004`, `page 410`), and the four split-tone sliders `Shadow Tint` (`sid 462`, `page 406`, DSE `0xdd61` idx1), `Shadow Amount` (`sid 887`, `page 407`, DSE `0xdd61` idx2), `Highlight Tint` (`sid 888`, `page 408`, DSE `0xdd61` idx3), `Highlight Amount` (`sid 464`, `page 411`, DSE `0xdd71` idx1). All four are free 5-value "slider" sids (standard setter).
+   - **CRITICAL — popup page -> fixed sid table (firmware submenu value readout):** the ART submenu shows a row's *current value* from the sid the firmware FIXED to that row's popup page — it ignores the sid in the action/item list. So every split slider MUST use its page's fixed sid, or its value won't display (this bit `page 406` for four builds). Stock mapping (from the stock action table `0x611326e0` + camera tests):
+
+     | page | fixed sid | used for |
+     |------|-----------|----------|
+     | 405  | 461       | Grain |
+     | 406  | 887       | **Shadow Tint** |
+     | 407  | 462       | **Shadow Amount** |
+     | 408  | 888       | **Highlight Tint** |
+     | 409  | 463       | Halation |
+     | 410  | 889       | Halo Color |
+     | 411  | 464       | **Highlight Amount** |
+     | 412  | 890       | (spare) |
+
+  - Filters out 31 unused stock `Add Effects` SIDs (`370..380, 467, 662, 664, 873..886, 1455, 1456, 1461`) plus old filter/color SIDs (`FILTER_SIDS`), keeping stock Variation (`I/II/III`) items and appending 7 rows: `Grain` (`sid 461`, `0x02490004`, `page 405`), `Halation` (`sid 463`, `0x024a0004`, `page 409`), `Halo Color` (`sid 889`, `0x7f000004`, `page 410`), and the four split-tone sliders `Shadow Tint` (`sid 887`, `page 406`, DSE `0xdd61` idx2), `Shadow Amount` (`sid 462`, `page 407`, DSE `0xdd61` idx1), `Highlight Tint` (`sid 888`, `page 408`, DSE `0xdd61` idx3), `Highlight Amount` (`sid 464`, `page 411`, DSE `0xdd71` idx1). All four are free 5-value "slider" sids (standard setter).
   - **Layer 1 (Menu Descriptors):** `Table A` (`0x611a4e34`, empty str `0x611994c4`) & `Table B` (`0x611b1acc`, empty str `0x611a6084`), 43 ART pages (`indices 1..41, 46, 47`).
   - **Layer 2 (Runtime Visibility `u16 sid[]`):** `0x61136df4` (`12 x 32 B` multi-variation, read by `0x60ddc232`), `0x61137314` (`16 x 12 B` base), `0x61137764` (`27 x 12 B` variation, read by `0x60ddc3ca`).
   - **Layer 3 (Right-Key Action Dispatch):** `0x611326e0` (`43 x 36 B`), appending `[1, 461, 0, 8, 405, 0]`, `[1, 463, 0, 8, 409, 0]`, `[1, 889, 0, 8, 410, 0]`, and `[1, 462/887/888/464, 0, 8, 406/407/408/411, 0]` for all 43 ART pages.

@@ -78,10 +78,14 @@ HAL_COLOR_VAL_STRS = (0x7F010004, 0x7F020004, 0x7F030004, 0x7F040004, 0x7F050004
 
 # Split tone (Tier -1): 4 sliders. Tint = Look/Off + 3 configurable hue presets (ui.split_tint_presets);
 # Amount = Look/Off/Low/Med/High. Sids are free 5-value "slider" settings (standard setter).
-SID_SH_TINT = 128   # free 5-value "slider" sid, storage 0x6250c7a8 (gamma reads this directly)
-SID_SH_AMT = 462    # DSE 0xdd61 idx1 -> 0x6250c8dd (works as Amount, like Highlight Amount's idx1)
-SID_HL_TINT = 888   # DSE 0xdd61 idx3 -> 0x6250c8df
-SID_HL_AMT = 464    # DSE 0xdd71 idx1 -> 0x6250c8e1
+# Split tone (Tier -1): 4 sliders. Each row's popup page is FIXED to a stock sid by the
+# firmware's submenu value readout (see port/docs/address_map.md "Popup page -> sid table"):
+#   405->461  406->887  407->462  408->888  409->463  410->889  411->464  412->890
+# So each split slider MUST use the sid its page is fixed to, or its value won't display.
+SID_SH_TINT = 887   # page 406 -> sid 887 -> 0x6250c8de (0xdd61 idx2)
+SID_SH_AMT = 462    # page 407 -> sid 462 -> 0x6250c8dd (0xdd61 idx1)
+SID_HL_TINT = 888   # page 408 -> sid 888 -> 0x6250c8df (0xdd61 idx3)
+SID_HL_AMT = 464    # page 411 -> sid 464 -> 0x6250c8e1 (0xdd71 idx1)
 SPLIT_LOOK = 0x7F100004
 SPLIT_OFF = 0x7F110004
 SPLIT_LOW = 0x7F120004
