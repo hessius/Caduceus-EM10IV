@@ -26,14 +26,19 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_GAMMA_RETURN": hex(resume),
         "E140_RESOLVE_LOOK": resolve_look,
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
-        "E140_PROP_SH_TINT": 0xDD71,
-        "E140_PROP_SH_TINT_IDX": 1,
-        "E140_PROP_SH_AMT": 0xDD71,
-        "E140_PROP_SH_AMT_IDX": 3,
-        "E140_PROP_HL_TINT": 0xDD71,
-        "E140_PROP_HL_TINT_IDX": 6,
+        # Correct sid -> DSE prop mapping (verified on real firmware, see issue #109):
+        #   sid 891 (Shadow Tint)     -> 0xf609
+        #   sid 892 (Shadow Amount)   -> 0xf619
+        #   sid 893 (Highlight Tint)  -> 0xf629
+        #   sid 890 (Highlight Amount)-> 0xdd71 idx 3 (5-value, matches amount range)
+        "E140_PROP_SH_TINT": 0xF609,
+        "E140_PROP_SH_TINT_IDX": 0,
+        "E140_PROP_SH_AMT": 0xF619,
+        "E140_PROP_SH_AMT_IDX": 0,
+        "E140_PROP_HL_TINT": 0xF629,
+        "E140_PROP_HL_TINT_IDX": 0,
         "E140_PROP_HL_AMT": 0xDD71,
-        "E140_PROP_HL_AMT_IDX": 7,
+        "E140_PROP_HL_AMT_IDX": 3,
     }
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()

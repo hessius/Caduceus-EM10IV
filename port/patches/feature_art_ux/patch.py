@@ -80,7 +80,7 @@ HAL_COLOR_VAL_STRS = (0x7F010004, 0x7F020004, 0x7F030004, 0x7F040004, 0x7F050004
 SID_SH_TINT = 891
 SID_SH_AMT = 892
 SID_HL_TINT = 893
-SID_HL_AMT = 894
+SID_HL_AMT = 890  # 5-value stock sid (DSE 0xdd71 idx3); sid 894 has no settings-table entry
 SPLIT_LOOK = 0x7F100004
 SPLIT_OFF = 0x7F110004
 SPLIT_LOW = 0x7F120004
@@ -464,6 +464,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"PM picker {label} header -> split title",
         })
         allowlisted.append((desc_addr + 4, desc_addr + 8))
+
+    # Tint pickers hold 14 values (Look/Off + 12 hues); stock Add-Effect pages had n=5.
+    for desc_addr, label in ((0x611BD5CC, "ShadowTint(0x6a)"), (0x611BD5FC, "HighlightTint(0x6c)")):
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{desc_addr + 8:08x}",
+            "expect": struct.pack("<I", 5).hex(),
+            "new": struct.pack("<I", 14).hex(),
+            "why": f"PM picker {label} value count 5 -> 14",
+        })
+        allowlisted.append((desc_addr + 8, desc_addr + 12))
 
     # Override Halo Color popup header (0x611bd62c+4) -> "Halo Color" (0x7f000004)
     edits.append({
