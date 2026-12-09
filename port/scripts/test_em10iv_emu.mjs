@@ -667,6 +667,30 @@ async function testEntrypointMatrix() {
   if (uxVer.status !== 0) {
     throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
   }
+
+  // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
+  const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (splitEmuVer.status !== 0) {
+    throw new Error(`verify_split_emu failed:\n${splitEmuVer.stdout}\n${splitEmuVer.stderr}`);
+  }
+  const splitUiVer = runCmd('node', ['port/scripts/emu_harness/verify_split_ui.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (splitUiVer.status !== 0) {
+    throw new Error(`verify_split_ui failed:\n${splitUiVer.stdout}\n${splitUiVer.stderr}`);
+  }
+  log('- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)');
+
+  // Explicit both-entry coverage of the split stage (gamma hook present in full-ux).
+  const bothSplitVer = runCmd('node', ['port/scripts/emu_harness/verify_both_entrypoints_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (bothSplitVer.status !== 0) {
+    throw new Error(`verify_both_entrypoints (full-ux split) failed:\n${bothSplitVer.stdout}\n${bothSplitVer.stderr}`);
+  }
+  log('- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)');
   await withEmuSession(
     'caduceus_both_full_ux_boot',
     [fullUxEdits],

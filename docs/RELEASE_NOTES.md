@@ -1,5 +1,61 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.3.0 — split toning + starter pack (`camera-tested`)
+
+> **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
+> [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
+>
+> **Hardware status:** `camera-tested` PASS on 2026-12-09 — split tone bends correctly (LV + JPEG),
+> all four on-camera sliders read out and apply, built-in `LOOKS.BIN` split works, firmware version
+> reads `0.3`. No crashes, freezes, or corruption reported.
+
+### Highlights
+
+- **Split toning** (`feature_gamma`): per-channel 256×u16 gamma bend (OM-3 `st_run` formula) driven by
+  `LOOKS.BIN` v4 `ext[7]`/`ext[8]` — separate shadow/highlight tint and strength, applied in live view
+  and JPEG, `.ORF` untouched.
+- **Four on-camera ART sliders** (Menu → Picture Mode → `right`): **Shadow Tint / Shadow Amount /
+  Highlight Tint / Highlight Amount**, each `Look / Off / …`, persisting across Film Sim switches.
+  Tint presets are build-configurable (`port/config/e140.json` → `ui.split_tint_presets`, default
+  Orange/Green/Blue).
+- **v0.3.0 starter pack** — a full 32-look `LOOKS.BIN` (every available slot) with classic film stocks
+  and stylised looks, exercising every supported field: 12-sector HSL, 3×3 matrix, Blacks/Whites/HL/
+  Mid/Shadow tone, base curve, split tone, grain, bloom tint.
+  Generator: `port/scripts/make_starter_looks.py`.
+- **Bonus 2 fix:** synchronous `LOOKS.BIN` load before the first ART-menu thumbnail repaint (no more
+  blank thumbnails on the first open).
+- **Firmware version** now reports `0.3` in Setup → Firmware.
+- ART sidebar remains the 5-row layout (the viewer is a fixed 5-row design; see
+  `port/docs/known_issues.md`).
+
+### Build
+
+```bash
+python3 port/scripts/build_em10iv.py \
+  --from-edits port/releases/v0.3.0/edits.json \
+  --gate-b --dist dist/v0.3.0
+python3 port/scripts/make_starter_looks.py --out dist/v0.3.0/EM10MOD/LOOKS.BIN
+```
+
+Source builds use `--release v0.3.0 --film-entry full-ux --fw-version 0.3 --gate-b`.
+
+Release-candidate hashes (regenerate and compare at tag time):
+
+```
+0095055f06e8ad5a50355ad7be00e75262fe67319d2382c90f2079493f1bff27  DCOLYMP/E1409999.BIN
+9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
+2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86  EM10MOD/LOOKS.BIN  (32-look starter pack)
+```
+
+### Split-tone wiring note (for future settings)
+
+The ART submenu's current-value readout is driven by the firmware's **fixed popup page → sid** table,
+not by the sid in the action/item list. Each split slider therefore uses its page's fixed sid:
+`405→461, 406→887, 407→462, 408→888, 409→463, 410→889, 411→464, 412→890`. Full table and rationale in
+`port/docs/address_map.md`.
+
+---
+
 ## v0.2.0 — full ART UX (`camera-tested`)
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read

@@ -523,6 +523,11 @@ TARGETS.update({
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation", "feature_halation_cpu",
     ],
+    "caduceus_both_split": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext", "feature_gamma",
+    ],
     "sec6_ext_probe": [
         "safety_step3_text", "feature_sec6_ext",
     ],
@@ -542,6 +547,7 @@ TARGET_FILM_ENTRY["caduceus_both_grain_select"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 
 

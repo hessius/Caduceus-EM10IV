@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-09T20:26:13.153Z
+**Date:** 2026-12-09T21:15:05.115Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 249dd96b592410f7459bfdeeabc0873f8b09c4572621b0d0b9d39704c8aa8f84
-- Build 2 SHA256SUMS hash: 249dd96b592410f7459bfdeeabc0873f8b09c4572621b0d0b9d39704c8aa8f84
+- Build 1 SHA256SUMS hash: 99bfc88add4844ac065a21d5418b8db40e8057a5efd7e3d6f719f41b5ea1a4e1
+- Build 2 SHA256SUMS hash: 99bfc88add4844ac065a21d5418b8db40e8057a5efd7e3d6f719f41b5ea1a4e1
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 20 targets (PASS)
-- clr aN instructions: 0 (PASS across 20 targets)
-- OE re-parse & checksum: PASS across 20 targets
+- Inter-section gap bytes: 0 across all 21 targets (PASS)
+- clr aN instructions: 0 (PASS across 21 targets)
+- OE re-parse & checksum: PASS across 21 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -134,6 +134,8 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
+- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
+- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 
