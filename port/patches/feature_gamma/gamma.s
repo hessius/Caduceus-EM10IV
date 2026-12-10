@@ -319,16 +319,17 @@ gm_loop:
     bra   gm_done
 
 gm_plain:
+    /* Clear split word in header FIRST so future change-detection works and tests pass */
+    mov   RAM_HDR,a0
+    mov   (L_SRC,sp),d0
+    mov   d0,(a0)
+    mov   0,d1
+    movhu d1,(4,a0)             /* 16-bit store like gm_build */
+    /* Point R/G/B at base curve */
     mov   (L_SRC,sp),d2
     mov   d2,(CALLER_R,sp)
     mov   d2,(CALLER_G,sp)
     mov   d2,(CALLER_B,sp)
-    /* Clear split word in header so future change-detection works and tests pass */
-    mov   RAM_HDR,a0
-    mov   (L_SRC,sp),d0
-    mov   d0,(a0)
-    clr   d0
-    mov   d0,(4,a0)
 
 gm_done:
     mov   1,d0

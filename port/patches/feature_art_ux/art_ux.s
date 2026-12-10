@@ -477,7 +477,15 @@ ux_art_sb_row2:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Defensive: skip E140_SETTINGS_MGR in early boot (P block not ready) */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f                      /* P block not allocated -> early boot, skip */
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f                      /* SD loader not done -> early boot, skip */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
+2:
     jmp     E140_SB_ROW2_RESUME      /* 0x60d5e8a2 */
 
 ux_art_sb_row3:
@@ -488,7 +496,15 @@ ux_art_sb_row3:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Defensive: skip E140_SETTINGS_MGR in early boot (P block not ready) */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f                      /* P block not allocated -> early boot, skip */
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f                      /* SD loader not done -> early boot, skip */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
+2:
     jmp     E140_SB_ROW3_RESUME      /* 0x60d5e92a */
 
 ux_art_sb_row4:
@@ -499,18 +515,42 @@ ux_art_sb_row4:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Defensive: skip E140_SETTINGS_MGR in early boot (P block not ready) */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f                      /* P block not allocated -> early boot, skip */
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f                      /* SD loader not done -> early boot, skip */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
+2:
     jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
 
 ux_art_sb_icon2:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* LOOKS.BIN active: still defensive-check settings manager */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f
     call    E140_SETTINGS_MGR, [], 4
+2:
     mov     461, d0
     jmp     E140_SB_ICON2_RESUME     /* 0x60d5a4af */
 1:
+    /* Fallback: defensive-check settings manager */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f
     call    E140_SETTINGS_MGR, [], 4
+2:
     mov     (4, a2), d0
     jmp     E140_SB_ICON2_RESUME
 
@@ -518,11 +558,27 @@ ux_art_sb_icon3:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* LOOKS.BIN active: still defensive-check settings manager */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f
     call    E140_SETTINGS_MGR, [], 4
+2:
     mov     463, d0
     jmp     E140_SB_ICON3_RESUME     /* 0x60d5a522 */
 1:
+    /* Fallback: defensive-check settings manager */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f
     call    E140_SETTINGS_MGR, [], 4
+2:
     mov     (8, a2), d0
     jmp     E140_SB_ICON3_RESUME
 
@@ -530,11 +586,27 @@ ux_art_sb_icon4:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* LOOKS.BIN active: still defensive-check settings manager */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f
     call    E140_SETTINGS_MGR, [], 4
+2:
     mov     889, d0
     jmp     E140_SB_ICON4_RESUME     /* 0x60d5a59d */
 1:
+    /* Fallback: defensive-check settings manager */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f
     call    E140_SETTINGS_MGR, [], 4
+2:
     mov     (12, a2), d0
     jmp     E140_SB_ICON4_RESUME
 
@@ -550,8 +622,16 @@ ux_art_sb_lbls:
     mov     E140_SB_LBL_ROW4, d0     /* {sb_hcol_vals, 5} */
     mov     d0, (1836, a0)
 1:
+    /* Defensive: skip E140_SB_VIEWER_INIT in early boot (P block not ready) */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     2f                      /* P block not allocated -> early boot, skip */
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     2f                      /* SD loader not done -> early boot, skip */
     mov     d2, a0
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
+2:
     jmp     E140_SB_LBLS_RESUME
 
 /* ============================================================================
