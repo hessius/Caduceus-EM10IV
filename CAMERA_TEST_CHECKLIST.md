@@ -1,10 +1,14 @@
-# Camera Test Checklist — Caduceus E-M10 Mark IV v0.3.0 (Split Tone + ART Sliders)
+# Camera Test Checklist — Caduceus E-M10 Mark IV v0.3.0 (Split Tone + ART UX)
 
-**Build:** `caduceus_both_full_ux` → `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin`  
-**SHA-256:** `3d509d8805424a8c1b3995ed885d1fa9e9f9ed7a9a3bf52c4725f3f44c841139`  
-**Edits JSON:** `firmware/builds/caduceus_both_full_ux/edits.json`  
+**Build:** `v0.3.0`, `full-ux` entry point (ART + Color Wheel), firmware string `0.3`  
+**Flash artifact:** `dist/v0.3.0/DCOLYMP/E1409999.BIN`  
+**SHA-256:** `9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe`  
+**LOOKS.BIN (32-look starter pack):** `dist/v0.3.0/EM10MOD/LOOKS.BIN` — `2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86`  
+**Stock restore:** `dist/v0.3.0/restore/E1409999.BIN` — `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`  
+**Build commit:** `a3835c6db46c6cd81178d1906b21b07b0527307f`  
+**Edits JSON:** `port/releases/v0.3.0/edits.json` (277 spans)  
 **Modules:** `safety_step3_text`, `feature_sd_loader`, `feature_caduceus`, `feature_gamma`, `feature_lcd_tint`, `feature_sec6_ext`, `feature_art_atlas`, `feature_art_ux`, `feature_grain`, `feature_halation`, `feature_halation_cpu`  
-**Verification Status:** `emulator-only` (basic boot & split tone defaults pass in `om-emu`; override via UI sliders = `analysis/guess`)
+**Verification Status:** `emulator-only` at HEAD (`test_em10iv_emu.mjs` → ALL PASSED). The pre-guard build `c3cf266` was `camera-tested` PASS; HEAD's sidebar-guard revert and the 0.3 version string still need this camera run.
 
 ---
 
@@ -17,7 +21,7 @@
 | 3 | **Harmless Version String + Restore** — Flash `C0.1` / `Caduceus` version string edit | Version shows `C0.1` or `Caduceus`, then restore to stock |
 | 4 | **Harmless Data Edit** — Flash reversible non-critical config/UI table edit | Edit visible, restore works |
 | 5 | **Verified Section-Tail Code Cave + No-Op Hook** — Flash section-tail hook that does nothing | Camera boots, hook executes (verified via log), restore works |
-| 6 | **MVP Film Simulations** — Flash this build (`caduceus_both_split`) | **THIS BUILD** — Proceed only after Steps 1–5 pass |
+| 6 | **MVP Film Simulations** — Flash this build (`v0.3.0`, `full-ux`) | **THIS BUILD** — Proceed only after Steps 1–5 pass |
 
 > **Pre-Flight (Before EVERY Step):**
 > - Battery **100% charged**
@@ -29,12 +33,16 @@
 
 ## 📦 Flash Procedure for This Build
 
-1. Copy `E140_caduceus_both_split.pkg.bin` → SD card at `DCOLYMP/E1409999.BIN`
-2. Insert SD card, power off camera
-3. Hold `OK` + press `Power` → release both when LED blinks
-4. Wait for update to complete (LED blinks steadily)
-5. Power off, remove SD card, delete `DCOLYMP/E1409999.BIN` from SD
-6. Reinsert SD card, power on
+1. Copy `dist/v0.3.0/DCOLYMP/E1409999.BIN` → SD card at `DCOLYMP/E1409999.BIN`
+2. Copy `dist/v0.3.0/EM10MOD/LOOKS.BIN` → SD card at `EM10MOD/LOOKS.BIN`
+3. Insert SD card, power off camera
+4. Hold `OK` + press `Power` → release both when LED blinks
+5. Wait for update to complete (LED blinks steadily)
+6. Power off, remove SD card, delete `DCOLYMP/E1409999.BIN` from SD
+7. Reinsert SD card, power on
+8. Setup → Firmware Version should read **`0.3`**
+
+Keep `dist/v0.3.0/restore/E1409999.BIN` on the computer for the undo step.
 
 ---
 
@@ -46,63 +54,83 @@
 - [ ] Status LED behavior normal (blinks on activity, solid only during write)
 
 ### 2. SD Loader & LOOKS.BIN
-- [ ] Place a valid `LOOKS.BIN` (v4 format) in `EM10MOD/LOOKS.BIN` on SD card
-- [ ] Camera detects LOOKS.BIN on boot (check `EM10MOD/CADLOG.TXT` if debug enabled)
+- [ ] `EM10MOD/LOOKS.BIN` (32-look starter pack) is detected on boot
+- [ ] Check `EM10MOD/CADLOG.TXT` if debug logging is enabled
 - [ ] No "File Error" or "Cannot Read" messages
 
-### 3. Color Creator / Film Simulation Entry Point
-- [ ] Navigate to **Color Creator** (or configured entry point: Art Filter / Picture Mode)
-- [ ] Starter looks (32-pack) appear in the list
+### 3. Film Simulation Entry Points
+- [ ] **Color Creator** (Color Wheel) lists the 32 starter looks
+- [ ] **ART** mode lists the film-sim names/initials in the ART picker and sidebar
 - [ ] Select a look → confirms "Set" / "Apply"
+- [ ] Switching between ART and Color Creator keeps the selected look
 
-### 4. Split Tone Controls (NEW in v0.3.0)
-| Control | Location | Test Values | Expected |
-|---------|----------|-------------|----------|
-| **Shadow Tint** | Color Creator → Split Tone submenu | Off / Look / Orange / Red / Yellow / Green / Cyan / Blue / Magenta | UI reads back correct value |
-| **Shadow Amount** | Same submenu | Look / Low / Med / High | UI reads back correct value |
-- **Highlight Tint** | Same submenu | Off / Look / Orange / Red / Yellow / Green / Cyan / Blue / Magenta | UI reads back correct value |
-| **Highlight Amount** | Same submenu | Look / Low / Med / High | UI reads back correct value |
+### 4. Split Tone Controls (new in v0.3.0)
+Location: **ART mode → Picture Mode → right** (the four split rows are the last four rows of the ART submenu).
 
-**Test Matrix:**
-| Shadow Tint | Shadow Amt | Highlight Tint | Highlight Amt | Expected Split Word (hex) |
-|-------------|------------|----------------|---------------|---------------------------|
-| Look (0) | Look (0) | Look (0) | Look (0) | `0x5158` (Cyan+5 / Orange+5 defaults) |
-| Orange (preset 0) | High (4) | Look (0) | Look (0) | `0x5151` |
-| Off (1) | any | Look (0) | Look (0) | `0x0051` (shadow=0) |
-| Look (0) | Look (0) | Green (preset 1) | Med (3) | `0x3A00` (highlight=Green+3) |
-| Off (1) | Off (1) | Off (1) | Off (1) | `0x0000` |
+| Control | Page-fixed SID | Values |
+|---------|----------------|--------|
+| **Shadow Tint** | 887 | Look / Off / Orange (preset 0) / Green (preset 1) / Blue (preset 2) |
+| **Shadow Amount** | 462 | Look / Off / Low / Med / High |
+| **Highlight Tint** | 888 | Look / Off / Orange (preset 0) / Green (preset 1) / Blue (preset 2) |
+| **Highlight Amount** | 464 | Look / Off / Low / Med / High |
 
-> **Note:** Split tone readout uses **fixed popup page→sid mapping** (Page 406→SID 887, 407→462, 408→888, 411→464). The UI slider values shown are from these sids.
+> **Important:** each row's popup page is fixed to the SID above. Do not expect the
+> tint list to contain all 12 hues on-camera; only the three build presets are exposed.
+> Full hue control remains available in `LOOKS.BIN` / the Control Panel.
 
-### 5. Base Curve Selection (v0.2.0 feature)
-- [ ] In Color Creator, select a look with `curve: "pop"` / `"flat"` / `"log"` etc.
+**Emulator split-word matrix** (internal check; the camera equivalent is "does the image
+change and does the slider read back correctly?"):
+
+| Shadow Tint | Shadow Amt | Highlight Tint | Highlight Amt | Expected split word |
+|-------------|------------|----------------|---------------|---------------------|
+| Look | Look | Look | Look | `0x5158` (look's built-in split) |
+| Orange (preset 0) | High | Look | Look | `0x5151` (Orange +5 / look highlight) |
+| Off | any | Look | Look | `0x5100` (shadow = 0) |
+| Look | Look | Green (preset 1) | Med | `0x3A00` (Green +3 highlight) |
+| Off | Off | Off | Off | `0x0000` |
+
+**On-camera checks:**
+- [ ] Shadow Tint / Amount visibly change the shadow colour/strength in live view
+- [ ] Highlight Tint / Amount visibly change the highlight colour/strength
+- [ ] All four rows display the selected value after leaving and re-entering the menu
+- [ ] Values persist when switching to another ART filter and back
+- [ ] A test JPEG matches the live-view split (shoot the same scene before/after)
+
+### 5. ART UX Sliders (Grain / Halation / Halo Color)
+- [ ] ART sidebar shows the extra rows: **Grain** (sid 461), **Halation** (sid 463), **Halo Color** (sid 889)
+- [ ] Each slider offers Look / Off / Low / Med / High
+- [ ] Changing Grain / Halation / Halo Color changes the live image and the JPEG
+- [ ] "Off" suppresses the look's built-in grain/halation
+
+### 6. Base Curve Selection
+- [ ] Select a look with `curve: "pop"` / `"flat"` / `"log"` etc.
 - [ ] Verify gamma curve changes (shadows lift / highlights compress per curve)
 - [ ] Switch to `curve: "standard"` → reverts to stock curve
 
-### 6. ART Sliders (4 on-camera sliders)
-| Slider | Range | Test |
-|--------|-------|------|
-| **Saturation** | -5..+5 | Adjust, shoot test JPG, verify saturation change |
-| **Contrast** | -5..+5 | Adjust, shoot test JPG, verify contrast change |
-| **Sharpness** | -5..+5 | Adjust, shoot test JPG, verify sharpness change |
-| **Grain** | Off / Low / Med / High | Adjust, shoot test JPG, verify grain texture |
+### 7. LCD Tint
+- [ ] Color Creator → LCD Tint submenu
+- [ ] Adjust R/G/B sliders; live-view colour shifts accordingly
 
-### 7. LCD Tint (v0.2.0 feature)
-- [ ] In Color Creator → LCD Tint submenu
-- [ ] Adjust R/G/B sliders (-5..+5)
-- [ ] Verify live view color shifts accordingly
-
-### 8. Halation & IR Swap (if enabled in look)
-- [ ] Load a look with `halation: true` → shoot backlit scene, verify bloom
-- [ ] Load a look with `ir_swap: true` → shoot IR test (if IR filter modded)
-
-### 9. Persistence Across Power Cycle
+### 8. Persistence Across Power Cycle
 - [ ] Set split tone + ART sliders to non-default values
 - [ ] Power off → power on
 - [ ] Verify all settings retained
 
+### 9. #114 Boot-Loop Stress Test (required for this build)
+The broken `sd_state` guards from `e34b0ad`/`74c3f75` were reverted in `a3835c6` because
+they corrupted `a0` (emulator fault at `0x60d5e8a6`). This build makes the stock
+`SETTINGS_MGR` / `SB_VIEWER_INIT` calls unconditionally. Verify the original #114 symptom
+does not return:
+
+- [ ] **P mode, LOOKS.BIN present:** 10 cold power-ons; camera always reaches live view
+- [ ] **P mode, no LOOKS.BIN:** 10 cold power-ons; camera always reaches live view
+- [ ] **P mode, no SD card:** 5 cold power-ons; camera always reaches live view
+- [ ] **No SD card:** open the ART menu / sidebar and move through the rows; no freeze or reboot
+- [ ] **ART mode:** enter/leave the ART menu 10× with LOOKS.BIN; no freeze
+- [ ] Record any boot loop: mode, card state, number of occurrences
+
 ### 10. Revert to Stock
-- [ ] Flash stock restore SD card (`OK + Power` with official `E140` v1.1 in `DCOLYMP/`)
+- [ ] Flash `dist/v0.3.0/restore/E1409999.BIN` (copy to `DCOLYMP/E1409999.BIN`) via `OK + Power`
 - [ ] Camera boots to stock v1.1
 - [ ] All custom looks gone, UI back to stock
 
@@ -112,10 +140,10 @@
 
 | Artifact | Location | Required |
 |----------|----------|----------|
-| `CADLOG.TXT` | `EM10MOD/CADLOG.TXT` on SD | Yes — contains loader debug output |
-| Test photos | Camera SD / computer | Yes — at least 3 per split tone combo |
+| `CADLOG.TXT` | `EM10MOD/CADLOG.TXT` on SD | Yes — loader debug output |
+| Test photos | Camera SD / computer | Yes — at least 3 per split-tone combo, LV vs JPEG |
 | Video of UI navigation | Phone / camera | Recommended |
-| `SHA256SUMS.txt` verification | `sha256sum -c SHA256SUMS.txt` | Yes — before flash |
+| `SHA256SUMS.txt` verification | `sha256sum -c dist/v0.3.0/SHA256SUMS.txt` | Yes — before flash |
 
 ---
 
@@ -123,10 +151,12 @@
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Split tone override via UI sliders | `emulator-only` | Prop getter hook not fully verified on hardware; may fall back to defaults |
-| Prop getter hook (SID 887/461/462/888) | `analysis/guess` | Hook installed at 0x6005e96f; GETTER call convention `emulator-only` |
-| Section 6 extended RAM curves | `emulator-only` | Verified in `om-emu` bend test; not camera-tested |
+| Split-tone defaults + four sliders | `camera-tested` at `c3cf266`; `emulator-only` at HEAD | HEAD only changed the sidebar guard (reverted) and the version string |
+| Split-tone override in emulator | `emulator-only` | `verify_split_ui.mjs` drives the page-fixed sids 887/462/888/464 |
+| Section 6 extended RAM curves | `emulator-only` | Bend verified in `om-emu`; not re-verified on camera at HEAD |
 | 32-look starter pack | `emulator-only` | Built & packed; UI listing verified in `om-emu` |
+| #114 intermittent P-mode boot loop | **OPEN** | Not fixed by the reverted guard; the stress test above is the evidence run |
+| IR swap | not in this build | `feature_ir_swap` is not part of `full-ux` |
 
 ---
 
@@ -148,15 +178,16 @@ If **any** of the following occur, **STOP** and restore stock immediately:
 | Test | Pass/Fail | Notes |
 |------|-----------|-------|
 | Basic boot |  |  |
-| SD loader |  |  |
-| Color Creator entry |  |  |
-| Split tone matrix (4×4) |  |  |
+| SD loader / 32 looks |  |  |
+| Color Creator + ART entry points |  |  |
+| Split tone readout + image (4 sliders) |  |  |
+| ART Grain / Halation / Halo Color |  |  |
 | Base curve |  |  |
-| ART sliders (4) |  |  |
 | LCD tint |  |  |
-| Halation |  |  |
-| IR swap |  |  |
 | Persistence |  |  |
+| #114 boot-loop stress (P / no-LOOKS / no-card) |  |  |
 | Stock restore |  |  |
 
-**Tester:** ___________________  **Date:** ___________  **Firmware SHA-256:** `3d509d8805424a8c1b3995ed885d1fa9e9f9ed7a9a3bf52c4725f3f44c841139`
+**Tester:** ___________________  **Date:** ___________
+
+**Firmware SHA-256:** `9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe`

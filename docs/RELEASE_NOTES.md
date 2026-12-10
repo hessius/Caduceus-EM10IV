@@ -60,15 +60,17 @@
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.3.0/edits.json \
   --gate-b --dist dist/v0.3.0
-python3 port/scripts/make_starter_looks.py --out dist/v0.3.0/EM10MOD/LOOKS.BIN
 ```
+
+The builder emits the 32-look starter pack into `EM10MOD/LOOKS.BIN` and writes the
+matching `SHA256SUMS.txt` / `BUILD_INFO.txt`; do not regenerate `LOOKS.BIN` afterwards.
 
 Source builds use `--release v0.3.0 --film-entry full-ux --fw-version 0.3 --gate-b`.
 
 Release-candidate hashes (regenerate and compare at tag time):
 
 ```
-0095055f06e8ad5a50355ad7be00e75262fe67319d2382c90f2079493f1bff27  DCOLYMP/E1409999.BIN
+9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
 2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86  EM10MOD/LOOKS.BIN  (32-look starter pack)
 ```

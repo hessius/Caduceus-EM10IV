@@ -409,6 +409,75 @@
           "length": 868
         }
       ]
+    },
+    "lcd_panel_gain": {
+      "extra_sites": [
+        {
+          "site": "0x60244746",
+          "length": 5850
+        },
+        {
+          "site": "0x60244556",
+          "length": 1
+        },
+        {
+          "site": "0x6024461a",
+          "length": 1
+        },
+        {
+          "site": "0x60245e92",
+          "length": 1
+        }
+      ]
+    },
+    "art_ux_release_data_sites": {
+      "note": "Reviewed ART UX hook/table ranges used by the v0.3.0 full-ux release; cfg_allow_sites() trusts these for toolchain-free --from-edits reproduction.",
+      "extra_sites": [
+        {
+          "site": "0x60d05896",
+          "length": 7
+        },
+        {
+          "site": "0x60d59d99",
+          "length": 5
+        },
+        {
+          "site": "0x60d5a4a5",
+          "length": 248
+        },
+        {
+          "site": "0x60d5e89b",
+          "length": 258
+        },
+        {
+          "site": "0x60de29ae",
+          "length": 6
+        },
+        {
+          "site": "0x611a4e34",
+          "length": 53520
+        },
+        {
+          "site": "0x611326e0",
+          "length": 1548
+        },
+        {
+          "site": "0x61136df4",
+          "length": 376
+        },
+        {
+          "site": "0x61137318",
+          "length": 1424
+        },
+        {
+          "site": "0x611bd5b4",
+          "length": 164
+        },
+        {
+          "site": "0x611b5138",
+          "length": 48
+        }
+      ]
     }
   },
   "ui": {
