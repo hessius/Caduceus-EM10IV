@@ -5,7 +5,7 @@
 **SHA-256:** `9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe`  
 **LOOKS.BIN (32-look starter pack):** `dist/v0.3.0/EM10MOD/LOOKS.BIN` — `2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86`  
 **Stock restore:** `dist/v0.3.0/restore/E1409999.BIN` — `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`  
-**Build commit:** `a3835c6db46c6cd81178d1906b21b07b0527307f`  
+**Build commit:** `617b05f6b3a94650eb94bf9f1f3175e7a5ad6013`  
 **Edits JSON:** `port/releases/v0.3.0/edits.json` (277 spans)  
 **Modules:** `safety_step3_text`, `feature_sd_loader`, `feature_caduceus`, `feature_gamma`, `feature_lcd_tint`, `feature_sec6_ext`, `feature_art_atlas`, `feature_art_ux`, `feature_grain`, `feature_halation`, `feature_halation_cpu`  
 **Verification Status:** `emulator-only` at HEAD (`test_em10iv_emu.mjs` → ALL PASSED). The pre-guard build `c3cf266` was `camera-tested` PASS; HEAD's sidebar-guard revert and the 0.3 version string still need this camera run.
