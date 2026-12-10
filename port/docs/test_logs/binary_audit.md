@@ -565,8 +565,8 @@
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 
 ### Target `caduceus_both_split` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_gamma)
-- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `3566ec8a1fdd11d5878c549ec68bab8f51c9b41a552e186ae43d770947479b4e`)
-- **Edits:** `33` spans, `6174` bytes modified in `0x100` (`5646` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `90c580c766c35e5f3f446b23cfab203d4d754c12babbb29787ce9e52c767239f`)
+- **Edits:** `33` spans, `6197` bytes modified in `0x100` (`5670` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -603,7 +603,7 @@
 | `0x603ad9b2..0x603ad9b8` | 6 | 5 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x61228000..0x612282e8` | 744 | 735 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (744 B, gm_hook=0x61228000) |
+| `0x61228000..0x61228300` | 768 | 758 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (768 B, gm_hook=0x61228000) |
 | `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) |
 
 ### Target `sec6_ext_probe` (safety_step3_text, feature_sec6_ext)
@@ -624,8 +624,8 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
 ### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `e00dcaf2145f9b045ca5306bf81f7804c1a83759044a0998aa35651a291759f6`)
-- **Edits:** `277` spans, `43719` bytes modified in `0x100` (`42430` B in proven section tails, `7766` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `3d509d8805424a8c1b3995ed885d1fa9e9f9ed7a9a3bf52c4725f3f44c841139`)
+- **Edits:** `277` spans, `43748` bytes modified in `0x100` (`42460` B in proven section tails, `7766` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -650,7 +650,7 @@
 | `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
 | `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA |
 | `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB |
-| `0x61228000..0x612282e8` | 744 | 735 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (744 B, gm_hook=0x61228000) |
+| `0x61228000..0x61228300` | 768 | 758 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (768 B, gm_hook=0x61228000) |
 | `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) |
 | `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
@@ -660,7 +660,7 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 | `0x6121c040..0x6121cc88` | 3144 | 3072 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3144 B, data @ 0x6121c964) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
-| `0x6121d000..0x6121e16a` | 4458 | 4396 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (4458 B) |
+| `0x6121d000..0x6121e170` | 4464 | 4402 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (4464 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
 | `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |

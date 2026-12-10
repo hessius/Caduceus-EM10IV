@@ -30,10 +30,18 @@ sys.path.insert(0, str(ROOT / "port/scripts/emu_harness"))
 from make_looks_bin import build_looks_bin  # noqa: E402
 
 # Split tone hue index: 0=Yellow .. 11=Yellow-green (Caduceus 12-hue table).
-HUE_YELLOW, HUE_ORANGE, HUE_ORANGE_RED, HUE_RED = 0, 1, 2, 3
-HUE_MAGENTA, HUE_PURPLE, HUE_BLUE, HUE_CYAN_BLUE = 4, 5, 6, 7
-HUE_CYAN, HUE_GREEN, HUE_YELLOW_GREEN = 8, 9, 10
-HUE_TEAL = 7
+HUE_YELLOW = 0
+HUE_ORANGE = 1
+HUE_ORANGE_RED = 2
+HUE_RED = 3
+HUE_MAGENTA = 4
+HUE_PURPLE = 5
+HUE_BLUE = 6
+HUE_CYAN_BLUE = 7  # also known as Teal
+HUE_CYAN = 8
+HUE_GREEN = 9
+HUE_YELLOW_GREEN = 10
+# Index 11 is not used in the starter pack (12 hues total: 0..11)
 
 # Tone offsets are signed byte deltas: negative lowers the point, positive lifts.
 STARTER_LOOKS = [
@@ -119,7 +127,7 @@ STARTER_LOOKS = [
          sat=[1, 3, 3, 2, 1, 1, 1, 2, 3, 3, 3, 2],
          tone=dict(blacks=4, whites=-2, highlights=-3, midtones=2, shadows=4),
          matrix=[0, -6, 12, 4, -10, 10], curve="flat", grain=1,
-         split=dict(sh_color=HUE_TEAL, sh=3, hl_color=HUE_ORANGE, hl=2)),
+         split=dict(sh_color=HUE_CYAN_BLUE, sh=3, hl_color=HUE_ORANGE, hl=2)),
     dict(name="CineStill 50D", hue=[0, 1, 0, -1, -1, 0, 0, 1, 2, 2, 1, 0],
          light=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
          sat=[2, 3, 2, 1, 1, 1, 1, 2, 3, 2, 2, 2],
@@ -173,7 +181,7 @@ STARTER_LOOKS = [
          sat=[3, 4, 4, 4, 3, 2, 2, 3, 4, 4, 4, 3],
          tone=dict(blacks=2, whites=0, highlights=0, midtones=1, shadows=3),
          matrix=[6, -10, 6, 6, -12, 10], curve="standard", grain=0,
-         split=dict(sh_color=HUE_TEAL, sh=4, hl_color=HUE_ORANGE, hl=4)),
+         split=dict(sh_color=HUE_CYAN_BLUE, sh=4, hl_color=HUE_ORANGE, hl=4)),
     dict(name="Nordic Cool", hue=[-2, -1, 1, 3, 4, 2, -2, -4, -4, -3, -2, -2],
          light=[1, 2, 2, 1, 0, 1, 2, 2, 2, 2, 2, 1],
          sat=[-2, -1, 0, 0, 0, 0, -1, -2, -2, -2, -2, -2],

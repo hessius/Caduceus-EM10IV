@@ -39,6 +39,16 @@
     .equ P_RING_IDX,   40
     .equ P_RING_BUF,   48        /* 4 x 48B UTF-16LE slots in 256B P block */
 
+    /* Macro: PROP_GET key, idx
+     * Calls E140_PROP_GETTER with key in d0, idx in d1, default 0 in a0.
+     * Returns value in d0. Clobbers d2, d3. Preserves a1, a2, a3. */
+    .macro  PROP_GET key idx
+        mov     \key, d0
+        mov     \idx, d1
+        mov     0, a0
+        call    E140_PROP_GETTER, [d2, d3], 12
+    .endm
+
 _start:
 
 /* ============================================================================
@@ -135,7 +145,7 @@ osd_str_resolve:
 
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    call    E140_PROP_GETTER, [d2, d3], 12  /* d1 = prop_idx preserved */
     cmp     1, d0
     blt     .Lslot_ok
     cmp     d3, d0
@@ -201,10 +211,7 @@ osd_str_resolve:
  * ============================================================================ */
 ux_grain_level:
     mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
-    mov     E140_PROP_GRAIN_KEY, d0
-    clr     d1
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_GRAIN_KEY, 0
     mov     (4, sp), a1
 
     cmp     1, d0
@@ -229,16 +236,10 @@ ux_grain_level:
  * ============================================================================ */
 ux_hl_read:
     mov     a1, a2                   /* preserve look_rec in callee-saved a2 */
-    mov     E140_PROP_HAL_KEY, d0
-    clr     d1                       /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_HAL_KEY, 0   /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
     mov     d0, d2                   /* d2 = sid 463 val */
 
-    mov     E140_PROP_HAL_KEY, d0
-    mov     2, d1                    /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_HAL_KEY, 2   /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
     mov     d0, d3                   /* d3 = sid 889 val */
     mov     a2, a1                   /* restore a1 = look_rec */
 
@@ -692,9 +693,11 @@ osd_icon_try_draw:
     mov     d0, (16, sp)             /* save max_var across prop_getter */
     cmp     0, d1
     beq     .Loi_chk_looks
+    mov     d1, (20, sp)             /* save prop_idx across prop_getter */
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
     call    E140_PROP_GETTER, [d2, d3], 12
+    mov     (20, sp), d1             /* restore prop_idx (not used further) */
     mov     (16, sp), d1             /* d1 = max_var */
     cmp     1, d0
     blt     .Loi_chk_looks

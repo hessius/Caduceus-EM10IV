@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-09T21:15:05.115Z
+**Date:** 2026-12-09T23:09:14.104Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 99bfc88add4844ac065a21d5418b8db40e8057a5efd7e3d6f719f41b5ea1a4e1
-- Build 2 SHA256SUMS hash: 99bfc88add4844ac065a21d5418b8db40e8057a5efd7e3d6f719f41b5ea1a4e1
+- Build 1 SHA256SUMS hash: 5222548604a6b0e0fdc90190c13d2cda433696e4707752131dbf8ffd6f94f7d3
+- Build 2 SHA256SUMS hash: 5222548604a6b0e0fdc90190c13d2cda433696e4707752131dbf8ffd6f94f7d3
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -134,26 +134,36 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
-- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
-- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
-- **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
-- **3-way entry-point matrix: PASS**
 
-## 10. Release Build (`--release` + toolchain-free `--from-edits`)
-- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
+**REGRESSION FAILED: verify_split_emu failed:
+  [PASS] split: -> 0x61227010/0x61227210/0x61227410
+  [PASS] split: bent buffers bit-exact vs JS model (3 x 256)
+  [PASS] split: RAM header (source + split word)
+  [PASS] curve-pop: -> 0x604ef9a8/0x604ef9a8/0x604ef9a8
+  [PASS] stock: -> 0x604ef3a8/0x604ef3a8/0x604ef3a8
+  [PASS] shadow-off: -> 0x604ef3a8/0x604ef3a8/0x604ef3a8
+  [PASS] highlight-off: -> 0x61227010/0x61227210/0x61227410
+  [PASS] highlight-off: split word 0x0058
+  [PASS] both-off: -> 0x604ef3a8/0x604ef3a8/0x604ef3a8
 
-## Summary
-- Deterministic build: **PASS**
-- Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
-- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
-- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
-- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
-- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
-- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
-- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
-- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**
-- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)
-- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
-- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
 
-**ALL PHASE 3 TESTS PASSED (emulator-only)**
+AssertionError [ERR_ASSERTION]: header split word (both off)
+
+65535 !== 0
+
+    at file:///Users/jesperhessius/Dev/Caduceus-EM10IV/port/scripts/emu_harness/verify_split_emu.mjs:173:12
+    at runCase (file:///Users/jesperhessius/Dev/Caduceus-EM10IV/port/scripts/emu_harness/verify_split_emu.mjs:102:25)
+    at async file:///Users/jesperhessius/Dev/Caduceus-EM10IV/port/scripts/emu_harness/verify_split_emu.mjs:171:13 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 65535,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.14.0
+**

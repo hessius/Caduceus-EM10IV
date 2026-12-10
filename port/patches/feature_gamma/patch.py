@@ -9,6 +9,15 @@ from pathlib import Path
 
 GAMMA_AT = 0x61228000
 GAMMA_LIMIT = 0x61229000
+JMP5_TEMPLATE = ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n"
+
+
+def _assemble_jmp5(assemble_asm, addr, target) -> bytes:
+    """Assemble a 5-byte absolute jump to target at addr."""
+    blob, _ = assemble_asm(JMP5_TEMPLATE, addr, {"tgt": target}, audit=False)
+    if len(blob) != 5:
+        raise RuntimeError(f"expected 5 B jump at 0x{addr:08x}, got {len(blob)}")
+    return blob
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -26,6 +35,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_GAMMA_RETURN": hex(resume),
         "E140_RESOLVE_LOOK": resolve_look,
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
+        # Stock settings getter (takes sid in d0, returns value in d0)
+        "E140_GETTER": 0x503C49AB,
         # 4 split sliders MUST use the sid their popup page is FIXED to (firmware readout):
         #   406->887  407->462  408->888  411->464  (see port/docs/address_map.md)
         "E140_PROP_SH_TINT": 0xDD61,
@@ -36,13 +47,18 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PROP_HL_TINT_IDX": 3,
         "E140_PROP_HL_AMT": 0xDD71,
         "E140_PROP_HL_AMT_IDX": 1,
+        # Split tone setting IDs (sids for direct GETTER calls)
+        "E140_SID_SH_TINT": 887,
+        "E140_SID_SH_AMT": 461,
+        "E140_SID_HL_TINT": 462,
+        "E140_SID_HL_AMT": 888,
     }
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()
     presets = [int(h) for h in cfg["ui"].get("split_tint_presets", [1, 10, 6])]
     assert len(presets) == 3 and all(0 <= h < 12 for h in presets), presets
     src = src.replace(
-        "    .byte 1, 10, 6               /* Orange (Warm), Green (Neutral), Blue (Cool) */",
+        "    .space SPLIT_PRESET_COUNT       /* Filled by patch.py from config e140.json ui.split_tint_presets */",
         f"    .byte {presets[0]}, {presets[1]}, {presets[2]}               /* split tint presets */",
     )
     _, pre = assemble_asm(src, GAMMA_AT, syms, audit=False)
@@ -52,10 +68,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if GAMMA_AT + len(blob) > GAMMA_LIMIT:
         raise RuntimeError(f"feature_gamma overflow: {len(blob)} B > {GAMMA_LIMIT - GAMMA_AT}")
 
-    jmp_src = ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n"
-    jmp_blob, _ = assemble_asm(jmp_src, site, {"tgt": out["gm_hook"]}, audit=False)
-    if len(jmp_blob) != 5:
-        raise RuntimeError(f"expected 5 B gamma hook jump, got {len(jmp_blob)}")
+    jmp_blob = _assemble_jmp5(assemble_asm, site, out["gm_hook"])
 
     edits = [
         {

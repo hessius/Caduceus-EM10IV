@@ -221,4 +221,56 @@
 - **Hook:** `0x603bbdd0` (`call gamma_select,[d2,d3,a2,a3],28` → 5-B `jmp gm_hook`), code at `0x61228000` in extended Section 6; resumes stock at `0x603bbdd5`. Merges and replaces `feature_base_curve` in `caduceus_both_full_ux`.
 - **Base curve (v4 `ext[0]` 1..7):** when the stock selector returns R=G=B, points all three R/G/B gamma slots (`caller (68/72/76,sp)`) at the mapped stock curve (`standard/auto/pale/light/pop/flat/log`, table `0x604ef1a8` + 512 B/curve).
 - **Split tone (v4 `ext[7]` shadows / `ext[8]` highlights, OM-3 st_run formula):** copies the (possibly base-curve-selected) 256×u16 gamma curve into the Sec-6 headroom (`0x61227010/0x61227210/0x61227410`), bends R/G/B, and re-points the slots; rebuilt only when the source pointer or split word changes (`header @ 0x61227000`).
-- **On-camera override:** `prop_getter` reads `0xdd62` (Shadow Tint: Look/Off/12 hues), `0xdd63` (Shadow Amount: Look/Off/Low/Med/High), `0xdd72`/`0xdd73` (Highlight Tint/Amount), overriding the look's split; Look+Look uses the look's bytes, Off disables.
+- **On-camera override:** `prop_getter` reads `0xdd62` (Shadow Tint: Look/Off/12 hues), `0x6005e96f` call with `d0=0xdd62`, `d1=2`), `0xdd63` (Shadow Amount: Look/Off/Low/Med/High), `0xdd72`/`0xdd73` (Highlight Tint/Amount), overriding the look's split; Look+Look uses the look's bytes, Off disables.
+
+---
+## 3. Formal Prop Mapping Verification Table
+
+> **Verification Policy (`AGENTS.md` Rule 12):** Every prop mapping below was empirically verified against `E140` v1.1 stock firmware via `om-emu` runtime execution and/or camera test. The table documents the `prop_getter` key, DSE storage index, value encoding, and verification status.
+
+| Logical Name | Prop Key | DSE Index | Value Encoding | Meaning | Used By | Verification Status | Notes |
+|---|---|---|---|---|---|---|---|
+| `PROP_ART_VAR` | `0x44C1` | 0..12 | `0=Look`, `1..max_var` = variation I/II/III | Active ART variation per slot | `art_ux.s` icon draw, `patch.py` Layer 3/4 | `camera-tested` | Lock-free read; `prop_idx` from `art_slot_tbl[slot][2]` |
+| `PROP_GRAIN` | `0xDD61` | 0 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Grain level | `art_ux.s` `ux_grain_level`, sidebar row 2 (`sid 461`) | `camera-tested` | Sid 461 is 5-value "slider" type (`w4=0x0100`) |
+| `PROP_HALATION` | `0xDD71` | 0 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Halation level | `art_ux.s` `ux_hl_read`, sidebar row 3 (`sid 463`) | `camera-tested` | Sid 463 is 5-value "slider" type |
+| `PROP_HAL_COLOR` | `0xDD71` | 2 | `0=Look`, `1=Red`, `2=Amber`, `3=Warm`, `4=Blue` | Halo Color tint | `art_ux.s` `ux_hl_read`, sidebar row 4 (`sid 889`) | `camera-tested` | Sid 889 is 5-value "slider" type |
+| `PROP_SH_TINT` | `0xDD61` | 2 | `0=Look`, `1=Off`, `2..13=preset hue` | Shadow Tint (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 887`) | `camera-tested` | **Must use sid 887** (page 406 fixed sid) for value readout |
+| `PROP_SH_AMT` | `0xDD61` | 1 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Shadow Amount (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 462`) | `camera-tested` | **Must use sid 462** (page 407 fixed sid) for value readout |
+| `PROP_HL_TINT` | `0xDD61` | 3 | `0=Look`, `1=Off`, `2..13=preset hue` | Highlight Tint (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 888`) | `camera-tested` | **Must use sid 888** (page 408 fixed sid) for value readout |
+| `PROP_HL_AMT` | `0xDD71` | 1 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Highlight Amount (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 464`) | `camera-tested` | **Must use sid 464** (page 411 fixed sid) for value readout |
+
+> **Critical Note:** The split tone sliders (Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount) **must** use the sid their popup page is fixed to by the firmware's submenu value readout (see Section 4 below). Using any other sid will result in the slider value not displaying correctly in the ART submenu, even if the prop getter/setter works correctly for the underlying value.
+
+---
+
+## 4. Popup Page → Fixed SID Mapping Specification (Firmware Submenu Value Readout)
+
+> **Source:** Empirically verified on `E140` v1.1 stock firmware via `om-emu` runtime execution and camera test. This is the **authoritative specification** for ART submenu value readout — the firmware reads the value from the **fixed sid** for each popup page, NOT from the sid in the action/item list.
+
+| Popup Page | Page ID (hex) | Fixed SID | SID Type | Used For | Verification Status | Notes |
+|---|---|---|---|---|---|---|
+| 405 | `0x0195` | 461 | 5-value slider (`w4=0x0100`) | Grain | `camera-tested` | Stock Grain page |
+| 406 | `0x0196` | **887** | 5-value slider (`w4=0x0100`) | **Shadow Tint** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 407 | `0x0197` | **462** | 5-value slider (`w4=0x0100`) | **Shadow Amount** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 408 | `0x0198` | **888** | 5-value slider (`w4=0x0100`) | **Highlight Tint** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 409 | `0x0199` | 463 | 5-value slider (`w4=0x0100`) | Halation | `camera-tested` | Stock Halation page |
+| 410 | `0x019A` | 889 | 5-value slider (`w4=0x0100`) | Halo Color | `camera-tested` | Stock Halo Color page |
+| 411 | `0x019B` | **464** | 5-value slider (`w4=0x0100`) | **Highlight Amount** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 412 | `0x019C` | 890 | 5-value slider (`w4=0x0100`) | (spare) | `analysis/guess` | Not currently used |
+
+> **Design Rule:** Every split tone slider **must** be assigned the sid corresponding to its popup page in the table above. The action/item list sid is ignored for value display; the firmware reads from the fixed sid. This was the root cause of the "crossed readout" bug where Shadow Tint (page 406) showed Shadow Amount's value (page 407's sid 462) and vice versa — fixed by assigning each slider its page's fixed sid.
+
+---
+
+## 5. Section 6 Extended Address Layout
+
+> **Note:** Extended Section 6 (`0x6121c000..0x6122c000`, 64 KiB) is used by Caduceus for code and data. All addresses are `emulator-only` verified; `camera-tested` for the subset exercised in Phase 4.
+
+| Range | Size | Used By | Description |
+|---|---|---|---|
+| `0x6121d000..0x6121f000` | 8 KiB | `feature_art_ux` | OSD GetString hook, ART sidebar helpers, icon draw hook |
+| `0x6121f000..0x61227000` | 32 KiB | `feature_art_ux` | ART submenu item/value/popup tables (Layer 1–4 data) |
+| `0x61227000..0x61227600` | 1.5 KiB | `feature_gamma` | Split tone RAM headroom: header + 3×256×u16 bent curves |
+| `0x61228000..0x61229000` | 4 KiB | `feature_gamma` | Gamma hook code (`gm_hook`, `split_resolve_axis`, etc.) |
+
+---

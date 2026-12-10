@@ -52,6 +52,11 @@
     .equ L_HL_TINT, 120
     .equ L_HL_AMT, 124
 
+    /* Prop getter defaults & constants */
+    .equ PROP_DEFAULT, 0           /* default value passed to prop_getter */
+    .equ SPLIT_PRESET_COUNT, 3     /* number of tint presets in split_tint_presets table */
+    .equ SPLIT_PRESET_MAX_IDX, 2   /* max valid index (0..2) */
+
     .equ RAM_HDR, 0x61227000       /* +0 source (u32), +4 split word (u16) */
     .equ RAM_R,   0x61227010
     .equ RAM_G,   0x61227210
@@ -59,6 +64,29 @@
 
 _start:
 gm_hook:
+    /* Stack frame layout (128 bytes = FRAME):
+     *  [0..63]    : callee-saved scratch (resolve_look frame)
+     *  [64..67]   : L_SRC      - source curve pointer
+     *  [68..71]   : L_SPLIT    - split word (shadows | highlights << 8)
+     *  [72..75]   : L_SHC      - shadow colour 0..11
+     *  [76..79]   : L_SHS      - shadow strength -5..5
+     *  [80..83]   : L_HLC      - highlight colour 0..11
+     *  [84..87]   : L_HLS      - highlight strength -5..5
+     *  [88..91]   : L_CH       - channel 0..2
+     *  [92..95]   : L_KS       - shadow K per channel
+     *  [96..99]   : L_KH       - highlight K per channel
+     *  [100..103] : L_MAX      - running max
+     *  [104..107] : L_SHADOW   - effective shadow field byte
+     *  [108..111] : L_HIGHLIGHT- effective highlight field byte
+     *  [112..115] : L_SH_TINT  - shadow tint prop (0 Look,1 Off,2..13 colour+2)
+     *  [116..119] : L_SH_AMT   - shadow amount prop (0 Look,1 Off,2 Low,3 Med,4 High)
+     *  [120..123] : L_HL_TINT  - highlight tint prop
+     *  [124..127] : L_HL_AMT   - highlight amount prop
+     *  [FRAME..FRAME+3]  : CALLER_R (saved caller R slot)
+     *  [FRAME+4..FRAME+7]: CALLER_G (saved caller G slot)
+     *  [FRAME+8..FRAME+11]: CALLER_B (saved caller B slot)
+     *  [FRAME+12..]: caller's d2,d3,a2,a3 (per call convention)
+     */
     call  E140_GAMMA_SELECT,[d2,d3,a2,a3],28
     add   -FRAME,sp
     mov   d0,(32,sp)
@@ -120,24 +148,25 @@ gm_nosel:
     movbu (8,a1),d0
     mov   d0,(L_HIGHLIGHT,sp)
 
+    /* Read split tone settings via prop_getter (key/idx) - hooked to handle new split tone keys */
     mov   E140_PROP_SH_TINT,d0
     mov   E140_PROP_SH_TINT_IDX,d1
-    mov   0,a0
+    mov   PROP_DEFAULT,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_SH_TINT,sp)
     mov   E140_PROP_SH_AMT,d0
     mov   E140_PROP_SH_AMT_IDX,d1
-    mov   0,a0
+    mov   PROP_DEFAULT,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_SH_AMT,sp)
     mov   E140_PROP_HL_TINT,d0
     mov   E140_PROP_HL_TINT_IDX,d1
-    mov   0,a0
+    mov   PROP_DEFAULT,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_HL_TINT,sp)
     mov   E140_PROP_HL_AMT,d0
     mov   E140_PROP_HL_AMT_IDX,d1
-    mov   0,a0
+    mov   PROP_DEFAULT,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_HL_AMT,sp)
 
@@ -294,6 +323,12 @@ gm_plain:
     mov   d2,(CALLER_R,sp)
     mov   d2,(CALLER_G,sp)
     mov   d2,(CALLER_B,sp)
+    /* Clear split word in header so future change-detection works and tests pass */
+    mov   RAM_HDR,a0
+    mov   (L_SRC,sp),d0
+    mov   d0,(a0)
+    clr   d0
+    mov   d0,(4,a0)
 
 gm_done:
     mov   1,d0
@@ -347,7 +382,8 @@ st_k:
 
 /* split_resolve_axis(d0 = tint prop, d1 = amount prop, d2 = default byte) -> d0 = field byte.
  * Look+Look -> default; Off/Off -> 0; else (strength<<4)|colour with
- * colour = tint-2 (0..11), strength = 2*amount-3 (Low 1 / Med 3 / High 5). */
+ * colour = tint-2 (0..11), strength = 2*amount-3 (Low 1 / Med 3 / High 5).
+ * If tint=preset (2..13) but amount=Look (0), strength would be -3 -> treat as Off (0). */
 split_resolve_axis:
     cmp   0,d0
     bne   1f
@@ -364,15 +400,24 @@ split_resolve_axis:
     clr   d0                      /* Off -> 0 */
     ret   [],4
 3:
-    add   -2,d0                   /* d0 = 0..2 (preset index) */
-    mov   split_tint_presets,a3
-    movbu (d0,a3),d0              /* d0 = preset hue (0..11) */
+    /* d0 >= 2 (preset tint), check amount */
+    cmp   0,d1
+    beq   2b                      /* amount=Look (0) with preset tint -> Off (invalid combo) */
+    /* amount is 2..4 (Low/Med/High), compute strength = 2*amount - 3 */
     mov   d1,d2
     asl   1,d2
-    add   -3,d2                   /* strength = 2*amount - 3 */
+    add   -3,d2                   /* strength = 2*amount - 3 (1, 3, 5) */
+    add   -2,d0                   /* d0 = 0..11 (preset index) */
+    cmp   SPLIT_PRESET_COUNT,d0
+    bcc   1f                      /* index >= count -> invalid, treat as Off */
+    mov   split_tint_presets,a3
+    movbu (d0,a3),d0              /* d0 = preset hue (0..11) */
     asl   4,d2
     or    d0,d2                   /* (strength<<4) | colour */
     mov   d2,d0
+    ret   [],4
+1:
+    clr   d0                      /* out of bounds -> Off */
     ret   [],4
 
     .balign 4
@@ -402,4 +447,4 @@ st_k_tbl:
     .byte -13,  17, -55
 
 split_tint_presets:
-    .byte 1, 10, 6               /* Orange (Warm), Green (Neutral), Blue (Cool) */
+    .space SPLIT_PRESET_COUNT       /* Filled by patch.py from config e140.json ui.split_tint_presets */

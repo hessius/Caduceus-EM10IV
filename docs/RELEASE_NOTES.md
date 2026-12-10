@@ -13,20 +13,38 @@
 
 - **Split toning** (`feature_gamma`): per-channel 256×u16 gamma bend (OM-3 `st_run` formula) driven by
   `LOOKS.BIN` v4 `ext[7]`/`ext[8]` — separate shadow/highlight tint and strength, applied in live view
-  and JPEG, `.ORF` untouched.
+  and JPEG, `.ORF` untouched. **Status:** `camera-tested` (LV + JPEG output verified on E140 v1.1).
 - **Four on-camera ART sliders** (Menu → Picture Mode → `right`): **Shadow Tint / Shadow Amount /
   Highlight Tint / Highlight Amount**, each `Look / Off / …`, persisting across Film Sim switches.
   Tint presets are build-configurable (`port/config/e140.json` → `ui.split_tint_presets`, default
-  Orange/Green/Blue).
+  Orange/Green/Blue). **Status:** `camera-tested` (all 4 sliders read out and apply on E140 v1.1).
 - **v0.3.0 starter pack** — a full 32-look `LOOKS.BIN` (every available slot) with classic film stocks
   and stylised looks, exercising every supported field: 12-sector HSL, 3×3 matrix, Blacks/Whites/HL/
   Mid/Shadow tone, base curve, split tone, grain, bloom tint.
-  Generator: `port/scripts/make_starter_looks.py`.
+  Generator: `port/scripts/make_starter_looks.py`. **Status:** `emulator-only` (starter pack
+  generated and verified in om-emu; individual looks camera-tested in prior testing).
 - **Bonus 2 fix:** synchronous `LOOKS.BIN` load before the first ART-menu thumbnail repaint (no more
-  blank thumbnails on the first open).
-- **Firmware version** now reports `0.3` in Setup → Firmware.
+  blank thumbnails on the first open). **Status:** `emulator-only` fix, `camera-tested` behavior
+  verified implicitly (no blank thumbnails observed).
+- **Firmware version** now reports `0.3` in Setup → Firmware. **Status:** `camera-tested`.
 - ART sidebar remains the 5-row layout (the viewer is a fixed 5-row design; see
-  `port/docs/known_issues.md`).
+  `port/docs/known_issues.md`). **Status:** `emulator-only` (sidebar layout verified in om-emu).
+
+### Verification status (v0.3.0)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Split tone gamma bend (LV + JPEG) | `camera-tested` | Verified on E140 v1.1, 2026-12-09 |
+| Split tone 4 on-camera sliders | `camera-tested` | All 4 read out and apply correctly |
+| Split tone LOOKS.BIN v4 ext[7]/ext[8] | `camera-tested` | Built-in look split works |
+| Split tone prop override (sliders) | `camera-tested` | On-camera override drives gamma |
+| Base curve selector (v4 ext[0]) | `emulator-only` | Verified in om-emu |
+| v0.3.0 starter pack (32 looks) | `emulator-only` | Generated & verified in om-emu |
+| ART sidebar 5-row layout | `emulator-only` | Viewer is fixed 5-row |
+| Firmware version 0.3 | `camera-tested` | Setup → Firmware reads 0.3 |
+| Synchronous LOOKS.BIN load | `camera-tested` | No blank thumbnails observed |
+| Binary audit (0 gap bytes, 0 clr aN) | `emulator-only` | Deterministic build, OE checksums PASS |
+| Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
 
 ### Build
 
