@@ -24,3 +24,19 @@
   (2nd ART dial); switching away and back clears it. No other film sim affected.
 - **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
   selector sid/DSE key not yet located. Cosmetic.
+
+## 4. ART-sidebar defensive guards stay active when no SD card is ever inserted
+- **Symptom:** with no card inserted, `sd_state` remains `0` ("probing") forever — neither
+  `sd_gate` nor `ensure_looks_loaded` runs `looks_load` without media `0xf000`, so the tries
+  never exhaust and `sd_state` never reaches `0xff`. The boot-time guards added in `e34b0ad`
+  (skip `E140_SETTINGS_MGR` / `E140_SB_VIEWER_INIT` while `sd_state==0`) therefore keep the
+  no-looks fallback path from calling those stock functions.
+- **Decision (deliberate):** the guards skip only `sd_state==0` (still probing) or a missing
+  P block; settled states `1` (loaded) and `0xff` (no/failed LOOKS.BIN) restore the stock call.
+  Keeping the `0`-skip preserves the early-boot boot-loop protection, and `sd_state==0` is also
+  the state in which a card inserted later could still load looks — so skipping there is
+  semantically "not settled yet".
+- **Residual deviation from stock:** no-card boots take the fallback sidebar rows without the
+  stock `SETTINGS_MGR`/`SB_VIEWER_INIT` call. If a camera run shows this matters, the fix is a
+  "settled without media" marker rather than relaxing the early-boot guard.
+- **Status:** `emulator-only`; the guard behavior itself has not been camera-verified at HEAD.

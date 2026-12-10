@@ -134,6 +134,9 @@ art_atlas_hook:
  * but the heap P block hasn't reached sd_state==1 yet. Fixes the first-open
  * ART-menu race where c3d_load_atlas repaints before the HLS appevent autoload
  * has parsed LOOKS.BIN. Mirrors sd_gate's load logic without the HLS_TID gate.
+ * NOTE: shares P_SD_TRIES with sd_gate — every menu open that still finds
+ * sd_state==0 consumes the same 8-try budget (exhausted tries -> looks_load
+ * marks sd_state=0xff, after which this becomes a no-op).
  * ============================================================================ */
 ensure_looks_loaded:
     /* Require SD mounted (same 0xf000 gate as sd_hook) */
@@ -150,7 +153,7 @@ ensure_looks_loaded:
     movbu   (6, a0), d0              /* P_SD_STATE */
     cmp     0, d0
     bne     .Lell_done
-    movbu   (7, a0), d1              /* P_SD_TRIES */
+    movbu   (7, a0), d1              /* P_SD_TRIES (shared budget with sd_gate) */
     cmp     8, d1                    /* SD_TRIES */
     bcc     .Lell_done
     inc     d1

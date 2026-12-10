@@ -145,7 +145,7 @@ osd_str_resolve:
 
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12  /* d1 = prop_idx preserved */
+    call    E140_PROP_GETTER, [d2, d3], 12  /* prop_idx (d1) not needed after this call */
     cmp     1, d0
     blt     .Lslot_ok
     cmp     d3, d0
@@ -482,8 +482,10 @@ ux_art_sb_row2:
     cmp     0, a0
     beq     2f                      /* P block not allocated -> early boot, skip */
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f                      /* SD loader not done -> early boot, skip */
+    cmp     0, d0
+    beq     2f                      /* loader still probing (state 0) -> early boot, skip;
+                                       state 1 (loaded) and 0xff (no/failed LOOKS.BIN) are
+                                       both settled -> stock SETTINGS_MGR call */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
 2:
     jmp     E140_SB_ROW2_RESUME      /* 0x60d5e8a2 */
@@ -501,8 +503,10 @@ ux_art_sb_row3:
     cmp     0, a0
     beq     2f                      /* P block not allocated -> early boot, skip */
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f                      /* SD loader not done -> early boot, skip */
+    cmp     0, d0
+    beq     2f                      /* loader still probing (state 0) -> early boot, skip;
+                                       state 1 (loaded) and 0xff (no/failed LOOKS.BIN) are
+                                       both settled -> stock SETTINGS_MGR call */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
 2:
     jmp     E140_SB_ROW3_RESUME      /* 0x60d5e92a */
@@ -520,8 +524,10 @@ ux_art_sb_row4:
     cmp     0, a0
     beq     2f                      /* P block not allocated -> early boot, skip */
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f                      /* SD loader not done -> early boot, skip */
+    cmp     0, d0
+    beq     2f                      /* loader still probing (state 0) -> early boot, skip;
+                                       state 1 (loaded) and 0xff (no/failed LOOKS.BIN) are
+                                       both settled -> stock SETTINGS_MGR call */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
 2:
     jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
@@ -535,8 +541,8 @@ ux_art_sb_icon2:
     cmp     0, a0
     beq     2f
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f
+    cmp     0, d0
+    beq     2f                      /* state 0 = still probing -> skip; 1/0xff = settled */
     call    E140_SETTINGS_MGR, [], 4
 2:
     mov     461, d0
@@ -547,8 +553,8 @@ ux_art_sb_icon2:
     cmp     0, a0
     beq     2f
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f
+    cmp     0, d0
+    beq     2f                      /* state 0 = still probing -> skip; 1/0xff = settled */
     call    E140_SETTINGS_MGR, [], 4
 2:
     mov     (4, a2), d0
@@ -563,8 +569,8 @@ ux_art_sb_icon3:
     cmp     0, a0
     beq     2f
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f
+    cmp     0, d0
+    beq     2f                      /* state 0 = still probing -> skip; 1/0xff = settled */
     call    E140_SETTINGS_MGR, [], 4
 2:
     mov     463, d0
@@ -575,8 +581,8 @@ ux_art_sb_icon3:
     cmp     0, a0
     beq     2f
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f
+    cmp     0, d0
+    beq     2f                      /* state 0 = still probing -> skip; 1/0xff = settled */
     call    E140_SETTINGS_MGR, [], 4
 2:
     mov     (8, a2), d0
@@ -591,8 +597,8 @@ ux_art_sb_icon4:
     cmp     0, a0
     beq     2f
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f
+    cmp     0, d0
+    beq     2f                      /* state 0 = still probing -> skip; 1/0xff = settled */
     call    E140_SETTINGS_MGR, [], 4
 2:
     mov     889, d0
@@ -603,8 +609,8 @@ ux_art_sb_icon4:
     cmp     0, a0
     beq     2f
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f
+    cmp     0, d0
+    beq     2f                      /* state 0 = still probing -> skip; 1/0xff = settled */
     call    E140_SETTINGS_MGR, [], 4
 2:
     mov     (12, a2), d0
@@ -627,8 +633,10 @@ ux_art_sb_lbls:
     cmp     0, a0
     beq     2f                      /* P block not allocated -> early boot, skip */
     movbu   (P_SD_STATE, a0), d0
-    cmp     1, d0
-    bne     2f                      /* SD loader not done -> early boot, skip */
+    cmp     0, d0
+    beq     2f                      /* loader still probing (state 0) -> early boot, skip;
+                                       state 1 (loaded) and 0xff (no/failed LOOKS.BIN) are
+                                       both settled -> stock SB_VIEWER_INIT call */
     mov     d2, a0
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
 2:
@@ -773,12 +781,10 @@ osd_icon_try_draw:
     mov     d0, (16, sp)             /* save max_var across prop_getter */
     cmp     0, d1
     beq     .Loi_chk_looks
-    mov     d1, (20, sp)             /* save prop_idx across prop_getter */
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
     call    E140_PROP_GETTER, [d2, d3], 12
-    mov     (20, sp), d1             /* restore prop_idx (not used further) */
-    mov     (16, sp), d1             /* d1 = max_var */
+    mov     (16, sp), d1             /* d1 = max_var (prop_idx not needed after this call) */
     cmp     1, d0
     blt     .Loi_chk_looks
     cmp     d1, d0

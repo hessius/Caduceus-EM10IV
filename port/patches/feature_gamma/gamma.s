@@ -18,8 +18,9 @@
  *   clamp 0..4095, running max. Field byte: low nibble colour 0..11, high nibble
  *   strength s4 -5..5 (0 / out of range = off).
  *
- * Placement: extended Section 6 code (0x6121e000 .. <0x6121f000).
- * RAM:       extended Section 6 headroom (0x61225000 .. 0x61225600).
+ * Placement: extended Section 6 code tail (0x61228000 .. <0x61229000, 0x1000 B).
+ * RAM:       extended Section 6 headroom (0x61227000 .. 0x61227610:
+ *            16 B hdr + 3 x 512 B per-channel curve bufs).
  * ABI:       call-site frame unchanged; locals live below the resolve_look frame.
  * ============================================================================ */
     .am33_2

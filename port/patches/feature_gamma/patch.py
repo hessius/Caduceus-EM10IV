@@ -47,11 +47,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PROP_HL_TINT_IDX": 3,
         "E140_PROP_HL_AMT": 0xDD71,
         "E140_PROP_HL_AMT_IDX": 1,
-        # Split tone setting IDs (sids for direct GETTER calls)
-        "E140_SID_SH_TINT": 887,
-        "E140_SID_SH_AMT": 461,
-        "E140_SID_HL_TINT": 462,
-        "E140_SID_HL_AMT": 888,
     }
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()

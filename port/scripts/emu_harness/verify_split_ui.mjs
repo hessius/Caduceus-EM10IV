@@ -27,10 +27,6 @@ const PROP_HL_AMT = syms.E140_PROP_HL_AMT || 0xDD71;
 const PROP_HL_AMT_IDX = syms.E140_PROP_HL_AMT_IDX || 1;
 const PROP_GETTER = syms.E140_PROP_GETTER || 0x6005ea20;
 const GETTER = syms.E140_GETTER || 0x503c49ab;
-const SID_SH_TINT = syms.E140_SID_SH_TINT || 887;
-const SID_SH_AMT = syms.E140_SID_SH_AMT || 461;
-const SID_HL_TINT = syms.E140_SID_HL_TINT || 462;
-const SID_HL_AMT = syms.E140_SID_HL_AMT || 888;
 const GAMMA_HOOK_SITE = 0x603bbdb6;
 const RAM_HDR = 0x61227000;
 

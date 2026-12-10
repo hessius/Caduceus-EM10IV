@@ -5,9 +5,13 @@
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
 > [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
 >
-> **Hardware status:** `camera-tested` PASS on 2026-12-09 — split tone bends correctly (LV + JPEG),
-> all four on-camera sliders read out and apply, built-in `LOOKS.BIN` split works, firmware version
-> reads `0.3`. No crashes, freezes, or corruption reported.
+> **Hardware status:** `camera-tested` PASS on 2026-12-09 (build at `c3cf266`) — split tone bends
+> correctly (LV + JPEG), all four on-camera sliders read out and apply, built-in `LOOKS.BIN` split
+> works, firmware version reads `0.3`. No crashes, freezes, or corruption reported.
+>
+> **⚠ HEAD status:** everything merged after `c3cf266` — the boot-time defensive checks (`e34b0ad`),
+> the sd_state guard tightening, and the dead-code cleanup — is **`emulator-only`** and awaits a
+> camera re-verification run. Do not treat the v0.3.0 camera PASS as covering HEAD.
 
 ### Highlights
 
@@ -45,6 +49,7 @@
 | Synchronous LOOKS.BIN load | `camera-tested` | No blank thumbnails observed |
 | Binary audit (0 gap bytes, 0 clr aN) | `emulator-only` | Deterministic build, OE checksums PASS |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
+| Post-`c3cf266` HEAD (boot defensive checks, guard tightening, cleanup) | `emulator-only` | Not camera-verified yet; re-run the checklist below before flashing HEAD |
 
 ### Build
 
