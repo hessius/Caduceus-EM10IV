@@ -920,6 +920,7 @@ def main():
     if args.ux and args.film_entry:
         ap.error("--ux and --film-entry are mutually exclusive")
 
+    entry_mode = args.film_entry
     if args.ux:
         modules = list(TARGETS[UX_TARGETS[args.ux]])
         if args.no_art_thumbnails:
@@ -931,12 +932,15 @@ def main():
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
         modules = args.module
     elif args.film_entry:
-        modules = list(TARGETS[FILM_ENTRY_TARGETS[args.film_entry]])
+        target = FILM_ENTRY_TARGETS[args.film_entry]
+        modules = list(TARGETS[target])
+        # "full-ux" selects the full-ux target but the core module's entry mode is "both".
+        entry_mode = TARGET_FILM_ENTRY.get(target, args.film_entry)
     else:
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], modules, film_entry=args.film_entry
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode
     )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)

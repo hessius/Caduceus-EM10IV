@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-10T15:20:31.077Z
+**Date:** 2026-12-10T15:26:41.519Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -114,6 +114,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
 ## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)
+  [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")
 - **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)
 - **color-wheel: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
 - **both: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
