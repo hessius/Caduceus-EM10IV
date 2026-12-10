@@ -25,18 +25,23 @@
 - **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
   selector sid/DSE key not yet located. Cosmetic.
 
-## 4. ART-sidebar defensive guards stay active when no SD card is ever inserted
-- **Symptom:** with no card inserted, `sd_state` remains `0` ("probing") forever — neither
-  `sd_gate` nor `ensure_looks_loaded` runs `looks_load` without media `0xf000`, so the tries
-  never exhaust and `sd_state` never reaches `0xff`. The boot-time guards added in `e34b0ad`
-  (skip `E140_SETTINGS_MGR` / `E140_SB_VIEWER_INIT` while `sd_state==0`) therefore keep the
-  no-looks fallback path from calling those stock functions.
-- **Decision (deliberate):** the guards skip only `sd_state==0` (still probing) or a missing
-  P block; settled states `1` (loaded) and `0xff` (no/failed LOOKS.BIN) restore the stock call.
-  Keeping the `0`-skip preserves the early-boot boot-loop protection, and `sd_state==0` is also
-  the state in which a card inserted later could still load looks — so skipping there is
-  semantically "not settled yet".
-- **Residual deviation from stock:** no-card boots take the fallback sidebar rows without the
-  stock `SETTINGS_MGR`/`SB_VIEWER_INIT` call. If a camera run shows this matters, the fix is a
-  "settled without media" marker rather than relaxing the early-boot guard.
-- **Status:** `emulator-only`; the guard behavior itself has not been camera-verified at HEAD.
+## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
+- **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
+  (and narrowed in the PR #112 review commit) skipped the stock `E140_SETTINGS_MGR` /
+  `E140_SB_VIEWER_INIT` calls while `sd_state` was still probing. That is unsafe:
+  `SETTINGS_MGR` returns the settings object in **a0**, and the stock resume block
+  dereferences it (`0x60d5e8a2`: `mov (a0),a2` then `0x60d5e8a6`: `mov (8,a2),a2`).
+  Skipping the call leaves `a0 = P` (the SD-loader block, magic `E14P`), so the next
+  dereference faults: emulator `fault 3 at pc 0x60d5e8a6, address 0x5034314d`.
+- **Reachability:** `sd_state == 0` is the early-boot state the guards were meant to
+  protect, and it is permanent on a body with no SD card, so the skip crashes exactly
+  where it was supposed to help. It also broke `verify_art_ux_emu.mjs`'s missing-LOOKS
+  label test, because the stock `SB_VIEWER_INIT` call was skipped.
+- **Fix:** the guards are removed. All 10 ART-sidebar sites make the stock
+  `SETTINGS_MGR` / `SB_VIEWER_INIT` call unconditionally. `verify_art_ux_emu.mjs` now
+  forces `sd_state=0` and asserts a0 is the settings object for rows/icons and that the
+  label hook still reaches `SB_VIEWER_INIT`.
+- **Open:** issue #114's intermittent P-mode boot loop is **not** fixed by these guards;
+  it remains open and must be investigated in the `sd_hook` / appevent path.
+- **Status:** `emulator-only`; the reverted behavior is camera-tested only in the
+  pre-guard build `c3cf266` (PASS), not at HEAD.

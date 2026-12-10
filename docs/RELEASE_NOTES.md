@@ -9,9 +9,12 @@
 > correctly (LV + JPEG), all four on-camera sliders read out and apply, built-in `LOOKS.BIN` split
 > works, firmware version reads `0.3`. No crashes, freezes, or corruption reported.
 >
-> **⚠ HEAD status:** everything merged after `c3cf266` — the boot-time defensive checks (`e34b0ad`),
-> the sd_state guard tightening, and the dead-code cleanup — is **`emulator-only`** and awaits a
-> camera re-verification run. Do not treat the v0.3.0 camera PASS as covering HEAD.
+> **⚠ HEAD status:** everything merged after `c3cf266` — the reverted ART-sidebar `sd_state`
+> guards (the #114 mitigation left `a0` pointing at the SD-loader block and faulted; see
+> `port/docs/known_issues.md` #4), the gamma placement/header corrections, and the dead-code
+> cleanup — is **`emulator-only`** and awaits a camera re-verification run. Do not treat the
+> v0.3.0 camera PASS as covering HEAD. Issue #114's intermittent P-mode boot loop remains
+> **open**; the reverted guard did not fix it.
 
 ### Highlights
 
@@ -49,7 +52,7 @@
 | Synchronous LOOKS.BIN load | `camera-tested` | No blank thumbnails observed |
 | Binary audit (0 gap bytes, 0 clr aN) | `emulator-only` | Deterministic build, OE checksums PASS |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
-| Post-`c3cf266` HEAD (boot defensive checks, guard tightening, cleanup) | `emulator-only` | Not camera-verified yet; re-run the checklist below before flashing HEAD |
+| Post-`c3cf266` HEAD (sidebar guard revert, placement/header fixes, cleanup) | `emulator-only` | Not camera-verified yet; re-run the checklist below before flashing HEAD |
 
 ### Build
 

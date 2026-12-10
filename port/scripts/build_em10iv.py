@@ -626,6 +626,11 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 
 
 RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
+# v0.3.0 ships the complete 32-look starter pack (see docs/RELEASE_NOTES.md); older
+# release tags keep their 4-look diagnostic sample so their recorded hashes stay
+# reproducible.
+RELEASE_STARTER_LOOKS_TAGS = {"v0.3.0"}
+RELEASE_STARTER_LOOKS_GENERATOR = ROOT / "port/scripts/make_starter_looks.py"
 RELEASE_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?$")
 
 
@@ -694,7 +699,9 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
     rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
 
     looks_path = mod / "LOOKS.BIN"
-    subprocess.run([sys.executable, str(RELEASE_LOOKS_GENERATOR), "--out", str(looks_path)],
+    looks_gen = (RELEASE_STARTER_LOOKS_GENERATOR if tag in RELEASE_STARTER_LOOKS_TAGS
+                 else RELEASE_LOOKS_GENERATOR)
+    subprocess.run([sys.executable, str(looks_gen), "--out", str(looks_path)],
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)
 

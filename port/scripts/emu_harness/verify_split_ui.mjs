@@ -76,36 +76,36 @@ try {
   // Check default setting values
   console.log('Default setting values:');
   console.log('  SH_TINT (setting:887):', s.step('setting:887').setting.value);
-  console.log('  SH_AMT (setting:461):', s.step('setting:461').setting.value);
-  console.log('  HL_TINT (setting:462):', s.step('setting:462').setting.value);
-  console.log('  HL_AMT (setting:888):', s.step('setting:888').setting.value);
+  console.log('  SH_AMT  (setting:462):', s.step('setting:462').setting.value);
+  console.log('  HL_TINT (setting:888):', s.step('setting:888').setting.value);
+  console.log('  HL_AMT  (setting:464):', s.step('setting:464').setting.value);
   // override shadow tint=preset[0] (Orange=2), amount=High(4) -> shadow 0x51, highlight stays 0x51 -> 0x5151
-  // UI sids: 887=Shadow Tint (page 406), 461=Shadow Amount (page 405)
+  // UI sids (page-fixed; see port/docs/address_map.md): 887=Shadow Tint, 462=Shadow Amount
   s.step('SET:887=2');  // Shadow Tint = preset[0] (Orange)
-  s.step('SET:461=4');  // Shadow Amount = High
-  console.log('After SET:887=2, SET:461=4:');
+  s.step('SET:462=4');  // Shadow Amount = High
+  console.log('After SET:887=2, SET:462=4:');
   console.log('  SH_TINT (setting:887):', s.step('setting:887').setting.value);
-  console.log('  SH_AMT (setting:461):', s.step('setting:461').setting.value);
-  console.log('  HL_TINT (setting:462):', s.step('setting:462').setting.value);
-  console.log('  HL_AMT (setting:888):', s.step('setting:888').setting.value);
+  console.log('  SH_AMT  (setting:462):', s.step('setting:462').setting.value);
+  console.log('  HL_TINT (setting:888):', s.step('setting:888').setting.value);
+  console.log('  HL_AMT  (setting:464):', s.step('setting:464').setting.value);
   g = callG(); assert.equal(g.debug?.end,'stop');
   hdr = readBuf(s, RAM_HDR, 8);
   console.log('override split word = 0x'+hdr.readUInt16LE(4).toString(16));
   assert.equal(hdr.readUInt16LE(4), 0x5151, 'shadow overridden to Orange+5 (0x51, preset[0]), highlight Look (0x51)');
   // Off: shadow tint=Off(1) -> shadow 0 -> 0x5100
   s.step('SET:887=1');  // Shadow Tint = Off
-  s.step('SET:461=0');  // Shadow Amount = Look (default)
+  s.step('SET:462=0');  // Shadow Amount = Look (default)
   g = callG(); hdr = readBuf(s, RAM_HDR, 8);
   console.log('Off split word = 0x'+hdr.readUInt16LE(4).toString(16));
   assert.equal(hdr.readUInt16LE(4), 0x5100, 'shadow Off -> 0, highlight Look 0x51');
   // Test highlight override: highlight tint=preset[1] (Green=3), amount=Med(3), shadow Off
-  // UI sids: 462=Highlight Tint (page 407), 888=Highlight Amount (page 408)
-  s.step('SET:462=3');  // Highlight Tint = preset[1] (Green)
-  s.step('SET:888=3');  // Highlight Amount = Med
+  // UI sids (page-fixed): 888=Highlight Tint, 464=Highlight Amount
+  s.step('SET:888=3');  // Highlight Tint = preset[1] (Green)
+  s.step('SET:464=3');  // Highlight Amount = Med
   g = callG(); hdr = readBuf(s, RAM_HDR, 8);
   console.log('highlight override split word = 0x'+hdr.readUInt16LE(4).toString(16));
   // shadow=Off(0), highlight=Green+3 (preset[1]=10, strength 3) = 0x3A -> split word 0x3A00
   assert.equal(hdr.readUInt16LE(4), 0x3a00, 'highlight overridden to Green+3 (0x3a), shadow Off (0x00)');
-  console.log('[PASS] prop override (Look/Red+High/Off) drives the gamma split word');
+  console.log('[PASS] prop override (Shadow Orange+High / Off, Highlight Green+Med) drives the gamma split word');
 } finally { s.close(); }
 console.log('SPLIT UI VERIFY PASS (emulator-only)');
