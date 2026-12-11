@@ -36,6 +36,10 @@
 - **Firmware version** now reports `0.3` in Setup → Firmware. **Status:** `camera-tested`.
 - ART sidebar remains the 5-row layout (the viewer is a fixed 5-row design; see
   `port/docs/known_issues.md`). **Status:** `emulator-only` (sidebar layout verified in om-emu).
+- **Color Creator grain level 3 disabled in v0.3.0.** The Grainy Film II texture work-list is not
+  built for a Color Creator + `grain: 3` look (it crashed the still pipeline after the shutter);
+  CC grain 1/2 (Combiner 1 gain only) remain, and ART grain is unchanged
+  (`port/docs/known_issues.md` #5, `port/docs/v0.3.0_crash_bisect.md`).
 
 ### Verification status (v0.3.0)
 

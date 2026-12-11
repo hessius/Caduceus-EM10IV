@@ -1,8 +1,15 @@
 /* E140 experimental per-look colour-preserving hardware grain (#98).
  *
  * Reuses stock Grainy Film's 0x8001 grain texture + Combiner 1 blend, while
- * preserving Color Creator / ART look key (11 or 2) and restoring full chroma
- * gains in Combiner 1 (Y-only grain).
+ * preserving the ART/Natural look key (2) and restoring full chroma gains in
+ * Combiner 1 (Y-only grain).
+ *
+ * NOTE: Color Creator (key 11) grain level 3 is DISABLED. Forcing the Grainy
+ * Film II work-list + texture into a Color Creator still job crashed the camera
+ * at grain level 3 (HP5 Plus etc.): the CC job's device entries are not the GF
+ * device, so the texture tile was never allocated while the GF work-list
+ * referenced it. grain 1/2 in CC (Combiner 1 gain only, no texture) remain
+ * enabled. See port/docs/v0.3.0_crash_bisect.md.
  *
  * Placement: Section 5 free tail 0x60b8ee50 .. <0x60b8eff0 (max 416 B).
  * Rules: zero clr aN; zero writes into .text; preserve caller ABI at every hook.
@@ -86,6 +93,16 @@ gr_wl:
     cmp   0,d0
     beq   gr_wl_stock
 
+    /* Color Creator (key 11) + grain level 3: the GF texture tile will not
+     * allocate (the CC job is not the GF device), so skip the GF work-list and
+     * keep the stock Color Creator list. grain 1/2 in CC use only the Combiner 1
+     * gain and remain enabled. */
+    mov   (11308,a2),d1
+    cmp   11,d1
+    bne   3f
+    cmp   3,d0
+    bge   gr_wl_stock
+3:
     mov   (11308,a2),d2              /* save original key 2 or 11 (d2 free here) */
     mov   GF_II_KEY,d0
     mov   d0,(11308,a2)

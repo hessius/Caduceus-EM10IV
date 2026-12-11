@@ -45,3 +45,21 @@
   it remains open and must be investigated in the `sd_hook` / appevent path.
 - **Status:** `emulator-only`; the reverted behavior is camera-tested only in the
   pre-guard build `c3cf266` (PASS), not at HEAD.
+
+## 5. Color Creator looks do not apply per-look grain in v0.3.0
+- **Symptom:** in Color Creator + P, a look with heavy grain (`grain: 3` — HP5 Plus,
+  Tri-X 400, Delta 3200) crashed the camera after the shutter (nothing saved, display
+  task recovered to live view). Reproduced every time.
+- **Root cause:** `feature_grain` forced the Grainy Film II work-list and texture into a
+  Color Creator still job; the CC job's device entries are not the GF device, so the grain
+  texture tile was never allocated while the work-list still referenced it (`gr_alloc`
+  bailed on the GF-device check).
+- **Fix (v0.3.0):** Color Creator grain level 3 is **skipped** in `gr_wl` (the Grainy Film II
+  work-list is not built for a CC + `grain: 3` look). CC grain 1/2 (Combiner 1 gain only, no
+  texture) remain enabled, and ART-mode grain is unchanged and `camera-tested`. Color Creator
+  looks still apply HSL, matrix, tone, base curve, split tone and halation.
+- **Re-enable path:** make the grain texture allocation valid for the Color Creator job
+  (allocate the GF tile without forcing `GF_II_KEY`, or gate on the job device table),
+  then camera-test CC + a `grain: 3` look.
+- **Status:** fix applied; CC + HP5 re-test pending (`camera-tested`).
+- **Reference:** `port/docs/v0.3.0_crash_bisect.md`.

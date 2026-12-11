@@ -87,8 +87,9 @@ More: [Look picker](docs/images/v0.3.0/03-shadow-tint-picker-look.png),
   The E140 export target is implemented in [`port/control_panel/`](port/control_panel/README.md); the
   upstream PR is still open ([#25](https://github.com/hessius/Caduceus-EM10IV/issues/25)).
 - Applies the look's **12-sector HSL**, **v4 colour matrix**, **Blacks/Whites tone LUT**, optional
-  **base curve**, **split tone**, **grain**, **bloom/halation** and **Halo Color** to the JPEG pipeline; the
-  RAW `.ORF` is left untouched.
+  **base curve**, **split tone**, **grain** (ART mode), **bloom/halation** and **Halo Color** to the JPEG
+  pipeline; the RAW `.ORF` is left untouched. In v0.3.0, Color Creator grain level 3 is disabled
+  (grain 1/2 remain); see `port/docs/known_issues.md` #5.
 - Fixes the Color Creator **white-balance tint** for active looks (neutral-WB fix).
 - **Auto-loads `LOOKS.BIN` on boot**; missing or corrupt files fall back silently to 100% stock behaviour.
 - Optional **`DEBUG.TXT` → `CADLOG.TXT`** diagnostic log on the card (zero writes when absent).
@@ -253,7 +254,7 @@ built-in grain/halation.
 | `v4 ext[0]` base curve | standard / auto / pale / light / pop / flat / log |
 | `v4 ext[7]` shadows | split-tone shadow field (colour + strength) |
 | `v4 ext[8]` highlights | split-tone highlight field (colour + strength) |
-| Grain | film grain level (ART/Color Creator) |
+| Grain | film grain level (ART full range; Color Creator 0–2 in v0.3.0) |
 | Bloom tint | halation / bloom colour |
 
 Without a `LOOKS.BIN`, the camera behaves as stock.

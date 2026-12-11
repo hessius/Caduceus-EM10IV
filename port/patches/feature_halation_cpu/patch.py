@@ -10,7 +10,7 @@ REGIONS = {
     ".hlc_pc":    (0x6055B750, 0x6055B7FC),  # Sec 2 tail (172 B): h6_pc
     ".hlc_open":  (0x6121BF18, 0x6121BFA8),  # Sec 6 tail Part B (144 B): h6_li + gc_open + tabs
     ".hlc_box":   (0x607477C0, 0x607477FC),  # Sec 4 tail (60 B): h6_box
-    ".hlc_x98":   (0x60B8EFE0, 0x60B8EFFC),  # Sec 5 tail (28 B): hl_x98
+    ".hlc_x98":   (0x6055B690, 0x6055B6AC),  # Sec 2 tail head (28 B): hl_x98 (freed Sec 5 for feature_grain)
     ".hlc_ztab":  (0x602107D4, 0x602107FC),  # Sec 1 tail (40 B, data-only): h6_z (33 B)
     ".hlc_data":  (0x6121BFC8, 0x6121BFFC),  # Sec 6 tail Part C (52 B, data-only): hl_tint + hl_gm
 }
