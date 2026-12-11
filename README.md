@@ -9,7 +9,7 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 
 > **v0.3.0 — release candidate, camera gate in progress (2026-12-10).**
 > The split-tone feature set passed on camera in the pre-guard build `c3cf266` (2026-12-09). The final
-> v0.3.0 artifact (`9d8a24bd…`) is currently **`emulator-only`**; the camera checklist is in
+> v0.3.0 artifact (`27ac1248…`) is currently **`emulator-only`**; the camera checklist is in
 > [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md). Do not infer a camera pass for the final hash
 > until that checklist is signed off.
 
@@ -25,7 +25,7 @@ with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 
 - **Current release:** `v0.3.0` (`Caduceus 0.3`), one `0x100`-only **`full-ux`** build binding **ART Filter**
   and **Color Creator** in the same firmware. Release artifact:
-  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe`.
+  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `27ac1248183ac4cbdeacd1af3c8f68d01bc9ee8b2a03746099e6274a961e3e33`.
 - **What ships:** split toning with four on-camera sliders, the 32-look starter pack, the three ART sliders
   (Grain / Halation / Halo Color), per-look base curves, the LCD green/magenta trim, film-sim names in the
   ART picker and sidebar, dynamic OSD badges, and the `0.3` firmware version string.
@@ -302,7 +302,7 @@ build from what is only emulator-verified now.
 | Synchronous `LOOKS.BIN` load | `camera-tested` | no blank thumbnails observed |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
 | Binary audit (0 gap bytes, 0 `clr aN`, OE checksums) | `emulator-only` | `port/docs/test_logs/binary_audit.md` |
-| **Final v0.3.0 artifact (`9d8a24bd…`) at HEAD** | **`emulator-only` — camera gate in progress** | [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md) |
+| **Final v0.3.0 artifact (`27ac1248…`) at HEAD** | **`emulator-only` — camera gate in progress** | [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md) |
 
 The release is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is camera-tested.
 The exact release `0x100` block was booted in `om-emu` through MENU → ART → S1/S2 with zero emulator errors.

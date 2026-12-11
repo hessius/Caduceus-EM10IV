@@ -74,7 +74,7 @@ Source builds use `--release v0.3.0 --film-entry full-ux --fw-version 0.3 --gate
 Release-candidate hashes (regenerate and compare at tag time):
 
 ```
-9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe  DCOLYMP/E1409999.BIN
+27ac1248183ac4cbdeacd1af3c8f68d01bc9ee8b2a03746099e6274a961e3e33  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
 2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86  EM10MOD/LOOKS.BIN  (32-look starter pack)
 ```

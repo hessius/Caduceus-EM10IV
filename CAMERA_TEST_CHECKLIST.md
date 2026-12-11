@@ -2,7 +2,7 @@
 
 **Build:** `v0.3.0`, `full-ux` entry point (ART + Color Wheel), firmware string `0.3`  
 **Flash artifact:** `dist/v0.3.0/DCOLYMP/E1409999.BIN`  
-**SHA-256:** `9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe`  
+**SHA-256:** `27ac1248183ac4cbdeacd1af3c8f68d01bc9ee8b2a03746099e6274a961e3e33`  
 **LOOKS.BIN (32-look starter pack):** `dist/v0.3.0/EM10MOD/LOOKS.BIN` — `2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86`  
 **Stock restore:** `dist/v0.3.0/restore/E1409999.BIN` — `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`  
 **Build commit:** `617b05f6b3a94650eb94bf9f1f3175e7a5ad6013`  
@@ -63,6 +63,15 @@ Keep `dist/v0.3.0/restore/E1409999.BIN` on the computer for the undo step.
 - [ ] **ART** mode lists the film-sim names/initials in the ART picker and sidebar
 - [ ] Select a look → confirms "Set" / "Apply"
 - [ ] Switching between ART and Color Creator keeps the selected look
+
+### 3b. Color Creator Grain-3 Crash Regression (required — was the v0.3.0 blocker)
+> This build disables the per-look grain texture for **Color Creator + `grain: 3`** looks only
+> (HP5 Plus, Tri-X 400, Delta 3200). The previous build crashed the camera after the shutter on
+> these looks. Grain 1/2 in Color Creator and all ART grain remain enabled.
+- [ ] **Color Creator + P** → select **HP5 Plus** (hue 20) → shoot **several** shots → JPEG **and** ORF saved, preview keeps the look, **no black screen / crash**
+- [ ] Repeat for **Tri-X 400** and **Delta 3200** (the other `grain: 3` looks)
+- [ ] Switch to a `grain: 1/2` look (e.g. Portra 400 / Superia) in CC → shoot → still works, grain visible (subtle)
+- [ ] **ART mode** → a `grain: 3` look → shoot → grain texture still applied (ART grain unchanged)
 
 ### 4. Split Tone Controls (new in v0.3.0)
 Location: **ART mode → Picture Mode → right** (the four split rows are the last four rows of the ART submenu).
@@ -156,6 +165,7 @@ does not return:
 | Section 6 extended RAM curves | `emulator-only` | Bend verified in `om-emu`; not re-verified on camera at HEAD |
 | 32-look starter pack | `emulator-only` | Built & packed; UI listing verified in `om-emu` |
 | #114 intermittent P-mode boot loop | **OPEN** | Not fixed by the reverted guard; the stress test above is the evidence run |
+| Color Creator grain level 3 | `emulator-only` fix | CC + `grain: 3` GF texture disabled (crash); needs §3b camera re-test |
 | IR swap | not in this build | `feature_ir_swap` is not part of `full-ux` |
 
 ---
@@ -180,6 +190,7 @@ If **any** of the following occur, **STOP** and restore stock immediately:
 | Basic boot |  |  |
 | SD loader / 32 looks |  |  |
 | Color Creator + ART entry points |  |  |
+| CC grain-3 crash regression (§3b) |  |  |
 | Split tone readout + image (4 sliders) |  |  |
 | ART Grain / Halation / Halo Color |  |  |
 | Base curve |  |  |
@@ -190,4 +201,4 @@ If **any** of the following occur, **STOP** and restore stock immediately:
 
 **Tester:** ___________________  **Date:** ___________
 
-**Firmware SHA-256:** `9d8a24bdcba9e9c03183cc1e99d1767a5b664be4eb28b14b4091686fe068bffe`
+**Firmware SHA-256:** `27ac1248183ac4cbdeacd1af3c8f68d01bc9ee8b2a03746099e6274a961e3e33`
