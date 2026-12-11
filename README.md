@@ -9,7 +9,7 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 
 > **v0.3.0 — release candidate, camera gate in progress (2026-12-10).**
 > The split-tone feature set passed on camera in the pre-guard build `c3cf266` (2026-12-09). The final
-> v0.3.0 artifact (`27ac1248…`) is currently **`emulator-only`**; the camera checklist is in
+> v0.3.0 artifact (`016ddbe5…`) is currently **`emulator-only`**; the camera checklist is in
 > [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md). Do not infer a camera pass for the final hash
 > until that checklist is signed off.
 
@@ -23,9 +23,10 @@ with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 
 ## Release status
 
-- **Current release:** `v0.3.0` (`Caduceus 0.3`), one `0x100`-only **`full-ux`** build binding **ART Filter**
-  and **Color Creator** in the same firmware. Release artifact:
-  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `27ac1248183ac4cbdeacd1af3c8f68d01bc9ee8b2a03746099e6274a961e3e33`.
+- **Current release:** `v0.3.0` (`Caduceus 0.3`), one `0x100`-only **ART-mode** build (the full ART UX
+  pipeline — split tone, grain, halation, halo-colour sliders, atlas). **Color Creator film-sim is disabled**
+  in v0.3.0 (see `port/docs/v0.3.0_cc_crash_issue.md`). Release artifact:
+  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae`.
 - **What ships:** split toning with four on-camera sliders, the 32-look starter pack, the three ART sliders
   (Grain / Halation / Halo Color), per-look base curves, the LCD green/magenta trim, film-sim names in the
   ART picker and sidebar, dynamic OSD badges, and the `0.3` firmware version string.
@@ -80,16 +81,15 @@ More: [Look picker](docs/images/v0.3.0/03-shadow-tint-picker-look.png),
 ## What it does
 
 - **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) and in
-  **Color Creator** (Hue selects a look from `LOOKS.BIN`). In `v0.3.0` both entry points ship in one
-  `full-ux` firmware, so you can switch between them without reflashing.
+  **Color Creator** (Hue selects a look from `LOOKS.BIN`). v0.3.0 ships **ART mode only**; Color Creator
+  remains 100% stock in v0.3.0.
 - Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
   `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
   The E140 export target is implemented in [`port/control_panel/`](port/control_panel/README.md); the
   upstream PR is still open ([#25](https://github.com/hessius/Caduceus-EM10IV/issues/25)).
 - Applies the look's **12-sector HSL**, **v4 colour matrix**, **Blacks/Whites tone LUT**, optional
   **base curve**, **split tone**, **grain** (ART mode), **bloom/halation** and **Halo Color** to the JPEG
-  pipeline; the RAW `.ORF` is left untouched. In v0.3.0, Color Creator grain level 3 is disabled
-  (grain 1/2 remain); see `port/docs/known_issues.md` #5.
+  pipeline; the RAW `.ORF` is left untouched (ART mode).
 - Fixes the Color Creator **white-balance tint** for active looks (neutral-WB fix).
 - **Auto-loads `LOOKS.BIN` on boot**; missing or corrupt files fall back silently to 100% stock behaviour.
 - Optional **`DEBUG.TXT` → `CADLOG.TXT`** diagnostic log on the card (zero writes when absent).
@@ -138,7 +138,7 @@ python3 port/scripts/build_em10iv.py \
 
 ```bash
 python3 port/scripts/build_em10iv.py \
-  --release v0.3.0 --film-entry full-ux --fw-version 0.3 --gate-b
+  --release v0.3.0 --film-entry full-art --fw-version 0.3 --gate-b
 ```
 
 `--gate-b` is a deliberate **release-safety interlock**: the builder refuses to write a card-flashable
@@ -254,7 +254,7 @@ built-in grain/halation.
 | `v4 ext[0]` base curve | standard / auto / pale / light / pop / flat / log |
 | `v4 ext[7]` shadows | split-tone shadow field (colour + strength) |
 | `v4 ext[8]` highlights | split-tone highlight field (colour + strength) |
-| Grain | film grain level (ART full range; Color Creator 0–2 in v0.3.0) |
+| Grain | film grain level (ART mode in v0.3.0) |
 | Bloom tint | halation / bloom colour |
 
 Without a `LOOKS.BIN`, the camera behaves as stock.
@@ -302,13 +302,13 @@ build from what is only emulator-verified now.
 | Synchronous `LOOKS.BIN` load | `camera-tested` | no blank thumbnails observed |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
 | Binary audit (0 gap bytes, 0 `clr aN`, OE checksums) | `emulator-only` | `port/docs/test_logs/binary_audit.md` |
-| **Final v0.3.0 artifact (`27ac1248…`) at HEAD** | **`emulator-only` — camera gate in progress** | [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md) |
+| **Final v0.3.0 artifact (`016ddbe5…`) at HEAD** | **`emulator-only` — camera gate in progress** | [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md) |
 
 The release is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is camera-tested.
 The exact release `0x100` block was booted in `om-emu` through MENU → ART → S1/S2 with zero emulator errors.
 
-**One build or two?** `v0.3.0` ships one `full-ux` build that binds ART Filter and Color Creator. The
-`--film-entry=art-mode|color-wheel|both|full-ux` selector remains available for development builds.
+**One build or two?** `v0.3.0` ships one ART-mode build (`--film-entry full-art`). The
+`--film-entry=art-mode|color-wheel|both|full-ux|full-art` selector remains available for development builds.
 
 ## Known issues
 
@@ -331,7 +331,7 @@ The coordinating issue is
 
 | Stage | What it means for users | Status |
 |---|---|---|
-| Modular entry points | One firmware with ART Filter, Color Creator, or both | **Shipped** (v0.2.0/v0.3.0 `full-ux`) |
+| Modular entry points | One firmware with ART Filter (Color Creator deferred) | **Shipped** (v0.2.0 ART; v0.3.0 ART-only) |
 | Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation + LCD shipped**; bloom/clarity parity next ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
 | Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
 | More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
@@ -391,7 +391,7 @@ refs/                     read-only upstream references (git-ignored)
   `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.3.0/edits.json --gate-b --dist dist/v0.3.0`.
 - Release build from source: see [Quick start](#2-build-the-update-on-your-computer).
 - Modular entry-point builds (emulator-only):
-  `python3 port/scripts/build_em10iv.py --film-entry full-ux --emit-edits /tmp/full-ux.json`
+  `python3 port/scripts/build_em10iv.py --film-entry full-art --emit-edits /tmp/full-art.json`
   (or `art-mode` / `color-wheel` / `both`).
 - Exact release artifact boot: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.3.0 --ux art`.
 - Regenerate the raw README screenshots (needs the built `dist/v0.3.0` tree):

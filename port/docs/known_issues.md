@@ -63,3 +63,18 @@
   then camera-test CC + a `grain: 3` look.
 - **Status:** fix applied; CC + HP5 re-test pending (`camera-tested`).
 - **Reference:** `port/docs/v0.3.0_crash_bisect.md`.
+
+## 6. Color Creator film-sim integration disabled in v0.3.0 (CC still-capture crash)
+- **Symptom:** in the `full-ux` build, every Color Creator still-capture crashed after the
+  shutter (JPEG written, `.ORF` missing, black screen, hard power-cycle needed). Live view
+  and ART mode were fine.
+- **Root cause (best hypothesis):** `feature_art_ux`'s slider helpers (`ux_grain_level`,
+  `ux_hl_read`) call the stock prop-getter from the still-capture image path; a CC capture
+  performs ~8 prop-getter calls vs 1 in working builds. ART mode also does them but does not
+  crash, so the exact CC-specific interaction is unresolved.
+- **Fix (v0.3.0):** Color Creator film-sim integration is **removed**. The release ships
+  ART-mode only (`--film-entry full-art`). Color Creator is 100% stock; ART keeps the full
+  pipeline (split tone, grain, halation, halo-colour sliders, atlas).
+- **Status:** `camera-tested` crash; ART-only build is `emulator-only` until the camera
+  re-test.
+- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/v0.3.0_crash_bisect.md`.

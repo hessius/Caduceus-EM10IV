@@ -36,10 +36,11 @@
 - **Firmware version** now reports `0.3` in Setup → Firmware. **Status:** `camera-tested`.
 - ART sidebar remains the 5-row layout (the viewer is a fixed 5-row design; see
   `port/docs/known_issues.md`). **Status:** `emulator-only` (sidebar layout verified in om-emu).
-- **Color Creator grain level 3 disabled in v0.3.0.** The Grainy Film II texture work-list is not
-  built for a Color Creator + `grain: 3` look (it crashed the still pipeline after the shutter);
-  CC grain 1/2 (Combiner 1 gain only) remain, and ART grain is unchanged
-  (`port/docs/known_issues.md` #5, `port/docs/v0.3.0_crash_bisect.md`).
+- **Color Creator film-sim disabled in v0.3.0.** The `full-ux` (ART + CC) build crashed every Color
+  Creator still-capture (see `port/docs/v0.3.0_cc_crash_issue.md`), so v0.3.0 ships **ART-mode only**
+  (`--film-entry full-art`). Color Creator is 100% stock; ART keeps split tone, grain, halation, the
+  halo-colour sliders and atlas. A separate Color Creator grain-3 crash was fixed earlier
+  (`port/docs/known_issues.md` #5).
 
 ### Verification status (v0.3.0)
 
@@ -69,12 +70,12 @@ python3 port/scripts/build_em10iv.py \
 The builder emits the 32-look starter pack into `EM10MOD/LOOKS.BIN` and writes the
 matching `SHA256SUMS.txt` / `BUILD_INFO.txt`; do not regenerate `LOOKS.BIN` afterwards.
 
-Source builds use `--release v0.3.0 --film-entry full-ux --fw-version 0.3 --gate-b`.
+Source builds use `--release v0.3.0 --film-entry full-art --fw-version 0.3 --gate-b`.
 
 Release-candidate hashes (regenerate and compare at tag time):
 
 ```
-27ac1248183ac4cbdeacd1af3c8f68d01bc9ee8b2a03746099e6274a961e3e33  DCOLYMP/E1409999.BIN
+016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
 2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86  EM10MOD/LOOKS.BIN  (32-look starter pack)
 ```
@@ -99,7 +100,7 @@ not by the sid in the action/item list. Each split slider therefore uses its pag
 
 ### Highlights
 
-- **One `0x100`-only build** (`caduceus_both_full_ux`) binding **ART Filter + Color Creator** film
+- **One `0x100`-only build** (`caduceus_art_ux`) carrying the **ART Filter** film
   simulations with the full UX.
 - **Extended Section 6** (`+64 KiB` loaded, `0x6121c000..0x6122c000`) hosting new code/data in a proven
   loaded tail.
