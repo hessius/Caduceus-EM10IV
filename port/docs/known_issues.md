@@ -1,0 +1,80 @@
+# Known Issues (open)
+
+## 1. Full 12-hue on-camera tint not available (5-value presets shipped instead)
+- **Status:** RESOLVED with a limitation. The on-camera split-tone sliders now use four
+  free **5-value "slider" sids** (462/887/888/464 — standard setter, verified storage),
+  with Tint = Look/Off + 3 hue presets and Amount = Look/Off/Low/Med/High.
+- **Limitation:** the 12-hue wheel is not reachable because the firmware's "slider"
+  setting type (w4=0x0100) only exists as 5-value lists; 14-value sids are "mode"/"list"/
+  "shift" types with different setters, and there are no free settings-table records to
+  register a fresh 14-value slider.
+- **Workaround:** the 3 tint presets are build-configurable via
+  `port/config/e140.json` -> `ui.split_tint_presets` (default `[1,10,6]` = Orange, Green,
+  Blue; 0=Yellow .. 11=Yellow-green). Full hue selection remains available in
+  LOOKS.BIN / Control Panel.
+
+## 2. ART sidebar limited to 5 rows
+- **Symptom:** the 9-row sidebar experiment rendered 5 visible rows + 4 invisible rows.
+- **Root cause:** `Art_Select_Menu_Viewer` is a fixed 5-row layout (row descriptors at
+  1820..1836). Reverted to 5 rows (commit 8552638). Revisit if a scrollable/9-row viewer
+  layout is ever reverse-engineered.
+
+## 3. Boot-time "Art Effect" frame on the first ART slot (Bonus 1)
+- **Symptom:** booting into Kodak Chrome (1.1) shows a stale stock "Add Effect" frame
+  (2nd ART dial); switching away and back clears it. No other film sim affected.
+- **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
+  selector sid/DSE key not yet located. Cosmetic.
+
+## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
+- **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
+  (and narrowed in the PR #112 review commit) skipped the stock `E140_SETTINGS_MGR` /
+  `E140_SB_VIEWER_INIT` calls while `sd_state` was still probing. That is unsafe:
+  `SETTINGS_MGR` returns the settings object in **a0**, and the stock resume block
+  dereferences it (`0x60d5e8a2`: `mov (a0),a2` then `0x60d5e8a6`: `mov (8,a2),a2`).
+  Skipping the call leaves `a0 = P` (the SD-loader block, magic `E14P`), so the next
+  dereference faults: emulator `fault 3 at pc 0x60d5e8a6, address 0x5034314d`.
+- **Reachability:** `sd_state == 0` is the early-boot state the guards were meant to
+  protect, and it is permanent on a body with no SD card, so the skip crashes exactly
+  where it was supposed to help. It also broke `verify_art_ux_emu.mjs`'s missing-LOOKS
+  label test, because the stock `SB_VIEWER_INIT` call was skipped.
+- **Fix:** the guards are removed. All 10 ART-sidebar sites make the stock
+  `SETTINGS_MGR` / `SB_VIEWER_INIT` call unconditionally. `verify_art_ux_emu.mjs` now
+  forces `sd_state=0` and asserts a0 is the settings object for rows/icons and that the
+  label hook still reaches `SB_VIEWER_INIT`.
+- **Open:** issue #114's intermittent P-mode boot loop is **not** fixed by these guards;
+  it remains open and must be investigated in the `sd_hook` / appevent path.
+- **Status:** `emulator-only`; the reverted behavior is camera-tested only in the
+  pre-guard build `c3cf266` (PASS), not at HEAD.
+
+## 5. Color Creator looks do not apply per-look grain in v0.3.0
+- **Symptom:** in Color Creator + P, a look with heavy grain (`grain: 3` — HP5 Plus,
+  Tri-X 400, Delta 3200) crashed the camera after the shutter (nothing saved, display
+  task recovered to live view). Reproduced every time.
+- **Root cause:** `feature_grain` forced the Grainy Film II work-list and texture into a
+  Color Creator still job; the CC job's device entries are not the GF device, so the grain
+  texture tile was never allocated while the work-list still referenced it (`gr_alloc`
+  bailed on the GF-device check).
+- **Fix (v0.3.0):** Color Creator grain level 3 is **skipped** in `gr_wl` (the Grainy Film II
+  work-list is not built for a CC + `grain: 3` look). CC grain 1/2 (Combiner 1 gain only, no
+  texture) remain enabled, and ART-mode grain is unchanged and `camera-tested`. Color Creator
+  looks still apply HSL, matrix, tone, base curve, split tone and halation.
+- **Re-enable path:** make the grain texture allocation valid for the Color Creator job
+  (allocate the GF tile without forcing `GF_II_KEY`, or gate on the job device table),
+  then camera-test CC + a `grain: 3` look.
+- **Status:** fix applied; CC + HP5 re-test pending (`camera-tested`).
+- **Reference:** `port/docs/v0.3.0_crash_bisect.md`.
+
+## 6. Color Creator film-sim integration disabled in v0.3.0 (CC still-capture crash)
+- **Symptom:** in the `full-ux` build, every Color Creator still-capture crashed after the
+  shutter (JPEG written, `.ORF` missing, black screen, hard power-cycle needed). Live view
+  and ART mode were fine.
+- **Root cause (best hypothesis):** `feature_art_ux`'s slider helpers (`ux_grain_level`,
+  `ux_hl_read`) call the stock prop-getter from the still-capture image path; a CC capture
+  performs ~8 prop-getter calls vs 1 in working builds. ART mode also does them but does not
+  crash, so the exact CC-specific interaction is unresolved.
+- **Fix (v0.3.0):** Color Creator film-sim integration is **removed**. The release ships
+  ART-mode only (`--film-entry full-art`). Color Creator is 100% stock; ART keeps the full
+  pipeline (split tone, grain, halation, halo-colour sliders, atlas).
+- **Status:** `camera-tested` crash; ART-only build is `emulator-only` until the camera
+  re-test.
+- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/v0.3.0_crash_bisect.md`.

@@ -1,5 +1,97 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.3.0 — split toning + starter pack (`camera-tested`)
+
+> **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
+> [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
+>
+> **Hardware status:** `camera-tested` PASS on 2026-12-09 (build at `c3cf266`) — split tone bends
+> correctly (LV + JPEG), all four on-camera sliders read out and apply, built-in `LOOKS.BIN` split
+> works, firmware version reads `0.3`. No crashes, freezes, or corruption reported.
+>
+> **⚠ HEAD status:** everything merged after `c3cf266` — the reverted ART-sidebar `sd_state`
+> guards (the #114 mitigation left `a0` pointing at the SD-loader block and faulted; see
+> `port/docs/known_issues.md` #4), the gamma placement/header corrections, and the dead-code
+> cleanup — is **`emulator-only`** and awaits a camera re-verification run. Do not treat the
+> v0.3.0 camera PASS as covering HEAD. Issue #114's intermittent P-mode boot loop remains
+> **open**; the reverted guard did not fix it.
+
+### Highlights
+
+- **Split toning** (`feature_gamma`): per-channel 256×u16 gamma bend (OM-3 `st_run` formula) driven by
+  `LOOKS.BIN` v4 `ext[7]`/`ext[8]` — separate shadow/highlight tint and strength, applied in live view
+  and JPEG, `.ORF` untouched. **Status:** `camera-tested` (LV + JPEG output verified on E140 v1.1).
+- **Four on-camera ART sliders** (Menu → Picture Mode → `right`): **Shadow Tint / Shadow Amount /
+  Highlight Tint / Highlight Amount**, each `Look / Off / …`, persisting across Film Sim switches.
+  Tint presets are build-configurable (`port/config/e140.json` → `ui.split_tint_presets`, default
+  Orange/Green/Blue). **Status:** `camera-tested` (all 4 sliders read out and apply on E140 v1.1).
+- **v0.3.0 starter pack** — a full 32-look `LOOKS.BIN` (every available slot): 16 classic film
+  stocks (Portra 400, Ektar 100, Velvia 50, Kodachrome 64, CineStill 800T, Tri-X/HP5/Delta B&W…)
+  plus 16 bold stylised looks (Cross Process, Bleach Bypass, Infrared, Cyanotype, Sepia, Pastel Pop,
+  Acid Green, Electric Blue, Duotone Teal, Prism…) so every slot is distinct, exercising every
+  supported field: 12-sector HSL, 3×3 matrix, Blacks/Whites/HL/Mid/Shadow tone, base curve, split
+  tone, grain, bloom tint.
+  Generator: `port/scripts/make_starter_looks.py`. **Status:** `emulator-only` (starter pack
+  generated and verified in om-emu; individual looks camera-tested in prior testing).
+- **Bonus 2 fix:** synchronous `LOOKS.BIN` load before the first ART-menu thumbnail repaint (no more
+  blank thumbnails on the first open). **Status:** `emulator-only` fix, `camera-tested` behavior
+  verified implicitly (no blank thumbnails observed).
+- **Firmware version** now reports `0.3` in Setup → Firmware. **Status:** `camera-tested`.
+- ART sidebar remains the 5-row layout (the viewer is a fixed 5-row design; see
+  `port/docs/known_issues.md`). **Status:** `emulator-only` (sidebar layout verified in om-emu).
+- **Color Creator film-sim disabled in v0.3.0.** The `full-ux` (ART + CC) build crashed every Color
+  Creator still-capture (see `port/docs/v0.3.0_cc_crash_issue.md`), so v0.3.0 ships **ART-mode only**
+  (`--film-entry full-art`). Color Creator is 100% stock; ART keeps split tone, grain, halation, the
+  halo-colour sliders and atlas. A separate Color Creator grain-3 crash was fixed earlier
+  (`port/docs/known_issues.md` #5).
+
+### Verification status (v0.3.0)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Split tone gamma bend (LV + JPEG) | `camera-tested` | Verified on E140 v1.1, 2026-12-09 |
+| Split tone 4 on-camera sliders | `camera-tested` | All 4 read out and apply correctly |
+| Split tone LOOKS.BIN v4 ext[7]/ext[8] | `camera-tested` | Built-in look split works |
+| Split tone prop override (sliders) | `camera-tested` | On-camera override drives gamma |
+| Base curve selector (v4 ext[0]) | `emulator-only` | Verified in om-emu |
+| v0.3.0 starter pack (32 looks) | `emulator-only` | Generated & verified in om-emu |
+| ART sidebar 5-row layout | `emulator-only` | Viewer is fixed 5-row |
+| Firmware version 0.3 | `camera-tested` | Setup → Firmware reads 0.3 |
+| Synchronous LOOKS.BIN load | `camera-tested` | No blank thumbnails observed |
+| Binary audit (0 gap bytes, 0 clr aN) | `emulator-only` | Deterministic build, OE checksums PASS |
+| Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
+| Post-`c3cf266` HEAD (sidebar guard revert, placement/header fixes, cleanup) | `emulator-only` | Not camera-verified yet; re-run the checklist below before flashing HEAD |
+
+### Build
+
+```bash
+python3 port/scripts/build_em10iv.py \
+  --from-edits port/releases/v0.3.0/edits.json \
+  --gate-b --dist dist/v0.3.0
+```
+
+The builder emits the 32-look starter pack into `EM10MOD/LOOKS.BIN` and writes the
+matching `SHA256SUMS.txt` / `BUILD_INFO.txt`; do not regenerate `LOOKS.BIN` afterwards.
+
+Source builds use `--release v0.3.0 --film-entry full-art --fw-version 0.3 --gate-b`.
+
+Release-candidate hashes (regenerate and compare at tag time):
+
+```
+016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae  DCOLYMP/E1409999.BIN
+9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
+bf17d2780b7f07df0f0344a04ad66c3748d025b3d9a6a13a31064b04099324b2  EM10MOD/LOOKS.BIN  (32-look starter pack)
+```
+
+### Split-tone wiring note (for future settings)
+
+The ART submenu's current-value readout is driven by the firmware's **fixed popup page → sid** table,
+not by the sid in the action/item list. Each split slider therefore uses its page's fixed sid:
+`405→461, 406→887, 407→462, 408→888, 409→463, 410→889, 411→464, 412→890`. Full table and rationale in
+`port/docs/address_map.md`.
+
+---
+
 ## v0.2.0 — full ART UX (`camera-tested`)
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
@@ -11,7 +103,7 @@
 
 ### Highlights
 
-- **One `0x100`-only build** (`caduceus_both_full_ux`) binding **ART Filter + Color Creator** film
+- **One `0x100`-only build** (`caduceus_art_ux`) carrying the **ART Filter** film
   simulations with the full UX.
 - **Extended Section 6** (`+64 KiB` loaded, `0x6121c000..0x6122c000`) hosting new code/data in a proven
   loaded tail.

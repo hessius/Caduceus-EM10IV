@@ -39,6 +39,16 @@
     .equ P_RING_IDX,   40
     .equ P_RING_BUF,   48        /* 4 x 48B UTF-16LE slots in 256B P block */
 
+    /* Macro: PROP_GET key, idx
+     * Calls E140_PROP_GETTER with key in d0, idx in d1, default 0 in a0.
+     * Returns value in d0. Clobbers d2, d3. Preserves a1, a2, a3. */
+    .macro  PROP_GET key idx
+        mov     \key, d0
+        mov     \idx, d1
+        mov     0, a0
+        call    E140_PROP_GETTER, [d2, d3], 12
+    .endm
+
 _start:
 
 /* ============================================================================
@@ -135,7 +145,7 @@ osd_str_resolve:
 
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    call    E140_PROP_GETTER, [d2, d3], 12  /* prop_idx (d1) not needed after this call */
     cmp     1, d0
     blt     .Lslot_ok
     cmp     d3, d0
@@ -201,10 +211,7 @@ osd_str_resolve:
  * ============================================================================ */
 ux_grain_level:
     mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
-    mov     E140_PROP_GRAIN_KEY, d0
-    clr     d1
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_GRAIN_KEY, 0
     mov     (4, sp), a1
 
     cmp     1, d0
@@ -229,16 +236,10 @@ ux_grain_level:
  * ============================================================================ */
 ux_hl_read:
     mov     a1, a2                   /* preserve look_rec in callee-saved a2 */
-    mov     E140_PROP_HAL_KEY, d0
-    clr     d1                       /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_HAL_KEY, 0   /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
     mov     d0, d2                   /* d2 = sid 463 val */
 
-    mov     E140_PROP_HAL_KEY, d0
-    mov     2, d1                    /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_HAL_KEY, 2   /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
     mov     d0, d3                   /* d3 = sid 889 val */
     mov     a2, a1                   /* restore a1 = look_rec */
 
@@ -461,7 +462,7 @@ ux_art_sb_rows:
     mov     d0, d1
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
-    bne     .Lsb_five
+    bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
     cmp     74, d0                   /* stock Grainy Film -> 5 rows */
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
@@ -476,6 +477,10 @@ ux_art_sb_row2:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Stock call, always.  Do not gate this on sd_state: SETTINGS_MGR returns the
+       settings object in a0 and the resume block dereferences it (0x60d5e8a2/
+       0x60d5e92a/0x60d5e99d), so skipping the call leaves a0 = P and faults at
+       (P+8).  See port/docs/known_issues.md #4. */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW2_RESUME      /* 0x60d5e8a2 */
 
@@ -487,6 +492,10 @@ ux_art_sb_row3:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Stock call, always.  Do not gate this on sd_state: SETTINGS_MGR returns the
+       settings object in a0 and the resume block dereferences it (0x60d5e8a2/
+       0x60d5e92a/0x60d5e99d), so skipping the call leaves a0 = P and faults at
+       (P+8).  See port/docs/known_issues.md #4. */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW3_RESUME      /* 0x60d5e92a */
 
@@ -498,6 +507,10 @@ ux_art_sb_row4:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Stock call, always.  Do not gate this on sd_state: SETTINGS_MGR returns the
+       settings object in a0 and the resume block dereferences it (0x60d5e8a2/
+       0x60d5e92a/0x60d5e99d), so skipping the call leaves a0 = P and faults at
+       (P+8).  See port/docs/known_issues.md #4. */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
 
@@ -505,10 +518,12 @@ ux_art_sb_icon2:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     461, d0
     jmp     E140_SB_ICON2_RESUME     /* 0x60d5a4af */
 1:
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     (4, a2), d0
     jmp     E140_SB_ICON2_RESUME
@@ -517,10 +532,12 @@ ux_art_sb_icon3:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     463, d0
     jmp     E140_SB_ICON3_RESUME     /* 0x60d5a522 */
 1:
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     (8, a2), d0
     jmp     E140_SB_ICON3_RESUME
@@ -529,10 +546,12 @@ ux_art_sb_icon4:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     889, d0
     jmp     E140_SB_ICON4_RESUME     /* 0x60d5a59d */
 1:
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     (12, a2), d0
     jmp     E140_SB_ICON4_RESUME
@@ -549,6 +568,8 @@ ux_art_sb_lbls:
     mov     E140_SB_LBL_ROW4, d0     /* {sb_hcol_vals, 5} */
     mov     d0, (1836, a0)
 1:
+    /* Stock call, always.  Gating this on sd_state skipped the viewer initializer
+       during every early-boot render and forever on a card-less body. */
     mov     d2, a0
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
     jmp     E140_SB_LBLS_RESUME
@@ -695,7 +716,7 @@ osd_icon_try_draw:
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
     call    E140_PROP_GETTER, [d2, d3], 12
-    mov     (16, sp), d1             /* d1 = max_var */
+    mov     (16, sp), d1             /* d1 = max_var (prop_idx not needed after this call) */
     cmp     1, d0
     blt     .Loi_chk_looks
     cmp     d1, d0
@@ -1568,6 +1589,27 @@ ux_custom_str_tbl:
     .hword 0x7f03, (.Ls_hc_amber - ux_str_pool)
     .hword 0x7f04, (.Ls_hc_warm - ux_str_pool)
     .hword 0x7f05, (.Ls_hc_blue - ux_str_pool)
+    .hword 0x7f10, (.Ls_look_plain - ux_str_pool)
+    .hword 0x7f11, (.Ls_off_plain - ux_str_pool)
+    .hword 0x7f12, (.Ls_low_plain - ux_str_pool)
+    .hword 0x7f13, (.Ls_med_plain - ux_str_pool)
+    .hword 0x7f14, (.Ls_high_plain - ux_str_pool)
+    .hword 0x7f15, (.Ls_yellow - ux_str_pool)
+    .hword 0x7f16, (.Ls_orange - ux_str_pool)
+    .hword 0x7f17, (.Ls_orange_red - ux_str_pool)
+    .hword 0x7f18, (.Ls_red - ux_str_pool)
+    .hword 0x7f19, (.Ls_magenta - ux_str_pool)
+    .hword 0x7f1a, (.Ls_violet - ux_str_pool)
+    .hword 0x7f1b, (.Ls_blue - ux_str_pool)
+    .hword 0x7f1c, (.Ls_blue_cyan - ux_str_pool)
+    .hword 0x7f1d, (.Ls_cyan - ux_str_pool)
+    .hword 0x7f1e, (.Ls_green_cyan - ux_str_pool)
+    .hword 0x7f1f, (.Ls_green - ux_str_pool)
+    .hword 0x7f20, (.Ls_yellow_green - ux_str_pool)
+    .hword 0x7f21, (.Ls_shadow_tint - ux_str_pool)
+    .hword 0x7f22, (.Ls_shadow_amt - ux_str_pool)
+    .hword 0x7f23, (.Ls_highlight_tint - ux_str_pool)
+    .hword 0x7f24, (.Ls_highlight_amt - ux_str_pool)
     .hword 0, 0
 
 ux_str_tbl:
@@ -1627,6 +1669,48 @@ ux_str_pool:
     .hword 'C','o','l','o','r',':',' ','W','a','r','m',0
 .Ls_hc_blue:
     .hword 'C','o','l','o','r',':',' ','B','l','u','e',0
+.Ls_look_plain:
+    .hword 'L','o','o','k',0
+.Ls_off_plain:
+    .hword 'O','f','f',0
+.Ls_low_plain:
+    .hword 'L','o','w',0
+.Ls_med_plain:
+    .hword 'M','e','d',0
+.Ls_high_plain:
+    .hword 'H','i','g','h',0
+.Ls_yellow:
+    .hword 'Y','e','l','l','o','w',0
+.Ls_orange:
+    .hword 'O','r','a','n','g','e',0
+.Ls_orange_red:
+    .hword 'O','r','a','n','g','e','-','r','e','d',0
+.Ls_red:
+    .hword 'R','e','d',0
+.Ls_magenta:
+    .hword 'M','a','g','e','n','t','a',0
+.Ls_violet:
+    .hword 'V','i','o','l','e','t',0
+.Ls_blue:
+    .hword 'B','l','u','e',0
+.Ls_blue_cyan:
+    .hword 'B','l','u','e','-','c','y','a','n',0
+.Ls_cyan:
+    .hword 'C','y','a','n',0
+.Ls_green_cyan:
+    .hword 'G','r','e','e','n','-','c','y','a','n',0
+.Ls_green:
+    .hword 'G','r','e','e','n',0
+.Ls_yellow_green:
+    .hword 'Y','e','l','l','o','w','-','g','r','e','e','n',0
+.Ls_shadow_tint:
+    .hword 'S','h','a','d','o','w',' ','T','i','n','t',0
+.Ls_shadow_amt:
+    .hword 'S','h','a','d','o','w',' ','A','m','o','u','n','t',0
+.Ls_highlight_tint:
+    .hword 'H','i','g','h','l','i','g','h','t',' ','T','i','n','t',0
+.Ls_highlight_amt:
+    .hword 'H','i','g','h','l','i','g','h','t',' ','A','m','o','u','n','t',0
 
     .balign 2
 oi_var31_ids:

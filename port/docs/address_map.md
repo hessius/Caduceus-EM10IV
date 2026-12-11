@@ -185,21 +185,92 @@
 ### 2.8 ART Left-Hand Sidebar & Picture Mode Submenu Pickers (`feature_art_ux`)
 - **ART Left-Hand Sidebar (`0x13c3` `Art_Select_Menu_Actuator` / `Art_Select_Menu_Viewer`):**
   - Stock `tbl1` (`0x60fbb644`) & `tbl2` (`0x60fbcf14`) remain **100% stock untouched**; all sidebar overrides gate dynamically on `ux_has_looks()`.
-  - Row count check at `0x60de29ae` inside `0x60de2941` (`camera-tested`): hooked to `ux_art_sb_rows`, returning `5` rows (`0x60de29b8`) for all ART filters when `LOOKS.BIN` is active while preserving stock `3` rows (`0x60de29b4`) when `LOOKS.BIN` is absent and preserving Art Bracketing (`sid 280 == 3`) clamp to `2` rows (`0x60de29c8`).
-  - Sidebar row SID hooks inside `0x60d5e849` (`emulator-only`): Row 2 (`0x60d5e89b` -> `ux_art_sb_row2`, `sid 461` Grain), Row 3 (`0x60d5e923` -> `ux_art_sb_row3`, `sid 463` Halation), and Row 4 (`0x60d5e996` -> `ux_art_sb_row4`, `sid 889` Halo Color -> `prop(0xdd71, 2, 0)`), jumping to `0x60d5ea26` when `LOOKS.BIN` is active and calling `settings_mgr` (`0x607f2719`) -> stock resume (`0x60d5e8a2` / `0x60d5e92a` / `0x60d5e99d`) otherwise.
-  - Sidebar vertical icon SID hooks (`0x60d5a4a5` -> `ux_art_sb_icon2`, `0x60d5a518` -> `ux_art_sb_icon3`, `0x60d5a593` -> `ux_art_sb_icon4`, `emulator-only`): test `ux_has_looks()` before `settings_mgr` (`0x607f2719`), preserving `a2`/`a3`/`d2` and dynamically supplying `461 / 463 / 889` (or stock `(4/8/12, a2)` when `LOOKS.BIN` absent).
-  - Sidebar bottom option-label descriptor hook (`0x60d59d99` -> `ux_art_sb_lbls` before `0x60d59ea5` viewer init, `emulator-only`): rewrites `Art_Select_Menu_Viewer` `(1828/1832/1836, d2)` descriptors from stock Add Effect / Filter / Color (`0x60fbb5b4/5f8/63c`) to extended Section 6 5-entry descriptors (`Grain: Look..High`, `Halation: Look..High`, `Color: Look..Blue`) when `LOOKS.BIN` is active; leaves stock untouched otherwise.
+  - Row count check at `0x60de29ae` inside `0x60de2941` (`camera-tested` for the 3/5-row paths): hooked to `ux_art_sb_rows`, returning `9` rows (`0x60de29c6` via custom path) for all ART filters when `LOOKS.BIN` is active while preserving stock `5` rows (`0x60de29b8`, Grainy Film) and `3` rows (`0x60de29b4`) when `LOOKS.BIN` is absent and preserving Art Bracketing (`sid 280 == 3`) clamp to `2` rows (`0x60de29c8`).
+  - Sidebar row SID hooks inside `0x60d5e849` (`emulator-only`): Row 2 (`0x60d5e89b` -> `ux_art_sb_row2`, `sid 461` Grain), Row 3 (`0x60d5e923` -> `ux_art_sb_row3`, `sid 463` Halation), and Row 4 (`0x60d5e996` -> `ux_art_sb_row4`, `sid 889` Halo Color -> `prop(0xdd71, 2, 0)`), jumping to `0x60d5ea26` when `LOOKS.BIN` is active and calling `settings_mgr` (`0x607f2719`) -> stock resume (`0x60d5e8a2` / `0x60d5e92a` / `0x60d5e99d`) otherwise. (The ART sidebar stays at 5 rows — `Art_Select_Menu_Viewer` is a fixed 5-row layout.)
+  - Sidebar vertical icon SID hooks (`0x60d5a4a5` -> `ux_art_sb_icon2`, `0x60d5a518` -> `ux_art_sb_icon3`, `0x60d5a593` -> `ux_art_sb_icon4`, `emulator-only`): test `ux_has_looks()` before `settings_mgr` (`0x607f2719`), preserving `a2`/`a3`/`d2` and dynamically supplying `461 / 463 / 889` (or stock `(4/8/12, a2)` when `LOOKS.BIN` absent). Split rows 5..8 leave icons stock (no dedicated icon hook).
+  - Sidebar bottom option-label descriptor hook (`0x60d59d99` -> `ux_art_sb_lbls` before `0x60d59ea5` viewer init, `emulator-only`): rewrites `Art_Select_Menu_Viewer` `(1828..1852, d2)` descriptors from stock Add Effect / Filter / Color to extended Section 6 descriptors (`Grain: Look..High`, `Halation: Look..High`, `Color: Look..Blue`, `Look/Off + 12 hues` x2, `Look/Off/Low/Med/High` x2) when `LOOKS.BIN` is active; leaves stock untouched otherwise.
   - Sidebar horizontal item value tables (`0x611b5138` `sid 461`, `0x611b5150` `sid 463`): `vals` pointer fields at `0x611b514c` / `0x611b5164` redirected to `0x6121f000..` tables mapping values `0..4` to `Grain: Look..High` (`0x0afc..0x0b00`) and `Halation: Look..High` (`0x0b01..0x0b05`).
-- **Global OSD Custom String IDs (`0x7f00..0x7f05` in `osd_str_hook`, `emulator-only`):**
-  - Resolved before stock `E140_P_GET` / `LANG_BANK_GET`: `0x7f00 -> "Halo Color"`, `0x7f01..0x7f05 -> "Color: Look / Red / Amber / Warm / Blue"`.
+- **Global OSD Custom String IDs (`0x7f00..0x7f05` + `0x7f10..0x7f24` in `osd_str_hook`, `emulator-only`):**
+  - Resolved before stock `E140_P_GET` / `LANG_BANK_GET`: `0x7f00 -> "Halo Color"`, `0x7f01..0x7f05 -> "Color: Look / Red / Amber / Warm / Blue"`; `0x7f10..0x7f14 -> "Look / Off / Low / Med / High"`, `0x7f15..0x7f20 -> 12 split hues (Yellow..Yellow-green)`, `0x7f21..0x7f24 -> "Shadow Tint" / "Shadow Amount" / "Highlight Tint" / "Highlight Amount"`.
 - **Menu -> Picture Mode -> `right` ART Submenu Layers 1–4 (`emulator-only`):**
-  - Filters out 31 unused stock `Add Effects` SIDs (`370..380, 467, 662, 664, 873..886, 1455, 1456, 1461`) plus old filter/color SIDs (`FILTER_SIDS`), keeping stock Variation (`I/II/III`) items and appending 3 rows: `Grain` (`sid 461`, `0x02490004`, `page 405`), `Halation` (`sid 463`, `0x024a0004`, `page 409`), and `Halo Color` (`sid 889`, `0x7f000004`, `page 410`).
+   - **CRITICAL — popup page -> fixed sid table (firmware submenu value readout):** the ART submenu shows a row's *current value* from the sid the firmware FIXED to that row's popup page — it ignores the sid in the action/item list. So every split slider MUST use its page's fixed sid, or its value won't display (this bit `page 406` for four builds). Stock mapping (from the stock action table `0x611326e0` + camera tests):
+
+     | page | fixed sid | used for |
+     |------|-----------|----------|
+     | 405  | 461       | Grain |
+     | 406  | 887       | **Shadow Tint** |
+     | 407  | 462       | **Shadow Amount** |
+     | 408  | 888       | **Highlight Tint** |
+     | 409  | 463       | Halation |
+     | 410  | 889       | Halo Color |
+     | 411  | 464       | **Highlight Amount** |
+     | 412  | 890       | (spare) |
+
+  - Filters out 31 unused stock `Add Effects` SIDs (`370..380, 467, 662, 664, 873..886, 1455, 1456, 1461`) plus old filter/color SIDs (`FILTER_SIDS`), keeping stock Variation (`I/II/III`) items and appending 7 rows: `Grain` (`sid 461`, `0x02490004`, `page 405`), `Halation` (`sid 463`, `0x024a0004`, `page 409`), `Halo Color` (`sid 889`, `0x7f000004`, `page 410`), and the four split-tone sliders `Shadow Tint` (`sid 887`, `page 406`, DSE `0xdd61` idx2), `Shadow Amount` (`sid 462`, `page 407`, DSE `0xdd61` idx1), `Highlight Tint` (`sid 888`, `page 408`, DSE `0xdd61` idx3), `Highlight Amount` (`sid 464`, `page 411`, DSE `0xdd71` idx1). All four are free 5-value "slider" sids (standard setter).
   - **Layer 1 (Menu Descriptors):** `Table A` (`0x611a4e34`, empty str `0x611994c4`) & `Table B` (`0x611b1acc`, empty str `0x611a6084`), 43 ART pages (`indices 1..41, 46, 47`).
   - **Layer 2 (Runtime Visibility `u16 sid[]`):** `0x61136df4` (`12 x 32 B` multi-variation, read by `0x60ddc232`), `0x61137314` (`16 x 12 B` base), `0x61137764` (`27 x 12 B` variation, read by `0x60ddc3ca`).
-  - **Layer 3 (Right-Key Action Dispatch):** `0x611326e0` (`43 x 36 B`), appending `[1, 461, 0, 8, 405, 0]`, `[1, 463, 0, 8, 409, 0]`, and `[1, 889, 0, 8, 410, 0]` for all 43 ART pages.
-  - **Layer 4 (Value Picker Popup Descriptors):** `0x611bd5b4` (`page 405 / id 0x69` Grain), `0x611bd614` (`page 409 / id 0x6d` Halation), and `0x611bd62c` (`page 410 / id 0x6e` Halo Color — `+4` header patched to `0x7f000004` via `popup_hcol_hdr`, `+12/+16` patched to `0x7f01..0x7f05` + blank help); `Monochrome` descriptors (`0x611bd584`, `0x611bd59c`) remain 100% stock untouched.
+  - **Layer 3 (Right-Key Action Dispatch):** `0x611326e0` (`43 x 36 B`), appending `[1, 461, 0, 8, 405, 0]`, `[1, 463, 0, 8, 409, 0]`, `[1, 889, 0, 8, 410, 0]`, and `[1, 462/887/888/464, 0, 8, 406/407/408/411, 0]` for all 43 ART pages.
+  - **Layer 4 (Value Picker Popup Descriptors):** `0x611bd5b4` (`page 405 / id 0x69` Grain), `0x611bd614` (`page 409 / id 0x6d` Halation), `0x611bd62c` (`page 410 / id 0x6e` Halo Color — `+4` header patched to `0x7f000004`), plus the four split pickers `0x611bd5cc/0x611bd5e4/0x611bd5fc/0x611bd644` (`pages 406/407/408/411`, repurposed dropped Add-Effect pages) with their `+4` headers patched to `0x7f21..0x7f24`; `Monochrome` descriptors (`0x611bd584`, `0x611bd59c`) remain 100% stock untouched.
 - **Global OSD Icon Draw Hook (`osd_icon_hook` @ `0x60d05896`, `camera-tested` build `40a0157e…`, 2026-12-08):**
   - Replaces stock ART icons with dynamic Film Sim look badges (custom `fmt=10` PackBits, 16-bit row offsets, `8 bpp`, palette `{0x00, 0x04 white, 0x05 gray, 0x0d orange, 0x10 black}`). Displaced 7 B (`mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne`), resumes stock at `0x60d058a0`; inner blit `0x60d05939`; icon table pointer read from `0x61fc0e58`.
   - **Live View ART touch button** (`0x04a4..` base `54x54`, `style 1`): white rounded badge, orange `1.1` slot tag, black look initials (`KC`).
   - **Quick Menu / Live Control / SCP pills** (`31-slot` RIDs `0x110f..`, `0x1130..`, `0x1156..` (`0x117a` at slot 13), `0x11bb..`; `16-slot` base RIDs `0x00a3..` `50x38`, `0x00a4..` `64x48`, `0x11d2..` `44x32`, `style 0`): dark pill, gray border, orange tag, white initials.
   - **1.1 vs 1.2 telling-apart:** 31-slot RIDs map directly to a slot; base RIDs call `prop_getter(0x44c1, idx, 0)` at draw time to pick the active variation (slot = `base_slot + var - 1`). Missing `LOOKS.BIN`, unassigned slots, and non-ART RIDs fall back 100% to the stock `fmt=14` icon.
+
+### 2.9 Per-look Base Curve + Split Tone (`feature_gamma`, `emulator-only`)
+- **Hook:** `0x603bbdd0` (`call gamma_select,[d2,d3,a2,a3],28` → 5-B `jmp gm_hook`), code at `0x61228000` in extended Section 6; resumes stock at `0x603bbdd5`. Merges and replaces `feature_base_curve` in `caduceus_both_full_ux`.
+- **Base curve (v4 `ext[0]` 1..7):** when the stock selector returns R=G=B, points all three R/G/B gamma slots (`caller (68/72/76,sp)`) at the mapped stock curve (`standard/auto/pale/light/pop/flat/log`, table `0x604ef1a8` + 512 B/curve).
+- **Split tone (v4 `ext[7]` shadows / `ext[8]` highlights, OM-3 st_run formula):** copies the (possibly base-curve-selected) 256×u16 gamma curve into the Sec-6 headroom (`0x61227010/0x61227210/0x61227410`), bends R/G/B, and re-points the slots; rebuilt only when the source pointer or split word changes (`header @ 0x61227000`).
+- **On-camera override:** `prop_getter` reads `0xdd62` (Shadow Tint: Look/Off/12 hues), `0x6005e96f` call with `d0=0xdd62`, `d1=2`), `0xdd63` (Shadow Amount: Look/Off/Low/Med/High), `0xdd72`/`0xdd73` (Highlight Tint/Amount), overriding the look's split; Look+Look uses the look's bytes, Off disables.
+
+---
+## 3. Formal Prop Mapping Verification Table
+
+> **Verification Policy (`AGENTS.md` Rule 12):** Every prop mapping below was empirically verified against `E140` v1.1 stock firmware via `om-emu` runtime execution and/or camera test. The table documents the `prop_getter` key, DSE storage index, value encoding, and verification status.
+
+| Logical Name | Prop Key | DSE Index | Value Encoding | Meaning | Used By | Verification Status | Notes |
+|---|---|---|---|---|---|---|---|
+| `PROP_ART_VAR` | `0x44C1` | 0..12 | `0=Look`, `1..max_var` = variation I/II/III | Active ART variation per slot | `art_ux.s` icon draw, `patch.py` Layer 3/4 | `camera-tested` | Lock-free read; `prop_idx` from `art_slot_tbl[slot][2]` |
+| `PROP_GRAIN` | `0xDD61` | 0 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Grain level | `art_ux.s` `ux_grain_level`, sidebar row 2 (`sid 461`) | `camera-tested` | Sid 461 is 5-value "slider" type (`w4=0x0100`) |
+| `PROP_HALATION` | `0xDD71` | 0 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Halation level | `art_ux.s` `ux_hl_read`, sidebar row 3 (`sid 463`) | `camera-tested` | Sid 463 is 5-value "slider" type |
+| `PROP_HAL_COLOR` | `0xDD71` | 2 | `0=Look`, `1=Red`, `2=Amber`, `3=Warm`, `4=Blue` | Halo Color tint | `art_ux.s` `ux_hl_read`, sidebar row 4 (`sid 889`) | `camera-tested` | Sid 889 is 5-value "slider" type |
+| `PROP_SH_TINT` | `0xDD61` | 2 | `0=Look`, `1=Off`, `2..13=preset hue` | Shadow Tint (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 887`) | `camera-tested` | **Must use sid 887** (page 406 fixed sid) for value readout |
+| `PROP_SH_AMT` | `0xDD61` | 1 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Shadow Amount (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 462`) | `camera-tested` | **Must use sid 462** (page 407 fixed sid) for value readout |
+| `PROP_HL_TINT` | `0xDD61` | 3 | `0=Look`, `1=Off`, `2..13=preset hue` | Highlight Tint (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 888`) | `camera-tested` | **Must use sid 888** (page 408 fixed sid) for value readout |
+| `PROP_HL_AMT` | `0xDD71` | 1 | `0=Look`, `1=Off`, `2=Low`, `3=Med`, `4=High` | Highlight Amount (split tone) | `gamma.s` `split_resolve_axis`, ART submenu (`sid 464`) | `camera-tested` | **Must use sid 464** (page 411 fixed sid) for value readout |
+
+> **Critical Note:** The split tone sliders (Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount) **must** use the sid their popup page is fixed to by the firmware's submenu value readout (see Section 4 below). Using any other sid will result in the slider value not displaying correctly in the ART submenu, even if the prop getter/setter works correctly for the underlying value.
+
+---
+
+## 4. Popup Page → Fixed SID Mapping Specification (Firmware Submenu Value Readout)
+
+> **Source:** Empirically verified on `E140` v1.1 stock firmware via `om-emu` runtime execution and camera test. This is the **authoritative specification** for ART submenu value readout — the firmware reads the value from the **fixed sid** for each popup page, NOT from the sid in the action/item list.
+
+| Popup Page | Page ID (hex) | Fixed SID | SID Type | Used For | Verification Status | Notes |
+|---|---|---|---|---|---|---|
+| 405 | `0x0195` | 461 | 5-value slider (`w4=0x0100`) | Grain | `camera-tested` | Stock Grain page |
+| 406 | `0x0196` | **887** | 5-value slider (`w4=0x0100`) | **Shadow Tint** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 407 | `0x0197` | **462** | 5-value slider (`w4=0x0100`) | **Shadow Amount** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 408 | `0x0198` | **888** | 5-value slider (`w4=0x0100`) | **Highlight Tint** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 409 | `0x0199` | 463 | 5-value slider (`w4=0x0100`) | Halation | `camera-tested` | Stock Halation page |
+| 410 | `0x019A` | 889 | 5-value slider (`w4=0x0100`) | Halo Color | `camera-tested` | Stock Halo Color page |
+| 411 | `0x019B` | **464** | 5-value slider (`w4=0x0100`) | **Highlight Amount** | `camera-tested` | Repurposed from dropped Add-Effect page |
+| 412 | `0x019C` | 890 | 5-value slider (`w4=0x0100`) | (spare) | `analysis/guess` | Not currently used |
+
+> **Design Rule:** Every split tone slider **must** be assigned the sid corresponding to its popup page in the table above. The action/item list sid is ignored for value display; the firmware reads from the fixed sid. This was the root cause of the "crossed readout" bug where Shadow Tint (page 406) showed Shadow Amount's value (page 407's sid 462) and vice versa — fixed by assigning each slider its page's fixed sid.
+
+---
+
+## 5. Section 6 Extended Address Layout
+
+> **Note:** Extended Section 6 (`0x6121c000..0x6122c000`, 64 KiB) is used by Caduceus for code and data. All addresses are `emulator-only` verified; `camera-tested` for the subset exercised in Phase 4.
+
+| Range | Size | Used By | Description |
+|---|---|---|---|
+| `0x6121d000..0x6121f000` | 8 KiB | `feature_art_ux` | OSD GetString hook, ART sidebar helpers, icon draw hook |
+| `0x6121f000..0x61227000` | 32 KiB | `feature_art_ux` | ART submenu item/value/popup tables (Layer 1–4 data) |
+| `0x61227000..0x61227600` | 1.5 KiB | `feature_gamma` | Split tone RAM headroom: header + 3×256×u16 bent curves |
+| `0x61228000..0x61229000` | 4 KiB | `feature_gamma` | Gamma hook code (`gm_hook`, `split_resolve_axis`, etc.) |
+
+---

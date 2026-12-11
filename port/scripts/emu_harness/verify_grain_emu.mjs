@@ -8,6 +8,8 @@
  *          (key=11 and key=2) -> builds Grainy Film II Block-1 list
  *          (job+11314 >= 4, entry 2 == 0x60368bb8, mod 2 == 0x60368b3f,
  *          entry 3 == 0x60368f31), and restores original job+11308 key!
+ *        - Color Creator (key=11) grain level 3 is DISABLED -> stock work-list
+ *          (ART grain 3 still builds the GF list).
  *        - Negative controls (grain=0, job+16!=0, split mode +25=2, gated job
  *          types 0x10/0x20/0x40/0x100/0x0030/0x0130, missing LOOKS.BIN) ->
  *          stock 0x6037494c work-list (entry 2/3 != 0x60368bb8).
@@ -202,6 +204,21 @@ await runWithSession(true, async (s) => {
     assert.equal(res.entry3, GF_OUT_ENTRY, `wl key=${key} entry3=0x60368f31`);
   }
   console.log('  [PASS] Work-list dispatch (key=11 & key=2, grain=2 -> 0x60368bb8/0x60368b3f/0x60368f31, key restored)');
+
+  // 1a2. Color Creator grain level 3 is disabled (GF texture cannot allocate for a CC job)
+  assert.equal(s.step('SET:617=3').ok, true); // grain=3
+  {
+    const resCc3 = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
+    assert.notEqual(resCc3.entry2, GF_DEV_ENTRY, 'CC grain=3 must stay stock (GF texture disabled)');
+    assert.notEqual(resCc3.entry3, GF_DEV_ENTRY, 'CC grain=3 must stay stock');
+  }
+  {
+    const resArt3 = callWorkList(s, { key: 2, jobType: 0x1000, flags: 0, job12: 0 });
+    assert.equal(resArt3.entry2, GF_DEV_ENTRY, 'ART grain=3 must still build the GF list');
+    assert.equal(resArt3.entry3, GF_OUT_ENTRY, 'ART grain=3 entry3 must be the GF output entry');
+  }
+  assert.equal(s.step('SET:617=2').ok, true); // back to grain=2 for the negative controls
+  console.log('  [PASS] Work-list dispatch grain 3 (CC -> stock, ART -> GF)');
 
   // 1b. Work-list negative controls (note 0x80 Soft Focus flag is allowed for Halation composition)
   for (const [label, opts] of [

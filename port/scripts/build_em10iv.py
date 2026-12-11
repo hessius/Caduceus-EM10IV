@@ -477,6 +477,8 @@ FILM_ENTRY_TARGETS = {
     "color-wheel": "caduceus_cc",
     "both": "caduceus_both",
     "full-ux": "caduceus_both_full_ux",
+    "full-art": "caduceus_art_ux",
+    "bootdiag": "caduceus_bootdiag",
 }
 TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
 TARGETS.update({
@@ -523,14 +525,32 @@ TARGETS.update({
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation", "feature_halation_cpu",
     ],
+    "caduceus_both_split": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext", "feature_gamma",
+    ],
     "sec6_ext_probe": [
         "safety_step3_text", "feature_sec6_ext",
     ],
     "caduceus_both_full_ux": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint",
+        "feature_gamma", "feature_lcd_tint",
         "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
         "feature_grain", "feature_halation", "feature_halation_cpu",
+    ],
+    "caduceus_art_ux": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_gamma", "feature_lcd_tint",
+        "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
+        "feature_grain", "feature_halation", "feature_halation_cpu",
+    ],
+    "caduceus_bootdiag": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_gamma", "feature_lcd_tint",
+        "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
+        "feature_grain", "feature_halation", "feature_halation_cpu",
+        "feature_boot_diag",
     ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
@@ -542,7 +562,10 @@ TARGET_FILM_ENTRY["caduceus_both_grain_select"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
+TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
+TARGET_FILM_ENTRY["caduceus_bootdiag"] = "art-mode"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -620,6 +643,11 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 
 
 RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
+# v0.3.0 ships the complete 32-look starter pack (see docs/RELEASE_NOTES.md); older
+# release tags keep their 4-look diagnostic sample so their recorded hashes stay
+# reproducible.
+RELEASE_STARTER_LOOKS_TAGS = {"v0.3.0"}
+RELEASE_STARTER_LOOKS_GENERATOR = ROOT / "port/scripts/make_starter_looks.py"
 RELEASE_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?$")
 
 
@@ -688,7 +716,9 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
     rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
 
     looks_path = mod / "LOOKS.BIN"
-    subprocess.run([sys.executable, str(RELEASE_LOOKS_GENERATOR), "--out", str(looks_path)],
+    looks_gen = (RELEASE_STARTER_LOOKS_GENERATOR if tag in RELEASE_STARTER_LOOKS_TAGS
+                 else RELEASE_LOOKS_GENERATOR)
+    subprocess.run([sys.executable, str(looks_gen), "--out", str(looks_path)],
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)
 
@@ -907,6 +937,7 @@ def main():
     if args.ux and args.film_entry:
         ap.error("--ux and --film-entry are mutually exclusive")
 
+    entry_mode = args.film_entry
     if args.ux:
         modules = list(TARGETS[UX_TARGETS[args.ux]])
         if args.no_art_thumbnails:
@@ -918,12 +949,15 @@ def main():
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
         modules = args.module
     elif args.film_entry:
-        modules = list(TARGETS[FILM_ENTRY_TARGETS[args.film_entry]])
+        target = FILM_ENTRY_TARGETS[args.film_entry]
+        modules = list(TARGETS[target])
+        # "full-ux" selects the full-ux target but the core module's entry mode is "both".
+        entry_mode = TARGET_FILM_ENTRY.get(target, args.film_entry)
     else:
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], modules, film_entry=args.film_entry
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode
     )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)

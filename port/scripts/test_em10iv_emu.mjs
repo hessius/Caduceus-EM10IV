@@ -434,6 +434,18 @@ async function testEntrypointMatrix() {
     edits[mode] = out;
   }
 
+  // Standalone --film-entry full-ux must select the full-ux target and pass the
+  // core module's "both" entry mode (regression: it used to pass "full-ux").
+  const fullUxOut = '/tmp/e140_entry_full-ux.json';
+  const fullUxBuild = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--film-entry', 'full-ux', '--emit-edits', fullUxOut,
+  ]);
+  if (fullUxBuild.status !== 0) throw new Error(`--film-entry full-ux build failed:\n${fullUxBuild.stdout}\n${fullUxBuild.stderr}`);
+  const fullUxSpec = JSON.parse(fs.readFileSync(fullUxOut, 'utf8'));
+  assert.ok(fullUxSpec.modules.includes('feature_art_ux'), 'full-ux: feature_art_ux missing');
+  assert.equal(fullUxSpec.edits.filter((e) => e.addr === '0x60c50d86').length, 1, 'full-ux: ART atlas hook missing');
+  log('  [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")');
+
   // ART entry: full existing ART verifier, minus the 0x102 atlas section.
   const art = runCmd('node', ['port/scripts/emu_harness/verify_art_filter_emu.mjs'], {
     env: { ...process.env, E140_EDITS: edits['art-mode'], E140_SKIP_ART_ATLAS: '1' },
@@ -667,6 +679,30 @@ async function testEntrypointMatrix() {
   if (uxVer.status !== 0) {
     throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
   }
+
+  // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
+  const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (splitEmuVer.status !== 0) {
+    throw new Error(`verify_split_emu failed:\n${splitEmuVer.stdout}\n${splitEmuVer.stderr}`);
+  }
+  const splitUiVer = runCmd('node', ['port/scripts/emu_harness/verify_split_ui.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (splitUiVer.status !== 0) {
+    throw new Error(`verify_split_ui failed:\n${splitUiVer.stdout}\n${splitUiVer.stderr}`);
+  }
+  log('- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)');
+
+  // Explicit both-entry coverage of the split stage (gamma hook present in full-ux).
+  const bothSplitVer = runCmd('node', ['port/scripts/emu_harness/verify_both_entrypoints_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (bothSplitVer.status !== 0) {
+    throw new Error(`verify_both_entrypoints (full-ux split) failed:\n${bothSplitVer.stdout}\n${bothSplitVer.stderr}`);
+  }
+  log('- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)');
   await withEmuSession(
     'caduceus_both_full_ux_boot',
     [fullUxEdits],

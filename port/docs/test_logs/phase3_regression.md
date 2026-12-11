@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-08T15:18:30.994Z
+**Date:** 2026-12-11T13:14:30.306Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 80d69bc27716f1f765e7c672cbe4913251f863c9ceadfa8090058dfe18bcf7b1
-- Build 2 SHA256SUMS hash: 80d69bc27716f1f765e7c672cbe4913251f863c9ceadfa8090058dfe18bcf7b1
+- Build 1 SHA256SUMS hash: b6ef79e021f8cc95f15c027014d10c4300599b1cb1517ff82a430d91bb967102
+- Build 2 SHA256SUMS hash: b6ef79e021f8cc95f15c027014d10c4300599b1cb1517ff82a430d91bb967102
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 20 targets (PASS)
-- clr aN instructions: 0 (PASS across 20 targets)
-- OE re-parse & checksum: PASS across 20 targets
+- Inter-section gap bytes: 0 across all 22 targets (PASS)
+- clr aN instructions: 0 (PASS across 22 targets)
+- OE re-parse & checksum: PASS across 22 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -114,6 +114,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
 ## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)
+  [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")
 - **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)
 - **color-wheel: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
 - **both: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
@@ -134,6 +135,8 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
+- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
+- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 
