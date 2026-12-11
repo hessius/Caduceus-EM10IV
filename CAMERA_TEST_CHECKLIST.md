@@ -3,7 +3,7 @@
 **Build:** `v0.3.0`, `full-art` entry point (ART only; Color Creator is stock), firmware `0.3`  
 **Flash artifact:** `dist/v0.3.0/DCOLYMP/E1409999.BIN`  
 **SHA-256:** `016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae`  
-**LOOKS.BIN (32-look starter pack):** `dist/v0.3.0/EM10MOD/LOOKS.BIN` — `2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86`  
+**LOOKS.BIN (32-look starter pack):** `dist/v0.3.0/EM10MOD/LOOKS.BIN` — `bf17d2780b7f07df0f0344a04ad66c3748d025b3d9a6a13a31064b04099324b2`  
 **Stock restore:** `dist/v0.3.0/restore/E1409999.BIN` — `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`  
 **Build commit:** `617b05f6b3a94650eb94bf9f1f3175e7a5ad6013`  
 **Edits JSON:** `port/releases/v0.3.0/edits.json` (275 spans)  

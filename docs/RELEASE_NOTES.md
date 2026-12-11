@@ -25,9 +25,12 @@
   Highlight Tint / Highlight Amount**, each `Look / Off / …`, persisting across Film Sim switches.
   Tint presets are build-configurable (`port/config/e140.json` → `ui.split_tint_presets`, default
   Orange/Green/Blue). **Status:** `camera-tested` (all 4 sliders read out and apply on E140 v1.1).
-- **v0.3.0 starter pack** — a full 32-look `LOOKS.BIN` (every available slot) with classic film stocks
-  and stylised looks, exercising every supported field: 12-sector HSL, 3×3 matrix, Blacks/Whites/HL/
-  Mid/Shadow tone, base curve, split tone, grain, bloom tint.
+- **v0.3.0 starter pack** — a full 32-look `LOOKS.BIN` (every available slot): 16 classic film
+  stocks (Portra 400, Ektar 100, Velvia 50, Kodachrome 64, CineStill 800T, Tri-X/HP5/Delta B&W…)
+  plus 16 bold stylised looks (Cross Process, Bleach Bypass, Infrared, Cyanotype, Sepia, Pastel Pop,
+  Acid Green, Electric Blue, Duotone Teal, Prism…) so every slot is distinct, exercising every
+  supported field: 12-sector HSL, 3×3 matrix, Blacks/Whites/HL/Mid/Shadow tone, base curve, split
+  tone, grain, bloom tint.
   Generator: `port/scripts/make_starter_looks.py`. **Status:** `emulator-only` (starter pack
   generated and verified in om-emu; individual looks camera-tested in prior testing).
 - **Bonus 2 fix:** synchronous `LOOKS.BIN` load before the first ART-menu thumbnail repaint (no more
@@ -77,7 +80,7 @@ Release-candidate hashes (regenerate and compare at tag time):
 ```
 016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
-2ccf30a0a7ce9028708404bf38a3de3f6f315597c8d8b2cade82ebd222179b86  EM10MOD/LOOKS.BIN  (32-look starter pack)
+bf17d2780b7f07df0f0344a04ad66c3748d025b3d9a6a13a31064b04099324b2  EM10MOD/LOOKS.BIN  (32-look starter pack)
 ```
 
 ### Split-tone wiring note (for future settings)
