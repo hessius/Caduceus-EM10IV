@@ -478,6 +478,7 @@ FILM_ENTRY_TARGETS = {
     "both": "caduceus_both",
     "full-ux": "caduceus_both_full_ux",
     "full-art": "caduceus_art_ux",
+    "bootdiag": "caduceus_bootdiag",
 }
 TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
 TARGETS.update({
@@ -544,6 +545,13 @@ TARGETS.update({
         "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
         "feature_grain", "feature_halation", "feature_halation_cpu",
     ],
+    "caduceus_bootdiag": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_gamma", "feature_lcd_tint",
+        "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
+        "feature_grain", "feature_halation", "feature_halation_cpu",
+        "feature_boot_diag",
+    ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_lcd_tint"] = "both"
@@ -557,6 +565,7 @@ TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
+TARGET_FILM_ENTRY["caduceus_bootdiag"] = "art-mode"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
