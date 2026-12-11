@@ -383,6 +383,22 @@
         "0x603bbdd0"
       ],
       "description": "Per-look base curve + split tone via the gamma-stage R/G/B pointer rewrite (v4 ext[0] curve, ext[7]/ext[8] split, OM-3 st_run formula) (#37)."
+    },
+    "feature_boot_diag": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        2
+      ],
+      "estimated_bytes": 60,
+      "hooks": [
+        "0x6018c976",
+        "0x6018c9bd"
+      ],
+      "description": "Diagnostic capture for issue #114: records the LV-init resource-acquisition return code + error ID (826/836) to extension RAM for CADLOG.TXT."
     }
   }
 }

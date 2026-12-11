@@ -478,6 +478,16 @@
           "length": 48
         }
       ]
+    },
+    "boot_diag_826": {
+      "site": "0x6018c976",
+      "length": 7,
+      "stock_hex": "ddcd47ecfff034"
+    },
+    "boot_diag_836": {
+      "site": "0x6018c9bd",
+      "length": 7,
+      "stock_hex": "dd8647ecfff034"
     }
   },
   "ui": {

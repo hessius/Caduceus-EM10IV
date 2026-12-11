@@ -571,6 +571,16 @@ dbg_write:
     mov  (4,sp),a0
     mov  (P_APPLY_COUNT,a0),d0
     call dbg_hex8,[d2],8
+    mov  dbg_d,a0
+    call dbg_puts,[],4
+    mov  0x61227620,d0
+    mov  d0,a1
+    mov  (a1),d0
+    call dbg_hex8,[d2],8
+    mov  0x61227624,d0
+    mov  d0,a1
+    mov  (a1),d0
+    call dbg_hex8,[d2],8
 
     mov  a2,a0
     add  LG_SIZE-2,a0
@@ -669,4 +679,6 @@ dbg_n:
     .asciz " N="
 dbg_a:
     .asciz " A="
+dbg_d:
+    .asciz " D="
 .balign 4
