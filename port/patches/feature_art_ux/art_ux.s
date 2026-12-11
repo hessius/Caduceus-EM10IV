@@ -8,9 +8,6 @@
  *   - osd_icon_hook @ 0x60d05896 (7 B -> jmp osd_icon_hook; nop; nop)
  * Exports (for feature_grain, feature_halation, feature_halation_cpu):
  *   - ux_grain_level(a1 = look_rec) -> d0 = effective grain level (0..3), preserves a1
- *     NOTE: the Grain/Halation/Halo-Color slider OVERRIDE was removed to stop the
- *     prop-getter running in the Color Creator still path (camera crash). The helpers
- *     now always return the look's own fields; the sidebar still shows the slider values.
  *   - ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (enable 0x80), 2 (grain handoff), preserves a1
  *   - ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = combiner weight, preserves a1
  *   - ux_hl_stage(a1 = look_rec, d2 = enable_cpu_check) -> d0 = 0 (bail) or (tint<<4)|stage, preserves a1
@@ -209,11 +206,22 @@ osd_str_resolve:
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
- * 2. Grain Helper: ux_grain_level(a1 = look_rec) -> d0 = 0..3 (preserves a1)
- *    Returns the look's own grain byte (24). The sid 461 slider override was
- *    removed (it called the prop-getter in the Color Creator still path).
+ * 2. Slider Helper: ux_grain_level(a1 = look_rec) -> d0 = 0..3 (preserves a1)
+ *    sid 461 (prop 0xdd61, 0): 0=Look, 1=Off(0), 2=Low(1), 3=Med(2), 4=High(3)
  * ============================================================================ */
 ux_grain_level:
+    mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
+    PROP_GET  E140_PROP_GRAIN_KEY, 0
+    mov     (4, sp), a1
+
+    cmp     1, d0
+    blt     .Lgl_look
+    cmp     4, d0
+    bgt     .Lgl_look
+    add     -1, d0                   /* 1->0, 2->1, 3->2, 4->3 */
+    ret     [d2, d3, a2, a3], 24
+
+.Lgl_look:
     movbu   (24, a1), d0
     cmp     3, d0
     bls     1f
@@ -227,10 +235,58 @@ ux_grain_level:
  *    Clobbers d0, d1, a0; preserves a1, d2, d3, a2, a3.
  * ============================================================================ */
 ux_hl_read:
-    movbu   (28, a1), d0             /* effect_id (1..3) */
-    movbu   (29, a1), d1             /* effect_strength (1..5) */
-    movbu   (47, a1), d2             /* bloom_tint (0..4) */
-    mov     d2, a0                   /* a0 = tint */
+    mov     a1, a2                   /* preserve look_rec in callee-saved a2 */
+    PROP_GET  E140_PROP_HAL_KEY, 0   /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
+    mov     d0, d2                   /* d2 = sid 463 val */
+
+    PROP_GET  E140_PROP_HAL_KEY, 2   /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
+    mov     d0, d3                   /* d3 = sid 889 val */
+    mov     a2, a1                   /* restore a1 = look_rec */
+
+    cmp     1, d2
+    beq     .Lhl_off
+    cmp     2, d2
+    beq     .Lhl_low
+    cmp     3, d2
+    beq     .Lhl_med
+    cmp     4, d2
+    beq     .Lhl_high
+
+    /* Look Default (0 or unknown) */
+    movbu   (28, a1), d0
+    movbu   (29, a1), d1
+    bra     .Lhl_tint_pick
+
+.Lhl_off:
+    clr     d0
+    clr     d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+
+.Lhl_low:
+    mov     2, d0
+    mov     1, d1
+    bra     .Lhl_tint_pick
+
+.Lhl_med:
+    mov     2, d0
+    mov     3, d1
+    bra     .Lhl_tint_pick
+
+.Lhl_high:
+    mov     2, d0
+    mov     5, d1
+
+.Lhl_tint_pick:
+    cmp     1, d3
+    blt     1f
+    cmp     4, d3
+    bgt     1f
+    mov     d3, a0
+    ret     [d2, d3, a2, a3], 24
+1:
+    movbu   (47, a1), d2
+    mov     d2, a0
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
