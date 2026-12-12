@@ -35,8 +35,10 @@ with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 - **#114 (P-mode boot loop) — fixed, `camera-tested` 2026-12-12.** Hooks were jumping into firmware
   sections the camera had not copied into RAM yet at boot. Every far hook now waits for the section loader
   (`port/scripts/section_gate.py`); see `port/docs/v0.3.0_bootloop_analysis.md`.
-- **Next:** bloom/clarity parity (`0.3.5`, [#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)),
-  then the Tier 2 photography features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
+- **Bloom / Clarity (#113, in camera test):** an on-camera **Glow** row in the ART submenu and a live-view
+  Bloom preview, on top of the `LOOKS.BIN` Bloom/Clarity support that already shipped. `emulator-only` until
+  the camera test is in.
+- **Next:** the Tier 2 photography features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
 
 ## What's new in 0.3.0
 
@@ -224,16 +226,19 @@ submenu ([screenshot](docs/images/v0.3.0/02-art-submenu-split-tone.png)).
 axis; a tint preset plus `Low/Med/High` sets an explicit colour and strength. The sliders persist when you
 switch film simulations.
 
-### ART sliders (Grain / Halation / Halo Color)
+### ART sliders (Grain / Halation / Halo Color / Glow)
 
 The same submenu starts with ([screenshot](docs/images/v0.3.0/02-art-submenu-split-tone.png)):
 
 - **Grain** (`sid 461`): `Look / Off / Low / Med / High`
 - **Halation** (`sid 463`): `Look / Off / Low / Med / High`
 - **Halo Color** (`sid 889`): `Look / Red / Amber / Warm / Blue`
+- **Glow** (`sid 890`, last row, #113): `Look / Off / Bloom / Bloom+ / Clarity`. Bloom is a soft optical glow
+  (strength 2 / 4), Clarity a wide-radius local-contrast boost (strength 3). **`emulator-only`.**
 
 They are independent of the film-sim choice and persist across ART slots. `Off` suppresses the look's
-built-in grain/halation.
+built-in grain / halation / glow. Glow and Halation are separate: you can have a Bloom and a red halo at once.
+Bloom also shows in live view (Clarity and halation show only in the photo).
 
 ### Base curve and LCD trim
 
@@ -254,7 +259,8 @@ built-in grain/halation.
 | `v4 ext[7]` shadows | split-tone shadow field (colour + strength) |
 | `v4 ext[8]` highlights | split-tone highlight field (colour + strength) |
 | Grain | film grain level (ART mode in v0.3.0) |
-| Bloom tint | halation / bloom colour |
+| Effect (`+28`/`+29`) | Bloom (1), Halation (2), Clarity (3), strength 1..5 |
+| Bloom tint (`+47`) | halation / bloom colour |
 
 Without a `LOOKS.BIN`, the camera behaves as stock.
 
@@ -291,6 +297,8 @@ build from what is only emulator-verified now.
 | Film simulations, Color Creator MVP | `camera-tested` | Phase 4, #12 |
 | 31-slot ART Filter UX + names/initials | `camera-tested` | #20, #27 |
 | ART UX Grain / Halation / Halo Color sliders | `camera-tested` | v0.2.0 full-ux build, 2026-12-08 |
+| Bloom / Clarity from `LOOKS.BIN` (stills) | `camera-tested` | #99, 2026-12-07 |
+| Glow row (sid 890) + live-view Bloom | `emulator-only` | #113, `verify_glow_emu.mjs` |
 | Split-tone gamma bend (LV + JPEG) | `camera-tested` at `c3cf266` (2026-12-09) | #112 |
 | Four split-tone sliders (readout + image) | `camera-tested` at `c3cf266` | #112 |
 | Split-tone `LOOKS.BIN` v4 `ext[7]`/`ext[8]` | `camera-tested` at `c3cf266` | #112 |
@@ -330,7 +338,7 @@ The coordinating issue is
 | Stage | What it means for users | Status |
 |---|---|---|
 | Modular entry points | One firmware with ART Filter (Color Creator deferred) | **Shipped** (v0.2.0 ART; v0.3.0 ART-only) |
-| Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation + LCD shipped**; bloom/clarity parity next ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
+| Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation/bloom/clarity + LCD shipped**; Glow row + live-view Bloom in camera test ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
 | Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
 | More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
 | Public beta & installer | Double-click installer, entry-point picker, firmware fetch/verify, public docs | [#40](https://github.com/hessius/Caduceus-EM10IV/issues/40) |

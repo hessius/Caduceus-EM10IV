@@ -2,6 +2,10 @@
  *
  * Placement: Section 7 free tail 0x61378c80 .. <0x61378fe0 (max 864 B).
  * Rules: zero clr aN; zero writes into .text; preserve caller ABI at every hook.
+ * Live view (#113, ENABLE_LV_BLOOM): stills-LV jobs (type 0x0030) whose look/Glow row
+ * resolves to Bloom get job+16 |= 0x80, so the stock LV Soft Focus entry (job classes
+ * 4..8, 0x6036ae94, Combiner 12) previews the glow. Clarity is invisible on C12 (w=1024)
+ * and halation/grain are CPU/still passes, so neither runs in live view.
  */
     .am33_2
     .text
@@ -53,9 +57,30 @@ hl_wl:
     beq   hl_wl_stock_zero_d1
     cmp   0x30,d1
     bne   2f
+.if ENABLE_LV_BLOOM
+    /* Job type fn 0x60321cc3: plain stills live view = 0x0030. Like the stock Grainy
+     * Film gate (0x60366506), 0x0030/0x0031 are rejected for the still passes and
+     * 0x32..0x3f fall through to them. */
+    cmp   0x30,d0
+    beq   hl_wl_lv
+.endif
     and   0x0f,d0
     cmp   1,d0
     bls   hl_wl_stock_zero_d1        /* reject live view 0x0030 / 0x0130 */
+.if ENABLE_LV_BLOOM
+    bra   2f
+hl_wl_lv:
+    call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
+    cmp   0,a0
+    beq   hl_wl_stock_zero_d1
+    call  E140_UX_GLOW_LV,[d2,d3,a2,a3],24   /* ART-UX builds only (patch.py) */
+    cmp   0,d0
+    beq   hl_wl_stock_zero_d1
+    mov   (16,a2),d0
+    or    0x80,d0
+    mov   d0,(16,a2)                 /* LV job+16 |= 0x80 -> stock LV Soft Focus entry (C12) */
+    bra   hl_wl_go_art               /* no grain handoff in live view */
+.endif
 2:
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0

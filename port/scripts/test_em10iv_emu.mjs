@@ -679,6 +679,15 @@ async function testEntrypointMatrix() {
   if (uxVer.status !== 0) {
     throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
   }
+  // #113: Bloom / Clarity "Glow" row (sid 890 / page 412), Glow x Halation stacking, live-view Bloom.
+  const glowVer = runCmd('node', ['port/scripts/emu_harness/verify_glow_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+    timeout: 600000,
+  });
+  if (glowVer.status !== 0) {
+    throw new Error(`verify_glow_emu failed:\n${glowVer.stdout}\n${glowVer.stderr}`);
+  }
+  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)');
 
   // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
   const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {

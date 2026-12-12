@@ -190,3 +190,34 @@ User-reported hardware results:
 - **Earlier failures, same root cause:** `v0.3.0-bootdiag` (fw 0.4) looped in every mode — its hook in the
   Section 1 LV-init jumped into the not-yet-copied Section 2 tail. Do not flash that recipe.
 - **Not covered:** Color Creator film-sims (disabled in v0.3.0, #115).
+
+## 9. #113 Bloom / Clarity "Glow" row + live-view Bloom — **pending camera test**
+
+- **Build:** `v0.3.0-glow` (= `v0.3.0` + #113), fw label `0.3`, `dist/v0.3.0-glow/DCOLYMP/E1409999.BIN` =
+  `__PKG_SHA__`. Recipe `port/releases/v0.3.0-glow/edits.json`.
+- **Test pack:** `dist/v0.3.0-glow/test_looks/EM10MOD/LOOKS.BIN` (`port/scripts/make_glow_test_looks.py`):
+  ART slots 1.1 `Bloom 2`, 1.2 `Bloom 5`, 2 `Clarity 3`, 3.1 `Clarity 5`, 3.2 `Bloom Red 4`, 4 `Halo Red 4`,
+  5.1 `Grain+Bloom 3`, 5.2 `No Effect`. The shipping starter pack (`EM10MOD/LOOKS.BIN`) sets no effect, so use
+  it only for the Glow-row checks.
+- **What changed (all `emulator-only`, `verify_glow_emu.mjs`):** new 8th ART-submenu row **Glow**
+  (page 412 / sid 890: Look / Off / Bloom / Bloom+ / Clarity); Glow and Halation are independent
+  (Halation `Off` no longer removes a look's Bloom/Clarity; Glow + Halation stack); stills-LV (`0x0030`)
+  Bloom preview through the stock LV Soft Focus entry.
+
+| # | Check | Expect | Result |
+|---|---|---|---|
+| G1 | Boot in ART, P, A, S, M (cold, twice each) | no loop / hang (#114 regression) | |
+| G2 | Picture Mode → ART → `right`: last row reads **Glow**, value shows `Look`; pick each value, back out, reopen | readout follows the picked value (page→sid rule) | |
+| G3 | Starter pack, any look, Glow `Bloom` vs `Off` (JPEG) | soft glow vs none | |
+| G4 | Glow `Bloom+` vs `Bloom` | stronger glow | |
+| G5 | Glow `Clarity` vs `Off` | crisper large-scale local contrast, no colour shift beyond mild halos | |
+| G6 | Test pack 1.1/1.2 with Glow `Look` | Bloom 2 weaker than Bloom 5 | |
+| G7 | Test pack 2 / 3.1 with Glow `Look` | Clarity 3 weaker than Clarity 5 | |
+| G8 | Test pack 4 (`Halo Red 4`) + Glow `Bloom` | red halo **and** glow together | |
+| G9 | Test pack 1.2 + Halation `Off` | Bloom still present (independent rows) | |
+| G10 | Live view with Glow `Bloom` vs `Off` | glow visible in LV; LV smooth (frame rate ~unchanged), colours match the non-glow LV | |
+| G11 | Live view with Glow `Clarity` / test pack 4 | no LV change (stills only) | |
+| G12 | Movie in ART mode with Glow `Bloom` (FHD record a few s) | records normally; note whether the glow is in the clip | |
+| G13 | Burst (Sequential L) 5 frames with Bloom + Grain (test pack 5.1) | all frames saved, no stall | |
+| G14 | RAW+JPEG with Glow `Bloom` | `.ORF` saved, untouched | |
+| G15 | Remove `LOOKS.BIN`, reboot | stock ART behaviour, no Glow effect | |
