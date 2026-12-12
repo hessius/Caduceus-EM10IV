@@ -83,10 +83,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "E140_SF_OUT": hk_sf["sf_out"],
     }
 
+    regions = dict(REGIONS)
+    if "feature_sec6_ext" in selected:
+        # Free the whole Sec 2 tail for the section-load gates (port/scripts/section_gate.py).
+        # h6_pc / hl_x98 are only reached from hlc_run, i.e. after the gated SF-final entry.
+        regions[".hlc_pc"] = (0x6122A000, 0x6122A0AC)
+        regions[".hlc_x98"] = (0x6122A0B0, 0x6122A0CC)
+
     src = render_source(swap=swap)
-    blobs, out = assemble_multi_asm(src, REGIONS, syms, audit=False)
+    blobs, out = assemble_multi_asm(src, regions, syms, audit=False)
     code_ranges_by_sec = {}
-    for sec, (lo, _) in REGIONS.items():
+    for sec, (lo, _) in regions.items():
         if sec in (".hlc_data", ".hlc_ztab"):
             code_ranges_by_sec[sec] = []
         elif sec == ".hlc_open":
@@ -95,14 +102,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
             code_ranges_by_sec[sec] = [(lo, lo + len(blobs[sec]))]
 
     blobs, out = assemble_multi_asm(
-        src, REGIONS, syms, code_ranges_by_sec=code_ranges_by_sec, audit=True
+        src, regions, syms, code_ranges_by_sec=code_ranges_by_sec, audit=True
     )
 
     if out["hl_tint"] % 4 != 0:
         raise RuntimeError(f"hl_tint misaligned: 0x{out['hl_tint']:08x}")
 
     edits = []
-    for sec, (lo, hi) in REGIONS.items():
+    for sec, (lo, hi) in regions.items():
         blob = blobs[sec]
         edits.append({
             "kind": "0x100",

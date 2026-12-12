@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-11T13:14:30.306Z
+**Date:** 2026-12-12T21:10:50.275Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: b6ef79e021f8cc95f15c027014d10c4300599b1cb1517ff82a430d91bb967102
-- Build 2 SHA256SUMS hash: b6ef79e021f8cc95f15c027014d10c4300599b1cb1517ff82a430d91bb967102
+- Build 1 SHA256SUMS hash: cd70c3e9c1674634c541b7ca6e6bc80777cc9b54cf3a2b129b691d8ffcabc39f
+- Build 2 SHA256SUMS hash: cd70c3e9c1674634c541b7ca6e6bc80777cc9b54cf3a2b129b691d8ffcabc39f
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -137,6 +137,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
+- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 

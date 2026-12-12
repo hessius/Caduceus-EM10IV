@@ -41,8 +41,9 @@
   `SETTINGS_MGR` / `SB_VIEWER_INIT` call unconditionally. `verify_art_ux_emu.mjs` now
   forces `sd_state=0` and asserts a0 is the settings object for rows/icons and that the
   label hook still reaches `SB_VIEWER_INIT`.
-- **Open:** issue #114's intermittent P-mode boot loop is **not** fixed by these guards;
-  it remains open and must be investigated in the `sd_hook` / appevent path.
+- **#114 root cause found (2026-12-12):** hooks jumping into sections the camera has not copied
+  yet at boot (load order 1,7,2,3,4,5,6,8,9). Fixed by `port/scripts/section_gate.py`; see
+  `v0.3.0_bootloop_analysis.md`. **`camera-tested` fixed 2026-12-12.**
 - **Status:** `emulator-only`; the reverted behavior is camera-tested only in the
   pre-guard build `c3cf266` (PASS), not at HEAD.
 
@@ -62,7 +63,7 @@
   (allocate the GF tile without forcing `GF_II_KEY`, or gate on the job device table),
   then camera-test CC + a `grain: 3` look.
 - **Status:** fix applied; CC + HP5 re-test pending (`camera-tested`).
-- **Reference:** `port/docs/v0.3.0_crash_bisect.md`.
+- **Reference:** `port/docs/history/v0.3.0_crash_bisect.md`.
 
 ## 6. Color Creator film-sim integration disabled in v0.3.0 (CC still-capture crash)
 - **Symptom:** in the `full-ux` build, every Color Creator still-capture crashed after the
@@ -77,4 +78,4 @@
   pipeline (split tone, grain, halation, halo-colour sliders, atlas).
 - **Status:** `camera-tested` crash; ART-only build is `emulator-only` until the camera
   re-test.
-- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/v0.3.0_crash_bisect.md`.
+- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`.

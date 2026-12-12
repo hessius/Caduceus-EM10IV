@@ -170,3 +170,23 @@ User-reported hardware results for the full `0x100`-only UX build:
     PASS (2026-12-08).
 - **Status:** `camera-tested` (user-reported functional PASS; this build is the basis for release
   `v0.2.0`).
+
+---
+
+## 8. v0.3.0 section-gate build (#114 fix) — `camera-tested` PASS (2026-12-12)
+
+User-reported hardware results:
+
+- **Build:** `v0.3.0` full-art + section gates (`port/scripts/section_gate.py`), version label `0.5`,
+  `DCOLYMP/E1409999.BIN` = `de62a56ae6257dc2b2ffa7aa4861b0bd92f209428e2fe83bef1044dadfab0b45`.
+- **Results:** boots in **ART** and in **P** (the #114 P-mode boot loop is gone); "everything passes"
+  on the checklist (repeated P cold boots with a film look, A/S/M/ART boots, ART capture with
+  grain / halation / split looks).
+- **Version label:** a `0.1`-labelled build then installed over this `0.5` build — the updater does
+  **not** require a higher version (the old AGENTS rule was wrong).
+- **Release artifact:** `v0.3.0` rebuilt with label `0.3`
+  (`aabd0f0c85a04803566976defd50b9a17b1a0b8f4adb66e8cce62c55183c13c0`); its only byte difference from
+  the tested build is the UTF-16 version string at `0x6121bfc0` (`0.5` → `0.3`).
+- **Earlier failures, same root cause:** `v0.3.0-bootdiag` (fw 0.4) looped in every mode — its hook in the
+  Section 1 LV-init jumped into the not-yet-copied Section 2 tail. Do not flash that recipe.
+- **Not covered:** Color Creator film-sims (disabled in v0.3.0, #115).

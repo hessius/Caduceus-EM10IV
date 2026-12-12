@@ -9,8 +9,8 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 
 > **v0.3.0 — release candidate, camera gate in progress (2026-12-10).**
 > The split-tone feature set passed on camera in the pre-guard build `c3cf266` (2026-12-09). The final
-> v0.3.0 artifact (`016ddbe5…`) is currently **`emulator-only`**; the camera checklist is in
-> [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md). Do not infer a camera pass for the final hash
+> v0.3.0 artifact (`aabd0f0c…`) is **`camera-tested`** (2026-12-12; identical to the tested build except the version label); the camera checklist is in
+> [`hardware_release_checklist.md`](port/docs/hardware_release_checklist.md). Do not infer a camera pass for the final hash
 > until that checklist is signed off.
 
 ![Caduceus v0.3.0 feature screens captured in om-emu](docs/images/v0.3.0/hero.png)
@@ -26,15 +26,15 @@ with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 - **Current release:** `v0.3.0` (`Caduceus 0.3`), one `0x100`-only **ART-mode** build (the full ART UX
   pipeline — split tone, grain, halation, halo-colour sliders, atlas). **Color Creator film-sim is disabled**
   in v0.3.0 (see `port/docs/v0.3.0_cc_crash_issue.md`). Release artifact:
-  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae`.
+  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `aabd0f0c85a04803566976defd50b9a17b1a0b8f4adb66e8cce62c55183c13c0`.
 - **What ships:** split toning with four on-camera sliders, the 32-look starter pack, the three ART sliders
   (Grain / Halation / Halo Color), per-look base curves, the LCD green/magenta trim, film-sim names in the
   ART picker and sidebar, dynamic OSD badges, and the `0.3` firmware version string.
 - **Previous:** `v0.2.0` (camera-tested full ART UX) and `v0.1.0` (the first public ART/Color Creator
   builds); see [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
-- **Open issue:** [#114](https://github.com/hessius/Caduceus-EM10IV/issues/114) — intermittent P-mode boot
-  loop. The speculative sidebar guard was reverted in v0.3.0 because it corrupted `a0`; the boot path is
-  otherwise unchanged. The stress test in the camera checklist is the evidence run.
+- **#114 (P-mode boot loop) — fixed, `camera-tested` 2026-12-12.** Hooks were jumping into firmware
+  sections the camera had not copied into RAM yet at boot. Every far hook now waits for the section loader
+  (`port/scripts/section_gate.py`); see `port/docs/v0.3.0_bootloop_analysis.md`.
 - **Next:** bloom/clarity parity (`0.3.5`, [#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)),
   then the Tier 2 photography features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
 
@@ -131,19 +131,18 @@ Requires **Python 3.10+** with `numpy` (`python3 -m pip install numpy`).
 ```bash
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.3.0/edits.json \
-  --gate-b --dist dist/v0.3.0
+  --dist dist/v0.3.0
 ```
 
 **From source** (also needs GNU binutils for MN10300 — see [`docs/INSTALL.md`](docs/INSTALL.md)):
 
 ```bash
 python3 port/scripts/build_em10iv.py \
-  --release v0.3.0 --film-entry full-art --fw-version 0.3 --gate-b
+  --release v0.3.0 --film-entry full-art --fw-version 0.3
 ```
 
-`--gate-b` is a deliberate **release-safety interlock**: the builder refuses to write a card-flashable
-`DCOLYMP/E1409999.BIN` unless the flag is present. Passing it is an explicit "I intend to flash this"
-acknowledgement; it is not a hardware certification.
+The output in `dist/<tag>/` is ready to copy to an SD card. A build is not camera-tested until it is
+recorded in `port/docs/test_logs/phase4_hardware.md`. (`--gate-b` is still accepted but no longer needed.)
 
 > The turnkey launchers (`Build Caduceus (Mac).command`, `Build Caduceus (Windows).bat`,
 > `build-caduceus-linux.sh`) drive the development installer, which builds the ART/Color Creator sets
@@ -302,7 +301,7 @@ build from what is only emulator-verified now.
 | Synchronous `LOOKS.BIN` load | `camera-tested` | no blank thumbnails observed |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
 | Binary audit (0 gap bytes, 0 `clr aN`, OE checksums) | `emulator-only` | `port/docs/test_logs/binary_audit.md` |
-| **Final v0.3.0 artifact (`016ddbe5…`) at HEAD** | **`emulator-only` — camera gate in progress** | [`CAMERA_TEST_CHECKLIST.md`](CAMERA_TEST_CHECKLIST.md) |
+| **Final v0.3.0 artifact (`aabd0f0c…`)** | **`camera-tested`** 2026-12-12 (P/A/S/M/ART boot, ART capture) | [`hardware_release_checklist.md`](port/docs/hardware_release_checklist.md) |
 
 The release is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is camera-tested.
 The exact release `0x100` block was booted in `om-emu` through MENU → ART → S1/S2 with zero emulator errors.
@@ -312,10 +311,9 @@ The exact release `0x100` block was booted in `om-emu` through MENU → ART → 
 
 ## Known issues
 
-- **#114 — intermittent P-mode boot loop.** Observed twice on the pre-guard `c3cf266` build. The speculative
-  sidebar `sd_state` guard was **reverted** because it corrupted `a0` and faulted at `0x60d5e8a6`; v0.3.0
-  calls the stock `SETTINGS_MGR` / `SB_VIEWER_INIT` unconditionally. The camera checklist includes a
-  dedicated stress test. **Open.**
+- **#114 — P-mode boot loop.** Root cause: hooks into not-yet-loaded sections at boot; fixed with section
+  gates in v0.3.0 (`camera-tested` 2026-12-12). The `v0.3.0-bootdiag` builds (fw 0.4) looped in
+  every mode for the same reason and must not be flashed.
 - **Split-tone tint presets are limited to three** (Orange / Green / Blue by default). The firmware's
   5-value slider settings cannot expose the full 12-hue wheel; use `LOOKS.BIN` / the Control Panel for that.
   `ui.split_tint_presets` rebuilds the three presets.
@@ -364,8 +362,7 @@ real-camera gate before it is described as camera-tested.
 
 ```
 AGENTS.md                 hard safety rules (read before contributing)
-PROJECT_PLAN.md           original phased execution plan (read-only)
-CAMERA_TEST_CHECKLIST.md  v0.3.0 camera test matrix + #114 stress test
+port/docs/history/        original phased plan, roadmap, clean-HDMI plan, v0.3.0 camera checklist
 Build Caduceus (Mac).command / Build Caduceus (Windows).bat / build-caduceus-linux.sh
                           turnkey installer launchers
 port/scripts/caduceus_install.py
@@ -374,11 +371,13 @@ port/config/              E140 target definitions (sections, hooks, RAM slots)
 port/patches/             modular MN10300 patch builders
 port/control_panel/       E140 Control Panel export target + validation
 port/scripts/             builder, section/signature audits, om-emu harness
-port/releases/v0.3.0/     committed, reproducible release edits.json
+port/releases/<tag>/      committed, reproducible recipe (edits.json) for every flashable build
 port/docs/                space audit, address map, architecture, test logs
 docs/                     public install / looks / troubleshooting / release notes
 docs/images/v0.3.0/       om-emu screenshots used in this README
-firmware/                 local stock input + build outputs (git-ignored)
+firmware/stock/           untouched stock E140 v1.1 input (git-ignored)
+firmware/builds/          scratch dev/emulator builds (git-ignored, disposable)
+dist/<tag>/               flashable SD-card trees built from port/releases/<tag> (git-ignored)
 refs/                     read-only upstream references (git-ignored)
 ```
 
@@ -388,7 +387,7 @@ refs/                     read-only upstream references (git-ignored)
   (writes `port/docs/test_logs/phase3_regression.md`; needs `refs/om-emu` and the MN10300 toolchain).
 - All development targets + binary audit: `python3 port/scripts/build_em10iv.py --package-all`.
 - Reproduce the release without a toolchain:
-  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.3.0/edits.json --gate-b --dist dist/v0.3.0`.
+  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0`.
 - Release build from source: see [Quick start](#2-build-the-update-on-your-computer).
 - Modular entry-point builds (emulator-only):
   `python3 port/scripts/build_em10iv.py --film-entry full-art --emit-edits /tmp/full-art.json`

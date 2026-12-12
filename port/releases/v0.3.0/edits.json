@@ -71,8 +71,8 @@
       "kind": "0x100",
       "addr": "0x602d70a6",
       "expect": "5810fcec00000002",
-      "new": "dc5aa82d00cbcbcb",
-      "why": "Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load)"
+      "new": "dcea452800cbcbcb",
+      "why": "Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690]"
     },
     {
       "kind": "0x100",
@@ -127,15 +127,15 @@
       "kind": "0x100",
       "addr": "0x60deaf1e",
       "expect": "f063a001c826",
-      "new": "dcd2f26400cb",
-      "why": "Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA"
+      "new": "dce2004400cb",
+      "why": "Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000]"
     },
     {
       "kind": "0x100",
       "addr": "0x60deaf9b",
       "expect": "f063a001c812",
-      "new": "dc06f46400cb",
-      "why": "Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB"
+      "new": "dc85004400cb",
+      "why": "Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b020]"
     },
     {
       "kind": "0x100",
@@ -148,8 +148,8 @@
       "kind": "0x100",
       "addr": "0x603bbdd0",
       "expect": "cd2dfbf01c",
-      "new": "dc30c2e600",
-      "why": "Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone)"
+      "new": "dcdcf81900",
+      "why": "Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) [via section gate 0x6055b6ac]"
     },
     {
       "kind": "0x100",
@@ -1793,36 +1793,36 @@
       "kind": "0x100",
       "addr": "0x6036248a",
       "expect": "98ddc12401000004",
-      "new": "dcdfc98200cbcbcb",
-      "why": "hook work-list dispatch -> gr_wl (0x8001 grain list)"
+      "new": "dc3e921f00cbcbcb",
+      "why": "hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6c8]"
     },
     {
       "kind": "0x100",
       "addr": "0x603624f0",
       "expect": "a500c80bca0a",
-      "new": "dc04ca8200cb",
-      "why": "hook tile alloc dispatch -> gr_alloc"
+      "new": "dcf4911f00cb",
+      "why": "hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b6e4]"
     },
     {
       "kind": "0x100",
       "addr": "0x60362502",
       "expect": "f8400ca001c907",
-      "new": "dc44ca8200cbcb",
-      "why": "hook tile free dispatch -> gr_free"
+      "new": "dcfe911f00cbcb",
+      "why": "hook tile free dispatch -> gr_free [via section gate 0x6055b700]"
     },
     {
       "kind": "0x100",
       "addr": "0x603c21a2",
       "expect": "f80034fcc868000101",
-      "new": "dcbbcd7c00cbcbcbcb",
-      "why": "hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1)"
+      "new": "dc7e951900cbcbcbcb",
+      "why": "hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b720]"
     },
     {
       "kind": "0x100",
       "addr": "0x603ad9b2",
       "expect": "fccc01002000",
-      "new": "dcd8157e00cb",
-      "why": "hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain)"
+      "new": "dc8add1a00cb",
+      "why": "hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b73c]"
     },
     {
       "kind": "0x100",
@@ -1835,22 +1835,22 @@
       "kind": "0x100",
       "addr": "0x60362471",
       "expect": "f84708a501c80c",
-      "new": "dc0f680101cbcb",
-      "why": "hook work-list dispatch -> hl_wl (job+16 |= 0x80)"
+      "new": "dce7921f00cbcb",
+      "why": "hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b758]"
     },
     {
       "kind": "0x100",
       "addr": "0x603ad6db",
       "expect": "f824342c5802",
-      "new": "dc2eb6fc00cb",
-      "why": "hook Soft Focus weight fn -> hl_w (bloom/halation/clarity)"
+      "new": "dc9de01a00cb",
+      "why": "hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b778]"
     },
     {
       "kind": "0x100",
       "addr": "0x603adcfd",
       "expect": "8df8c110f214cc6b01",
-      "new": "dc4ab0fc00cbcbcbcb",
-      "why": "hook Combiner 11 tail -> hl_c11 (tinted chroma spread)"
+      "new": "dc97da1a00cbcbcbcb",
+      "why": "hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b794]"
     },
     {
       "kind": "0x100",
@@ -1863,7 +1863,7 @@
       "kind": "0x100",
       "addr": "0x6121bd8c",
       "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "85ff4634f86408fac90203c951f86414f86816f219c947f8640c86f8c6014a30862ac0facac11fc635f8ed07c930f8680aa6c42a293ff8c506461cea4a18f86c0e4e108d29fcfac9fd1fc6128d293ff8c5064620f24ef80448a9c605dff060744614e6fcc9000000a0c4f3fcc9000000b0c60cfcca010000b0c6e3ca1afcca010000e0c6d9fcc9000000c4c60afcca010000c0c6c981f8e00ffcddf7bf2161f4014208f8c50429ff800cf241fcddc8bf2161f1654724581c5b20f2434e2c8cdd3769e0fe00044328b000c89200f050412bffc9fb3ddd276039fff020a000c9163ddda16039fff020a000c80a3dddd7f833fff028dc10f833ff46049682f8c41bf80634a4c84099dd2dd11500200888dd9c000000f020b000c90eddd5eae4fe80089000dfa010f8123cf8164088f8c41bf81234fcd0000000c0f1d0fce0000000f8f8123888fce0ffffff07f80638f211f1e4fccd00000008f101f8c5025804a4c70384dfa010",
+      "new": "85ff4634f86408fac90203c951f86414f86816f219c947f8640c86f8c6014a30862ac0facac11fc635f8ed07c930f8680aa6c42a293ff8c506461cea4a18f86c0e4e108d29fcfac9fd1fc6128d293ff8c5064620f24ef80448a9c605dff060744614e6fcc9000000a0c4f3fcc9000000b0c60cfcca010000b0c6e3ca1afcca010000e0c6d9fcc9000000c4c60afcca010000c0c6c981f8e00ffcddf7bf2161f4014208f8c50429ff800cf241fcddc8bf2161f1654724581c5b20f2434e2c8cdd3769e0fe00044328b000c89200f050412bffc9fb3ddd276039fff020a000c9163ddda16039fff020a000c80a3ddd87e10000f028dc30e2000046049682f8c41bf80634a4c84099dd2dd11500200888dd9c000000f020b000c90eddd5eae4fe80089000dfa010f8123cf8164088f8c41bf81234fcd0000000c0f1d0fce0000000f8f8123888fce0ffffff07f80638f211f1e4fccd00000008f101f8c5025804a4c70384dfa010",
       "why": "feature_halation_cpu .hlc_run (358/368 B)"
     },
     {
@@ -1882,9 +1882,9 @@
     },
     {
       "kind": "0x100",
-      "addr": "0x6055b750",
+      "addr": "0x6122a000",
       "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "962cf00af81244080caec4148899dd37680500f02087a0ffc9068ecc81008929e0c007f8e13fca0304f8160cf80618f249f80214e442040042084210f80230420c5804590c99ddef06cc00a010b000c856f1e35808f1dde199ddabd6e100f0405910e14610f1dd580cf104420cc8105808e44208555c04f1644304cac658102810f80644f101f81644a500c11099dde2d7e10020082cf00af8124448f80210a2c605cc67ffdff028",
+      "new": "962cf00af81244080caec4148899dd877f38fff02087a0ffc9068ecc81008929e0c007f8e13fca0304f8160cf80618f249f80214e442040042084210f80230420c5804590c99dd3f1effffa010b000c856f1e35808f1dde199ddfbed1400f0405910e14610f1dd580cf104420cc8105808e44208555c04f1644304cac658102810f80644f101f81644a500c11099dd32ef140020082cf00af8124448f80210a2c605cc67ffdff028",
       "why": "feature_halation_cpu .hlc_pc (168/172 B)"
     },
     {
@@ -1903,9 +1903,9 @@
     },
     {
       "kind": "0x100",
-      "addr": "0x6055b690",
+      "addr": "0x6122a0b0",
       "expect": "ffffffffffffffffffffffffffffffffffffffff",
-      "new": "3ddd2fd9e10020085c28dd1a71acff0004dff060",
+      "new": "3ddd0fef140020085c28ddfa86dffe0004dff060",
       "why": "feature_halation_cpu .hlc_x98 (20/28 B)"
     },
     {
@@ -1926,8 +1926,8 @@
       "kind": "0x100",
       "addr": "0x60365d97",
       "expect": "23ae3660",
-      "new": "8ca64361",
-      "why": "hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6143a68c"
+      "new": "b0b75560",
+      "why": "hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6143a68c [via section gate 0x6055b7b0]"
     },
     {
       "kind": "0x100",
@@ -1942,6 +1942,97 @@
       "expect": "800a",
       "new": "801e",
       "why": "halation-cpu WDT timeout 10s -> 30s (site 2)"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b690",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc676205005810fcec00000002dc08bad7ff",
+      "why": "section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6122b000",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dce7f12000f063a001c907dc34ffbbffdc0bffbbff",
+      "why": "section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6122b020",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc78f32000f063a001c907dc7dffbbffdc68ffbbff",
+      "why": "section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b6ac",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc4bc9cc00dd4302e6fff01cdc1407e6ff",
+      "why": "section gate (gamma_stage -> gm_hook): wait for all sections before 0x61228000"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b6c8",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc9837630098dd7592e1ff0004dcb46de0ff",
+      "why": "section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b6e4",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc07386300a500c907dc076ee0ffdc036ee0ff",
+      "why": "section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eef4"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b700",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc3d386300f8400ca001c807dcf96de0ffdcef6de0ff",
+      "why": "section gate (tile free -> gr_free): wait for all sections before 0x60b8ef46"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b720",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc34386300f80034fcc868000101dc746ae6ff",
+      "why": "section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef5d"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b73c",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc45386300fccc01002000dc6822e5ff",
+      "why": "section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef8a"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b758",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc1fd5e100f84708a501c907dc156de0ffdc066de0ff",
+      "why": "section gate (work-list -> hl_wl): wait for all sections before 0x61378c80"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b778",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dc88d5e100f824342c5802dc551fe5ff",
+      "why": "section gate (Soft Focus weight -> hl_w): wait for all sections before 0x61378d09"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b794",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dcaad5e1008df8c110f214dcc626e5ff",
+      "why": "section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61378d47"
+    },
+    {
+      "kind": "0x100",
+      "addr": "0x6055b7b0",
+      "expect": "ffffffffffffffffffffffffffffffffffffff",
+      "new": "fe0275e472a201c807dcd3eeed00dc65f6e0ff",
+      "why": "section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6143a68c"
     }
   ],
   "allowlisted_sites": [
@@ -2036,6 +2127,50 @@
     [
       1614553506,
       1614553515
+    ],
+    [
+      1616230032,
+      1616230059
+    ],
+    [
+      1616230060,
+      1616230086
+    ],
+    [
+      1616230088,
+      1616230115
+    ],
+    [
+      1616230116,
+      1616230144
+    ],
+    [
+      1616230144,
+      1616230175
+    ],
+    [
+      1616230176,
+      1616230204
+    ],
+    [
+      1616230204,
+      1616230229
+    ],
+    [
+      1616230232,
+      1616230263
+    ],
+    [
+      1616230264,
+      1616230289
+    ],
+    [
+      1616230292,
+      1616230317
+    ],
+    [
+      1616230320,
+      1616230339
     ],
     [
       1623526790,
@@ -2952,6 +3087,14 @@
     [
       1629214288,
       1629214296
+    ],
+    [
+      1629663232,
+      1629663262
+    ],
+    [
+      1629663264,
+      1629663294
     ]
   ],
   "release": {

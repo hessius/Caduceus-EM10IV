@@ -33,7 +33,7 @@ proof.
 
 | Area | State | Evidence |
 |---|---|---|
-| Phases 0–4 + safety ladder | `camera-tested` PASS | `port/docs/progress.md`, `port/docs/test_logs/phase4_hardware.md` |
+| Phases 0–4 + safety ladder | `camera-tested` PASS | `port/docs/history/progress.md`, `port/docs/test_logs/phase4_hardware.md` |
 | ART Filter UX | 31 slots, names/initials, camera-tested | #14, #21, #27 |
 | Color Creator UX | 12-look and 31-look packs camera-tested; 32-look pack emulator-only | #22, #27 |
 | Combined ART + Color Creator | **available** via `--film-entry=both` (`caduceus_both_full_ux`); releases ship both entry points | #36, #50 |
@@ -83,7 +83,7 @@ entry-point picker are part of #40.
 | Core look pipeline parity | **PARTIAL (shared core)** | `feature_caduceus` now holds one shared HSL/CCM/Tone/curve engine used by both entries; legacy copies remain for the old standalone targets. |
 | Split Toning | **ALREADY_PORTED (`camera-tested`)** | `feature_gamma` (per-channel 256×u16 bend, OM-3 `st_run` formula, `LOOKS.BIN` `ext[7]`/`ext[8]`) + `feature_art_ux` 4 on-camera sliders. Camera-tested 2026-12-09: LV + JPEG bend, RAW untouched, sliders read out + apply. |
 | Base Curve & Blacks/Whites | **ALREADY_PORTED (`camera-tested`)** | Blacks/Whites applied; v4 `curve` 1..7 maps to E140 stock curves (`feature_base_curve`), verified by `verify_base_curve_emu.mjs` + camera-tested with the 7-curve pack. |
-| Film Grain / Bloom / Clarity / Halation | **PARTIAL (`camera-tested` for grain+halation)** | `feature_grain` (host gain tables) + `feature_halation` + `feature_halation_cpu` shipped + camera-tested; bloom/clarity remain not ported. See `grain_halation_analysis.md`. |
+| Film Grain / Bloom / Clarity / Halation | **PARTIAL (`camera-tested` for grain+halation)** | `feature_grain` (host gain tables) + `feature_halation` + `feature_halation_cpu` shipped + camera-tested; bloom/clarity remain not ported. See `history/grain_halation_analysis.md`. |
 | LCD Colour Fix | **ALREADY_PORTED (`camera-tested`)** | `feature_lcd_tint` edits the panel table at `0x60244746` (225 × 26 B) + three init G bytes, default ON in release builds; camera-tested: Monitor Adjust PASS, 0 neutral. |
 | `BUNDLES.BIN` | **NOT_APPLICABLE (decided 2026-12-09)** | E140 stores look records in `LOOKS.BIN` v4 and on-camera look parameters in the camera's own setting records (sids), so upstream's per-slot `BUNDLES.BIN` persistence is not needed. SD layout remains `LOOKS.BIN`/`DEBUG.TXT`. |
 | Control Panel format parity | **PARTIAL** | Look-record binary format round-trips (`make_looks_bin.py` ← Control Panel schema → `LOOKS.BIN` v4 → pipeline, incl. split/grain/curve/matrix); `pk1_` share codes are an upstream panel task (#25). |

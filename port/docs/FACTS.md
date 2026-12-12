@@ -1,0 +1,59 @@
+# E140 v1.1 Quick Facts (read this before `address_map.md`)
+
+Compact index of the verified facts agents need most. Full detail and evidence: [address_map.md](address_map.md), [space_audit.md](space_audit.md).
+Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with `python3 port/scripts/fw.py dis|read|find|xref` — do not write ad-hoc decode scripts.
+
+## Firmware
+- Stock: `OLY_E_140_1100_0000_0000.BIN`, 111,017,984 B, SHA-256 `73b42ea5…d212cd`.
+- Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
+- Section load order `1,7,2,3,4,5,6,8,9`; `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
+
+## Free space (code/data ONLY here)
+- Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
+- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61228000` gamma code; `0x6122a000` halation_cpu `.hlc_pc`/`.hlc_x98`; `0x6122b000..` section gates for Sec 6 sites.
+- 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
+
+## Section load order (#114 root cause)
+- Camera copies sections **1,7,2,3,4,5,6,8,9** one at a time during boot (`load_section` ORs bit n-1 into COPIED `0xa272e474`; stock waits via `0x6004587a`). Code in an early section can run before a later one is in DRAM. **om-emu pre-loads everything (COPIED = `0x1ff`) and cannot show this.**
+- So a hook may only jump to code in a section copied no later than the hook site's section. `port/scripts/section_gate.py` gates every far hook on COPIED bit 8 (`btst 1,(0xa272e475)`) and the build fails on any ungated violation. New hook site → add a template there.
+
+## Core APIs (`analysis/guess` unless noted)
+| Name | Addr | Notes |
+|---|---|---|
+| `load_section` / `section_end` | `0x600457f5` / `0x60045794` | `emulator-only` |
+| `malloc` / `free` | `0x60022782` / `0x600227b4` | d0 size → a0 |
+| `get_tid` | `0x600317ac` | |
+| `prop_getter` / `prop_setter` | `0x6005e96f` / `0x6005ea20` | `(d0 key, d1 idx, a0 0[, a1 val])`; lock-free |
+| `fopen/fclose/fwrite/fread/ftell/fseek` | `0x60634d6b/d74/df0/efa/f88/ff2` | |
+| `MEDIA_STATUS` SD | `0x61fa9020` | `0xf000` = mounted |
+| `HLS_TID` / `p_handle_u16` | `0x622ca680` / `0x622ca682` | state block `P` = `0xa1b00000 + (h<<7)`, magic `E14P` (`emulator-only`) |
+| `rec_limit` | `0x603274b0` | step-4 test |
+| `fw_text_setter` | `0x60d480fe` | step-3 version string |
+
+## Hook sites in use
+| Hook | Site (displaced bytes) | Resume | Status |
+|---|---|---|---|
+| S1 appevent | `0x602d70a1` `cd 2d 01 f0 24` | `0x602d70a6` | `camera-tested` |
+| appevent join (SD boot load) | `0x602d70a6` (8 B) | `0x602d70ae` | `emulator-only` |
+| `cc_sel` / `cc_hl` (HSL) | `0x603bd31a` (7 B) / `0x603bd337` (6 B) | `0x603bd33d` | `emulator-only` |
+| `fs_hook` CCM+tone | `0x603be46b` | — | `emulator-only` |
+| WB CC gate | `0x603c2862` (9 B) | run `0x603c286b` / skip `0x603c2c09` | `emulator-only` |
+| gamma / split tone | `0x603bbdd0` (5 B call gamma_select) | `0x603bbdd5` | `emulator-only` |
+| ART effect key | `0x6035712a` `f061a064c00c` | Natural `0x6035711f`, art `0x60357130`, non-art `0x6035713a` | `emulator-only` |
+| LV mono | `0x6031968f` `14a068c810` | leaf | `emulator-only` |
+| Label builders A/B | `0x60deaf1e` / `0x60deaf9b` | see map §2.5 (B: `d3` not saved) | `camera-tested` (titles) |
+| OSD icon draw | `0x60d05896` (7 B) | `0x60d058a0` | `camera-tested` |
+| C3D atlas | `0x60c50d86` → `0x6121c040` | — | #3 initials `camera-tested` |
+| ART sidebar rows | `0x60de29ae` | `0x60de29b4/b8/c6/c8` | `camera-tested` (3/5-row) |
+
+## Props / SIDs (all `camera-tested`)
+- ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
+- `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color.
+- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 spare.
+
+## Pitfalls already paid for
+- Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.
+- `call` overwrites `mdr` and writes the return PC at `(0,sp)`; never emit `clr aN` (use `mov 0,aN`).
+- `0x622caa00..08` RAM is UNSAFE (inside a 556 B singleton); keep state in block `P`.
+- Section gaps look writable in `om-emu` but are not loaded on camera.
+- `om-emu` shows `Body : 0.0` on the Firmware screen (stand-in S-CPU version).

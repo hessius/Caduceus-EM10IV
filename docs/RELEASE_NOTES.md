@@ -9,12 +9,9 @@
 > correctly (LV + JPEG), all four on-camera sliders read out and apply, built-in `LOOKS.BIN` split
 > works, firmware version reads `0.3`. No crashes, freezes, or corruption reported.
 >
-> **⚠ HEAD status:** everything merged after `c3cf266` — the reverted ART-sidebar `sd_state`
-> guards (the #114 mitigation left `a0` pointing at the SD-loader block and faulted; see
-> `port/docs/known_issues.md` #4), the gamma placement/header corrections, and the dead-code
-> cleanup — is **`emulator-only`** and awaits a camera re-verification run. Do not treat the
-> v0.3.0 camera PASS as covering HEAD. Issue #114's intermittent P-mode boot loop remains
-> **open**; the reverted guard did not fix it.
+> **Final build:** `camera-tested` PASS on 2026-12-12 — the section-gate build boots in P, A, S, M and
+> ART (the #114 P-mode boot loop is fixed) and ART capture with grain / halation / split looks works.
+> Color Creator film-sim stays disabled in v0.3.0 (#115).
 
 ### Highlights
 
@@ -78,7 +75,7 @@ Source builds use `--release v0.3.0 --film-entry full-art --fw-version 0.3 --gat
 Release-candidate hashes (regenerate and compare at tag time):
 
 ```
-016ddbe55721626b4757708beaeaaa2484e98e1e9b3a48d344fdc2cb50ae9eae  DCOLYMP/E1409999.BIN
+aabd0f0c85a04803566976defd50b9a17b1a0b8f4adb66e8cce62c55183c13c0  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
 bf17d2780b7f07df0f0344a04ad66c3748d025b3d9a6a13a31064b04099324b2  EM10MOD/LOOKS.BIN  (32-look starter pack)
 ```

@@ -101,9 +101,8 @@ python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
 `--ux art_filter` builds the ART Filter UX; `--ux color_creator` builds the Color Creator UX (a separate build
 — it is not part of the `v0.1.0` ART artifact).
 
-`--gate-b` is a release-safety interlock, not a per-build hardware certification: the builder refuses to
-write a card-flashable `DCOLYMP/E1409999.BIN` without it. The `v0.1.0` release already completed its hardware
-gate (#27); passing the flag is an explicit acknowledgement that you intend to flash the build.
+`--gate-b` is no longer required (it is accepted and ignored); the builder writes the card-flashable
+`DCOLYMP/E1409999.BIN` directly.
 
 ### Output
 
