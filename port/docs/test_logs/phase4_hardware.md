@@ -424,7 +424,7 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   - [ ] A rotated clip plays on the camera. A clip that won't play: keep it, shoot a level clip, report.
 - [ ] Stills regression: an ART look shot saves JPEG + ORF; cold boot in P and ART, no loop.
 
-## 16. v0.4.1-test-cc = v0.4.0 + Color Creator film-sim quick menu (#117) with the #115 capture fix — pending
+## 16. v0.4.1-test-cc = v0.4.0 + Color Creator film-sim quick menu (#117) with the #115 capture fix — **16.2 FAIL** (2026-12-13)
 
 - **Build (flash this one first):** `dist/v0.4.1-test-cc/`, recipe `port/releases/v0.4.1-test-cc/edits.json`
   (`--film-entry full-ux --sharp-off`, fw label 0.4): the v0.4.0 module set + the Color Creator entry. No Tier-1 flags
@@ -446,7 +446,11 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   flashing. **RAW+JPEG for every shot**, all ART submenu rows on Look.
 
 ### 16.1 Control
-- [ ] ART slot with a look (Portra 400 on Pop Art I), RAW+JPEG, 2 shots: JPEG + ORF, no hang.
+- [x] ART slot with a look (Portra 400 on Pop Art I), RAW+JPEG, 2 shots: JPEG + ORF, no hang.
+- **Result (`camera-tested` 2026-12-13): PASS**, with one cosmetic regression: booting into ART slot 1.1 (Portra 400)
+  shows the stock ART effect frame around the image again (`known_issues.md` §3); switching to another film sim and
+  back removes it. The user remembered it as fixed. v0.4.0 uses the `full-art` entry; this build uses `full-ux`, like
+  v0.3.0, where §3 was first logged (`analysis/guess`: the frame comes with the `full-ux`/`both` entry).
 
 ### 16.2 Color Creator, dials neutral (the sharpness fix alone)
 Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, Shadow 0**.
@@ -455,6 +459,10 @@ Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, 
 - [ ] 5-frame sequential burst on Portra 400.
 - [ ] EXIF of one shot: `exiftool -Olympus:Sharpness -Olympus:PictureMode*` (expect the camera's own value, not −5).
 - If this crashes, stop and report: neither change was the trigger (next: recipe bisection, `cc_quick_menu.md`).
+- **Result (`camera-tested` 2026-12-13): FAIL on the first shot.** RAW+JPEG, CC Hue 0 (Portra 400), dials 0. The SD
+  icon kept blinking and no file was saved. New: live view did **not** freeze this time (rc1 froze after 20+ s).
+  No further tests on this build (16.3/16.4 not run). Reading: neither Sharpness Off on CC nor the `cc_trim` copy is
+  the trigger (fix attempt 2 falsified). Next: §17 module bisection.
 
 ### 16.3 Color Creator, one dial trimmed (adds the cc_trim copy)
 - [ ] Vividness +1 (Highlight/Shadow 0): 3 shots + a 5-frame burst. JPEG + ORF, no hang.
@@ -469,3 +477,46 @@ Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, 
 - [ ] Remove `EM10MOD/LOOKS.BIN`: Color Creator is 100% stock.
 - [ ] Power-cycle, cold boot in P with CC selected: no boot loop; one more CC look shot.
 - Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
+
+## 17. #115 module bisection (v0.4.1-diag-cc-*) — pending
+
+Fix attempt 2 failed (§16.2), so neither Sharpness Off nor the `cc_trim` copy is the trigger. These five diagnostic
+builds each hold a subset of the v0.4.1-test-cc modules. They use the same v0.4 code and are built through the
+`--release` path, so each rebuilds byte-identically with `--from-edits port/releases/<tag>/edits.json`. None of them
+includes `feature_sharp_off`. Base = `safety_step3_text`, `feature_sd_loader`, `feature_caduceus`,
+`feature_sec6_ext` (minimal CC + the `cc_trim` code, which passes the record straight through with the dials at 0).
+
+| # | Tag | Modules on top of base | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|---|
+| D1 | `v0.4.1-diag-cc-base` | none | `d4a0de69e2f9ec5dbd0a4bc7c04c70f75a57b8dbb461813f6822a00d62c9f0fd` |
+| D2 | `v0.4.1-diag-cc-artux` | `art_atlas`, `art_ux` | `30595fd0e54428086fe0f3df470c7fde12f37d3bd0301c2ed1376e2591d12dc3` |
+| D3 | `v0.4.1-diag-cc-noartux` | everything in v0.4.1-test-cc except `art_ux` and `sharp_off` | `c864c38dabd9d4bbb28346a0a9a32cbe868f648ecec1fcdcb17dd7bbbe4789dc` |
+| D4 | `v0.4.1-diag-cc-gamma` | `gamma` | `b61fb35c68fa2812dbaae07bb8ef5cf0d53db06741820ae8b3b7a660230398bb` |
+| D5 | `v0.4.1-diag-cc-hlcpu` | `grain`, `halation`, `halation_cpu` (WDT 10 → 30 s), `min_ss` | `e43eaa027e7abaad43c17b1ef72374fe42c5f866d523ec27ca95bdcf3a37dbe6` |
+
+All builds use the same stock restore (`9de6891f…`) and the same starter `LOOKS.BIN` (`bd30fb34…`).
+`emulator-only`: all five boot and pass the 36 CC trim/resolve cases of `verify_cc_quick_menu_emu.mjs` (later cases
+need modules a subset leaves out). The section-gate verifier passes on D3/D4, 0 gap bytes, and `--from-edits` rebuilds
+all five byte-identically.
+
+**Pre-flight (every flash):** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in
+`DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid, and wait for steady
+blinking; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+**Same test on each build:** P mode, **RAW+JPEG**, Picture Mode → Color Creator, Hue 0 (Portra 400), Vividness /
+Highlight / Shadow 0. Take 3 single shots; then, if they pass, a 5-frame burst and 2 shots on a mono look (HP5 Plus).
+Record PASS (JPEG + ORF saved) or FAIL (blinking SD, nothing saved). A FAIL needs a battery pull, then the next build.
+
+**Order and reading:**
+1. D1 base. Expect PASS (it repeats v0.3.0's camera-tested minimal-CC result). A FAIL puts the cause in the v0.4
+   caduceus core or `cc_trim`/Sec 6 ext, and the other builds are not needed.
+2. D2 + art_ux. A FAIL points at `feature_art_ux` (v0.3.0 bisection row 3 left only it out and passed colour looks).
+3. D3 everything except art_ux. Expect the opposite of D2. If D2 PASS and D3 FAIL, run D4 and D5 to split it.
+4. D2 and D3 both FAIL → two causes, or one that needs art_ux plus another module; report and stop.
+
+### Results
+- [ ] D1 base:
+- [ ] D2 artux:
+- [ ] D3 noartux:
+- [ ] D4 gamma (only if D3 FAIL):
+- [ ] D5 hlcpu (only if D3 FAIL):

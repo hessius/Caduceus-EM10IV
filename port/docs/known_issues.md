@@ -24,6 +24,10 @@
   (2nd ART dial); switching away and back clears it. No other film sim affected.
 - **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
   selector sid/DSE key not yet located. Cosmetic.
+- **Seen again 2026-12-13 (`camera-tested`, `v0.4.1-test-cc`):** booting into slot 1.1 (Portra 400) shows the
+  frame; switching away and back clears it. The user remembered it as fixed. v0.4.0 and the ART-only v0.4.1 test
+  builds use the `full-art` entry. v0.3.0 (where this was first logged) and v0.4.1-test-cc use `full-ux`.
+  Lead (`analysis/guess`): the frame comes with the `full-ux`/`both` entry. Not yet checked statically.
 
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
 - **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
@@ -100,6 +104,10 @@
   symptom changed from "JPEG saved" to "nothing saved"). If a neutral-dial CC capture still crashes, the
   remaining suspects are the art_ux data tables, the gamma stage on CC jobs and the halation_cpu WDT edits.
   Camera plan: `phase4_hardware.md` §16 (`v0.4.1-test-cc`).
+- **Fix attempt 2 camera result 2026-12-13 (`camera-tested`): NOT fixed.** `v0.4.1-test-cc`, CC Hue 0, dials 0,
+  RAW+JPEG: the first shot saved nothing and the SD icon kept blinking. Live view did not freeze this time.
+  Sharpness Off and the `cc_trim` copy are ruled out. Next: module bisection, `phase4_hardware.md` §17 (five
+  `v0.4.1-diag-cc-*` builds: base, +art_ux, all-but-art_ux, +gamma, +grain/halation/halation_cpu).
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 

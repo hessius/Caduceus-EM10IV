@@ -2,12 +2,25 @@
 
 Status: implemented on `feat/cc-quick-menu` and merged into `release/v0.4.0`, but **not shipped**: the
 camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture crash is not fixed**. Fix attempt 2
-(v0.4.1, below) is in camera test `v0.4.1-test-cc` (v0.4.0 set + Color Creator, no Tier-1 flags). The stacked
-`v0.4.1-test-all-cc` (+ IR swap, 4K 150M, video rotation) is for after that passes. v0.4.0 ships
+(v0.4.1, below) **failed on camera** (2026-12-13, `v0.4.1-test-cc`, §16.2: the first neutral-dial CC RAW+JPEG
+shot saved nothing). Next is the module bisection in `phase4_hardware.md` §17. Do not flash `v0.4.1-test-all-cc`. v0.4.0 ships
 ART-only (`--film-entry full-art`); the CC code stays in the tree. Phases 2/3a (trims, names) were never
 camera-tested because every CC look capture crashes.
 
-## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`) — read this first
+## Fix attempt 2 camera result (2026-12-13, `camera-tested`): FALSIFIED
+
+`v0.4.1-test-cc`, Color Creator Hue 0 (Portra 400), Vividness/Highlight/Shadow 0, RAW+JPEG: the first shot saved
+nothing and the SD icon kept blinking. Live view kept running this time (rc1 froze after 20+ s). That is the
+"neutral CRASH" branch below: neither Sharpness Off on CC jobs nor the `cc_trim` copy is the trigger.
+
+**Round 3: module bisection** (`phase4_hardware.md` §17). Instead of dropping hook spans from a recipe, each build
+is a module subset built through the `--release` code path. None has `sharp_off`; base = minimal CC + `sec6_ext`.
+D1 base, D2 +`art_atlas`/`art_ux`, D3 all-but-`art_ux`, D4 +`gamma`, D5 +`grain`/`halation`/`halation_cpu`/`min_ss`.
+Reasoning (`analysis/guess`): the only camera-tested passing full-ish build was v0.3.0 bisection row 3 (no
+`art_ux`). Every crashing build since has had `art_ux`, so D2/D3 test that first, and D1 re-checks the base with v0.4
+code.
+
+## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`)
 
 **Reasoning.** Minimal CC (`sd_loader` + `feature_caduceus`) saved JPEG + ORF for CC looks on camera (v0.3.0
 bisection row 5), and `full-ux minus art_ux` saved colour looks too (row 3, with gamma, grain, halation,
