@@ -510,11 +510,11 @@ TARGETS.update({
     ],
     "caduceus_both_ir_swap": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_ir_swap",
+        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_sec6_ext", "feature_ir_swap",
     ],
     "caduceus_both_experimental": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_ir_swap",
+        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_sec6_ext", "feature_ir_swap",
     ],
     "caduceus_both_grain_host": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain_gain",
@@ -572,6 +572,17 @@ TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
 TARGET_FILM_ENTRY["caduceus_art_ux_sharp_off"] = "art-mode"
+# #39 Tier 1 opt-in flags (--ir-swap, --movie-4k-150) on the v0.4.0 release set, built by --package-all for the audit.
+TARGETS["caduceus_art_ux_tier1"] = TARGETS["caduceus_art_ux_sharp_off"] + ["feature_ir_swap", "feature_movie_bitrate"]
+TARGET_FILM_ENTRY["caduceus_art_ux_tier1"] = "art-mode"
+TARGETS["caduceus_both_full_ux_tier1"] = TARGETS["caduceus_both_full_ux"] + ["feature_ir_swap", "feature_movie_bitrate"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_tier1"] = "both"
+# Release flag -> extra module (order = build order after the film-entry target).
+RELEASE_FLAG_MODULES = {
+    "sharp_off": "feature_sharp_off",
+    "ir_swap": "feature_ir_swap",
+    "movie_4k_150": "feature_movie_bitrate",
+}
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -892,13 +903,19 @@ def main():
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
     ap.add_argument("--sharp-off", action="store_true",
                     help="With --release: add feature_sharp_off (zero sharpening on Caduceus looks, #38)")
+    ap.add_argument("--ir-swap", action="store_true",
+                    help="With --release: add feature_ir_swap (R<->B CCM column swap for IR-converted bodies only, #39)")
+    ap.add_argument("--movie-4k-150", action="store_true",
+                    help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
     if args.force_release and not args.release:
         ap.error("--force-release is only valid with --release")
-    if args.sharp_off and not args.release:
-        ap.error("--sharp-off is only valid with --release (--package-all builds caduceus_art_ux_sharp_off)")
+    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
+    if rel_flags and not args.release:
+        ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
+                 "(--package-all builds caduceus_art_ux_sharp_off / caduceus_art_ux_tier1)")
 
     cfg = load_cfg()
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
@@ -922,7 +939,7 @@ def main():
         out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
                             args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
                             args.force_release, film_entry=args.film_entry,
-                            extra_modules=["feature_sharp_off"] if args.sharp_off else None)
+                            extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None)
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")

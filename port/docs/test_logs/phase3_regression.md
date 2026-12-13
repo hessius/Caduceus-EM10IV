@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T11:35:06.283Z
+**Date:** 2026-12-13T12:13:48.118Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: d1c473d5aeba1fdcf17e93f3c8b501d9fe2cfa55b45c0e4f9ac6604a41e68ff9
-- Build 2 SHA256SUMS hash: d1c473d5aeba1fdcf17e93f3c8b501d9fe2cfa55b45c0e4f9ac6604a41e68ff9
+- Build 1 SHA256SUMS hash: 0a98c25bc442e06a3019d4cefa786122d02b59bcf41040004c4fc9d396b9ba7b
+- Build 2 SHA256SUMS hash: 0a98c25bc442e06a3019d4cefa786122d02b59bcf41040004c4fc9d396b9ba7b
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 23 targets (PASS)
-- clr aN instructions: 0 (PASS across 23 targets)
-- OE re-parse & checksum: PASS across 23 targets
+- Inter-section gap bytes: 0 across all 25 targets (PASS)
+- clr aN instructions: 0 (PASS across 25 targets)
+- OE re-parse & checksum: PASS across 25 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -128,7 +128,10 @@ Generating canonical LOOKS.BIN fixtures...
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
 - **installer default base curve + LCD tint + grain, --features ir-swap: PASS**
-  IR swap verify PASS: 9 s16 columns 0/2 swapped per row
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b6cc -> ir_e 0x6122ad80
+  [PASS] ir_swap_matrix: columns 0/2 swapped per row
+  [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
+  IR swap verify PASS (emulator-only)
 - **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)
 - **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**
 - **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)
@@ -153,6 +156,11 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] C ART 1 without LOOKS.BIN: stock 0
   [PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path 0
 - **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b7e0 -> ir_e 0x6122ad80
+  [PASS] ir_swap_matrix: columns 0/2 swapped per row
+  [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
+  [PASS] movie bitrate: 4K UHD 30/25/24p F = 150 Mbit/s, ulMaxBitrate 157.5 M, rest of table + readers stock
+- **#39 Tier 1 (`caduceus_art_ux_tier1` = v0.4.0 set + --ir-swap + --movie-4k-150): IR hook path + gate, 4K bitrate words, boot/menu/S1/S2 PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 

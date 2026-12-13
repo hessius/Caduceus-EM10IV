@@ -590,6 +590,27 @@
           "length": 1
         }
       ]
+    },
+    "v040_tier1_sites": {
+      "note": "#39 Tier 1: feature_movie_bitrate data words (4K UHD 30/25/24p cells of the bitrate table 0x605374c0 + ulMaxBitrate imm32 0x603de91f). feature_ir_swap uses ir_swap_hook. Each range equals the module's own allowlisted edit.",
+      "extra_sites": [
+        {
+          "site": "0x60537538",
+          "length": 4
+        },
+        {
+          "site": "0x60537548",
+          "length": 4
+        },
+        {
+          "site": "0x60537558",
+          "length": 4
+        },
+        {
+          "site": "0x603de91f",
+          "length": 4
+        }
+      ]
     }
   },
   "ui": {

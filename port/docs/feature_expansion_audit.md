@@ -57,7 +57,7 @@ run, so newer upstream work is unknown.
 | Colour mix 3×3 (v0.34) | `CHANGELOG.md:51` | ported (CCM) |
 | Grain/halation/bloom/clarity | `CHANGELOG.md:6-20,80-98` | all four ported: grain + halation (`feature_grain`, `feature_halation`+`_cpu`) `camera-tested`; Bloom/Clarity via `feature_halation` (`effect_id` 1/3) `camera-tested` 2026-12-07 (stills); Glow row + LV Bloom `camera-tested` 2026-12-13 (#113) |
 | LCD colour fix (v0.20) | `README.md:53`, `patches/lcd_tint/` | ported (`feature_lcd_tint`), `camera-tested` |
-| 4K bitrate SF/F/N (v0.34) | `CHANGELOG.md:60` | not ported |
+| 4K bitrate SF/F/N (v0.34) | `CHANGELOG.md:60` | fixed 4K 150 M ported as `feature_movie_bitrate` (`--movie-4k-150`, #39, `analysis/guess`); per-slot SF/F/N picker (upstream `movie_quality`) not ported |
 | Crash record `CRASH.BIN` (v0.33) | `CHANGELOG.md:88-93` | not ported (only opt-in CADLOG) |
 
 **Installer/launcher UX** (all absent locally):
@@ -114,9 +114,9 @@ Tier 0 is small-data work, but the menu rows and per-look persistence need E140 
 |---|---|---|
 | Panasonic aperture ring | **MISSING** | no "Aperture Ring" string in E140 OSD; upstream is lens-request option-bit work; every address is a lead. |
 | Hybrid shutter | **MISSING — no reference code** | grep of all `refs/` finds no design; new E140 drive/shutter sequencing RE, medium risk. |
-| IR R↔B swap | **MISSING — no reference code** | "IR" in refs is a software Faux-IR look; suggestion: per-look 3×3 CCM through the mapped `ccm_pack`/v4 matrix path (`analysis/guess`). |
+| IR R↔B swap | **DONE — `feature_ir_swap` (`--ir-swap`), `emulator-only`** | "IR" in refs is a software Faux-IR look; suggestion: per-look 3×3 CCM through the mapped `ccm_pack`/v4 matrix path (`analysis/guess`). |
 | True Log / Flat | **MISSING** | upstream movie `+925`, effect ids 2000/2001; E140 "Flat" strings are ambiguous; needs gamma-table trace. |
-| 4K bitrate 150/100/60 | **MISSING** | E140 validators match E-P7 shapes (sid 1442 `[2,1,6]`, 1438 `[2,1,4]`, 1439 `[5,1,2,3]`, 1441 `[24,25,30]`), but the feature also touches encoder rate tables. |
+| 4K bitrate 150/100/60 | **PARTIAL — 4K 150 M fixed (`--movie-4k-150`), `analysis/guess`** | E140 validators match E-P7 shapes (sid 1442 `[2,1,6]`, 1438 `[2,1,4]`, 1439 `[5,1,2,3]`, 1441 `[24,25,30]`), but the feature also touches encoder rate tables. |
 | Vertical video flag | **MISSING** | upstream hooks are leads; E140 "Vertical" strings are IS-only. |
 | Clean HDMI | **MISSING — best-evidenced** | E140 sid 1276 validator `[1,2]` (record #1112 @ `0x604d45b4`), OSD "Record Mode — Outputs video only, with no info display" at `0x101+0x5d2302`. Track A unlock is plausible; HDMI RE has not started. |
 
