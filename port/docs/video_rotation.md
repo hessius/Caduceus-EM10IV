@@ -11,15 +11,20 @@ A clip started with the camera held vertically (or upside down) gets the matchin
 its video track header, so players show it upright. Pixels, file layout and stored width/height stay
 unchanged; only the 36 matrix bytes of the video `tkhd` differ from stock. A level clip is byte-identical to stock.
 
-| Piece | Site (stock bytes) | Resume | Stub (Sec 6 ext) | Does |
-|---|---|---|---|---|
-| `rot_start` | REC_START dispatch `0x603e0f69` `cd f7 01 f0 20` = `call 0x603e1160,[d2,d3,a2,a3],32` | `0x603e0f6e` | `0x6122b400` | getter → latch (3/6/8 kept, anything else 0), `mov a2,a0`, stock call |
-| `rot_free` | REC_FREE dispatch `0x603e0f95` `cd 5c 03 f0 20` = `call 0x603e12f1,[d2,d3,a2,a3],32` | `0x603e0f9a` | `0x6122b431` | stock call, latch = 0 (d0/d1 kept) |
-| `rot_mat` | video tkhd serialiser `0x61308ad0` `fa d0 90 00 43 04` = `add 144,a0; mov a0,(4,sp)` | `0x61308ad6` | `0x6122b44e` | replays the 6 B, writes all 9 matrix words from the latch |
+| Piece | Site (stock bytes) | Resume | Does |
+|---|---|---|---|
+| `rot_disp` | AVM command dispatch `0x603e0f40` `f8 20 04 f0 f4` = `mov (4,a0),a0; jmp (a0)` (a0 = jump-table entry) | `jmp (a0)` | REC_START case `0x603e0f5b`: getter → latch (3/6/8 kept, else 0), then the stock case. REC_FREE case `0x603e0f87`: the stock case replayed (log, `mov a2,a0`, `call 0x603e12f1,[d2,d3,a2,a3],32`), latch = 0 (d0/d1 kept), `jmp 0x603e0f9a`. Every other command: `jmp (a0)` |
+| `rot_mat` | video tkhd serialiser `0x61308ad0` `fa d0 90 00 43 04` = `add 144,a0; mov a0,(4,sp)` | `0x61308ad6` | replays the 6 B, writes all 9 matrix words from the latch |
 
-Code: 254 B at `0x6122b400..0x6122b4fe` (claim `0x6122b400..0x6122b500`, agreed with the v0.4.x integrator).
-All three sites are routed through `section_gate.py` templates (Sec 2 / Sec 7 sites → Sec 6 ext code); the
-allocator puts the REC_START gate in the Sec 2 tail and the other two in the Sec 7 tail.
+Code: 286 B at `0x6122b400..0x6122b51e` (claim `0x6122b400..0x6122b580`, agreed with the v0.4.x integrator).
+Both sites go through `section_gate.py` templates (Sec 2 / Sec 7 sites → Sec 6 ext code). The dispatch gate
+needs no jump back (19 B), so `--video-rot` stacks with `--ir-swap` and `--movie-4k-150`: in that stack the
+dispatch gate takes the 24 B Sec 7 span `0x61378c68`, the tkhd gate `0x61378e14`, and 32 B of the Sec 7 pool
+stay free (`--package-all` target `caduceus_art_ux_tier1_rot`).
+
+History: the first build (`v0.4.1-test-rot` recipe) hooked the two `call` sites `0x603e0f69` (REC_START) and
+`0x603e0f95` (REC_FREE) instead, with a 26 B gate each, which ran the Sec 7 gate pool out when stacked with
+`--ir-swap`. Their `e140.json` entries stay so that recipe still rebuilds with `--from-edits`.
 
 ## E140 evidence (`analysis/guess` unless marked)
 - **Muxer:** `CAvpiM4mMp4TrakVideo` string `0x613714a8`; identity constants (mvhd `0x61370dac`, audio `0x61370f30`,
@@ -30,8 +35,10 @@ allocator puts the REC_START gate in the Sec 2 tail and the other two in the Sec
   big-endian writes; matrix = 9-word loop `0x61308ca5..0x61308ce5` over `(4,sp)+48`. The `bcs 0x61308ad0` at
   `0x61308ac5` targets the hook start, so the 6-byte site is safe to replace.
 - **Dispatcher** `0x603e0eec` (AVM command loop, strings `[AVM] REC_START` `0x60535ec1`, `[AVM] REC_FREE` `0x60535ee0`):
-  each case logs, does `mov a2,a0`, calls the handler, `jmp 0x603e10f2` (`mov d0,d3`). The callee `0x603e1160`
-  reads only a0 (`mov a0,a3; mov (12,a3),a2`).
+  hashes the command into the 32-entry table `0x60536088` `{u32 id, u32 case}` (id 2 → REC_START case `0x603e0f5b`,
+  id 4 → REC_FREE case `0x603e0f87`) and jumps through `0x603e0f40`; the only branch to that site is the `beq` at
+  `0x603e0f28` (to its first byte), nothing branches into it. Each case logs (`0x603e1dc0`), does `mov a2,a0`,
+  calls the handler, `jmp 0x603e10f2` (`mov d0,d3`). The REC_START handler `0x603e1160` reads only a0.
 - **Orientation getter** `0x6006d167` (`mov (0x6203c89c),d0; cmp 1,d0` → 1 if mute, else `movhu table[(0x6203c8a0)]`,
   table `0x61b21834`, `retf`): clobbers d0 and a0 only. Stills call it the same way (`0x602b868b` → capture `+24160`,
   `0x6030429c`). In om-emu's memory the table reads `0x0b,1,6,3,8,0`: sensor state 1/2/3/4 → EXIF 1/6/3/8 (`emulator-only`).
@@ -46,10 +53,12 @@ allocator puts the REC_START gate in the Sec 2 tail and the other two in the Sec
 om-emu records no movie and does not run the orientation module (its statics stay 0 after boot), so the checks
 drive the real code with debug calls after a full boot of the patched image; "stock" is the same site with the
 section gate closed (the gate then runs the relocated stock bytes).
+- **D** dispatch: every jump-table entry (21 distinct cases) reaches its case with the stock registers; the
+  latch is touched only by REC_START (REC_FREE is checked by F, since its case is replayed).
 - **S** REC_START, 72 cases (real table states 1–4, forced unknown codes incl. `0x103`/`0x106`/`0xffff`, mute
   on/off, stale latch): latch right, neighbour bytes untouched, every register at the callee's entry and at
   the resume equal to the stock path.
-- **F** REC_FREE, 6 cases: latch 0, callee's d0 kept, registers equal.
+- **F** REC_FREE, 6 cases: the replayed case calls the handler with the stock registers; latch 0 afterwards, handler's d0 kept, registers at `0x603e0f9a` equal.
 - **M** tkhd, 36 cases (3840×2160 and 1920×1080, latch 0/1/3/6/8/2/7/0x86/0xff, fresh or stale rotated struct):
   output box equals stock except the 36 matrix bytes; identity output equals stock bytes; struct changed only
   in the matrix words; d0/d2/d3/a2/a3/sp equal.

@@ -7,11 +7,14 @@
  * site with the section gate closed (COPIED bit 8 cleared): the gate then runs the relocated stock bytes, which
  * section_gate.py proved re-assemble to the site's stock bytes.
  *
- *  S  REC_START: dispatcher 0x603e0eec entered at its `mov a2,a0` 0x603e0f68 before the site 0x603e0f69, stop at the resume 0x603e0f6e; real
+ *  S  REC_START: dispatcher 0x603e0eec entered at the hook site 0x603e0f40 with a0 = the real table entry (id 2),
+ *     through the stock REC_START case 0x603e0f5b, stop after its handler call at 0x603e0f6e; real
  *     getter 0x6006d167 and its real table 0x61b21834 (states 1..4 -> EXIF 1/6/3/8) plus forced unknown codes,
  *     mute on/off, old latch 0/6. Latch == 3/6/8 else 0 (mute -> 0); neighbours untouched; a fake callee records
  *     d0..a3 + sp at its entry: equal to the stock path; registers at the resume equal too.
- *  F  REC_FREE: same at 0x603e0f95 -> 0x603e0f9a: latch 0 afterwards, d0 (return) and registers kept.
+ *  F  REC_FREE: same with entry id 4 (case 0x603e0f87, replayed by rd_free) -> 0x603e0f9a: latch 0 afterwards,
+ *     d0 (return) and registers kept.
+ *  D  every jump-table entry but REC_FREE (F covers it): gate open reaches the same case with the same registers as stock.
  *  M  tkhd: the real serialiser 0x61308ab6 (through the site 0x61308ad0 -> gate -> rot_mat), 3840x2160 and
  *     1920x1080, latch 0/1/3/6/8/2/7/0x86/0xff, over a fresh and a stale rotated struct: output box == stock
  *     bytes except the 36 matrix bytes, matrix == expected (identity for anything but 3/6/8), struct changed
@@ -36,8 +39,9 @@ const EDITS = process.env.E140_EDITS || path.join(TMP, 'rot.json');
 const hex = (n) => `0x${(n >>> 0).toString(16)}`;
 
 const DISP = 0x603e0eec;
-const S_SITE = 0x603e0f69, S_RES = 0x603e0f6e, S_FN = 0x603e1160;
-const F_SITE = 0x603e0f95, F_RES = 0x603e0f9a, F_FN = 0x603e12f1;
+const D_SITE = 0x603e0f40, JT = 0x60536088, JT_N = 32;          // AVM dispatch `mov (4,a0),a0; jmp (a0)`, jump table {id, case}
+const S_ENT = JT + 2 * 8, S_RES = 0x603e0f6e, S_FN = 0x603e1160;   // id 2 = REC_START case 0x603e0f5b
+const F_ENT = JT + 4 * 8, F_RES = 0x603e0f9a, F_FN = 0x603e12f1;   // id 4 = REC_FREE case 0x603e0f87
 const SER = 0x61308ab6, M_SITE = 0x61308ad0;
 const LATCH = 0x6203c8ba, MUTE = 0x6203c89c, STATE = 0x6203c8a0, TABLE = 0x61b21834;
 const RAM0 = 0x6203c8b0, RAM_LEN = 0x10;        // latch neighbourhood checked byte for byte
@@ -100,7 +104,7 @@ const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
 const stub = spec.edits.find((e) => /feature_video_rot stubs/.test(e.why || ''));
 assert.ok(stub, 'feature_video_rot stubs missing from the edits');
 const gates = {};
-for (const [site, exp] of [[S_SITE, 'cdf701f020'], [F_SITE, 'cd5c03f020'], [M_SITE, 'fad090004304']]) {
+for (const [site, exp] of [[D_SITE, 'f82004f0f4'], [M_SITE, 'fad090004304']]) {
   const e = spec.edits.find((x) => Number(x.addr) === site);
   assert.ok(e && e.expect === exp, `hook ${hex(site)} missing or not stock-expecting`);
   gates[site] = Number(/section gate (0x[0-9a-f]+)/.exec(e.why)?.[1]);
@@ -130,18 +134,18 @@ try {
   const recRegs = (h) => { const b = Buffer.from(h, 'hex'); return ['d0', 'd1', 'a0', 'a1', 'd2', 'd3', 'a2', 'a3', 'sp'].map((k, i) => [k, b.readUInt32LE(i * 4)]); };
 
   // S/F: one dispatch through a hook site; mem: neighbours, mute, state, table entry, fake callee, record
-  const dispatch = ({ site, res, fn, open, latch, mute = 0, state = 2, code = null, keepLatch = false }) => {
+  const dispatch = ({ ent, res, fn, open, latch, mute = 0, state = 2, code = null, keepLatch = false }) => {
     const mem = [];
     if (!keepLatch) mem.push([hex(RAM0), neighbours(latch).toString('hex')]);
     mem.push([hex(MUTE), u32le(mute)], [hex(STATE), u32le(state)]);
     if (code !== null) mem.push([hex(TABLE + 2 * state), u16le(code)]);
     mem.push([hex(fn), FAKE[String(fn)]], [hex(REC), '00'.repeat(36)], ...gateMem(open));
     const d = call({
-      fn: DISP, entry: site - 1, stops: [res], scratch: 0x100,   // site-1: the stock `mov a2,a0` before the call
-      regs: { d0: 0x1234abcd, d1: 0x55aa, a0: 0x0badf00d, a1: 0x61616161, a2: 'scratch', a3: 'scratch+0x40', d2: 0x2222, d3: 0x3333 },
+      fn: DISP, entry: D_SITE, stops: [res], scratch: 0x100,     // at the computed jump: a0 = the real table entry
+      regs: { d0: (ent - JT) / 8, d1: 0x55aa, a0: ent, a1: JT, a2: 'scratch', a3: 'scratch+0x8', d2: (ent - JT) / 8, d3: 0x3333 },
       mem, read: [[hex(RAM0), RAM_LEN], [hex(REC), 36]],
     });
-    assert.equal(d.end, 'stop', `dispatch ${hex(site)}: did not stop at ${hex(res)} (${d.end})`);
+    assert.equal(d.end, 'stop', `dispatch entry ${hex(ent)}: did not stop at ${hex(res)} (${d.end})`);
     return { ram: Buffer.from(d.reads[0].hex, 'hex'), rec: recRegs(d.reads[1].hex), regs: d.regs };
   };
   const sameRegs = (a, b, keys) => keys.filter((k) => a[k] !== b[k]);
@@ -153,7 +157,7 @@ try {
   for (const st of [1, 2, 3, 4]) cases.push({ state: st, code: null, real: { 1: 1, 2: 6, 3: 3, 4: 8 }[st] });
   for (const c of [1, 3, 6, 8, ...UNKNOWN]) cases.push({ state: 2, code: c, real: c });
   for (const mute of [0, 1]) for (const cs of cases) for (const old of [0, 6]) {
-    const q = { site: S_SITE, res: S_RES, fn: S_FN, latch: old, mute, state: cs.state, code: cs.code };
+    const q = { ent: S_ENT, res: S_RES, fn: S_FN, latch: old, mute, state: cs.state, code: cs.code };
     const a = dispatch({ ...q, open: false });
     const b = dispatch({ ...q, open: true });
     const want = mute === 1 ? 0 : [3, 6, 8].includes(cs.real) ? cs.real : 0;
@@ -172,7 +176,7 @@ try {
   // F
   const f0 = fails.length; n = 0;
   for (const old of [0, 1, 3, 6, 8, 0xff]) {
-    const q = { site: F_SITE, res: F_RES, fn: F_FN, latch: old };
+    const q = { ent: F_ENT, res: F_RES, fn: F_FN, latch: old };
     const a = dispatch({ ...q, open: false });
     const b = dispatch({ ...q, open: true });
     const wantRam = neighbours(old); wantRam[LATCH - RAM0] = 0;
@@ -186,6 +190,35 @@ try {
     if (bad.length) fails.push(`F old=${old}: ${bad.join('; ')}`);
   }
   console.log(`[${fails.length > f0 ? 'FAIL' : 'PASS'}] F REC_FREE: ${n} cases (latch cleared, return value and registers kept)`);
+
+  // D: every AVM jump-table entry (all 32, REC_START/REC_FREE included) reaches its case with the registers
+  //    the stock jump leaves; for all but REC_START/REC_FREE the latch is untouched (rot_disp is on every command)
+  const d0f = fails.length;
+  const jt = Buffer.from(s.step(`read:${hex(JT)}:${JT_N * 8}`).hex, 'hex');
+  const caseAddrs = [...new Set(Array.from({ length: JT_N }, (_, i) => jt.readUInt32LE(i * 8 + 4)))];
+  for (let i = 0; i < JT_N; i++) {
+    const ent = JT + i * 8, cs = jt.readUInt32LE(i * 8 + 4);
+    if (cs === 0x603e0f87) continue;     // REC_FREE: replayed by rd_free, never reaches its case address; checked by F
+    const run = (open) => {
+      const d = call({
+        fn: DISP, entry: D_SITE, stops: caseAddrs, scratch: 0x100,
+        regs: { d0: jt.readUInt32LE(i * 8), d1: 0x55aa, a0: ent, a1: JT, a2: 'scratch', a3: 'scratch+0x8', d2: i, d3: 0x3333 },
+        mem: [[hex(RAM0), neighbours(6).toString('hex')], ...gateMem(open)], read: [[hex(RAM0), RAM_LEN]],
+      });
+      return d;
+    };
+    const a = run(false), b = run(true);
+    const bad = [];
+    if (a.end !== 'stop' || b.end !== 'stop') bad.push(`end ${a.end}/${b.end}`);
+    const pcA = N(Number(a.stop?.runtime)), pcB = N(Number(b.stop?.runtime));
+    if (pcA !== cs || pcB !== cs) bad.push(`stop ${hex(pcB)} / stock ${hex(pcA)} != case ${hex(cs)}`);
+    const dr = sameRegs(a.regs, b.regs, ['d0', 'd1', 'd2', 'd3', 'a0', 'a1', 'a2', 'a3', 'sp']);
+    if (dr.length) bad.push(`regs differ: ${dr}`);
+    const ramB = Buffer.from(b.reads[0].hex, 'hex');
+    if (cs !== 0x603e0f5b && !ramB.equals(neighbours(6))) bad.push('latch/neighbours changed');
+    if (bad.length) fails.push(`D entry ${i} (case ${hex(cs)}): ${bad.join('; ')}`);
+  }
+  console.log(`[${fails.length > d0f ? 'FAIL' : 'PASS'}] D dispatch: all ${JT_N} jump-table entries reach their case (${caseAddrs.length} distinct; REC_FREE is F) with the stock registers; latch untouched except REC_START`);
 
   // M: the real serialiser; THIS scratch+0 (0x400), DESC +0x400, OUT +0x800 (0x400), OUTLEN +0xc00
   const obj = (w, h, mat) => {
@@ -240,14 +273,14 @@ try {
   const q0 = fails.length;
   const [w, h] = SIZES[0];
   s.step(`write:${hex(LATCH)}=00`);
-  dispatch({ site: S_SITE, res: S_RES, fn: S_FN, open: true, state: 2, keepLatch: true });       // real table: state 2 = EXIF 6
+  dispatch({ ent: S_ENT, res: S_RES, fn: S_FN, open: true, state: 2, keepLatch: true });       // real table: state 2 = EXIF 6
   const l1 = Buffer.from(s.step(`read:${hex(LATCH)}:1`).hex, 'hex')[0];
   const t1 = tkhd({ w, h, pre: ID, open: true, keepLatch: true });
   const t2 = tkhd({ w, h, pre: expectMatrix(6, w, h), open: true, keepLatch: true });
-  dispatch({ site: F_SITE, res: F_RES, fn: F_FN, open: true, keepLatch: true });
+  dispatch({ ent: F_ENT, res: F_RES, fn: F_FN, open: true, keepLatch: true });
   const l2 = Buffer.from(s.step(`read:${hex(LATCH)}:1`).hex, 'hex')[0];
   const t3 = tkhd({ w, h, pre: expectMatrix(6, w, h), open: true, keepLatch: true });
-  dispatch({ site: S_SITE, res: S_RES, fn: S_FN, open: true, state: 1, keepLatch: true });       // level
+  dispatch({ ent: S_ENT, res: S_RES, fn: S_FN, open: true, state: 1, keepLatch: true });       // level
   const t4 = tkhd({ w, h, pre: expectMatrix(6, w, h), open: true, keepLatch: true });
   s.step(`write:${hex(LATCH)}=00`);
   const M6 = JSON.stringify(expectMatrix(6, w, h).map(N)), MID = JSON.stringify(ID);

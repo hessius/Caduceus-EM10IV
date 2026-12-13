@@ -856,6 +856,22 @@ json.dump(spec, open('${vrJson}', 'w'))
   const vr = runCmd('node', ['port/scripts/emu_harness/verify_video_rot_emu.mjs'], { env: { ...process.env, E140_EDITS: vrJson }, timeout: 900000 });
   if (vr.status !== 0) throw new Error(`verify_video_rot_emu failed:\n${vr.stdout}\n${vr.stderr}`);
   for (const line of vr.stdout.trim().split('\n')) if (/\[(PASS|SKIP)\]/.test(line)) log(`  ${line.trim()}`);
+  // the same checks on all three Tier 1 flags stacked (gates land elsewhere: Sec 7 gate pool)
+  const stJson = '/tmp/e140_art_ux_tier1_rot.json';
+  const stBuild = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1_rot'], version='0.4', film_entry='art-mode')
+json.dump(spec, open('${stJson}', 'w'))
+`], { timeout: 600000 });
+  if (stBuild.status !== 0) throw new Error(`caduceus_art_ux_tier1_rot build failed:\n${stBuild.stdout}\n${stBuild.stderr}`);
+  const st = runCmd('node', ['port/scripts/emu_harness/verify_video_rot_emu.mjs'], { env: { ...process.env, E140_EDITS: stJson }, timeout: 900000 });
+  if (st.status !== 0) throw new Error(`verify_video_rot_emu (tier1_rot) failed:\n${st.stdout}\n${st.stderr}`);
+  const stIr = runCmd('node', ['port/scripts/emu_harness/verify_ir_swap_emu.mjs'], { env: { ...process.env, E140_EDITS: stJson }, timeout: 600000 });
+  if (stIr.status !== 0) throw new Error(`verify_ir_swap_emu (tier1_rot) failed:\n${stIr.stdout}\n${stIr.stderr}`);
+  log('  [PASS] `caduceus_art_ux_tier1_rot` (--ir-swap --movie-4k-150 --video-rot stacked): video-rot and IR verifiers PASS');
   await withEmuSession(
     'caduceus_art_ux_video_rot_boot',
     [vrJson],
@@ -866,7 +882,7 @@ json.dump(spec, open('${vrJson}', 'w'))
       }
     }
   );
-  log('- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): REC_START/REC_FREE latch + tkhd matrix through gates, ffprobe direction, boot/menu/S1/S2 PASS** (emulator-only)');
+  log('- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)');
 }
 
 async function main() {

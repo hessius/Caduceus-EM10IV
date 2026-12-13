@@ -2,30 +2,41 @@
  * Caduceus E140 — vertical video: rotation matrix in the MOV video tkhd (#125, opt-in --video-rot)
  *
  * Port of refs/caduceus-ep7 patches/v026_rot (E-P7, emulator-checked, not camera-tested); every
- * address re-derived on E140 v1.1 (port/docs/video_rotation.md). Three stubs, all exact replays of
- * the stock bytes they replace, reached through section gates (sites in Sec 2 / Sec 7, code in the
- * Sec 6 extension 0x6122b400..0x6122b500):
- *   rot_start  REC_START dispatch 0x603e0f69: real orientation getter -> latch byte (3, 6, 8 kept;
- *              anything else 0), then the stock call; resume 0x603e0f6e.
- *   rot_free   REC_FREE dispatch 0x603e0f95: stock call, then latch = 0; resume 0x603e0f9a.
+ * address re-derived on E140 v1.1 (port/docs/video_rotation.md). Two hooks, each an exact replay of
+ * the stock bytes it replaces, reached through a section gate (sites in Sec 2 / Sec 7, code in the
+ * Sec 6 extension 0x6122b400..):
+ *   rot_disp   AVM command dispatch 0x603e0f40 (`mov (4,a0),a0; jmp (a0)`, gate needs no jump back):
+ *              REC_START case -> orientation getter -> latch byte (3, 6, 8 kept; anything else 0), then
+ *              the stock case; REC_FREE case -> stock case replayed, then latch = 0; others -> stock.
  *   rot_mat    video tkhd serialiser 0x61308ad0: replays `add 144,a0; mov a0,(4,sp)`, then writes
  *              all 9 matrix words of the struct from the latch (anything but 3/6/8 = identity, the
  *              stock constant 0x613714d8), so a reused struct never keeps an old rotation.
- * d0 at the two dispatch sites and every other register are preserved; rot_mat leaves d0 = (a2),
- * which the stock path at 0x61308adb reloads anyway.
+ * All registers the stock path keeps are kept; rot_mat leaves d0 = (a2), which the stock path at
+ * 0x61308adb reloads anyway.
  * Stores: stack, the latch byte (absolute, sensor-module .bss padding), and (48..80,a0) =
  * this+144+48.. only. No mul/div, no setlb/Lcc, no `clr aN`.
  * ============================================================================ */
     .am33_2
     .text
     .global _start
-    .global rot_start
-    .global rot_free
+    .global rot_disp
     .global rot_mat
     .global rot_end
 
 _start:
-rot_start:
+/* AVM command dispatch 0x603e0f40 `mov (4,a0),a0; jmp (a0)` (a0 = jump-table entry {id, case}).
+ * One hook for both REC events, so only one section gate (#125 follow-up: Sec 7 gate pool space).
+ * Live here: d0 entry id, d1 (a3), d2 cmd-0x1000, a1 table, a2 command, a3 command+8; all kept. */
+rot_disp:
+    mov   (4,a0),a0                 /* replay */
+    cmp   E140_CASE_REC_START,a0
+    beq   rd_start
+    cmp   E140_CASE_REC_FREE,a0
+    beq   rd_free
+    jmp   (a0)                      /* every other command: stock */
+
+/* REC_START: latch, then the stock case (log, mov a2,a0, call REC_START handler). */
+rd_start:
     add   -12,sp
     mov   d0,(8,sp)
     call  E140_ORIENT,[],0          /* clobbers d0, a0 only (retf) */
@@ -40,11 +51,16 @@ rot_start:
     movbu d0,(E140_ROT_LATCH)
     mov   (8,sp),d0
     add   12,sp
-    mov   a2,a0                     /* stock `mov a2,a0` before the site; the getter clobbered a0 */
-    call  E140_REC_START_FN,[d2,d3,a2,a3],32
-    jmp   E140_REC_START_RET
+    mov   E140_CASE_REC_START,a0
+    jmp   (a0)
 
-rot_free:
+/* REC_FREE: the stock case 0x603e0f87..0x603e0f9a replayed, then latch = 0 (after the handler,
+ * so a moov written inside it still sees the latch). d0 (result) and d1 kept. */
+rd_free:
+    mov   16,d0
+    mov   E140_STR_REC_FREE,a0
+    call  E140_AVM_LOG,[],4
+    mov   a2,a0
     call  E140_REC_FREE_FN,[d2,d3,a2,a3],32
     add   -4,sp
     mov   d1,(0,sp)

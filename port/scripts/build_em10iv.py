@@ -580,6 +580,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_tier1"] = "both"
 # #125 Tier 1 opt-in flag (--video-rot) on the v0.4.0 release set, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_video_rot"] = TARGETS["caduceus_art_ux_sharp_off"] + ["feature_video_rot"]
 TARGET_FILM_ENTRY["caduceus_art_ux_video_rot"] = "art-mode"
+# All three Tier 1 flags stacked (--ir-swap --movie-4k-150 --video-rot): catches gate-pool exhaustion (Sec 7 tail).
+TARGETS["caduceus_art_ux_tier1_rot"] = TARGETS["caduceus_art_ux_tier1"] + ["feature_video_rot"]
+TARGET_FILM_ENTRY["caduceus_art_ux_tier1_rot"] = "art-mode"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
