@@ -12,7 +12,8 @@
  *   - ux_grain_level(a1 = look_rec) -> d0 = effective grain level (0..3), preserves a1
  *   - ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (enable 0x80), 2 (grain handoff), preserves a1
  *   - ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = combiner weight, preserves a1
- *   - ux_hl_stage(a1 = look_rec, d2 = enable_cpu_check) -> d0 = 0 (bail) or (tint<<4)|stage, preserves a1
+ *   - ux_hl_stage(a1 = look_rec) -> d0 = 0 (bail) or (tint<<4)|stage, preserves a1
+ *   - ux_glow_lv(a1 = look_rec) -> d0 = 1 when Glow resolves to Bloom (live-view SF pass), preserves a1
  *
  * Rules: zero clr aN; zero 0xf9/0xfb forms; 100% stock fallback when LOOKS.BIN absent.
  * ============================================================================ */
@@ -36,6 +37,7 @@
     .global ux_hl_should_run
     .global ux_hl_weight
     .global ux_hl_stage
+    .global ux_glow_lv
     .global data_start
 
     .equ P_SD_STATE,   6
@@ -257,86 +259,175 @@ ux_grain_level:
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
- * 3. Internal helper: ux_hl_read(a1 = look_rec) ->
- *      d0 = effect_id (1..3 or 0), d1 = strength (1..5 or 0), a0 = tint (0..4)
- *    Clobbers d0, d1, a0; preserves a1, d2, d3, a2, a3.
+ * 3. Bloom/Clarity ("Glow", sid 890) and Halation (sid 463) are independent
+ *    channels (#113). One LOOKS.BIN record carries a single effect_id, so a look
+ *    feeds one channel; the on-camera rows override each channel separately and
+ *    the two stack: Glow sets the Soft Focus combiner weight, Halation the CPU
+ *    halo stage (feature_halation_cpu).
+ *
+ *    3a. ux_tint_read(a1 = look_rec) -> d0 = tint 0..4
+ *        Halo Color (sid 889, 0xdd71 idx2) 1..4 overrides, else look bloom_tint
+ *        (+47, >4 -> 0). Preserves a1.
  * ============================================================================ */
-ux_hl_read:
-    mov     a1, a2                   /* preserve look_rec in callee-saved a2 */
-    PROP_GET  E140_PROP_HAL_KEY, 0   /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
-    mov     d0, d2                   /* d2 = sid 463 val */
+ux_tint_read:
+    mov     a1, a2
+    PROP_GET  E140_PROP_HAL_KEY, 2   /* sid 889: 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
+    mov     a2, a1
+    cmp     1, d0
+    blt     1f
+    cmp     4, d0
+    bgt     1f
+    ret     [d2, d3, a2, a3], 24
+1:
+    movbu   (47, a1), d0
+    cmp     4, d0
+    bls     2f
+    clr     d0
+2:
+    ret     [d2, d3, a2, a3], 24
 
-    PROP_GET  E140_PROP_HAL_KEY, 2   /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
-    mov     d0, d3                   /* d3 = sid 889 val */
-    mov     a2, a1                   /* restore a1 = look_rec */
-
-    cmp     1, d2
-    beq     .Lhl_off
-    cmp     2, d2
-    beq     .Lhl_low
-    cmp     3, d2
-    beq     .Lhl_med
-    cmp     4, d2
-    beq     .Lhl_high
-
-    /* Look Default (0 or unknown) */
-    movbu   (28, a1), d0
+/* 3b. ux_glow_read(a1 = look_rec) -> d0 = 0 / 1 (bloom) / 3 (clarity),
+ *     d1 = strength 1..5, a0 = Combiner-11 tint 0..4 (look bloom only).
+ *     sid 890 (0xdd71 idx3): 0=Look, 1=Off, 2=Bloom (s2), 3=Bloom+ (s4), 4=Clarity (s3).
+ *     Preserves a1. */
+ux_glow_read:
+    mov     a1, a2
+    PROP_GET  E140_PROP_HAL_KEY, 3   /* sid 890 Glow */
+    mov     a2, a1
+    cmp     2, d0
+    beq     .Lg_bloom
+    cmp     3, d0
+    beq     .Lg_bloomp
+    cmp     4, d0
+    beq     .Lg_clar
+    cmp     1, d0
+    beq     .Lg_off
+    /* Look (0 or unknown): the look's own Bloom (1) / Clarity (3), strength 1..5 */
     movbu   (29, a1), d1
-    bra     .Lhl_tint_pick
-
-.Lhl_off:
+    cmp     1, d1
+    blt     .Lg_off
+    cmp     5, d1
+    bhi     .Lg_off
+    movbu   (28, a1), d0
+    cmp     3, d0
+    beq     .Lg_look_clar
+    cmp     1, d0
+    bne     .Lg_off
+    mov     d1, a3                   /* a3 = strength (callee-saved) */
+    call    ux_tint_read, [d2, d3, a2, a3], 24
+    mov     d0, a0                   /* a0 = tint */
+    mov     a3, d1
+    mov     1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lg_look_clar:
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24     /* d0 = 3, d1 = strength */
+.Lg_bloom:
+    mov     1, d0
+    mov     2, d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+.Lg_bloomp:
+    mov     1, d0
+    mov     4, d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+.Lg_clar:
+    mov     3, d0
+    mov     3, d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+.Lg_off:
     clr     d0
     clr     d1
     mov     0, a0
     ret     [d2, d3, a2, a3], 24
 
-.Lhl_low:
-    mov     2, d0
-    mov     1, d1
-    bra     .Lhl_tint_pick
-
-.Lhl_med:
-    mov     2, d0
-    mov     3, d1
-    bra     .Lhl_tint_pick
-
-.Lhl_high:
-    mov     2, d0
-    mov     5, d1
-
-.Lhl_tint_pick:
-    cmp     1, d3
-    blt     1f
-    cmp     4, d3
-    bgt     1f
-    mov     d3, a0
+/* 3c. ux_halo_read(a1 = look_rec) -> d0 = 1 (halo on) / 0, d1 = strength 1..5,
+ *     a0 = halo tint 1..4.  sid 463 (0xdd71 idx0): 0=Look, 1=Off, 2..4 = Low/Med/High.
+ *     Look: effect_id 2 (tint 0 -> Red), or a tinted look Bloom (effect_id 1, final
+ *     tint 1..4: its CPU halo). Preserves a1. */
+ux_halo_read:
+    mov     a1, a2
+    PROP_GET  E140_PROP_HAL_KEY, 0   /* sid 463 Halation */
+    mov     a2, a1
+    cmp     1, d0
+    beq     .Lh_off
+    cmp     2, d0
+    beq     .Lh_low
+    cmp     3, d0
+    beq     .Lh_med
+    cmp     4, d0
+    beq     .Lh_high
+    /* Look (0 or unknown) */
+    movbu   (29, a1), d1
+    cmp     1, d1
+    blt     .Lh_off
+    cmp     5, d1
+    bhi     .Lh_off
+    movbu   (28, a1), d0
+    cmp     2, d0
+    beq     .Lh_go
+    cmp     1, d0
+    bne     .Lh_off
+    mov     d1, a3                   /* tinted look Bloom -> CPU halo */
+    call    ux_tint_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    blt     .Lh_off
+    cmp     4, d0
+    bhi     .Lh_off
+    mov     d0, a0
+    mov     a3, d1
+    mov     1, d0
     ret     [d2, d3, a2, a3], 24
+.Lh_low:
+    mov     1, d1
+    bra     .Lh_go
+.Lh_med:
+    mov     3, d1
+    bra     .Lh_go
+.Lh_high:
+    mov     5, d1
+.Lh_go:
+    mov     d1, a3                   /* halation: tint 1..4, else Red (1) */
+    call    ux_tint_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    blt     1f
+    cmp     4, d0
+    bls     2f
 1:
-    movbu   (47, a1), d2
-    mov     d2, a0
+    mov     1, d0
+2:
+    mov     d0, a0
+    mov     a3, d1
+    mov     1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lh_off:
+    clr     d0
+    clr     d1
+    mov     0, a0
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
  * 4. ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (go_art), 2 (grain handoff)
+ *    Runs the Soft Focus passes when either channel is on. Preserves a1.
  * ============================================================================ */
 ux_hl_should_run:
     mov     a1, a2
-    call    ux_hl_read, [d2, d3, a2, a3], 24
-    cmp     1, d0
-    blt     .Lsr_skip
-    cmp     3, d0
-    bhi     .Lsr_skip
-    cmp     1, d1
-    blt     .Lsr_skip
-    cmp     5, d1
-    bhi     .Lsr_skip
-
+    call    ux_glow_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    bne     .Lsr_on
+    mov     a2, a1
+    call    ux_halo_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lsr_skip
+.Lsr_on:
 .if ENABLE_GRAIN
     mov     a2, a1
     call    ux_grain_level, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     .Lsr_go
-    mov     2, d0                    /* grain + halation -> let gr_wl build GF Block-2 */
+    mov     2, d0                    /* grain + glow/halation -> let gr_wl build GF Block-2 */
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 .endif
@@ -353,42 +444,29 @@ ux_hl_should_run:
 
 /* ============================================================================
  * 5. ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = SF weight (or 1024), preserves a1
+ *    Glow on: Bloom W[s] (+ tint on Combiner 11) / Clarity on Combiner 11 (C12 1024).
+ *    Glow off: Halation alone keeps the camera-tested weight (1024 with the CPU halo).
  * ============================================================================ */
 ux_hl_weight:
     mov     a1, a2
-    mov     d2, a3                   /* save caller PC across call */
-    call    ux_hl_read, [d2, d3, a2, a3], 24
-    mov     a0, d3
-    /* d0=effect_id, d1=strength, d3=tint */
-    cmp     1, d0
-    blt     .Lw_neutral
-    cmp     3, d0
-    bhi     .Lw_neutral
-    cmp     1, d1
-    blt     .Lw_neutral
-    cmp     5, d1
-    bhi     .Lw_neutral
-
+    mov     d2, a3                   /* save caller PC across calls */
+    call    ux_glow_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lw_halo
     add     -1, d1
     add     d1, d1                   /* offset = (strength - 1) * 2 */
     cmp     3, d0
-    bne     .Lw_bloom
-
-    /* Clarity (effect_id == 3): Combiner 11 uses clarity LUT, C12 neutral 1024 */
+    bne     .Lw_gbloom
+    /* Clarity: Combiner 11 uses clarity LUT, C12 neutral 1024 */
     cmp     E140_C11_RET, a3
     bne     .Lw_neutral
     mov     ux_clarity_w, a0
     add     d1, a0
     movhu   (a0), d0
-    mov     a2, a1
-    ret     [d2, d3, a2, a3], 24
+    bra     .Lw_done
 
-.Lw_bloom:
-.if ENABLE_HALATION_CPU
-    cmp     2, d0
-    beq     .Lw_neutral              /* effect_id=2 handled crisp by h6 CPU pass */
-.endif
-    mov     d0, d2                   /* save effect_id */
+.Lw_gbloom:
+    mov     a0, d3                   /* d3 = tint 0..4 */
     mov     ux_bloom_w, a0
     add     d1, a0
     movhu   (a0), d0
@@ -398,63 +476,69 @@ ux_hl_weight:
     bls     1f
     clr     d3
 1:
-    cmp     2, d2
-    bne     2f
-    cmp     0, d3
-    bne     2f
-    mov     1, d3                    /* effect_id == 2 tint 0 defaults to Red (1) */
-2:
-    add     d3, d0
-.Lw_done:
+    add     d3, d0                   /* Combiner 11 encodes tint as w + tint */
+    bra     .Lw_done
+
+.Lw_halo:
     mov     a2, a1
-    ret     [d2, d3, a2, a3], 24
+    call    ux_halo_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lw_neutral
+.if ENABLE_HALATION_CPU
+    bra     .Lw_neutral              /* halation alone: crisp CPU halo, no SF pre-blur */
+.else
+    mov     a0, d3                   /* d3 = tint 1..4 */
+    add     -1, d1
+    add     d1, d1
+    mov     ux_bloom_w, a0
+    add     d1, a0
+    movhu   (a0), d0
+    cmp     E140_C11_RET, a3
+    bne     .Lw_done
+    add     d3, d0
+    bra     .Lw_done
+.endif
 
 .Lw_neutral:
     mov     1024, d0
+.Lw_done:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
  * 6. ux_hl_stage(a1 = look_rec) -> d0 = (tint << 4) | stage (or 0 to bail)
+ *    CPU halo stage from the Halation channel only. Preserves a1.
  * ============================================================================ */
 ux_hl_stage:
     mov     a1, a2
-    call    ux_hl_read, [d2, d3, a2, a3], 24
-    mov     a0, d3
-    /* d0=effect_id, d1=strength, d3=tint */
+    call    ux_halo_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lst_zero
     add     -1, d1
-    cmp     5, d1
-    bcc     .Lst_zero
     lsr     1, d1
-    inc     d1                       /* stage 1..3 */
-
-    cmp     2, d0
-    beq     .Lst_eff2
-    cmp     1, d0
-    bne     .Lst_zero
-    cmp     1, d3
-    blt     .Lst_zero
-    cmp     4, d3
-    bhi     .Lst_zero
-    bra     .Lst_pack
-
-.Lst_eff2:
-    add     -1, d3
-    cmp     4, d3
-    bcs     1f
-    clr     d3
-1:
-    inc     d3
-
-.Lst_pack:
-    asl     4, d3
-    or      d1, d3
-    mov     d3, d0
+    inc     d1                       /* stage 1..3: 1-2 Low, 3-4 Med, 5 High */
+    mov     a0, d0
+    asl     4, d0
+    or      d1, d0
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
 .Lst_zero:
     clr     d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 6b. ux_glow_lv(a1 = look_rec) -> d0 = 1 when the Glow channel is Bloom (live view
+ *     gets the stock LV Soft Focus pass; Clarity/Halation stay stills-only). Preserves a1.
+ * ============================================================================ */
+ux_glow_lv:
+    mov     a1, a2
+    call    ux_glow_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    beq     1f
+    clr     d0
+1:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
@@ -1859,6 +1943,10 @@ ux_custom_str_tbl:
     .hword 0x7f22, (.Ls_shadow_amt - ux_str_pool)
     .hword 0x7f23, (.Ls_highlight_tint - ux_str_pool)
     .hword 0x7f24, (.Ls_highlight_amt - ux_str_pool)
+    .hword 0x7f25, (.Ls_glow - ux_str_pool)
+    .hword 0x7f26, (.Ls_bloom - ux_str_pool)
+    .hword 0x7f27, (.Ls_bloom_plus - ux_str_pool)
+    .hword 0x7f28, (.Ls_clarity - ux_str_pool)
     .hword 0, 0
 
 ux_str_tbl:
@@ -1918,6 +2006,14 @@ ux_str_pool:
     .hword 'C','o','l','o','r',':',' ','W','a','r','m',0
 .Ls_hc_blue:
     .hword 'C','o','l','o','r',':',' ','B','l','u','e',0
+.Ls_glow:
+    .hword 'G','l','o','w',0
+.Ls_bloom:
+    .hword 'B','l','o','o','m',0
+.Ls_bloom_plus:
+    .hword 'B','l','o','o','m','+',0
+.Ls_clarity:
+    .hword 'C','l','a','r','i','t','y',0
 .Ls_look_plain:
     .hword 'L','o','o','k',0
 .Ls_off_plain:

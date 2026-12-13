@@ -679,6 +679,15 @@ async function testEntrypointMatrix() {
   if (uxVer.status !== 0) {
     throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
   }
+  // #113: Bloom / Clarity "Glow" row (sid 890 / page 412), Glow x Halation stacking, live-view Bloom.
+  const glowVer = runCmd('node', ['port/scripts/emu_harness/verify_glow_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+    timeout: 600000,
+  });
+  if (glowVer.status !== 0) {
+    throw new Error(`verify_glow_emu failed:\n${glowVer.stdout}\n${glowVer.stderr}`);
+  }
+  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)');
   // LV Super Control Panel Picture Mode tile: slot badge + look-name header (P/A/S/M, LV-SCP).
   const scpVer = runCmd('node', ['port/scripts/emu_harness/verify_scp_pm_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },

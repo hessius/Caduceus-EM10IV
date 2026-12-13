@@ -34,14 +34,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     has_grain = int("feature_grain" in selected)
     has_halation_cpu = int("feature_halation_cpu" in selected)
     enable_ux = int("feature_art_ux" in selected)
-    if enable_ux and ("ux_hl_should_run" not in syms_in or "ux_hl_weight" not in syms_in):
-        raise RuntimeError("feature_halation with feature_art_ux requires ux_hl_should_run & ux_hl_weight")
+    if enable_ux and any(k not in syms_in for k in ("ux_hl_should_run", "ux_hl_weight", "ux_glow_lv")):
+        raise RuntimeError("feature_halation with feature_art_ux requires ux_hl_should_run, ux_hl_weight & ux_glow_lv")
+    # #113: live-view Bloom preview (stills LV, type 0x0030), ART-UX builds only (the
+    # shipping config; the non-UX + halation_cpu layout has no room for it in the
+    # Section 7 tail). Build-config switch: cfg["features"]["lv_bloom"] (default on).
+    enable_lv_bloom = int(enable_ux and bool(cfg.get("features", {}).get("lv_bloom", True)))
 
     src = (Path(__file__).resolve().parent / "halation.s").read_text()
     syms = {
         "E140_RESOLVE_LOOK": resolve,
         "E140_UX_HL_SHOULD_RUN": syms_in.get("ux_hl_should_run", 0),
         "E140_UX_HL_WEIGHT": syms_in.get("ux_hl_weight", 0),
+        "E140_UX_GLOW_LV": syms_in.get("ux_glow_lv", 0),
+        "ENABLE_LV_BLOOM": enable_lv_bloom,
         "ENABLE_ART_UX_SLIDERS": enable_ux,
         "E140_WL_RESUME": hk_wl["resume"],
         "E140_WL_ART": hk_wl["art_wl"],

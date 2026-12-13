@@ -39,6 +39,8 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | `fs_hook` CCM+tone | `0x603be46b` | — | `emulator-only` |
 | WB CC gate | `0x603c2862` (9 B) | run `0x603c286b` / skip `0x603c2c09` | `emulator-only` |
 | gamma / split tone | `0x603bbdd0` (5 B call gamma_select) | `0x603bbdd5` | `emulator-only` |
+| `hl_wl` bloom/halation flag | `0x60362471` (7 B) | `0x60362478` / ART builder `0x60362482` | `camera-tested` (stills, #99); live view (#113) `emulator-only` |
+| `hl_w` Soft Focus weight | `0x603ad6db` (6 B) | `0x603ad6e1` | `camera-tested` (#99) |
 | ART effect key | `0x6035712a` `f061a064c00c` | Natural `0x6035711f`, art `0x60357130`, non-art `0x6035713a` | `emulator-only` |
 | LV mono | `0x6031968f` `14a068c810` | leaf | `emulator-only` |
 | Label builders A/B | `0x60deaf1e` / `0x60deaf9b` | see map §2.5 (B: `d3` not saved) | `camera-tested` (titles) |
@@ -51,8 +53,13 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Props / SIDs (all `camera-tested`)
 - ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
-- `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color.
-- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 spare.
+- `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color, idx3 **Glow** (sid 890, #113, `emulator-only`).
+- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `analysis/guess` until camera). **All 8 pages are now used**; a 9th row needs a new popup page.
+- Stock copies `0xDD61[idx]` / `0xDD71[idx]` of the active ART variant into capture `+24046/+24047` (`0x60c665xx`), so these sids also reach stock ART processing for *unassigned* ART slots (same risk class for every repurposed idx).
+
+## Job types / classes (`analysis/guess`, shape-matched to E-P7)
+- Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.
+- Constructor strip `0x60361941` (= E-P7 `0x60353b15`) clears 0x80 for `0x1xx`/`0x4x` only. With 0x80 the ART builder pushes LV Soft Focus `0x6036b00d`/`0x6036ae94` (C12) for job classes 4..8 (`job+11341`) and the 3-pass still route `0x6036ac36`/`0x6036aca8`/`0x6036ae23` for classes 0..3.
 
 ## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — `emulator-only`
 - om-emu defaults P/A/S/M to LV-C (Live Control), which hangs in `ID_ST_ANIMATION`; set LV-SCP first, then OK opens `SS_MENU_LV/ID_ST_MENU_DTL_SCP` (navigation in `verify_scp_pm_emu.mjs`).
