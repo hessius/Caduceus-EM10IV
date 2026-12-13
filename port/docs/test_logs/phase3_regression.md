@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T12:22:08.839Z
+**Date:** 2026-12-13T12:47:39.348Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 0a98c25bc442e06a3019d4cefa786122d02b59bcf41040004c4fc9d396b9ba7b
-- Build 2 SHA256SUMS hash: 0a98c25bc442e06a3019d4cefa786122d02b59bcf41040004c4fc9d396b9ba7b
+- Build 1 SHA256SUMS hash: ff5fc608e57b9132b8f3278e23e9a4367cf0ac9c694be44a1c579534d62e64b2
+- Build 2 SHA256SUMS hash: ff5fc608e57b9132b8f3278e23e9a4367cf0ac9c694be44a1c579534d62e64b2
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 25 targets (PASS)
-- clr aN instructions: 0 (PASS across 25 targets)
-- OE re-parse & checksum: PASS across 25 targets
+- Inter-section gap bytes: 0 across all 26 targets (PASS)
+- clr aN instructions: 0 (PASS across 26 targets)
+- OE re-parse & checksum: PASS across 26 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -167,6 +167,16 @@ Generating canonical LOOKS.BIN fixtures...
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
 
+## #125 vertical video (`caduceus_art_ux_video_rot`)
+  [PASS] bytes: stubs 0x6122b400 (254 B); gates 0x603e0f69->0x6055b7e0, 0x603e0f95->0x61378e14, 0x61308ad0->0x61378e30
+  [PASS] S REC_START: 72 cases (real table states 1..4 = EXIF 1/6/3/8, unknown codes, mute, stale latch)
+  [PASS] F REC_FREE: 6 cases (latch cleared, return value and registers kept)
+  [PASS] M tkhd: 36 cases (real serialiser; only the 36 matrix bytes differ from stock)
+  [PASS] Q sequence: start(6) -> 2x rotated tkhd -> free -> identity; start(level) -> identity
+  [PASS] W write-probe: no write to 0x6203c8ba over boot, LV, menu, mode dial 0..8, a still (orientation module not run by om-emu)
+  [PASS] X ffprobe/ffmpeg: {"1": {"ffprobe": 0, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}, "6": {"ffprobe": -90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "8": {"ffprobe": 90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "3": {"ffprobe": -180, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}}
+- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): REC_START/REC_FREE latch + tkhd matrix through gates, ffprobe direction, boot/menu/S1/S2 PASS** (emulator-only)
+
 ## Summary
 - Deterministic build: **PASS**
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
@@ -180,5 +190,6 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)
 - feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
+- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
