@@ -7,15 +7,15 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 > "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
 > Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
-> **v0.3.0 — `camera-tested` (2026-12-13).** The v0.3.0 image (`0dd624ac…`, fw label `0.3`) adds the #113
-> Glow row, live-view Bloom and the LV Super Control Panel Picture Mode tile on top of the #114 section-gate
-> build. That exact image was flashed and tested on an E-M10 IV under the provisional tag `v0.3.1`. One
-> freeze has been seen but not reproduced (see [Known issues](#known-issues)). Camera log:
-> [`phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md) §10.
+> **v0.4.0 — `camera-tested` (2026-12-13).** The v0.4.0 image (`55c7115a…`, fw label `0.4`) adds
+> **Lowest S/S**, **Sharpness Off** with an on-camera **Sharpness** row, and six looks made in the Caduceus
+> Control Panel to the v0.3.0 ART pipeline. That exact image was flashed and passed the smoke test on an
+> E-M10 IV. Color Creator film sims stay disabled (see [Known issues](#known-issues)). Camera log:
+> [`phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md) §11–§12.
 
 ![Caduceus v0.3.0 feature screens captured in om-emu](docs/images/v0.3.0/hero.png)
 
-*Screens captured from the exact v0.3.0 release edits in `om-emu` (TFT 720×480): the ART submenu with
+*Screens captured from the v0.3.0 release edits in `om-emu` (TFT 720×480; v0.4.0 adds a Sharpness row below Glow): the ART submenu with
 Grain / Halation / Halo Color and the four split-tone rows, the Shadow Tint picker, the Picture Mode list
 with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 
@@ -23,22 +23,37 @@ with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 
 ## Release status
 
-- **Current release:** `v0.3.0` (`Caduceus 0.3`), one `0x100`-only **ART-mode** build (the full ART UX
-  pipeline — split tone, grain, halation, halo-colour sliders, atlas). **Color Creator film-sim is disabled**
-  in v0.3.0 (see `port/docs/v0.3.0_cc_crash_issue.md`). Release artifact:
-  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `aabd0f0c85a04803566976defd50b9a17b1a0b8f4adb66e8cce62c55183c13c0`.
-- **What ships:** split toning with four on-camera sliders, the 32-look starter pack, the three ART sliders
-  (Grain / Halation / Halo Color), per-look base curves, the LCD green/magenta trim, film-sim names in the
-  ART picker and sidebar, dynamic OSD badges, and the `0.3` firmware version string.
-- **Previous:** `v0.2.0` (camera-tested full ART UX) and `v0.1.0` (the first public ART/Color Creator
-  builds); see [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
+- **Current release:** `v0.4.0` (`Caduceus 0.4`), one `0x100`-only **ART-mode** build
+  (`--film-entry full-art --sharp-off`). **Color Creator film-sim is still disabled** (#115). Release artifact:
+  `dist/v0.4.0/DCOLYMP/E1409999.BIN` = `55c7115a5443ed5397be95de82ca4857a1f765bcbeafac936e36fd8655e625fb`.
+- **What ships:** everything in v0.3.0 (split toning with four sliders, Grain / Halation / Halo Color / Glow
+  sliders, base curves, LCD trim, film-sim names and badges) plus **Lowest S/S**, **Sharpness Off** with a
+  **Sharpness** row, an updated 32-look starter pack, and the `0.4` firmware version string.
+- **Previous:** `v0.3.0` (split tone, Glow), `v0.2.0` (full ART UX) and `v0.1.0` (first public builds); see
+  [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
 - **#114 (P-mode boot loop) — fixed, `camera-tested` 2026-12-12.** Hooks were jumping into firmware
   sections the camera had not copied into RAM yet at boot. Every far hook now waits for the section loader
   (`port/scripts/section_gate.py`); see `port/docs/v0.3.0_bootloop_analysis.md`.
 - **Bloom / Clarity (#113):** an on-camera **Glow** row in the ART submenu and a live-view
   Bloom preview, on top of the `LOOKS.BIN` Bloom/Clarity support that already shipped. **`camera-tested`**
   2026-12-13.
-- **Next:** the Tier 2 photography features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
+- **In camera testing for v0.4.1** (build options, off in v0.4.0): IR swap for IR-converted bodies, 4K
+  150 Mbit/s and vertical-video rotation (#39, #125). Color Creator film sims: #115 / #117.
+- **Next:** the features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
+
+## What's new in 0.4.0
+
+- **Lowest S/S Setting** (#101): a Custom Menu D1 row under ISO-Auto Set. `Auto` = stock; a set speed keeps the
+  shutter at or above it in P/A with ISO Auto by raising ISO first. **`camera-tested`**.
+- **Sharpness Off** (#38): stills taken with a Caduceus look use zero in-camera sharpening (EXIF Sharpness -5);
+  live view is unchanged. **`camera-tested`**.
+- **Sharpness row** (#119): ART submenu page 2, below Glow: `Look / Off / Low / Med / Camera`
+  (capture Sharpness -5 / -5 / -3 / -1 / the camera's own). **`camera-tested`**.
+- **Control Panel looks in the starter pack**: Split Glow, Split Only, Glow Only, Halo Red, Clarity Pop and
+  HSL Shift (made with the Caduceus Control Panel) replace six earlier looks in place; every other look keeps
+  its slot. Pack values are clamped to the panel's ranges, so the pack opens in the panel. **`camera-tested`**
+  (the six looks, ART mode).
+- **Firmware version** now reports **`0.4`** in Setup → Firmware.
 
 ## What's new in 0.3.0
 
@@ -83,8 +98,8 @@ More: [Look picker](docs/images/v0.3.0/03-shadow-tint-picker-look.png),
 ## What it does
 
 - **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) and in
-  **Color Creator** (Hue selects a look from `LOOKS.BIN`). v0.3.0 ships **ART mode only**; Color Creator
-  remains 100% stock in v0.3.0.
+  **Color Creator** (Hue selects a look from `LOOKS.BIN`). v0.4.0 ships **ART mode only**; Color Creator
+  remains 100% stock (#115).
 - Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
   `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
   The E140 export target is implemented in [`port/control_panel/`](port/control_panel/README.md); the
@@ -102,7 +117,7 @@ More: [Look picker](docs/images/v0.3.0/03-shadow-tint-picker-look.png),
 
 | Camera | Model | Firmware | Status |
 |---|---|---|---|
-| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator packs, earlier `both`/`full-ux` builds); **v0.3.0 camera-tested** |
+| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator packs, earlier `both`/`full-ux` builds); **v0.4.0 camera-tested** |
 
 Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
 verified only for `E140` v1.1.
@@ -128,19 +143,19 @@ in this repository or its releases.
 
 Requires **Python 3.10+** with `numpy` (`python3 -m pip install numpy`).
 
-**Recommended: the committed v0.3.0 release spec (no compiler/toolchain needed):**
+**Recommended: the committed v0.4.0 release spec (no compiler/toolchain needed):**
 
 ```bash
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.3.0/edits.json \
-  --dist dist/v0.3.0
+  --from-edits port/releases/v0.4.0/edits.json \
+  --dist dist/v0.4.0
 ```
 
 **From source** (also needs GNU binutils for MN10300 — see [`docs/INSTALL.md`](docs/INSTALL.md)):
 
 ```bash
 python3 port/scripts/build_em10iv.py \
-  --release v0.3.0 --film-entry full-art --fw-version 0.3
+  --release v0.4.0 --film-entry full-art --sharp-off --fw-version 0.4
 ```
 
 The output in `dist/<tag>/` is ready to copy to an SD card. A build is not camera-tested until it is
@@ -148,22 +163,22 @@ recorded in `port/docs/test_logs/phase4_hardware.md`. (`--gate-b` is still accep
 
 > The turnkey launchers (`Build Caduceus (Mac).command`, `Build Caduceus (Windows).bat`,
 > `build-caduceus-linux.sh`) drive the development installer, which builds the ART/Color Creator sets
-> (base curve, LCD tint, grain; optional halation / IR swap) but **not** the v0.3.0 split-tone/ART-UX release
-> set. For the v0.3.0 artifact, use the two commands above.
+> (base curve, LCD tint, grain; optional halation / IR swap) but **not** the v0.4.0 ART-UX release
+> set. For the v0.4.0 artifact, use the two commands above.
 
 Either command produces:
 
 ```
-dist/v0.3.0/
+dist/v0.4.0/
 ├── DCOLYMP/E1409999.BIN   patched firmware update   -> copy to the SD card
 ├── restore/E1409999.BIN   stock v1.1 main component -> keep on the computer (undo)
-├── EM10MOD/LOOKS.BIN      v0.3.0 32-look starter pack
+├── EM10MOD/LOOKS.BIN      v0.4.0 32-look starter pack
 ├── BUILD_INFO.txt         tag, version, git commit and hashes
 ├── README.txt             card-layout / flash / restore notes
 └── SHA256SUMS.txt
 ```
 
-> The release ships the **32-look v0.3.0 starter pack** (`Portra 400`, `Portra 160`, `Ektar 100`,
+> The release ships the **32-look v0.4.0 starter pack** (`Portra 400`, `Portra 160`, `Ektar 100`,
 > `Gold 200`, `Pro 400H`, …). It is a curated pack, not the old four-look diagnostic sample. Replace it with
 > a Control Panel export whenever you want your own looks — see [Get film looks](#get-film-looks).
 
@@ -176,8 +191,8 @@ dist/v0.3.0/
 5. **Steady blink (~2 Hz)** = finished. Power off, then on.
 6. Delete `DCOLYMP/E1409999.BIN` from the shooting card after the flash.
 
-*Setup → Firmware* should show **`Caduceus`** and version **`0.3`**
-([screenshot](docs/images/v0.3.0/10-firmware-version.png)).
+*Setup → Firmware* should show **`Caduceus`** and version **`0.4`**
+([v0.3.0 screenshot](docs/images/v0.3.0/10-firmware-version.png), which reads `0.3`).
 
 ### 4. Restore to stock
 
@@ -190,7 +205,7 @@ Problems: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 ---
 
-## Using v0.3.0
+## Using v0.4.0
 
 Copy your exported `EM10MOD/LOOKS.BIN` (or the bundled starter pack) to the card root. Looks are re-read on
 every boot; no manual half-press is required.
@@ -236,6 +251,10 @@ The same submenu starts with ([screenshot](docs/images/v0.3.0/02-art-submenu-spl
 - **Glow** (`sid 890`, last row, #113): `Look / Off / Bloom / Bloom+ / Clarity`. Bloom is a soft optical glow
   (strength 2 / 4), Clarity a wide-radius local-contrast boost (strength 3). **`emulator-only`.**
 
+Page 2 continues with **Sharpness** (#119): `Look / Off / Low / Med / Camera`. With a look, the photo gets
+in-camera sharpening -5 / -5 / -3 / -1 / the camera's own setting (`Look` = Off until looks carry their own
+sharpness).
+
 They are independent of the film-sim choice and persist across ART slots. `Off` suppresses the look's
 built-in grain / halation / glow. Glow and Halation are separate: you can have a Bloom and a red halo at once.
 Bloom also shows in live view (Clarity and halation show only in the photo).
@@ -248,7 +267,12 @@ Bloom also shows in live view (Clarity and halation show only in the photo).
 - **LCD trim**: the panel's 225-row green table is raised by 8%, removing the stock magenta cast. This is
   display-only and does not affect the JPEG/RAW.
 
-### `LOOKS.BIN` fields used by v0.3.0
+### Lowest S/S
+
+Custom Menu **D1 → Lowest S/S Setting** (under ISO-Auto Set): `Auto` keeps the stock behaviour; a set speed
+keeps the shutter at or above it in P and A with ISO Auto, raising ISO first.
+
+### `LOOKS.BIN` fields used by v0.4.0
 
 | Field | Applied as |
 |---|---|
@@ -258,7 +282,7 @@ Bloom also shows in live view (Clarity and halation show only in the photo).
 | `v4 ext[0]` base curve | standard / auto / pale / light / pop / flat / log |
 | `v4 ext[7]` shadows | split-tone shadow field (colour + strength) |
 | `v4 ext[8]` highlights | split-tone highlight field (colour + strength) |
-| Grain | film grain level (ART mode in v0.3.0) |
+| Grain | film grain level (ART mode) |
 | Effect (`+28`/`+29`) | Bloom (1), Halation (2), Clarity (3), strength 1..5 |
 | Bloom tint (`+47`) | halation / bloom colour |
 
@@ -268,13 +292,13 @@ Without a `LOOKS.BIN`, the camera behaves as stock.
 
 ## Get film looks
 
-The release build writes the **32-look v0.3.0 starter pack** to `dist/v0.3.0/EM10MOD/LOOKS.BIN`. It is a
+The release build writes the **32-look v0.4.0 starter pack** to `dist/v0.4.0/EM10MOD/LOOKS.BIN`. It is a
 ready-to-use pack; replace it whenever you want your own looks.
 
 1. Open the live **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**.
 2. Pick/tweak looks, or paste a `pk1_` share code.
 3. Export `LOOKS.BIN`. Until the E-M10 IV target lands upstream, choose the **E-P7** target.
-4. Replace `dist/v0.3.0/EM10MOD/LOOKS.BIN`, or copy the export directly to `EM10MOD/LOOKS.BIN` on the card.
+4. Replace `dist/v0.4.0/EM10MOD/LOOKS.BIN`, or copy the export directly to `EM10MOD/LOOKS.BIN` on the card.
    The E-P7 export is byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
 5. Reboot the camera; looks auto-load on boot.
 
@@ -310,15 +334,23 @@ what is only emulator-verified.
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
 | Binary audit (0 gap bytes, 0 `clr aN`, OE checksums) | `emulator-only` | `port/docs/test_logs/binary_audit.md` |
 | **Final v0.3.0 artifact (`0dd624ac…`)** | **`camera-tested`** 2026-12-13 (flashed as provisional `v0.3.1`; same bytes) | phase4 §10 |
+| Lowest S/S (#101) | `camera-tested` 2026-12-13 | phase4 §11.5, §12 |
+| Sharpness Off (#38) + Sharpness row (#119) | `camera-tested` 2026-12-13 (EXIF Sharpness -5) | phase4 §11.6, §12 |
+| Control Panel looks (6, ART) | `camera-tested` 2026-12-13 | phase4 §11.7 |
+| **Final v0.4.0 artifact (`55c7115a…`)** | **`camera-tested`** 2026-12-13 | phase4 §12 |
 
 The release is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is camera-tested.
 The exact release `0x100` block was booted in `om-emu` through MENU → ART → S1/S2 with zero emulator errors.
 
-**One build or two?** `v0.3.0` ships one ART-mode build (`--film-entry full-art`). The
+**One build or two?** `v0.4.0` ships one ART-mode build (`--film-entry full-art --sharp-off`). The
 `--film-entry=art-mode|color-wheel|both|full-ux|full-art` selector remains available for development builds.
 
 ## Known issues
 
+- **Color Creator film sims are disabled (#115).** With a look in Color Creator and RAW recording on, the
+  capture hangs and nothing is saved. JPEG-only works, but the cause is unknown, so Color Creator stays stock.
+  Investigation: [#117](https://github.com/hessius/Caduceus-EM10IV/issues/117),
+  `port/docs/cc_quick_menu.md`.
 - **Freeze after rapid shots with a Bloom look (seen once, not reproduced).** In P mode with test-pack slot
   `Bloom 5`, about three shots back to back left the screen black and the camera unresponsive, and only a battery pull
   recovered it. Two of the frames were saved. Repeating the same steps did not trigger it again. The cause is unknown
@@ -334,7 +366,7 @@ The exact release `0x100` block was booted in `om-emu` through MENU → ART → 
 - **ART sidebar is limited to 5 rows.** The left-hand sidebar viewer is a fixed 5-row layout; the split-tone
   controls live in the Picture Mode submenu shown above, which renders all seven rows.
 - **First ART slot may show a stale stock "Add Effect" frame** until you switch away and back. Cosmetic.
-- **No IR swap in `full-ux`.** `feature_ir_swap` is a separate development feature; see the roadmap.
+- **IR swap is a build option** (`--ir-swap`, IR-converted bodies only); it is off in v0.4.0. See the roadmap.
 
 ## Roadmap
 
@@ -343,10 +375,10 @@ The coordinating issue is
 
 | Stage | What it means for users | Status |
 |---|---|---|
-| Modular entry points | One firmware with ART Filter (Color Creator deferred) | **Shipped** (v0.2.0 ART; v0.3.0 ART-only) |
+| Modular entry points | One firmware with ART Filter (Color Creator deferred) | **Shipped** (v0.2.0 ART; v0.3.0/v0.4.0 ART-only) |
 | Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation/bloom/clarity + LCD shipped**; Glow row + live-view Bloom shipped in v0.3.0 ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
-| Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
-| More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
+| Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | **Lowest S/S + Sharpness Off/row shipped in v0.4.0**; rest [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
+| More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | IR swap, 4K 150 Mbit/s, vertical video in camera testing for v0.4.1; [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
 | Public beta & installer | Double-click installer, entry-point picker, firmware fetch/verify, public docs | [#40](https://github.com/hessius/Caduceus-EM10IV/issues/40) |
 
 Tier 2 is executed one feature at a time:
@@ -401,12 +433,12 @@ refs/                     read-only upstream references (git-ignored)
   (writes `port/docs/test_logs/phase3_regression.md`; needs `refs/om-emu` and the MN10300 toolchain).
 - All development targets + binary audit: `python3 port/scripts/build_em10iv.py --package-all`.
 - Reproduce the release without a toolchain:
-  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0`.
+  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0`.
 - Release build from source: see [Quick start](#2-build-the-update-on-your-computer).
 - Modular entry-point builds (emulator-only):
   `python3 port/scripts/build_em10iv.py --film-entry full-art --emit-edits /tmp/full-art.json`
   (or `art-mode` / `color-wheel` / `both`).
-- Exact release artifact boot: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.3.0 --ux art`.
+- Exact release artifact boot: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.4.0 --ux art`.
 - Regenerate the raw README screenshots (needs the built `dist/v0.3.0` tree):
   `node port/scripts/emu_harness/capture_readme_shots.mjs` (writes `docs/images/v0.3.0/`; `hero.png` is
   the 2×2 montage of `02`, `04`, `01` and `10`).
