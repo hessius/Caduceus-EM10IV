@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T06:27:10.449Z
+**Date:** 2026-12-13T06:39:57.592Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 2f6a3b16c6b9c027aaab0c303559fd7ce827594f007f6c7bc6e8ebbedbbe675a
-- Build 2 SHA256SUMS hash: 2f6a3b16c6b9c027aaab0c303559fd7ce827594f007f6c7bc6e8ebbedbbe675a
+- Build 1 SHA256SUMS hash: 80353fd99a84de0df00ec0d322b5de7c15a256aae37f2a3a9f26174d8855f632
+- Build 2 SHA256SUMS hash: 80353fd99a84de0df00ec0d322b5de7c15a256aae37f2a3a9f26174d8855f632
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 22 targets (PASS)
-- clr aN instructions: 0 (PASS across 22 targets)
-- OE re-parse & checksum: PASS across 22 targets
+- Inter-section gap bytes: 0 across all 23 targets (PASS)
+- clr aN instructions: 0 (PASS across 23 targets)
+- OE re-parse & checksum: PASS across 23 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -137,10 +137,15 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
 - **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)
 - **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)
-- **#101 Lowest S/S (`feature_min_ss`, `caduceus_both_full_ux`): D1 row + stock picker commit, AE builder 2048 = Auto / 0 = 1/250, S1/S2 PASS** (emulator-only)
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
 - **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
+  [PASS] bytes: site 0x602b6f86 -> gate 0x6055b7c4 -> sh_get 0x6122ae00
+  [PASS] A ART 1 + LOOKS.BIN: Sharpness 0 -> -5
+  [PASS] B boot picture mode + LOOKS.BIN: stock 0
+  [PASS] C ART 1 without LOOKS.BIN: stock 0
+  [PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path 0
+- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 

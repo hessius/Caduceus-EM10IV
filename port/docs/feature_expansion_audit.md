@@ -99,9 +99,9 @@ overrides remain out of scope (not required by Tier -1 acceptance).
 | Item | Class | E140 evidence / lead |
 |---|---|---|
 | Auto ISO `Lowest S/S` | **AE present; menu hidden** (`analysis/guess` + `emulator-only`) | AE builder at `0x60433f20` already does `sid1146 ? sid1147 : unset`; stock Custom D1 → ISO-Auto Set shows only Upper Limit/Default. Validator sid 1147 @ `0x604d3f24`; OSD string `0x101+0x5d33c4`. Menu render source still untraced. |
-| `Shading Comp Off` | **NOT_APPLICABLE** as an unlock; **MISSING** as per-look | stock sid 61 validator `[0,1]` (record #299 @ `0x604d0630`), OSD string `0x101+0x5af706`. |
-| `Sharpness Off` | **NOT_APPLICABLE** as an unlock; **MISSING** as per-look | stock Sharpness string `0x101+0x5af738`; upstream −2 is not off; a slot must report −5 to reach gain 0. |
-| XPan 65:24 / 21:9 | **MISSING** | E140 aspect validator sid 270 = `[1,3,2,4,9]` (record #440 @ `0x604cf134`); hidden ids 6/7 rejected. |
+| `Shading Comp Off` | **NOT_APPLICABLE** (stock setting) | stock sid 61 validator `[0,1]` (record #299 @ `0x604d0630`), OSD string `0x101+0x5af706`; global Custom Menu setting. See `tier0_sharp_shading.md`. |
+| `Sharpness Off` | **PARTIAL (`emulator-only`)** | `feature_sharp_off` / `--sharp-off` (2026-12-13): stills capture Sharpness → −5 while a look is active (gain helper `0x603b968f` index 0). On-camera per-slot row blocked (no free popup page / storage sid). See `tier0_sharp_shading.md`. |
+| XPan 65:24 / 21:9 | **MISSING** (recon done) | sid 270 = `[1,3,2,4,9]` (record #440 @ `0x604cf134`); 98/150 upstream aspect edits signature-match E140; plan in `tier0_xpan_recon.md`. |
 
 Tier 0 is small-data work, but the menu rows and per-look persistence need E140 tracing. It comes after
 #36 in roadmap order.

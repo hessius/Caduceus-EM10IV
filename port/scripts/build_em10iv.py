@@ -569,6 +569,9 @@ TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
+# #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
+TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
+TARGET_FILM_ENTRY["caduceus_art_ux_sharp_off"] = "art-mode"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -765,7 +768,8 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
 
 
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
-                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None):
+                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
+                  extra_modules: list[str] | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
     if with_thumbnails:
@@ -787,6 +791,9 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
         mods = list(TARGETS[UX_TARGETS[ux]])
         if ux == "art_filter":
             mods = [m for m in mods if m != "feature_art_thumbnails"]
+    for extra in extra_modules or []:
+        if extra not in mods:
+            mods.append(extra)
     spec, rows, comp_patches = build_modules(
         cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode
     )
@@ -883,11 +890,15 @@ def main():
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
+    ap.add_argument("--sharp-off", action="store_true",
+                    help="With --release: add feature_sharp_off (zero sharpening on Caduceus looks, #38)")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
     if args.force_release and not args.release:
         ap.error("--force-release is only valid with --release")
+    if args.sharp_off and not args.release:
+        ap.error("--sharp-off is only valid with --release (--package-all builds caduceus_art_ux_sharp_off)")
 
     cfg = load_cfg()
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
@@ -910,7 +921,8 @@ def main():
         ux = args.ux or "art_filter"
         out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
                             args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
-                            args.force_release, film_entry=args.film_entry)
+                            args.force_release, film_entry=args.film_entry,
+                            extra_modules=["feature_sharp_off"] if args.sharp_off else None)
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")

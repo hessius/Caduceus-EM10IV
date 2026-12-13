@@ -396,6 +396,22 @@
       "estimated_bytes": 1536,
       "hooks": [],
       "description": "Auto ISO Lowest S/S Setting row in Custom Menu D1 via stock menu tables + stock picker 0x1a6; AE builder reads sid 1147 (0 = Auto = stock) (#101)."
+    },
+    "feature_sharp_off": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 64,
+      "hooks": [
+        "0x602b6f86"
+      ],
+      "description": "Sharpness Off for Caduceus looks: stills capture Sharpness forced to -5 (zero sharpening gain) while a look is active; build flag --sharp-off (#38)."
     }
   }
 }
