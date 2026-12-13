@@ -840,6 +840,35 @@ async function testReleaseBuild() {
   log('- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)');
 }
 
+async function testVideoRot() {
+  // #125 Tier 1: --video-rot on the v0.4.0 release set (caduceus_art_ux_video_rot).
+  log('\n## #125 vertical video (`caduceus_art_ux_video_rot`)');
+  const vrJson = '/tmp/e140_art_ux_video_rot.json';
+  const vrBuild = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_video_rot'], version='0.4', film_entry='art-mode')
+json.dump(spec, open('${vrJson}', 'w'))
+`], { timeout: 600000 });
+  if (vrBuild.status !== 0) throw new Error(`caduceus_art_ux_video_rot build failed:\n${vrBuild.stdout}\n${vrBuild.stderr}`);
+  const vr = runCmd('node', ['port/scripts/emu_harness/verify_video_rot_emu.mjs'], { env: { ...process.env, E140_EDITS: vrJson }, timeout: 900000 });
+  if (vr.status !== 0) throw new Error(`verify_video_rot_emu failed:\n${vr.stdout}\n${vr.stderr}`);
+  for (const line of vr.stdout.trim().split('\n')) if (/\[(PASS|SKIP)\]/.test(line)) log(`  ${line.trim()}`);
+  await withEmuSession(
+    'caduceus_art_ux_video_rot_boot',
+    [vrJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_art_ux_video_rot step ${t} failed`);
+      }
+    }
+  );
+  log('- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): REC_START/REC_FREE latch + tkhd matrix through gates, ffprobe direction, boot/menu/S1/S2 PASS** (emulator-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -862,6 +891,7 @@ async function main() {
     await testArtFilter();
     await testEntrypointMatrix();
     await testReleaseBuild();
+    await testVideoRot();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -876,6 +906,7 @@ async function main() {
     log('- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)');
     log('- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)');
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
+    log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

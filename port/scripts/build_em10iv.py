@@ -577,11 +577,15 @@ TARGETS["caduceus_art_ux_tier1"] = TARGETS["caduceus_art_ux_sharp_off"] + ["feat
 TARGET_FILM_ENTRY["caduceus_art_ux_tier1"] = "art-mode"
 TARGETS["caduceus_both_full_ux_tier1"] = TARGETS["caduceus_both_full_ux"] + ["feature_ir_swap", "feature_movie_bitrate"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_tier1"] = "both"
+# #125 Tier 1 opt-in flag (--video-rot) on the v0.4.0 release set, built by --package-all for the audit.
+TARGETS["caduceus_art_ux_video_rot"] = TARGETS["caduceus_art_ux_sharp_off"] + ["feature_video_rot"]
+TARGET_FILM_ENTRY["caduceus_art_ux_video_rot"] = "art-mode"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
     "ir_swap": "feature_ir_swap",
     "movie_4k_150": "feature_movie_bitrate",
+    "video_rot": "feature_video_rot",
 }
 
 
@@ -907,6 +911,8 @@ def main():
                     help="With --release: add feature_ir_swap (R<->B CCM column swap for IR-converted bodies only, #39)")
     ap.add_argument("--movie-4k-150", action="store_true",
                     help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
+    ap.add_argument("--video-rot", action="store_true",
+                    help="With --release: add feature_video_rot (vertical clips get a rotation matrix in the MOV video tkhd, #125)")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()

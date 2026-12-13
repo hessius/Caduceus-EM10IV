@@ -10,7 +10,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Updated 2026-12-13
 | Aperture ring | not started; E-P7 port exists | — | — | Panasonic/Leica lens with an aperture ring |
 | Hybrid shutter | not started; no reference design | — | — | — |
 | True Log / Flat | not started | — | — | — |
-| Vertical video flag | not started | — | — | — |
+| Vertical video flag | **done** (#125) | `--video-rot` (`feature_video_rot`, 254 B Sec 6 ext + 3 gated hooks) | `emulator-only` | level / grip-up / grip-down / upside-down clips, `ffprobe -show_streams` (see [video_rotation.md](video_rotation.md)) |
 
 ## IR swap
 See [ir_swap_analysis.md](ir_swap_analysis.md) § Implementation.
