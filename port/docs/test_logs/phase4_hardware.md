@@ -346,8 +346,8 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
   `55c7115a5443ed5397be95de82ca4857a1f765bcbeafac936e36fd8655e625fb` (includes the #119 ART Sharpness row; same image as the
   peer's `v0.4.0-rc2`), restore `9de6891f…`, `EM10MOD/LOOKS.BIN` =
   `bd30fb34…` (starter pack with the 6 Control Panel looks). Color Creator code is not in this build (stock CC).
-- **Result (user-reported, 2026-12-13):** PASS on every §12 item. Build: `55c7115a…` assuming the #119
-  Sharpness row was present. The image was rebuilt from `6e5ca6ee…` while the test ran; confirmation pending.
+- **Result (user-reported, 2026-12-13):** PASS on every §12 item, build `55c7115a…` (the user confirmed the
+  #119 Sharpness row was present and worked).
 - **Why a smoke test:** compared with rc1, Color Creator is dropped and the shared grain/halation/gamma code has
   shifted, so this is a different binary even though its ART paths match rc1.
 - **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
@@ -364,7 +364,7 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
       The value survives a power cycle. Pin Hole III with no `LOOKS.BIN` still shoots (stock).
 - [ ] Picture Mode → Color Creator: stock behaviour, stock colours, a capture saves JPEG + ORF.
 
-## 13. Color Creator crash diagnostics (#115/#117) — derived from rc1, pending
+## 13. Color Creator crash diagnostics (#115/#117) — derived from rc1 — `camera-tested` 2026-12-13: both CRASH
 
 Two `0x100`-only diagnostic builds, made by editing the rc1 recipe (no new code), not releases. Same fw label 0.4,
 same restore (`9de6891f…`) and pre-flight as §11. Flash one, test, then the other.
@@ -378,3 +378,6 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
 - [ ] 3 single shots: JPEG + ORF saved, no hang.
 - [ ] 5-frame sequential burst.
 - [ ] (noprop only) the picture shows look 0 (Portra 400) at any Hue below 30; the menu name may still follow Hue.
+- **Result (user-reported, 2026-12-13):** `v0.4.0-diag-cc-noprop` **crashed like before**;
+  `v0.4.0-diag-cc-noosd` **crashed like before**. Neither the CC look-path prop reads nor the `feature_art_ux`
+  OSD/SCP hooks are the trigger. Analysis and next steps: `port/docs/cc_quick_menu.md` "Camera results".

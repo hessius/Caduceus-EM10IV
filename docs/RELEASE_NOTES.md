@@ -1,9 +1,9 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.4.0 — Lowest S/S, Sharpness Off, Control Panel looks (camera smoke test pending)
+## v0.4.0 — Lowest S/S, Sharpness Off + Sharpness row, Control Panel looks (`camera-tested`)
 
-> **Status:** Lowest S/S and Sharpness Off are `camera-tested` (rc1, 2026-12-13). This ART-only build
-> (`55c7115a…`) still needs its camera smoke test: `port/docs/test_logs/phase4_hardware.md` §12.
+> **Status:** `camera-tested` 2026-12-13. The release image `55c7115a…` passed the smoke test
+> (`port/docs/test_logs/phase4_hardware.md` §12), and Lowest S/S and Sharpness Off also passed on rc1 (§11).
 
 Build: `--film-entry full-art --sharp-off --fw-version 0.4`. Firmware screen: Caduceus 0.4. Color Creator stays
 stock (see Known issues).
@@ -25,7 +25,8 @@ stock (see Known issues).
 
 ### Known issues
 - **Color Creator film sims are still disabled (#115, #117).** The v0.4.0-rc1 camera test (ART + Color Creator)
-  still crashed on Color Creator capture, so the #117 fix did not address the cause. The investigation continues
+  still crashed on Color Creator capture, so the #117 fix did not address the cause. The crash needs a look in
+  Color Creator and RAW recording (JPEG-only works). The investigation continues
   on #117; the Color Creator code stays in the tree and is left out of this build.
 
 ## v0.3.0 — split toning, Glow, starter pack (`camera-tested`)

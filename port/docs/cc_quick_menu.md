@@ -1,12 +1,63 @@
 # Color Creator as a film-sim quick menu (#117)
 
-Status: implemented on `feat/cc-quick-menu`, **emulator-only**. Shipped in the ART + CC film entry
-(`--film-entry full-ux`, target `caduceus_both_full_ux`). Needs the camera for the capture crash fix
-(om-emu does not model the ORF write) and for the CC screen.
+Status: implemented on `feat/cc-quick-menu` and merged into `release/v0.4.0`, but **not shipped**: the
+camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture crash is not fixed**. v0.4.0 ships
+ART-only (`--film-entry full-art`); the CC code stays in the tree. Phases 2/3a (trims, names) were never
+camera-tested because every CC look capture crashes.
+
+## Camera results 2026-12-13 (`camera-tested`) — read this first
+
+The Phase 1 mechanism below is **falsified**. What the camera showed (`port/docs/test_logs/phase4_hardware.md`
+§11, §13):
+
+| Build / condition | Result |
+|---|---|
+| rc1 `cc803150…` (full-ux, CC gates key-2 only), colour look Hue 0, ART rows non-Look, RAW+JPEG | **crash** |
+| same, all ART rows on Look | **crash** |
+| same, CC Hue past the last look (stock CC, `LOOKS.BIN` loaded) | OK |
+| same, no `LOOKS.BIN` | OK |
+| same as the crashing case but **JPEG only** | **OK** |
+| `v0.4.0-diag-cc-noprop` `9bda10dc…`: the 4 CC look-path prop-getter calls → `clr d0` | **crash** |
+| `v0.4.0-diag-cc-noosd` `faffb34e…`: `feature_art_ux` global OSD + SCP hooks not installed | **crash** |
+| ART mode, same looks, RAW+JPEG (v0.3.0 / v0.4.0) | OK |
+
+Symptom (rc1): shutter → **no file saved** (v0.3.0 saved the JPEG, ORF missing) → SD icon blinks with live
+view for 20+ s → freeze, battery pull needed. Looks like an image job that never completes (deadlock or
+timeout), not an immediate fault.
+
+**Trigger = a Caduceus look resolved in Color Creator + RAW recording.** Ruled out: the ART sliders, the
+ART-only grain/halation/CPU-halo passes (gated off in rc1), live prop reads in the CC look path, the
+`feature_art_ux` OSD/SCP hooks. om-emu cannot reproduce it: no image-pipeline hook fires during an
+emulated S2 (traced every hook site).
+
+Still standing from v0.3.0 (`history/v0.3.0_crash_bisect.md`): `minimal CC` (sd_loader + caduceus) saved
+JPEG + ORF for colour looks; `full-ux minus feature_art_ux` saved colour looks. Caveat: the single-add-on rows
+(6–12) only shot HP5 Plus, so colour-look + RAW was never tested with gamma, halation_cpu, atlas, lcd_tint or
+sec6 alone.
+
+Remaining candidates (`analysis/guess`), not yet tested:
+1. **`feature_art_ux` data edits** that noosd kept: Picture Mode sid lists (`PM multi-var`, `vis_base`,
+   `vis_var`, `act`, pages incl. `pg=0x9`), picker descriptors, value labels, the 30 KB ART submenu tables.
+   If the capture/ORF path snapshots the picture-mode parameter list, the extra sids could matter.
+2. **`feature_gamma`** on a CC job with a look (base curve + split buffers) in the RAW+JPEG flow.
+3. **`feature_sharp_off`** (new in v0.4): `sh_get` returns -5 whenever a look is active, including CC jobs.
+   It can't explain v0.3.0, but could explain why rc1 saves nothing where v0.3.0 saved the JPEG.
+4. **`feature_halation_cpu` WDT edits** (`0x6005b241`, `0x6005bcfd`: 10 s → 30 s, global): don't trigger the
+   crash, but may turn a recoverable timeout into the 20+ s hang.
+5. **`cc_wb`** (skips the stock CC wheel tint when a look is active) interacting with the RAW develop path.
+   Present in minimal CC, which passed, so unlikely alone.
+
+Recommended next step: camera bisection with **recipe-derived builds** (drop hook-site edits from the rc1
+recipe so those sites stay stock; no new code, rebuild via `--from-edits`, as the §13 builds were made):
+- E0: rc1 with only the minimal-CC hooks left (sd_loader boot hook, core `cc_sel`/`cc_hl`/`fs_hook`,
+  `cc_wb`, ART key/mono/label hooks, Sec 6 extension). Expect PASS, which validates the method.
+- Then add one group back per build: art_ux data tables; gamma hook; grain + halation + halation_cpu hooks
+  (+ WDT); sharp_off + min_ss.
+Test each with RAW+JPEG, all ART rows on Look, CC Hue 0 (Portra 400), 3 shots + a 5-frame burst.
 
 ## Phase 1: capture safety (#115)
 
-### Mechanism (`analysis/guess`)
+### Mechanism (`analysis/guess`) — FALSIFIED on camera 2026-12-13 (see above)
 
 The old write-up blamed the number of prop-getter reads in the capture task. The evidence does not
 support that: minimal CC (2 reads per `resolve_look`) works on camera, and ART captures in the same

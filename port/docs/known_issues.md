@@ -65,7 +65,7 @@
 - **Status:** fix applied; CC + HP5 re-test pending (`camera-tested`).
 - **Reference:** `port/docs/history/v0.3.0_crash_bisect.md`.
 
-## 6. Color Creator film-sim integration disabled in v0.3.0 (CC still-capture crash)
+## 6. Color Creator film-sim integration disabled in v0.3.0 and v0.4.0 (CC still-capture crash)
 - **Symptom:** in the `full-ux` build, every Color Creator still-capture crashed after the
   shutter (JPEG written, `.ORF` missing, black screen, hard power-cycle needed). Live view
   and ART mode were fine.
@@ -83,8 +83,11 @@
   onto every Color Creator (key 11) job. The prop-read count is not the cause (ART captures do more
   reads and work). Grain/halation gates now accept key 2 only, so Color Creator keeps colour,
   tone, base curve and the look's own split tone, without grain/halation/glow. See
-  `port/docs/cc_quick_menu.md`. Needs the camera re-test (JPEG + ORF, several colour and mono looks
-  with ART sliders set non-Look).
+  `port/docs/cc_quick_menu.md`.
+- **Camera re-test 2026-12-13 (`camera-tested`): NOT fixed.** `v0.4.0-rc1` still crashes, and now saves
+  nothing. The crash needs a look resolved in Color Creator **and** RAW recording: JPEG-only, stock CC Hue and
+  no `LOOKS.BIN` all work, and the ART sliders don't matter. Two diagnostic builds (no CC prop reads; no
+  art_ux OSD hooks) also crash. v0.4.0 ships ART-only. Next steps: `cc_quick_menu.md` "Camera results".
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 
