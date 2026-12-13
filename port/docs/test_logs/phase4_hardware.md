@@ -334,7 +334,8 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
 
 - **Build:** `dist/v0.4.0/`, recipe `port/releases/v0.4.0/edits.json`, fw label `0.4`, `--film-entry full-art --sharp-off`
   (target `caduceus_art_ux` + `feature_sharp_off`; `feature_min_ss` included). `DCOLYMP/E1409999.BIN` =
-  `6e5ca6eeacaee983b124db453fbd7342c1860b569dca625f785f8447c5cb2301`, restore `9de6891f…`, `EM10MOD/LOOKS.BIN` =
+  `55c7115a5443ed5397be95de82ca4857a1f765bcbeafac936e36fd8655e625fb` (includes the #119 ART Sharpness row; same image as the
+  peer's `v0.4.0-rc2`), restore `9de6891f…`, `EM10MOD/LOOKS.BIN` =
   `bd30fb34…` (starter pack with the 6 Control Panel looks). Color Creator code is not in this build (stock CC).
 - **Why a smoke test:** compared with rc1, Color Creator is dropped and the shared grain/halation/gamma code has
   shifted, so this is a different binary even though its ART paths match rc1.
@@ -347,4 +348,7 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
       with the ART submenu Grain = Med + Halation = Med; a 5-frame burst.
 - [ ] Lowest S/S row still in Custom Menu D1 and works as in §11.5.
 - [ ] A look shot: EXIF `SharpnessSetting -5` (as §11.6).
+- [ ] #119 Sharpness row (`port/docs/tier0_sharp_shading.md` §5): ART submenu page 2, under Glow, reads **Look**.
+      Off / Low / Med / Camera visibly differ on a detailed scene (EXIF Sharpness -5 / -5 / -3 / -1 / camera's own).
+      The value survives a power cycle. Pin Hole III with no `LOOKS.BIN` still shoots (stock).
 - [ ] Picture Mode → Color Creator: stock behaviour, stock colours, a capture saves JPEG + ORF.

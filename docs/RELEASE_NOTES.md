@@ -3,7 +3,7 @@
 ## v0.4.0 — Lowest S/S, Sharpness Off, Control Panel looks (camera smoke test pending)
 
 > **Status:** Lowest S/S and Sharpness Off are `camera-tested` (rc1, 2026-12-13). This ART-only build
-> (`6e5ca6ee…`) still needs its camera smoke test: `port/docs/test_logs/phase4_hardware.md` §12.
+> (`55c7115a…`) still needs its camera smoke test: `port/docs/test_logs/phase4_hardware.md` §12.
 
 Build: `--film-entry full-art --sharp-off --fw-version 0.4`. Firmware screen: Caduceus 0.4. Color Creator stays
 stock (see Known issues).
@@ -13,6 +13,8 @@ stock (see Known issues).
   shutter at or above it in P/A with ISO Auto and raises ISO first.
 - **Sharpness Off (#38):** stills taken with a Caduceus look use zero in-camera sharpening (Sharpness -5 in
   EXIF). Live view is unchanged.
+- **ART Sharpness row (#119):** ART submenu page 2, under Glow: Look / Off / Low / Med / Camera
+  (capture Sharpness -5 / -5 / -3 / -1 / the camera's own). Look = Off until looks carry their own sharpness.
 - **Starter pack:** six looks exported from the Control Panel (cakelesscoder/caduceus-ep7#96) replace Eterna 500T,
   Delta 3200, Pastel Pop, Acid Green, Electric Blue and Night Vision: Split Glow (Grainy Film I), Split Only
   (Pin Hole II), Glow Only (Vintage I), Halo Red (Vintage II), Clarity Pop (Vintage III), HSL Shift (Bleach Bypass II). The other looks keep their slots.
