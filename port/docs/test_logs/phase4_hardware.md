@@ -402,3 +402,24 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   - [ ] Same for 25p and 24p (short clips).
   - [ ] FHD clip: unchanged, stock bitrate.
 - **Afterwards:** flash `dist/v0.4.0/` back (IR swap is global).
+
+## 15. v0.4.1-test-all = v0.4.0 + IR swap + 4K 150M + vertical-video rotation — pending
+
+- **Build:** `dist/v0.4.1-test-all/`, recipe `port/releases/v0.4.1-test-all/edits.json` = the released v0.4.0 (`55c7115a…`)
+  + 12 added edits, none changed (`--film-entry full-art --sharp-off --ir-swap --movie-4k-150 --video-rot`, fw label 0.4).
+  `DCOLYMP/E1409999.BIN` = `86c652a774966330193894337913f6936e7e2a3d8aaf36923a049a4d07bc826d`, restore `9de6891f…`,
+  starter LOOKS `bd30fb34…`. `emulator-only`: ir_swap, video_rot, movie bitrate, sharp_off, sharp_menu, min_ss, art_ux,
+  glow, release-artifact boot, `--from-edits` byte-identical. Supersedes the separate `v0.4.0-test-ir-4k` (§14) and
+  `v0.4.1-test-rot2` builds.
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **IR swap:** the §14 IR items (global R↔B swap on a normal body; ORF unaffected; note live view).
+- **4K 150M:** the §14 4K items (V30 card, ≥ 1 min 4K 30p, ~1.1 GB/min, 25p/24p, FHD unchanged).
+- **Vertical video** (`port/docs/video_rotation.md`; check with `ffprobe -show_streams` or `exiftool -Rotation`):
+  - [ ] Level clip: no rotation; plays on camera and computer as before.
+  - [ ] Vertical clips, grip up and grip down: one −90, one +90; each plays upright on a computer and a phone.
+  - [ ] Upside-down clip: ±180.
+  - [ ] Level clip straight after a vertical one: no rotation.
+  - [ ] Start vertical, rotate during the clip: keeps the start orientation (by design).
+  - [ ] A rotated clip plays on the camera. A clip that won't play: keep it, shoot a level clip, report.
+- [ ] Stills regression: an ART look shot saves JPEG + ORF; cold boot in P and ART, no loop.
