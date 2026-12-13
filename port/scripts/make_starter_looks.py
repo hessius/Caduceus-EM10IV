@@ -236,6 +236,17 @@ def build(out: Path) -> bytes:
         l.setdefault("class", 0)          # colour look
         l.setdefault("slot_mask", 3)      # colour + mono ART slots
         l.setdefault("flags", 3)          # render colour + H/L enabled
+        # Keep every value inside the shared Control Panel ranges so the shipped pack opens
+        # in the panel (hue/light ±7, Blacks/Whites ±5, Highlights/Midtones/Shadows ±7; the
+        # firmware clamps B/W to ±5 anyway).
+        for key in ("hue", "light"):
+            if key in l:
+                l[key] = [max(-7, min(7, v)) for v in l[key]]
+        tone = l.get("tone")
+        if tone:
+            for key, lim in (("blacks", 5), ("whites", 5), ("highlights", 7), ("midtones", 7), ("shadows", 7)):
+                if key in tone:
+                    tone[key] = max(-lim, min(lim, tone[key]))
     blob = build_looks_bin(STARTER_LOOKS, force_v4=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(blob)
