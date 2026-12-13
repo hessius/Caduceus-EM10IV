@@ -39,7 +39,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | `fs_hook` CCM+tone | `0x603be46b` | — | `emulator-only` |
 | WB CC gate | `0x603c2862` (9 B) | run `0x603c286b` / skip `0x603c2c09` | `emulator-only` |
 | gamma / split tone | `0x603bbdd0` (5 B call gamma_select) | `0x603bbdd5` | `emulator-only` |
-| `hl_wl` bloom/halation flag | `0x60362471` (7 B) | `0x60362478` / ART builder `0x60362482` | `camera-tested` (stills, #99); live view (#113) `emulator-only` |
+| `hl_wl` bloom/halation flag | `0x60362471` (7 B) | `0x60362478` / ART builder `0x60362482` | `camera-tested` (stills, #99); live view (#113) `camera-tested` 2026-12-13 |
 | `hl_w` Soft Focus weight | `0x603ad6db` (6 B) | `0x603ad6e1` | `camera-tested` (#99) |
 | ART effect key | `0x6035712a` `f061a064c00c` | Natural `0x6035711f`, art `0x60357130`, non-art `0x6035713a` | `emulator-only` |
 | LV mono | `0x6031968f` `14a068c810` | leaf | `emulator-only` |
@@ -47,21 +47,21 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | OSD icon draw | `0x60d05896` (7 B) | `0x60d058a0` | `camera-tested` |
 | C3D atlas | `0x60c50d86` → `0x6121c040` | — | #3 initials `camera-tested` |
 | ART sidebar rows | `0x60de29ae` | `0x60de29b4/b8/c6/c8` | `camera-tested` (3/5-row) |
-| LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `emulator-only` |
-| LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `emulator-only` |
-| LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `emulator-only` |
+| LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `camera-tested` 2026-12-13 |
+| LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
+| LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
 
 ## Props / SIDs (all `camera-tested`)
 - ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
-- `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color, idx3 **Glow** (sid 890, #113, `emulator-only`).
-- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `analysis/guess` until camera). **All 8 pages are now used**; a 9th row needs a new popup page.
+- `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color, idx3 **Glow** (sid 890, #113, `camera-tested` 2026-12-13).
+- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `camera-tested` 2026-12-13). **All 8 pages are now used**; a 9th row needs a new popup page.
 - Stock copies `0xDD61[idx]` / `0xDD71[idx]` of the active ART variant into capture `+24046/+24047` (`0x60c665xx`), so these sids also reach stock ART processing for *unassigned* ART slots (same risk class for every repurposed idx).
 
 ## Job types / classes (`analysis/guess`, shape-matched to E-P7)
 - Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.
 - Constructor strip `0x60361941` (= E-P7 `0x60353b15`) clears 0x80 for `0x1xx`/`0x4x` only. With 0x80 the ART builder pushes LV Soft Focus `0x6036b00d`/`0x6036ae94` (C12) for job classes 4..8 (`job+11341`) and the 3-pass still route `0x6036ac36`/`0x6036aca8`/`0x6036ae23` for classes 0..3.
 
-## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — `emulator-only`
+## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — tile `camera-tested` 2026-12-13; addresses below `emulator-only`
 - om-emu defaults P/A/S/M to LV-C (Live Control), which hangs in `ID_ST_ANIMATION`; set LV-SCP first, then OK opens `SS_MENU_LV/ID_ST_MENU_DTL_SCP` (navigation in `verify_scp_pm_emu.mjs`).
 - Picture Mode tile: header = str `0x0a75..` (31-slot picker names); ART tag = str `0x0b10..0x0b28`, `0x06c5/7`, `0x06df`, `0x0d5a/b`, `0x0da7` ("ART3 II", slot order), record `{u16 id, u8 type, u8 style}` at panel+2040 (builder `0x60df9494`, value table `0x61152ff8`). Renderer `0x60da4xxx`: text widget 180 (tag), icon widget 202 (same column, bottom line; rect = widget 181's).
 - GUI helpers: set_visible `0x60e775d5` (a0 w, d0), set_icon `0x60e77623` (a0 w, d0 idx, d1 RID), select_icon `0x60e775f9`, icon style `0x60da65d3`; widget rect x,y,w,h u16 at +8; vtable slot 11 (+44) = set_rect(a1 = {x0,y0,x1,y1}).

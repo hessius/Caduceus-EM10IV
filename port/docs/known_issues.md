@@ -79,3 +79,16 @@
 - **Status:** `camera-tested` crash; ART-only build is `emulator-only` until the camera
   re-test.
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`.
+
+## 7. Freeze after rapid shots with a Bloom look (seen once, not reproduced)
+- **Symptom:** v0.3.0 image `0dd624ac…` (flashed as provisional `v0.3.1`) in P mode with test-pack `Bloom 5`
+  (ART1 II, stock base Pop Art II). After about 3 shots back to back the screen went black, input stopped working,
+  and a battery pull was needed. About 2 frames were saved. The user could not reproduce it in later attempts
+  (2026-12-13). `camera-tested` (single occurrence).
+- **Leads (`analysis/guess`):** (1) live-view Bloom forces the stock LV Soft Focus route on a non–Soft Focus
+  ART base, and its buffers may collide with the previous still's 3-pass Soft Focus processing; (2) the ART builder
+  takes the still route for `job+11341` classes 0..3, so an LV job with such a class would run the still route;
+  (3) the same symptom as #6 (black screen after the shutter, prop-getter calls from the capture path), which Glow adds
+  to (sid 890 read).
+- **Status:** tracking only. Details and the A/B plan are in `test_logs/phase4_hardware.md` §10.
+

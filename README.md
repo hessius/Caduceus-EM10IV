@@ -322,7 +322,7 @@ The exact release `0x100` block was booted in `om-emu` through MENU → ART → 
 - **Freeze after rapid shots with a Bloom look (seen once, not reproduced).** In P mode with test-pack slot
   `Bloom 5`, about three shots back to back left the screen black and the camera unresponsive, and only a battery pull
   recovered it. Two of the frames were saved. Repeating the same steps did not trigger it again. The cause is unknown
-  (`analysis/guess`: the live-view Bloom preview, see phase4 §10). If it happens, pull the battery
+  (`analysis/guess`, see `port/docs/known_issues.md` #7). If it happens, pull the battery
   and note the slot, drive mode, image quality and whether the card LED was lit.
 
 - **#114 — P-mode boot loop.** Root cause: hooks into not-yet-loaded sections at boot; fixed with section

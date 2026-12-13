@@ -1,6 +1,6 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.3.0 — split toning + starter pack (`camera-tested`)
+## v0.3.0 — split toning, Glow, starter pack (`camera-tested`)
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
 > [`INSTALL.md`](INSTALL.md). Never flash on a body other than the OM-D E-M10 Mark IV (`E140`) v1.1.
@@ -12,6 +12,11 @@
 > **Final build:** `camera-tested` PASS on 2026-12-12 — the section-gate build boots in P, A, S, M and
 > ART (the #114 P-mode boot loop is fixed) and ART capture with grain / halation / split looks works.
 > Color Creator film-sim stays disabled in v0.3.0 (#115).
+>
+> **Release image** (`0dd624ac…`): `camera-tested` PASS on 2026-12-13. It is the section-gate build plus the #113
+> Glow row, live-view Bloom and the LV Super Control Panel Picture Mode tile. It was flashed under the provisional tag
+> `v0.3.1` and is byte-identical to `v0.3.0`. One freeze after rapid shots with a Bloom look was seen once
+> and could not be reproduced (`port/docs/known_issues.md` #7).
 
 ### Highlights
 
@@ -33,6 +38,11 @@
 - **Bonus 2 fix:** synchronous `LOOKS.BIN` load before the first ART-menu thumbnail repaint (no more
   blank thumbnails on the first open). **Status:** `emulator-only` fix, `camera-tested` behavior
   verified implicitly (no blank thumbnails observed).
+- **Glow row** (#113, Menu → Picture Mode → `right`, 8th row): `Look / Off / Bloom / Bloom+ / Clarity`,
+  independent of and stacking with Halation. **Live-view Bloom** preview through the stock LV Soft Focus path.
+  **Status:** `camera-tested` 2026-12-13.
+- **LV Super Control Panel Picture Mode tile** (P/A/S/M with Control Settings = LV-SCP): shows the look name
+  and the slot badge instead of the stock ART tag/name. **Status:** `camera-tested` 2026-12-13.
 - **Firmware version** now reports `0.3` in Setup → Firmware. **Status:** `camera-tested`.
 - ART sidebar remains the 5-row layout (the viewer is a fixed 5-row design; see
   `port/docs/known_issues.md`). **Status:** `emulator-only` (sidebar layout verified in om-emu).
@@ -54,28 +64,30 @@
 | v0.3.0 starter pack (32 looks) | `emulator-only` | Generated & verified in om-emu |
 | ART sidebar 5-row layout | `emulator-only` | Viewer is fixed 5-row |
 | Firmware version 0.3 | `camera-tested` | Setup → Firmware reads 0.3 |
+| Glow row + live-view Bloom (#113) | `camera-tested` | 2026-12-13, phase4 §10 |
+| LV SCP Picture Mode tile | `camera-tested` | 2026-12-13, phase4 §10 |
 | Synchronous LOOKS.BIN load | `camera-tested` | No blank thumbnails observed |
 | Binary audit (0 gap bytes, 0 clr aN) | `emulator-only` | Deterministic build, OE checksums PASS |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
-| Post-`c3cf266` HEAD (sidebar guard revert, placement/header fixes, cleanup) | `emulator-only` | Not camera-verified yet; re-run the checklist below before flashing HEAD |
+| Release image `0dd624ac…` | `camera-tested` | 2026-12-13 (flashed as provisional `v0.3.1`) |
 
 ### Build
 
 ```bash
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.3.0/edits.json \
-  --gate-b --dist dist/v0.3.0
+  --dist dist/v0.3.0
 ```
 
 The builder emits the 32-look starter pack into `EM10MOD/LOOKS.BIN` and writes the
 matching `SHA256SUMS.txt` / `BUILD_INFO.txt`; do not regenerate `LOOKS.BIN` afterwards.
 
-Source builds use `--release v0.3.0 --film-entry full-art --fw-version 0.3 --gate-b`.
+Source builds use `--release v0.3.0 --film-entry full-art --fw-version 0.3`.
 
-Release-candidate hashes (regenerate and compare at tag time):
+Release hashes:
 
 ```
-aabd0f0c85a04803566976defd50b9a17b1a0b8f4adb66e8cce62c55183c13c0  DCOLYMP/E1409999.BIN
+0dd624ac16e07ba33ea05487f3cf60e7bc228086698a1741e78f2c25538f6959  DCOLYMP/E1409999.BIN
 9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579  restore/E1409999.BIN
 bf17d2780b7f07df0f0344a04ad66c3748d025b3d9a6a13a31064b04099324b2  EM10MOD/LOOKS.BIN  (32-look starter pack)
 ```
