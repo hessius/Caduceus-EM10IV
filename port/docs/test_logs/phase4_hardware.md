@@ -253,3 +253,70 @@ User-reported hardware results:
   - [ ] Cursor on the tile → header (long line) shows the film name ("Kodachrome 64"), not "Pale&Light Color II".
   - [ ] Switch to a non-ART mode (Vivid, Monotone, e-Portrait) from the panel: tile looks stock, nothing misplaced.
   - [ ] Picture Mode = an empty slot / no `LOOKS.BIN`: stock "ARTn" tag + stock name.
+
+## 11. v0.4.0 camera test = ART + Color Creator (#117) + Lowest S/S (#101) + Sharpness Off (#38) — pending
+
+- **Build:** `dist/v0.4.0/`, recipe `port/releases/v0.4.0/edits.json`, fw label `0.4`,
+  `--film-entry full-ux --sharp-off` (target `caduceus_both_full_ux` + `feature_sharp_off`; `feature_min_ss` is in
+  the target). `DCOLYMP/E1409999.BIN` = `cc80315071022456e1b119ca73f17a50431ed1beeab6b9f4b556c59fe53b42ee`,
+  restore `9de6891f…`. Starter pack (clamped to the panel ranges) in `EM10MOD/LOOKS.BIN` (`e998cd21…`). Recipe rebuilds
+  byte-identical via `--from-edits` (`emulator-only` checks on this exact recipe/tree: Phase 3 regression, binary audit,
+  release-artifact ART + CC boots, sharp_off, min_ss, CC quick menu, ART UX, Glow, split, section gates).
+- **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG for every shot below.
+
+### 11.1 Color Creator capture safety (#115 / #117 Phase 1) — the crash that blocked v0.3.0
+Before you start: in an ART slot's submenu set **Grain = Med, Halation = Med, Glow = Bloom, Shadow Tint = any colour**.
+These are the settings that crashed v0.3.0 CC captures. Then switch Picture Mode to **Color Creator**.
+- [ ] Hue on a colour look (e.g. Portra 400): 3 shots in a row. JPEG **and** ORF saved, rec-view returns to live
+      view, no black screen.
+- [ ] Hue on a mono look (HP5 Plus / Tri-X): 3 shots. JPEG + ORF, no black screen.
+- [ ] Sequential low (burst) 5 frames on a colour look: all saved, camera keeps responding.
+- [ ] Power-cycle, shoot once in CC: no boot loop, look still applied.
+- Expected by design: CC looks show **no grain, halation or glow** (ART-only in 0.4.0). The ART sliders do not
+  affect CC.
+
+### 11.2 Color Creator values drive the look (#117 Phase 2)
+Same scene, tripod if possible, one look:
+- [ ] Vividness −4 / 0 / +3: saturation visibly lower / as designed / higher in live view **and** the JPEG.
+- [ ] Highlight −7 / +7: highlights visibly darker / brighter. Note whether +7 clips harshly (it moves both the
+      stock curve and the look's Whites).
+- [ ] Shadow −7 / +7: shadows visibly crushed / lifted.
+- [ ] ORF opened in a raw converter looks the same at every setting (RAW untouched).
+- [ ] Remove `EM10MOD/LOOKS.BIN`: Color Creator behaves 100% stock (the ring tints the image, Vividness is stock).
+
+### 11.3 Color Creator shows the film sim (#117 Phase 3a)
+- [ ] Shooting Menu → Picture Mode: the Color Creator entry reads the selected look's name instead of
+      "Color Creator". Note where else the name appears (SCP tile header, CC screen title, info display).
+- [ ] With the 6-look panel pack (§11.7), Hue 6 or higher: stock "Color Creator" text and stock CC colour.
+- Not in 0.4.0: the hue ring is not recoloured per look (spike: no-go, `port/docs/cc_quick_menu.md`).
+
+### 11.4 ART regression (unchanged path, must still pass)
+- [ ] ART slot with grain + halation look (e.g. starter pack grain 2/3 look): grain and halo visible, JPEG + ORF.
+- [ ] Glow = Bloom on an ART slot: live-view Bloom still shows.
+- [ ] SCP tile / sidebar / names as in v0.3.0.
+
+### 11.5 Lowest S/S (#101)
+- [ ] Custom Menu D1: "Lowest S/S Setting = Auto" under ISO-Auto Set; ISO-Auto Set still opens its stock screen.
+- [ ] OK on the row opens the picker (up = faster). Pick 1/250: the row reads 1/250.
+- [ ] P/A, ISO Auto, dim light: Auto = stock; 1/250 keeps the shutter at 1/250 or faster and ISO rises first. S/M unaffected.
+- [ ] Value survives a power cycle.
+
+### 11.6 Sharpness Off (#38, `--sharp-off`)
+Tripod scene with fine text and a dark-on-bright edge, ISO 200 and 3200 (`port/docs/tier0_sharp_shading.md` §4):
+- [ ] A look on an ART slot is visibly softer with no halo rim than v0.3.0 (or Natural at Sharpness 0).
+- [ ] Natural (0 and −2) and an unassigned ART slot are unchanged.
+- [ ] Play back and cycle every INFO page on a look shot: no hang.
+- [ ] `exiftool -Olympus:Sharpness` on a look JPEG: report the value (−5 expected).
+- [ ] Color Creator look: also softer? (CC job sharpening class not yet checked; report what you see.)
+- Live view stays sharpened by design.
+
+### 11.7 Control Panel export (cakelesscoder/caduceus-ep7#96) — optional, second card swap
+Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, exported by the PR's panel build) over
+`EM10MOD/LOOKS.BIN`, power-cycle. All on-camera rows on "Look". `emulator-only`: all 6 load in ART and CC.
+- [ ] ART picker shows the 6 names on ART slots 1..6 (Pop Art I … Light Tone): Split Glow, Split Only, Glow Only,
+      Halo Red, Clarity Pop, HSL Shift.
+- [ ] ART, live view + JPEG: Split Glow = teal shadows/orange highlights + bloom; Split Only = strongest split;
+      Glow Only = amber bloom; Halo Red = red halo; Clarity Pop = crisper + punchy colour; HSL Shift = obvious hue shift.
+- [ ] Color Creator Hue 0/1: split + HSL visible, **no** glow (effects are ART-only in CC). Hue 6: stock CC.

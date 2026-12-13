@@ -508,6 +508,63 @@
       "site": "0x6018c9bd",
       "length": 7,
       "stock_hex": "dd8647ecfff034"
+    },
+    "v040_release_data_sites": {
+      "note": "Reviewed in-place sites of the v0.4.0 release (#101 feature_min_ss menu/validator/AE-builder edits, #38 feature_sharp_off capture Sharpness getter hook) so the committed recipe rebuilds via --from-edits. Each range equals the module's own allowlisted edit.",
+      "extra_sites": [
+        {
+          "site": "0x61137a12",
+          "length": 6
+        },
+        {
+          "site": "0x61146050",
+          "length": 4
+        },
+        {
+          "site": "0x61163630",
+          "length": 4
+        },
+        {
+          "site": "0x61133408",
+          "length": 16
+        },
+        {
+          "site": "0x6113342c",
+          "length": 16
+        },
+        {
+          "site": "0x611b99c4",
+          "length": 8
+        },
+        {
+          "site": "0x611b98a4",
+          "length": 8
+        },
+        {
+          "site": "0x604d3f28",
+          "length": 4
+        },
+        {
+          "site": "0x604d3f30",
+          "length": 2
+        },
+        {
+          "site": "0x604ceaaa",
+          "length": 2
+        },
+        {
+          "site": "0x604ceada",
+          "length": 2
+        },
+        {
+          "site": "0x60433f64",
+          "length": 44
+        },
+        {
+          "site": "0x602b6f86",
+          "length": 7
+        }
+      ]
     }
   },
   "ui": {

@@ -1,5 +1,29 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.4.0 — Color Creator film-sim quick menu, Lowest S/S, Sharpness Off (camera test pending)
+
+> **Status:** `emulator-only`. Camera plan: `port/docs/test_logs/phase4_hardware.md` §11. Do not publish before
+> the camera report.
+
+Build: `--film-entry full-ux --sharp-off --fw-version 0.4` (ART + Color Creator). Firmware screen: Caduceus 0.4.
+
+### New
+- **Color Creator is back, as a film-sim quick menu (#117).** Picture Mode → Color Creator: the Hue dial picks
+  looks 1..30 of `LOOKS.BIN` (Hue past the last look = stock Color Creator). The per-shot dials now adjust the
+  selected look: **Vividness** = look saturation −4..+3, **Highlight/Shadow** = the look's Whites/Blacks (on top
+  of the stock tone curve). The Color Creator name in the menus shows the selected look's name.
+  - Color Creator applies colour, tone, base curve and the look's own split tone. Grain, halation and Glow
+    stay ART-only, and the ART sliders don't affect Color Creator. This is the fix for the v0.3.0 Color Creator
+    capture crash (#115): ART-only passes are no longer forced onto Color Creator shots.
+  - The hue ring itself is not recoloured per look (spike: no-go, follow-up).
+- **Lowest S/S Setting (#101):** Custom Menu D1 row under ISO-Auto Set. Auto = stock; a set speed keeps the
+  shutter at or above it in P/A with ISO Auto and raises ISO first.
+- **Sharpness Off (#38):** stills taken with a Caduceus look use zero in-camera sharpening (live view unchanged).
+
+### Changed
+- Starter `LOOKS.BIN` values clamped to the shared Control Panel ranges, so the pack opens in the panel.
+- `--from-edits` rebuilds v0.3.0 and v0.4.0 recipes without the toolchain (allowlist fixes).
+
 ## v0.3.0 — split toning, Glow, starter pack (`camera-tested`)
 
 > **Unofficial, experimental firmware.** Flashing can brick the camera or lose data. Read
