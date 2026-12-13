@@ -1,6 +1,6 @@
 # Tier 1 — IR R↔B swap (E140)
 
-**Status:** implemented as `feature_ir_swap` (release flag `--ir-swap`), `emulator-only`; camera test needs an IR-converted body. See "Implementation" at the end.
+**Status:** implemented as `feature_ir_swap` (release flag `--ir-swap`), `camera-tested` 2026-12-13 on a normal body (R/B swapped, ORF unaffected; v0.4.1-test-all, phase4 §15); real IR use needs an IR-converted body. See "Implementation" at the end.
 **Issue:** #39 (Tier 1 batch).
 
 ## Goal

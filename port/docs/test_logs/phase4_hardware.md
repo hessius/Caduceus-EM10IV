@@ -382,7 +382,7 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   `v0.4.0-diag-cc-noosd` **crashed like before**. Neither the CC look-path prop reads nor the `feature_art_ux`
   OSD/SCP hooks are the trigger. Analysis and next steps: `port/docs/cc_quick_menu.md` "Camera results".
 
-## 14. v0.4.0 + #39 IR swap + 4K 150M camera test — pending
+## 14. v0.4.0 + #39 IR swap + 4K 150M camera test — superseded by §15 (not flashed separately)
 
 - **Build:** `dist/v0.4.0-test-ir-4k/`, recipe `port/releases/v0.4.0-test-ir-4k/edits.json` = the camera-tested v0.4.0
   (`55c7115a…`) + 7 added edits, none changed (`--film-entry full-art --sharp-off --ir-swap --movie-4k-150`, fw label 0.4).
@@ -403,7 +403,7 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   - [ ] FHD clip: unchanged, stock bitrate.
 - **Afterwards:** flash `dist/v0.4.0/` back (IR swap is global).
 
-## 15. v0.4.1-test-all = v0.4.0 + IR swap + 4K 150M + vertical-video rotation — pending
+## 15. v0.4.1-test-all = v0.4.0 + IR swap + 4K 150M + vertical-video rotation — `camera-tested` 2026-12-13: PASS
 
 - **Build:** `dist/v0.4.1-test-all/`, recipe `port/releases/v0.4.1-test-all/edits.json` = the released v0.4.0 (`55c7115a…`)
   + 12 added edits, none changed (`--film-entry full-art --sharp-off --ir-swap --movie-4k-150 --video-rot`, fw label 0.4).
@@ -416,13 +416,16 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
 - **IR swap:** the §14 IR items (global R↔B swap on a normal body; ORF unaffected; note live view).
 - **4K 150M:** the §14 4K items (V30 card, ≥ 1 min 4K 30p, ~1.1 GB/min, 25p/24p, FHD unchanged).
 - **Vertical video** (`port/docs/video_rotation.md`; check with `ffprobe -show_streams` or `exiftool -Rotation`):
-  - [ ] Level clip: no rotation; plays on camera and computer as before.
-  - [ ] Vertical clips, grip up and grip down: one −90, one +90; each plays upright on a computer and a phone.
-  - [ ] Upside-down clip: ±180.
-  - [ ] Level clip straight after a vertical one: no rotation.
-  - [ ] Start vertical, rotate during the clip: keeps the start orientation (by design).
-  - [ ] A rotated clip plays on the camera. A clip that won't play: keep it, shoot a level clip, report.
-- [ ] Stills regression: an ART look shot saves JPEG + ORF; cold boot in P and ART, no loop.
+  - [x] Level clip: no rotation; plays on camera and computer as before.
+  - [x] Vertical clips, grip up and grip down: one −90, one +90; each plays upright on a computer and a phone.
+  - [x] Upside-down clip: ±180.
+  - [x] Level clip straight after a vertical one: no rotation.
+  - [x] Start vertical, rotate during the clip: keeps the start orientation (by design).
+  - [x] A rotated clip plays on the camera. A clip that won't play: keep it, shoot a level clip, report.
+- [x] Stills regression: an ART look shot saves JPEG + ORF; cold boot in P and ART, no loop.
+- **Result (user-reported, 2026-12-13):** PASS on all four §15 groups, build `86c652a7…`: IR swap, 4K 150M,
+  vertical video, stills regression. The user reported group-level PASS (no per-item detail; IR live-view swap and the
+  measured bitrate were not reported separately).
 
 ## 16. v0.4.1-test-cc = v0.4.0 + Color Creator film-sim quick menu (#117) with the #115 capture fix — **16.2 FAIL** (2026-12-13)
 
