@@ -78,7 +78,15 @@
   pipeline (split tone, grain, halation, halo-colour sliders, atlas).
 - **Status:** `camera-tested` crash; ART-only build is `emulator-only` until the camera
   re-test.
-- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`.
+- **Re-enable (v0.4.0, #117, `emulator-only`):** revised mechanism (`analysis/guess`): the
+  ART Grain/Halation sliders pushed ART-only passes (GF II work-list, 0x80 Soft Focus, CPU halo)
+  onto every Color Creator (key 11) job. The prop-read count is not the cause (ART captures do more
+  reads and work). Grain/halation gates now accept key 2 only, so Color Creator keeps colour,
+  tone, base curve and the look's own split tone, without grain/halation/glow. See
+  `port/docs/cc_quick_menu.md`. Needs the camera re-test (JPEG + ORF, several colour and mono looks
+  with ART sliders set non-Look).
+- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
+  `port/docs/cc_quick_menu.md`.
 
 ## 7. Freeze after rapid shots with a Bloom look (seen once, not reproduced)
 - **Symptom:** v0.3.0 image `0dd624ac…` (flashed as provisional `v0.3.1`) in P mode with test-pack `Bloom 5`

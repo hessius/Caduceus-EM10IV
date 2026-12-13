@@ -4,12 +4,14 @@
  *
  * Verifies (emulator-only):
  *   1. Work-list dispatch (0x60362441 -> gr_wl):
- *        - Active Color Creator / ART look with grain=2 and plain still job
- *          (key=11 and key=2) -> builds Grainy Film II Block-1 list
+ *        - Active look with grain=2 and a plain ART/Natural still job (key=2)
+ *          -> builds Grainy Film II Block-1 list
  *          (job+11314 >= 4, entry 2 == 0x60368bb8, mod 2 == 0x60368b3f,
  *          entry 3 == 0x60368f31), and restores original job+11308 key!
- *        - Color Creator (key=11) grain level 3 is DISABLED -> stock work-list
- *          (ART grain 3 still builds the GF list).
+ *          (The look is picked with the Color Creator Hue: resolve_look follows
+ *          the picture mode, the job key is set per call.)
+ *        - Color Creator jobs (key=11) never get grain (#117, CC capture crash
+ *          #115) -> stock work-list at every grain level; ART grain 3 builds GF.
  *        - Negative controls (grain=0, job+16!=0, split mode +25=2, gated job
  *          types 0x10/0x20/0x40/0x100/0x0030/0x0130, missing LOOKS.BIN) ->
  *          stock 0x6037494c work-list (entry 2/3 != 0x60368bb8).
@@ -23,16 +25,16 @@
  *        - job+12 == 0 and job+14224 != 0 -> routes to 0x60363fb4.
  *        - job+12 == 0 and job+14224 == 0 -> returns without hitting 0x60363fb4.
  *   4. Combiner selector (0x603c215c -> gr_sel):
- *        - (key=2/11, kind=0, stage=0x0100) -> 1
- *        - (key=11, kind=0, stage=0) -> 0
- *        - (key=11, kind=3, stage=0x0100) -> 0 (never Combiner 1 on kind 3)
- *        - (key=11, kind=3, stage=0x0101) -> 0
+ *        - (key=2, kind=0, stage=0x0100) -> 1; (key=11, kind=0, stage=0x0100) -> 0 (#117)
+ *        - (key=2, kind=0, stage=0) -> 0
+ *        - (key=2, kind=3, stage=0x0100) -> 0 (never Combiner 1 on kind 3)
+ *        - (key=2, kind=3, stage=0x0101) -> 0
  *        - (key=0x01010068, kind=0, stage=0x0100) -> 1 (stock Grainy Film)
  *   5. Combiner dispatcher (0x603ad92e -> Combiner 1 -> gr_c1):
- *        - Active look grain=1/2/3 (key=11 and key=2) -> full colour chroma
+ *        - Active look grain=1/2/3 (key=2) -> full colour chroma; key=11 -> stock Combiner 0
  *          (+92=0x04000400, +96=1024) + Y-only grain (+136=160/352/640, +140=0)
  *        - Stock Grainy Film (0x01010068) -> stock monochrome (+92=1024, +96=0, +136=1024)
- *        - Stock plain (key=11, stage=0) -> Combiner 0 default (+4=0x00200000, +8=0)
+ *        - Stock plain (key=2, stage=0) -> Combiner 0 default (+4=0x00200000, +8=0)
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -91,7 +93,7 @@ function navToColorCreatorHue(s, hueIdx) {
   assert.equal(s.step(`SET:617=${hueIdx}`).ok, true, `set hue ${hueIdx}`);
 }
 
-function makeJobBuf({ key = 11, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0, ent2 = 0, ent3 = 0, tileObj = 0 } = {}) {
+function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0, ent2 = 0, ent3 = 0, tileObj = 0 } = {}) {
   const job = Buffer.alloc(15520);
   job.writeUInt8(job12 & 0xff, 12);
   job.writeUInt32LE(flags >>> 0, 16);
@@ -184,7 +186,7 @@ await runWithSession(true, async (s) => {
       assert.notEqual(resCcMode.entry2, GF_DEV_ENTRY, 'art-mode must keep Color Creator stock');
       assert.equal(resArtMode.entry2, GF_DEV_ENTRY, 'art-mode must apply grain on ART slot 1');
     } else if (GRAIN_MODE === 'color-wheel') {
-      assert.equal(resCcMode.entry2, GF_DEV_ENTRY, 'color-wheel must apply grain on Color Creator');
+      assert.notEqual(resCcMode.entry2, GF_DEV_ENTRY, 'Color Creator jobs never get grain (#117)');
       assert.notEqual(resArtMode.entry2, GF_DEV_ENTRY, 'color-wheel must keep ART stock');
     } else {
       throw new Error(`unknown E140_GRAIN_MODE: ${GRAIN_MODE}`);
@@ -193,8 +195,14 @@ await runWithSession(true, async (s) => {
     return;
   }
 
-  // 1. Work-list dispatch positive (key=11 and key=2)
-  for (const key of [11, 2]) {
+  // 1. Work-list dispatch positive (key=2); Color Creator jobs (key=11) stay stock (#117)
+  {
+    const resCc = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
+    assert.notEqual(resCc.entry2, GF_DEV_ENTRY, 'CC job (key=11) grain=2 must stay stock (#117)');
+    assert.notEqual(resCc.entry3, GF_DEV_ENTRY, 'CC job (key=11) grain=2 must stay stock (#117)');
+    assert.equal(resCc.keyAfter, 11, 'CC job key untouched');
+  }
+  for (const key of [2]) {
     const res = callWorkList(s, { key, jobType: 0x1000, flags: 0, job12: 0 });
     assert.equal(res.ret, 0, `wl key=${key} ret`);
     assert.equal(res.keyAfter, key, `wl key=${key} must restore job+11308`);
@@ -203,7 +211,7 @@ await runWithSession(true, async (s) => {
     assert.equal(res.mod2, GF_MOD_ENTRY, `wl key=${key} mod2=0x60368b3f`);
     assert.equal(res.entry3, GF_OUT_ENTRY, `wl key=${key} entry3=0x60368f31`);
   }
-  console.log('  [PASS] Work-list dispatch (key=11 & key=2, grain=2 -> 0x60368bb8/0x60368b3f/0x60368f31, key restored)');
+  console.log('  [PASS] Work-list dispatch (key=2, grain=2 -> 0x60368bb8/0x60368b3f/0x60368f31, key restored; key=11 CC -> stock)');
 
   // 1a2. Color Creator grain level 3 is disabled (GF texture cannot allocate for a CC job)
   assert.equal(s.step('SET:617=3').ok, true); // grain=3
@@ -222,25 +230,25 @@ await runWithSession(true, async (s) => {
 
   // 1b. Work-list negative controls (note 0x80 Soft Focus flag is allowed for Halation composition)
   for (const [label, opts] of [
-    ['flags!=0 (0x40)', { key: 11, flags: 0x40 }],
-    ['split==2', { key: 11, split: 2 }],
-    ['job12==2', { key: 11, job12: 2 }],
-    ['type 0x10', { key: 11, jobType: 0x10 }],
-    ['type 0x20', { key: 11, jobType: 0x20 }],
-    ['type 0x40', { key: 11, jobType: 0x40 }],
-    ['type 0x100', { key: 11, jobType: 0x100 }],
-    ['LV 0x0030', { key: 11, jobType: 0x0030 }],
-    ['LV 0x0130', { key: 11, jobType: 0x0130 }],
+    ['flags!=0 (0x40)', { key: 2, flags: 0x40 }],
+    ['split==2', { key: 2, split: 2 }],
+    ['job12==2', { key: 2, job12: 2 }],
+    ['type 0x10', { key: 2, jobType: 0x10 }],
+    ['type 0x20', { key: 2, jobType: 0x20 }],
+    ['type 0x40', { key: 2, jobType: 0x40 }],
+    ['type 0x100', { key: 2, jobType: 0x100 }],
+    ['LV 0x0030', { key: 2, jobType: 0x0030 }],
+    ['LV 0x0130', { key: 2, jobType: 0x0130 }],
   ]) {
     const res = callWorkList(s, opts);
     assert.notEqual(res.entry2, GF_DEV_ENTRY, `wl negative ${label} entry2 must stay stock`);
     assert.notEqual(res.entry3, GF_DEV_ENTRY, `wl negative ${label} entry3 must stay stock`);
   }
-  const resSf = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0x80 });
+  const resSf = callWorkList(s, { key: 2, jobType: 0x1000, flags: 0x80 });
   assert.equal(resSf.entry2, GF_DEV_ENTRY, 'wl flags=0x80 + grain=2 must compose GF Block-2');
   assert.ok(resSf.entries.slice(0, resSf.countAfter).includes(0x6036ac36), 'wl flags=0x80 + grain=2 must push Soft Focus pass');
   assert.equal(s.step('SET:617=0').ok, true); // Grain0 -> grain=0
-  const resOff = callWorkList(s, { key: 11, jobType: 0x1000 });
+  const resOff = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.notEqual(resOff.entry2, GF_DEV_ENTRY, 'wl grain=0 entry2 must stay stock');
   assert.notEqual(resOff.entry3, GF_DEV_ENTRY, 'wl grain=0 entry3 must stay stock');
   console.log('  [PASS] Work-list negative controls (grain=0, flags!=0, split=2, job12=2, gated types, LV)');
@@ -333,12 +341,12 @@ await runWithSession(true, async (s) => {
     return r.debug.regs.d0 & 0xff;
   };
   assert.equal(runSel(2, 0, 0x0100), 1, 'sel key=2 kind=0 0x0100 -> 1');
-  assert.equal(runSel(11, 0, 0x0100), 1, 'sel key=11 kind=0 0x0100 -> 1');
-  assert.equal(runSel(11, 0, 0), 0, 'sel key=11 kind=0 stage=0 -> 0');
-  assert.equal(runSel(11, 3, 0x0100), 0, 'sel key=11 kind=3 0x0100 -> 0');
-  assert.equal(runSel(11, 3, 0x0101), 0, 'sel key=11 kind=3 0x0101 -> 0');
+  assert.equal(runSel(11, 0, 0x0100), 0, 'sel key=11 (Color Creator) kind=0 0x0100 -> stock 0 (#117)');
+  assert.equal(runSel(2, 0, 0), 0, 'sel key=2 kind=0 stage=0 -> 0');
+  assert.equal(runSel(2, 3, 0x0100), 0, 'sel key=2 kind=3 0x0100 -> 0');
+  assert.equal(runSel(2, 3, 0x0101), 0, 'sel key=2 kind=3 0x0101 -> 0');
   assert.equal(runSel(GF_I_KEY, 0, 0x0100), 1, 'sel stock GF_I kind=0 0x0100 -> 1');
-  console.log('  [PASS] Combiner selector (key=2/11 kind=0 stage=0x0100 -> 1; kind=3/stage=0 -> 0; stock GF -> 1)');
+  console.log('  [PASS] Combiner selector (key=2 kind=0 stage=0x0100 -> 1; key=11 CC -> 0; kind=3/stage=0 -> 0; stock GF -> 1)');
 
   const runComb = (key, kind, stage) => {
     const ctxAddr = baseAddr;
@@ -378,7 +386,10 @@ await runWithSession(true, async (s) => {
 
   for (const [hue, expGain] of [[1, 160], [2, 352], [3, 640]]) {
     assert.equal(s.step(`SET:617=${hue}`).ok, true);
-    for (const key of [11, 2]) {
+    const cCc = runComb(11, 0, 0x0100);
+    assert.equal(cCc.mode4, 0x00200000, `hue=${hue} key=11 (CC) must keep stock Combiner 0 (#117)`);
+    assert.equal(cCc.mode8, 0, `hue=${hue} key=11 (CC) stock Combiner 0`);
+    for (const key of [2]) {
       const c = runComb(key, 0, 0x0100);
       assert.equal(c.mode4, 0x00200001);
       assert.equal(c.mode8, 3822);
@@ -396,7 +407,7 @@ await runWithSession(true, async (s) => {
   assert.equal(cStockGF.aCr96, 0);
   assert.equal(cStockGF.bYCb136, 1024);
 
-  const cPlain = runComb(11, 0, 0);
+  const cPlain = runComb(2, 0, 0);
   assert.equal(cPlain.mode4, 0x00200000);
   assert.equal(cPlain.mode8, 0);
   console.log('  [PASS] Combiner 1 setup (grain 1/2/3 -> B_Y=160/352/640 + colour chroma; stock GF/plain preserved)');
@@ -424,7 +435,7 @@ if (GRAIN_MODE === 'both') {
   // 6. Missing LOOKS.BIN -> 100% stock work-list fallback
   await runWithSession(false, async (s) => {
     s.step('wait:800');
-    const res = callWorkList(s, { key: 11, jobType: 0x1000 });
+    const res = callWorkList(s, { key: 2, jobType: 0x1000 });
     assert.notEqual(res.entry2, GF_DEV_ENTRY, 'missing LOOKS.BIN entry2 must stay stock');
     assert.notEqual(res.entry3, GF_DEV_ENTRY, 'missing LOOKS.BIN entry3 must stay stock');
     console.log('  [PASS] Missing LOOKS.BIN -> stock fallback');

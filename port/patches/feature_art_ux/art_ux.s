@@ -108,6 +108,24 @@ osd_str_resolve:
     mov     a0, a2                   /* a2 = P */
     mov     d1, a3                   /* a3 = looks_ptr */
 
+.if ENABLE_CC_NAME
+    /* 1-cc (#117 Phase 3a). Color Creator name strings ("Color Creator" 0x04f6,
+       "@A042@Color Creator" 0x0913) -> the look the CC Hue selects (Hue < n),
+       else stock. d3 = 0x913 asks .Lslot_ok to keep the @A042@ icon prefix; every
+       other path reaches .Lslot_ok with d3 <= 31 (ART max_var) or 0. */
+    clr     d3
+    cmp     E140_STR_CC, d2
+    beq     .Lcc_name
+    cmp     E140_STR_CC_ICON, d2
+    bne     .Lcc_done
+    mov     d2, d3
+.Lcc_name:
+    PROP_GET  E140_PROP_HUE_KEY, 0   /* preserves d2/d3/a2/a3 */
+    mov     d0, d2                   /* d2 = slot (unsigned check vs n at .Lslot_ok) */
+    bra     .Lslot_ok
+.Lcc_done:
+.endif
+
     /* 1a. Check static Grain/Halation label overrides */
     mov     ux_str_tbl, a0
 .Lux_str_loop:
@@ -211,6 +229,23 @@ osd_str_resolve:
     add     P_RING_BUF, a1
     add     d0, a1                   /* a1 = dest UTF-16LE buffer */
     mov     a1, a3                   /* save start ptr in a3 */
+.if ENABLE_CC_NAME
+    cmp     E140_STR_CC_ICON, d3
+    bne     .Lno_pfx
+    mov     0x40, d0                 /* "@A042@" icon escape */
+    movhu   d0, (0, a1)
+    movhu   d0, (10, a1)
+    mov     0x41, d0
+    movhu   d0, (2, a1)
+    mov     0x30, d0
+    movhu   d0, (4, a1)
+    mov     0x34, d0
+    movhu   d0, (6, a1)
+    mov     0x32, d0
+    movhu   d0, (8, a1)
+    add     12, a1
+.Lno_pfx:
+.endif
 
     clr     d1
 .Lutf16_cp:

@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T01:23:00.039Z
+**Date:** 2026-12-13T06:54:21.585Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 512246fe3da154055dc88434b54be2bbbab9fe28af8c62069e33a7eb49cbd654
-- Build 2 SHA256SUMS hash: 512246fe3da154055dc88434b54be2bbbab9fe28af8c62069e33a7eb49cbd654
+- Build 1 SHA256SUMS hash: f3625ff21ea703da2d7e09b15322328849bc91f3d5426e93b7579feb6adbc756
+- Build 2 SHA256SUMS hash: f3625ff21ea703da2d7e09b15322328849bc91f3d5426e93b7579feb6adbc756
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -139,6 +139,12 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
+  === verify_cc_quick_menu_emu ===
+    [PASS] CC trims: 20 Hue/Vividness/Highlight/Shadow cases match the cc_trim model; Hue >= n -> stock
+    [PASS] CC names: 0x04f6/0x0913 -> look name ("CC Raw Sat", "@A042@Long Look Name1"), Hue >= n -> stock
+    [PASS] CC gamma: ART split sliders ignored, look split 0x5158 kept
+    [PASS] CC S1/S2 smoke with trims
+- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
 - **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**

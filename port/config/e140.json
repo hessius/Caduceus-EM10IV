@@ -499,8 +499,12 @@
     "color_hue_sid": 617,
     "prop_cc_hue_key": "0xe8f1",
     "color_vividness_sid": 618,
+    "prop_cc_vivid_key": "0xe909",
     "highlight_sid": 383,
+    "prop_highlight_key": "0x3719",
     "shadow_sid": 384,
+    "prop_shadow_key": "0x3739",
+    "sid_prop_table": "0x604d8814",
     "color_creator_ctrl": "0x6116a324",
     "color_creator_view": "0x6116a84c",
     "art_picmode_sids": [

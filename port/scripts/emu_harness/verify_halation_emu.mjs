@@ -4,10 +4,10 @@
  *
  * Verifies (emulator-only):
  *   1. Work-list dispatch (0x60362441 -> hl_wl -> 0x60363f99) & tile alloc (0x603624cd):
- *        - Bloom-only (effect_id=1, str=4, grain=0, key=11 & key=2): sets job+16 == 0x80,
+ *        - Bloom-only (effect_id=1, str=4, grain=0, key=2; key=11 Color Creator -> stock (#117)): sets job+16 == 0x80,
  *          pushes plain dev (0x60364af9) + Soft Focus passes (0x6036ac36, 0x6036ae23);
  *          gr_alloc returns 0 (does not enter 0x60363fab).
- *        - Halation + Grain composition (effect_id=2, str=4, tint=1, grain=2, key=11 & key=2):
+ *        - Halation + Grain composition (effect_id=2, str=4, tint=1, grain=2, key=2; key=11 Color Creator -> stock (#117)):
  *          sets job+16 == 0x80, builds GF Block-2 (entry2=0x60368bb8, mod2=0x60368b3f, entry3=0x60368dd3)
  *          + Soft Focus passes (0x6036ac36, 0x6036ae23), restores job+11308, and
  *          gr_alloc routes to 0x60363fab with GF_II_KEY.
@@ -109,7 +109,7 @@ function navToColorCreatorHue(s, hueIdx) {
   assert.equal(s.step(`SET:617=${hueIdx}`).ok, true, `set hue ${hueIdx}`);
 }
 
-function makeJobBuf({ key = 11, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0, ent2 = 0 } = {}) {
+function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0, ent2 = 0 } = {}) {
   const job = Buffer.alloc(15520);
   job.writeUInt8(job12 & 0xff, 12);
   job.writeUInt32LE(flags >>> 0, 16);
@@ -190,7 +190,12 @@ await runWithSession(true, async (s) => {
 
   // 1a. Bloom-only (Slot 1: effect_id=1, str=4, grain=0)
   navToColorCreatorHue(s, 1);
-  for (const key of [11, 2]) {
+  {
+    const rCc = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
+    assert.equal(rCc.flagsAfter, 0, 'bloom wl key=11 (Color Creator) must stay stock: no 0x80 (#117)');
+    assert.equal(rCc.keyAfter, 11, 'bloom wl key=11 keeps key');
+  }
+  for (const key of [2]) {
     const rB = callWorkList(s, { key, jobType: 0x1000, flags: 0, job12: 0 });
     assert.equal(rB.ret, 0, `bloom wl key=${key} ret`);
     assert.equal(rB.flagsAfter, 0x80, `bloom wl key=${key} sets job+16=0x80`);
@@ -204,7 +209,7 @@ await runWithSession(true, async (s) => {
   }
   // Bloom-only alloc must return 0 without calling 0x60363fab
   {
-    const job = makeJobBuf({ key: 11, job12: 0, entCount: 5, ent2: SF_PASS_1 });
+    const job = makeJobBuf({ key: 2, job12: 0, entCount: 5, ent2: SF_PASS_1 });
     const r = s.input({
       type: 'debug', op: 'call', fn: 0x603624cd, frame: [0x20, 8], stops: [0x60363fab],
       regs: { a0: 'scratch', a1: 0, d2: 0, d3: 0, a2: 0, a3: 0 },
@@ -213,11 +218,16 @@ await runWithSession(true, async (s) => {
     assert.equal(r.debug?.end, 'return', 'bloom-only alloc must not enter 0x60363fab');
     assert.equal(r.debug.regs.d0 & 0xffff, 0);
   }
-  console.log('  [PASS] Bloom-only work-list (key=11/2 -> job+16=0x80 + SF passes 0x6036ac36/ae23; alloc=0)');
+  console.log('  [PASS] Bloom-only work-list (key=2 -> job+16=0x80 + SF passes 0x6036ac36/ae23; alloc=0)');
 
   // 1b. Halation + Grain composition (Slot 4: effect_id=2, str=4, tint=1, grain=2)
   assert.equal(s.step('SET:617=4').ok, true);
-  for (const key of [11, 2]) {
+  {
+    const rCc = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
+    assert.equal(rCc.flagsAfter, 0, 'halo+grain wl key=11 (Color Creator) must stay stock (#117)');
+    assert.notEqual(rCc.entry2, GF_DEV_ENTRY, 'halo+grain wl key=11 must not build GF (#117)');
+  }
+  for (const key of [2]) {
     const rC = callWorkList(s, { key, jobType: 0x1000, flags: 0, job12: 0 });
     assert.equal(rC.ret, 0, `halo+grain wl key=${key} ret`);
     assert.equal(rC.flagsAfter, 0x80, `halo+grain wl key=${key} sets job+16=0x80`);
@@ -231,7 +241,7 @@ await runWithSession(true, async (s) => {
     }
   }
   {
-    const job = makeJobBuf({ key: 11, job12: 0, entCount: 7, ent2: GF_DEV_ENTRY });
+    const job = makeJobBuf({ key: 2, job12: 0, entCount: 7, ent2: GF_DEV_ENTRY });
     const r = s.input({
       type: 'debug', op: 'call', fn: 0x603624cd, frame: [0x20, 8], stops: [0x60363fab],
       regs: { a0: 'scratch', a1: 0, d2: 0, d3: 0, a2: 0, a3: 0 },
@@ -244,15 +254,15 @@ await runWithSession(true, async (s) => {
 
   // 1c. Negative controls
   for (const [label, opts] of [
-    ['flags=0x40', { key: 11, flags: 0x40 }],
-    ['split=2', { key: 11, split: 2 }],
-    ['job12=2', { key: 11, job12: 2 }],
-    ['type 0x10', { key: 11, jobType: 0x10 }],
-    ['type 0x20', { key: 11, jobType: 0x20 }],
-    ['type 0x40', { key: 11, jobType: 0x40 }],
-    ['type 0x100', { key: 11, jobType: 0x100 }],
-    ['LV 0x0030', { key: 11, jobType: 0x0030 }],
-    ['LV 0x0130', { key: 11, jobType: 0x0130 }],
+    ['flags=0x40', { key: 2, flags: 0x40 }],
+    ['split=2', { key: 2, split: 2 }],
+    ['job12=2', { key: 2, job12: 2 }],
+    ['type 0x10', { key: 2, jobType: 0x10 }],
+    ['type 0x20', { key: 2, jobType: 0x20 }],
+    ['type 0x40', { key: 2, jobType: 0x40 }],
+    ['type 0x100', { key: 2, jobType: 0x100 }],
+    ['LV 0x0030', { key: 2, jobType: 0x0030 }],
+    ['LV 0x0130', { key: 2, jobType: 0x0130 }],
   ]) {
     const rN = callWorkList(s, opts);
     assert.equal(rN.flagsAfter, opts.flags || 0, `neg ${label} must not set 0x80`);
@@ -260,13 +270,13 @@ await runWithSession(true, async (s) => {
   }
   for (const [slot, label] of [[0, 'effect_id=0'], [15, 'effect_strength=0']]) {
     assert.equal(s.step(`SET:617=${slot}`).ok, true);
-    const rN = callWorkList(s, { key: 11, jobType: 0x1000 });
+    const rN = callWorkList(s, { key: 2, jobType: 0x1000 });
     assert.equal(rN.flagsAfter, 0, `${label} must not set 0x80`);
     assert.ok(!rN.entries.includes(SF_PASS_1), `${label} must not push SF pass`);
   }
   // job12=5 preserves stock error 40642
   {
-    const job = makeJobBuf({ key: 11, job12: 5 });
+    const job = makeJobBuf({ key: 2, job12: 5 });
     const r = s.input({
       type: 'debug', op: 'call', fn: 0x60362441, frame: [0xb0, 16],
       regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
@@ -320,7 +330,9 @@ await runWithSession(true, async (s) => {
   for (const [hue, expW] of [[5, 942], [6, 881], [7, 819], [1, 748], [8, 666]]) {
     assert.equal(s.step(`SET:617=${hue}`).ok, true);
     const expB = 1024 - expW;
-    for (const key of [11, 2]) {
+    const cc11 = runComb(0x603adcb8, 11);
+    assert.notDeepEqual([cc11.aY, cc11.aCb, cc11.aCr], [expW, expW, expW], `bloom hue=${hue} C11 key=11 (CC) must stay stock (#117)`);
+    for (const key of [2]) {
       const c11 = runComb(0x603adcb8, key);
       assert.deepEqual([c11.aY, c11.aCb, c11.aCr], [expW, expW, expW], `bloom hue=${hue} C11 A`);
       assert.deepEqual([c11.bY, c11.bCb, c11.bCr], [expB, expB, expB], `bloom hue=${hue} C11 B`);
@@ -329,7 +341,7 @@ await runWithSession(true, async (s) => {
       assert.deepEqual([c12.bY, c12.bCb, c12.bCr], [expW, expW, expW], `bloom hue=${hue} C12 B`);
     }
   }
-  console.log('  [PASS] Plain Bloom C11/C12 (str 1..5 -> w=942/881/819/748/666, key=11 & key=2)');
+  console.log('  [PASS] Plain Bloom C11/C12 (str 1..5 -> w=942/881/819/748/666, key=2; key=11 Color Creator -> stock (#117))');
 
   // 2b. Tinted Halation (effect_id=2 tint 0/1, effect_id=1 tint 2/3/4; str=4 -> w=748, b=276)
   for (const [hue, tintIdx] of [[9, 1], [2, 1], [10, 2], [11, 3], [12, 4]]) {
@@ -341,10 +353,10 @@ await runWithSession(true, async (s) => {
     const aCb = 1024 - bCb;
     const bCr = Math.min((b * kCr) >> 3, 1024);
     const aCr = 1024 - bCr;
-    const c11 = runComb(0x603adcb8, 11);
+    const c11 = runComb(0x603adcb8, 2);
     assert.deepEqual([c11.aY, c11.aCb, c11.aCr], [w, aCb, aCr], `halo hue=${hue} tint=${tintIdx} C11 A`);
     assert.deepEqual([c11.bY, c11.bCb, c11.bCr], [b, bCb, bCr], `halo hue=${hue} tint=${tintIdx} C11 B`);
-    const c12 = runComb(0x603add06, 11);
+    const c12 = runComb(0x603add06, 2);
     assert.deepEqual([c12.aY, c12.aCb, c12.aCr], [b, b, b], `halo hue=${hue} C12 stays plain A`);
     assert.deepEqual([c12.bY, c12.bCb, c12.bCr], [w, w, w], `halo hue=${hue} C12 stays plain B`);
   }
@@ -354,16 +366,16 @@ await runWithSession(true, async (s) => {
   for (const [hue, expW] of [[13, 1100], [3, 1340], [14, 1420]]) {
     assert.equal(s.step(`SET:617=${hue}`).ok, true);
     const expB = 1024 - expW;
-    const c11 = runComb(0x603adcb8, 11);
+    const c11 = runComb(0x603adcb8, 2);
     assert.deepEqual([c11.aY, c11.aCb, c11.aCr], [expW, expW, expW], `clarity hue=${hue} C11 A`);
     assert.deepEqual([c11.bY, c11.bCb, c11.bCr], [expB, expB, expB], `clarity hue=${hue} C11 B`);
-    const c12 = runComb(0x603add06, 11);
+    const c12 = runComb(0x603add06, 2);
     assert.deepEqual([c12.aY, c12.aCb, c12.aCr], [0, 0, 0], `clarity hue=${hue} C12 A neutral`);
     assert.deepEqual([c12.bY, c12.bCb, c12.bCr], [1024, 1024, 1024], `clarity hue=${hue} C12 B neutral`);
   }
   // effect_id=0 -> neutral 1024 on both C11/C12; stock Soft Focus (0x01010065) -> 600 (index 5 = 5+0 in 0x604ed57a)
   assert.equal(s.step('SET:617=0').ok, true);
-  const cOff11 = runComb(0x603adcb8, 11);
+  const cOff11 = runComb(0x603adcb8, 2);
   assert.deepEqual([cOff11.aY, cOff11.bY], [1024, 0], 'effect_id=0 C11 neutral');
   const cSf11 = runComb(0x603adcb8, SF_KEY);
   assert.deepEqual([cSf11.aY, cSf11.aCb, cSf11.bY], [600, 600, 424], 'stock Soft Focus (0x01010065) untouched (w=600)');
@@ -388,7 +400,7 @@ await runWithSession(true, async (s) => {
 // 3. Missing LOOKS.BIN -> 100% stock work-list fallback
 await runWithSession(false, async (s) => {
   s.step('wait:800');
-  const rMissing = callWorkList(s, { key: 11, jobType: 0x1000 });
+  const rMissing = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.equal(rMissing.flagsAfter, 0, 'missing LOOKS.BIN must not set 0x80');
   assert.ok(!rMissing.entries.includes(SF_PASS_1), 'missing LOOKS.BIN must stay stock');
   console.log('  [PASS] Missing LOOKS.BIN -> stock fallback');

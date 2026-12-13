@@ -10,7 +10,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
-- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61228000` gamma code; `0x6122a000` halation_cpu `.hlc_pc`/`.hlc_x98`; `0x6122b000..` section gates for Sec 6 sites.
+- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu `.hlc_pc`/`.hlc_x98`; `0x6122b000..` section gates for Sec 6 sites.
 - 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
 
 ## Section load order (#114 root cause)
@@ -52,6 +52,8 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
 
 ## Props / SIDs (all `camera-tested`)
+- sid → prop key table: `0x604d8814 + 4*sid` (u32 = key | idx<<16); e.g. 111→`0x9481`, 461→`0xdd61`, 889→`0x2dd71` (`emulator-only`, matches every camera-tested key).
+- Color Creator: Hue `0xe8f1` (sid 617, 0..29), Vividness `0xe909` (sid 618, getter returns -4..+3), Highlight `0x3719` / Shadow `0x3739` (sids 383/384, -7..+7); stock copies them to capture `+24048/+24049` and `+24773/+24774` (`emulator-only`). Strings "Color Creator" `0x04f6`, `@A042@Color Creator` `0x0913`.
 - ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
 - `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color, idx3 **Glow** (sid 890, #113, `camera-tested` 2026-12-13).
 - ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `camera-tested` 2026-12-13). **All 8 pages are now used**; a 9th row needs a new popup page.
@@ -68,6 +70,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - P+240..+248 = saved widget-202 rect + moved flag (feature_art_ux).
 
 ## Pitfalls already paid for
+- Never let an ART-only image pass (GF II work-list, 0x80 Soft Focus, CPU halo) run on a Color Creator (job key 11) still job: it crashes after the JPEG (#115). Grain/halation gates accept key 2 only (#117).
 - Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.
 - `call` overwrites `mdr` and writes the return PC at `(0,sp)`; never emit `clr aN` (use `mov 0,aN`).
 - `0x622caa00..08` RAM is UNSAFE (inside a 556 B singleton); keep state in block `P`.
