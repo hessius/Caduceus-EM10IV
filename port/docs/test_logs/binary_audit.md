@@ -162,9 +162,9 @@
 | `0x61378c68..0x61378c84` | 28 | 26 | `section_7_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
 | `0x61378c84..0x61378c9d` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
 
-### Target `caduceus_cc` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain)
-- **Package:** `firmware/builds/caduceus_cc/E140_caduceus_cc.pkg.bin` (`26,214,400` B, SHA-256 `6ea930ccf1c2ccde764e3b29d307612d3063cff19fc6d17f4f12c13be0c0367e`)
-- **Edits:** `33` spans, `3971` bytes modified in `0x100` (`3450` B in proven section tails, `5951` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_cc` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext)
+- **Package:** `firmware/builds/caduceus_cc/E140_caduceus_cc.pkg.bin` (`26,214,400` B, SHA-256 `4fb733be72fc906c5ece53df38256435f9431bce2b4e68d960d5067381fa90d8`)
+- **Edits:** `37` spans, `4475` bytes modified in `0x100` (`3954` B in proven section tails, `5955` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -179,7 +179,9 @@
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x60210578` | 1256 | 1234 | `section_1_tail` | caduceus_core (color-wheel) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1256 B, cc_sel=0x602100a5 cc_hl=0x60210133 fs_hook=0x60210090 fs_apply=0x60210278 resolve_look=0x6021022a) |
-| `0x605b1e40..0x605b1e84` | 68 | 64 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (68 B, cc_lookup=0x605b1e40) |
+| `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b754] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
 | `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
@@ -190,23 +192,25 @@
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b774] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b790] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7ac] |
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7cc] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x61378c68] |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
-| `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
+| `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b774..0x6055b78f` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
 | `0x6055b790..0x6055b7ac` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
 | `0x6055b7ac..0x6055b7cb` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
 | `0x6055b7cc..0x6055b7e8` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
 | `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
 
-### Target `caduceus_both` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain)
-- **Package:** `firmware/builds/caduceus_both/E140_caduceus_both.pkg.bin` (`26,214,400` B, SHA-256 `58e0147f506bbcb0719dd09f79c1ca7b4e31bd7dffa105bbacf85ae2b5eac817`)
-- **Edits:** `40` spans, `5812` bytes modified in `0x100` (`5290` B in proven section tails, `5974` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext)
+- **Package:** `firmware/builds/caduceus_both/E140_caduceus_both.pkg.bin` (`26,214,400` B, SHA-256 `7131b795e1fc79a38fcf77f169445555e473e722aa10150752d62a9933c2e224`)
+- **Edits:** `44` spans, `6309` bytes modified in `0x100` (`5794` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -221,7 +225,9 @@
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
-| `0x605b1e40..0x605b1e84` | 68 | 64 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (68 B, cc_lookup=0x605b1e40) |
+| `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b754] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
 | `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
@@ -229,29 +235,31 @@
 | `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
 | `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
 | `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
-| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6055b774] |
-| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6055b794] |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b020] |
 | `0x6055b6b0..0x6055b750` | 160 | 157 | `section_2_tail` | feature_base_curve wrapper in proven sec-2 tail (160 B, gm_e=0x6055b6b0) |
 | `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_base_curve gm_e (post-call R/G/B curve rewrite) |
 | `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
-| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b7b4] |
-| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b7d0] |
-| `0x60362502..0x60362509` | 7 | 6 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x61378c68] |
-| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x61378c88] |
-| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x61378ca4] |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b774] |
+| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b790] |
+| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7ac] |
+| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7cc] |
+| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x61378c68] |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
-| `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
-| `0x6055b774..0x6055b792` | 30 | 30 | `section_2_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
-| `0x6055b794..0x6055b7b2` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
-| `0x6055b7b4..0x6055b7cf` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
-| `0x6055b7d0..0x6055b7ec` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
-| `0x61378c68..0x61378c87` | 31 | 30 | `section_7_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
-| `0x61378c88..0x61378ca4` | 28 | 26 | `section_7_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
-| `0x61378ca4..0x61378cbd` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
+| `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b020..0x6122b03e` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+| `0x6055b774..0x6055b78f` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
+| `0x6055b790..0x6055b7ac` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
+| `0x6055b7ac..0x6055b7cb` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
+| `0x6055b7cc..0x6055b7e8` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
+| `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
 
 ### Target `caduceus_both_base_curve` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve)
 - **Package:** `firmware/builds/caduceus_both_base_curve/E140_caduceus_both_base_curve.pkg.bin` (`26,214,400` B, SHA-256 `a79ccf5c12cf070723d3befea3f5656dae1e7b68fab7cae22a7abd70de9985f6`)
@@ -324,8 +332,8 @@
 | `0x6055b6ec..0x6055b70a` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_ir_swap` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_ir_swap)
-- **Package:** `firmware/builds/caduceus_both_ir_swap/E140_caduceus_both_ir_swap.pkg.bin` (`26,214,400` B, SHA-256 `1e4e0ff279f5f45b433e2be50cc367d6c67131deb0ef898482505ebd0fce11a9`)
-- **Edits:** `47` spans, `6347` bytes modified in `0x100` (`5834` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_ir_swap/E140_caduceus_both_ir_swap.pkg.bin` (`26,214,400` B, SHA-256 `bb5a4f7c5dba703e6dce131143f44e9d405068f8eb70aa02be1cd56aff2b9037`)
+- **Edits:** `47` spans, `6380` bytes modified in `0x100` (`5866` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -341,7 +349,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b754] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -358,7 +366,7 @@
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b774] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b790] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7ac] |
@@ -380,8 +388,8 @@
 | `0x61378c84..0x61378c9e` | 26 | 23 | `section_7_tail` | section gate (swap stage -> ir_swap (experimental)): wait for all sections before 0x6122ad80 |
 
 ### Target `caduceus_both_experimental` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_ir_swap)
-- **Package:** `firmware/builds/caduceus_both_experimental/E140_caduceus_both_experimental.pkg.bin` (`26,214,400` B, SHA-256 `1e4e0ff279f5f45b433e2be50cc367d6c67131deb0ef898482505ebd0fce11a9`)
-- **Edits:** `47` spans, `6347` bytes modified in `0x100` (`5834` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_experimental/E140_caduceus_both_experimental.pkg.bin` (`26,214,400` B, SHA-256 `bb5a4f7c5dba703e6dce131143f44e9d405068f8eb70aa02be1cd56aff2b9037`)
+- **Edits:** `47` spans, `6380` bytes modified in `0x100` (`5866` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -397,7 +405,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b754] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -414,7 +422,7 @@
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b774] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b790] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7ac] |
@@ -469,143 +477,9 @@
 | `0x6055b6cc..0x6055b6ea` | 30 | 30 | `section_2_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6055b6ec..0x6055b70a` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
-### Target `caduceus_both_grain_select` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain_select)
-- **Package:** `firmware/builds/caduceus_both_grain_select/E140_caduceus_both_grain_select.pkg.bin` (`26,214,400` B, SHA-256 `4c69a25b7a378dde43cf12824a9100c4666483c9af0af7a727dc7a2b80203f53`)
-- **Edits:** `26` spans, `4717` bytes modified in `0x100` (`4718` B in proven section tails, `85` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
-- **`clr aN` Check:** PASS (`0` instances).
-- **OE Re-parse & Checksum Check:** PASS.
-
-| Address Range | Bytes | Changed | Placement | Purpose |
-|---|---|---|---|---|
-| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
-| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
-| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
-| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
-| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
-| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
-| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
-| `0x605b1e40..0x605b1e84` | 68 | 64 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (68 B, cc_lookup=0x605b1e40) |
-| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
-| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
-| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
-| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook |
-| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
-| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
-| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
-| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6055b6cc] |
-| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6055b6ec] |
-| `0x605b1e90..0x605b1ef0` | 96 | 95 | `section_3_tail` | feature_grain_select code (96 B, gs_e=0x605b1e90) |
-| `0x603c2290..0x603c2295` | 5 | 5 | `allowlisted_hook_or_data` | grain selector: look effect_id 2 -> combiner 35 [via section gate 0x6055b70c] |
-| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
-| `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
-| `0x6055b6cc..0x6055b6ea` | 30 | 30 | `section_2_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
-| `0x6055b6ec..0x6055b70a` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
-| `0x6055b70c..0x6055b71f` | 19 | 19 | `section_2_tail` | section gate (grain selector -> grain_select (experimental)): wait for all sections before 0x605b1e90 |
-
-### Target `caduceus_both_grain` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain)
-- **Package:** `firmware/builds/caduceus_both_grain/E140_caduceus_both_grain.pkg.bin` (`26,214,400` B, SHA-256 `2bff53cb150afd6549ad0bbf6d689c3e1de2c5c9a2d8e14ab075aa3f2c0807d4`)
-- **Edits:** `34` spans, `5139` bytes modified in `0x100` (`5130` B in proven section tails, `116` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
-- **`clr aN` Check:** PASS (`0` instances).
-- **OE Re-parse & Checksum Check:** PASS.
-
-| Address Range | Bytes | Changed | Placement | Purpose |
-|---|---|---|---|---|
-| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
-| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
-| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
-| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
-| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
-| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
-| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
-| `0x605b1e40..0x605b1e84` | 68 | 64 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (68 B, cc_lookup=0x605b1e40) |
-| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
-| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
-| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
-| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook |
-| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
-| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
-| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
-| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6055b6cc] |
-| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6055b6ec] |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
-| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b70c] |
-| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b728] |
-| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b744] |
-| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b764] |
-| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b780] |
-| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
-| `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
-| `0x6055b6cc..0x6055b6ea` | 30 | 30 | `section_2_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
-| `0x6055b6ec..0x6055b70a` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
-| `0x6055b70c..0x6055b727` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
-| `0x6055b728..0x6055b744` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
-| `0x6055b744..0x6055b763` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
-| `0x6055b764..0x6055b780` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
-| `0x6055b780..0x6055b799` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
-
-### Target `caduceus_both_halation` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_halation)
-- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `83b1819f123747a50c58bdac9bf05903410f3359813f806b64f9e40b7e684d8a`)
-- **Edits:** `47` spans, `6345` bytes modified in `0x100` (`5815` B in proven section tails, `5996` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
-- **`clr aN` Check:** PASS (`0` instances).
-- **OE Re-parse & Checksum Check:** PASS.
-
-| Address Range | Bytes | Changed | Placement | Purpose |
-|---|---|---|---|---|
-| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
-| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
-| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
-| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
-| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
-| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
-| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
-| `0x605b1e40..0x605b1e84` | 68 | 64 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (68 B, cc_lookup=0x605b1e40) |
-| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b754] |
-| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
-| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
-| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook |
-| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
-| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
-| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
-| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6055b774] |
-| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6055b794] |
-| `0x6055b6b0..0x6055b750` | 160 | 157 | `section_2_tail` | feature_base_curve wrapper in proven sec-2 tail (160 B, gm_e=0x6055b6b0) |
-| `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_base_curve gm_e (post-call R/G/B curve rewrite) |
-| `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
-| `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
-| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b7b4] |
-| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b7d0] |
-| `0x60362502..0x60362509` | 7 | 6 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x61378e40] |
-| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x61378e60] |
-| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x61378e7c] |
-| `0x61378c80..0x61378e3c` | 444 | 439 | `section_7_tail` | feature_halation code (444 B, hl_wl=0x61378c80 hl_w=0x61378d19 hl_c11=0x61378da2) |
-| `0x60362471..0x60362478` | 7 | 6 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x61378e98] |
-| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x61378eb8] |
-| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x61378ed4] |
-| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
-| `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
-| `0x6055b774..0x6055b792` | 30 | 30 | `section_2_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
-| `0x6055b794..0x6055b7b2` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
-| `0x6055b7b4..0x6055b7cf` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
-| `0x6055b7d0..0x6055b7ec` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
-| `0x61378e40..0x61378e5f` | 31 | 30 | `section_7_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
-| `0x61378e60..0x61378e7c` | 28 | 26 | `section_7_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
-| `0x61378e7c..0x61378e95` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
-| `0x61378e98..0x61378eb7` | 31 | 29 | `section_7_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61378c80 |
-| `0x61378eb8..0x61378ed1` | 25 | 22 | `section_7_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x61378d19 |
-| `0x61378ed4..0x61378eed` | 25 | 22 | `section_7_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61378da2 |
-
-### Target `caduceus_both_halation_cpu` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_halation_cpu, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `413908c1e8c9d356c5931fdeeda65b151c7e5568de594dec5d4a8d2248b3a927`)
-- **Edits:** `63` spans, `8581` bytes modified in `0x100` (`8107` B in proven section tails, `6003` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both_grain_select` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain_select, feature_sec6_ext)
+- **Package:** `firmware/builds/caduceus_both_grain_select/E140_caduceus_both_grain_select.pkg.bin` (`26,214,400` B, SHA-256 `06b8c3cf44ba3686726aa50297c2de62a6e711924007b141e3e03510547fd120`)
+- **Edits:** `30` spans, `5213` bytes modified in `0x100` (`5222` B in proven section tails, `89` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -621,7 +495,153 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
+| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
+| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b020] |
+| `0x605b1e90..0x605b1ef0` | 96 | 96 | `section_3_tail` | feature_grain_select code (96 B, gs_e=0x605b1e90) |
+| `0x603c2290..0x603c2295` | 5 | 5 | `allowlisted_hook_or_data` | grain selector: look effect_id 2 -> combiner 35 [via section gate 0x6055b6cc] |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+| `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b020..0x6122b03e` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+| `0x6055b6cc..0x6055b6df` | 19 | 19 | `section_2_tail` | section gate (grain selector -> grain_select (experimental)): wait for all sections before 0x605b1e90 |
+
+### Target `caduceus_both_grain` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain, feature_sec6_ext)
+- **Package:** `firmware/builds/caduceus_both_grain/E140_caduceus_both_grain.pkg.bin` (`26,214,400` B, SHA-256 `f048b1de39d5b7a173e772afbe9559872d1875af9d010c7402b605d02527af11`)
+- **Edits:** `38` spans, `5634` bytes modified in `0x100` (`5634` B in proven section tails, `120` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
+| `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
+| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
+| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b020] |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6cc] |
+| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b6e8] |
+| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b704] |
+| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b724] |
+| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b740] |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+| `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b020..0x6122b03e` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+| `0x6055b6cc..0x6055b6e7` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
+| `0x6055b6e8..0x6055b704` | 28 | 25 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
+| `0x6055b704..0x6055b723` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
+| `0x6055b724..0x6055b740` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
+| `0x6055b740..0x6055b759` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
+
+### Target `caduceus_both_halation` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_halation, feature_sec6_ext)
+- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `300ab7f5ba99f3ebaa3a38e0bb63cd740f38f2f89bd8e5b77f5ec31367bd8959`)
+- **Edits:** `51` spans, `6839` bytes modified in `0x100` (`6319` B in proven section tails, `6000` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
+| `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
+| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b754] |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl |
+| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b020] |
+| `0x6055b6b0..0x6055b750` | 160 | 157 | `section_2_tail` | feature_base_curve wrapper in proven sec-2 tail (160 B, gm_e=0x6055b6b0) |
+| `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_base_curve gm_e (post-call R/G/B curve rewrite) |
+| `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
+| `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b774] |
+| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b790] |
+| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7ac] |
+| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7cc] |
+| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x61378e40] |
+| `0x61378c80..0x61378e3c` | 444 | 437 | `section_7_tail` | feature_halation code (444 B, hl_wl=0x61378c80 hl_w=0x61378d19 hl_c11=0x61378da2) |
+| `0x60362471..0x60362478` | 7 | 6 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x61378e5c] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x61378e7c] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x61378e98] |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+| `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b020..0x6122b03e` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+| `0x6055b774..0x6055b78f` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
+| `0x6055b790..0x6055b7ac` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
+| `0x6055b7ac..0x6055b7cb` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
+| `0x6055b7cc..0x6055b7e8` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
+| `0x61378e40..0x61378e59` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
+| `0x61378e5c..0x61378e7b` | 31 | 29 | `section_7_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61378c80 |
+| `0x61378e7c..0x61378e95` | 25 | 22 | `section_7_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x61378d19 |
+| `0x61378e98..0x61378eb1` | 25 | 21 | `section_7_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61378da2 |
+
+### Target `caduceus_both_halation_cpu` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_halation_cpu, feature_sec6_ext)
+- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `ceff09cded332e18617453cf213ad7ccc0bc9819733cf98c9a215dfb750a2923`)
+- **Edits:** `63` spans, `8611` bytes modified in `0x100` (`8139` B in proven section tails, `6003` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
+| `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -636,17 +656,17 @@
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6cc] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b6e8] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b704] |
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b724] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b740] |
-| `0x61378c80..0x61378e40` | 448 | 443 | `section_7_tail` | feature_halation code (448 B, hl_wl=0x61378c80 hl_w=0x61378d19 hl_c11=0x61378da6) |
+| `0x61378c80..0x61378e40` | 448 | 441 | `section_7_tail` | feature_halation code (448 B, hl_wl=0x61378c80 hl_w=0x61378d19 hl_c11=0x61378da6) |
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b75c] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b77c] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b798] |
-| `0x6143a68c..0x6143a7f3` | 359 | 354 | `section_9_tail` | feature_halation_cpu .hlc_entry (359/368 B) |
+| `0x6143a68c..0x6143a7f3` | 359 | 353 | `section_9_tail` | feature_halation_cpu .hlc_entry (359/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 350 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x605b1e88..0x605b1ff6` | 366 | 357 | `section_3_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
 | `0x61378e54..0x61378ff1` | 413 | 403 | `section_7_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
@@ -676,8 +696,8 @@
 | `0x6055b7b4..0x6055b7c7` | 19 | 18 | `section_2_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6143a68c |
 
 ### Target `caduceus_both_split` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_gamma)
-- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `ccc3b0f647cf12c8d3641937c64a7820771b3200195ae6540d5f63eb2cfa3a96`)
-- **Edits:** `45` spans, `6974` bytes modified in `0x100` (`6468` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `9e48b3b98c664ca251c55383ab0218e1f9859d44cb5a3df31aa1a1392e956e66`)
+- **Edits:** `45` spans, `7007` bytes modified in `0x100` (`6500` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -693,7 +713,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -708,7 +728,7 @@
 | `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6cc] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b6e8] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b704] |
@@ -747,8 +767,8 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
 ### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `35bfaf7edb402e68b190f3644ddce8b08c557ec23d2ef6e8c1d7014815cd209f`)
-- **Edits:** `311` spans, `33530` bytes modified in `0x100` (`32180` B in proven section tails, `7915` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `428266aedf8c29f5145b6123078a45a0348ab90cd94b64961132cd841d25ca7e`)
+- **Edits:** `311` spans, `33559` bytes modified in `0x100` (`32212` B in proven section tails, `7915` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -764,7 +784,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -1015,17 +1035,17 @@
 | `0x611b514c..0x611b5150` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid461) |
 | `0x611b5164..0x611b5168` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid463) |
 | `0x6121f000..0x612223b8` | 13240 | 13235 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (13240 B) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6e8] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b704] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b720] |
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b740] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b75c] |
-| `0x61378c80..0x61378e10` | 400 | 393 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
+| `0x61378c80..0x61378e10` | 400 | 390 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b778] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b798] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b7b4] |
-| `0x6143a68c..0x6143a7ce` | 322 | 318 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
+| `0x6143a68c..0x6143a7ce` | 322 | 317 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 350 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x605b1e88..0x605b1ff6` | 366 | 357 | `section_3_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
 | `0x61378e54..0x61378ff1` | 413 | 403 | `section_7_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
@@ -2037,8 +2057,8 @@
 | `0x6055b7e0..0x6055b7fa` | 26 | 24 | `section_2_tail` | section gate (swap stage -> ir_swap (experimental)): wait for all sections before 0x6122ad80 |
 
 ### Target `caduceus_both_full_ux_tier1` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_ir_swap, feature_movie_bitrate)
-- **Package:** `firmware/builds/caduceus_both_full_ux_tier1/E140_caduceus_both_full_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `8a8c5101e6bf439b29c30573d554a01124e5b1cc914a72823139500aec2cd89e`)
-- **Edits:** `318` spans, `33618` bytes modified in `0x100` (`32252` B in proven section tails, `7936` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_tier1/E140_caduceus_both_full_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `e54a6d7a5b905c3e519b20db92cc1cb498100f41ab6002d00dcf33c7a1efdd47`)
+- **Edits:** `318` spans, `33647` bytes modified in `0x100` (`32284` B in proven section tails, `7936` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -2054,7 +2074,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -2305,17 +2325,17 @@
 | `0x611b514c..0x611b5150` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid461) |
 | `0x611b5164..0x611b5168` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid463) |
 | `0x6121f000..0x612223b8` | 13240 | 13235 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (13240 B) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6e8] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b704] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b720] |
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b740] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b75c] |
-| `0x61378c80..0x61378e10` | 400 | 393 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
+| `0x61378c80..0x61378e10` | 400 | 390 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b778] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b798] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b7b4] |
-| `0x6143a68c..0x6143a7ce` | 322 | 318 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
+| `0x6143a68c..0x6143a7ce` | 322 | 317 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 350 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x605b1e88..0x605b1ff6` | 366 | 357 | `section_3_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
 | `0x61378e54..0x61378ff1` | 413 | 403 | `section_7_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
@@ -3029,8 +3049,8 @@
 | `0x61378e14..0x61378e2d` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
 
 ### Target `caduceus_both_full_ux_sharp_off` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off)
-- **Package:** `firmware/builds/caduceus_both_full_ux_sharp_off/E140_caduceus_both_full_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `47fb177ea1f99320a318d58f124f2a4121202be265aa7971d7017d6d23049db9`)
-- **Edits:** `320` spans, `37920` bytes modified in `0x100` (`36549` B in proven section tails, `7965` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_sharp_off/E140_caduceus_both_full_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `5b6b8a4d79838be222acd1471ff3ed83c3d16db2f9150b945530bae47aa8f55c`)
+- **Edits:** `320` spans, `37949` bytes modified in `0x100` (`36581` B in proven section tails, `7965` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -3046,7 +3066,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -3301,17 +3321,17 @@
 | `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
 | `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 116 |
 | `0x6121f000..0x61222970` | 14704 | 14697 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (14704 B) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6e8] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b704] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b720] |
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b740] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b75c] |
-| `0x61378c80..0x61378e10` | 400 | 393 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
+| `0x61378c80..0x61378e10` | 400 | 390 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b778] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b798] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b7b4] |
-| `0x6143a68c..0x6143a7ce` | 322 | 318 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
+| `0x6143a68c..0x6143a7ce` | 322 | 317 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 350 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x605b1e88..0x605b1ff6` | 366 | 357 | `section_3_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
 | `0x61378e54..0x61378ff1` | 413 | 403 | `section_7_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
@@ -3358,8 +3378,8 @@
 | `0x6055b7e4..0x6055b7fe` | 26 | 24 | `section_2_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
 
 ### Target `caduceus_both_full_ux_all` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_both_full_ux_all/E140_caduceus_both_full_ux_all.pkg.bin` (`26,214,400` B, SHA-256 `994b344f21fa64be374e7747b63c94ddbca7549e97fba900d8c57acd60ad9e64`)
-- **Edits:** `332` spans, `38336` bytes modified in `0x100` (`36951` B in proven section tails, `7997` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_all/E140_caduceus_both_full_ux_all.pkg.bin` (`26,214,400` B, SHA-256 `d3516fa92c3bab39b38c40d867c3634e6d40b918de48e84d1f265ae5cab09c6d`)
+- **Edits:** `332` spans, `38365` bytes modified in `0x100` (`36983` B in proven section tails, `7997` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -3375,7 +3395,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x60210090..0x602107d4` | 1860 | 1835 | `section_1_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in proven sec-1 tail (1860 B, cc_sel=0x60210275 cc_hl=0x60210303 fs_hook=0x60210090 fs_apply=0x602104a4 resolve_look=0x602103fa) |
 | `0x605b1e40..0x605b1e78` | 56 | 52 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
-| `0x61227800..0x61227994` | 404 | 402 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (404 B, cc_trim=0x61227800) |
+| `0x61227800..0x612279b4` | 436 | 434 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
 | `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ac] |
 | `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel |
@@ -3630,17 +3650,17 @@
 | `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
 | `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 116 |
 | `0x6121f000..0x61222970` | 14704 | 14697 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (14704 B) |
-| `0x60b8ee50..0x60b8efd4` | 388 | 374 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
 | `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b6e8] |
 | `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b704] |
 | `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b720] |
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b740] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b75c] |
-| `0x61378c80..0x61378e10` | 400 | 393 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
+| `0x61378c80..0x61378e10` | 400 | 390 | `section_7_tail` | feature_halation code (400 B, hl_wl=0x61378c80 hl_w=0x61378d3b hl_c11=0x61378d75) |
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b778] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b798] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b7b4] |
-| `0x6143a68c..0x6143a7ce` | 322 | 318 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
+| `0x6143a68c..0x6143a7ce` | 322 | 317 | `section_9_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 350 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x605b1e88..0x605b1ff6` | 366 | 357 | `section_3_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
 | `0x61378e54..0x61378ff1` | 413 | 403 | `section_7_tail` | feature_halation_cpu .hlc_hot (413/424 B) |

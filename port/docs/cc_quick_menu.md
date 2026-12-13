@@ -2,10 +2,28 @@
 
 Status: implemented on `feat/cc-quick-menu` and merged into `release/v0.4.0`, but **not shipped**: the
 camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture crash is not fixed**. Fix attempt 2
-(v0.4.1, below) **failed on camera** (2026-12-13, `v0.4.1-test-cc`, §16.2: the first neutral-dial CC RAW+JPEG
-shot saved nothing). Next is the module bisection in `phase4_hardware.md` §17. Do not flash `v0.4.1-test-all-cc`. v0.4.0 ships
+(v0.4.1) **failed on camera** (2026-12-13, §16.2). The module bisection (§17/§18) found `feature_grain`; fix 3
+(below) is `emulator-only` in `v0.4.1-test-cc2`, camera plan §19. Do not flash `v0.4.1-test-cc` / `-test-all-cc`. v0.4.0 ships
 ART-only (`--film-entry full-art`); the CC code stays in the tree. Phases 2/3a (trims, names) were never
 camera-tested because every CC look capture crashes.
+
+## Cause found (round 4, `camera-tested` 2026-12-13) and fix 3 (`emulator-only`) — read this first
+
+Bisection (`phase4_hardware.md` §17/§18): base, +art_ux, +gamma, +halation, +halation/halation_cpu, +min_ss all PASS;
+**base + `feature_grain` alone FAILS** (freeze on the first CC Portra 400 RAW+JPEG shot). Portra 400 has grain 1.
+
+**Mechanism (`analysis/guess`).** #117 kept the ART-only passes off Color Creator by testing the *job key*
+(`job+11308 == 2`). The key is per job, not per picture mode: stock `effect_key_map` (`0x603570f3`) gives jobs of
+type `0x100a`/`0x2006` the picture-mode code and others a key from a table on `capture+24014`, which includes key 2
+(caller `0x603f78d6`). A key-2 job in a CC look capture therefore passed the gate, `gr_level` resolved the CC
+look's grain, and `gr_wl` forced the Grainy Film II work-list onto a job with no GF texture: the v0.3.0 crash,
+through a different door. In om-emu, the E1 recipe builds the GF list for a key-2 job while CC is selected.
+
+**Fix 3.** `resolve_art_look` (`cc_trim.s`, Sec 6 ext) = `resolve_look`, but "no look" when the picture mode
+(0x9481) is Color Creator. Grain, halation, CPU halo and grain-select call it, so in Color Creator they behave
+exactly as in a CC capture with no look, which passed on camera. Colour/tone/gamma/trims keep `resolve_look`. ART-only
+builds are byte-identical. Builds: `v0.4.1-diag-cc-grain2` (A/B for E1), `v0.4.1-test-cc2`, `v0.4.1-test-all-cc2`;
+camera plan `phase4_hardware.md` §19.
 
 ## Fix attempt 2 camera result (2026-12-13, `camera-tested`): FALSIFIED
 
@@ -24,7 +42,9 @@ code.
 and base+grain/halation/halation_cpu/min_ss FAIL (and both boot-loop in P). The trigger is in that group. Round 4
 (§18) splits it into one module per build. The P boot loop matches a gap in `section_gate.py`: it gated the
 halation hooks only when `art_ux` was selected, and on a CC look `resolve_look` continues into Sec 3 / Sec 6 ext.
-Fixed in the builder (`cc_entry`).
+Gated in the builder (`cc_entry`). *Correction:* that gap cannot explain the loop (the CC path needs the heap
+block, which exists only after all sections are copied); the gate is now required for `resolve_art_look`. The P boot
+loop is still unexplained.
 
 ## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`)
 

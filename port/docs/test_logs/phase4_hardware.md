@@ -534,16 +534,14 @@ Reading: the capture freeze is in `feature_grain`, `feature_halation`, `feature_
 10 → 30 s edits) or `feature_min_ss`. `art_ux`, gamma, the core, `cc_trim` and Sharpness Off are cleared for a CC
 look capture.
 
-**P boot loop, static finding (`analysis/guess`).** Without `art_ux`, the three halation hooks (`hl_wl`, `hl_w`,
-`hl_c11`; Sec 2 sites → Sec 7 code) were not section-gated. `section_gate.py` only treated `art_ux` as making them
-transitively unsafe. With the Color Creator entry, `resolve_look` continues into `cc_lookup` (Sec 3) and `cc_trim`
-(Sec 6 ext) for a CC look, so at boot in P they can reach code that is not copied yet. ART boot never takes that path.
-Fixed in the builder: the Color Creator entry (`cc_entry`) now also gates them. The ART-only, test and D1/D2/D4
-recipes rebuild byte-identically; only D3/D5-style module sets change (+3 gates). Not yet fixed (`analysis/guess`,
-lower risk): the core's own `cc_sel`/`cc_hl`/`fs_hook` (Sec 2 → Sec 1) call `resolve_look` ungated in every
-CC-entry build.
+**P boot loop: still unexplained.** My first reading (`analysis/guess`) was that the ungated halation hooks reached
+`cc_lookup`/`cc_trim` before those sections were copied. That is **wrong**: `resolve_look` only continues into the
+CC path with a valid heap block P, and P exists only after the gated SD loader ran (all sections copied). The
+`cc_entry` gate is kept anyway: since the §18 fix, the ART-only passes call `resolve_art_look` in the Sec 6
+extension, so those hooks now do need it. Both loop builds had `feature_grain` (D3, D5); E1 (base + grain) was not
+reported to loop.
 
-## 18. #115 round 4: single-module split of the D5 group (v0.4.1-diag-cc-*) — pending
+## 18. #115 round 4: single-module split of the D5 group (v0.4.1-diag-cc-*) — done 2026-12-13: `feature_grain`
 
 Same base and same test as §17. Each build adds one suspect (`halation_cpu` needs `halation`). Built with the §17 gate
 fix, so the halation hooks are gated. A boot loop here would be new information, not the known gap.
@@ -562,7 +560,63 @@ fix, so the halation hooks are gated. A boot loop here would be new information,
 RAW+JPEG, 3 shots, then a 5-frame burst and 2 shots on HP5 Plus. Pre-flight as in §17.
 
 ### Results
-- [ ] E1 grain:
-- [ ] E2 hal:
-- [ ] E3 halcpu (E2 PASS and E3 FAIL → `halation_cpu`):
-- [ ] E4 minss:
+`camera-tested` 2026-12-13:
+- [x] E1 grain: **FAIL**, freezes on the first photo.
+- [x] E2 hal: **PASS**.
+- [x] E3 halcpu: **PASS**.
+- [x] E4 minss: **PASS**.
+
+**Cause: `feature_grain` on a Color Creator look capture.** Portra 400 (CC Hue 0) has grain 1. E2/E3 do not clear
+halation for CC looks *with* halation (Portra 400 has none). Same code path, so the fix covers it too.
+
+Mechanism (`analysis/guess`, `emulator-only` for the code behaviour): the #117 gates test the job key
+(`job+11308 == 2` = ART/Natural) as a stand-in for "not Color Creator". The key is not a picture-mode test. Stock
+`effect_key_map` (`0x603570f3`) emits the key per job: for job types `0x100a`/`0x2006` it is the picture-mode code;
+for other jobs it comes from a table on `capture+24014` with entries that emit key 2 (caller `0x603f78d6`). A
+key-2 job during a CC capture then took `gr_level` → `resolve_look` → the CC look's grain → Grainy Film II
+work-list on a job without the GF device/texture, as in v0.3.0. In om-emu, the E1 recipe builds the GF list for a
+key-2 job while Color Creator is selected (`verify_grain_emu` #115 case fails on it).
+
+**Fix (`emulator-only`):** `resolve_art_look` (cc_trim.s, Sec 6 ext): resolve_look that returns "no look" when the
+picture mode is Color Creator (0x9481 == 9), whatever the job key. Grain, halation, CPU halo and grain-select use
+it. Those passes then see a CC capture exactly like a CC capture with no look active, which passed on camera in
+every build (rc1 "Hue past the last look"). Colour, tone, gamma and the trims still apply (they keep
+`resolve_look`). ART-only builds are byte-identical (v0.4.0, v0.4.1-test-all). A CC-entry build with an ART-only
+pass now needs `feature_sec6_ext` (build error otherwise; targets `caduceus_cc`, `caduceus_both`,
+`caduceus_both_grain(_select)`, `caduceus_both_halation` gained it).
+
+## 19. v0.4.1-test-cc2: Color Creator with the #115 fix — pending
+
+| Build | Recipe | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|
+| **A/B first:** `v0.4.1-diag-cc-grain2` = E1 + fix (base + grain) | `port/releases/v0.4.1-diag-cc-grain2/` | `3c0c7bfbb56fe4b50443e0d494811275c29353dc64ed9026ea8986ef50450084` |
+| **`v0.4.1-test-cc2`** = v0.4.0 set + Color Creator (`--film-entry full-ux --sharp-off`) | `port/releases/v0.4.1-test-cc2/` | `a072989fc940fc99645ca448c0d3ad53ed0eaea8af88041d7675f4e899cba4e8` |
+| `v0.4.1-test-all-cc2` = test-cc2 + IR swap + 4K 150M + video rotation (only after test-cc2 passes) | `port/releases/v0.4.1-test-all-cc2/` | `f72d78eae2b8f222ddac702849a0262589ce60630bd116afe4fb0063735775d8` |
+
+Restore `9de6891f…`, starter LOOKS `bd30fb34…` for all three.
+
+`emulator-only`: Phase 3 regression, `--package-all` audit (29 targets, 0 gap bytes, 0 `clr aN`); on the exact
+test-cc2 recipe: CC quick menu (trims, names, gamma, S1/S2), Sharpness (CC stock, ART −5), section gates, grain
+and CPU halo verifiers incl. the new #115 cases. Negative controls: the #115 cases fail on the E1/E2 recipes.
+
+**Pre-flight (every flash):** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in
+`DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid, and wait for steady
+blinking; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+### 19.1 A/B on grain2 (one flash, confirms the mechanism)
+- [ ] Cold boot into P with Color Creator selected (note any boot loop). CC Hue 0 (Portra 400), dials 0, RAW+JPEG:
+      3 shots + 5-frame burst. E1 froze here. PASS = fix confirmed for grain.
+
+### 19.2 test-cc2: Color Creator (all RAW+JPEG, ART rows on Look)
+- [ ] Cold boot into P with CC selected: no boot loop (repeat 3 times).
+- [ ] CC Hue 0 (Portra 400, grain 1), dials 0: 3 shots + burst. HP5 Plus (Hue 8, grain 3): 2 shots. Split Glow
+      (Hue 6, Bloom) and Halo Red (Hue 23, halation): 2 shots each (E2/E3 never shot a CC look with an effect).
+- [ ] Vividness +1, then Highlight +3 / Shadow −3: 2 shots each.
+- [ ] #117 features: Vividness −4/0/+3 changes saturation; Highlight/Shadow ±7 move tones; the CC entry in Picture
+      Mode / SCP reads the look name; Hue past the last look → stock CC; no `LOOKS.BIN` → stock CC.
+- [ ] ART control: slot 1.1 Portra 400 2 shots (grain still visible in ART), and note whether the boot frame
+      (known_issues §3) shows.
+- Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
+
+### 19.3 test-all-cc2 (only after 19.2 passes)
+- [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.

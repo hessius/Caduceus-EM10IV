@@ -86,7 +86,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - `feature_min_ss` data: extended Sec 6 `0x61229000..0x612295c4` (reserved to `0x6122a000`).
 
 ## Pitfalls already paid for
-- Never let an ART-only image pass (GF II work-list, 0x80 Soft Focus, CPU halo) run on a Color Creator (job key 11) still job: it crashes after the JPEG (#115). Grain/halation gates accept key 2 only (#117).
+- Never let an ART-only image pass (GF II work-list, 0x80 Soft Focus, CPU halo) run in a Color Creator capture (#115). **The job key is not a picture-mode test** (`camera-tested` 2026-12-13: base + grain froze a CC look RAW+JPEG capture despite the key-2-only gates; stock `effect_key_map` 0x603570f3 sets the key per job, key 2 possible in CC). ART-only passes resolve looks with `resolve_art_look` (no look when 0x9481 == 9); the key-2 gates stay as a second check.
 - Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.
 - `call` overwrites `mdr` and writes the return PC at `(0,sp)`; never emit `clr aN` (use `mov 0,aN`).
 - `0x622caa00..08` RAM is UNSAFE (inside a 556 B singleton); keep state in block `P`.

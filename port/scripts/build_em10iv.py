@@ -498,10 +498,12 @@ TARGETS.update({
     "caduceus_cc": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext",  # #115: resolve_art_look (cc_trim.s) keeps grain off CC captures
     ],
     "caduceus_both": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext",  # #115: resolve_art_look (cc_trim.s) keeps grain off CC captures
     ],
     "caduceus_both_base_curve": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_base_curve",
@@ -522,13 +524,16 @@ TARGETS.update({
     ],
     "caduceus_both_grain_select": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain_select",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_grain": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_halation": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_halation_cpu": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",

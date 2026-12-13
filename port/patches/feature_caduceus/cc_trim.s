@@ -242,6 +242,37 @@ cb_copy:
     bne   cb_copy
     ret   [d2,d3,a2,a3],24
 
+/* -------------------------------------------------------------------------
+ * resolve_art_look: resolve_look for the ART-only image passes (grain, halation,
+ * CPU halo, grain select). Same call frame and return contract as core
+ * resolve_look (callers: call resolve_art_look,[d2,d3,a2,a3],32; a0 = P or 0,
+ * a1 = rec). In Color Creator (0x9481 == 9) it returns "no look", whatever the
+ * job key, so those passes see a CC capture exactly as one with no look active.
+ *
+ * Why (#115, camera bisection 2026-12-13, phase4 §17/§18): base + feature_grain
+ * alone freezes a CC look RAW+JPEG capture although every grain gate requires job
+ * key 2 (#117). analysis/guess: the RAW flow runs a sub-job with key 2 (stock
+ * effect_key_map emits {0,0,2} at 0x6035711f), so the key gate is not a CC test,
+ * and the CC look's grain forced the Grainy Film II work-list onto a job with no
+ * grain texture. A CC capture with no look active is camera-tested OK in the same
+ * builds, so "no look" puts these passes on a camera-tested path.
+ * Built with the CC entry + Sec 6 extension only (ART-only builds keep plain
+ * resolve_look: no bytes change). Callers must be section-gated (section_gate
+ * "cc_entry"): this is Sec 6 extension code.
+ * ------------------------------------------------------------------------- */
+    .global resolve_art_look
+resolve_art_look:
+    mov   E140_PROP_PICMODE_KEY,d0
+    clr   d1
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    cmp   9,d0
+    beq   ral_none
+    jmp   E140_CORE_RESOLVE_LOOK    /* same frame: resolve_look returns to our caller */
+ral_none:
+    mov   0,a0
+    ret   [d2,d3,a2,a3],32
+
     .balign 4
 data_start:
 /* Highlight / Shadow -7..+7 -> Whites / Blacks trim -5..+5 (round(v * 5 / 7)) */

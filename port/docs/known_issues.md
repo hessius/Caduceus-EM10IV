@@ -110,6 +110,11 @@
   `v0.4.1-diag-cc-*` builds: base, +art_ux, all-but-art_ux, +gamma, +grain/halation/halation_cpu).
 - **Module bisection result 2026-12-13 (`camera-tested`, §17):** base, +art_ux and +gamma PASS. Builds with
   grain/halation/halation_cpu/min_ss FAIL and boot-loop in P. Round 4 (§18) splits that group per module.
+- **Cause (`camera-tested` 2026-12-13, §18): `feature_grain`** (base + grain alone freezes; halation, CPU halo,
+  min_ss pass). Mechanism (`analysis/guess`): the #117 job-key gate is not a picture-mode test; a key-2 job in a CC
+  capture took the CC look's grain and the Grainy Film II work-list. **Fix 3 (`emulator-only`):** ART-only passes use
+  `resolve_art_look` ("no look" in Color Creator). Camera plan §19 (`v0.4.1-diag-cc-grain2`, `v0.4.1-test-cc2`).
+- **P boot loop in D3/D5 (`camera-tested`, both with grain):** unexplained; check again on test-cc2 (§19.2).
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 

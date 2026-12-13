@@ -50,8 +50,8 @@ POOLS = [
 # site -> (name, stock sequence at the site, relocated stock path ending in a jmp back
 #          [, modules (any one) whose presence makes the hook transitively unsafe: its code then calls into
 #             a later section, e.g. halation (Sec 7) -> art_ux helpers (Sec 6 extension). "cc_entry" = the
-#             Color Creator entry is built: resolve_look then continues into cc_lookup (Sec 3 tail) and
-#             cc_trim (Sec 6 extension) for a CC look (#115, 2026-12-13)])
+#             Color Creator entry is built: the ART-only passes then call resolve_art_look in the Sec 6
+#             extension (#115, 2026-12-13)])
 JMP_TEMPLATES = {
     0x602D70A1: ("appevent_s1 -> step-5 trampoline",
                  "call 0x602d71ce,[d2,d3,a2,a3],36",
@@ -94,7 +94,8 @@ JMP_TEMPLATES = {
                  ("feature_art_ux", "cc_entry")),
     0x603C2290: ("grain selector -> grain_select (experimental)",
                  "mov 34,d0\n ret [a2],8",
-                 "mov 34,d0\n ret [a2],8"),
+                 "mov 34,d0\n ret [a2],8",
+                 "cc_entry"),
     0x603BE3FB: ("swap stage -> ir_swap (experimental)",
                  "call 0x603ba57e,[d2,d3,a2,a3],84",
                  "call 0x603ba57e,[d2,d3,a2,a3],84\n jmp 0x603be400"),
