@@ -20,6 +20,12 @@ Reasoning (`analysis/guess`): the only camera-tested passing full-ish build was 
 `art_ux`). Every crashing build since has had `art_ux`, so D2/D3 test that first, and D1 re-checks the base with v0.4
 code.
 
+**Round 3 result (`camera-tested` 2026-12-13, `phase4_hardware.md` §17):** base, +art_ux and +gamma PASS; all-but-art_ux
+and base+grain/halation/halation_cpu/min_ss FAIL (and both boot-loop in P). The trigger is in that group. Round 4
+(§18) splits it into one module per build. The P boot loop matches a gap in `section_gate.py`: it gated the
+halation hooks only when `art_ux` was selected, and on a CC look `resolve_look` continues into Sec 3 / Sec 6 ext.
+Fixed in the builder (`cc_entry`).
+
 ## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`)
 
 **Reasoning.** Minimal CC (`sd_loader` + `feature_caduceus`) saved JPEG + ORF for CC looks on camera (v0.3.0

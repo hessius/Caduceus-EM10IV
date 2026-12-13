@@ -548,8 +548,8 @@
 | `0x6055b780..0x6055b799` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
 
 ### Target `caduceus_both_halation` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_halation)
-- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `062fd0489a0466a992bcca2bb1656f7a713d8093a808289921d91575833daddf`)
-- **Edits:** `44` spans, `6272` bytes modified in `0x100` (`5734` B in proven section tails, `5996` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `83b1819f123747a50c58bdac9bf05903410f3359813f806b64f9e40b7e684d8a`)
+- **Edits:** `47` spans, `6345` bytes modified in `0x100` (`5815` B in proven section tails, `5996` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -587,9 +587,9 @@
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x61378e60] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x61378e7c] |
 | `0x61378c80..0x61378e3c` | 444 | 439 | `section_7_tail` | feature_halation code (444 B, hl_wl=0x61378c80 hl_w=0x61378d19 hl_c11=0x61378da2) |
-| `0x60362471..0x60362478` | 7 | 6 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) |
-| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) |
-| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) |
+| `0x60362471..0x60362478` | 7 | 6 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x61378e98] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x61378eb8] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x61378ed4] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
 | `0x6055b774..0x6055b792` | 30 | 30 | `section_2_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
@@ -599,10 +599,13 @@
 | `0x61378e40..0x61378e5f` | 31 | 30 | `section_7_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
 | `0x61378e60..0x61378e7c` | 28 | 26 | `section_7_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
 | `0x61378e7c..0x61378e95` | 25 | 23 | `section_7_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
+| `0x61378e98..0x61378eb7` | 31 | 29 | `section_7_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61378c80 |
+| `0x61378eb8..0x61378ed1` | 25 | 22 | `section_7_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x61378d19 |
+| `0x61378ed4..0x61378eed` | 25 | 22 | `section_7_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61378da2 |
 
 ### Target `caduceus_both_halation_cpu` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_halation_cpu, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `10fcd7dc08753672bd4919295535a6639bee70c35310aa0d7a5cc9ff3f2903b6`)
-- **Edits:** `60` spans, `8503` bytes modified in `0x100` (`8026` B in proven section tails, `6003` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `413908c1e8c9d356c5931fdeeda65b151c7e5568de594dec5d4a8d2248b3a927`)
+- **Edits:** `63` spans, `8581` bytes modified in `0x100` (`8107` B in proven section tails, `6003` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -640,9 +643,9 @@
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b724] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b740] |
 | `0x61378c80..0x61378e40` | 448 | 443 | `section_7_tail` | feature_halation code (448 B, hl_wl=0x61378c80 hl_w=0x61378d19 hl_c11=0x61378da6) |
-| `0x60362471..0x60362478` | 7 | 6 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) |
-| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) |
-| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) |
+| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b75c] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6055b77c] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x6055b798] |
 | `0x6143a68c..0x6143a7f3` | 359 | 354 | `section_9_tail` | feature_halation_cpu .hlc_entry (359/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 350 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x605b1e88..0x605b1ff6` | 366 | 357 | `section_3_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
@@ -653,7 +656,7 @@
 | `0x6122a0b0..0x6122a0c4` | 20 | 20 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
 | `0x602107d4..0x602107f5` | 33 | 33 | `section_1_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
 | `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
-| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6143a68c [via section gate 0x6055b75c] |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6143a68c [via section gate 0x6055b7b4] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
@@ -667,7 +670,10 @@
 | `0x6055b704..0x6055b723` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
 | `0x6055b724..0x6055b740` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
 | `0x6055b740..0x6055b759` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
-| `0x6055b75c..0x6055b76f` | 19 | 18 | `section_2_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6143a68c |
+| `0x6055b75c..0x6055b77b` | 31 | 29 | `section_2_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61378c80 |
+| `0x6055b77c..0x6055b795` | 25 | 24 | `section_2_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x61378d19 |
+| `0x6055b798..0x6055b7b1` | 25 | 24 | `section_2_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61378da6 |
+| `0x6055b7b4..0x6055b7c7` | 19 | 18 | `section_2_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6143a68c |
 
 ### Target `caduceus_both_split` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_gamma)
 - **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `ccc3b0f647cf12c8d3641937c64a7820771b3200195ae6540d5f63eb2cfa3a96`)

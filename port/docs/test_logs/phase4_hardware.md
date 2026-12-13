@@ -481,7 +481,7 @@ Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, 
 - [ ] Power-cycle, cold boot in P with CC selected: no boot loop; one more CC look shot.
 - Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
 
-## 17. #115 module bisection (v0.4.1-diag-cc-*) — pending
+## 17. #115 module bisection (v0.4.1-diag-cc-*) — done 2026-12-13: cause is in grain/halation/halation_cpu/min_ss
 
 Fix attempt 2 failed (§16.2), so neither Sharpness Off nor the `cc_trim` copy is the trigger. These five diagnostic
 builds each hold a subset of the v0.4.1-test-cc modules. They use the same v0.4 code and are built through the
@@ -521,9 +521,48 @@ Record PASS (JPEG + ORF saved) or FAIL (blinking SD, nothing saved). A FAIL need
 4. D2 and D3 both FAIL → two causes, or one that needs art_ux plus another module; report and stop.
 
 ### Results
-- [ ] D1 base:
-- [ ] D2 artux:
-- [ ] D2a artux-nodata (only if D2 FAIL):
-- [ ] D3 noartux:
-- [ ] D4 gamma (only if D3 FAIL):
-- [ ] D5 hlcpu (only if D3 FAIL):
+`camera-tested` 2026-12-13, CC Hue 0 (Portra 400), dials 0, RAW+JPEG:
+- [x] D1 base: **PASS** (3 shots + burst; the HP5 shots were skipped, but D2 contains D1 and passed with HP5).
+- [x] D2 artux: **PASS** (incl. HP5 Plus). D2a not needed.
+- [x] D3 noartux: **FAIL**: first Portra 400 shot freezes the camera. Also **boot loop in P** on the first boot.
+  Switching to ART broke the loop; a later power cycle into P booted.
+- [x] D4 gamma: **PASS**.
+- [x] D5 hlcpu: **FAIL**: freezes on the first Portra 400 shot. **Boot loop in P**; booted fine into ART mode
+  and could then switch to P.
+
+Reading: the capture freeze is in `feature_grain`, `feature_halation`, `feature_halation_cpu` (incl. the WDT
+10 → 30 s edits) or `feature_min_ss`. `art_ux`, gamma, the core, `cc_trim` and Sharpness Off are cleared for a CC
+look capture.
+
+**P boot loop, static finding (`analysis/guess`).** Without `art_ux`, the three halation hooks (`hl_wl`, `hl_w`,
+`hl_c11`; Sec 2 sites → Sec 7 code) were not section-gated. `section_gate.py` only treated `art_ux` as making them
+transitively unsafe. With the Color Creator entry, `resolve_look` continues into `cc_lookup` (Sec 3) and `cc_trim`
+(Sec 6 ext) for a CC look, so at boot in P they can reach code that is not copied yet. ART boot never takes that path.
+Fixed in the builder: the Color Creator entry (`cc_entry`) now also gates them. The ART-only, test and D1/D2/D4
+recipes rebuild byte-identically; only D3/D5-style module sets change (+3 gates). Not yet fixed (`analysis/guess`,
+lower risk): the core's own `cc_sel`/`cc_hl`/`fs_hook` (Sec 2 → Sec 1) call `resolve_look` ungated in every
+CC-entry build.
+
+## 18. #115 round 4: single-module split of the D5 group (v0.4.1-diag-cc-*) — pending
+
+Same base and same test as §17. Each build adds one suspect (`halation_cpu` needs `halation`). Built with the §17 gate
+fix, so the halation hooks are gated. A boot loop here would be new information, not the known gap.
+
+| # | Tag | Adds to base | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|---|
+| E1 | `v0.4.1-diag-cc-grain` | `grain` | `df2f8d3f15fd3d468f59c148eac2da05cbb9570a0567197473712d9c39a304d6` |
+| E2 | `v0.4.1-diag-cc-hal` | `halation` | `892c6cac07dcc14499303a465d670a21a256587e20a635441969100c6e692c70` |
+| E3 | `v0.4.1-diag-cc-halcpu` | `halation`, `halation_cpu` (CPU halo + WDT 10 → 30 s) | `3c998f6058ea7abd4515a4d35b2ee37a8ddfe46f162c50e686b6596fdc10a186` |
+| E4 | `v0.4.1-diag-cc-minss` | `min_ss` | `7fedfa9b10e9aa931a4551531d5bd9c02b7942050d798e26035e28d716ddad5a` |
+
+`emulator-only`: all four boot and pass the 36 CC trim/resolve cases; `--from-edits` byte-identical; regression and
+`--package-all` audit (0 gap bytes, 29 targets) pass with the gate fix.
+
+**Test on each:** cold boot into P with Color Creator selected (note any boot loop), CC Hue 0 (Portra 400), dials 0,
+RAW+JPEG, 3 shots, then a 5-frame burst and 2 shots on HP5 Plus. Pre-flight as in §17.
+
+### Results
+- [ ] E1 grain:
+- [ ] E2 hal:
+- [ ] E3 halcpu (E2 PASS and E3 FAIL → `halation_cpu`):
+- [ ] E4 minss:

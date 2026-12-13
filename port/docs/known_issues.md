@@ -108,6 +108,8 @@
   RAW+JPEG: the first shot saved nothing and the SD icon kept blinking. Live view did not freeze this time.
   Sharpness Off and the `cc_trim` copy are ruled out. Next: module bisection, `phase4_hardware.md` §17 (five
   `v0.4.1-diag-cc-*` builds: base, +art_ux, all-but-art_ux, +gamma, +grain/halation/halation_cpu).
+- **Module bisection result 2026-12-13 (`camera-tested`, §17):** base, +art_ux and +gamma PASS. Builds with
+  grain/halation/halation_cpu/min_ss FAIL and boot-loop in P. Round 4 (§18) splits that group per module.
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 

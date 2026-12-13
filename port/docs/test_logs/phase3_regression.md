@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T16:47:43.599Z
+**Date:** 2026-12-13T22:15:05.112Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 1bc4b32092728a8fc1e7e00a203de29f31a060edd754523bc7023b80447b3577
-- Build 2 SHA256SUMS hash: 1bc4b32092728a8fc1e7e00a203de29f31a060edd754523bc7023b80447b3577
+- Build 1 SHA256SUMS hash: 17e0a838d5f7c7b10f514c0c65a9082f1332cdf6a1a7042e0c5214c80a28dfa3
+- Build 2 SHA256SUMS hash: 17e0a838d5f7c7b10f514c0c65a9082f1332cdf6a1a7042e0c5214c80a28dfa3
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks

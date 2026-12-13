@@ -48,8 +48,10 @@ POOLS = [
 ]
 
 # site -> (name, stock sequence at the site, relocated stock path ending in a jmp back
-#          [, module whose presence makes the hook transitively unsafe: its code then calls into
-#             a later section, e.g. halation (Sec 7) -> art_ux helpers (Sec 6 extension)])
+#          [, modules (any one) whose presence makes the hook transitively unsafe: its code then calls into
+#             a later section, e.g. halation (Sec 7) -> art_ux helpers (Sec 6 extension). "cc_entry" = the
+#             Color Creator entry is built: resolve_look then continues into cc_lookup (Sec 3 tail) and
+#             cc_trim (Sec 6 extension) for a CC look (#115, 2026-12-13)])
 JMP_TEMPLATES = {
     0x602D70A1: ("appevent_s1 -> step-5 trampoline",
                  "call 0x602d71ce,[d2,d3,a2,a3],36",
@@ -81,15 +83,15 @@ JMP_TEMPLATES = {
     0x60362471: ("work-list -> hl_wl",
                  "movbu (8,a3),d1\n cmp 1,d1\n beq 0x60362482",
                  "movbu (8,a3),d1\n cmp 1,d1\n bne 1f\n jmp 0x60362482\n1:\n jmp 0x60362478",
-                 "feature_art_ux"),
+                 ("feature_art_ux", "cc_entry")),
     0x603AD6DB: ("Soft Focus weight -> hl_w",
                  "mov (52,a0),a1\n mov 600,d0",
                  "mov (52,a0),a1\n mov 600,d0\n jmp 0x603ad6e1",
-                 "feature_art_ux"),
+                 ("feature_art_ux", "cc_entry")),
     0x603ADCFD: ("Combiner 11 tail -> hl_c11",
                  "mov d3,d1\n asl 16,d1\n or d1,d0\n jmp 0x603ade6e",
                  "mov d3,d1\n asl 16,d1\n or d1,d0\n jmp 0x603ade6e",
-                 "feature_art_ux"),
+                 ("feature_art_ux", "cc_entry")),
     0x603C2290: ("grain selector -> grain_select (experimental)",
                  "mov 34,d0\n ret [a2],8",
                  "mov 34,d0\n ret [a2],8"),
@@ -233,8 +235,9 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
         site_sec = section_of(site)
         if tmpl is None:
             continue                          # audited below (fails if unsafe)
-        dep = tmpl[3] if kind == "jmp" and len(tmpl) > 3 else None
-        if not (loads_later(section_of(target), site_sec) or (dep and dep in selected)):
+        deps = tmpl[3] if kind == "jmp" and len(tmpl) > 3 else ()
+        deps = (deps,) if isinstance(deps, str) else deps
+        if not (loads_later(section_of(target), site_sec) or any(d in selected for d in deps)):
             continue                          # target already copied whenever the site runs
         if kind == "jmp":
             name, stock_asm, path_asm = tmpl[:3]
