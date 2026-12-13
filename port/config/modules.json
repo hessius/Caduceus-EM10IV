@@ -420,6 +420,23 @@
       "estimated_bytes": 0,
       "hooks": [],
       "description": "4K UHD 30p/25p/24p at 150 Mbit/s instead of 100 (build flag --movie-4k-150, #39): data only, bitrate table 0x605374c0 mode 1 column F + ulMaxBitrate ceiling imm 0x603de91f 105 M -> 157.5 M. Needs a V30 card."
+    },
+    "feature_video_rot": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 256,
+      "hooks": [
+        "0x603e0f69",
+        "0x603e0f95",
+        "0x61308ad0"
+      ],
+      "description": "Vertical video (build flag --video-rot, #125): latches the orientation getter 0x6006d167 at REC_START (0x603e0f69) into byte 0x6203c8ba, clears it at REC_FREE (0x603e0f95), and writes the matching 9-word matrix into the video trak's tkhd struct in the serialiser (0x61308ad0). All sites gated; code Sec 6 ext 0x6122b400..0x6122b500."
     }
   }
 }

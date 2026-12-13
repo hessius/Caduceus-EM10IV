@@ -315,6 +315,31 @@
       "resume": "0x603be400",
       "callee": "0x603ba57e"
     },
+    "video_rot": {
+      "note": "#125 vertical video (feature_video_rot, --video-rot): orientation getter 0x6006d167 (E-P7 0x6006d157 shape; d0 = EXIF code; clobbers d0/a0, retf) and latch byte 0x6203c8ba (sensor-module .bss padding: u16 0x6203c8b8 movhu-only, u32 0x6203c8bc; no literal in any alias; inside the reset clear 0x62038100..0x6203c934). analysis/guess until emulator-checked; see port/docs/video_rotation.md.",
+      "getter": "0x6006d167",
+      "latch": "0x6203c8ba"
+    },
+    "video_rot_start_hook": {
+      "site": "0x603e0f69",
+      "length": 5,
+      "stock_hex": "cdf701f020",
+      "callee": "0x603e1160",
+      "resume": "0x603e0f6e"
+    },
+    "video_rot_free_hook": {
+      "site": "0x603e0f95",
+      "length": 5,
+      "stock_hex": "cd5c03f020",
+      "callee": "0x603e12f1",
+      "resume": "0x603e0f9a"
+    },
+    "video_rot_mat_hook": {
+      "site": "0x61308ad0",
+      "length": 6,
+      "stock_hex": "fad090004304",
+      "resume": "0x61308ad6"
+    },
     "grain_wl_hook": {
       "site": "0x6036248a",
       "resume": "0x60362492",

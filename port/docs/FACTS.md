@@ -92,3 +92,9 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - `0x622caa00..08` RAM is UNSAFE (inside a 556 B singleton); keep state in block `P`.
 - Section gaps look writable in `om-emu` but are not loaded on camera.
 - `om-emu` shows `Body : 0.0` on the Firmware screen (stand-in S-CPU version).
+
+## Vertical video (#125, `--video-rot`; `emulator-only`, detail in `video_rotation.md`)
+- Orientation getter `0x6006d167` (EXIF code in d0; clobbers d0/a0; `retf`); mute `0x6203c89c`, state `0x6203c8a0`, table `0x61b21834` (state 1..4 → 1/6/3/8).
+- Latch byte `0x6203c8ba` (sensor .bss padding, no literal in any alias, reset-cleared). Sec 6 ext `0x6122b400..0x6122b500` = `feature_video_rot` code.
+- Hooks (all gated): REC_START `0x603e0f69` `cdf701f020` → `0x603e0f6e`; REC_FREE `0x603e0f95` `cd5c03f020` → `0x603e0f9a`; video tkhd serialiser `0x61308ad0` `fad090004304` → `0x61308ad6`. Video identity constant `0x613714d8`, tkhd builder `0x61307dd1`, serialiser `0x61308ab6`.
+- om-emu does not run the orientation module (statics stay 0) and records no movie: test these hooks with debug calls only.
