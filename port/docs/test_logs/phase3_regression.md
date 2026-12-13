@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T01:23:00.039Z
+**Date:** 2026-12-13T13:02:17.167Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 512246fe3da154055dc88434b54be2bbbab9fe28af8c62069e33a7eb49cbd654
-- Build 2 SHA256SUMS hash: 512246fe3da154055dc88434b54be2bbbab9fe28af8c62069e33a7eb49cbd654
+- Build 1 SHA256SUMS hash: 488a3bc7369f1b1c7dc2b947a29a020893af86afcaa86b76874e5b40a3efb65b
+- Build 2 SHA256SUMS hash: 488a3bc7369f1b1c7dc2b947a29a020893af86afcaa86b76874e5b40a3efb65b
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 22 targets (PASS)
-- clr aN instructions: 0 (PASS across 22 targets)
-- OE re-parse & checksum: PASS across 22 targets
+- Inter-section gap bytes: 0 across all 27 targets (PASS)
+- clr aN instructions: 0 (PASS across 27 targets)
+- OE re-parse & checksum: PASS across 27 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -128,7 +128,10 @@ Generating canonical LOOKS.BIN fixtures...
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
 - **installer default base curve + LCD tint + grain, --features ir-swap: PASS**
-  IR swap verify PASS: 9 s16 columns 0/2 swapped per row
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b6cc -> ir_e 0x6122ad80
+  [PASS] ir_swap_matrix: columns 0/2 swapped per row
+  [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
+  IR swap verify PASS (emulator-only)
 - **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)
 - **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**
 - **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)
@@ -137,14 +140,44 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
 - **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)
 - **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)
+- **#101 Lowest S/S (`feature_min_ss`, `caduceus_both_full_ux`): D1 row + stock picker commit, AE builder 2048 = Auto / 0 = 1/250, S1/S2 PASS** (emulator-only)
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
+  === verify_cc_quick_menu_emu ===
+    [PASS] CC trims: 20 Hue/Vividness/Highlight/Shadow cases match the cc_trim model; Hue >= n -> stock
+    [PASS] CC names: 0x04f6/0x0913 -> look name ("CC Raw Sat", "@A042@Long Look Name1"), Hue >= n -> stock
+    [PASS] CC gamma: ART split sliders ignored, look split 0x5158 kept
+    [PASS] CC S1/S2 smoke with trims
+- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
 - **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
+  [PASS] bytes: site 0x602b6f86 -> gate 0x6055b7c4 -> sh_get 0x6122ae00
+  [PASS] A ART 1 + LOOKS.BIN: Sharpness 0 -> -5
+  [PASS] B boot picture mode + LOOKS.BIN: stock 0
+  [PASS] C ART 1 without LOOKS.BIN: stock 0
+  [PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path 0
+- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b7e0 -> ir_e 0x6122ad80
+  [PASS] ir_swap_matrix: columns 0/2 swapped per row
+  [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
+  [PASS] movie bitrate: 4K UHD 30/25/24p F = 150 Mbit/s, ulMaxBitrate 157.5 M, rest of table + readers stock
+- **#39 Tier 1 (`caduceus_art_ux_tier1` = v0.4.0 set + --ir-swap + --movie-4k-150): IR hook path + gate, 4K bitrate words, boot/menu/S1/S2 PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
+
+## #125 vertical video (`caduceus_art_ux_video_rot`)
+  [PASS] bytes: stubs 0x6122b400 (286 B); gates 0x603e0f40->0x6055b7e0, 0x61308ad0->0x61378e14
+  [PASS] S REC_START: 72 cases (real table states 1..4 = EXIF 1/6/3/8, unknown codes, mute, stale latch)
+  [PASS] F REC_FREE: 6 cases (latch cleared, return value and registers kept)
+  [PASS] D dispatch: all 32 jump-table entries reach their case (21 distinct; REC_FREE is F) with the stock registers; latch untouched except REC_START
+  [PASS] M tkhd: 36 cases (real serialiser; only the 36 matrix bytes differ from stock)
+  [PASS] Q sequence: start(6) -> 2x rotated tkhd -> free -> identity; start(level) -> identity
+  [PASS] W write-probe: no write to 0x6203c8ba over boot, LV, menu, mode dial 0..8, a still (orientation module not run by om-emu)
+  [PASS] X ffprobe/ffmpeg: {"1": {"ffprobe": 0, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}, "6": {"ffprobe": -90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "8": {"ffprobe": 90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "3": {"ffprobe": -180, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}}
+  [PASS] `caduceus_art_ux_tier1_rot` (--ir-swap --movie-4k-150 --video-rot stacked): video-rot and IR verifiers PASS
+- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## Summary
 - Deterministic build: **PASS**
@@ -159,5 +192,6 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)
 - feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
+- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

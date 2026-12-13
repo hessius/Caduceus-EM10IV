@@ -11,7 +11,7 @@ Builds a ready-to-copy SD card folder from official E140 v1.1 firmware:
 It never flashes, downloads, or redistributes firmware. The user supplies the
 official stock file; the script verifies its exact size/SHA-256 before building.
 
---features ir-swap opts into the IR R/B swap (IR-converted bodies only); --features halation opts into Bloom/Halation/Clarity (#99); --features halation-cpu opts into highlight-threshold CPU halation (#99). Base curve, LCD tint, and colour grain are default.
+--features ir-swap opts into the IR R/B swap (IR-converted bodies only); --features movie-4k-150 records 4K at 150 Mbit/s (V30 card); --features video-rot tags vertical movies with a rotation (#125); --features halation opts into Bloom/Halation/Clarity (#99); --features halation-cpu opts into highlight-threshold CPU halation (#99). Base curve, LCD tint, and colour grain are default.
 """
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--stock", help="path to official OLY_E_140_1100_0000_0000.BIN")
     ap.add_argument("--film-entry", choices=["art-mode", "color-wheel", "both"])
-    ap.add_argument("--features", help="comma-separated opt-in modules: ir-swap, halation, halation-cpu (base-curve/lcd-tint/grain are default)")
+    ap.add_argument("--features", help="comma-separated opt-in modules: ir-swap, movie-4k-150, video-rot, halation, halation-cpu (base-curve/lcd-tint/grain are default)")
     ap.add_argument("--out", type=Path, default=ROOT / "SD card files",
                     help="output folder (default: 'SD card files')")
     ap.add_argument("--force", action="store_true", help="replace an existing output folder")
@@ -130,6 +130,8 @@ def main() -> int:
         "sec6-ext": "feature_sec6_ext",
         "art-atlas": "feature_art_atlas",
         "art-ux": "feature_art_ux",
+        "movie-4k-150": "feature_movie_bitrate",
+        "video-rot": "feature_video_rot",
     }
     features = []
     if args.features:
@@ -138,7 +140,7 @@ def main() -> int:
                 print(f"Unknown experimental feature: {name}", file=sys.stderr)
                 return 2
             mod = feature_map[name]
-            if mod in ("feature_art_atlas", "feature_art_ux") and "feature_sec6_ext" not in mods:
+            if mod in ("feature_art_atlas", "feature_art_ux", "feature_ir_swap", "feature_video_rot") and "feature_sec6_ext" not in mods:
                 mods.append("feature_sec6_ext")
             if mod == "feature_halation_cpu" and "feature_halation" not in mods:
                 mods.append("feature_halation")

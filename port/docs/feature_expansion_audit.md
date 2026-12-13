@@ -57,7 +57,7 @@ run, so newer upstream work is unknown.
 | Colour mix 3×3 (v0.34) | `CHANGELOG.md:51` | ported (CCM) |
 | Grain/halation/bloom/clarity | `CHANGELOG.md:6-20,80-98` | all four ported: grain + halation (`feature_grain`, `feature_halation`+`_cpu`) `camera-tested`; Bloom/Clarity via `feature_halation` (`effect_id` 1/3) `camera-tested` 2026-12-07 (stills); Glow row + LV Bloom `camera-tested` 2026-12-13 (#113) |
 | LCD colour fix (v0.20) | `README.md:53`, `patches/lcd_tint/` | ported (`feature_lcd_tint`), `camera-tested` |
-| 4K bitrate SF/F/N (v0.34) | `CHANGELOG.md:60` | not ported |
+| 4K bitrate SF/F/N (v0.34) | `CHANGELOG.md:60` | fixed 4K 150 M ported as `feature_movie_bitrate` (`--movie-4k-150`, #39, `analysis/guess`); per-slot SF/F/N picker (upstream `movie_quality`) not ported |
 | Crash record `CRASH.BIN` (v0.33) | `CHANGELOG.md:88-93` | not ported (only opt-in CADLOG) |
 
 **Installer/launcher UX** (all absent locally):
@@ -99,9 +99,9 @@ overrides remain out of scope (not required by Tier -1 acceptance).
 | Item | Class | E140 evidence / lead |
 |---|---|---|
 | Auto ISO `Lowest S/S` | **AE present; menu hidden** (`analysis/guess` + `emulator-only`) | AE builder at `0x60433f20` already does `sid1146 ? sid1147 : unset`; stock Custom D1 → ISO-Auto Set shows only Upper Limit/Default. Validator sid 1147 @ `0x604d3f24`; OSD string `0x101+0x5d33c4`. Menu render source still untraced. |
-| `Shading Comp Off` | **NOT_APPLICABLE** as an unlock; **MISSING** as per-look | stock sid 61 validator `[0,1]` (record #299 @ `0x604d0630`), OSD string `0x101+0x5af706`. |
-| `Sharpness Off` | **NOT_APPLICABLE** as an unlock; **MISSING** as per-look | stock Sharpness string `0x101+0x5af738`; upstream −2 is not off; a slot must report −5 to reach gain 0. |
-| XPan 65:24 / 21:9 | **MISSING** | E140 aspect validator sid 270 = `[1,3,2,4,9]` (record #440 @ `0x604cf134`); hidden ids 6/7 rejected. |
+| `Shading Comp Off` | **NOT_APPLICABLE** (stock setting) | stock sid 61 validator `[0,1]` (record #299 @ `0x604d0630`), OSD string `0x101+0x5af706`; global Custom Menu setting. See `tier0_sharp_shading.md`. |
+| `Sharpness Off` | **PARTIAL (`emulator-only`)** | `feature_sharp_off` / `--sharp-off` (2026-12-13): stills capture Sharpness → −5 while a look is active (gain helper `0x603b968f` index 0). On-camera per-slot row blocked (no free popup page / storage sid). See `tier0_sharp_shading.md`. |
+| XPan 65:24 / 21:9 | **MISSING** (recon done) | sid 270 = `[1,3,2,4,9]` (record #440 @ `0x604cf134`); 98/150 upstream aspect edits signature-match E140; plan in `tier0_xpan_recon.md`. |
 
 Tier 0 is small-data work, but the menu rows and per-look persistence need E140 tracing. It comes after
 #36 in roadmap order.
@@ -114,9 +114,9 @@ Tier 0 is small-data work, but the menu rows and per-look persistence need E140 
 |---|---|---|
 | Panasonic aperture ring | **MISSING** | no "Aperture Ring" string in E140 OSD; upstream is lens-request option-bit work; every address is a lead. |
 | Hybrid shutter | **MISSING — no reference code** | grep of all `refs/` finds no design; new E140 drive/shutter sequencing RE, medium risk. |
-| IR R↔B swap | **MISSING — no reference code** | "IR" in refs is a software Faux-IR look; suggestion: per-look 3×3 CCM through the mapped `ccm_pack`/v4 matrix path (`analysis/guess`). |
+| IR R↔B swap | **DONE — `feature_ir_swap` (`--ir-swap`), `emulator-only`** | "IR" in refs is a software Faux-IR look; suggestion: per-look 3×3 CCM through the mapped `ccm_pack`/v4 matrix path (`analysis/guess`). |
 | True Log / Flat | **MISSING** | upstream movie `+925`, effect ids 2000/2001; E140 "Flat" strings are ambiguous; needs gamma-table trace. |
-| 4K bitrate 150/100/60 | **MISSING** | E140 validators match E-P7 shapes (sid 1442 `[2,1,6]`, 1438 `[2,1,4]`, 1439 `[5,1,2,3]`, 1441 `[24,25,30]`), but the feature also touches encoder rate tables. |
+| 4K bitrate 150/100/60 | **PARTIAL — 4K 150 M fixed (`--movie-4k-150`), `analysis/guess`** | E140 validators match E-P7 shapes (sid 1442 `[2,1,6]`, 1438 `[2,1,4]`, 1439 `[5,1,2,3]`, 1441 `[24,25,30]`), but the feature also touches encoder rate tables. |
 | Vertical video flag | **MISSING** | upstream hooks are leads; E140 "Vertical" strings are IS-only. |
 | Clean HDMI | **MISSING — best-evidenced** | E140 sid 1276 validator `[1,2]` (record #1112 @ `0x604d45b4`), OSD "Record Mode — Outputs video only, with no info display" at `0x101+0x5d2302`. Track A unlock is plausible; HDMI RE has not started. |
 

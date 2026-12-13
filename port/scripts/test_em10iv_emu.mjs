@@ -547,12 +547,12 @@ async function testEntrypointMatrix() {
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
-    'feature_caduceus', 'feature_ir_swap', '--film-entry', 'both', '--emit-edits', irJson,
+    'feature_caduceus', 'feature_sec6_ext', 'feature_ir_swap', '--film-entry', 'both', '--emit-edits', irJson,
   ]);
   if (irBuild.status !== 0) throw new Error(`IR swap build failed:\n${irBuild.stdout}\n${irBuild.stderr}`);
   const irVerify = runCmd('node', ['port/scripts/emu_harness/verify_ir_swap_emu.mjs'], { env: { ...process.env, E140_EDITS: irJson } });
   if (irVerify.status !== 0) throw new Error(`IR swap verifier failed:\n${irVerify.stdout}\n${irVerify.stderr}`);
-  log(`  ${irVerify.stdout.trim()}`);
+  for (const line of irVerify.stdout.trim().split('\n')) log(`  ${line.trim()}`);
   await withEmuSession(
     'ir_swap_boot',
     [irJson],
@@ -568,7 +568,7 @@ async function testEntrypointMatrix() {
   const expJson = '/tmp/e140_experimental.json';
   const expBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
-    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_ir_swap',
+    'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_sec6_ext', 'feature_ir_swap',
     '--film-entry', 'both', '--emit-edits', expJson,
   ]);
   if (expBuild.status !== 0) throw new Error(`experimental bundle build failed:\n${expBuild.stdout}\n${expBuild.stderr}`);
@@ -696,6 +696,14 @@ async function testEntrypointMatrix() {
     throw new Error(`verify_scp_pm_emu failed:\n${scpVer.stdout}\n${scpVer.stderr}`);
   }
   log('- **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)');
+  // #101 Tier 0: Lowest S/S row in Custom Menu D1 -> stock picker 0x1a6; AE builder 2048 = Auto.
+  const minSsVer = runCmd('node', ['port/scripts/emu_harness/verify_min_ss_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (minSsVer.status !== 0) {
+    throw new Error(`verify_min_ss_emu failed:\n${minSsVer.stdout}\n${minSsVer.stderr}`);
+  }
+  log('- **#101 Lowest S/S (`feature_min_ss`, `caduceus_both_full_ux`): D1 row + stock picker commit, AE builder 2048 = Auto / 0 = 1/250, S1/S2 PASS** (emulator-only)');
 
   // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
   const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {
@@ -720,6 +728,15 @@ async function testEntrypointMatrix() {
     throw new Error(`verify_both_entrypoints (full-ux split) failed:\n${bothSplitVer.stdout}\n${bothSplitVer.stderr}`);
   }
   log('- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)');
+  // #117: Color Creator film-sim quick menu (trims, CC screen names, CC ignores ART split sliders).
+  const ccVer = runCmd('node', ['port/scripts/emu_harness/verify_cc_quick_menu_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (ccVer.status !== 0) {
+    throw new Error(`verify_cc_quick_menu_emu failed:\n${ccVer.stdout}\n${ccVer.stderr}`);
+  }
+  for (const line of ccVer.stdout.trim().split('\n')) log(`  ${line}`);
+  log('- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)');
   // #114: section-load gates. COPIED bit 8 cleared -> hooked paths must run stock code only.
   const gateVer = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },
@@ -728,6 +745,43 @@ async function testEntrypointMatrix() {
     throw new Error(`verify_section_gate_emu failed:\n${gateVer.stdout}\n${gateVer.stderr}`);
   }
   log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)');
+  // #38 Tier 0: --sharp-off (feature_sharp_off) on the full-art build: capture Sharpness -5 only with a look.
+  const sharpVer = runCmd('node', ['port/scripts/emu_harness/verify_sharp_off_emu.mjs'], { timeout: 600000 });
+  if (sharpVer.status !== 0) {
+    throw new Error(`verify_sharp_off_emu failed:\n${sharpVer.stdout}\n${sharpVer.stderr}`);
+  }
+  for (const line of sharpVer.stdout.trim().split('\n')) {
+    if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  }
+  log('- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)');
+  // #39 Tier 1: --ir-swap + --movie-4k-150 on the v0.4.0 release set (caduceus_art_ux_tier1).
+  const t1Json = '/tmp/e140_art_ux_tier1.json';
+  const t1Build = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1'], version='0.4', film_entry='art-mode')
+json.dump(spec, open('${t1Json}', 'w'))
+`], { timeout: 600000 });
+  if (t1Build.status !== 0) throw new Error(`caduceus_art_ux_tier1 build failed:\n${t1Build.stdout}\n${t1Build.stderr}`);
+  const t1Ir = runCmd('node', ['port/scripts/emu_harness/verify_ir_swap_emu.mjs'], { env: { ...process.env, E140_EDITS: t1Json }, timeout: 600000 });
+  if (t1Ir.status !== 0) throw new Error(`verify_ir_swap_emu (tier1) failed:\n${t1Ir.stdout}\n${t1Ir.stderr}`);
+  for (const line of t1Ir.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  const t1Mb = runCmd('python3', ['port/scripts/verify_movie_bitrate.py', t1Json]);
+  if (t1Mb.status !== 0) throw new Error(`verify_movie_bitrate failed:\n${t1Mb.stdout}\n${t1Mb.stderr}`);
+  log(`  ${t1Mb.stdout.trim()}`);
+  await withEmuSession(
+    'caduceus_art_ux_tier1_boot',
+    [t1Json],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_art_ux_tier1 step ${t} failed`);
+      }
+    }
+  );
+  log('- **#39 Tier 1 (`caduceus_art_ux_tier1` = v0.4.0 set + --ir-swap + --movie-4k-150): IR hook path + gate, 4K bitrate words, boot/menu/S1/S2 PASS** (emulator-only)');
   await withEmuSession(
     'caduceus_both_full_ux_boot',
     [fullUxEdits],
@@ -786,6 +840,51 @@ async function testReleaseBuild() {
   log('- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)');
 }
 
+async function testVideoRot() {
+  // #125 Tier 1: --video-rot on the v0.4.0 release set (caduceus_art_ux_video_rot).
+  log('\n## #125 vertical video (`caduceus_art_ux_video_rot`)');
+  const vrJson = '/tmp/e140_art_ux_video_rot.json';
+  const vrBuild = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_video_rot'], version='0.4', film_entry='art-mode')
+json.dump(spec, open('${vrJson}', 'w'))
+`], { timeout: 600000 });
+  if (vrBuild.status !== 0) throw new Error(`caduceus_art_ux_video_rot build failed:\n${vrBuild.stdout}\n${vrBuild.stderr}`);
+  const vr = runCmd('node', ['port/scripts/emu_harness/verify_video_rot_emu.mjs'], { env: { ...process.env, E140_EDITS: vrJson }, timeout: 900000 });
+  if (vr.status !== 0) throw new Error(`verify_video_rot_emu failed:\n${vr.stdout}\n${vr.stderr}`);
+  for (const line of vr.stdout.trim().split('\n')) if (/\[(PASS|SKIP)\]/.test(line)) log(`  ${line.trim()}`);
+  // the same checks on all three Tier 1 flags stacked (gates land elsewhere: Sec 7 gate pool)
+  const stJson = '/tmp/e140_art_ux_tier1_rot.json';
+  const stBuild = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1_rot'], version='0.4', film_entry='art-mode')
+json.dump(spec, open('${stJson}', 'w'))
+`], { timeout: 600000 });
+  if (stBuild.status !== 0) throw new Error(`caduceus_art_ux_tier1_rot build failed:\n${stBuild.stdout}\n${stBuild.stderr}`);
+  const st = runCmd('node', ['port/scripts/emu_harness/verify_video_rot_emu.mjs'], { env: { ...process.env, E140_EDITS: stJson }, timeout: 900000 });
+  if (st.status !== 0) throw new Error(`verify_video_rot_emu (tier1_rot) failed:\n${st.stdout}\n${st.stderr}`);
+  const stIr = runCmd('node', ['port/scripts/emu_harness/verify_ir_swap_emu.mjs'], { env: { ...process.env, E140_EDITS: stJson }, timeout: 600000 });
+  if (stIr.status !== 0) throw new Error(`verify_ir_swap_emu (tier1_rot) failed:\n${stIr.stdout}\n${stIr.stderr}`);
+  log('  [PASS] `caduceus_art_ux_tier1_rot` (--ir-swap --movie-4k-150 --video-rot stacked): video-rot and IR verifiers PASS');
+  await withEmuSession(
+    'caduceus_art_ux_video_rot_boot',
+    [vrJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_art_ux_video_rot step ${t} failed`);
+      }
+    }
+  );
+  log('- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -808,6 +907,7 @@ async function main() {
     await testArtFilter();
     await testEntrypointMatrix();
     await testReleaseBuild();
+    await testVideoRot();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -822,6 +922,7 @@ async function main() {
     log('- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)');
     log('- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)');
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
+    log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

@@ -253,3 +253,152 @@ User-reported hardware results:
   - [ ] Cursor on the tile → header (long line) shows the film name ("Kodachrome 64"), not "Pale&Light Color II".
   - [ ] Switch to a non-ART mode (Vivid, Monotone, e-Portrait) from the panel: tile looks stock, nothing misplaced.
   - [ ] Picture Mode = an empty slot / no `LOOKS.BIN`: stock "ARTn" tag + stock name.
+
+## 11. v0.4.0 camera test = ART + Color Creator (#117) + Lowest S/S (#101) + Sharpness Off (#38) — `camera-tested` 2026-12-13: CC FAIL, rest PASS
+
+- **Build:** `dist/v0.4.0-rc1/` (built as `dist/v0.4.0/`), recipe `port/releases/v0.4.0-rc1/edits.json` (committed as `port/releases/v0.4.0/`, renamed after the CC fail), fw label `0.4`,
+  `--film-entry full-ux --sharp-off` (target `caduceus_both_full_ux` + `feature_sharp_off`; `feature_min_ss` is in
+  the target). `DCOLYMP/E1409999.BIN` = `cc80315071022456e1b119ca73f17a50431ed1beeab6b9f4b556c59fe53b42ee`,
+  restore `9de6891f…`. Starter pack (clamped to the panel ranges) in `EM10MOD/LOOKS.BIN` (`e998cd21…`). Recipe rebuilds
+  byte-identical via `--from-edits` (`emulator-only` checks on this exact recipe/tree: Phase 3 regression, binary audit,
+  release-artifact ART + CC boots, sharp_off, min_ss, CC quick menu, ART UX, Glow, split, section gates).
+- **Result (user-reported, 2026-12-13, build `cc803150…`):**
+  - **11.1 FAIL:** the Color Creator capture crash (#115) is **still there** on the first item (colour look,
+    ART sliders non-Look). 11.1–11.4 not run. The #117 Phase 1 hypothesis (ART-only passes on key-11 jobs) is
+    therefore **wrong or incomplete**.
+  - **11.5 PASS:** Lowest S/S (#101).
+  - **11.6 PASS:** Sharpness Off (#38), visual. EXIF of the two test shots (`PC130241.JPG`, `PC130242.JPG`,
+    Natural picture mode with a look, ISO 200 / 3200): `SharpnessSetting -5`, `PictureModeSharpness -5`.
+  - **11.7 ART PASS** for all 6 panel looks (the user wants them in the shipped pack). Color Creator: crashes
+    on Hue 0, so not testable.
+- **Follow-up discriminators on rc1 (user-reported, 2026-12-13, no reflash):**
+  1. Crash comes after pressing the shutter; **no image saved** (v0.3.0 saved the JPEG).
+  2. All ART rows on Look, CC Hue 0: still crashes. The SD icon blinks with live view for 20+ s, then a freeze
+     that needs a battery pull. The ART sliders are not the trigger.
+  3. CC Hue past the last look (stock CC, `LOOKS.BIN` loaded): **no crash**.
+  4. No `LOOKS.BIN`: **no crash**.
+  5. **JPEG only**, same settings as 2: **no crash**.
+  → Needs a Caduceus look resolved in Color Creator **and** RAW recording. The long hang points to an image
+  job that never completes (deadlock/timeout), not a data fault. Diagnostic builds: §13.
+- **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG for every shot below.
+
+### 11.1 Color Creator capture safety (#115 / #117 Phase 1) — the crash that blocked v0.3.0
+Before you start: in an ART slot's submenu set **Grain = Med, Halation = Med, Glow = Bloom, Shadow Tint = any colour**.
+These are the settings that crashed v0.3.0 CC captures. Then switch Picture Mode to **Color Creator**.
+- [ ] Hue on a colour look (e.g. Portra 400): 3 shots in a row. JPEG **and** ORF saved, rec-view returns to live
+      view, no black screen.
+- [ ] Hue on a mono look (HP5 Plus / Tri-X): 3 shots. JPEG + ORF, no black screen.
+- [ ] Sequential low (burst) 5 frames on a colour look: all saved, camera keeps responding.
+- [ ] Power-cycle, shoot once in CC: no boot loop, look still applied.
+- Expected by design: CC looks show **no grain, halation or glow** (ART-only in 0.4.0). The ART sliders do not
+  affect CC.
+
+### 11.2 Color Creator values drive the look (#117 Phase 2)
+Same scene, tripod if possible, one look:
+- [ ] Vividness −4 / 0 / +3: saturation visibly lower / as designed / higher in live view **and** the JPEG.
+- [ ] Highlight −7 / +7: highlights visibly darker / brighter. Note whether +7 clips harshly (it moves both the
+      stock curve and the look's Whites).
+- [ ] Shadow −7 / +7: shadows visibly crushed / lifted.
+- [ ] ORF opened in a raw converter looks the same at every setting (RAW untouched).
+- [ ] Remove `EM10MOD/LOOKS.BIN`: Color Creator behaves 100% stock (the ring tints the image, Vividness is stock).
+
+### 11.3 Color Creator shows the film sim (#117 Phase 3a)
+- [ ] Shooting Menu → Picture Mode: the Color Creator entry reads the selected look's name instead of
+      "Color Creator". Note where else the name appears (SCP tile header, CC screen title, info display).
+- [ ] With the 6-look panel pack (§11.7), Hue 6 or higher: stock "Color Creator" text and stock CC colour.
+- Not in 0.4.0: the hue ring is not recoloured per look (spike: no-go, `port/docs/cc_quick_menu.md`).
+
+### 11.4 ART regression (unchanged path, must still pass)
+- [ ] ART slot with grain + halation look (e.g. starter pack grain 2/3 look): grain and halo visible, JPEG + ORF.
+- [ ] Glow = Bloom on an ART slot: live-view Bloom still shows.
+- [ ] SCP tile / sidebar / names as in v0.3.0.
+
+### 11.5 Lowest S/S (#101)
+- [ ] Custom Menu D1: "Lowest S/S Setting = Auto" under ISO-Auto Set; ISO-Auto Set still opens its stock screen.
+- [ ] OK on the row opens the picker (up = faster). Pick 1/250: the row reads 1/250.
+- [ ] P/A, ISO Auto, dim light: Auto = stock; 1/250 keeps the shutter at 1/250 or faster and ISO rises first. S/M unaffected.
+- [ ] Value survives a power cycle.
+
+### 11.6 Sharpness Off (#38, `--sharp-off`)
+Tripod scene with fine text and a dark-on-bright edge, ISO 200 and 3200 (`port/docs/tier0_sharp_shading.md` §4):
+- [ ] A look on an ART slot is visibly softer with no halo rim than v0.3.0 (or Natural at Sharpness 0).
+- [ ] Natural (0 and −2) and an unassigned ART slot are unchanged.
+- [ ] Play back and cycle every INFO page on a look shot: no hang.
+- [ ] `exiftool -Olympus:Sharpness` on a look JPEG: report the value (−5 expected).
+- [ ] Color Creator look: also softer? (CC job sharpening class not yet checked; report what you see.)
+- Live view stays sharpened by design.
+
+### 11.7 Control Panel export (cakelesscoder/caduceus-ep7#96) — optional, second card swap
+Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, exported by the PR's panel build) over
+`EM10MOD/LOOKS.BIN`, power-cycle. All on-camera rows on "Look". `emulator-only`: all 6 load in ART and CC.
+- [ ] ART picker shows the 6 names on ART slots 1..6 (Pop Art I … Light Tone): Split Glow, Split Only, Glow Only,
+      Halo Red, Clarity Pop, HSL Shift.
+- [ ] ART, live view + JPEG: Split Glow = teal shadows/orange highlights + bloom; Split Only = strongest split;
+      Glow Only = amber bloom; Halo Red = red halo; Clarity Pop = crisper + punchy colour; HSL Shift = obvious hue shift.
+- [ ] Color Creator Hue 0/1: split + HSL visible, **no** glow (effects are ART-only in CC). Hue 6: stock CC.
+
+## 12. v0.4.0 release smoke test (ART-only) — `camera-tested` PASS (2026-12-13)
+
+- **Build:** `dist/v0.4.0/`, recipe `port/releases/v0.4.0/edits.json`, fw label `0.4`, `--film-entry full-art --sharp-off`
+  (target `caduceus_art_ux` + `feature_sharp_off`; `feature_min_ss` included). `DCOLYMP/E1409999.BIN` =
+  `55c7115a5443ed5397be95de82ca4857a1f765bcbeafac936e36fd8655e625fb` (includes the #119 ART Sharpness row; same image as the
+  peer's `v0.4.0-rc2`), restore `9de6891f…`, `EM10MOD/LOOKS.BIN` =
+  `bd30fb34…` (starter pack with the 6 Control Panel looks). Color Creator code is not in this build (stock CC).
+- **Result (user-reported, 2026-12-13):** PASS on every §12 item, build `55c7115a…` (the user confirmed the
+  #119 Sharpness row was present and worked).
+- **Why a smoke test:** compared with rc1, Color Creator is dropped and the shared grain/halation/gamma code has
+  shifted, so this is a different binary even though its ART paths match rc1.
+- **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG.
+- [ ] Setup → Firmware shows Caduceus 0.4. Cold boot in P, A, ART: no boot loop.
+- [ ] ART picker: Portra 400 on Pop Art I; Split Glow on Grainy Film I; HSL Shift on Bleach Bypass II.
+- [ ] ART captures (JPEG + ORF, no black screen): a grain look (HP5 Plus), Split Glow, Halo Red, Clarity Pop; one
+      with the ART submenu Grain = Med + Halation = Med; a 5-frame burst.
+- [ ] Lowest S/S row still in Custom Menu D1 and works as in §11.5.
+- [ ] A look shot: EXIF `SharpnessSetting -5` (as §11.6).
+- [ ] #119 Sharpness row (`port/docs/tier0_sharp_shading.md` §5): ART submenu page 2, under Glow, reads **Look**.
+      Off / Low / Med / Camera visibly differ on a detailed scene (EXIF Sharpness -5 / -5 / -3 / -1 / camera's own).
+      The value survives a power cycle. Pin Hole III with no `LOOKS.BIN` still shoots (stock).
+- [ ] Picture Mode → Color Creator: stock behaviour, stock colours, a capture saves JPEG + ORF.
+
+## 13. Color Creator crash diagnostics (#115/#117) — derived from rc1 — `camera-tested` 2026-12-13: both CRASH
+
+Two `0x100`-only diagnostic builds, made by editing the rc1 recipe (no new code), not releases. Same fw label 0.4,
+same restore (`9de6891f…`) and pre-flight as §11. Flash one, test, then the other.
+
+| Tag | DCOLYMP SHA-256 | Change vs rc1 | Tests |
+|---|---|---|---|
+| `v0.4.0-diag-cc-noprop` | `9bda10dcbb05999fe7bb91d5aa53234ce15d3263533db0abed8d0a6d5400b637` | the 4 prop-getter calls in the CC look path (Hue in `cc_lookup`, Vividness/Highlight/Shadow in `cc_trim`) → `clr d0`: the image always uses look 0 with no trims | do the CC-specific live prop reads during capture trigger the hang? |
+| `v0.4.0-diag-cc-noosd` | `faffb34e6c3dfea1f31f5e5bd43c20a31343613864af98cd31d0a0ddf053bf1c` | the 5 global OSD hooks (`osd_string_get`, `osd_icon_draw`, 3 × SCP tile) not installed: stock menus/badges/names | does `feature_art_ux` UI code running during save/rec-view trigger it? |
+
+Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0.4.0` starter pack):
+- [ ] 3 single shots: JPEG + ORF saved, no hang.
+- [ ] 5-frame sequential burst.
+- [ ] (noprop only) the picture shows look 0 (Portra 400) at any Hue below 30; the menu name may still follow Hue.
+- **Result (user-reported, 2026-12-13):** `v0.4.0-diag-cc-noprop` **crashed like before**;
+  `v0.4.0-diag-cc-noosd` **crashed like before**. Neither the CC look-path prop reads nor the `feature_art_ux`
+  OSD/SCP hooks are the trigger. Analysis and next steps: `port/docs/cc_quick_menu.md` "Camera results".
+
+## 14. v0.4.0 + #39 IR swap + 4K 150M camera test — pending
+
+- **Build:** `dist/v0.4.0-test-ir-4k/`, recipe `port/releases/v0.4.0-test-ir-4k/edits.json` = the camera-tested v0.4.0
+  (`55c7115a…`) + 7 added edits, none changed (`--film-entry full-art --sharp-off --ir-swap --movie-4k-150`, fw label 0.4).
+  `DCOLYMP/E1409999.BIN` = `58c0e38e494aa5a69ec4e1faaced09159952a37986d5dbe44e0c66c931ee43bf`, restore `9de6891f…`,
+  starter LOOKS `bd30fb34…`. `emulator-only`: ir_swap, movie bitrate, sharp_off, sharp_menu, min_ss, art_ux, release-artifact
+  boot, `--from-edits` byte-identical.
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **IR swap (global, every mode):** on a normal (non-IR) body, red and blue are expected to swap.
+  - [ ] P mode JPEG of a scene with blue sky / red object: R and B swapped; a grey card stays neutral after WB.
+  - [ ] Live view: note whether it is swapped too (the hook is in the dev-stage CCM; LV is unknown).
+  - [ ] ORF opened in a raw converter: normal colours (expected: RAW untouched).
+  - [ ] ART look shot: still saves JPEG + ORF; no boot loop on a cold boot in P and ART.
+- **4K 150M** (V30 or faster card):
+  - [ ] Movie 4K 30p, record ≥ 1 min: no "card too slow" stop; the file plays. Bitrate check with
+        `exiftool -AvgBitrate` (or file size ≈ 1.1 GB/min; stock 100 M ≈ 0.75 GB/min).
+  - [ ] Same for 25p and 24p (short clips).
+  - [ ] FHD clip: unchanged, stock bitrate.
+- **Afterwards:** flash `dist/v0.4.0/` back (IR swap is global).

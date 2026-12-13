@@ -1,6 +1,6 @@
 # Tier 1 — IR R↔B swap (E140)
 
-**Status:** `analysis/guess`; no code or firmware change.
+**Status:** implemented as `feature_ir_swap` (release flag `--ir-swap`), `emulator-only`; camera test needs an IR-converted body. See "Implementation" at the end.
 **Issue:** #39 (Tier 1 batch).
 
 ## Goal
@@ -46,3 +46,22 @@ look format or Control Panel semantics.
 - The `dev_stage1_ccm` call site is indirect or table-driven; the exact call instruction is not yet
   located.
 - Whether the swap belongs before or after the stock CCM's saturation/WB adjustments needs a pixel test.
+
+## Implementation (2026-12-13, `emulator-only`)
+
+- Hook `0x603be3fb` `call 0x603ba57e,[d2,d3,a2,a3],84` (stock `cd83c1f054`) → 5-B jmp through a section gate
+  (site in Sec 2, code in the Sec 6 extension at `0x6122ad80`, 46 B). The gate sits in the Sec 2 tail
+  (`0x6055b7e0` in `caduceus_art_ux_tier1`) or the Sec 7 tail where Sec 2 is full.
+- `ir_e` repeats the stock call from the same sp (stack args `(4..20,sp)` unchanged), then recomputes the output
+  pointer as `(12,d3)+80` (the caller builds a0 that way at `0x603be3ce..f7`; d3 is callee-saved) and swaps columns
+  0/2 of the 9 × s16 matrix. No static save area, so it is re-entrant. d0/d1/a0/a1 are dead at the resume `0x603be400`.
+- The first version (#75) lived at `0x6055b750` in the Sec 2 tail. That slot now holds `feature_halation_cpu` `.hlc_pc`,
+  which is why the two modules were marked as conflicting. The conflict is gone.
+- `verify_ir_swap_emu.mjs`: direct swap check, then a real-boot mid-function call entering at the site with the
+  stock CCM stage stubbed to `ret` for the call: gate open → swapped and the resume is reached; gate closed (COPIED bit 8
+  clear) → stock path, matrix untouched; d2/d3/a2/a3/sp equal on both paths.
+
+**Camera test (IR body only):** a JPEG of a neutral grey card under daylight stays neutral; foliage renders
+blue-ish/white instead of red ("false colour" IR look); RAW is unchanged. On a normal body the swap visibly
+swaps red and blue, so a quick sanity shot on any body also shows the hook runs. Whether live view is swapped too is
+unknown (`analysis/guess`: the stage may be capture-only).

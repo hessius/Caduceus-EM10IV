@@ -65,7 +65,7 @@
 - **Status:** fix applied; CC + HP5 re-test pending (`camera-tested`).
 - **Reference:** `port/docs/history/v0.3.0_crash_bisect.md`.
 
-## 6. Color Creator film-sim integration disabled in v0.3.0 (CC still-capture crash)
+## 6. Color Creator film-sim integration disabled in v0.3.0 and v0.4.0 (CC still-capture crash)
 - **Symptom:** in the `full-ux` build, every Color Creator still-capture crashed after the
   shutter (JPEG written, `.ORF` missing, black screen, hard power-cycle needed). Live view
   and ART mode were fine.
@@ -78,7 +78,18 @@
   pipeline (split tone, grain, halation, halo-colour sliders, atlas).
 - **Status:** `camera-tested` crash; ART-only build is `emulator-only` until the camera
   re-test.
-- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`.
+- **Re-enable (v0.4.0, #117, `emulator-only`):** revised mechanism (`analysis/guess`): the
+  ART Grain/Halation sliders pushed ART-only passes (GF II work-list, 0x80 Soft Focus, CPU halo)
+  onto every Color Creator (key 11) job. The prop-read count is not the cause (ART captures do more
+  reads and work). Grain/halation gates now accept key 2 only, so Color Creator keeps colour,
+  tone, base curve and the look's own split tone, without grain/halation/glow. See
+  `port/docs/cc_quick_menu.md`.
+- **Camera re-test 2026-12-13 (`camera-tested`): NOT fixed.** `v0.4.0-rc1` still crashes, and now saves
+  nothing. The crash needs a look resolved in Color Creator **and** RAW recording: JPEG-only, stock CC Hue and
+  no `LOOKS.BIN` all work, and the ART sliders don't matter. Two diagnostic builds (no CC prop reads; no
+  art_ux OSD hooks) also crash. v0.4.0 ships ART-only. Next steps: `cc_quick_menu.md` "Camera results".
+- **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
+  `port/docs/cc_quick_menu.md`.
 
 ## 7. Freeze after rapid shots with a Bloom look (seen once, not reproduced)
 - **Symptom:** v0.3.0 image `0dd624ac…` (flashed as provisional `v0.3.1`) in P mode with test-pack `Bloom 5`

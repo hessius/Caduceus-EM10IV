@@ -51,6 +51,7 @@
     .equ L_SH_TINT, 112            /* shadow tint prop (0 Look,1 Off,2..13 colour+2) */
     .equ L_SH_AMT, 116             /* shadow amount prop (0 Look,1 Off,2 Low,3 Med,4 High) */
     .equ L_HL_TINT, 120
+    .equ L_CC, 24                  /* #117: 1 = Color Creator look (free slot below the saved regs) */
     .equ L_HL_AMT, 124
 
     /* Prop getter defaults & constants */
@@ -103,6 +104,15 @@ gm_hook:
     cmp   0,a0
     beq   gm_none
 
+    /* #117: (24,sp) = 1 for a Color Creator look (rec == E140_CC_REC) */
+    clr   d2
+    mov   a1,d3
+    cmp   E140_CC_REC,d3
+    bne   1f
+    mov   1,d2
+1:
+    mov   d2,(L_CC,sp)
+
     /* a0 = P, a1 = rec, d0 = slot, d1 = looks_meta (n | ver<<16) */
     mov   d1,d3
     lsr   16,d3                   /* d3 = LOOKS.BIN version */
@@ -149,6 +159,17 @@ gm_nosel:
     movbu (8,a1),d0
     mov   d0,(L_HIGHLIGHT,sp)
 
+    /* #117: Color Creator looks ignore the ART split sliders (all four = Look) */
+    mov   (L_CC,sp),d0
+    cmp   0,d0
+    beq   gm_props
+    clr   d0
+    mov   d0,(L_SH_TINT,sp)
+    mov   d0,(L_SH_AMT,sp)
+    mov   d0,(L_HL_TINT,sp)
+    mov   d0,(L_HL_AMT,sp)
+    bra   gm_props_done
+gm_props:
     /* Read split tone settings via prop_getter (key/idx) - hooked to handle new split tone keys */
     mov   E140_PROP_SH_TINT,d0
     mov   E140_PROP_SH_TINT_IDX,d1
@@ -170,6 +191,7 @@ gm_nosel:
     mov   PROP_DEFAULT,a0
     call  E140_PROP_GETTER,[d2,d3],12
     mov   d0,(L_HL_AMT,sp)
+gm_props_done:
 
     mov   (L_SH_TINT,sp),d0
     mov   (L_SH_AMT,sp),d1

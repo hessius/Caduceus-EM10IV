@@ -4,12 +4,13 @@
  * preserving the ART/Natural look key (2) and restoring full chroma gains in
  * Combiner 1 (Y-only grain).
  *
- * NOTE: Color Creator (key 11) grain level 3 is DISABLED. Forcing the Grainy
- * Film II work-list + texture into a Color Creator still job crashed the camera
- * at grain level 3 (HP5 Plus etc.): the CC job's device entries are not the GF
- * device, so the texture tile was never allocated while the GF work-list
- * referenced it. grain 1/2 in CC (Combiner 1 gain only, no texture) remain
- * enabled. See port/docs/v0.3.0_crash_bisect.md.
+ * NOTE: Color Creator (key 11) jobs are never touched (#117). Forcing the Grainy
+ * Film II work-list into a Color Creator still job crashed the camera after the
+ * JPEG (#115): first at grain level 3 (texture tile never allocated, the CC job's
+ * device entries are not the GF device), then for every look once the ART Grain
+ * slider (feature_art_ux) pushed a grain level onto CC looks. gr_wl, gr_sel and
+ * gr_c1 now accept the ART/Natural key (2) only; Color Creator keeps its stock
+ * work-list and combiners. See port/docs/v0.3.0_cc_crash_issue.md.
  *
  * Placement: Section 5 free tail 0x60b8ee50 .. <0x60b8eff0 (max 416 B).
  * Rules: zero clr aN; zero writes into .text; preserve caller ABI at every hook.
@@ -64,11 +65,8 @@ gr_wl:
     cmp   2,d0
     beq   gr_wl_stock
     mov   (11308,a2),d0
-    cmp   2,d0
-    beq   1f
-    cmp   11,d0
+    cmp   2,d0                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   gr_wl_stock
-1:
     movhu (16,a3),d0                 /* job+20: job type gate (0x60366506) */
     mov   d0,d1
     and   0xf00,d1
@@ -93,22 +91,12 @@ gr_wl:
     cmp   0,d0
     beq   gr_wl_stock
 
-    /* Color Creator (key 11) + grain level 3: the GF texture tile will not
-     * allocate (the CC job is not the GF device), so skip the GF work-list and
-     * keep the stock Color Creator list. grain 1/2 in CC use only the Combiner 1
-     * gain and remain enabled. */
-    mov   (11308,a2),d1
-    cmp   11,d1
-    bne   3f
-    cmp   3,d0
-    bge   gr_wl_stock
-3:
-    mov   (11308,a2),d2              /* save original key 2 or 11 (d2 free here) */
+    mov   (11308,a2),d2              /* save original key 2 (d2 free here) */
     mov   GF_II_KEY,d0
     mov   d0,(11308,a2)
     mov   a2,a0
     call  E140_WL_GF,[],4
-    mov   d2,(11308,a2)              /* restore original key 2 or 11 */
+    mov   d2,(11308,a2)              /* restore original key 2 */
     bra   gr_wl_ret
 
 gr_wl_stock:
@@ -174,11 +162,8 @@ gr_free:
  * ========================================================================= */
 gr_sel:
     mov   (52,a0),d0
-    cmp   2,d0
-    beq   1f
-    cmp   11,d0
+    cmp   2,d0                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   gr_sel_stock
-1:
     mov   (a2),a1
     movbu (16,a1),d1
     cmp   0,d1
@@ -202,9 +187,7 @@ gr_c1:
     mov   d0,(4,a2)
     mov   (4,sp),a0
     mov   (52,a0),d0
-    cmp   2,d0
-    beq   1f
-    cmp   11,d0
+    cmp   2,d0                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     beq   1f
     mov   3822,d0
     jmp   E140_C1_CONT

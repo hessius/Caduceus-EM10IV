@@ -8,6 +8,8 @@ Builds one deterministic module for any of:
 Layout:
   Section 1 tail 0x60210090..<0x602107e0 : shared core (+ ART hooks when enabled)
   Section 3 tail 0x605b1e40..<0x605b1ff0 : Color Wheel resolver + WB-tint bypass
+  Ext Sec 6     0x61227800..<0x61227bc0 : Color Creator Vividness/Highlight/Shadow trims (#117)
+  Ext Sec 6     0x61227bc0..<0x61227c00 : 64 B trimmed CC record copy (runtime scratch)
   Section 9 tail 0x6143a1f0..<0x6143a7e0 : ART look labels/initials
 
 The two entry points share exactly one copy of cc_sel/cc_hl/fs_hook/fs_apply.
@@ -18,6 +20,11 @@ SEC1_AT = 0x60210090
 SEC1_LIMIT = 0x602107E0
 SEC3_CC_AT = 0x605B1E40
 SEC3_CC_LIMIT = 0x605B1FF0
+# #117: Color Creator trims in extended Sec 6 (needs feature_sec6_ext):
+# code + table at CC_TRIM_AT, 64 B trimmed record copy (runtime scratch) at CC_REC.
+CC_TRIM_AT = 0x61227800
+CC_REC = 0x61227BC0
+CC_TRIM_END = 0x61227C00
 SEC9_AT = 0x6143A1F0
 SEC9_LIMIT = 0x6143A7E0
 
@@ -50,6 +57,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"unknown film_entry {film_entry!r}")
     enable_art = int(film_entry in ("art-mode", "both"))
     enable_cc = int(film_entry in ("color-wheel", "both"))
+    enable_cc_trim = int(bool(enable_cc) and "feature_sec6_ext" in helpers.get("selected_modules", ()))
 
     hk_dev = cfg["hooks"]["dev_stage_gamma_hook"]
     hk_sel = cfg["hooks"]["color_selector_sel"]
@@ -123,6 +131,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         entry_cc_syms = {
             "E140_PROP_GETTER": svc["prop_getter"],
             "E140_PROP_HUE_KEY": ui["prop_cc_hue_key"],
+            "ENABLE_CC_TRIM": enable_cc_trim,
+            "E140_CC_TRIM": hex(CC_TRIM_AT),
             "E140_CORE_RESOLVE_LOOK": hex(core_out["resolve_look"]),
             "E140_WB_CC_RUN": hk_wb["cc_run"],
             "E140_WB_CC_SKIP": hk_wb["cc_skip"],
@@ -158,7 +168,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             f"caduceus_core ({film_entry}) shared HSL/CCM/Tone pipeline in proven "
             f"sec-1 tail ({len(core_blob)} B, "
             f"cc_sel=0x{core_out['cc_sel']:08x} cc_hl=0x{core_out['cc_hl']:08x} "
-            f"fs_hook=0x{core_out['fs_hook']:08x} fs_apply=0x{core_out['fs_apply']:08x})"
+            f"fs_hook=0x{core_out['fs_hook']:08x} fs_apply=0x{core_out['fs_apply']:08x} "
+            f"resolve_look=0x{core_out['resolve_look']:08x})"
         ),
     })
 
@@ -169,10 +180,45 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "expect": "ff" * len(cc_blob),
             "new": cc_blob.hex(),
             "why": (
-                f"entry_color_wheel resolver + WB bypass in proven sec-3 free tail "
-                f"({len(cc_blob)} B, cc_lookup=0x{entry_cc_out['cc_lookup']:08x})"
+                f"entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass "
+                f"in proven sec-3 free tail ({len(cc_blob)} B, "
+                f"cc_lookup=0x{entry_cc_out['cc_lookup']:08x})"
             ),
         })
+        if enable_cc_trim:
+            trim_syms = {
+                "E140_PROP_GETTER": svc["prop_getter"],
+                "E140_PROP_VIVID_KEY": ui["prop_cc_vivid_key"],
+                "E140_PROP_HIGHLIGHT_KEY": ui["prop_highlight_key"],
+                "E140_PROP_SHADOW_KEY": ui["prop_shadow_key"],
+                "E140_CC_REC": hex(CC_REC),
+            }
+            trim_blob, trim_out = _assemble_blob(
+                assemble_asm, (here / "cc_trim.s").read_text(), CC_TRIM_AT, trim_syms, "data_start"
+            )
+            if trim_out["cc_trim"] != CC_TRIM_AT:
+                raise RuntimeError("cc_trim must be the first symbol of cc_trim.s")
+            if CC_TRIM_AT + len(trim_blob) > CC_REC:
+                raise RuntimeError(f"cc_trim overflowed its Sec 6 range: {len(trim_blob)} B > {CC_REC - CC_TRIM_AT}")
+            edits.append({
+                "kind": "0x100",
+                "addr": f"0x{CC_TRIM_AT:08x}",
+                "expect": "ff" * len(trim_blob),
+                "new": trim_blob.hex(),
+                "why": (
+                    f"Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 "
+                    f"({len(trim_blob)} B, cc_trim=0x{CC_TRIM_AT:08x})"
+                ),
+            })
+            edits.append({
+                "kind": "0x100",
+                "addr": f"0x{CC_REC:08x}",
+                "expect": "ff" * (CC_TRIM_END - CC_REC),
+                "new": "00" * (CC_TRIM_END - CC_REC),
+                "why": "Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6",
+            })
+            symbols.update({f"cc_trim.{k}": hex(v) for k, v in trim_out.items()})
+            symbols["cc_rec"] = hex(CC_REC)
         jmp_wb = _make_jmp(assemble_asm, site_wb, entry_cc_out["cc_wb"], 9)
         edits.append({
             "kind": "0x100",

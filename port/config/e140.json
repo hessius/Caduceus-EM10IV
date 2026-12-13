@@ -315,6 +315,44 @@
       "resume": "0x603be400",
       "callee": "0x603ba57e"
     },
+    "video_rot": {
+      "note": "#125 vertical video (feature_video_rot, --video-rot): orientation getter 0x6006d167 (E-P7 0x6006d157 shape; d0 = EXIF code; clobbers d0/a0, retf) and latch byte 0x6203c8ba (sensor-module .bss padding: u16 0x6203c8b8 movhu-only, u32 0x6203c8bc; no literal in any alias; inside the reset clear 0x62038100..0x6203c934). analysis/guess until emulator-checked; see port/docs/video_rotation.md.",
+      "getter": "0x6006d167",
+      "latch": "0x6203c8ba"
+    },
+    "video_rot_disp_hook": {
+      "note": "#125: AVM command dispatch computed jump (dispatcher 0x603e0eec, table 0x60536088 {id, case}); one hook for REC_START (case 0x603e0f5b) and REC_FREE (case 0x603e0f87, replayed 0x603e0f87..0x603e0f9a: log 0x603e1dc0 with str 0x60535ee0, handler 0x603e12f1). Gate has no jump back (19 B).",
+      "site": "0x603e0f40",
+      "length": 5,
+      "stock_hex": "f82004f0f4",
+      "case_rec_start": "0x603e0f5b",
+      "case_rec_free": "0x603e0f87",
+      "rec_free_case_hex": "8010fcdce05e5360cd310e000498cd5c03f020",
+      "avm_log": "0x603e1dc0",
+      "str_rec_free": "0x60535ee0"
+    },
+    "video_rot_start_hook": {
+      "site": "0x603e0f69",
+      "length": 5,
+      "stock_hex": "cdf701f020",
+      "callee": "0x603e1160",
+      "resume": "0x603e0f6e",
+      "note": "v0.4.1-test-rot recipe only (superseded by video_rot_disp_hook); kept so that recipe still rebuilds with --from-edits"
+    },
+    "video_rot_free_hook": {
+      "site": "0x603e0f95",
+      "length": 5,
+      "stock_hex": "cd5c03f020",
+      "callee": "0x603e12f1",
+      "resume": "0x603e0f9a",
+      "note": "v0.4.1-test-rot recipe only (superseded by video_rot_disp_hook)"
+    },
+    "video_rot_mat_hook": {
+      "site": "0x61308ad0",
+      "length": 6,
+      "stock_hex": "fad090004304",
+      "resume": "0x61308ad6"
+    },
     "grain_wl_hook": {
       "site": "0x6036248a",
       "resume": "0x60362492",
@@ -508,6 +546,109 @@
       "site": "0x6018c9bd",
       "length": 7,
       "stock_hex": "dd8647ecfff034"
+    },
+    "v040_release_data_sites": {
+      "note": "Reviewed in-place sites of the v0.4.0 release (#101 feature_min_ss menu/validator/AE-builder edits, #38 feature_sharp_off capture Sharpness getter hook) so the committed recipe rebuilds via --from-edits. Each range equals the module's own allowlisted edit.",
+      "extra_sites": [
+        {
+          "site": "0x61137a12",
+          "length": 6
+        },
+        {
+          "site": "0x61146050",
+          "length": 4
+        },
+        {
+          "site": "0x61163630",
+          "length": 4
+        },
+        {
+          "site": "0x61133408",
+          "length": 16
+        },
+        {
+          "site": "0x6113342c",
+          "length": 16
+        },
+        {
+          "site": "0x611b99c4",
+          "length": 8
+        },
+        {
+          "site": "0x611b98a4",
+          "length": 8
+        },
+        {
+          "site": "0x604d3f28",
+          "length": 4
+        },
+        {
+          "site": "0x604d3f30",
+          "length": 2
+        },
+        {
+          "site": "0x604ceaaa",
+          "length": 2
+        },
+        {
+          "site": "0x604ceada",
+          "length": 2
+        },
+        {
+          "site": "0x60433f64",
+          "length": 44
+        },
+        {
+          "site": "0x602b6f86",
+          "length": 7
+        }
+      ]
+    },
+    "v040_sharp_row_sites": {
+      "note": "#119 ART submenu Sharpness row (feature_sharp_off + feature_art_ux): sid 877 -> 0xF5F1 idx 10, validator record 539 -> [0..4], group-8 state 0x18b -> popup on sid 877 / label 0x76, popup descriptor lookup base + count re-pointed to the relocated table (Sec 6 ext 0x6122a100). Each range equals the module's own allowlisted edit.",
+      "extra_sites": [
+        {
+          "site": "0x604d95c8",
+          "length": 4
+        },
+        {
+          "site": "0x604d18f4",
+          "length": 10
+        },
+        {
+          "site": "0x6117df84",
+          "length": 24
+        },
+        {
+          "site": "0x60e89904",
+          "length": 4
+        },
+        {
+          "site": "0x60e89919",
+          "length": 1
+        }
+      ]
+    },
+    "v040_tier1_sites": {
+      "note": "#39 Tier 1: feature_movie_bitrate data words (4K UHD 30/25/24p cells of the bitrate table 0x605374c0 + ulMaxBitrate imm32 0x603de91f). feature_ir_swap uses ir_swap_hook. Each range equals the module's own allowlisted edit.",
+      "extra_sites": [
+        {
+          "site": "0x60537538",
+          "length": 4
+        },
+        {
+          "site": "0x60537548",
+          "length": 4
+        },
+        {
+          "site": "0x60537558",
+          "length": 4
+        },
+        {
+          "site": "0x603de91f",
+          "length": 4
+        }
+      ]
     }
   },
   "ui": {
@@ -519,8 +660,12 @@
     "color_hue_sid": 617,
     "prop_cc_hue_key": "0xe8f1",
     "color_vividness_sid": 618,
+    "prop_cc_vivid_key": "0xe909",
     "highlight_sid": 383,
+    "prop_highlight_key": "0x3719",
     "shadow_sid": 384,
+    "prop_shadow_key": "0x3739",
+    "sid_prop_table": "0x604d8814",
     "color_creator_ctrl": "0x6116a324",
     "color_creator_view": "0x6116a84c",
     "art_picmode_sids": [

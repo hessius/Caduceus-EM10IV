@@ -1,11 +1,18 @@
 /* ============================================================================
- * Caduceus E140 — IR R<->B swap (Tier 1, opt-in)
+ * Caduceus E140 — IR R<->B swap (Tier 1 #39, opt-in build flag --ir-swap)
  *
- * Hook: 0x603be3fb `call dev_stage1_ccm,[d2,d3,a2,a3],84` -> 5-B jmp to ir_e.
- * ir_e calls the stock CCM stage, then swaps columns 0/2 of the 9 x s16
- * output matrix at a0 (output+80). Rows stay normalized (row sums unchanged).
+ * Hook: 0x603be3fb `call dev_stage1_ccm,[d2,d3,a2,a3],84` -> 5-B jmp, routed
+ * through a section gate (site is Sec 2, this code is in the Sec 6 extension).
+ * ir_e makes the identical stock call (same sp, so the stack arguments at
+ * (4..20,sp) are unchanged), then swaps columns 0/2 of the 9 x s16 output
+ * matrix. Rows keep their sums (white balance neutral stays neutral).
  *
- * Placement: proven Section 2 tail 0x6055b750..<0x6055b7f0.
+ * Output pointer: the caller computes a0 = (12,d3) + 80 (0x603be3ce..f7) and
+ * d3 is callee-saved, so it is recomputed after the call: no static save
+ * area, re-entrant. d0/d1/a0/a1 are dead at the resume 0x603be400
+ * (`mov d3,a0; call ...`).
+ *
+ * Placement: Sec 6 extension 0x6122ad80..<0x6122ae00.
  * ============================================================================ */
     .am33_2
     .text
@@ -15,16 +22,11 @@
 
 _start:
 ir_e:
-    mov   a0,(ir_save)
-    mov   a3,(ir_save+4)
-    mov   d2,(ir_save+8)
-    mov   a2,(ir_save+12)
     call  E140_CCM_STAGE,[d2,d3,a2,a3],84
-    mov   (ir_save),a0
+    mov   d3,a0
+    mov   (12,a0),a0
+    add   80,a0
     call  ir_swap_matrix,[],0
-    mov   (ir_save+8),d2
-    mov   (ir_save+12),a2
-    mov   (ir_save+4),a3
     jmp   E140_CCM_RETURN
 
 /* a0 = 3x3 s16 matrix; swap column 0 with column 2 in each row. */
@@ -40,10 +42,3 @@ isw_loop:
     add   -1,a0
     bne   isw_loop
     ret   [],0
-
-    .balign 4
-ir_save:
-    .long 0
-    .long 0
-    .long 0
-    .long 0

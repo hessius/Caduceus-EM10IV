@@ -16,7 +16,7 @@
  *   3. Work-list + `hlc_sf_final` entry gating (`0x6036ae23` bailout vs `0x6036aca8` active path):
  *        - Bloom-only (`eff=1, tint=0`), Clarity (`eff=3`), Off (`eff=0`), stock Soft Focus (`0x01010065`),
  *          job+12=1, LV (`job+20=0x0030`), and missing LOOKS.BIN bail straight to 0x6036ae23.
- *        - Halation (`eff=2, tint=0..4`, `str=1..5`) & Bloom+Tint (`eff=1, tint=1..4`) on key=11 & key=2
+ *        - Halation (`eff=2, tint=0..4`, `str=1..5`) & Bloom+Tint (`eff=1, tint=1..4`) on key=2 (key=11 Color Creator -> stock, #117)
  *          reach 0x6036aca8 with exact `(tint << 4) | stage`.
  *   4. Live-camera Color Creator `Halo+Grain` + `HaloRedM` S1/S2 boot & shutter smoke tests.
  */
@@ -266,7 +266,7 @@ function readMemBuf(s, addr, totalLen) {
   return Buffer.concat(chunks);
 }
 
-function makeJobBuf({ key = 11, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0 } = {}) {
+function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0 } = {}) {
   const job = Buffer.alloc(15520);
   job.writeUInt8(job12 & 0xff, 12);
   job.writeUInt32LE(flags >>> 0, 16);
@@ -477,7 +477,7 @@ await runWithSession(true, async (s) => {
     [10, 'HaloGrain', true],
   ]) {
     assert.equal(s.step(`SET:617=${slot}`).ok, true);
-    const job = makeJobBuf({ key: 11, jobType: 0x1000 });
+    const job = makeJobBuf({ key: 2, jobType: 0x1000 });
     const rw = s.input({
       type: 'debug', op: 'call', fn: 0x60362441, frame: [0xb0, 16],
       regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
@@ -519,16 +519,17 @@ await runWithSession(true, async (s) => {
 
   for (const [slot, label] of [[0, 'Off'], [1, 'Bloom4 tint=0'], [3, 'Clarity4']]) {
     assert.equal(s.step(`SET:617=${slot}`).ok, true);
-    const res = testSfEntry({ key: 11, jobType: 0x1000 });
+    const res = testSfEntry({ key: 2, jobType: 0x1000 });
     assert.equal(res.stopPc, SF_FINAL_STOCK, `${label} must bail to stock 0x6036ae23`);
   }
   // Negative job gates on active HaloRedM slot
   assert.equal(s.step('SET:617=2').ok, true);
   for (const [label, opts] of [
+    ['Color Creator key 11 (#117)', { key: 11, jobType: 0x1000 }],
     ['stock SF key', { key: SF_KEY, job12: 0 }],
-    ['job+12=1',     { key: 11, job12: 1 }],
-    ['LV 0x0030',    { key: 11, jobType: 0x0030 }],
-    ['type 0x100',   { key: 11, jobType: 0x100 }],
+    ['job+12=1',     { key: 2, job12: 1 }],
+    ['LV 0x0030',    { key: 2, jobType: 0x0030 }],
+    ['type 0x100',   { key: 2, jobType: 0x100 }],
   ]) {
     const res = testSfEntry(opts);
     assert.equal(res.stopPc, SF_FINAL_STOCK, `${label} must bail to stock 0x6036ae23`);
@@ -546,13 +547,14 @@ await runWithSession(true, async (s) => {
     [10, (1 << 4) | 2, 'HaloGrain'],
   ]) {
     assert.equal(s.step(`SET:617=${slot}`).ok, true);
-    for (const key of [11, 2]) {
+    assert.equal(testSfEntry({ key: 11, jobType: 0x1000 }).stopPc, SF_FINAL_STOCK, `${label} key=11 (CC) must bail to stock (#117)`);
+    for (const key of [2]) {
       const res = testSfEntry({ key, jobType: 0x1000 });
       assert.equal(res.stopPc, SF_INTERMEDIATE, `${label} key=${key} must enter 0x6036aca8`);
       assert.equal(res.word, expWord, `${label} key=${key} word 0x${(res.word ?? -1).toString(16)} != 0x${expWord.toString(16)}`);
     }
   }
-  console.log('  [PASS] hlc_sf_final entry gates & word encoding (eff=1..3, tint=0..4, str=1..5, key=11/2)');
+  console.log('  [PASS] hlc_sf_final entry gates & word encoding (eff=1..3, tint=0..4, str=1..5, key=2; key=11 CC -> stock)');
 
   // 5b. Combiner 11/12 SF weights under ENABLE_HALATION_CPU=1 (eff=2 -> neutral 1024, eff=1 -> 748, eff=3 -> 1340)
   {
@@ -599,7 +601,7 @@ await runWithSession(true, async (s) => {
       [3, 'Clarity4 (eff=3,str=4)', [1340, 1340, 1340], [-316, -316, -316], [0, 0, 0], [1024, 1024, 1024]],
     ]) {
       assert.equal(s.step(`SET:617=${slot}`).ok, true);
-      for (const key of [11, 2]) {
+      for (const key of [2]) {
         const c11 = runComb(0x603adcb8, key);
         assert.deepEqual(c11.a, expC11A, `${label} key=${key} C11 A`);
         assert.deepEqual(c11.b, expC11B, `${label} key=${key} C11 B`);
@@ -642,7 +644,7 @@ await runWithSession(true, async (s) => {
 // 6. Missing LOOKS.BIN -> bails cleanly to stock 0x6036ae23
 await runWithSession(false, async (s) => {
   s.step('wait:800');
-  const job = makeJobBuf({ key: 11, jobType: 0x1000 });
+  const job = makeJobBuf({ key: 2, jobType: 0x1000 });
   const r = s.input({
     type: 'debug', op: 'call', fn: HLC_SF_FINAL, frame: [0xf0, 32],
     stops: [SF_FINAL_STOCK, SF_INTERMEDIATE],
