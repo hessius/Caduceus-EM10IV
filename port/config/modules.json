@@ -208,17 +208,17 @@
     "feature_ir_swap": {
       "kind": "feature",
       "depends_on": [
-        "feature_caduceus"
+        "feature_sec6_ext"
       ],
       "conflicts": [],
       "sections": [
-        2
+        6
       ],
-      "estimated_bytes": 104,
+      "estimated_bytes": 64,
       "hooks": [
         "0x603be3fb"
       ],
-      "description": "IR-converted sensor R/B swap at the stock CCM stage (opt-in, image-only)."
+      "description": "IR R<->B swap (build flag --ir-swap, #39): wraps the stock CCM stage call 0x603be3fb (gated, Sec 6 ext 0x6122ad80) and swaps columns 0/2 of the 3x3 output matrix. For IR-converted bodies only."
     },
     "feature_grain_gain": {
       "kind": "feature",
@@ -290,8 +290,7 @@
       ],
       "conflicts": [
         "feature_art_thumbnails",
-        "feature_grain_select",
-        "feature_ir_swap"
+        "feature_grain_select"
       ],
       "sections": [
         1,
@@ -412,6 +411,15 @@
         "0x602b6f86"
       ],
       "description": "Sharpness for Caduceus looks (build flag --sharp-off, #38): stills capture Sharpness from the ART submenu Sharpness row (#119: Look/Off/Low/Med/Camera = -5/-5/-3/-1/stock; sid 877 re-pointed to 0xF5F1 idx 10) while a look is active. With feature_art_ux the row is added to every ART page."
+    },
+    "feature_movie_bitrate": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "4K UHD 30p/25p/24p at 150 Mbit/s instead of 100 (build flag --movie-4k-150, #39): data only, bitrate table 0x605374c0 mode 1 column F + ulMaxBitrate ceiling imm 0x603de91f 105 M -> 157.5 M. Needs a V30 card."
     }
   }
 }
