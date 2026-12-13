@@ -423,3 +423,49 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   - [ ] Start vertical, rotate during the clip: keeps the start orientation (by design).
   - [ ] A rotated clip plays on the camera. A clip that won't play: keep it, shoot a level clip, report.
 - [ ] Stills regression: an ART look shot saves JPEG + ORF; cold boot in P and ART, no loop.
+
+## 16. v0.4.1-test-cc = v0.4.0 + Color Creator film-sim quick menu (#117) with the #115 capture fix — pending
+
+- **Build (flash this one first):** `dist/v0.4.1-test-cc/`, recipe `port/releases/v0.4.1-test-cc/edits.json`
+  (`--film-entry full-ux --sharp-off`, fw label 0.4): the v0.4.0 module set + the Color Creator entry. No Tier-1 flags
+  (IR swap hooks the same CCM stage a CC capture runs). `DCOLYMP/E1409999.BIN` =
+  `f4e145318363a6c30389c9ddf1cd707e367b3a88d53a6c83b051aefc8732680f`, restore `9de6891f…`, starter LOOKS `bd30fb34…`.
+- **Stacked build, only after §16 passes:** `v0.4.1-test-all-cc` (`--film-entry full-ux --sharp-off --ir-swap
+  --movie-4k-150 --video-rot`), `DCOLYMP/E1409999.BIN` = `d95bee2ca0d3286c465b19e9d0834bb8800ddf508bc82df80f9b0d032c9a3983`:
+  then the §15 items plus one CC look RAW+JPEG capture.
+- **The fix (`analysis/guess`, `port/docs/cc_quick_menu.md` "v0.4.1 fix attempt 2"):** Sharpness Off is ART-only
+  (Color Creator keeps stock Sharpness), and with Vividness, Highlight and Shadow all 0 a CC look uses the `LOOKS.BIN`
+  record directly (the camera-tested minimal-CC data path, no `cc_rec` copy). This assumes two causes: v0.3.0's (fixed
+  by #117) and a new one in rc1 (the symptom changed from "JPEG saved" to "nothing saved").
+- **`emulator-only`:** Phase 3 regression, binary audit (0 gap bytes, 0 `clr aN`), CC quick menu (36 trim cases incl.
+  neutral → LOOKS.BIN record, names, CC gamma ignores the ART split sliders via picture mode), Sharpness: CC look → stock,
+  ART look → −5 on this exact recipe; `--from-edits` byte-identical (both recipes). ART-only recipes unchanged
+  (v0.4.0 `55c7115a…`, v0.4.1-test-all `86c652a7…` rebuild identical).
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after
+  flashing. **RAW+JPEG for every shot**, all ART submenu rows on Look.
+
+### 16.1 Control
+- [ ] ART slot with a look (Portra 400 on Pop Art I), RAW+JPEG, 2 shots: JPEG + ORF, no hang.
+
+### 16.2 Color Creator, dials neutral (the sharpness fix alone)
+Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, Shadow 0**.
+- [ ] 3 single shots: JPEG + ORF saved, rec-view returns, no blinking-SD hang.
+- [ ] A mono look (HP5 Plus / Tri-X Hue): 2 shots.
+- [ ] 5-frame sequential burst on Portra 400.
+- [ ] EXIF of one shot: `exiftool -Olympus:Sharpness -Olympus:PictureMode*` (expect the camera's own value, not −5).
+- If this crashes, stop and report: neither change was the trigger (next: recipe bisection, `cc_quick_menu.md`).
+
+### 16.3 Color Creator, one dial trimmed (adds the cc_trim copy)
+- [ ] Vividness +1 (Highlight/Shadow 0): 3 shots + a 5-frame burst. JPEG + ORF, no hang.
+- [ ] Highlight +3, Shadow −3: 2 shots.
+- If 16.2 passes and this crashes, report: the `cc_trim` copy is a trigger.
+
+### 16.4 #117 features (only if 16.2 and 16.3 pass)
+- [ ] Vividness −4 / 0 / +3 visibly change saturation (live view and JPEG); Highlight/Shadow ±7 visibly move
+      highlights/shadows. ORF in a raw converter looks the same at every setting.
+- [ ] Picture Mode menu / SCP tile: the CC entry reads the look name; Hue past the last look → stock "Color Creator"
+      and stock colours (and saves JPEG + ORF).
+- [ ] Remove `EM10MOD/LOOKS.BIN`: Color Creator is 100% stock.
+- [ ] Power-cycle, cold boot in P with CC selected: no boot loop; one more CC look shot.
+- Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).

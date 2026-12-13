@@ -754,6 +754,7 @@ async function testEntrypointMatrix() {
     if (line.includes('[PASS]')) log(`  ${line.trim()}`);
   }
   log('- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)');
+  log('- **#115 Sharpness Off is ART-only (`caduceus_both_full_ux_sharp_off`): Color Creator look -> stock Sharpness, ART look on the same build -> -5: PASS** (emulator-only)');
   // #39 Tier 1: --ir-swap + --movie-4k-150 on the v0.4.0 release set (caduceus_art_ux_tier1).
   const t1Json = '/tmp/e140_art_ux_tier1.json';
   const t1Build = runCmd('python3', ['-c', `
