@@ -221,3 +221,15 @@ User-reported hardware results:
 | G13 | Burst (Sequential L) 5 frames with Bloom + Grain (test pack 5.1) | all frames saved, no stall | |
 | G14 | RAW+JPEG with Glow `Bloom` | `.ORF` saved, untouched | |
 | G15 | Remove `LOOKS.BIN`, reboot | stock ART behaviour, no Glow effect | |
+
+## 10. v0.3.1 = v0.3.0 + #113 Glow + LV SCP Picture Mode tile fix — **pending camera test**
+
+- **Build:** `v0.3.1`, fw label `0.3`, `dist/v0.3.1/DCOLYMP/E1409999.BIN` =
+  `0dd624ac16e07ba33ea05487f3cf60e7bc228086698a1741e78f2c25538f6959`. Recipe `port/releases/v0.3.1/edits.json`.
+  Covers the §9 Glow plan too (same test pack at `dist/v0.3.1/test_looks/EM10MOD/LOOKS.BIN`).
+- **SCP tile (emulator-only so far):** P mode, Custom Menu C1 → Control Settings → P/A/S/M = LV-SCP, Picture Mode =
+  an assigned ART slot (e.g. ART3 II = Kodachrome 64 with the starter pack). OK → Super Control Panel:
+  - [ ] Picture Mode tile shows the slot badge (same dark pill as Live View / Live Control), no "ART3 II" text.
+  - [ ] Cursor on the tile → header (long line) shows the film name ("Kodachrome 64"), not "Pale&Light Color II".
+  - [ ] Switch to a non-ART mode (Vivid, Monotone, e-Portrait) from the panel: tile looks stock, nothing misplaced.
+  - [ ] Picture Mode = an empty slot / no `LOOKS.BIN`: stock "ARTn" tag + stock name.
