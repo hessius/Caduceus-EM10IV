@@ -339,13 +339,15 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
       Glow Only = amber bloom; Halo Red = red halo; Clarity Pop = crisper + punchy colour; HSL Shift = obvious hue shift.
 - [ ] Color Creator Hue 0/1: split + HSL visible, **no** glow (effects are ART-only in CC). Hue 6: stock CC.
 
-## 12. v0.4.0 release smoke test (ART-only) — pending
+## 12. v0.4.0 release smoke test (ART-only) — `camera-tested` PASS (2026-12-13)
 
 - **Build:** `dist/v0.4.0/`, recipe `port/releases/v0.4.0/edits.json`, fw label `0.4`, `--film-entry full-art --sharp-off`
   (target `caduceus_art_ux` + `feature_sharp_off`; `feature_min_ss` included). `DCOLYMP/E1409999.BIN` =
   `55c7115a5443ed5397be95de82ca4857a1f765bcbeafac936e36fd8655e625fb` (includes the #119 ART Sharpness row; same image as the
   peer's `v0.4.0-rc2`), restore `9de6891f…`, `EM10MOD/LOOKS.BIN` =
   `bd30fb34…` (starter pack with the 6 Control Panel looks). Color Creator code is not in this build (stock CC).
+- **Result (user-reported, 2026-12-13):** PASS on every §12 item. Build: `55c7115a…` assuming the #119
+  Sharpness row was present. The image was rebuilt from `6e5ca6ee…` while the test ran; confirmation pending.
 - **Why a smoke test:** compared with rc1, Color Creator is dropped and the shared grain/halation/gamma code has
   shifted, so this is a different binary even though its ART paths match rc1.
 - **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
