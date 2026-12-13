@@ -37,8 +37,8 @@ from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
 looks = []
 for i in range(4):
     l = dict(DIAGNOSTIC_LOOKS[i]); l['name'] = f'G{i}'
-    if i == 0:
-        l['split'] = {'sh_color': 8, 'sh': 5, 'hl_color': 1, 'hl': 5}; l['curve'] = 'standard'
+    # every look carries the same split, so CC (Hue 0) and the ART slot used below agree
+    l['split'] = {'sh_color': 8, 'sh': 5, 'hl_color': 1, 'hl': 5}; l['curve'] = 'standard'
     looks.append(l)
 open(${JSON.stringify(LOOKS)}, 'wb').write(build_looks_bin(looks, force_v4=True))
 `;
@@ -88,6 +88,17 @@ try {
   console.log('  SH_AMT  (setting:462):', s.step('setting:462').setting.value);
   console.log('  HL_TINT (setting:888):', s.step('setting:888').setting.value);
   console.log('  HL_AMT  (setting:464):', s.step('setting:464').setting.value);
+  // #117: in ART+CC builds with the CC trims, Color Creator looks ignore the ART split sliders.
+  const ccTrims = edits.some((e) => String(e.addr).toLowerCase() === '0x61227800');
+  if (ccTrims) {
+    g = callG(); assert.equal(g.debug?.end,'stop');
+    hdr = readBuf(s, RAM_HDR, 8);
+    assert.equal(hdr.readUInt16LE(4), 0x5158, 'Color Creator look ignores the ART split sliders (#117)');
+    console.log('[PASS] Color Creator ignores the ART split sliders (0x5158 kept)');
+    // The sliders are ART controls: continue on an ART slot (Pop Art II -> look G1, same split).
+    for (const t of ['ok','down','ok']) assert.equal(s.step(t).ok,true,`nav ART ${t}`);
+    assert.equal(s.step('setting:111').setting.value, 8, 'Pop Art II (ART slot 1)');
+  }
   g = callG(); assert.equal(g.debug?.end,'stop');
   hdr = readBuf(s, RAM_HDR, 8);
   console.log('override split word = 0x'+hdr.readUInt16LE(4).toString(16));

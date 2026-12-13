@@ -728,6 +728,15 @@ async function testEntrypointMatrix() {
     throw new Error(`verify_both_entrypoints (full-ux split) failed:\n${bothSplitVer.stdout}\n${bothSplitVer.stderr}`);
   }
   log('- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)');
+  // #117: Color Creator film-sim quick menu (trims, CC screen names, CC ignores ART split sliders).
+  const ccVer = runCmd('node', ['port/scripts/emu_harness/verify_cc_quick_menu_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (ccVer.status !== 0) {
+    throw new Error(`verify_cc_quick_menu_emu failed:\n${ccVer.stdout}\n${ccVer.stderr}`);
+  }
+  for (const line of ccVer.stdout.trim().split('\n')) log(`  ${line}`);
+  log('- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)');
   // #114: section-load gates. COPIED bit 8 cleared -> hooked paths must run stock code only.
   const gateVer = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },

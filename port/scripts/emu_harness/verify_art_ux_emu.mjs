@@ -6,7 +6,7 @@
  *   1. Sec 6 +64 KiB extension (section_end(6)==0x6122c000, sentinel E14S).
  *   2. Global OSD GetString (0x60d0c550):
  *        - Plain, @A032@, and @A051@ base ART IDs -> active slot LOOKS.BIN names
- *        - Unassigned slots (>= n_looks) and Color Creator (0x04f6) -> 100% stock
+ *        - Unassigned slots (>= n_looks) -> 100% stock; Color Creator (0x04f6) stock in ART-only builds, CC Hue look name in ART+CC (#117)
  *        - Grain / Halation labels (0x0249, 0x024a, 0x0afc..0x0b05, 0x0b0e..0x0b0f)
  *        - 4-slot ring buffer rotation in P+40..P+239
  *        - Missing LOOKS.BIN -> 100% stock strings for ALL IDs
@@ -322,7 +322,7 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(getOsdStr(s, 0x7f05).text, 'Color: Blue');
 
     // ART base IDs: Soft Focus (slot 2 -> Velvia 50), Light Tone (slot 5 -> Cinestill 800T),
-    // Grainy Film (slot 6 -> Acros 100), Pin Hole (slot 8 >= 7 -> stock Pin Hole), Color Creator -> stock
+    // Grainy Film (slot 6 -> Acros 100), Pin Hole (slot 8 >= 7 -> stock Pin Hole), Color Creator -> stock (ART-only) or CC Hue look (ART+CC)
     const sf = getOsdStr(s, 0x0044);
     const lt = getOsdStr(s, 0x0041);
     const gf = getOsdStr(s, 0x0040);
@@ -336,7 +336,10 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(sfIcon.text, 'Velvia 50');
     assert.equal(gfMenu.text, 'Acros 100');
     assert.equal(ph.text, 'Pin Hole');
-    assert.equal(cc.text, 'Color Creator');
+    // #117: ART+CC builds name the Color Creator string after the CC Hue's look (Hue 0 here);
+    // ART-only builds keep it stock.
+    const ccEntry = spec.edits.some((e) => String(e.addr).toLowerCase() === '0x61227800');
+    assert.equal(cc.text, ccEntry ? LOOK_SPECS[0].name : 'Color Creator');
     // Verify rotating pointers don't collide across consecutive calls
     assert.notEqual(sf.ptr, lt.ptr);
     assert.notEqual(lt.ptr, gf.ptr);

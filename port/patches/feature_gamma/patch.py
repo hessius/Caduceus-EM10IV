@@ -34,6 +34,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_GAMMA_SELECT": hk["callee"],
         "E140_GAMMA_RETURN": hex(resume),
         "E140_RESOLVE_LOOK": resolve_look,
+        # #117: trimmed Color Creator record copy (feature_caduceus cc_trim); 0 = no CC trims.
+        # A look record at this address is a Color Creator look: the ART split sliders
+        # do not apply to it (the look's own split values do).
+        "E140_CC_REC": helpers.get("symbols", {}).get("cc_rec", "0"),
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
         # Stock settings getter (takes sid in d0, returns value in d0)
         "E140_GETTER": 0x503C49AB,

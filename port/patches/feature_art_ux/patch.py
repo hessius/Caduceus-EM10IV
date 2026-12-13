@@ -171,6 +171,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_OSD_STR_RESUME": site + length,
         "E140_PROP_GETTER": svc["prop_getter"],
         "E140_PROP_ART_VAR_KEY": ui["prop_art_var_key"],
+        # #117 Phase 3a: Color Creator strings show the CC Hue's look (ART+CC builds only)
+        "ENABLE_CC_NAME": int((helpers.get("film_entry") or "art-mode") in ("both", "color-wheel")),
+        "E140_PROP_HUE_KEY": ui["prop_cc_hue_key"],
+        "E140_STR_CC": 0x04F6,
+        "E140_STR_CC_ICON": 0x0913,
         "E140_PROP_GRAIN_KEY": PROP_GRAIN_KEY,
         "E140_PROP_HAL_KEY": PROP_HAL_KEY,
         "E140_C11_RET": C11_RET,

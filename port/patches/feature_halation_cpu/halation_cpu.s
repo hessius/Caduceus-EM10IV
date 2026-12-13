@@ -46,12 +46,9 @@ hlc_sf_final:
     cmp   0,d0
     bne   hlc_bail
 
-    mov   (11308,a0),d0              /* key must be 2 (ART/Natural) or 11 (Color Creator) */
-    cmp   2,d0
-    beq   1f
-    cmp   11,d0
+    mov   (11308,a0),d0              /* key must be 2 (ART/Natural) */
+    cmp   2,d0                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   hlc_bail
-1:
     movhu (20,a0),d0                 /* still jobType gate (reject LV/movie/etc.) */
     mov   d0,d1
     and   0xf00,d1

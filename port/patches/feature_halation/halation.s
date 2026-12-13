@@ -36,12 +36,9 @@ hl_wl:
     movbu (21,a3),d1                 /* job+25: reject split mode == 2 */
     cmp   2,d1
     beq   hl_wl_stock_zero_d1
-    mov   (11308,a2),d1              /* key must be 2 (ART/Natural) or 11 (Color Creator) */
-    cmp   2,d1
-    beq   1f
-    cmp   11,d1
+    mov   (11308,a2),d1              /* key must be 2 (ART/Natural) */
+    cmp   2,d1                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   hl_wl_stock_zero_d1
-1:
     movhu (16,a3),d0                 /* job+20: same still gate as gr_wl */
     mov   d0,d1
     and   0xf00,d1
@@ -137,9 +134,7 @@ hl_wl_stock_keep_d1:
  * ========================================================================= */
 hl_w:
     mov   (52,a0),a1
-    cmp   2,a1
-    beq   1f
-    cmp   11,a1
+    cmp   2,a1                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     beq   1f
     mov   600,d0
     jmp   E140_W_RESUME              /* 0x603ad6e1 -> 100% stock Soft Focus */
@@ -223,11 +218,8 @@ hl_w_done:
 hl_c11:
     mov   (4,sp),a0
     mov   (52,a0),d1
-    cmp   2,d1
-    beq   1f
-    cmp   11,d1
+    cmp   2,d1                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   hl_c11_stock
-1:
     mov   hl_bloom_w,a0
     mov   0,a1                       /* index 0..4 (avoid movhu (a0),aN f9 form) */
 hl_c11_scan:
