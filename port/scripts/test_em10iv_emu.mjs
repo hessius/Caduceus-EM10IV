@@ -434,6 +434,18 @@ async function testEntrypointMatrix() {
     edits[mode] = out;
   }
 
+  // Standalone --film-entry full-ux must select the full-ux target and pass the
+  // core module's "both" entry mode (regression: it used to pass "full-ux").
+  const fullUxOut = '/tmp/e140_entry_full-ux.json';
+  const fullUxBuild = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--film-entry', 'full-ux', '--emit-edits', fullUxOut,
+  ]);
+  if (fullUxBuild.status !== 0) throw new Error(`--film-entry full-ux build failed:\n${fullUxBuild.stdout}\n${fullUxBuild.stderr}`);
+  const fullUxSpec = JSON.parse(fs.readFileSync(fullUxOut, 'utf8'));
+  assert.ok(fullUxSpec.modules.includes('feature_art_ux'), 'full-ux: feature_art_ux missing');
+  assert.equal(fullUxSpec.edits.filter((e) => e.addr === '0x60c50d86').length, 1, 'full-ux: ART atlas hook missing');
+  log('  [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")');
+
   // ART entry: full existing ART verifier, minus the 0x102 atlas section.
   const art = runCmd('node', ['port/scripts/emu_harness/verify_art_filter_emu.mjs'], {
     env: { ...process.env, E140_EDITS: edits['art-mode'], E140_SKIP_ART_ATLAS: '1' },
@@ -667,6 +679,55 @@ async function testEntrypointMatrix() {
   if (uxVer.status !== 0) {
     throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
   }
+  // #113: Bloom / Clarity "Glow" row (sid 890 / page 412), Glow x Halation stacking, live-view Bloom.
+  const glowVer = runCmd('node', ['port/scripts/emu_harness/verify_glow_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+    timeout: 600000,
+  });
+  if (glowVer.status !== 0) {
+    throw new Error(`verify_glow_emu failed:\n${glowVer.stdout}\n${glowVer.stderr}`);
+  }
+  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)');
+  // LV Super Control Panel Picture Mode tile: slot badge + look-name header (P/A/S/M, LV-SCP).
+  const scpVer = runCmd('node', ['port/scripts/emu_harness/verify_scp_pm_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (scpVer.status !== 0) {
+    throw new Error(`verify_scp_pm_emu failed:\n${scpVer.stdout}\n${scpVer.stderr}`);
+  }
+  log('- **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)');
+
+  // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
+  const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (splitEmuVer.status !== 0) {
+    throw new Error(`verify_split_emu failed:\n${splitEmuVer.stdout}\n${splitEmuVer.stderr}`);
+  }
+  const splitUiVer = runCmd('node', ['port/scripts/emu_harness/verify_split_ui.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (splitUiVer.status !== 0) {
+    throw new Error(`verify_split_ui failed:\n${splitUiVer.stdout}\n${splitUiVer.stderr}`);
+  }
+  log('- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)');
+
+  // Explicit both-entry coverage of the split stage (gamma hook present in full-ux).
+  const bothSplitVer = runCmd('node', ['port/scripts/emu_harness/verify_both_entrypoints_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (bothSplitVer.status !== 0) {
+    throw new Error(`verify_both_entrypoints (full-ux split) failed:\n${bothSplitVer.stdout}\n${bothSplitVer.stderr}`);
+  }
+  log('- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)');
+  // #114: section-load gates. COPIED bit 8 cleared -> hooked paths must run stock code only.
+  const gateVer = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (gateVer.status !== 0) {
+    throw new Error(`verify_section_gate_emu failed:\n${gateVer.stdout}\n${gateVer.stderr}`);
+  }
+  log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)');
   await withEmuSession(
     'caduceus_both_full_ux_boot',
     [fullUxEdits],
@@ -688,22 +749,33 @@ async function testReleaseBuild() {
   const dirB = '/tmp/e140_release_build_b';
   for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
 
+  // Throwaway tag: current sources (with section gates) -> release tree, then rebuild it toolchain-free.
+  const TAG = 'v0.0.0-regress';
+  const tagDir = path.join('port/releases', TAG);
+  fs.rmSync(tagDir, { recursive: true, force: true });
   const r1 = runCmd('python3', [
-    'port/scripts/build_em10iv.py', '--release', 'v0.1.0', '--ux', 'art_filter', '--gate-b', '--dist', dirA,
+    'port/scripts/build_em10iv.py', '--release', TAG, '--ux', 'art_filter', '--fw-version', '0.1', '--dist', dirA,
   ]);
   if (r1.status !== 0) throw new Error(`release build failed:\n${r1.stdout}\n${r1.stderr}`);
 
   const r2 = runCmd('python3', [
-    'port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--gate-b', '--dist', dirB,
+    'port/scripts/build_em10iv.py', '--from-edits', path.join(tagDir, 'edits.json'), '--dist', dirB,
   ]);
+  fs.rmSync(tagDir, { recursive: true, force: true });
   if (r2.status !== 0) throw new Error(`from-edits build failed:\n${r2.stdout}\n${r2.stderr}`);
+  // Committed historical recipes must still rebuild (they predate the section gates).
+  const dirC = '/tmp/e140_release_build_c';
+  fs.rmSync(dirC, { recursive: true, force: true });
+  const r3 = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--dist', dirC]);
+  if (r3.status !== 0) throw new Error(`v0.1.0 --from-edits failed:\n${r3.stdout}\n${r3.stderr}`);
+  fs.rmSync(dirC, { recursive: true, force: true });
 
   const sums = (d) => fs.readFileSync(path.join(d, 'SHA256SUMS.txt'), 'utf8');
   assert.equal(sums(dirA), sums(dirB), 'release and --from-edits trees must be byte-identical');
   for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'README.txt', 'SHA256SUMS.txt']) {
     assert.ok(fs.existsSync(path.join(dirA, f)), `release tree missing ${f}`);
   }
-  const spec = JSON.parse(fs.readFileSync('port/releases/v0.1.0/edits.json', 'utf8'));
+  const spec = JSON.parse(fs.readFileSync('port/releases/v0.1.0/edits.json', 'utf8'));  // historical recipe shape
   assert.equal(spec.release.ux, 'art_filter', 'release edits.json ux');
   assert.equal(spec.release.fw_version, '0.1', 'release edits.json fw version');
   assert.ok(spec.edits.every((e) => (e.kind ?? '0x100') === '0x100'), 'release edits must be 0x100-only');

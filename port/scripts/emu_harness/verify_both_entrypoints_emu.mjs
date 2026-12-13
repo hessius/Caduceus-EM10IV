@@ -18,10 +18,35 @@ const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.j
 const EDITS = process.env.E140_EDITS || '/tmp/e140_both.json';
 const BASE_CARD = '/tmp/e140_test_card.bin';
 const CARD = '/tmp/e140_both_entry_card.bin';
-const LOOKS = '/tmp/e140_looks_fixtures/valid_v4_12.bin';
+const STOCK_LOOKS = '/tmp/e140_looks_fixtures/valid_v4_12.bin';
+const SPLIT_LOOKS = '/tmp/e140_both_entry_split_looks.bin';
 
 assert.ok(fs.existsSync(EDITS), `missing edits: ${EDITS}`);
-assert.ok(fs.existsSync(LOOKS), `missing fixture: ${LOOKS}`);
+const EDITS_SPEC = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+// Tier -1: when the build carries feature_gamma (full-ux `both`), also prove the
+// split-tone stage renders in this combined entry-point build.
+const HAS_GAMMA = (EDITS_SPEC.edits || []).some(
+  (e) => String(e.addr || '').toLowerCase() === '0x61228000'
+);
+const LOOKS = HAS_GAMMA ? SPLIT_LOOKS : STOCK_LOOKS;
+if (HAS_GAMMA) {
+  const py = `
+import sys
+sys.path.insert(0, 'port/scripts/emu_harness')
+from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
+looks = []
+for i in range(12):
+    l = dict(DIAGNOSTIC_LOOKS[i % 4]); l['name'] = f'B{i}'
+    if i == 0:
+        l['split'] = {'sh_color': 8, 'sh': 5, 'hl_color': 1, 'hl': 5}
+        l['curve'] = 'standard'
+    looks.append(l)
+open(${JSON.stringify(SPLIT_LOOKS)}, 'wb').write(build_looks_bin(looks, force_v4=True))
+`;
+  assert.equal(spawnSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8' }).status, 0);
+} else {
+  assert.ok(fs.existsSync(LOOKS), `missing fixture: ${LOOKS}`);
+}
 if (!fs.existsSync(BASE_CARD)) {
   const r = spawnSync('node', [CARD_MJS, 'new', BASE_CARD, '--model', 'E140'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
@@ -78,6 +103,38 @@ try {
   // A non-ART picture mode must stay on the stock effect-key-map path.
   assert.deepEqual(runEffectKeyMap(s, 2, 1), { artFlag: 0, sub: 0, key: 2 });
   assert.deepEqual(runEffectKeyMap(s, 9, 1), { artFlag: 0, sub: 0, key: 9 });
+
+  if (HAS_GAMMA) {
+    // Tier -1 split tone must render in this combined (both) entry-point build.
+    const readBuf = (addr, len) => {
+      const r = s.input({ type: 'debug', op: 'read', addr: addr >>> 0, size: len });
+      assert.equal(r.debug?.ok, true, `read 0x${addr.toString(16)} failed`);
+      return Buffer.from(r.debug.hex, 'hex');
+    };
+    for (const t of ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) {
+      assert.equal(s.step(t).ok, true, `split nav ${t}`);
+    }
+    const callG = () => {
+      const CTX = 0x62291b20;
+      const ctx = Buffer.alloc(0x100);
+      ctx.writeUInt32LE(CTX, 4);
+      return s.input({
+        type: 'debug',
+        op: 'call',
+        fn: 0x603bbdb6,
+        frame: [0xf0, 80],
+        stops: [0x603bbdd5],
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', ctx.toString('hex')]],
+        scratch: 0x200,
+      });
+    };
+    const g = callG();
+    assert.equal(g.debug?.end, 'stop', `gamma stage failed: ${JSON.stringify(g.debug)}`);
+    const hdr = readBuf(0x61227000, 8);
+    assert.equal(hdr.readUInt16LE(4), 0x5158, 'split word (Cyan+5 / Orange+5) in both-entry build');
+    console.log('[PASS] both: split tone stage renders (0x5158) with Colour Wheel enabled');
+  }
 
   const sum = s.close();
   assert.equal(sum.ok, true, `session errors: ${JSON.stringify(sum.errors)}`);

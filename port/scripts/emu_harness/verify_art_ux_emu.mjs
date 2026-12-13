@@ -286,12 +286,13 @@ console.log('=== verify_art_ux_emu ===');
       [p3, [0x0b010004, 0x0b020004, 0x0b030004, 0x0b040004, 0x0b050004], 'Row3 Halation'],
       [p4, [0x7f010004, 0x7f020004, 0x7f030004, 0x7f040004, 0x7f050004], 'Row4 HaloColor'],
     ]) {
-      assert.ok(descPtr >= 0x6121f000 && descPtr < 0x61225000, `${label} desc 0x${descPtr.toString(16)} outside Sec 6 menu data`);
+      assert.ok(descPtr >= 0x6121f000 && descPtr < 0x61227000, `${label} desc 0x${descPtr.toString(16)} outside Sec 6 menu data`);
       const desc = readBuf(s, descPtr, 8);
       const arrPtr = desc.readUInt32LE(0);
-      assert.equal(desc.readUInt32LE(4), 5, `${label} count != 5`);
-      const ents = readBuf(s, arrPtr, 60);
-      for (let i = 0; i < 5; i++) {
+      const n = expStrs.length;
+      assert.equal(desc.readUInt32LE(4), n, `${label} count != ${n}`);
+      const ents = readBuf(s, arrPtr, n * 12);
+      for (let i = 0; i < n; i++) {
         assert.equal(ents.readUInt32LE(i * 12 + 0), i, `${label}[${i}] val_idx != ${i}`);
         assert.equal(ents.readUInt32LE(i * 12 + 4), expStrs[i], `${label}[${i}] strw mismatch`);
       }
@@ -642,12 +643,28 @@ console.log('=== verify_art_ux_emu ===');
     };
     assert.equal(runSbRowsStock(69), 3, 'Missing LOOKS.BIN: Pop Art (69) must fall back to 3 rows');
     assert.equal(runSbRowsStock(74), 5, 'Missing LOOKS.BIN: Grainy Film (74) must keep stock 5 rows');
+    // Regression for #114 guard: force the loader back to "probing" (sd_state==0),
+    // the exact early-boot state a defensive guard would skip on.  The hooks MUST
+    // still make the stock SETTINGS_MGR/SB_VIEWER_INIT call: SETTINGS_MGR returns
+    // the settings object in a0, and the stock resume block dereferences it.  A
+    // "skip on sd_state" guard leaves a0 = P and faults at (P+8) (0x60d5e8a6).
+    const pHandle = readBuf(s, 0x622ca682, 2).readUInt16LE(0);
+    const P = (0xa1b00000 + (pHandle << 7)) >>> 0;
+    assert.equal(readBuf(s, P, 4).readUInt32LE(0), 0x50343145, 'ART UX guard test: P magic E14P');
+    s.input({ type: 'debug', op: 'write', addr: P + 6, hex: '00' });
+    assert.equal(readBuf(s, P + 6, 1)[0], 0, 'ART UX guard test: sd_state forced to 0');
+    const settingsPtr = readBuf(s, 0x61fa96e8, 4).readUInt32LE(0);
+    assert.notEqual(settingsPtr, 0, 'ART UX guard test: SETTINGS_MGR must already be initialized');
     const r2 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e89b, stops: [0x60d5ea26, 0x60d5e8a2], frame: [0xf0, 48] });
     const r3 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e923, stops: [0x60d5ea26, 0x60d5e92a], frame: [0xf0, 48] });
     const r4 = s.input({ type: 'debug', op: 'call', fn: 0x60d5e996, stops: [0x60d5ea26, 0x60d5e99d], frame: [0xf0, 48] });
     assert.equal(parseInt(r2.debug.regs.pc, 16) >>> 0, 0x60d5e8a2, 'Missing LOOKS.BIN: row 2 must resume stock');
     assert.equal(parseInt(r3.debug.regs.pc, 16) >>> 0, 0x60d5e92a, 'Missing LOOKS.BIN: row 3 must resume stock');
     assert.equal(parseInt(r4.debug.regs.pc, 16) >>> 0, 0x60d5e99d, 'Missing LOOKS.BIN: row 4 must resume stock');
+    for (const [name, r] of [['row2', r2], ['row3', r3], ['row4', r4]]) {
+      assert.equal(parseInt(r.debug.regs.a0, 16) >>> 0, settingsPtr,
+        `sd_state=0: ${name} must return the settings object in a0 (no skipped SETTINGS_MGR)`);
+    }
     const slot6Ptr = 0x60fbb644 + 6 * 28;
     const i2 = s.input({ type: 'debug', op: 'call', fn: 0x60d5a4a5, stops: [0x60d5a4af], regs: { a2: slot6Ptr }, frame: [0xf0, 48] });
     const i3 = s.input({ type: 'debug', op: 'call', fn: 0x60d5a518, stops: [0x60d5a522], regs: { a2: slot6Ptr }, frame: [0xf0, 48] });
@@ -655,14 +672,19 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(parseInt(i2.debug.regs.d0, 16) >>> 0, 371, 'Missing LOOKS.BIN: slot 6 icon 2 must keep stock sid 371');
     assert.equal(parseInt(i3.debug.regs.d0, 16) >>> 0, 461, 'Missing LOOKS.BIN: slot 6 icon 3 must keep stock sid 461');
     assert.equal(parseInt(i4.debug.regs.d0, 16) >>> 0, 463, 'Missing LOOKS.BIN: slot 6 icon 4 must keep stock sid 463');
+    for (const [name, r] of [['icon2', i2], ['icon3', i3], ['icon4', i4]]) {
+      assert.equal(parseInt(r.debug.regs.a0, 16) >>> 0, settingsPtr,
+        `sd_state=0: ${name} must return the settings object in a0 (no skipped SETTINGS_MGR)`);
+    }
     const VIEWER = 0x63200000;
     const seed = Buffer.alloc(2048);
     seed.writeUInt32LE(0x60fbb5b4, 1828);
     seed.writeUInt32LE(0x60fbb5f8, 1832);
     seed.writeUInt32LE(0x60fbb63c, 1836);
     s.input({ type: 'debug', op: 'write', addr: VIEWER, hex: seed.toString('hex') });
+    // sd_state is still 0 here: the label hook must still call SB_VIEWER_INIT.
     const rl = s.input({ type: 'debug', op: 'call', fn: 0x60d59d99, stops: [0x60d59ea5], regs: { d2: VIEWER, a0: VIEWER }, frame: [0xf0, 48] });
-    assert.equal(rl.debug?.end, 'stop');
+    assert.equal(rl.debug?.end, 'stop', 'sd_state=0: label hook must still call SB_VIEWER_INIT (0x60d59ea5)');
     const stockPtrs = readBuf(s, VIEWER + 1828, 12);
     assert.equal(stockPtrs.readUInt32LE(0), 0x60fbb5b4, 'Missing LOOKS.BIN: Row2 lbl ptr must remain stock');
     assert.equal(stockPtrs.readUInt32LE(4), 0x60fbb5f8, 'Missing LOOKS.BIN: Row3 lbl ptr must remain stock');

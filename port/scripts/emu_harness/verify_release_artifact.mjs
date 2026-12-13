@@ -10,7 +10,7 @@
  * Usage: node port/scripts/emu_harness/verify_release_artifact.mjs [DIST_DIR] [--ux art|cc]
  *   DIST_DIR defaults to dist/v0.1.0.
  *   --ux cc expects the Color Creator build + its LOOKS.BIN (e.g.
- *   sdcard_staging/hardware_gate_v0.1.0/B_CC_12LOOKS).
+ *   camera_test/... ).
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -6,11 +6,14 @@
  * Hooks:
  *   - osd_str_hook @ 0x60d0c550 (6 B -> jmp osd_str_hook; nop)
  *   - osd_icon_hook @ 0x60d05896 (7 B -> jmp osd_icon_hook; nop; nop)
+ *   - scp_pm_tag_hook @ 0x60df955e, scp_pm_show_hook @ 0x60da50c7, scp_pm_rect_hook @ 0x60da4fe3
+ *     (7 B each -> jmp; nop; nop): LV SCP Picture Mode tile badge
  * Exports (for feature_grain, feature_halation, feature_halation_cpu):
  *   - ux_grain_level(a1 = look_rec) -> d0 = effective grain level (0..3), preserves a1
  *   - ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (enable 0x80), 2 (grain handoff), preserves a1
  *   - ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = combiner weight, preserves a1
- *   - ux_hl_stage(a1 = look_rec, d2 = enable_cpu_check) -> d0 = 0 (bail) or (tint<<4)|stage, preserves a1
+ *   - ux_hl_stage(a1 = look_rec) -> d0 = 0 (bail) or (tint<<4)|stage, preserves a1
+ *   - ux_glow_lv(a1 = look_rec) -> d0 = 1 when Glow resolves to Bloom (live-view SF pass), preserves a1
  *
  * Rules: zero clr aN; zero 0xf9/0xfb forms; 100% stock fallback when LOOKS.BIN absent.
  * ============================================================================ */
@@ -19,6 +22,9 @@
     .global _start
     .global osd_str_hook
     .global osd_icon_hook
+    .global scp_pm_tag_hook
+    .global scp_pm_show_hook
+    .global scp_pm_rect_hook
     .global ux_art_sb_rows
     .global ux_art_sb_row2
     .global ux_art_sb_row3
@@ -31,6 +37,7 @@
     .global ux_hl_should_run
     .global ux_hl_weight
     .global ux_hl_stage
+    .global ux_glow_lv
     .global data_start
 
     .equ P_SD_STATE,   6
@@ -38,6 +45,16 @@
     .equ P_LOOKS_META, 12
     .equ P_RING_IDX,   40
     .equ P_RING_BUF,   48        /* 4 x 48B UTF-16LE slots in 256B P block */
+
+    /* Macro: PROP_GET key, idx
+     * Calls E140_PROP_GETTER with key in d0, idx in d1, default 0 in a0.
+     * Returns value in d0. Clobbers d2, d3. Preserves a1, a2, a3. */
+    .macro  PROP_GET key idx
+        mov     \key, d0
+        mov     \idx, d1
+        mov     0, a0
+        call    E140_PROP_GETTER, [d2, d3], 12
+    .endm
 
 _start:
 
@@ -114,11 +131,33 @@ osd_str_resolve:
 .Lart_loop:
     movhu   (0, a0), d0
     cmp     0, d0
-    beq     .Lres_null
+    beq     .Lchk_var31
     cmp     d2, d0
     beq     .Lart_hit
     add     4, a0
     bra     .Lart_loop
+
+.Lchk_var31:
+    /* 1c. 31-slot variant name IDs (picker/SCP header 0x0a75.., Picture Mode 0x0a98..):
+       the ID itself names the slot, no variation prop needed. */
+    mov     art_var62_ids, a0
+    clr     d1
+.Lvar_loop:
+    movhu   (a0), d0
+    cmp     d2, d0
+    beq     .Lvar_hit
+    add     2, a0
+    inc     d1
+    cmp     62, d1
+    bne     .Lvar_loop
+    bra     .Lres_null
+.Lvar_hit:
+    cmp     31, d1
+    blt     1f
+    add     -31, d1
+1:
+    mov     d1, d2                   /* d2 = slot 0..30 */
+    bra     .Lslot_ok
 
 .Lart_hit:
     movbu   (2, a0), d0              /* art_idx 0..15 */
@@ -135,7 +174,7 @@ osd_str_resolve:
 
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    call    E140_PROP_GETTER, [d2, d3], 12  /* prop_idx (d1) not needed after this call */
     cmp     1, d0
     blt     .Lslot_ok
     cmp     d3, d0
@@ -201,10 +240,7 @@ osd_str_resolve:
  * ============================================================================ */
 ux_grain_level:
     mov     a1, (4, sp)              /* preserve look_rec across prop_getter */
-    mov     E140_PROP_GRAIN_KEY, d0
-    clr     d1
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
+    PROP_GET  E140_PROP_GRAIN_KEY, 0
     mov     (4, sp), a1
 
     cmp     1, d0
@@ -223,92 +259,175 @@ ux_grain_level:
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
- * 3. Internal helper: ux_hl_read(a1 = look_rec) ->
- *      d0 = effect_id (1..3 or 0), d1 = strength (1..5 or 0), a0 = tint (0..4)
- *    Clobbers d0, d1, a0; preserves a1, d2, d3, a2, a3.
+ * 3. Bloom/Clarity ("Glow", sid 890) and Halation (sid 463) are independent
+ *    channels (#113). One LOOKS.BIN record carries a single effect_id, so a look
+ *    feeds one channel; the on-camera rows override each channel separately and
+ *    the two stack: Glow sets the Soft Focus combiner weight, Halation the CPU
+ *    halo stage (feature_halation_cpu).
+ *
+ *    3a. ux_tint_read(a1 = look_rec) -> d0 = tint 0..4
+ *        Halo Color (sid 889, 0xdd71 idx2) 1..4 overrides, else look bloom_tint
+ *        (+47, >4 -> 0). Preserves a1.
  * ============================================================================ */
-ux_hl_read:
-    mov     a1, a2                   /* preserve look_rec in callee-saved a2 */
-    mov     E140_PROP_HAL_KEY, d0
-    clr     d1                       /* sid 463 (Halation): 0=Look, 1=Off, 2..4=Low..High */
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
-    mov     d0, d2                   /* d2 = sid 463 val */
+ux_tint_read:
+    mov     a1, a2
+    PROP_GET  E140_PROP_HAL_KEY, 2   /* sid 889: 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
+    mov     a2, a1
+    cmp     1, d0
+    blt     1f
+    cmp     4, d0
+    bgt     1f
+    ret     [d2, d3, a2, a3], 24
+1:
+    movbu   (47, a1), d0
+    cmp     4, d0
+    bls     2f
+    clr     d0
+2:
+    ret     [d2, d3, a2, a3], 24
 
-    mov     E140_PROP_HAL_KEY, d0
-    mov     2, d1                    /* sid 889 (Halo Color): 0=Look, 1=Red, 2=Amber, 3=Warm, 4=Blue */
-    mov     0, a0
-    call    E140_PROP_GETTER, [d2, d3], 12
-    mov     d0, d3                   /* d3 = sid 889 val */
-    mov     a2, a1                   /* restore a1 = look_rec */
-
-    cmp     1, d2
-    beq     .Lhl_off
-    cmp     2, d2
-    beq     .Lhl_low
-    cmp     3, d2
-    beq     .Lhl_med
-    cmp     4, d2
-    beq     .Lhl_high
-
-    /* Look Default (0 or unknown) */
-    movbu   (28, a1), d0
+/* 3b. ux_glow_read(a1 = look_rec) -> d0 = 0 / 1 (bloom) / 3 (clarity),
+ *     d1 = strength 1..5, a0 = Combiner-11 tint 0..4 (look bloom only).
+ *     sid 890 (0xdd71 idx3): 0=Look, 1=Off, 2=Bloom (s2), 3=Bloom+ (s4), 4=Clarity (s3).
+ *     Preserves a1. */
+ux_glow_read:
+    mov     a1, a2
+    PROP_GET  E140_PROP_HAL_KEY, 3   /* sid 890 Glow */
+    mov     a2, a1
+    cmp     2, d0
+    beq     .Lg_bloom
+    cmp     3, d0
+    beq     .Lg_bloomp
+    cmp     4, d0
+    beq     .Lg_clar
+    cmp     1, d0
+    beq     .Lg_off
+    /* Look (0 or unknown): the look's own Bloom (1) / Clarity (3), strength 1..5 */
     movbu   (29, a1), d1
-    bra     .Lhl_tint_pick
-
-.Lhl_off:
+    cmp     1, d1
+    blt     .Lg_off
+    cmp     5, d1
+    bhi     .Lg_off
+    movbu   (28, a1), d0
+    cmp     3, d0
+    beq     .Lg_look_clar
+    cmp     1, d0
+    bne     .Lg_off
+    mov     d1, a3                   /* a3 = strength (callee-saved) */
+    call    ux_tint_read, [d2, d3, a2, a3], 24
+    mov     d0, a0                   /* a0 = tint */
+    mov     a3, d1
+    mov     1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lg_look_clar:
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24     /* d0 = 3, d1 = strength */
+.Lg_bloom:
+    mov     1, d0
+    mov     2, d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+.Lg_bloomp:
+    mov     1, d0
+    mov     4, d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+.Lg_clar:
+    mov     3, d0
+    mov     3, d1
+    mov     0, a0
+    ret     [d2, d3, a2, a3], 24
+.Lg_off:
     clr     d0
     clr     d1
     mov     0, a0
     ret     [d2, d3, a2, a3], 24
 
-.Lhl_low:
-    mov     2, d0
-    mov     1, d1
-    bra     .Lhl_tint_pick
-
-.Lhl_med:
-    mov     2, d0
-    mov     3, d1
-    bra     .Lhl_tint_pick
-
-.Lhl_high:
-    mov     2, d0
-    mov     5, d1
-
-.Lhl_tint_pick:
-    cmp     1, d3
-    blt     1f
-    cmp     4, d3
-    bgt     1f
-    mov     d3, a0
+/* 3c. ux_halo_read(a1 = look_rec) -> d0 = 1 (halo on) / 0, d1 = strength 1..5,
+ *     a0 = halo tint 1..4.  sid 463 (0xdd71 idx0): 0=Look, 1=Off, 2..4 = Low/Med/High.
+ *     Look: effect_id 2 (tint 0 -> Red), or a tinted look Bloom (effect_id 1, final
+ *     tint 1..4: its CPU halo). Preserves a1. */
+ux_halo_read:
+    mov     a1, a2
+    PROP_GET  E140_PROP_HAL_KEY, 0   /* sid 463 Halation */
+    mov     a2, a1
+    cmp     1, d0
+    beq     .Lh_off
+    cmp     2, d0
+    beq     .Lh_low
+    cmp     3, d0
+    beq     .Lh_med
+    cmp     4, d0
+    beq     .Lh_high
+    /* Look (0 or unknown) */
+    movbu   (29, a1), d1
+    cmp     1, d1
+    blt     .Lh_off
+    cmp     5, d1
+    bhi     .Lh_off
+    movbu   (28, a1), d0
+    cmp     2, d0
+    beq     .Lh_go
+    cmp     1, d0
+    bne     .Lh_off
+    mov     d1, a3                   /* tinted look Bloom -> CPU halo */
+    call    ux_tint_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    blt     .Lh_off
+    cmp     4, d0
+    bhi     .Lh_off
+    mov     d0, a0
+    mov     a3, d1
+    mov     1, d0
     ret     [d2, d3, a2, a3], 24
+.Lh_low:
+    mov     1, d1
+    bra     .Lh_go
+.Lh_med:
+    mov     3, d1
+    bra     .Lh_go
+.Lh_high:
+    mov     5, d1
+.Lh_go:
+    mov     d1, a3                   /* halation: tint 1..4, else Red (1) */
+    call    ux_tint_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    blt     1f
+    cmp     4, d0
+    bls     2f
 1:
-    movbu   (47, a1), d2
-    mov     d2, a0
+    mov     1, d0
+2:
+    mov     d0, a0
+    mov     a3, d1
+    mov     1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lh_off:
+    clr     d0
+    clr     d1
+    mov     0, a0
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
  * 4. ux_hl_should_run(a1 = look_rec) -> d0 = 0 (skip), 1 (go_art), 2 (grain handoff)
+ *    Runs the Soft Focus passes when either channel is on. Preserves a1.
  * ============================================================================ */
 ux_hl_should_run:
     mov     a1, a2
-    call    ux_hl_read, [d2, d3, a2, a3], 24
-    cmp     1, d0
-    blt     .Lsr_skip
-    cmp     3, d0
-    bhi     .Lsr_skip
-    cmp     1, d1
-    blt     .Lsr_skip
-    cmp     5, d1
-    bhi     .Lsr_skip
-
+    call    ux_glow_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    bne     .Lsr_on
+    mov     a2, a1
+    call    ux_halo_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lsr_skip
+.Lsr_on:
 .if ENABLE_GRAIN
     mov     a2, a1
     call    ux_grain_level, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     .Lsr_go
-    mov     2, d0                    /* grain + halation -> let gr_wl build GF Block-2 */
+    mov     2, d0                    /* grain + glow/halation -> let gr_wl build GF Block-2 */
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 .endif
@@ -325,42 +444,29 @@ ux_hl_should_run:
 
 /* ============================================================================
  * 5. ux_hl_weight(a1 = look_rec, d2 = caller_pc) -> d0 = SF weight (or 1024), preserves a1
+ *    Glow on: Bloom W[s] (+ tint on Combiner 11) / Clarity on Combiner 11 (C12 1024).
+ *    Glow off: Halation alone keeps the camera-tested weight (1024 with the CPU halo).
  * ============================================================================ */
 ux_hl_weight:
     mov     a1, a2
-    mov     d2, a3                   /* save caller PC across call */
-    call    ux_hl_read, [d2, d3, a2, a3], 24
-    mov     a0, d3
-    /* d0=effect_id, d1=strength, d3=tint */
-    cmp     1, d0
-    blt     .Lw_neutral
-    cmp     3, d0
-    bhi     .Lw_neutral
-    cmp     1, d1
-    blt     .Lw_neutral
-    cmp     5, d1
-    bhi     .Lw_neutral
-
+    mov     d2, a3                   /* save caller PC across calls */
+    call    ux_glow_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lw_halo
     add     -1, d1
     add     d1, d1                   /* offset = (strength - 1) * 2 */
     cmp     3, d0
-    bne     .Lw_bloom
-
-    /* Clarity (effect_id == 3): Combiner 11 uses clarity LUT, C12 neutral 1024 */
+    bne     .Lw_gbloom
+    /* Clarity: Combiner 11 uses clarity LUT, C12 neutral 1024 */
     cmp     E140_C11_RET, a3
     bne     .Lw_neutral
     mov     ux_clarity_w, a0
     add     d1, a0
     movhu   (a0), d0
-    mov     a2, a1
-    ret     [d2, d3, a2, a3], 24
+    bra     .Lw_done
 
-.Lw_bloom:
-.if ENABLE_HALATION_CPU
-    cmp     2, d0
-    beq     .Lw_neutral              /* effect_id=2 handled crisp by h6 CPU pass */
-.endif
-    mov     d0, d2                   /* save effect_id */
+.Lw_gbloom:
+    mov     a0, d3                   /* d3 = tint 0..4 */
     mov     ux_bloom_w, a0
     add     d1, a0
     movhu   (a0), d0
@@ -370,63 +476,69 @@ ux_hl_weight:
     bls     1f
     clr     d3
 1:
-    cmp     2, d2
-    bne     2f
-    cmp     0, d3
-    bne     2f
-    mov     1, d3                    /* effect_id == 2 tint 0 defaults to Red (1) */
-2:
-    add     d3, d0
-.Lw_done:
+    add     d3, d0                   /* Combiner 11 encodes tint as w + tint */
+    bra     .Lw_done
+
+.Lw_halo:
     mov     a2, a1
-    ret     [d2, d3, a2, a3], 24
+    call    ux_halo_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lw_neutral
+.if ENABLE_HALATION_CPU
+    bra     .Lw_neutral              /* halation alone: crisp CPU halo, no SF pre-blur */
+.else
+    mov     a0, d3                   /* d3 = tint 1..4 */
+    add     -1, d1
+    add     d1, d1
+    mov     ux_bloom_w, a0
+    add     d1, a0
+    movhu   (a0), d0
+    cmp     E140_C11_RET, a3
+    bne     .Lw_done
+    add     d3, d0
+    bra     .Lw_done
+.endif
 
 .Lw_neutral:
     mov     1024, d0
+.Lw_done:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
 /* ============================================================================
  * 6. ux_hl_stage(a1 = look_rec) -> d0 = (tint << 4) | stage (or 0 to bail)
+ *    CPU halo stage from the Halation channel only. Preserves a1.
  * ============================================================================ */
 ux_hl_stage:
     mov     a1, a2
-    call    ux_hl_read, [d2, d3, a2, a3], 24
-    mov     a0, d3
-    /* d0=effect_id, d1=strength, d3=tint */
+    call    ux_halo_read, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lst_zero
     add     -1, d1
-    cmp     5, d1
-    bcc     .Lst_zero
     lsr     1, d1
-    inc     d1                       /* stage 1..3 */
-
-    cmp     2, d0
-    beq     .Lst_eff2
-    cmp     1, d0
-    bne     .Lst_zero
-    cmp     1, d3
-    blt     .Lst_zero
-    cmp     4, d3
-    bhi     .Lst_zero
-    bra     .Lst_pack
-
-.Lst_eff2:
-    add     -1, d3
-    cmp     4, d3
-    bcs     1f
-    clr     d3
-1:
-    inc     d3
-
-.Lst_pack:
-    asl     4, d3
-    or      d1, d3
-    mov     d3, d0
+    inc     d1                       /* stage 1..3: 1-2 Low, 3-4 Med, 5 High */
+    mov     a0, d0
+    asl     4, d0
+    or      d1, d0
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
 .Lst_zero:
     clr     d0
+    mov     a2, a1
+    ret     [d2, d3, a2, a3], 24
+
+/* ============================================================================
+ * 6b. ux_glow_lv(a1 = look_rec) -> d0 = 1 when the Glow channel is Bloom (live view
+ *     gets the stock LV Soft Focus pass; Clarity/Halation stay stills-only). Preserves a1.
+ * ============================================================================ */
+ux_glow_lv:
+    mov     a1, a2
+    call    ux_glow_read, [d2, d3, a2, a3], 24
+    cmp     1, d0
+    beq     1f
+    clr     d0
+1:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
@@ -461,7 +573,7 @@ ux_art_sb_rows:
     mov     d0, d1
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
-    bne     .Lsb_five
+    bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
     cmp     74, d0                   /* stock Grainy Film -> 5 rows */
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
@@ -476,6 +588,10 @@ ux_art_sb_row2:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Stock call, always.  Do not gate this on sd_state: SETTINGS_MGR returns the
+       settings object in a0 and the resume block dereferences it (0x60d5e8a2/
+       0x60d5e92a/0x60d5e99d), so skipping the call leaves a0 = P and faults at
+       (P+8).  See port/docs/known_issues.md #4. */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW2_RESUME      /* 0x60d5e8a2 */
 
@@ -487,6 +603,10 @@ ux_art_sb_row3:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Stock call, always.  Do not gate this on sd_state: SETTINGS_MGR returns the
+       settings object in a0 and the resume block dereferences it (0x60d5e8a2/
+       0x60d5e92a/0x60d5e99d), so skipping the call leaves a0 = P and faults at
+       (P+8).  See port/docs/known_issues.md #4. */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW3_RESUME      /* 0x60d5e92a */
 
@@ -498,6 +618,10 @@ ux_art_sb_row4:
     mov     d0, (12, sp)
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 1:
+    /* Stock call, always.  Do not gate this on sd_state: SETTINGS_MGR returns the
+       settings object in a0 and the resume block dereferences it (0x60d5e8a2/
+       0x60d5e92a/0x60d5e99d), so skipping the call leaves a0 = P and faults at
+       (P+8).  See port/docs/known_issues.md #4. */
     call    E140_SETTINGS_MGR, [], 4 /* 0x607f2719 */
     jmp     E140_SB_ROW4_RESUME      /* 0x60d5e99d */
 
@@ -505,10 +629,12 @@ ux_art_sb_icon2:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     461, d0
     jmp     E140_SB_ICON2_RESUME     /* 0x60d5a4af */
 1:
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     (4, a2), d0
     jmp     E140_SB_ICON2_RESUME
@@ -517,10 +643,12 @@ ux_art_sb_icon3:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     463, d0
     jmp     E140_SB_ICON3_RESUME     /* 0x60d5a522 */
 1:
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     (8, a2), d0
     jmp     E140_SB_ICON3_RESUME
@@ -529,10 +657,12 @@ ux_art_sb_icon4:
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     1f
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     889, d0
     jmp     E140_SB_ICON4_RESUME     /* 0x60d5a59d */
 1:
+    /* Stock call, always: a0 is dereferenced by the resume block below. */
     call    E140_SETTINGS_MGR, [], 4
     mov     (12, a2), d0
     jmp     E140_SB_ICON4_RESUME
@@ -549,9 +679,233 @@ ux_art_sb_lbls:
     mov     E140_SB_LBL_ROW4, d0     /* {sb_hcol_vals, 5} */
     mov     d0, (1836, a0)
 1:
+    /* Stock call, always.  Gating this on sd_state skipped the viewer initializer
+       during every early-boot render and forever on a card-less body. */
     mov     d2, a0
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
     jmp     E140_SB_LBLS_RESUME
+
+/* ============================================================================
+ * 7b. LV Super Control Panel Picture Mode tile (P/A/S/M with Control Settings = LV-SCP)
+ *     The tile shows a text tag ("ART3 II", 0x0b10.., one per slot) for ART modes.
+ *     For an assigned slot it shows the slot's 50x38 badge instead (drawn by
+ *     osd_icon_hook: the same dark pill as Live View / Live Control).
+ *
+ *   a) scp_pm_tag_hook @ 0x60df955e: tail of the ART tag record builder 0x60df9494
+ *      (frame [d2,d3,a2,a3],48; ART modes only). Displaced 7 B:
+ *      mov (16,sp),a0; movbu d0,(a0); ret [d2,d3,a2,a3],48. (16,sp) = rec+3 of the
+ *      24 B record {u16 id, u8 type, u8 style} at panel+2040 (type 1 = string id).
+ *      Assigned slot -> {badge RID, type 2}. Stock builders never write type 2 here.
+ *   b) scp_pm_show_hook @ 0x60da50c7: ART branch of the tile renderer, after the stock
+ *      hide calls. Displaced 7 B: mov 552,a3; add d3,a3; movhu (a3),d0 -> 0x60da50ce.
+ *      d3 = obj+1656, record copy at d3+432, a2 = text widget 180, (16,sp) = obj,
+ *      (36,sp) = icon widget 202 (the tile's icon line). Type 2 -> hide 180, move 202
+ *      onto 180's rect (stock rect saved in P+240..247, flag P+248), bind the RID,
+ *      show 202 with the tile's style.
+ *   c) scp_pm_rect_hook @ 0x60da4fe3: where the renderer fetches widget 202 (every
+ *      render). Displaced 7 B: mov a0,(36,sp); mov (16,sp),a0; mov 200,d0 -> 0x60da4fea.
+ *      Puts 202's stock rect back unless the badge is being shown, so the stock
+ *      icon-line uses of 202 are untouched.
+ *   Unassigned slot / no LOOKS.BIN -> the record stays type 1 -> 100% stock.
+ * ============================================================================ */
+    .equ P_SCP_RECT,   240           /* 202's stock rect {x0,y0,x1,y1} (8 B) */
+    .equ P_SCP_MOVED,  248           /* 1 = 202 moved onto 180's rect */
+    .equ WG_X, 8                     /* widget rect: x, y, w, h (u16) */
+    .equ WG_Y, 10
+    .equ WG_W, 12
+    .equ WG_H, 14
+    .equ WG_SET_RECT, 44             /* vtable slot 11: set_rect(a0 = w, a1 = {x0,y0,x1,y1}) */
+
+scp_pm_tag_hook:
+    mov     (16, sp), a0
+    movbu   d0, (a0)                 /* displaced: style byte */
+    mov     d0, d2                   /* keep d0 (the call below saves/restores d2) */
+    add     -3, a0                   /* a0 = record */
+    call    scp_tag_to_badge, [d2, d3, a2, a3], 24
+    mov     d2, d0
+    ret     [d2, d3, a2, a3], 48     /* displaced: the builder's own return */
+
+/* scp_tag_to_badge(a0 = record): rewrites {tag str, type 1} -> {badge RID, type 2} */
+scp_tag_to_badge:
+    mov     a0, (4, sp)              /* record ((0,sp) takes nested calls' return PC) */
+    movbu   (2, a0), d0
+    cmp     1, d0
+    bne     .Lst_out                 /* not a string record */
+    movhu   (a0), d1                 /* d1 = tag str_id */
+    mov     scp_tag_ids, a0
+    clr     d2
+.Lst_loop:
+    movhu   (a0), d0
+    cmp     d1, d0
+    beq     .Lst_hit
+    add     2, a0
+    inc     d2
+    cmp     31, d2
+    bne     .Lst_loop
+    bra     .Lst_out
+.Lst_hit:                            /* d2 = slot 0..30 (p_get preserves d2) */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lst_out
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     .Lst_out
+    mov     (P_LOOKS_PTR, a0), a1
+    cmp     0, a1
+    beq     .Lst_out
+    movhu   (P_LOOKS_META, a0), d0   /* n_looks */
+    cmp     1, d0
+    blt     .Lst_out
+    cmp     32, d0
+    bgt     .Lst_out
+    cmp     d0, d2
+    bcc     .Lst_out                 /* slot >= n_looks -> stock tag */
+    mov     d2, d0
+    asl     6, d0
+    add     d0, a1
+    movbu   (112, a1), d0            /* name[0] = looks_ptr + 112 + (slot << 6) */
+    cmp     0, d0
+    beq     .Lst_out                 /* empty name -> stock tag */
+    mov     d2, d0
+    add     d0, d0
+    mov     oi_var31_ids, a1         /* first group: 31 x 50x38 badges */
+    add     d0, a1
+    movhu   (a1), d0                 /* 50x38 slot badge RID */
+    mov     (4, sp), a0
+    movhu   d0, (a0)
+    mov     2, d0
+    movbu   d0, (2, a0)              /* type 2 = icon */
+.Lst_out:
+    ret     [d2, d3, a2, a3], 24
+
+scp_pm_show_hook:
+    mov     d3, a3
+    add     432, a3                  /* a3 = ART tag record copy */
+    movbu   (2, a3), d0
+    cmp     2, d0
+    bne     .Lsh_resume              /* stock text tag */
+    mov     a2, a0                   /* hide text widget 180 */
+    clr     d0
+    call    E140_GUI_SET_VISIBLE, [d2, d3, a2], 16
+    mov     (36, sp), a0             /* move 202 onto 180's rect */
+    mov     a2, a1
+    call    scp_badge_place, [d2, d3, a2, a3], 36
+    mov     d3, a3
+    add     432, a3
+    movhu   (a3), d1                 /* badge RID */
+    mov     (36, sp), a0
+    clr     d0
+    call    E140_GUI_SET_ICON, [d2, a2], 12      /* 202 image 0 = RID */
+    mov     (36, sp), a0
+    clr     d0
+    call    E140_GUI_SEL_ICON, [d2, a2], 12      /* show image 0 */
+    mov     (36, sp), a0
+    mov     1, d0
+    call    E140_GUI_SET_VISIBLE, [d2, d3, a2], 16
+    mov     d3, a3
+    add     432, a3
+    movbu   (3, a3), d0              /* tile style (normal / cursor) */
+    mov     (16, sp), a0
+    mov     (36, sp), a1
+    call    E140_SCP_ICON_STYLE, [d2, a2, a3], 16
+.Lsh_resume:
+    mov     552, a3                  /* displaced */
+    add     d3, a3
+    movhu   (a3), d0
+    jmp     E140_SCP_SHOW_RESUME
+
+scp_pm_rect_hook:
+    mov     a0, (36, sp)             /* displaced: a0 = widget 202 */
+    mov     (16, sp), a1             /* obj */
+    call    scp_badge_restore, [d2, d3, a2, a3], 28
+    mov     (16, sp), a0             /* displaced */
+    mov     200, d0                  /* displaced */
+    jmp     E140_SCP_RECT_RESUME
+
+/* scp_badge_place(a0 = widget 202, a1 = widget 180) */
+scp_badge_place:
+    mov     a0, (4, sp)
+    mov     a1, (16, sp)
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lbp_out
+    mov     a0, a2                   /* P */
+    mov     (4, sp), a1              /* 202 */
+    mov     (16, sp), a3             /* 180 */
+    movhu   (WG_X, a1), d0
+    movhu   (WG_X, a3), d1
+    cmp     d0, d1
+    bne     .Lbp_save
+    movhu   (WG_Y, a1), d0
+    movhu   (WG_Y, a3), d1
+    cmp     d0, d1
+    beq     .Lbp_move                /* already on 180's rect */
+.Lbp_save:
+    movhu   (WG_X, a1), d0
+    movhu   d0, (P_SCP_RECT, a2)
+    movhu   (WG_Y, a1), d1
+    movhu   d1, (P_SCP_RECT + 2, a2)
+    movhu   (WG_W, a1), d2
+    add     d2, d0
+    add     -1, d0
+    movhu   d0, (P_SCP_RECT + 4, a2)
+    movhu   (WG_H, a1), d2
+    add     d2, d1
+    add     -1, d1
+    movhu   d1, (P_SCP_RECT + 6, a2)
+    mov     1, d0
+    movbu   d0, (P_SCP_MOVED, a2)
+.Lbp_move:
+    movhu   (WG_X, a3), d0
+    movhu   d0, (8, sp)
+    movhu   (WG_Y, a3), d1
+    movhu   d1, (10, sp)
+    movhu   (WG_W, a3), d2
+    add     d2, d0
+    add     -1, d0
+    movhu   d0, (12, sp)
+    movhu   (WG_H, a3), d2
+    add     d2, d1
+    add     -1, d1
+    movhu   d1, (14, sp)
+    mov     (4, sp), a0
+    mov     sp, a1
+    add     8, a1
+    mov     (a0), a2
+    mov     (WG_SET_RECT, a2), a2
+    calls   (a2)
+.Lbp_out:
+    ret     [d2, d3, a2, a3], 36
+
+/* scp_badge_restore(a0 = widget 202, a1 = renderer obj): stock rect back unless the
+   ART tag record copy (obj+2088) is a badge (type 2) */
+scp_badge_restore:
+    mov     a0, (4, sp)
+    mov     a1, a3
+    add     2088, a3
+    movbu   (2, a3), d0
+    cmp     2, d0
+    beq     .Lbr_out
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lbr_out
+    movbu   (P_SCP_MOVED, a0), d0
+    cmp     0, d0
+    beq     .Lbr_out
+    clr     d0
+    movbu   d0, (P_SCP_MOVED, a0)
+    mov     (P_SCP_RECT, a0), d0
+    mov     d0, (8, sp)
+    mov     (P_SCP_RECT + 4, a0), d0
+    mov     d0, (12, sp)
+    mov     (4, sp), a0
+    mov     sp, a1
+    add     8, a1
+    mov     (a0), a2
+    mov     (WG_SET_RECT, a2), a2
+    calls   (a2)
+.Lbr_out:
+    ret     [d2, d3, a2, a3], 28
 
 /* ============================================================================
  * 8. Global OSD Icon Draw Hook (0x60d05896 -> osd_icon_hook)
@@ -695,7 +1049,7 @@ osd_icon_try_draw:
     mov     E140_PROP_ART_VAR_KEY, d0
     mov     0, a0
     call    E140_PROP_GETTER, [d2, d3], 12
-    mov     (16, sp), d1             /* d1 = max_var */
+    mov     (16, sp), d1             /* d1 = max_var (prop_idx not needed after this call) */
     cmp     1, d0
     blt     .Loi_chk_looks
     cmp     d1, d0
@@ -1568,6 +1922,31 @@ ux_custom_str_tbl:
     .hword 0x7f03, (.Ls_hc_amber - ux_str_pool)
     .hword 0x7f04, (.Ls_hc_warm - ux_str_pool)
     .hword 0x7f05, (.Ls_hc_blue - ux_str_pool)
+    .hword 0x7f10, (.Ls_look_plain - ux_str_pool)
+    .hword 0x7f11, (.Ls_off_plain - ux_str_pool)
+    .hword 0x7f12, (.Ls_low_plain - ux_str_pool)
+    .hword 0x7f13, (.Ls_med_plain - ux_str_pool)
+    .hword 0x7f14, (.Ls_high_plain - ux_str_pool)
+    .hword 0x7f15, (.Ls_yellow - ux_str_pool)
+    .hword 0x7f16, (.Ls_orange - ux_str_pool)
+    .hword 0x7f17, (.Ls_orange_red - ux_str_pool)
+    .hword 0x7f18, (.Ls_red - ux_str_pool)
+    .hword 0x7f19, (.Ls_magenta - ux_str_pool)
+    .hword 0x7f1a, (.Ls_violet - ux_str_pool)
+    .hword 0x7f1b, (.Ls_blue - ux_str_pool)
+    .hword 0x7f1c, (.Ls_blue_cyan - ux_str_pool)
+    .hword 0x7f1d, (.Ls_cyan - ux_str_pool)
+    .hword 0x7f1e, (.Ls_green_cyan - ux_str_pool)
+    .hword 0x7f1f, (.Ls_green - ux_str_pool)
+    .hword 0x7f20, (.Ls_yellow_green - ux_str_pool)
+    .hword 0x7f21, (.Ls_shadow_tint - ux_str_pool)
+    .hword 0x7f22, (.Ls_shadow_amt - ux_str_pool)
+    .hword 0x7f23, (.Ls_highlight_tint - ux_str_pool)
+    .hword 0x7f24, (.Ls_highlight_amt - ux_str_pool)
+    .hword 0x7f25, (.Ls_glow - ux_str_pool)
+    .hword 0x7f26, (.Ls_bloom - ux_str_pool)
+    .hword 0x7f27, (.Ls_bloom_plus - ux_str_pool)
+    .hword 0x7f28, (.Ls_clarity - ux_str_pool)
     .hword 0, 0
 
 ux_str_tbl:
@@ -1627,8 +2006,78 @@ ux_str_pool:
     .hword 'C','o','l','o','r',':',' ','W','a','r','m',0
 .Ls_hc_blue:
     .hword 'C','o','l','o','r',':',' ','B','l','u','e',0
+.Ls_glow:
+    .hword 'G','l','o','w',0
+.Ls_bloom:
+    .hword 'B','l','o','o','m',0
+.Ls_bloom_plus:
+    .hword 'B','l','o','o','m','+',0
+.Ls_clarity:
+    .hword 'C','l','a','r','i','t','y',0
+.Ls_look_plain:
+    .hword 'L','o','o','k',0
+.Ls_off_plain:
+    .hword 'O','f','f',0
+.Ls_low_plain:
+    .hword 'L','o','w',0
+.Ls_med_plain:
+    .hword 'M','e','d',0
+.Ls_high_plain:
+    .hword 'H','i','g','h',0
+.Ls_yellow:
+    .hword 'Y','e','l','l','o','w',0
+.Ls_orange:
+    .hword 'O','r','a','n','g','e',0
+.Ls_orange_red:
+    .hword 'O','r','a','n','g','e','-','r','e','d',0
+.Ls_red:
+    .hword 'R','e','d',0
+.Ls_magenta:
+    .hword 'M','a','g','e','n','t','a',0
+.Ls_violet:
+    .hword 'V','i','o','l','e','t',0
+.Ls_blue:
+    .hword 'B','l','u','e',0
+.Ls_blue_cyan:
+    .hword 'B','l','u','e','-','c','y','a','n',0
+.Ls_cyan:
+    .hword 'C','y','a','n',0
+.Ls_green_cyan:
+    .hword 'G','r','e','e','n','-','c','y','a','n',0
+.Ls_green:
+    .hword 'G','r','e','e','n',0
+.Ls_yellow_green:
+    .hword 'Y','e','l','l','o','w','-','g','r','e','e','n',0
+.Ls_shadow_tint:
+    .hword 'S','h','a','d','o','w',' ','T','i','n','t',0
+.Ls_shadow_amt:
+    .hword 'S','h','a','d','o','w',' ','A','m','o','u','n','t',0
+.Ls_highlight_tint:
+    .hword 'H','i','g','h','l','i','g','h','t',' ','T','i','n','t',0
+.Ls_highlight_amt:
+    .hword 'H','i','g','h','l','i','g','h','t',' ','A','m','o','u','n','t',0
 
     .balign 2
+art_var62_ids:
+    /* 31 slots, slot order: ART picker / SCP header names (0x6114d7cc) */
+    .hword 0x0a75, 0x0a76, 0x0044, 0x0a77, 0x0a78, 0x0041, 0x0a79, 0x0a7a
+    .hword 0x0a7b, 0x0a7c, 0x0a7d, 0x0a7e, 0x0a7f, 0x0a80, 0x0a81, 0x003f
+    .hword 0x0a82, 0x0a83, 0x0a84, 0x0a85, 0x0a86, 0x0a87, 0x0a88, 0x0a89
+    .hword 0x0a8a, 0x0a8b, 0x0a8c, 0x0a8d, 0x0d25, 0x0d26, 0x0d66
+    /* 31 slots, slot order: Shooting Menu 1 Picture Mode names (0x611ac884) */
+    .hword 0x0a98, 0x0a99, 0x0a8f, 0x0a9a, 0x0a9b, 0x04c9, 0x0a9c, 0x0a9d
+    .hword 0x0a9e, 0x0a9f, 0x0aa0, 0x0aa1, 0x0aa2, 0x0aa3, 0x0aa4, 0x0a92
+    .hword 0x0aa5, 0x0aa6, 0x0aa7, 0x0aa8, 0x0aa9, 0x0aaa, 0x0aab, 0x0aac
+    .hword 0x0aad, 0x0aae, 0x0aaf, 0x0ab0, 0x0d28, 0x0d29, 0x0d67
+
+scp_tag_ids:
+    /* 31 slots, slot order: LV SCP Picture Mode tile tags "ART1 I".."ART16"
+       (value table 0x61152ff8 via 0x60deae96) */
+    .hword 0x0b10, 0x0b11, 0x06c5, 0x0b12, 0x0b13, 0x06c7, 0x0b14, 0x0b15
+    .hword 0x0b16, 0x0b17, 0x0b18, 0x0b19, 0x0b1a, 0x0b1b, 0x0b1c, 0x06df
+    .hword 0x0b1d, 0x0b1e, 0x0b1f, 0x0b20, 0x0b21, 0x0b22, 0x0b23, 0x0b24
+    .hword 0x0b25, 0x0b26, 0x0b27, 0x0b28, 0x0d5a, 0x0d5b, 0x0da7
+
 oi_var31_ids:
     /* 31 slots 50x38 (0x6114cb18) */
     .hword 0x110f, 0x1110, 0x1111, 0x1112, 0x1113, 0x1114, 0x1115, 0x1116

@@ -17,6 +17,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 import module_layout as ml
+import section_gate
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "port/config/e140.json"
@@ -356,6 +357,14 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
                     )
             claimed.append((lo, hi, mname))
 
+    # Route every far hook through a section-load gate and fail closed on any hook that can
+    # run before its target section is copied (#114; port/scripts/section_gate.py).
+    all_edits, gate_allow, _ = section_gate.apply(
+        all_edits, assemble_asm, have_ext="feature_sec6_ext" in mod_names, objdump=OBJDUMP,
+        selected=set(mod_names),
+    )
+    allow_sites.update(gate_allow)
+
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
     rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites, sec6_ext_end=sec6_ext_end)
@@ -477,6 +486,7 @@ FILM_ENTRY_TARGETS = {
     "color-wheel": "caduceus_cc",
     "both": "caduceus_both",
     "full-ux": "caduceus_both_full_ux",
+    "full-art": "caduceus_art_ux",
 }
 TARGET_FILM_ENTRY = {v: k for k, v in FILM_ENTRY_TARGETS.items()}
 TARGETS.update({
@@ -521,14 +531,26 @@ TARGETS.update({
     ],
     "caduceus_both_halation_cpu": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation", "feature_halation_cpu",
+        "feature_lcd_tint", "feature_grain", "feature_halation", "feature_halation_cpu",
+        "feature_sec6_ext",  # base_curve dropped (superseded by gamma): Sec 2 tail holds the section gates
+    ],
+    "caduceus_both_split": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext", "feature_gamma",
     ],
     "sec6_ext_probe": [
         "safety_step3_text", "feature_sec6_ext",
     ],
     "caduceus_both_full_ux": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint",
+        "feature_gamma", "feature_lcd_tint",
+        "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
+        "feature_grain", "feature_halation", "feature_halation_cpu",
+    ],
+    "caduceus_art_ux": [
+        "safety_step3_text", "feature_sd_loader", "feature_caduceus",
+        "feature_gamma", "feature_lcd_tint",
         "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
         "feature_grain", "feature_halation", "feature_halation_cpu",
     ],
@@ -542,7 +564,9 @@ TARGET_FILM_ENTRY["caduceus_both_grain_select"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_grain"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
+TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
+TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -620,6 +644,11 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 
 
 RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
+# v0.3.0 ships the complete 32-look starter pack (see docs/RELEASE_NOTES.md); older
+# release tags keep their 4-look diagnostic sample so their recorded hashes stay
+# reproducible.
+RELEASE_STARTER_LOOKS_TAGS = {"v0.3.0"}
+RELEASE_STARTER_LOOKS_GENERATOR = ROOT / "port/scripts/make_starter_looks.py"
 RELEASE_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?$")
 
 
@@ -688,7 +717,9 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
     rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
 
     looks_path = mod / "LOOKS.BIN"
-    subprocess.run([sys.executable, str(RELEASE_LOOKS_GENERATOR), "--out", str(looks_path)],
+    looks_gen = (RELEASE_STARTER_LOOKS_GENERATOR if tag in RELEASE_STARTER_LOOKS_TAGS
+                 else RELEASE_LOOKS_GENERATOR)
+    subprocess.run([sys.executable, str(looks_gen), "--out", str(looks_path)],
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)
 
@@ -851,12 +882,10 @@ def main():
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
-    ap.add_argument("--gate-b", action="store_true", help="Explicit HUMAN GATE B approval: allow emitting DCOLYMP/E1409999.BIN")
+    ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
     if args.force_release and not args.release:
         ap.error("--force-release is only valid with --release")
-    if args.gate_b and not (args.release or args.from_edits):
-        ap.error("--gate-b is only valid with --release or --from-edits")
 
     cfg = load_cfg()
     stock_bytes, comps, by_kind = check_stock_and_decode(cfg)
@@ -864,8 +893,6 @@ def main():
     if args.from_edits:
         if args.ux or args.film_entry or args.module or args.package_all or args.release or args.emit_edits or args.package or args.no_art_thumbnails:
             ap.error("--from-edits cannot be combined with build/edit flags")
-        if not args.gate_b:
-            ap.error("refusing to emit DCOLYMP/E1409999.BIN before HUMAN GATE B; pass --gate-b only after #27 approval")
         out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"))
         print(f"Built release tree {out['dist']} from {args.from_edits}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
@@ -878,8 +905,6 @@ def main():
             ap.error("--release cannot be combined with --module/--package-all/--emit-edits/--package/--no-art-thumbnails")
         if args.ux and args.film_entry:
             ap.error("--ux and --film-entry are mutually exclusive")
-        if not args.gate_b:
-            ap.error("refusing to emit DCOLYMP/E1409999.BIN before HUMAN GATE B; pass --gate-b only after #27 approval")
         ux = args.ux or "art_filter"
         out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
                             args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
@@ -907,6 +932,7 @@ def main():
     if args.ux and args.film_entry:
         ap.error("--ux and --film-entry are mutually exclusive")
 
+    entry_mode = args.film_entry
     if args.ux:
         modules = list(TARGETS[UX_TARGETS[args.ux]])
         if args.no_art_thumbnails:
@@ -918,12 +944,15 @@ def main():
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
         modules = args.module
     elif args.film_entry:
-        modules = list(TARGETS[FILM_ENTRY_TARGETS[args.film_entry]])
+        target = FILM_ENTRY_TARGETS[args.film_entry]
+        modules = list(TARGETS[target])
+        # "full-ux" selects the full-ux target but the core module's entry mode is "both".
+        entry_mode = TARGET_FILM_ENTRY.get(target, args.film_entry)
     else:
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], modules, film_entry=args.film_entry
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode
     )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)

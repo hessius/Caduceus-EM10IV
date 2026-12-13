@@ -1,14 +1,13 @@
 refs/
 firmware/stock/
 firmware/builds/
-sdcard_staging/
+camera_test/
 *.BIN
 *.bin
 .DS_Store
 node_modules/
 __pycache__/
 *.pyc
-port/sdcard_staging/
 PROJECT_PLAN.old.md
 
 dist/
@@ -35,4 +34,3 @@ firmware/
 SD card files/
 
 # Local camera-test artifacts (firmware, LOOKS packs, screenshots); never commit.
-camera_test/

@@ -1,0 +1,75 @@
+# E140 v1.1 Quick Facts (read this before `address_map.md`)
+
+Compact index of the verified facts agents need most. Full detail and evidence: [address_map.md](address_map.md), [space_audit.md](space_audit.md).
+Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with `python3 port/scripts/fw.py dis|read|find|xref` — do not write ad-hoc decode scripts.
+
+## Firmware
+- Stock: `OLY_E_140_1100_0000_0000.BIN`, 111,017,984 B, SHA-256 `73b42ea5…d212cd`.
+- Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
+- Section load order `1,7,2,3,4,5,6,8,9`; `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
+
+## Free space (code/data ONLY here)
+- Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
+- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61228000` gamma code; `0x6122a000` halation_cpu `.hlc_pc`/`.hlc_x98`; `0x6122b000..` section gates for Sec 6 sites.
+- 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
+
+## Section load order (#114 root cause)
+- Camera copies sections **1,7,2,3,4,5,6,8,9** one at a time during boot (`load_section` ORs bit n-1 into COPIED `0xa272e474`; stock waits via `0x6004587a`). Code in an early section can run before a later one is in DRAM. **om-emu pre-loads everything (COPIED = `0x1ff`) and cannot show this.**
+- So a hook may only jump to code in a section copied no later than the hook site's section. `port/scripts/section_gate.py` gates every far hook on COPIED bit 8 (`btst 1,(0xa272e475)`) and the build fails on any ungated violation. New hook site → add a template there.
+
+## Core APIs (`analysis/guess` unless noted)
+| Name | Addr | Notes |
+|---|---|---|
+| `load_section` / `section_end` | `0x600457f5` / `0x60045794` | `emulator-only` |
+| `malloc` / `free` | `0x60022782` / `0x600227b4` | d0 size → a0 |
+| `get_tid` | `0x600317ac` | |
+| `prop_getter` / `prop_setter` | `0x6005e96f` / `0x6005ea20` | `(d0 key, d1 idx, a0 0[, a1 val])`; lock-free |
+| `fopen/fclose/fwrite/fread/ftell/fseek` | `0x60634d6b/d74/df0/efa/f88/ff2` | |
+| `MEDIA_STATUS` SD | `0x61fa9020` | `0xf000` = mounted |
+| `HLS_TID` / `p_handle_u16` | `0x622ca680` / `0x622ca682` | state block `P` = `0xa1b00000 + (h<<7)`, magic `E14P` (`emulator-only`) |
+| `rec_limit` | `0x603274b0` | step-4 test |
+| `fw_text_setter` | `0x60d480fe` | step-3 version string |
+
+## Hook sites in use
+| Hook | Site (displaced bytes) | Resume | Status |
+|---|---|---|---|
+| S1 appevent | `0x602d70a1` `cd 2d 01 f0 24` | `0x602d70a6` | `camera-tested` |
+| appevent join (SD boot load) | `0x602d70a6` (8 B) | `0x602d70ae` | `emulator-only` |
+| `cc_sel` / `cc_hl` (HSL) | `0x603bd31a` (7 B) / `0x603bd337` (6 B) | `0x603bd33d` | `emulator-only` |
+| `fs_hook` CCM+tone | `0x603be46b` | — | `emulator-only` |
+| WB CC gate | `0x603c2862` (9 B) | run `0x603c286b` / skip `0x603c2c09` | `emulator-only` |
+| gamma / split tone | `0x603bbdd0` (5 B call gamma_select) | `0x603bbdd5` | `emulator-only` |
+| `hl_wl` bloom/halation flag | `0x60362471` (7 B) | `0x60362478` / ART builder `0x60362482` | `camera-tested` (stills, #99); live view (#113) `camera-tested` 2026-12-13 |
+| `hl_w` Soft Focus weight | `0x603ad6db` (6 B) | `0x603ad6e1` | `camera-tested` (#99) |
+| ART effect key | `0x6035712a` `f061a064c00c` | Natural `0x6035711f`, art `0x60357130`, non-art `0x6035713a` | `emulator-only` |
+| LV mono | `0x6031968f` `14a068c810` | leaf | `emulator-only` |
+| Label builders A/B | `0x60deaf1e` / `0x60deaf9b` | see map §2.5 (B: `d3` not saved) | `camera-tested` (titles) |
+| OSD icon draw | `0x60d05896` (7 B) | `0x60d058a0` | `camera-tested` |
+| C3D atlas | `0x60c50d86` → `0x6121c040` | — | #3 initials `camera-tested` |
+| ART sidebar rows | `0x60de29ae` | `0x60de29b4/b8/c6/c8` | `camera-tested` (3/5-row) |
+| LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `camera-tested` 2026-12-13 |
+| LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
+| LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
+
+## Props / SIDs (all `camera-tested`)
+- ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
+- `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color, idx3 **Glow** (sid 890, #113, `camera-tested` 2026-12-13).
+- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `camera-tested` 2026-12-13). **All 8 pages are now used**; a 9th row needs a new popup page.
+- Stock copies `0xDD61[idx]` / `0xDD71[idx]` of the active ART variant into capture `+24046/+24047` (`0x60c665xx`), so these sids also reach stock ART processing for *unassigned* ART slots (same risk class for every repurposed idx).
+
+## Job types / classes (`analysis/guess`, shape-matched to E-P7)
+- Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.
+- Constructor strip `0x60361941` (= E-P7 `0x60353b15`) clears 0x80 for `0x1xx`/`0x4x` only. With 0x80 the ART builder pushes LV Soft Focus `0x6036b00d`/`0x6036ae94` (C12) for job classes 4..8 (`job+11341`) and the 3-pass still route `0x6036ac36`/`0x6036aca8`/`0x6036ae23` for classes 0..3.
+
+## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — tile `camera-tested` 2026-12-13; addresses below `emulator-only`
+- om-emu defaults P/A/S/M to LV-C (Live Control), which hangs in `ID_ST_ANIMATION`; set LV-SCP first, then OK opens `SS_MENU_LV/ID_ST_MENU_DTL_SCP` (navigation in `verify_scp_pm_emu.mjs`).
+- Picture Mode tile: header = str `0x0a75..` (31-slot picker names); ART tag = str `0x0b10..0x0b28`, `0x06c5/7`, `0x06df`, `0x0d5a/b`, `0x0da7` ("ART3 II", slot order), record `{u16 id, u8 type, u8 style}` at panel+2040 (builder `0x60df9494`, value table `0x61152ff8`). Renderer `0x60da4xxx`: text widget 180 (tag), icon widget 202 (same column, bottom line; rect = widget 181's).
+- GUI helpers: set_visible `0x60e775d5` (a0 w, d0), set_icon `0x60e77623` (a0 w, d0 idx, d1 RID), select_icon `0x60e775f9`, icon style `0x60da65d3`; widget rect x,y,w,h u16 at +8; vtable slot 11 (+44) = set_rect(a1 = {x0,y0,x1,y1}).
+- P+240..+248 = saved widget-202 rect + moved flag (feature_art_ux).
+
+## Pitfalls already paid for
+- Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.
+- `call` overwrites `mdr` and writes the return PC at `(0,sp)`; never emit `clr aN` (use `mov 0,aN`).
+- `0x622caa00..08` RAM is UNSAFE (inside a 556 B singleton); keep state in block `P`.
+- Section gaps look writable in `om-emu` but are not loaded on camera.
+- `om-emu` shows `Body : 0.0` on the Firmware screen (stand-in S-CPU version).

@@ -14,7 +14,7 @@
  *   .hlc_pc    : Sec 2 tail (0x6055b750..<0x6055b7fc, 172 B): h6_pc
  *   .hlc_open  : Sec 6 tail Part B (0x6121bf18..<0x6121bfa8, 144 B): h6_li + gc_open + tabs
  *   .hlc_box   : Sec 4 tail (0x607477c0..<0x607477fc, 60 B): h6_box
- *   .hlc_x98   : Sec 5 tail (0x60b8efe0..<0x60b8effc, 28 B): hl_x98
+ *   .hlc_x98   : Sec 2 tail head (0x6055b690..<0x6055b6ac, 28 B): hl_x98
  *   .hlc_ztab  : Sec 1 tail (0x602107d4..<0x602107fc, 40 B, data-only): h6_z (33 B)
  *   .hlc_data  : Sec 6 tail Part C (0x6121bfc8..<0x6121bffc, 52 B, data-only): hl_tint + hl_gm
  *
@@ -1053,7 +1053,7 @@ h6_box:
     ret   [d2,d3,a2,a3],32
 
 /* =========================================================================
- * .hlc_x98 (Sec 5 tail): cleanup & free grid
+ * .hlc_x98 (Sec 2 tail head): cleanup & free grid
  * ========================================================================= */
     .section .hlc_x98,"ax"
 

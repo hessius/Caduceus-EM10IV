@@ -168,8 +168,14 @@
     "p_pool1_lo": "0xa1f8d800",
     "p_pool1_hi": "0xa1f98440",
     "p_magic": "0x50343145",
-    "heap_class1_pool": ["0xa1f8d800", "0xa1f98540"],
-    "heap_class2_pool": ["0xa1dd8d40", "0xa1e85800"]
+    "heap_class1_pool": [
+      "0xa1f8d800",
+      "0xa1f98540"
+    ],
+    "heap_class2_pool": [
+      "0xa1dd8d40",
+      "0xa1e85800"
+    ]
   },
   "hooks": {
     "appevent_s1": {
@@ -289,8 +295,7 @@
       "stock_hex": "5804a009c805cca103",
       "cc_run": "0x603c286b",
       "cc_skip": "0x603c2c09"
-    }
-    ,
+    },
     "base_curve_gamma_hook": {
       "site": "0x603bbdd0",
       "length": 5,
@@ -395,9 +400,94 @@
     },
     "art_ux_submenus": {
       "extra_sites": [
-        { "site": "0x60fbb64c", "length": 868 },
-        { "site": "0x60fbcf1c", "length": 868 }
+        {
+          "site": "0x60fbb64c",
+          "length": 868
+        },
+        {
+          "site": "0x60fbcf1c",
+          "length": 868
+        }
       ]
+    },
+    "lcd_panel_gain": {
+      "extra_sites": [
+        {
+          "site": "0x60244746",
+          "length": 5850
+        },
+        {
+          "site": "0x60244556",
+          "length": 1
+        },
+        {
+          "site": "0x6024461a",
+          "length": 1
+        },
+        {
+          "site": "0x60245e92",
+          "length": 1
+        }
+      ]
+    },
+    "art_ux_release_data_sites": {
+      "note": "Reviewed ART UX hook/table ranges used by the v0.3.0 full-ux release; cfg_allow_sites() trusts these for toolchain-free --from-edits reproduction.",
+      "extra_sites": [
+        {
+          "site": "0x60d05896",
+          "length": 7
+        },
+        {
+          "site": "0x60d59d99",
+          "length": 5
+        },
+        {
+          "site": "0x60d5a4a5",
+          "length": 248
+        },
+        {
+          "site": "0x60d5e89b",
+          "length": 258
+        },
+        {
+          "site": "0x60de29ae",
+          "length": 6
+        },
+        {
+          "site": "0x611a4e34",
+          "length": 53520
+        },
+        {
+          "site": "0x611326e0",
+          "length": 1548
+        },
+        {
+          "site": "0x61136df4",
+          "length": 376
+        },
+        {
+          "site": "0x61137318",
+          "length": 1424
+        },
+        {
+          "site": "0x611bd5b4",
+          "length": 164
+        },
+        {
+          "site": "0x611b5138",
+          "length": 48
+        }
+      ]
+    },
+    "boot_diag_826": {
+      "site": "0x6018c976",
+      "length": 7,
+      "stock_hex": "ddcd47ecfff034"
+    },
+    "boot_diag_836": {
+      "site": "0x6018c9bd",
+      "length": 7,
+      "stock_hex": "dd8647ecfff034"
     }
   },
   "ui": {
@@ -413,7 +503,46 @@
     "shadow_sid": 384,
     "color_creator_ctrl": "0x6116a324",
     "color_creator_view": "0x6116a84c",
-    "art_picmode_sids": [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 26, 27, 60, 63],
-    "art_raw_picmodes": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 119, 120, 121, 122, 123, 124]
+    "art_picmode_sids": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      26,
+      27,
+      60,
+      63
+    ],
+    "art_raw_picmodes": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+    ],
+    "split_tint_presets": [
+      1,
+      10,
+      6
+    ]
   }
 }

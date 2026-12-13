@@ -312,9 +312,18 @@ assert.ok(sfEdit && wdt1 && wdt2 && runEdit && entryEdit, 'missing halation_cpu 
 assert.equal(wdt1.new, '801e', 'WDT site 1 must be mov 30,d0');
 assert.equal(wdt2.new, '801e', 'WDT site 2 must be mov 30,d0');
 
-const HLC_SF_FINAL = Buffer.from(sfEdit.new, 'hex').readUInt32LE(0);
+const SF_WORD = Buffer.from(sfEdit.new, 'hex').readUInt32LE(0);
 const ENTRY_ADDR = parseInt(entryEdit.addr, 16) >>> 0;
-assert.equal(HLC_SF_FINAL, ENTRY_ADDR, 'SF final word must point to .hlc_entry (hlc_sf_final)');
+// #114: the word points at a section gate (btst COPIED; beq stock; jmp hlc_sf_final) when one is built.
+const gate = editsSpec.edits.find((e) => (parseInt(e.addr, 16) >>> 0) === SF_WORD && (e.why || '').startsWith('section gate'));
+let HLC_SF_FINAL = SF_WORD;
+if (gate) {
+  const g = Buffer.from(gate.new, 'hex');
+  assert.equal(g.subarray(0, 7).toString('hex'), 'fe0275e472a201', 'gate tests COPIED bit 8');
+  assert.equal(g[9], 0xdc, 'gate ready path is jmp d32');
+  HLC_SF_FINAL = (SF_WORD + 9 + g.readInt32LE(10)) >>> 0;
+}
+assert.equal(HLC_SF_FINAL, ENTRY_ADDR, 'SF final word (via section gate) must reach .hlc_entry (hlc_sf_final)');
 const HL_RUN = parseInt(runEdit.addr, 16) >>> 0;
 
 ensureCard();
@@ -481,7 +490,7 @@ await runWithSession(true, async (s) => {
     const wlBuf = Buffer.from(rw.debug.reads[1].hex, 'hex');
     const ents = Array.from({ length: 10 }, (_, i) => wlBuf.readUInt32LE(i * 12));
     assert.equal(flags, 0x80, `${label} flags=0x80`);
-    assert.ok(ents.includes(SF_PASS_1) && ents.includes(HLC_SF_FINAL), `${label} must push hlc_sf_final`);
+    assert.ok(ents.includes(SF_PASS_1) && ents.includes(SF_WORD), `${label} must push hlc_sf_final`);
     assert.ok(!ents.includes(SF_FINAL_STOCK), `${label} must not push stock 0x6036ae23`);
     assert.equal(ents[2] === GF_DEV_ENTRY, expectGF, `${label} GF_DEV_ENTRY`);
   }

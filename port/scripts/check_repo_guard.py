@@ -22,7 +22,7 @@ PROHIBITED_SUFFIXES = {
 PROHIBITED_PATH_PARTS = (
     "firmware/",
     "refs/",
-    "sdcard_staging/",
+    "camera_test/",
     "sd card files/",
 )
 MAX_BLOB_BYTES = 500_000

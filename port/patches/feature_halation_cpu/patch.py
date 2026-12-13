@@ -10,7 +10,7 @@ REGIONS = {
     ".hlc_pc":    (0x6055B750, 0x6055B7FC),  # Sec 2 tail (172 B): h6_pc
     ".hlc_open":  (0x6121BF18, 0x6121BFA8),  # Sec 6 tail Part B (144 B): h6_li + gc_open + tabs
     ".hlc_box":   (0x607477C0, 0x607477FC),  # Sec 4 tail (60 B): h6_box
-    ".hlc_x98":   (0x60B8EFE0, 0x60B8EFFC),  # Sec 5 tail (28 B): hl_x98
+    ".hlc_x98":   (0x6055B690, 0x6055B6AC),  # Sec 2 tail head (28 B): hl_x98 (freed Sec 5 for feature_grain)
     ".hlc_ztab":  (0x602107D4, 0x602107FC),  # Sec 1 tail (40 B, data-only): h6_z (33 B)
     ".hlc_data":  (0x6121BFC8, 0x6121BFFC),  # Sec 6 tail Part C (52 B, data-only): hl_tint + hl_gm
 }
@@ -83,10 +83,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "E140_SF_OUT": hk_sf["sf_out"],
     }
 
+    regions = dict(REGIONS)
+    if "feature_sec6_ext" in selected:
+        # Free the whole Sec 2 tail for the section-load gates (port/scripts/section_gate.py).
+        # h6_pc / hl_x98 are only reached from hlc_run, i.e. after the gated SF-final entry.
+        regions[".hlc_pc"] = (0x6122A000, 0x6122A0AC)
+        regions[".hlc_x98"] = (0x6122A0B0, 0x6122A0CC)
+
     src = render_source(swap=swap)
-    blobs, out = assemble_multi_asm(src, REGIONS, syms, audit=False)
+    blobs, out = assemble_multi_asm(src, regions, syms, audit=False)
     code_ranges_by_sec = {}
-    for sec, (lo, _) in REGIONS.items():
+    for sec, (lo, _) in regions.items():
         if sec in (".hlc_data", ".hlc_ztab"):
             code_ranges_by_sec[sec] = []
         elif sec == ".hlc_open":
@@ -95,14 +102,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
             code_ranges_by_sec[sec] = [(lo, lo + len(blobs[sec]))]
 
     blobs, out = assemble_multi_asm(
-        src, REGIONS, syms, code_ranges_by_sec=code_ranges_by_sec, audit=True
+        src, regions, syms, code_ranges_by_sec=code_ranges_by_sec, audit=True
     )
 
     if out["hl_tint"] % 4 != 0:
         raise RuntimeError(f"hl_tint misaligned: 0x{out['hl_tint']:08x}")
 
     edits = []
-    for sec, (lo, hi) in REGIONS.items():
+    for sec, (lo, hi) in regions.items():
         blob = blobs[sec]
         edits.append({
             "kind": "0x100",

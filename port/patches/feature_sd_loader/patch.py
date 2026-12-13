@@ -9,6 +9,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     resume = int(hk["resume"], 16)
     svc = cfg["services"]
     ram = cfg["ram_slots"]
+    selected = helpers.get("selected_modules", ())
+    enable_diag = int("feature_boot_diag" in selected)
 
     # Proven Section 3 tail: 0x605b18c0..0x605b2000 (1,856 B).
     # Keep 0x605b18c0..0x605b1900 (64 B) and >=16 B end as FF guards.
@@ -35,6 +37,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_FREAD": svc["fread"],
         "E140_FTELL": svc["ftell"],
         "E140_FSEEK": svc["fseek"],
+        "ENABLE_BOOT_DIAG": enable_diag,
     }
     # First get symbol offset of strings_start so opcode audit only inspects instructions
     _, pre_syms = assemble_asm(s_path.read_text(), cave_at, syms, audit=False)

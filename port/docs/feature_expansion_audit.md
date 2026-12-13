@@ -33,12 +33,12 @@ proof.
 
 | Area | State | Evidence |
 |---|---|---|
-| Phases 0–4 + safety ladder | `camera-tested` PASS | `port/docs/progress.md`, `port/docs/test_logs/phase4_hardware.md` |
+| Phases 0–4 + safety ladder | `camera-tested` PASS | `port/docs/history/progress.md`, `port/docs/test_logs/phase4_hardware.md` |
 | ART Filter UX | 31 slots, names/initials, camera-tested | #14, #21, #27 |
 | Color Creator UX | 12-look and 31-look packs camera-tested; 32-look pack emulator-only | #22, #27 |
-| Combined ART + Color Creator | **not available**; the two pipelines currently claim the same Section 1 tail | #32, #36 |
+| Combined ART + Color Creator | **available** via `--film-entry=both` (`caduceus_both_full_ux`); releases ship both entry points | #36, #50 |
 | `LOOKS.BIN` v3/v4 + Control Panel | HSL, v4 matrix, Blacks/Whites tone applied; auto-load + stock fallback | #13, #25 |
-| Extended effects | split missing; grain/halation engine present but unwired; base curve + LCD fix shipped in default builds and camera-tested (user-reported, 2026-12-05) | §4 |
+| Extended effects | split toning shipped + `camera-tested` 2026-12-09; grain/halation/base-curve/LCD fix shipped + `camera-tested`; 4-slider on-camera split UI `camera-tested`; Bloom/Clarity stills `camera-tested` (#99), on-camera Glow row + live-view Bloom `camera-tested` 2026-12-13 (#113, v0.3.0) | §4 |
 | Tier 0 | `Lowest S/S`, shading/sharpness off, XPan/21:9 missing | §5 |
 | Tier 1 | photography/video unlocks missing | §6 |
 | Tier 2 | all six not started | §7 |
@@ -52,11 +52,11 @@ run, so newer upstream work is unknown.
 
 | Upstream item | Reference | E140 state |
 |---|---|---|
-| Split toning (v0.32) | `CHANGELOG.md:99-107`, `docs/SPLIT_TONE.md` | not ported |
-| Base curve per look + LOOKS v4 (v0.34) | `CHANGELOG.md:49-73` | v4 read, curve ignored |
+| Split toning (v0.32) | `CHANGELOG.md:99-107`, `docs/SPLIT_TONE.md` | ported (`feature_gamma` + `feature_art_ux`), `camera-tested` |
+| Base curve per look + LOOKS v4 (v0.34) | `CHANGELOG.md:49-73` | ported (`feature_base_curve`), `camera-tested` |
 | Colour mix 3×3 (v0.34) | `CHANGELOG.md:51` | ported (CCM) |
-| Grain/halation/bloom/clarity | `CHANGELOG.md:6-20,80-98` | not ported |
-| LCD colour fix (v0.20) | `README.md:53`, `patches/lcd_tint/` | not ported |
+| Grain/halation/bloom/clarity | `CHANGELOG.md:6-20,80-98` | all four ported: grain + halation (`feature_grain`, `feature_halation`+`_cpu`) `camera-tested`; Bloom/Clarity via `feature_halation` (`effect_id` 1/3) `camera-tested` 2026-12-07 (stills); Glow row + LV Bloom `camera-tested` 2026-12-13 (#113) |
+| LCD colour fix (v0.20) | `README.md:53`, `patches/lcd_tint/` | ported (`feature_lcd_tint`), `camera-tested` |
 | 4K bitrate SF/F/N (v0.34) | `CHANGELOG.md:60` | not ported |
 | Crash record `CRASH.BIN` (v0.33) | `CHANGELOG.md:88-93` | not ported (only opt-in CADLOG) |
 
@@ -80,16 +80,17 @@ entry-point picker are part of #40.
 
 | Item | Class | Evidence |
 |---|---|---|
-| Core look pipeline parity | **PARTIAL** | `feature_film_sims.s` and `feature_art_filter.s` are two copies of the same HSL/CCM/Tone engine; both claim Section 1. |
-| Split Toning | **MISSING** | no `split` token in `port/`; upstream uses the name bytes at `+61..62` and needs `BUNDLES.BIN` storage. |
-| Base Curve & Blacks/Whites | **PARTIAL — base curve emulator-only** | Blacks/Whites applied. v4 `curve` 1..7 now maps to the E140 stock curves through `feature_base_curve` (`caduceus_both_base_curve`), verified by `verify_base_curve_emu.mjs`; user-reported camera-tested with the controlled 7-curve pack. |
-| Film Grain / Bloom / Clarity / Halation | **PARTIAL — engine present** | E140 has the E-P7 grain gain tables (`0x604ed5fe`/`0x604ed604`) and bloom weight table (`0x604ed57a`); the COLOR/look wiring is not mapped. See `grain_halation_analysis.md`. |
-| LCD Colour Fix | **IMPLEMENTED — emulator-only** | `feature_lcd_tint` edits the E140 panel table at `0x60244746` (225 × 26 B) plus three init G bytes; target `caduceus_both_lcd_tint`. User-reported camera-tested: Monitor Adjust PASS, 0 neutral enough. |
-| `BUNDLES.BIN` | **MISSING** | E140 SD layout has only `LOOKS.BIN`/`DEBUG.TXT`; runtime state is heap block `P`. |
-| Control Panel format parity | **PARTIAL** | E140 target patch validated against upstream `1bda928`; upstream PR pending (#25). |
+| Core look pipeline parity | **PARTIAL (shared core)** | `feature_caduceus` now holds one shared HSL/CCM/Tone/curve engine used by both entries; legacy copies remain for the old standalone targets. |
+| Split Toning | **ALREADY_PORTED (`camera-tested`)** | `feature_gamma` (per-channel 256×u16 bend, OM-3 `st_run` formula, `LOOKS.BIN` `ext[7]`/`ext[8]`) + `feature_art_ux` 4 on-camera sliders. Camera-tested 2026-12-09: LV + JPEG bend, RAW untouched, sliders read out + apply. |
+| Base Curve & Blacks/Whites | **ALREADY_PORTED (`camera-tested`)** | Blacks/Whites applied; v4 `curve` 1..7 maps to E140 stock curves (`feature_base_curve`), verified by `verify_base_curve_emu.mjs` + camera-tested with the 7-curve pack. |
+| Film Grain / Bloom / Clarity / Halation | **ALREADY_PORTED (stills `camera-tested`; #113 UI + LV `camera-tested` 2026-12-13)** | `feature_grain` + `feature_halation` + `feature_halation_cpu`. Bloom/Clarity have been consumed from `LOOKS.BIN` (`+28`/`+29`/`+47`) since #99 (stills `camera-tested` 2026-12-07, `125f900b…`); the earlier "not ported" entry was wrong. #113 adds the on-camera **Glow** row (page 412 / sid 890: Look / Off / Bloom / Bloom+ / Clarity), independent of and stacking with Halation, plus a live-view Bloom preview (stills LV `0x0030`, stock LV Soft Focus entry). Clarity stays stills-only (C12 can't show it). See `address_map.md` §2.10. |
+| LCD Colour Fix | **ALREADY_PORTED (`camera-tested`)** | `feature_lcd_tint` edits the panel table at `0x60244746` (225 × 26 B) + three init G bytes, default ON in release builds; camera-tested: Monitor Adjust PASS, 0 neutral. |
+| `BUNDLES.BIN` | **NOT_APPLICABLE (decided 2026-12-09)** | E140 stores look records in `LOOKS.BIN` v4 and on-camera look parameters in the camera's own setting records (sids), so upstream's per-slot `BUNDLES.BIN` persistence is not needed. SD layout remains `LOOKS.BIN`/`DEBUG.TXT`. |
+| Control Panel format parity | **PARTIAL** | Look-record binary format round-trips (`make_looks_bin.py` ← Control Panel schema → `LOOKS.BIN` v4 → pipeline, incl. split/grain/curve/matrix); `pk1_` share codes are an upstream panel task (#25). |
 
-Consequence: split tone, per-slot Blacks/Whites/NR/sharp/vignette overrides cannot persist until a
-`BUNDLES.BIN` decision is made. That decision belongs in #37, not #36.
+Consequence: `BUNDLES.BIN` decision **made** (NOT_APPLICABLE — see above): split tone + look parameters persist
+through `LOOKS.BIN` and the camera's own setting records. Per-slot Blacks/Whites/NR/sharp/vignette
+overrides remain out of scope (not required by Tier -1 acceptance).
 
 ---
 
