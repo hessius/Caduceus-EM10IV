@@ -696,6 +696,14 @@ async function testEntrypointMatrix() {
     throw new Error(`verify_scp_pm_emu failed:\n${scpVer.stdout}\n${scpVer.stderr}`);
   }
   log('- **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)');
+  // #101 Tier 0: Lowest S/S row in Custom Menu D1 -> stock picker 0x1a6; AE builder 2048 = Auto.
+  const minSsVer = runCmd('node', ['port/scripts/emu_harness/verify_min_ss_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (minSsVer.status !== 0) {
+    throw new Error(`verify_min_ss_emu failed:\n${minSsVer.stdout}\n${minSsVer.stderr}`);
+  }
+  log('- **#101 Lowest S/S (`feature_min_ss`, `caduceus_both_full_ux`): D1 row + stock picker commit, AE builder 2048 = Auto / 0 = 1/250, S1/S2 PASS** (emulator-only)');
 
   // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
   const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {

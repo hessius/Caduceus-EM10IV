@@ -547,12 +547,14 @@ TARGETS.update({
         "feature_gamma", "feature_lcd_tint",
         "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
         "feature_grain", "feature_halation", "feature_halation_cpu",
+        "feature_min_ss",
     ],
     "caduceus_art_ux": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_gamma", "feature_lcd_tint",
         "feature_sec6_ext", "feature_art_atlas", "feature_art_ux",
         "feature_grain", "feature_halation", "feature_halation_cpu",
+        "feature_min_ss",
     ],
 })
 TARGET_FILM_ENTRY["caduceus_both_base_curve"] = "both"
@@ -717,8 +719,8 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
     rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
 
     looks_path = mod / "LOOKS.BIN"
-    looks_gen = (RELEASE_STARTER_LOOKS_GENERATOR if tag in RELEASE_STARTER_LOOKS_TAGS
-                 else RELEASE_LOOKS_GENERATOR)
+    starter = tag in RELEASE_STARTER_LOOKS_TAGS or tag.lstrip("v").startswith("0.4")
+    looks_gen = RELEASE_STARTER_LOOKS_GENERATOR if starter else RELEASE_LOOKS_GENERATOR
     subprocess.run([sys.executable, str(looks_gen), "--out", str(looks_path)],
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)

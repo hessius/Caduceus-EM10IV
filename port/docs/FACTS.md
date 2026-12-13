@@ -67,6 +67,12 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - GUI helpers: set_visible `0x60e775d5` (a0 w, d0), set_icon `0x60e77623` (a0 w, d0 idx, d1 RID), select_icon `0x60e775f9`, icon style `0x60da65d3`; widget rect x,y,w,h u16 at +8; vtable slot 11 (+44) = set_rect(a1 = {x0,y0,x1,y1}).
 - P+240..+248 = saved widget-202 rect + moved flag (feature_art_ux).
 
+## Custom Menu tables / Lowest S/S (#101, `emulator-only`; detail in `tier0_lowest_ss.md` §8)
+- D1 column (mode 93) record `0x61137a10`; column table `0x61137a48`; `.data` RAM = flash init + `0x1d58d40`.
+- D1 row-info entries `0x61146044` / `0x61163624` (`{u16 id, u16 n, label 8 B, rows, X}`, 36-B rows); kinds 0x4b/0x4c `0x611333f4`/`0x61133418` (OK tables now redirected by `feature_min_ss`).
+- Stock Lowest S/S picker = group-8 state `0x1a6` (sid 1147). **sid 1147 stock default = 2048**; `feature_min_ss` stores 2048 = Auto, 0 = 1/250.
+- `feature_min_ss` data: extended Sec 6 `0x61229000..0x612295c4` (reserved to `0x6122a000`).
+
 ## Pitfalls already paid for
 - Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.
 - `call` overwrites `mdr` and writes the return PC at `(0,sp)`; never emit `clr aN` (use `mov 0,aN`).
