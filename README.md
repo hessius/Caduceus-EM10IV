@@ -7,11 +7,11 @@ based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github
 > "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
 > Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
 
-> **v0.3.0 — release candidate, camera gate in progress (2026-12-10).**
-> The split-tone feature set passed on camera in the pre-guard build `c3cf266` (2026-12-09). The final
-> v0.3.0 artifact (`aabd0f0c…`) is **`camera-tested`** (2026-12-12; identical to the tested build except the version label); the camera checklist is in
-> [`hardware_release_checklist.md`](port/docs/hardware_release_checklist.md). Do not infer a camera pass for the final hash
-> until that checklist is signed off.
+> **v0.3.0 — `camera-tested` (2026-12-13).** The v0.3.0 image (`0dd624ac…`, fw label `0.3`) adds the #113
+> Glow row, live-view Bloom and the LV Super Control Panel Picture Mode tile on top of the #114 section-gate
+> build. That exact image was flashed and tested on an E-M10 IV under the provisional tag `v0.3.1`. One
+> freeze has been seen but not reproduced (see [Known issues](#known-issues)). Camera log:
+> [`phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md) §10.
 
 ![Caduceus v0.3.0 feature screens captured in om-emu](docs/images/v0.3.0/hero.png)
 
@@ -35,9 +35,9 @@ with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
 - **#114 (P-mode boot loop) — fixed, `camera-tested` 2026-12-12.** Hooks were jumping into firmware
   sections the camera had not copied into RAM yet at boot. Every far hook now waits for the section loader
   (`port/scripts/section_gate.py`); see `port/docs/v0.3.0_bootloop_analysis.md`.
-- **Bloom / Clarity (#113, in camera test):** an on-camera **Glow** row in the ART submenu and a live-view
-  Bloom preview, on top of the `LOOKS.BIN` Bloom/Clarity support that already shipped. `emulator-only` until
-  the camera test is in.
+- **Bloom / Clarity (#113):** an on-camera **Glow** row in the ART submenu and a live-view
+  Bloom preview, on top of the `LOOKS.BIN` Bloom/Clarity support that already shipped. **`camera-tested`**
+  2026-12-13.
 - **Next:** the Tier 2 photography features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
 
 ## What's new in 0.3.0
@@ -102,7 +102,7 @@ More: [Look picker](docs/images/v0.3.0/03-shadow-tint-picker-look.png),
 
 | Camera | Model | Firmware | Status |
 |---|---|---|---|
-| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator packs, earlier `both`/`full-ux` builds); **v0.3.0 final pending** |
+| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator packs, earlier `both`/`full-ux` builds); **v0.3.0 camera-tested** |
 
 Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
 verified only for `E140` v1.1.
@@ -286,9 +286,8 @@ is the supported path. See [`docs/LOOKS.md`](docs/LOOKS.md) for slot mapping, sh
 
 ## Verification status
 
-`AGENTS.md` Rule 12 requires every claim to be labeled. `v0.3.0` at HEAD is **`emulator-only`** until the
-camera checklist is signed off; the table distinguishes what was camera-tested in the earlier `c3cf266`
-build from what is only emulator-verified now.
+`AGENTS.md` Rule 9 requires every claim to be labeled. The table distinguishes what was camera-tested from
+what is only emulator-verified.
 
 | Area | Label | Evidence |
 |---|---|---|
@@ -298,7 +297,8 @@ build from what is only emulator-verified now.
 | 31-slot ART Filter UX + names/initials | `camera-tested` | #20, #27 |
 | ART UX Grain / Halation / Halo Color sliders | `camera-tested` | v0.2.0 full-ux build, 2026-12-08 |
 | Bloom / Clarity from `LOOKS.BIN` (stills) | `camera-tested` | #99, 2026-12-07 |
-| Glow row (sid 890) + live-view Bloom | `emulator-only` | #113, `verify_glow_emu.mjs` |
+| Glow row (sid 890) + live-view Bloom | `camera-tested` 2026-12-13 | #113, phase4 §10 |
+| LV SCP Picture Mode tile (look name + slot badge) | `camera-tested` 2026-12-13 | phase4 §10 |
 | Split-tone gamma bend (LV + JPEG) | `camera-tested` at `c3cf266` (2026-12-09) | #112 |
 | Four split-tone sliders (readout + image) | `camera-tested` at `c3cf266` | #112 |
 | Split-tone `LOOKS.BIN` v4 `ext[7]`/`ext[8]` | `camera-tested` at `c3cf266` | #112 |
@@ -309,7 +309,7 @@ build from what is only emulator-verified now.
 | Synchronous `LOOKS.BIN` load | `camera-tested` | no blank thumbnails observed |
 | Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
 | Binary audit (0 gap bytes, 0 `clr aN`, OE checksums) | `emulator-only` | `port/docs/test_logs/binary_audit.md` |
-| **Final v0.3.0 artifact (`aabd0f0c…`)** | **`camera-tested`** 2026-12-12 (P/A/S/M/ART boot, ART capture) | [`hardware_release_checklist.md`](port/docs/hardware_release_checklist.md) |
+| **Final v0.3.0 artifact (`0dd624ac…`)** | **`camera-tested`** 2026-12-13 (flashed as provisional `v0.3.1`; same bytes) | phase4 §10 |
 
 The release is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is camera-tested.
 The exact release `0x100` block was booted in `om-emu` through MENU → ART → S1/S2 with zero emulator errors.
@@ -318,6 +318,12 @@ The exact release `0x100` block was booted in `om-emu` through MENU → ART → 
 `--film-entry=art-mode|color-wheel|both|full-ux|full-art` selector remains available for development builds.
 
 ## Known issues
+
+- **Freeze after rapid shots with a Bloom look (seen once, not reproduced).** In P mode with test-pack slot
+  `Bloom 5`, about three shots back to back left the screen black and the camera unresponsive, and only a battery pull
+  recovered it. Two of the frames were saved. Repeating the same steps did not trigger it again. The cause is unknown
+  (`analysis/guess`: the live-view Bloom preview, see phase4 §10). If it happens, pull the battery
+  and note the slot, drive mode, image quality and whether the card LED was lit.
 
 - **#114 — P-mode boot loop.** Root cause: hooks into not-yet-loaded sections at boot; fixed with section
   gates in v0.3.0 (`camera-tested` 2026-12-12). The `v0.3.0-bootdiag` builds (fw 0.4) looped in
@@ -338,7 +344,7 @@ The coordinating issue is
 | Stage | What it means for users | Status |
 |---|---|---|
 | Modular entry points | One firmware with ART Filter (Color Creator deferred) | **Shipped** (v0.2.0 ART; v0.3.0 ART-only) |
-| Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation/bloom/clarity + LCD shipped**; Glow row + live-view Bloom in camera test ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
+| Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation/bloom/clarity + LCD shipped**; Glow row + live-view Bloom shipped in v0.3.0 ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
 | Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
 | More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
 | Public beta & installer | Double-click installer, entry-point picker, firmware fetch/verify, public docs | [#40](https://github.com/hessius/Caduceus-EM10IV/issues/40) |

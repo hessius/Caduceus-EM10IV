@@ -191,7 +191,7 @@ User-reported hardware results:
   Section 1 LV-init jumped into the not-yet-copied Section 2 tail. Do not flash that recipe.
 - **Not covered:** Color Creator film-sims (disabled in v0.3.0, #115).
 
-## 9. #113 Bloom / Clarity "Glow" row + live-view Bloom — **pending camera test**
+## 9. #113 Bloom / Clarity "Glow" row + live-view Bloom — superseded by §10 (camera-tested in v0.3.0)
 
 - **Build:** `v0.3.0-glow` (= `v0.3.0` + #113), fw label `0.3`, `dist/v0.3.0-glow/DCOLYMP/E1409999.BIN` =
   `53f3e46511da77ec0e7810d58059e3fada46b6e2aaf1b4997574b244bff97d68`. Recipe `port/releases/v0.3.0-glow/edits.json`.
@@ -222,11 +222,31 @@ User-reported hardware results:
 | G14 | RAW+JPEG with Glow `Bloom` | `.ORF` saved, untouched | |
 | G15 | Remove `LOOKS.BIN`, reboot | stock ART behaviour, no Glow effect | |
 
-## 10. v0.3.1 = v0.3.0 + #113 Glow + LV SCP Picture Mode tile fix — **pending camera test**
+## 10. v0.3.0 (final) = #114 gates + #113 Glow + LV SCP Picture Mode tile — `camera-tested` PASS (2026-12-13)
 
-- **Build:** `v0.3.1`, fw label `0.3`, `dist/v0.3.1/DCOLYMP/E1409999.BIN` =
-  `0dd624ac16e07ba33ea05487f3cf60e7bc228086698a1741e78f2c25538f6959`. Recipe `port/releases/v0.3.1/edits.json`.
-  Covers the §9 Glow plan too (same test pack at `dist/v0.3.1/test_looks/EM10MOD/LOOKS.BIN`).
+- **Build:** flashed as provisional tag `v0.3.1`, fw label `0.3`, `DCOLYMP/E1409999.BIN` =
+  `0dd624ac16e07ba33ea05487f3cf60e7bc228086698a1741e78f2c25538f6959`. Renamed to **`v0.3.0`**:
+  `port/releases/v0.3.0/edits.json` was rebuilt with `--force-release` (the tag was never published) and gives
+  that **same SHA**. The `v0.3.1` recipe was removed. The earlier `v0.3.0` recipe (§8, `aabd0f0c…`) is in git
+  history at `13ec395`. Test pack: `dist/v0.3.0/test_looks/EM10MOD/LOOKS.BIN`.
+- **Result:** user reports that the intended features (Glow row, live-view Bloom, SCP tile) pass on camera.
+  The detailed §9/§10 checklists were not returned item by item.
+- **Open issue, seen once:** P mode, test-pack `Bloom 5` (ART1 II slot, stock base Pop Art II), about 3 shots
+  back to back. The screen went black, the camera stopped responding, and only a battery pull recovered it.
+  About 2 of the frames were saved. Repeating it did not trigger the freeze again. Leads (`analysis/guess`,
+  not proven):
+  1. Live-view Bloom (`hl_wl_lv`) sets `job+16 |= 0x80` on stills-LV jobs (`0x0030`) for any ART base, so a
+     Pop Art slot runs the stock LV Soft Focus route (`0x6036b00d`, C12) instead of its own LV route. Stock
+     only does that for the Soft Focus filter. If the LV Soft Focus buffers are planned only for a Soft Focus
+     picture mode, LV restarting while the previous still is still in the 3-pass Soft Focus route could
+     collide. That would fit "rapid shots only, intermittent".
+  2. The ART builder (`0x60365d27`) picks LV SF only for `job+11341` classes 4..8 and otherwise picks the 3-pass still
+     route. If a `0x0030` job ever carries class 0..3 (e.g. during rec-view → LV transition), the still route
+     would run on an LV frame. The class is a byte in the struct at `job+11308` (+33), with no direct store found
+     in stock code.
+  - Next data to collect if it recurs: slot, drive mode (single/sequential), image quality (JPEG/RAW+JPEG),
+    rec-view setting, and whether the card-access LED was lit when it froze. A/B test: the same rapid-fire
+    sequence with Glow `Off` (no LV Bloom) vs `Bloom`, and on the Soft Focus slot (ART2) vs a Pop Art slot.
 - **SCP tile (emulator-only so far):** P mode, Custom Menu C1 → Control Settings → P/A/S/M = LV-SCP, Picture Mode =
   an assigned ART slot (e.g. ART3 II = Kodachrome 64 with the starter pack). OK → Super Control Panel:
   - [ ] Picture Mode tile shows the slot badge (same dark pill as Live View / Live Control), no "ART3 II" text.
