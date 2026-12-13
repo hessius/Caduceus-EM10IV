@@ -679,6 +679,14 @@ async function testEntrypointMatrix() {
   if (uxVer.status !== 0) {
     throw new Error(`verify_art_ux_emu failed:\n${uxVer.stdout}\n${uxVer.stderr}`);
   }
+  // LV Super Control Panel Picture Mode tile: slot badge + look-name header (P/A/S/M, LV-SCP).
+  const scpVer = runCmd('node', ['port/scripts/emu_harness/verify_scp_pm_emu.mjs'], {
+    env: { ...process.env, E140_EDITS: fullUxEdits },
+  });
+  if (scpVer.status !== 0) {
+    throw new Error(`verify_scp_pm_emu failed:\n${scpVer.stdout}\n${scpVer.stderr}`);
+  }
+  log('- **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)');
 
   // Tier -1: split tone (feature_gamma) in the both-entry full-ux build.
   const splitEmuVer = runCmd('node', ['port/scripts/emu_harness/verify_split_emu.mjs'], {

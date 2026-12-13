@@ -45,11 +45,20 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | OSD icon draw | `0x60d05896` (7 B) | `0x60d058a0` | `camera-tested` |
 | C3D atlas | `0x60c50d86` → `0x6121c040` | — | #3 initials `camera-tested` |
 | ART sidebar rows | `0x60de29ae` | `0x60de29b4/b8/c6/c8` | `camera-tested` (3/5-row) |
+| LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `emulator-only` |
+| LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `emulator-only` |
+| LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `emulator-only` |
 
 ## Props / SIDs (all `camera-tested`)
 - ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
 - `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color.
 - ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 spare.
+
+## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — `emulator-only`
+- om-emu defaults P/A/S/M to LV-C (Live Control), which hangs in `ID_ST_ANIMATION`; set LV-SCP first, then OK opens `SS_MENU_LV/ID_ST_MENU_DTL_SCP` (navigation in `verify_scp_pm_emu.mjs`).
+- Picture Mode tile: header = str `0x0a75..` (31-slot picker names); ART tag = str `0x0b10..0x0b28`, `0x06c5/7`, `0x06df`, `0x0d5a/b`, `0x0da7` ("ART3 II", slot order), record `{u16 id, u8 type, u8 style}` at panel+2040 (builder `0x60df9494`, value table `0x61152ff8`). Renderer `0x60da4xxx`: text widget 180 (tag), icon widget 202 (same column, bottom line; rect = widget 181's).
+- GUI helpers: set_visible `0x60e775d5` (a0 w, d0), set_icon `0x60e77623` (a0 w, d0 idx, d1 RID), select_icon `0x60e775f9`, icon style `0x60da65d3`; widget rect x,y,w,h u16 at +8; vtable slot 11 (+44) = set_rect(a1 = {x0,y0,x1,y1}).
+- P+240..+248 = saved widget-202 rect + moved flag (feature_art_ux).
 
 ## Pitfalls already paid for
 - Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.

@@ -160,6 +160,12 @@
   - Missing/unassigned slots restore `(4,sp)->a0` and replay stock behavior.
   - Note: Test Pass 2b (`camera-tested`) confirmed Option B ART titles, look filters, `kind == 3` initials badges, and sharp Live View work on hardware; the bottom-row picker thumbnails come from OE component `0x102` (below) and are replaced by `feature_art_thumbnails` (`analysis/guess`; `om-emu` loads only `0x100` + `0x101`, verified statically via OE parse + Pillow round-trip decode in `verify_art_thumbnails.py`).
 
+- **LV Super Control Panel Picture Mode tile (`feature_art_ux` 7b, `emulator-only`):**
+  - Header (cursor on tile) fetches the 31-slot picker name (`0x0a75..`) through `osd_str_get`; `osd_str_resolve` now maps the picker (`0x0a75..`) and menu (`0x0a98..`) 31-slot IDs straight to the slot's LOOKS.BIN name.
+  - Tile tag: builder `0x60df9494` looks the remapped Picture Mode value up in `0x61152ff8` ({u32 val, u32 str}, 67 entries) via `0x60deae96` and writes the 24 B record `{0x0b11, type 1, style}` at panel+2040. `scp_pm_tag_hook @ 0x60df955e` turns an assigned slot's tag into `{50x38 badge RID (0x110f+slot..), type 2}`.
+  - Renderer ART branch (`0x60da503d`) always treats the record as text (`set_text` on widget 180); `scp_pm_show_hook @ 0x60da50c7` hides 180, moves icon widget 202 onto 180's rect (`set_rect`, vtable +44), binds the RID (`0x60e77623`) and shows it with the tile style (`0x60da65d3`); `osd_icon_hook` then draws the dark-pill badge. `scp_pm_rect_hook @ 0x60da4fe3` restores 202's stock rect (saved at P+240, flag P+248) whenever the record is not a badge.
+  - Inline `@Axxx@` glyphs (e.g. `@A060@` = ART1 II icon) are font glyphs, not `osd_icon_draw` RIDs, so a string cannot carry the badge.
+
 ### 2.6 Component `0x102` (`RES_MODE_PIC`) ART Picker Thumbnails (`feature_art_thumbnails`)
 - **Component Layout (`analysis/guess`, verified against stock `E140` v1.1):**
   - OE component `0x102` (`RES_MODE_PIC`): flash header base `0x468e0000`, decoded payload base `0x468e0020`, length `13,107,136` B (`0xc7ffc0`), outer OE checksum only (zero internal checksums). Bootloader/flash-directory loader `0x6015aaa1` reads `12,288` B directory (`0x0000..0x2fe0`, 16-byte `{u32 flash_addr, u32 alloc_size, 0, 0}` entries, `off = flash_addr - 0x468e0020`).

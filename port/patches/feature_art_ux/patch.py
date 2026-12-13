@@ -58,6 +58,19 @@ OSD_ICON_DRAW_RESUME = 0x60D058A0
 OSD_ICON_BLIT_INNER = 0x60D05939
 ICON_TBL_PTR = 0x61FC0E58
 
+# LV Super Control Panel Picture Mode tile: tail of the ART tag record builder 0x60df9494
+SCP_PM_TAG_SITE = 0x60DF955E
+SCP_PM_TAG_EXPECT = "5c10f050dff030"  # mov (16,sp),a0; movbu d0,(a0); ret [d2,d3,a2,a3],48
+# ... and its renderer 0x60da4xxx (Picture Mode tile: text widget 180, icon widget 202)
+SCP_PM_SHOW_SITE = 0x60DA50C7
+SCP_PM_SHOW_EXPECT = "272802f16ff063"  # mov 552,a3; add d3,a3; movhu (a3),d0
+SCP_PM_RECT_SITE = 0x60DA4FE3
+SCP_PM_RECT_EXPECT = "43245c102cc800"  # mov a0,(36,sp); mov (16,sp),a0; mov 200,d0
+GUI_SET_VISIBLE = 0x60E775D5   # (a0 = widget, d0 = 0/1), call [d2,d3,a2],16
+GUI_SET_ICON = 0x60E77623      # (a0 = icon widget, d0 = image idx, d1 = RID), call [d2,a2],12
+GUI_SEL_ICON = 0x60E775F9      # (a0 = icon widget, d0 = image idx), call [d2,a2],12
+SCP_ICON_STYLE = 0x60DA65D3    # (a0 = renderer obj, a1 = icon widget, d0 = style), call [d2,a2,a3],16
+
 # Picture Mode -> right ART submenu page descriptors (24 B each; indices 1..41 & 46..47)
 PM_ART_TABLES = (
     ("pmA", 0x611A4E34, 0x611994C4),
@@ -168,6 +181,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
         "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
         "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
+        "E140_GUI_SET_VISIBLE": GUI_SET_VISIBLE,
+        "E140_GUI_SET_ICON": GUI_SET_ICON,
+        "E140_GUI_SEL_ICON": GUI_SEL_ICON,
+        "E140_SCP_ICON_STYLE": SCP_ICON_STYLE,
+        "E140_SCP_SHOW_RESUME": SCP_PM_SHOW_SITE + 7,
+        "E140_SCP_RECT_RESUME": SCP_PM_RECT_SITE + 7,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
     }
@@ -220,6 +239,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SB_ICON4_SITE, 10, SB_ICON4_EXPECT, out["ux_art_sb_icon4"], "ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4)"),
         (SB_LBLS_SITE, 5, SB_LBLS_EXPECT, out["ux_art_sb_lbls"], "ART viewer row2/3/4 option labels -> ux_art_sb_lbls"),
         (OSD_ICON_DRAW_SITE, 7, OSD_ICON_DRAW_EXPECT, out["osd_icon_hook"], "Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook"),
+        (SCP_PM_TAG_SITE, 7, SCP_PM_TAG_EXPECT, out["scp_pm_tag_hook"], "LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook)"),
+        (SCP_PM_SHOW_SITE, 7, SCP_PM_SHOW_EXPECT, out["scp_pm_show_hook"], "LV SCP Picture Mode tile: show slot badge in icon widget 202 (scp_pm_show_hook)"),
+        (SCP_PM_RECT_SITE, 7, SCP_PM_RECT_EXPECT, out["scp_pm_rect_hook"], "LV SCP Picture Mode tile: restore widget 202 stock rect (scp_pm_rect_hook)"),
     ):
         edits.append({
             "kind": "0x100",

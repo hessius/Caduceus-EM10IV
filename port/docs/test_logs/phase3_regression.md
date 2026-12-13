@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-12T21:10:50.275Z
+**Date:** 2026-12-13T01:16:24.598Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: cd70c3e9c1674634c541b7ca6e6bc80777cc9b54cf3a2b129b691d8ffcabc39f
-- Build 2 SHA256SUMS hash: cd70c3e9c1674634c541b7ca6e6bc80777cc9b54cf3a2b129b691d8ffcabc39f
+- Build 1 SHA256SUMS hash: d5144dfcab9b7b3637fc56b2f67538b6f2c091027d20dd7e4b179971c8d593e1
+- Build 2 SHA256SUMS hash: d5144dfcab9b7b3637fc56b2f67538b6f2c091027d20dd7e4b179971c8d593e1
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -135,6 +135,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
+- **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
 - **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
