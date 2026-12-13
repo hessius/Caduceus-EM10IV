@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T13:02:17.167Z
+**Date:** 2026-12-13T16:47:43.599Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 488a3bc7369f1b1c7dc2b947a29a020893af86afcaa86b76874e5b40a3efb65b
-- Build 2 SHA256SUMS hash: 488a3bc7369f1b1c7dc2b947a29a020893af86afcaa86b76874e5b40a3efb65b
+- Build 1 SHA256SUMS hash: 1bc4b32092728a8fc1e7e00a203de29f31a060edd754523bc7023b80447b3577
+- Build 2 SHA256SUMS hash: 1bc4b32092728a8fc1e7e00a203de29f31a060edd754523bc7023b80447b3577
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 27 targets (PASS)
-- clr aN instructions: 0 (PASS across 27 targets)
-- OE re-parse & checksum: PASS across 27 targets
+- Inter-section gap bytes: 0 across all 29 targets (PASS)
+- clr aN instructions: 0 (PASS across 29 targets)
+- OE re-parse & checksum: PASS across 29 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -144,9 +144,9 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
   === verify_cc_quick_menu_emu ===
-    [PASS] CC trims: 20 Hue/Vividness/Highlight/Shadow cases match the cc_trim model; Hue >= n -> stock
+    [PASS] CC trims: 36 Hue/Vividness/Highlight/Shadow cases (32 trimmed copies match the cc_trim model, 4 neutral -> LOOKS.BIN record); Hue >= n -> stock
     [PASS] CC names: 0x04f6/0x0913 -> look name ("CC Raw Sat", "@A042@Long Look Name1"), Hue >= n -> stock
-    [PASS] CC gamma: ART split sliders ignored, look split 0x5158 kept
+    [PASS] CC gamma (neutral trims = LOOKS.BIN record, CC found by picture mode): ART split sliders ignored, look split 0x5158 kept
     [PASS] CC S1/S2 smoke with trims
 - **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
 - **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
@@ -155,7 +155,10 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] B boot picture mode + LOOKS.BIN: stock 0
   [PASS] C ART 1 without LOOKS.BIN: stock 0
   [PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path 0
+  [PASS] E Color Creator Hue 0 + LOOKS.BIN (ART + CC build): stock 0 (Sharpness Off is ART-only)
+  [PASS] F ART 1 + LOOKS.BIN (ART + CC build): Sharpness 0 -> -5
 - **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
+- **#115 Sharpness Off is ART-only (`caduceus_both_full_ux_sharp_off`): Color Creator look -> stock Sharpness, ART look on the same build -> -5: PASS** (emulator-only)
   [PASS] bytes: site 0x603be3fb -> gate 0x6055b7e0 -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
   [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal

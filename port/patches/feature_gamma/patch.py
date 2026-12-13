@@ -38,6 +38,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         # A look record at this address is a Color Creator look: the ART split sliders
         # do not apply to it (the look's own split values do).
         "E140_CC_REC": helpers.get("symbols", {}).get("cc_rec", "0"),
+        # #115: with neutral dials cc_trim returns the LOOKS.BIN record, so a Color Creator look
+        # is also recognised by picture mode 9 (only in builds with the Color Creator entry).
+        "ENABLE_CC_CHECK": int("cc.cc_lookup" in helpers.get("symbols", {})),
+        "E140_PROP_PICMODE_KEY": cfg["ui"]["prop_picmode_key"],
         "E140_PROP_GETTER": cfg["services"]["prop_getter"],
         # Stock settings getter (takes sid in d0, returns value in d0)
         "E140_GETTER": 0x503C49AB,

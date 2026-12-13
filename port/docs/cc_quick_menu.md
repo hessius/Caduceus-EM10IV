@@ -1,11 +1,53 @@
 # Color Creator as a film-sim quick menu (#117)
 
 Status: implemented on `feat/cc-quick-menu` and merged into `release/v0.4.0`, but **not shipped**: the
-camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture crash is not fixed**. v0.4.0 ships
+camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture crash is not fixed**. Fix attempt 2
+(v0.4.1, below) is in camera test `v0.4.1-test-cc` (v0.4.0 set + Color Creator, no Tier-1 flags). The stacked
+`v0.4.1-test-all-cc` (+ IR swap, 4K 150M, video rotation) is for after that passes. v0.4.0 ships
 ART-only (`--film-entry full-art`); the CC code stays in the tree. Phases 2/3a (trims, names) were never
 camera-tested because every CC look capture crashes.
 
-## Camera results 2026-12-13 (`camera-tested`) — read this first
+## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`) — read this first
+
+**Reasoning.** Minimal CC (`sd_loader` + `feature_caduceus`) saved JPEG + ORF for CC looks on camera (v0.3.0
+bisection row 5), and `full-ux minus art_ux` saved colour looks too (row 3, with gamma, grain, halation,
+halation_cpu, lcd_tint, sec6, atlas). rc1 crashed with a new symptom (nothing saved, v0.3.0 saved the JPEG), and
+the two §13 diagnostic builds crashed too. Code that is new since then, runs **only** when a look resolves in
+Color Creator, and was still active in both diagnostic builds:
+
+| Code | What it did in a CC look capture | v0.4.1 |
+|---|---|---|
+| `feature_sharp_off` `sh_get` (new in v0.4) | capture Sharpness forced to −5 (CC range −2..+2). The capture snapshot copies it into the picture-mode record at capture+24806 (`0x602b8f9f`), which the RAW/ORF side reads; ART captures take a separate `pm ≥ 100` branch there | **ART-only**: picture mode 9 → stock Sharpness |
+| `cc_trim` (#117 Phase 2, new in v0.4) | every CC look resolved to a trimmed copy at `cc_rec` (`0x61227bc0`, extended Sec 6) | Vividness, Highlight and Shadow **all 0** → the `LOOKS.BIN` record itself (no copy, minimal-CC data path). Any dial moved → trimmed copy as before |
+
+`feature_gamma` used `rec == cc_rec` to recognise a CC look (ART split sliders ignored); it now also checks picture
+mode 9, so neutral dials keep that behaviour. ART-only builds compile both checks out: v0.4.0 and v0.4.1-test-all
+rebuild byte-identical (`55c7115a…`, `86c652a7…`).
+
+**This reading needs two causes.** `sh_get` and `cc_trim` did not exist in v0.3.0, yet v0.3.0 full-ux crashed every
+CC capture too. The reading is: v0.3.0's cause (ART-only passes forced onto key-11 jobs, ruled out of rc1 by the #117
+key-2 gates) was real and is fixed, and rc1 has a second, new cause. The changed symptom supports this (v0.3.0 saved
+the JPEG, rc1 saved nothing), but it is not proven.
+
+**Remaining suspects if the neutral-dial capture still crashes.** Also new since minimal CC and live in both §13
+diagnostic builds: the `feature_art_ux` data edits (Picture Mode sid lists, including the `pg=0x9` page, which is the
+first ART page id and not Color Creator; picker descriptors; the 30 KB ART submenu tables), the gamma stage on CC jobs
+(only camera-cleared for colour looks in the v0.3.0 form, bisection row 3), and the `feature_halation_cpu` WDT
+10 → 30 s edits.
+
+Ruled out statically (`analysis/guess`): stock code holding pointers into the Sec 6 extension. No
+`mov imm32` or aligned data word in the stock image points into `0x6121c000..0x6122c000` apart from the
+`section_end(6)` immediate, so no stock buffer is statically placed over `cc_trim`/`cc_rec`. A dynamic pool
+overlapping it can't be ruled out (om-emu never runs the RAW write).
+
+**Camera bisect without a reflash** (`phase4_hardware.md` §16): CC look + RAW+JPEG with all three dials at 0
+(sharpness fix only, minimal-CC data path), then with Vividness +1 (adds the `cc_trim` copy).
+- neutral PASS, trimmed PASS → fixed (Sharpness was the trigger).
+- neutral PASS, trimmed CRASH → `cc_trim`/`cc_rec` is a trigger: next, move the copy into the heap `P` block.
+- neutral CRASH → neither. Next is the recipe-derived bisection below (the remaining suspects above),
+  starting from E0.
+
+## Camera results 2026-12-13 (`camera-tested`)
 
 The Phase 1 mechanism below is **falsified**. What the camera showed (`port/docs/test_logs/phase4_hardware.md`
 §11, §13):
@@ -112,8 +154,10 @@ writes a trimmed 64-byte copy to `cc_rec` (`0x61227bc0`) and returns that pointe
   shapes the stock tone curve *and* moves the look's Whites/Blacks. Whether that stacks too
   strongly is a camera question (`analysis/guess`). If it does, drop the Whites/Blacks mapping.
 - Props are read with the lock-free getter like the Hue (same pattern as the camera-tested minimal CC).
-- No shared mode flag: a record pointer equal to `cc_rec` *is* the "Color Creator look" signal.
-  `feature_gamma` uses it to ignore the ART split sliders (sids 887/462/888/464) for CC looks.
+- All three dials at 0 (or any value that maps to no trim) → no copy: `cc_trim` returns the `LOOKS.BIN`
+  record itself (#115, v0.4.1). Consumers that need "is this a Color Creator look" check picture mode 9:
+  `feature_gamma` ignores the ART split sliders (sids 887/462/888/464) for CC looks; `feature_sharp_off` keeps
+  stock Sharpness.
 - Concurrency: the live-view and capture tasks both rebuild the copy from the same props. Each byte
   is written once with its final value, so a reader never sees a half-trimmed byte. While the
   user is turning a dial during a capture, the copy can briefly mix two settings (one frame).

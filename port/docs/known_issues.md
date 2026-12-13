@@ -88,6 +88,18 @@
   nothing. The crash needs a look resolved in Color Creator **and** RAW recording: JPEG-only, stock CC Hue and
   no `LOOKS.BIN` all work, and the ART sliders don't matter. Two diagnostic builds (no CC prop reads; no
   art_ux OSD hooks) also crash. v0.4.0 ships ART-only. Next steps: `cc_quick_menu.md` "Camera results".
+- **Fix attempt 2 (v0.4.1, `emulator-only`; mechanism `analysis/guess`):** the two pieces of code that run only
+  in a Color Creator look capture, are new since the camera-tested minimal CC build, and stayed active in both
+  crashing diagnostic builds are now off the CC capture path:
+  1. `feature_sharp_off` forced Sharpness −5 on CC looks too (outside CC's −2..+2; the value goes into the
+     settings the RAW recording reads). Sharpness Off is now **ART-only**: picture mode 9 keeps stock Sharpness.
+  2. `cc_trim` (#117) built a trimmed copy for every CC look. With Vividness, Highlight and Shadow all 0 it now
+     hands back the `LOOKS.BIN` record itself (the minimal-CC data path), so the camera can bisect without a
+     reflash: neutral dials vs one dial moved.
+  This assumes two causes: v0.3.0's (ART passes on key-11 jobs, fixed by #117) and a new one in rc1 (the
+  symptom changed from "JPEG saved" to "nothing saved"). If a neutral-dial CC capture still crashes, the
+  remaining suspects are the art_ux data tables, the gamma stage on CC jobs and the halation_cpu WDT edits.
+  Camera plan: `phase4_hardware.md` §16 (`v0.4.1-test-cc`).
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 

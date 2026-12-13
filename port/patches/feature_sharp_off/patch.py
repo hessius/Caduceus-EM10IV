@@ -52,7 +52,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     resolve = helpers.get("symbols", {}).get("resolve_look")
     if not resolve:
         raise RuntimeError("feature_sharp_off requires feature_caduceus (missing resolve_look symbol)")
-    syms = {"E140_PROP_GETTER": PROP_GETTER, "E140_RESOLVE_LOOK": resolve, "E140_SHARP_RESUME": RESUME}
+    core_syms = helpers.get("symbols", {})
+    syms = {"E140_PROP_GETTER": PROP_GETTER, "E140_RESOLVE_LOOK": resolve, "E140_SHARP_RESUME": RESUME,
+            # #115: builds with the Color Creator entry keep stock Sharpness for CC looks (picture mode 9)
+            "ENABLE_CC_CHECK": int("cc.cc_lookup" in core_syms),
+            "E140_PROP_PICMODE_KEY": cfg["ui"]["prop_picmode_key"]}
     src = (Path(__file__).resolve().parent / "sharp_off.s").read_text()
     blob, out = assemble_asm(src, CODE_AT, syms, audit=True)
     if CODE_AT + len(blob) > CODE_LIMIT:

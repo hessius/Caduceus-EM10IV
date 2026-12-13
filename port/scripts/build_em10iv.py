@@ -583,6 +583,13 @@ TARGET_FILM_ENTRY["caduceus_art_ux_video_rot"] = "art-mode"
 # All three Tier 1 flags stacked (--ir-swap --movie-4k-150 --video-rot): catches gate-pool exhaustion (Sec 7 tail).
 TARGETS["caduceus_art_ux_tier1_rot"] = TARGETS["caduceus_art_ux_tier1"] + ["feature_video_rot"]
 TARGET_FILM_ENTRY["caduceus_art_ux_tier1_rot"] = "art-mode"
+# #115/#117: ART + Color Creator with --sharp-off (Sharpness Off must stay ART-only), and the full
+# v0.4.1 stack (full-ux --sharp-off --ir-swap --movie-4k-150 --video-rot) for the gate-pool audit.
+TARGETS["caduceus_both_full_ux_sharp_off"] = TARGETS["caduceus_both_full_ux"] + ["feature_sharp_off"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_sharp_off"] = "both"
+TARGETS["caduceus_both_full_ux_all"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_ir_swap", "feature_movie_bitrate", "feature_video_rot"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_all"] = "both"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
