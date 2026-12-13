@@ -431,7 +431,7 @@
       ]
     },
     "art_ux_release_data_sites": {
-      "note": "Reviewed ART UX hook/table ranges used by the v0.3.0 full-ux release; cfg_allow_sites() trusts these for toolchain-free --from-edits reproduction.",
+      "note": "Reviewed ART UX hook/table ranges used by the v0.3.0 full-ux release; cfg_allow_sites() trusts these for toolchain-free --from-edits reproduction. The v0.3.0 final adds the #113 Glow popup descriptor (0x611bd660, 0x611bd668) and the LV SCP Picture Mode tile hooks (0x60df955e, 0x60da50c7, 0x60da4fe3).",
       "extra_sites": [
         {
           "site": "0x60d05896",
@@ -476,6 +476,26 @@
         {
           "site": "0x611b5138",
           "length": 48
+        },
+        {
+          "site": "0x611bd660",
+          "length": 4
+        },
+        {
+          "site": "0x611bd668",
+          "length": 8
+        },
+        {
+          "site": "0x60df955e",
+          "length": 7
+        },
+        {
+          "site": "0x60da50c7",
+          "length": 7
+        },
+        {
+          "site": "0x60da4fe3",
+          "length": 7
         }
       ]
     },
