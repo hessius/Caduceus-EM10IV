@@ -411,7 +411,7 @@
       "hooks": [
         "0x602b6f86"
       ],
-      "description": "Sharpness Off for Caduceus looks: stills capture Sharpness forced to -5 (zero sharpening gain) while a look is active; build flag --sharp-off (#38)."
+      "description": "Sharpness for Caduceus looks (build flag --sharp-off, #38): stills capture Sharpness from the ART submenu Sharpness row (#119: Look/Off/Low/Med/Camera = -5/-5/-3/-1/stock; sid 877 re-pointed to 0xF5F1 idx 10) while a look is active. With feature_art_ux the row is added to every ART page."
     }
   }
 }

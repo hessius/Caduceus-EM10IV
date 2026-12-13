@@ -1982,6 +1982,8 @@ ux_custom_str_tbl:
     .hword 0x7f26, (.Ls_bloom - ux_str_pool)
     .hword 0x7f27, (.Ls_bloom_plus - ux_str_pool)
     .hword 0x7f28, (.Ls_clarity - ux_str_pool)
+    .hword 0x7f29, (.Ls_sharpness - ux_str_pool)
+    .hword 0x7f2a, (.Ls_camera - ux_str_pool)
     .hword 0, 0
 
 ux_str_tbl:
@@ -2049,6 +2051,10 @@ ux_str_pool:
     .hword 'B','l','o','o','m','+',0
 .Ls_clarity:
     .hword 'C','l','a','r','i','t','y',0
+.Ls_sharpness:
+    .hword 'S','h','a','r','p','n','e','s','s',0
+.Ls_camera:
+    .hword 'C','a','m','e','r','a',0
 .Ls_look_plain:
     .hword 'L','o','o','k',0
 .Ls_off_plain:

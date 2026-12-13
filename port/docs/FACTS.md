@@ -10,7 +10,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
-- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu `.hlc_pc`/`.hlc_x98`; `0x6122b000..` section gates for Sec 6 sites.
+- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu `.hlc_pc`/`.hlc_x98`; `0x6122a100..0x6122ae00` relocated popup descriptor table (#119, 116 × 24 B used, ≤ 127); `0x6122ae00` sharp_off `sh_get`; `0x6122b000..` section gates for Sec 6 sites.
 - 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
 
 ## Section load order (#114 root cause)
@@ -50,15 +50,22 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
-| Sharpness Off (`--sharp-off`, #38): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | `emulator-only` (direct call); code `0x6122ae00` |
+| Sharpness (`--sharp-off`, #38/#119): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | forced −5 `camera-tested` (v0.4.0-rc1 EXIF); row values `emulator-only`; code `0x6122ae00` |
 
 ## Props / SIDs (all `camera-tested`)
 - sid → prop key table: `0x604d8814 + 4*sid` (u32 = key | idx<<16); e.g. 111→`0x9481`, 461→`0xdd61`, 889→`0x2dd71` (`emulator-only`, matches every camera-tested key).
 - Color Creator: Hue `0xe8f1` (sid 617, 0..29), Vividness `0xe909` (sid 618, getter returns -4..+3), Highlight `0x3719` / Shadow `0x3739` (sids 383/384, -7..+7); stock copies them to capture `+24048/+24049` and `+24773/+24774` (`emulator-only`). Strings "Color Creator" `0x04f6`, `@A042@Color Creator` `0x0913`.
 - ART variation `0x44C1`; Pict Mode `0x9481` (`hw_pm` 100..109, 119..124 = ART).
 - `0xDD61`: idx0 Grain, idx1 Shadow Amount, idx2 Shadow Tint, idx3 Highlight Tint. `0xDD71`: idx0 Halation, idx1 Highlight Amount, idx2 Halo Color, idx3 **Glow** (sid 890, #113, `camera-tested` 2026-12-13).
-- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `camera-tested` 2026-12-13). **All 8 pages are now used**; a 9th row needs a new popup page.
+- ART submenu popup page → **fixed** SID (value readout ignores the item-list sid): 405→461 Grain, 406→887 Sh Tint, 407→462 Sh Amt, 408→888 Hl Tint, 409→463 Halation, 410→889 Halo Color, 411→464 Hl Amt, 412→890 **Glow** (stock action `[1,890,0,8,412,0]` @ `0x61131444`; `camera-tested` 2026-12-13). All 8 type-5 pages are used; #119 adds more by rewriting the dropped Add-Effect states (below).
 - Stock copies `0xDD61[idx]` / `0xDD71[idx]` of the active ART variant into capture `+24046/+24047` (`0x60c665xx`), so these sids also reach stock ART processing for *unassigned* ART slots (same risk class for every repurposed idx).
+
+## ART submenu: extra pages (#119, `emulator-only`; detail `tier0_sharp_shading.md` §5)
+- Group-8 states: linear search by state id (`0x60e413de`); group table `0x611822d4` = `{group, ptr, count}` × 13, group 8 = `0x6117d24c` × 421 (24 B `{state, type, sid, viewer, label, 0}`).
+- Spare states (dropped Add-Effect rows, type 4 viewer 54): `0x16f..0x194`, `0x1bc`, `0x1be`, `0x1bf`. `0x18b` = **Sharpness** `{0x18b, 5, 877, 0x19, 0x76, 0}`.
+- Popup descriptors: linear search by label over 115 × 24 B at `0x611bd50c`; sole reader `0x60e898e0` (base imm32 @ `0x60e89904`, count imm8 @ `0x60e89919`). Relocated to `0x6122a100` when a build adds pages; label `0x76` = Sharpness.
+- Storage: sid 877 → `0xF5F1` idx 10 (validator 539 → `[0..4]`). Per-ART keys `0x44D1`/`0xF5E1`/`0xF5F1` (25 entries) idx 10..18 = ART filters E140 lacks: no sid, never read by the capture/RAW builders (they read by key at E140 idx only). Free pool for future rows.
+- om-emu prop registry: `(0xa26ffa84) == 0` → `0xa26ffa88 + (key>>4)*8` = `{u32 count<<16 | key, u32 data}`.
 
 ## Job types / classes (`analysis/guess`, shape-matched to E-P7)
 - Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.

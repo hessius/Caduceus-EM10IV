@@ -225,12 +225,17 @@ const hasLvSf = (wl) => LV_SF_ENTRIES.some((e) => wl.entries.includes(e));
     );
     const glowAct = Buffer.alloc(24);
     [1, 890, 0, 8, 412, 0].forEach((v, i) => glowAct.writeUInt32LE(v, i * 4));
+    // #119: with feature_sharp_off the Sharpness row (sid 877, state 0x18b) follows Glow
+    const sharpRow = (spec.modules || []).includes('feature_sharp_off') ? 1 : 0;
+    const sharpAct = Buffer.alloc(24);
+    [1, 877, 0, 8, 0x18b, 0].forEach((v, i) => sharpAct.writeUInt32LE(v, i * 4));
     const actEdits = spec.edits.filter((e) => (e.why || '').startsWith('PM act['));
     assert.equal(actEdits.length, 43, '43 ART action lists');
     for (const e of actEdits) {
       const [ptr, cnt] = [Buffer.from(e.new, 'hex').readUInt32LE(0), Buffer.from(e.new, 'hex').readUInt32LE(4)];
-      const last = readBuf(s, ptr + (cnt - 1) * 24, 24);
-      assert.ok(last.equals(glowAct), `${e.why}: last action must be [1, 890, 0, 8, 412, 0]`);
+      const last = readBuf(s, ptr + (cnt - 1 - sharpRow) * 24, 24);
+      assert.ok(last.equals(glowAct), `${e.why}: Glow action must be [1, 890, 0, 8, 412, 0]`);
+      if (sharpRow) assert.ok(readBuf(s, ptr + (cnt - 1) * 24, 24).equals(sharpAct), `${e.why}: last action Sharpness [1, 877, 0, 8, 0x18b, 0]`);
     }
     const itemEdits = spec.edits.filter((e) => (e.why || '').startsWith('PM ART '));
     assert.equal(itemEdits.length, 86, '2 tables x 43 ART pages');
@@ -238,8 +243,9 @@ const hasLvSf = (wl) => LV_SF_ENTRIES.some((e) => wl.entries.includes(e));
       const b = Buffer.from(e.new, 'hex');
       const [ptr, cnt] = [b.readUInt32LE(0), b.readUInt32LE(4)];
       assert.ok(cnt <= 12, `${e.why}: ${cnt} items`);
-      const last = readBuf(s, ptr + (cnt - 1) * 36, 36);
-      assert.equal(last.readUInt32LE(0), 890, `${e.why}: last item sid 890`);
+      const last = readBuf(s, ptr + (cnt - 1 - sharpRow) * 36, 36);
+      if (sharpRow) assert.equal(readBuf(s, ptr + (cnt - 1) * 36, 4).readUInt32LE(0), 877, `${e.why}: last item Sharpness (sid 877)`);
+      assert.equal(last.readUInt32LE(0), 890, `${e.why}: Glow item sid 890`);
       assert.equal(last.readUInt32LE(4), 0x7f250004, `${e.why}: last item title Glow`);
       assert.equal(last.readUInt32LE(16), 5, `${e.why}: Glow item has 5 values`);
     }

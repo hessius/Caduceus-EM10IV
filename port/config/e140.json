@@ -565,6 +565,31 @@
           "length": 7
         }
       ]
+    },
+    "v040_sharp_row_sites": {
+      "note": "#119 ART submenu Sharpness row (feature_sharp_off + feature_art_ux): sid 877 -> 0xF5F1 idx 10, validator record 539 -> [0..4], group-8 state 0x18b -> popup on sid 877 / label 0x76, popup descriptor lookup base + count re-pointed to the relocated table (Sec 6 ext 0x6122a100). Each range equals the module's own allowlisted edit.",
+      "extra_sites": [
+        {
+          "site": "0x604d95c8",
+          "length": 4
+        },
+        {
+          "site": "0x604d18f4",
+          "length": 10
+        },
+        {
+          "site": "0x6117df84",
+          "length": 24
+        },
+        {
+          "site": "0x60e89904",
+          "length": 4
+        },
+        {
+          "site": "0x60e89919",
+          "length": 1
+        }
+      ]
     }
   },
   "ui": {

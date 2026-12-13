@@ -1,7 +1,7 @@
 # Tier 0 — Sharpness Off and Shading Comp (`E140` v1.1, #38)
 
-**Status (2026-12-13):** Sharpness Off built as `feature_sharp_off` (build flag `--sharp-off`), `emulator-only`;
-not camera-tested. Shading Comp: stock feature, `NOT_APPLICABLE` as an unlock.
+**Status (2026-12-13):** Sharpness Off built as `feature_sharp_off` (build flag `--sharp-off`); forced −5
+`camera-tested` on v0.4.0-rc1 (EXIF SharpnessSetting −5, visual pass). #119 on-camera row (§5) `emulator-only`. Shading Comp: stock feature, `NOT_APPLICABLE` as an unlock.
 
 ## 1. Shading Comp
 
@@ -74,18 +74,54 @@ Failure modes: no difference in 2 → the capture read is not the route (fallbac
 `0x60362bf8`); a hang in 4 → a display table is indexed by Sharpness (keep the stored value in range and patch
 request+1795 at the packer instead).
 
-## 5. On-camera row (follow-up)
+## 5. On-camera row (#119, `emulator-only`)
 
-The user's preferred control is a per-slot ART submenu row "Sharpness: Camera / Off". Blocked for now:
+**Picture Mode → ART n → right → Sharpness** (page 2 of the ART submenu, under Glow), built by `feature_art_ux`
+whenever `feature_sharp_off` is in the build. Values and what the capture snapshot gets while a look is active:
 
-- Each ART submenu popup page reads its value from the sid fixed in its group-8 state
-  `{state, 5, sid, viewer 0x19, label, 0}` (e.g. state 0x195 → sid 461, table entries around `0x6117d36c`).
-  All 8 usable pages (0x195–0x19c = Monochrome Color Filter / Monochrome Color, keys `0xDD61`/`0xDD71` idx 0..3)
-  are taken.
-- Those rows store one global byte each, not per slot.
-- No free storage sid found. The dropped Add-Effect sids are live per-ART effect selectors (key `0x44D1` /
-  `0xF5E1` / `0xF5F1` indexed by ART filter, all 16 E140 ART indices exist). sid 465 / 1016 (`0xDD81`) are read
-  by a stock list builder (`0x602b9701`) and sit in a condition table with ART-bracket-style sids
-  (`0x61196f60`). sid 460 has its own stock page.
-- A 9th row needs a relocated group-8 state table plus a storage sid proven unused by an om-emu read trace.
-  sid → key table: `0x604d8814` (4 B per sid, `{u16 key, u16 idx}`).
+| Row | Stored | Capture Sharpness | Gain index (class 1) | Gain |
+|---|---|---|---|---|
+| Look (default) | 0 | −5 | 0 | 0 |
+| Off | 1 | −5 | 0 | 0 |
+| Low | 2 | −3 | 2 | 64/256 |
+| Med | 3 | −1 | 4 | 184/256 |
+| Camera | 4 | stock (the camera's own Sharpness) | 5+ | 256 |
+
+"Look" behaves as Off until LOOKS.BIN carries a per-look sharpness (the OM-3 pack already has `sharpness`). Global
+row like the other ART rows (one value for every slot). No LOOKS.BIN / unassigned slot / non-ART mode: stock.
+
+How the 9th row was unblocked (all `analysis/guess` + om-emu, see `verify_sharp_menu_emu.mjs`):
+
+- **Popup page.** Group-8 states are found by a linear search by state id (`0x60e413de`, group table
+  `0x611822d4`: `{group, ptr, count}` × 13; group 8 = `0x6117d24c`, 421 × 24 B). Dropping the stock Add-Effect rows
+  left 31 states unreachable: `0x16f..0x194`, `0x1bc`, `0x1be`, `0x1bf` (type 4, viewer 54; only the ART submenu
+  action lists reference them). State `0x18b` (Pin Hole III's Add Effect) is rewritten in place to
+  `{0x18b, 5, 877, 0x19, 0x76, 0}`.
+- **Popup descriptor.** Descriptors are found by label id, linear search over 115 × 24 B at `0x611bd50c`; the only
+  reader is `0x60e898e0` (`add 0x611bd50c,a2` @ `0x60e89902`, `cmp 115,d2` @ `0x60e89918`). The table is copied to
+  `0x6122a100` (Sec 6 ext, same section as the reader) with descriptor `0x76` appended; base and count are
+  re-pointed. The copy carries the in-place Grain/Halation/split/Glow descriptor edits byte for byte.
+- **Storage.** Every sid 0..1644 has registered storage (om-emu registry `0xa26ffa88 + (key>>4)*8` =
+  `{count<<16 | key, data}`) and the sid ranges are hard-coded, so no new sid. Per-ART keys `0x44D1` / `0xF5E1` /
+  `0xF5F1` have 25 entries but E140 ART filters are idx 0..9 and 19..24 (`hw_pm` 100..109, 119..124): idx 10..18
+  belong to filters this body lacks and no sid maps them. sid 877 (Pin Hole III Add Effect, `0xF5F1` idx 5, dropped
+  from the ART submenu) is re-pointed to `0xF5F1` idx 10 (`0x6250cc1d` in om-emu). The capture builder
+  (`0x602b9xxx`) and RAW develop (`0x60c66xxx`) read `0xF5F1` only at idx 5/21/22 by key, never through the sid.
+  Validator record 539 (`[0, 3]`) now points at the stock `[0..4]` list (count 5).
+- **Side effect.** Without LOOKS.BIN the stock live-view ART sidebar still offers Add Effect on row 2; for
+  Pin Hole III that row now edits the Sharpness byte, and Pin Hole III's real Add Effect stays at its stored value
+  (default none). With LOOKS.BIN that row is Grain on every filter.
+
+**Room for more rows:** 30 spare states, 11 more descriptors (count immediate ≤ 127), and 2 more items per ART
+page under the 12-item cap (kept ≤ 1 + 9 appended). Each new row needs its own storage sid: the same pattern
+(another dropped Add-Effect sid → a free per-ART slot, e.g. `0xF5F1` / `0xF5E1` / `0x44D1` idx 11..18). If the
+12-item cap bites, Custom Menu rows (`feature_min_ss` pattern) use the same group-8 picker machinery.
+
+**om-emu result (`emulator-only`, `verify_sharp_menu_emu.mjs` on the full-art `--sharp-off` build):** the row
+draws "Sharpness: Look"; right opens the popup; Look/Off/Low/Med/Camera commit to sid 877 = `0xF5F1[10]` (idx 5
+untouched) and the row reads each back; the capture site then returns −5/−5/−3/−1/stock; Glow's popup still
+commits; S1/S2 afterwards. Not checkable in om-emu: persistence across a power cycle (no S-NVRAM model for E140).
+
+**Camera test (add to the `--sharp-off` plan, §4):** the row is on page 2 of every ART submenu and reads Look on a
+flashed camera; Off/Low/Med/Camera visibly change a look shot (Camera = sharpened like the non-flag build, Low and
+Med in between); the value survives a power cycle; Pin Hole III without LOOKS.BIN still shoots.

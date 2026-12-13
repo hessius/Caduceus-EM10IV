@@ -121,6 +121,42 @@ GLOW_POPUP_DESC = 0x611BD65C        # page 412 (0x70) popup descriptor
 GLOW_STR = 0x7F250004
 GLOW_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, 0x7F260004, 0x7F270004, 0x7F280004)
 APPENDED_SIDS = (SID_GRAIN, SID_HALATION, SID_HAL_COLOR, SID_SH_TINT, SID_SH_AMT, SID_HL_TINT, SID_HL_AMT, SID_GLOW)
+
+# ---------------------------------------------------------------------------------------------
+# Extra ART submenu pages (#119). Each popup page = one group-8 state {state, 5, sid, viewer 0x19,
+# label, 0} (found by a linear search, 0x60e413de) + one popup descriptor found by label id (linear
+# search over the table at 0x611bd50c, reader 0x60e898e0, the table's only reader).
+#  * States: the 31 stock states the dropped Add-Effect rows opened (0x16f..0x194, 0x1bc, 0x1be,
+#    0x1bf; type 4, viewer 54) are unreachable once those rows are gone, so a new page rewrites one of
+#    them in place. Only the ART submenu action lists (rebuilt here) reference them.
+#  * Descriptors: the 115-entry table is copied to POPUP_TBL_AT (Sec 6 ext) with the extra descriptors
+#    appended; the reader's base (imm32 @ 0x60e89904) and count (cmp imm8 @ 0x60e89919, <= 127) are
+#    re-pointed. The copy carries every in-place descriptor edit below, so stock and patched views agree.
+#  * Storage: a page reads/writes its state's sid (the fixed-sid rule). New rows need a sid no stock
+#    code reads; see feature_sharp_off for the pattern (a dropped Add-Effect sid re-pointed to a per-ART
+#    array slot of an ART filter E140 does not have).
+# Room left: 30 spare states, 12 descriptors, MAX_ART_ITEMS - (kept + appended) rows per page.
+# ---------------------------------------------------------------------------------------------
+POPUP_TBL = 0x611BD50C
+POPUP_N = 115
+POPUP_ENT = 24
+POPUP_TBL_AT = 0x6122A100            # Sec 6 ext, free between halation_cpu (..0x6122a0cc) and sharp_off code
+POPUP_TBL_LIMIT = 0x6122AE00
+POPUP_BASE_IMM = 0x60E89904          # `add 0x611bd50c,a2` (fc d2 + imm32 @ +2 of 0x60e89902)
+POPUP_CNT_IMM = 0x60E89919           # `cmp 115,d2` (aa 73 @ 0x60e89918)
+G8_TBL = 0x6117D24C                  # group 8 states (24 B), group table entry 0x611822d4
+G8_N = 421
+FREE_STATES = tuple(range(0x16F, 0x195)) + (0x1BC, 0x1BE, 0x1BF)
+
+# Sharpness row (#119, only with feature_sharp_off): Pin Hole III's dropped Add-Effect state 0x18b
+# (stock {0x18b, 4, 169, 54, 41, 0}) becomes a 5-value popup on sid 877 (feature_sharp_off re-points
+# its storage to 0xF5F1 idx 10 and its validator to [0..4]).
+SID_SHARP = 877
+SHARP_STATE = 0x18B
+SHARP_LABEL = 0x76                   # unused popup id
+SHARP_STR = 0x7F290004
+SHARP_CAMERA = 0x7F2A0004
+SHARP_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, SPLIT_LOW, SPLIT_MED, SHARP_CAMERA)
 MAX_ART_ITEMS = 12                  # largest stock ART page item count the build has seen; fail loudly past it
 
 
@@ -151,6 +187,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assert len(presets) == 3 and all(0 <= h < 12 for h in presets), presets
     SH_TINT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF) + tuple((0x7F15 + h) << 16 | 0x0004 for h in presets)
     HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
+    sharp_row = "feature_sharp_off" in selected       # #119
+    appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ())
 
     # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
     # so asm_syms can reference sb_row2..4_desc directly in ux_art_sb_lbls.
@@ -270,6 +308,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # Picture Mode -> right ART submenu pages: drop unused Add Effects + old filter SIDs,
     # append Grain (461), Halation (463), Halo Color (889) backed by extended Section 6 tables.
+    item_list_cache: dict[bytes, int] = {}
     for tbl_name, tbl_base, empty_str_ptr in PM_ART_TABLES:
         grain_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
         for val_idx, strw in enumerate(GRAIN_VAL_STRS):
@@ -295,6 +334,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         glow_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
         for val_idx, strw in enumerate(GLOW_VAL_STRS):
             menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+        sharp_item = b""
+        if sharp_row:
+            sharp_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            for val_idx, strw in enumerate(SHARP_VAL_STRS):
+                menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+            sharp_item = struct.pack("<9I", SID_SHARP, SHARP_STR, empty_str_ptr, sharp_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
 
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
@@ -304,7 +349,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         hl_tint_item = struct.pack("<9I", SID_HL_TINT, HL_TINT_STR, empty_str_ptr, hl_tint_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hl_amt_item = struct.pack("<9I", SID_HL_AMT, HL_AMT_STR, empty_str_ptr, hl_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         glow_item = struct.pack("<9I", SID_GLOW, GLOW_STR, empty_str_ptr, glow_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
-        appended_items = grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item + glow_item
+        appended_items = grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item + glow_item + sharp_item
         n_appended = len(appended_items) // 36
 
         for idx in PM_ART_INDICES:
@@ -321,11 +366,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 if sid not in DROP_SIDS:
                     kept.append(chunk)
             new_items_bytes = b"".join(kept) + appended_items
-            new_items_ptr = UX_MENU_DATA_AT + len(menu_blob)
             new_n = len(kept) + n_appended
             if new_n > MAX_ART_ITEMS:
                 raise RuntimeError(f"{tbl_name}[{idx}] would get {new_n} ART submenu items > {MAX_ART_ITEMS}")
-            menu_blob += new_items_bytes
+            new_items_ptr = item_list_cache.get(new_items_bytes)   # identical lists share one copy (#119)
+            if new_items_ptr is None:
+                new_items_ptr = UX_MENU_DATA_AT + len(menu_blob)
+                item_list_cache[new_items_bytes] = new_items_ptr
+                menu_blob += new_items_bytes
 
             edits.append({
                 "kind": "0x100",
@@ -364,7 +412,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
                 raise RuntimeError(f"Unexpected multi-var 0x{ent_addr:08x}+{slot_off}: ptr=0x{ptr:08x} n={cnt}")
             raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
-            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + list(APPENDED_SIDS)
+            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + list(appended_sids)
             new_ptr, new_cnt = emit_u16_list(kept_sids)
             edits.append({
                 "kind": "0x100",
@@ -387,7 +435,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if not (0x60020020 <= ptr < 0x6143A800 and 1 <= cnt <= 12):
                 raise RuntimeError(f"Unexpected {tbl_label}[{k}] id={page_id} ptr=0x{ptr:08x} n={cnt}")
             raw_sids = list(struct.unpack_from(f"<{cnt}H", main_dec, ptr - E140_MAIN_BASE))
-            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + list(APPENDED_SIDS)
+            kept_sids = [s for s in raw_sids if s not in DROP_SIDS] + list(appended_sids)
             new_ptr, new_cnt = emit_u16_list(kept_sids)
             edits.append({
                 "kind": "0x100",
@@ -411,6 +459,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     hl_tint_act = struct.pack("<6I", 1, SID_HL_TINT, 0, 8, SPLIT_PAGES[2], 0)
     hl_amt_act = struct.pack("<6I", 1, SID_HL_AMT, 0, 8, SPLIT_PAGES[3], 0)
     glow_act = struct.pack("<6I", 1, SID_GLOW, 0, 8, GLOW_PAGE, 0)
+    sharp_act = struct.pack("<6I", 1, SID_SHARP, 0, 8, SHARP_STATE, 0) if sharp_row else b""
     valid_art_pgs = set(range(0x09, 0x19)) | set(range(0x90, 0xAB))
     for k in range(43):
         ent_addr = 0x611326E0 + k * 36
@@ -426,8 +475,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             act_sid = struct.unpack_from("<I", chunk, 4)[0]
             if act_sid not in DROP_SIDS:
                 kept_acts.append(chunk)
-        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act + glow_act
-        new_cnt = len(kept_acts) + 8
+        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act + glow_act + sharp_act
+        new_cnt = len(kept_acts) + 8 + int(sharp_row)
         cached_act = act_list_cache.get(new_act_bytes)
         if cached_act is None:
             new_ptr = UX_MENU_DATA_AT + len(menu_blob)
@@ -558,6 +607,78 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"ART sidebar/SCP value labels ({label})",
         })
         allowlisted.append((patch_addr, patch_addr + 4))
+
+    # #119 extra popup pages: rewrite a dropped Add-Effect state, relocate the popup descriptor table
+    extra_states: list[tuple[int, int, int]] = []
+    extra_descs: list[bytes] = []
+    if sharp_row:
+        while len(menu_blob) & 3:
+            menu_blob.append(0xFF)
+        popup_sharp_vals = UX_MENU_DATA_AT + len(menu_blob)
+        for i, strw in enumerate(SHARP_VAL_STRS):
+            menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+        popup_sharp_hdr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob += struct.pack("<2I", SHARP_STR, POPUP_EMPTY_STR)
+        glow_w5 = struct.unpack_from("<I", main_dec, GLOW_POPUP_DESC + 20 - E140_MAIN_BASE)[0]
+        extra_descs.append(struct.pack("<6I", SHARP_LABEL, popup_sharp_hdr, 5, popup_sharp_vals, popup_empty_help, glow_w5))
+        extra_states.append((SHARP_STATE, SID_SHARP, SHARP_LABEL))
+
+    if extra_states:
+        g8 = {struct.unpack_from("<I", main_dec, G8_TBL + i * 24 - E140_MAIN_BASE)[0]: G8_TBL + i * 24
+              for i in range(G8_N)}
+        for state, sid, label in extra_states:
+            if state not in FREE_STATES or state not in g8:
+                raise RuntimeError(f"feature_art_ux: state {state:#x} is not a spare dropped Add-Effect state")
+            ent = g8[state]
+            w = struct.unpack_from("<6I", main_dec, ent - E140_MAIN_BASE)
+            if w[0] != state or w[1] != 4 or w[3] != 54 or w[5] != 0:
+                raise RuntimeError(f"feature_art_ux: state {state:#x} entry {ent:#x} not stock type-4 list: {w}")
+            edits.append({
+                "kind": "0x100",
+                "addr": f"0x{ent:08x}",
+                "expect": main_dec[ent - E140_MAIN_BASE:ent - E140_MAIN_BASE + 24].hex(),
+                "new": struct.pack("<6I", state, 5, sid, 0x19, label, 0).hex(),
+                "why": f"#119 group-8 state {state:#x} (dropped Add-Effect page) -> 5-value popup on sid {sid}, label {label:#x}",
+            })
+            allowlisted.append((ent, ent + 24))
+
+        tbl_end = POPUP_TBL + POPUP_N * POPUP_ENT
+        tbl = bytearray(main_dec[POPUP_TBL - E140_MAIN_BASE:tbl_end - E140_MAIN_BASE])
+        ids = [struct.unpack_from("<I", tbl, i * POPUP_ENT)[0] for i in range(POPUP_N)]
+        if len(set(ids)) != POPUP_N:
+            raise RuntimeError("feature_art_ux: stock popup descriptor ids not unique")
+        for e in edits:                       # carry every in-place descriptor edit into the copy
+            a = int(e["addr"], 16)
+            if POPUP_TBL <= a < tbl_end:
+                nb = bytes.fromhex(e["new"])
+                if a + len(nb) > tbl_end:
+                    raise RuntimeError(f"feature_art_ux: edit {a:#x} straddles the popup table end")
+                tbl[a - POPUP_TBL:a - POPUP_TBL + len(nb)] = nb
+        for d in extra_descs:
+            lab = struct.unpack_from("<I", d, 0)[0]
+            if lab in ids:
+                raise RuntimeError(f"feature_art_ux: popup label {lab:#x} already used")
+            ids.append(lab)
+            tbl += d
+        n_tot = POPUP_N + len(extra_descs)
+        if n_tot > 127 or POPUP_TBL_AT + len(tbl) > POPUP_TBL_LIMIT:
+            raise RuntimeError(f"feature_art_ux: relocated popup table too big ({n_tot} entries, {len(tbl)} B)")
+        if main_dec[POPUP_TBL_AT - E140_MAIN_BASE:POPUP_TBL_AT - E140_MAIN_BASE + len(tbl)] != b"\xff" * len(tbl):
+            raise RuntimeError("feature_art_ux: relocated popup table range is not erased flash")
+        base_exp = struct.pack("<I", POPUP_TBL)
+        if main_dec[POPUP_BASE_IMM - 2 - E140_MAIN_BASE:POPUP_BASE_IMM + 4 - E140_MAIN_BASE] != b"\xfc\xd2" + base_exp:
+            raise RuntimeError("feature_art_ux: popup lookup base `add imm32,a2` not stock")
+        if main_dec[POPUP_CNT_IMM - 1 - E140_MAIN_BASE:POPUP_CNT_IMM + 1 - E140_MAIN_BASE] != bytes([0xAA, POPUP_N]):
+            raise RuntimeError("feature_art_ux: popup lookup count `cmp 115,d2` not stock")
+        edits += [
+            {"kind": "0x100", "addr": f"0x{POPUP_TBL_AT:08x}", "expect": "ff" * len(tbl), "new": tbl.hex(),
+             "why": f"#119 relocated popup descriptor table ({POPUP_N} stock + {len(extra_descs)} extra, {len(tbl)} B, Sec 6 ext)"},
+            {"kind": "0x100", "addr": f"0x{POPUP_BASE_IMM:08x}", "expect": base_exp.hex(),
+             "new": struct.pack("<I", POPUP_TBL_AT).hex(), "why": "#119 popup descriptor lookup base -> relocated table"},
+            {"kind": "0x100", "addr": f"0x{POPUP_CNT_IMM:08x}", "expect": f"{POPUP_N:02x}",
+             "new": f"{n_tot:02x}", "why": f"#119 popup descriptor lookup count {POPUP_N} -> {n_tot}"},
+        ]
+        allowlisted += [(POPUP_BASE_IMM, POPUP_BASE_IMM + 4), (POPUP_CNT_IMM, POPUP_CNT_IMM + 1)]
 
     if UX_MENU_DATA_AT + len(menu_blob) > UX_MENU_DATA_LIMIT:
         raise RuntimeError(
