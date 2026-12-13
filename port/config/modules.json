@@ -430,13 +430,12 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 256,
+      "estimated_bytes": 286,
       "hooks": [
-        "0x603e0f69",
-        "0x603e0f95",
+        "0x603e0f40",
         "0x61308ad0"
       ],
-      "description": "Vertical video (build flag --video-rot, #125): latches the orientation getter 0x6006d167 at REC_START (0x603e0f69) into byte 0x6203c8ba, clears it at REC_FREE (0x603e0f95), and writes the matching 9-word matrix into the video trak's tkhd struct in the serialiser (0x61308ad0). All sites gated; code Sec 6 ext 0x6122b400..0x6122b500."
+      "description": "Vertical video (build flag --video-rot, #125): one hook on the AVM command dispatch 0x603e0f40 latches the orientation getter 0x6006d167 at REC_START into byte 0x6203c8ba and clears it after REC_FREE (stock case replayed); the video tkhd serialiser hook 0x61308ad0 writes the matching 9-word matrix into the trak's tkhd struct. Both sites gated; code Sec 6 ext 0x6122b400..0x6122b580."
     }
   }
 }

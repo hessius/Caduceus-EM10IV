@@ -320,19 +320,32 @@
       "getter": "0x6006d167",
       "latch": "0x6203c8ba"
     },
+    "video_rot_disp_hook": {
+      "note": "#125: AVM command dispatch computed jump (dispatcher 0x603e0eec, table 0x60536088 {id, case}); one hook for REC_START (case 0x603e0f5b) and REC_FREE (case 0x603e0f87, replayed 0x603e0f87..0x603e0f9a: log 0x603e1dc0 with str 0x60535ee0, handler 0x603e12f1). Gate has no jump back (19 B).",
+      "site": "0x603e0f40",
+      "length": 5,
+      "stock_hex": "f82004f0f4",
+      "case_rec_start": "0x603e0f5b",
+      "case_rec_free": "0x603e0f87",
+      "rec_free_case_hex": "8010fcdce05e5360cd310e000498cd5c03f020",
+      "avm_log": "0x603e1dc0",
+      "str_rec_free": "0x60535ee0"
+    },
     "video_rot_start_hook": {
       "site": "0x603e0f69",
       "length": 5,
       "stock_hex": "cdf701f020",
       "callee": "0x603e1160",
-      "resume": "0x603e0f6e"
+      "resume": "0x603e0f6e",
+      "note": "v0.4.1-test-rot recipe only (superseded by video_rot_disp_hook); kept so that recipe still rebuilds with --from-edits"
     },
     "video_rot_free_hook": {
       "site": "0x603e0f95",
       "length": 5,
       "stock_hex": "cd5c03f020",
       "callee": "0x603e12f1",
-      "resume": "0x603e0f9a"
+      "resume": "0x603e0f9a",
+      "note": "v0.4.1-test-rot recipe only (superseded by video_rot_disp_hook)"
     },
     "video_rot_mat_hook": {
       "site": "0x61308ad0",
