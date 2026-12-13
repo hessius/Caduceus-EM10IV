@@ -728,6 +728,15 @@ async function testEntrypointMatrix() {
     throw new Error(`verify_section_gate_emu failed:\n${gateVer.stdout}\n${gateVer.stderr}`);
   }
   log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)');
+  // #38 Tier 0: --sharp-off (feature_sharp_off) on the full-art build: capture Sharpness -5 only with a look.
+  const sharpVer = runCmd('node', ['port/scripts/emu_harness/verify_sharp_off_emu.mjs'], { timeout: 600000 });
+  if (sharpVer.status !== 0) {
+    throw new Error(`verify_sharp_off_emu failed:\n${sharpVer.stdout}\n${sharpVer.stderr}`);
+  }
+  for (const line of sharpVer.stdout.trim().split('\n')) {
+    if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  }
+  log('- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)');
   await withEmuSession(
     'caduceus_both_full_ux_boot',
     [fullUxEdits],

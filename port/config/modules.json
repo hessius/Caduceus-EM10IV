@@ -383,6 +383,22 @@
         "0x603bbdd0"
       ],
       "description": "Per-look base curve + split tone via the gamma-stage R/G/B pointer rewrite (v4 ext[0] curve, ext[7]/ext[8] split, OM-3 st_run formula) (#37)."
+    },
+    "feature_sharp_off": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 64,
+      "hooks": [
+        "0x602b6f86"
+      ],
+      "description": "Sharpness Off for Caduceus looks: stills capture Sharpness forced to -5 (zero sharpening gain) while a look is active; build flag --sharp-off (#38)."
     }
   }
 }
