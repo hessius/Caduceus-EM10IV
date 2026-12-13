@@ -194,7 +194,7 @@ User-reported hardware results:
 ## 9. #113 Bloom / Clarity "Glow" row + live-view Bloom — **pending camera test**
 
 - **Build:** `v0.3.0-glow` (= `v0.3.0` + #113), fw label `0.3`, `dist/v0.3.0-glow/DCOLYMP/E1409999.BIN` =
-  `__PKG_SHA__`. Recipe `port/releases/v0.3.0-glow/edits.json`.
+  `53f3e46511da77ec0e7810d58059e3fada46b6e2aaf1b4997574b244bff97d68`. Recipe `port/releases/v0.3.0-glow/edits.json`.
 - **Test pack:** `dist/v0.3.0-glow/test_looks/EM10MOD/LOOKS.BIN` (`port/scripts/make_glow_test_looks.py`):
   ART slots 1.1 `Bloom 2`, 1.2 `Bloom 5`, 2 `Clarity 3`, 3.1 `Clarity 5`, 3.2 `Bloom Red 4`, 4 `Halo Red 4`,
   5.1 `Grain+Bloom 3`, 5.2 `No Effect`. The shipping starter pack (`EM10MOD/LOOKS.BIN`) sets no effect, so use
