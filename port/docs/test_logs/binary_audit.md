@@ -726,9 +726,9 @@
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
-### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `15c6b5f9e85a754d4025c5b8beca0d3d42b6497b70a6ed19530f9776fd56f1d9`)
-- **Edits:** `296` spans, `48654` bytes modified in `0x100` (`47380` B in proven section tails, `7799` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `e4d5ab819d1de48220b9daa18ba0abb81ac112fdf58d47d58237ee323eae3181`)
+- **Edits:** `309` spans, `50209` bytes modified in `0x100` (`48856` B in proven section tails, `7915` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -1016,6 +1016,19 @@
 | `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6143a68c [via section gate 0x6055b7d0] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
+| `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 5, list -> [273, 112, 1147, 143, 35] |
+| `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
+| `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
+| `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x6113342c..0x6113343c` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4c OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x611b99c4..0x611b99cc` | 8 | 4 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 2048 (stock default) -> string 71 "Auto" |
+| `0x611b98a4..0x611b98ac` | 8 | 1 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 0 ("1''") -> the stock "1/250" text |
+| `0x604d3f28..0x604d3f2c` | 4 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator list -> stock list from value 0 |
+| `0x604d3f30..0x604d3f32` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator bytes 110 -> 80 (40 values) |
+| `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
+| `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
+| `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e66 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
@@ -1031,9 +1044,9 @@
 | `0x6055b7b4..0x6055b7cd` | 25 | 24 | `section_2_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61378d7d |
 | `0x6055b7d0..0x6055b7e3` | 19 | 18 | `section_2_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6143a68c |
 
-### Target `caduceus_art_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu)
-- **Package:** `firmware/builds/caduceus_art_ux/E140_caduceus_art_ux.pkg.bin` (`26,214,400` B, SHA-256 `c7dd20a5dfb10dccf398f61254b190551ba644c31d15131844b7fcf8a4c9e3ab`)
-- **Edits:** `293` spans, `48542` bytes modified in `0x100` (`47270` B in proven section tails, `7790` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_art_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
+- **Package:** `firmware/builds/caduceus_art_ux/E140_caduceus_art_ux.pkg.bin` (`26,214,400` B, SHA-256 `4b07ee848f96f6fbdec38213309c6ec646690438dbbeb8d6aa4886df5d435d31`)
+- **Edits:** `306` spans, `50097` bytes modified in `0x100` (`48746` B in proven section tails, `7906` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -1319,6 +1332,19 @@
 | `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6143a68c [via section gate 0x6055b7b0] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
+| `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 5, list -> [273, 112, 1147, 143, 35] |
+| `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
+| `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
+| `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x6113342c..0x6113343c` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4c OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x611b99c4..0x611b99cc` | 8 | 4 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 2048 (stock default) -> string 71 "Auto" |
+| `0x611b98a4..0x611b98ac` | 8 | 1 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 0 ("1''") -> the stock "1/250" text |
+| `0x604d3f28..0x604d3f2c` | 4 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator list -> stock list from value 0 |
+| `0x604d3f30..0x604d3f32` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator bytes 110 -> 80 (40 values) |
+| `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
+| `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
+| `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b020..0x6122b03e` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
