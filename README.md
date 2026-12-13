@@ -1,441 +1,138 @@
-# Caduceus for the Olympus OM-D E-M10 Mark IV (`E140`)
+# Caduceus for the Olympus OM-D E-M10 Mark IV
 
-Custom film-simulation firmware for the **Olympus OM-D E-M10 Mark IV** (model code `E140`, firmware **v1.1**),
-based on **Caduceus for the Olympus PEN E-P7** by [cakelesscoder](https://github.com/cakelesscoder/caduceus-ep7).
+**Film-style looks, built into your camera.**
 
-> **Unofficial, experimental firmware modification.** Flashing can brick the camera or lose data. Provided
-> "as is", without warranty (Apache License 2.0 §7–8). **Never flash an E-M10 IV build on another body.**
-> Read [`docs/INSTALL.md`](docs/INSTALL.md) before flashing.
+Caduceus is a free, unofficial firmware mod that replaces the E-M10 IV's Art Filters with film-inspired
+looks: warm portrait tones, punchy slide colour, gritty black and white, glowing night scenes. You see the
+look on the screen as you compose, and your JPEG comes out of the camera finished. No editing, no presets,
+no phone app.
 
-> **v0.3.0 — `camera-tested` (2026-12-13).** The v0.3.0 image (`0dd624ac…`, fw label `0.3`) adds the #113
-> Glow row, live-view Bloom and the LV Super Control Panel Picture Mode tile on top of the #114 section-gate
-> build. That exact image was flashed and tested on an E-M10 IV under the provisional tag `v0.3.1`. One
-> freeze has been seen but not reproduced (see [Known issues](#known-issues)). Camera log:
-> [`phase4_hardware.md`](port/docs/test_logs/phase4_hardware.md) §10.
+<p align="center">
+  <img src="docs/images/v0.3.0/01-picture-mode-looks.png" width="400" alt="Camera menu listing film looks by name: Portra 400, Portra 160, Ektar 100">
+  <img src="docs/images/v0.3.0/02-art-submenu-split-tone.png" width="400" alt="Camera menu with Grain, Halation and colour tint settings for one look">
+</p>
+<p align="center"><sub>The camera's own menus, captured in an emulator from version 0.3. Look names and rows differ slightly in 0.4.</sub></p>
 
-![Caduceus v0.3.0 feature screens captured in om-emu](docs/images/v0.3.0/hero.png)
+> [!WARNING]
+> **You are modifying your camera's firmware, at your own risk.** A failed or wrong update can leave the
+> camera unusable, and you should assume it voids your warranty. It is for the **OM-D E-M10 Mark IV with
+> firmware 1.1 only**. Never install it on any other camera.
 
-*Screens captured from the exact v0.3.0 release edits in `om-emu` (TFT 720×480): the ART submenu with
-Grain / Halation / Halo Color and the four split-tone rows, the Shadow Tint picker, the Picture Mode list
-with `LOOKS.BIN` names, and Setup → Firmware reading `Caduceus 0.3`.*
+## Why?
 
----
+The E-M10 IV is a small, lovely camera to carry around, but its Art Filters are bold effects that are hard
+to use every day. Caduceus turns those same slots into looks you might actually leave switched on, and lets
+you make your own.
 
-## Release status
+## What you get
 
-- **Current release:** `v0.3.0` (`Caduceus 0.3`), one `0x100`-only **ART-mode** build (the full ART UX
-  pipeline — split tone, grain, halation, halo-colour sliders, atlas). **Color Creator film-sim is disabled**
-  in v0.3.0 (see `port/docs/v0.3.0_cc_crash_issue.md`). Release artifact:
-  `dist/v0.3.0/DCOLYMP/E1409999.BIN` = `aabd0f0c85a04803566976defd50b9a17b1a0b8f4adb66e8cce62c55183c13c0`.
-- **What ships:** split toning with four on-camera sliders, the 32-look starter pack, the three ART sliders
-  (Grain / Halation / Halo Color), per-look base curves, the LCD green/magenta trim, film-sim names in the
-  ART picker and sidebar, dynamic OSD badges, and the `0.3` firmware version string.
-- **Previous:** `v0.2.0` (camera-tested full ART UX) and `v0.1.0` (the first public ART/Color Creator
-  builds); see [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
-- **#114 (P-mode boot loop) — fixed, `camera-tested` 2026-12-12.** Hooks were jumping into firmware
-  sections the camera had not copied into RAM yet at boot. Every far hook now waits for the section loader
-  (`port/scripts/section_gate.py`); see `port/docs/v0.3.0_bootloop_analysis.md`.
-- **Bloom / Clarity (#113):** an on-camera **Glow** row in the ART submenu and a live-view
-  Bloom preview, on top of the `LOOKS.BIN` Bloom/Clarity support that already shipped. **`camera-tested`**
-  2026-12-13.
-- **Next:** the Tier 2 photography features tracked in [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
+- **31 ready-made looks** in the Art Filter menu, under their own names: Portra 400, Ektar 100, Velvia 50,
+  Kodachrome 64, CineStill 800T, Tri-X 400, HP5 Plus, Teal & Orange, Cyanotype and more.
+- **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights), soft bloom,
+  clarity, sharpness, and separate colour tints for shadows and highlights.
+- **Your own looks:** design them in your web browser with the
+  [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), copy one file to the SD card, done.
+  Looks can be shared as short text codes.
+- **Softer, less "digital" JPEGs:** in-camera sharpening is off by default for photos taken with a look.
+- **Lowest shutter speed for Auto ISO:** stop P and A modes from dropping to a blurry shutter speed.
+- **A truer screen:** corrects a slight magenta cast on the rear display.
+- **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
+- **You can go back.** Every build includes a file that restores the official firmware.
 
-## What's new in 0.3.0
+The looks are inspired by film stocks and tuned by hand. They are not exact scientific recreations.
 
-- **Split toning** (`feature_gamma`): per-channel 256×u16 gamma bend using the OM-3 `st_run` formula,
-  driven by `LOOKS.BIN` v4 `ext[7]`/`ext[8]` — separate **shadow** and **highlight** tint and strength,
-  applied to live view and JPEG (`.ORF` untouched). **`camera-tested`** in `c3cf266` (LV + JPEG).
-- **Four on-camera split-tone sliders** in the ART submenu: **Shadow Tint** and **Highlight Tint**
-  (`Look / Off` + three hue presets) and **Shadow Amount** and **Highlight Amount**
-  (`Look / Off / Low / Med / High`), persisted across film-sim switches. **`camera-tested`** in `c3cf266`
-  (all four read out and change the image).
-- **32-look starter pack** — every `LOOKS.BIN` slot filled with classic stocks and stylised looks,
-  exercising 12-sector HSL, the 3×3 matrix, tone offsets, base curve, split tone, grain and bloom tint.
-  Generated by `port/scripts/make_starter_looks.py`; **`emulator-only`** (listing + packing verified).
-- **ART UX carried forward**: Grain (`sid 461`), Halation (`sid 463`) and Halo Color (`sid 889`) on every
-  ART slot, with independent persistence; halation/bloom and the dynamic OSD badge.
-- **Base curve selector** (`LOOKS.BIN` v4 `ext[0]`: standard / auto / pale / light / pop / flat / log).
-  **`emulator-only`**.
-- **LCD trim**: +8% green across the panel's 225-row colour-temperature table (display-only).
-  **`camera-tested`** in v0.2.0.
-- **Firmware version** now reports **`0.3`** in Setup → Firmware.
+## Install
 
-## Screenshots
+Allow about 15 minutes. You will type a few commands, but no programming is needed.
 
-All four are `om-emu` captures of the exact v0.3.0 edits; the UI text is the firmware's own.
+Caduceus cannot hand you a ready-made firmware file, because the camera's firmware belongs to OM Digital
+Solutions. Instead, your computer downloads the official file from OM and adds the mod to it.
 
-| Split tone + ART sliders | Shadow Tint picker |
-|---|---|
-| <img src="docs/images/v0.3.0/02-art-submenu-split-tone.png" width="420" alt="ART submenu with Grain, Halation, Halo Color and four split-tone rows"> | <img src="docs/images/v0.3.0/04-shadow-tint-picker-orange.png" width="420" alt="Shadow Tint value picker showing Orange"> |
-| **Picture Mode with LOOKS.BIN names** | **Setup → Firmware = Caduceus 0.3** |
-| <img src="docs/images/v0.3.0/01-picture-mode-looks.png" width="420" alt="Picture Mode list showing Portra 400, Portra 160, Ektar 100, Gold 200, Pro 400H"> | <img src="docs/images/v0.3.0/10-firmware-version.png" width="420" alt="Firmware screen reading Caduceus 0.3"> |
+**You need:** an E-M10 IV on firmware **1.1** (check *Setup → Firmware*), a fully charged battery, an SD card
+formatted in the camera, and a Mac or Linux computer, or Windows with [Git Bash](https://git-scm.com/downloads),
+with [Python 3.10 or newer](https://www.python.org/downloads/).
 
-More: [Look picker](docs/images/v0.3.0/03-shadow-tint-picker-look.png),
-[split-tone readback](docs/images/v0.3.0/05-split-tone-readback.png),
-[Grain picker](docs/images/v0.3.0/06-grain-picker.png),
-[Firmware row](docs/images/v0.3.0/09-setup-firmware-row.png).
+### 1. Download Caduceus
 
-> These are `emulator-only` images, not camera screenshots. The TFT is the emulator's 720×480 model; the
-> real camera's UI uses the same labels, values and menu order.
+On this page, choose **Code → Download ZIP** and unzip it. Open a terminal (on Windows, Git Bash) in the
+unzipped folder.
 
----
+### 2. Download the official firmware
 
-## What it does
-
-- **Film simulations in the ART Filter menu** (31 slots: ART1..ART16 with I/II/III variations) and in
-  **Color Creator** (Hue selects a look from `LOOKS.BIN`). v0.3.0 ships **ART mode only**; Color Creator
-  remains 100% stock in v0.3.0.
-- Reads the shared **Caduceus `LOOKS.BIN` v3/v4** file from `EM10MOD/` on the SD card — the same format and
-  `pk1_` share codes as the [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/).
-  The E140 export target is implemented in [`port/control_panel/`](port/control_panel/README.md); the
-  upstream PR is still open ([#25](https://github.com/hessius/Caduceus-EM10IV/issues/25)).
-- Applies the look's **12-sector HSL**, **v4 colour matrix**, **Blacks/Whites tone LUT**, optional
-  **base curve**, **split tone**, **grain** (ART mode), **bloom/halation** and **Halo Color** to the JPEG
-  pipeline; the RAW `.ORF` is left untouched (ART mode).
-- Fixes the Color Creator **white-balance tint** for active looks (neutral-WB fix).
-- **Auto-loads `LOOKS.BIN` on boot**; missing or corrupt files fall back silently to 100% stock behaviour.
-- Optional **`DEBUG.TXT` → `CADLOG.TXT`** diagnostic log on the card (zero writes when absent).
-- Includes a **stock restore** file for the official v1.1 `0x100` component (the only component the release
-  modifies).
-
-## Supported hardware
-
-| Camera | Model | Firmware | Status |
-|---|---|---|---|
-| Olympus OM-D E-M10 Mark IV | `E140` (`0x1400`) | **v1.1 only** (`OLY_E_140_1100_0000_0000.BIN`) | `camera-tested` (Phase 4 ladder, ART 31-slot, Color Creator packs, earlier `both`/`full-ux` builds); **v0.3.0 camera-tested** |
-
-Do **not** flash on the E-M10 Mark I/II/III, E-P7, OM-3, OM-5, E-M1 II, or any other body. Addresses are
-verified only for `E140` v1.1.
-
----
-
-## Quick start
-
-### 1. Get the stock firmware
-
-Download the official **E-M10 Mark IV firmware v1.1** (`OLY_E_140_1100_0000_0000.BIN`,
-`111,017,984` bytes, SHA-256 `73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd`)
-from OM System's firmware update page and place it at:
-
-```
-firmware/stock/OLY_E_140_1100_0000_0000.BIN
-```
-
-The builder verifies the exact size and SHA-256 and refuses any other file. The firmware is **not** included
-in this repository or its releases.
-
-### 2. Build the update on your computer
-
-Requires **Python 3.10+** with `numpy` (`python3 -m pip install numpy`).
-
-**Recommended: the committed v0.3.0 release spec (no compiler/toolchain needed):**
+This asks OM's update server for the E-M10 IV file and saves it where Caduceus expects it (about 111 MB):
 
 ```bash
-python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.3.0/edits.json \
-  --dist dist/v0.3.0
+mkdir -p firmware/stock && cd firmware/stock
+curl -fsS -A Olympus -H 'Content-Type: text/xml' --data-binary '<?xml version="1.0"?><firmware_demand><revision>0001</revision><mac_address>00-00-00-00-80-D6</mac_address><time>20260101000000</time><language>ENU</language><application>FWUT</application><type>0000</type><version>00005000</version><os>WIN</os><country_code>0001</country_code><hardwares><firmup_mode>0</firmup_mode><hardware_info><hard_code>OLYE140000000000</hard_code><firmware_version>00001000</firmware_version><serial_no>V5PF30000</serial_no><default_languages><code>ENU</code></default_languages></hardware_info></hardwares></firmware_demand>' https://fw01.om-digitalsolutions.net/ww_inform/fcache.do | tr -d '\r\n' | sed -n 's:.*<url>\([^<]*\)</url>.*:\1:p' | sed 's/&amp;/\&/g' | xargs curl -f --progress-bar -O
+cd ../..
 ```
 
-**From source** (also needs GNU binutils for MN10300 — see [`docs/INSTALL.md`](docs/INSTALL.md)):
+The server only offers the newest firmware. If OM releases something after 1.1, the next step will refuse
+the file rather than build something untested.
+
+### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py \
-  --release v0.3.0 --film-entry full-art --fw-version 0.3
+python3 -m venv .venv
+.venv/bin/pip install numpy
+.venv/bin/python port/scripts/build_em10iv.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0
 ```
 
-The output in `dist/<tag>/` is ready to copy to an SD card. A build is not camera-tested until it is
-recorded in `port/docs/test_logs/phase4_hardware.md`. (`--gate-b` is still accepted but no longer needed.)
+On Windows, use `python` instead of `python3`, and `.venv/Scripts/` instead of `.venv/bin/`.
 
-> The turnkey launchers (`Build Caduceus (Mac).command`, `Build Caduceus (Windows).bat`,
-> `build-caduceus-linux.sh`) drive the development installer, which builds the ART/Color Creator sets
-> (base curve, LCD tint, grain; optional halation / IR swap) but **not** the v0.3.0 split-tone/ART-UX release
-> set. For the v0.3.0 artifact, use the two commands above.
+Your files are now in `dist/v0.4.0/`.
 
-Either command produces:
+### 4. Put it on the camera
 
-```
-dist/v0.3.0/
-├── DCOLYMP/E1409999.BIN   patched firmware update   -> copy to the SD card
-├── restore/E1409999.BIN   stock v1.1 main component -> keep on the computer (undo)
-├── EM10MOD/LOOKS.BIN      v0.3.0 32-look starter pack
-├── BUILD_INFO.txt         tag, version, git commit and hashes
-├── README.txt             card-layout / flash / restore notes
-└── SHA256SUMS.txt
-```
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.0/` to the top level of your SD card.
+2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
+   `DCOLYMP` on it.
+3. With a **full battery** and the camera off, insert the first card.
+4. **Hold OK while switching the camera on**, until the status light comes on.
+5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
+6. When the light **blinks steadily**, it is finished. Switch off and on again.
+7. *Setup → Firmware* should read **Caduceus 0.4**.
+8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
-> The release ships the **32-look v0.3.0 starter pack** (`Portra 400`, `Portra 160`, `Ektar 100`,
-> `Gold 200`, `Pro 400H`, …). It is a curated pack, not the old four-look diagnostic sample. Replace it with
-> a Control Panel export whenever you want your own looks — see [Get film looks](#get-film-looks).
+The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
 
-### 3. Flash
+## Using it
 
-1. Battery **100%**. Camera **off**.
-2. Copy `DCOLYMP/` and `EM10MOD/` to the **root** of a camera-formatted SD card (next to `DCIM/`).
-3. Hold **OK** and switch the camera on. Keep holding until the status light comes on.
-4. **Solid** light = writing. Never power off, open the battery door, or remove the card.
-5. **Steady blink (~2 Hz)** = finished. Power off, then on.
-6. Delete `DCOLYMP/E1409999.BIN` from the shooting card after the flash.
+- **Pick a look:** turn the mode dial to **ART**, or choose one under **Picture Mode**.
+- **Adjust it:** in Picture Mode, highlight a look and press **right** for grain, halation, glow, sharpness
+  and tint settings. Leave a setting on **Look** to use what the look was designed with.
+- **Change the looks:** make your own in the
+  [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
+  here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
+  [looks guide](docs/LOOKS.md).
 
-*Setup → Firmware* should show **`Caduceus`** and version **`0.3`**
-([screenshot](docs/images/v0.3.0/10-firmware-version.png)).
+## Going back to normal
 
-### 4. Restore to stock
+Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* returns to **1.1**.
 
-Copy `restore/E1409999.BIN` to `DCOLYMP/E1409999.BIN` on the card and flash exactly as above. It is the
-unmodified official v1.1 `0x100` component (the release touches no other component).
+## Good to know
 
-Full details, pre-flight checklist, and failure modes: [`docs/INSTALL.md`](docs/INSTALL.md).
-Looks, slot mapping, and Control Panel: [`docs/LOOKS.md`](docs/LOOKS.md).
-Problems: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+- **Tested on a real camera:** version 0.4.0 passed its checks on an E-M10 IV, and restoring the official
+  firmware was tested earlier in the project. It is a hobby project, so expect rough edges.
+- **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
+  Removing the battery recovered the camera.
+- **Color Creator is left as standard.** Looks there caused crashes, so for now they live in the Art menu only.
+- **It cannot add hardware features** such as phase-detect autofocus, subject tracking or charging while in use.
 
----
+Found a problem? See [troubleshooting](docs/TROUBLESHOOTING.md) or
+[open an issue](https://github.com/hessius/Caduceus-EM10IV/issues). Please never attach firmware files.
 
-## Using v0.3.0
-
-Copy your exported `EM10MOD/LOOKS.BIN` (or the bundled starter pack) to the card root. Looks are re-read on
-every boot; no manual half-press is required.
-
-### Film-simulation entry points
-
-- **ART Filter:** Picture Mode → Art Filter → *ART1..ART16* (variations I/II/III fill 31 slots). The look
-  name replaces the stock filter name; unassigned slots keep the stock ART effect.
-- **Color Creator:** Picture Mode → Color Creator. Turn the Hue wheel: `0 .. min(n,30)-1` applies
-  `LOOKS.BIN` looks by index. Hue values at or above the number of looks keep **stock** Color Creator
-  behaviour (they are not clamped to the last look).
-
-Both are present in the `full-ux` build. `LOOKS.BIN` names appear in the menu; the screenshot above shows
-`Portra 400`, `Portra 160`, `Ektar 100`, `Gold 200` and `Pro 400H` in the Picture Mode list.
-
-### Split-tone controls
-
-Location: **ART mode → Picture Mode → right**; the four split rows are the last four rows of the ART
-submenu ([screenshot](docs/images/v0.3.0/02-art-submenu-split-tone.png)).
-
-| Control | Page-fixed SID | Values |
-|---|---:|---|
-| **Shadow Tint** | 887 | `Look` / `Off` / Orange / Green / Blue (three build presets) |
-| **Shadow Amount** | 462 | `Look` / `Off` / `Low` / `Med` / `High` |
-| **Highlight Tint** | 888 | `Look` / `Off` / Orange / Green / Blue (three build presets) |
-| **Highlight Amount** | 464 | `Look` / `Off` / `Low` / `Med` / `High` |
-
-> **Presets:** the three tint presets default to Orange / Green / Blue and are build-configurable via
-> `port/config/e140.json` → `ui.split_tint_presets` (hue indices `0..11`: `1=Orange`, `10=Green`, `6=Blue`).
-> The full 12-hue wheel is available in `LOOKS.BIN` / the Control Panel, not in the on-camera 5-value list.
-
-`Look` means "use the look's own split-tone fields" (`LOOKS.BIN` v4 `ext[7]`/`ext[8]`); `Off` disables that
-axis; a tint preset plus `Low/Med/High` sets an explicit colour and strength. The sliders persist when you
-switch film simulations.
-
-### ART sliders (Grain / Halation / Halo Color / Glow)
-
-The same submenu starts with ([screenshot](docs/images/v0.3.0/02-art-submenu-split-tone.png)):
-
-- **Grain** (`sid 461`): `Look / Off / Low / Med / High`
-- **Halation** (`sid 463`): `Look / Off / Low / Med / High`
-- **Halo Color** (`sid 889`): `Look / Red / Amber / Warm / Blue`
-- **Glow** (`sid 890`, last row, #113): `Look / Off / Bloom / Bloom+ / Clarity`. Bloom is a soft optical glow
-  (strength 2 / 4), Clarity a wide-radius local-contrast boost (strength 3). **`emulator-only`.**
-
-They are independent of the film-sim choice and persist across ART slots. `Off` suppresses the look's
-built-in grain / halation / glow. Glow and Halation are separate: you can have a Bloom and a red halo at once.
-Bloom also shows in live view (Clarity and halation show only in the photo).
-
-### Base curve and LCD trim
-
-- **Base curve** (`LOOKS.BIN` v4 `ext[0]`): select a look with `standard` / `auto` / `pale` / `light` /
-  `pop` / `flat` / `log`; the firmware points the gamma stage at the matching stock curve. `standard` or an
-  unrecognised value keeps the stock curve.
-- **LCD trim**: the panel's 225-row green table is raised by 8%, removing the stock magenta cast. This is
-  display-only and does not affect the JPEG/RAW.
-
-### `LOOKS.BIN` fields used by v0.3.0
-
-| Field | Applied as |
-|---|---|
-| 12-sector HSL | hue / lightness / saturation per colour sector |
-| v4 3×3 matrix | colour matrix (CCM) |
-| Blacks / Whites / Highlight / Mid / Shadow | tone LUT offsets |
-| `v4 ext[0]` base curve | standard / auto / pale / light / pop / flat / log |
-| `v4 ext[7]` shadows | split-tone shadow field (colour + strength) |
-| `v4 ext[8]` highlights | split-tone highlight field (colour + strength) |
-| Grain | film grain level (ART mode in v0.3.0) |
-| Effect (`+28`/`+29`) | Bloom (1), Halation (2), Clarity (3), strength 1..5 |
-| Bloom tint (`+47`) | halation / bloom colour |
-
-Without a `LOOKS.BIN`, the camera behaves as stock.
-
----
-
-## Get film looks
-
-The release build writes the **32-look v0.3.0 starter pack** to `dist/v0.3.0/EM10MOD/LOOKS.BIN`. It is a
-ready-to-use pack; replace it whenever you want your own looks.
-
-1. Open the live **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**.
-2. Pick/tweak looks, or paste a `pk1_` share code.
-3. Export `LOOKS.BIN`. Until the E-M10 IV target lands upstream, choose the **E-P7** target.
-4. Replace `dist/v0.3.0/EM10MOD/LOOKS.BIN`, or copy the export directly to `EM10MOD/LOOKS.BIN` on the card.
-   The E-P7 export is byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
-5. Reboot the camera; looks auto-load on boot.
-
-The E140 export target is implemented in [`port/control_panel/`](port/control_panel/README.md) but is still
-an upstream PR ([#25](https://github.com/hessius/Caduceus-EM10IV/issues/25)). Until it lands, the E-P7 export
-is the supported path. See [`docs/LOOKS.md`](docs/LOOKS.md) for slot mapping, share codes, and diagnostics.
-
----
-
-## Verification status
-
-`AGENTS.md` Rule 9 requires every claim to be labeled. The table distinguishes what was camera-tested from
-what is only emulator-verified.
-
-| Area | Label | Evidence |
-|---|---|---|
-| Stock v1.1 update + `OK + Power` restore round-trip | `camera-tested` | Phase 4, #10 |
-| Harmless text/data/no-op safety steps | `camera-tested` | Phase 4, #11 |
-| Film simulations, Color Creator MVP | `camera-tested` | Phase 4, #12 |
-| 31-slot ART Filter UX + names/initials | `camera-tested` | #20, #27 |
-| ART UX Grain / Halation / Halo Color sliders | `camera-tested` | v0.2.0 full-ux build, 2026-12-08 |
-| Bloom / Clarity from `LOOKS.BIN` (stills) | `camera-tested` | #99, 2026-12-07 |
-| Glow row (sid 890) + live-view Bloom | `camera-tested` 2026-12-13 | #113, phase4 §10 |
-| LV SCP Picture Mode tile (look name + slot badge) | `camera-tested` 2026-12-13 | phase4 §10 |
-| Split-tone gamma bend (LV + JPEG) | `camera-tested` at `c3cf266` (2026-12-09) | #112 |
-| Four split-tone sliders (readout + image) | `camera-tested` at `c3cf266` | #112 |
-| Split-tone `LOOKS.BIN` v4 `ext[7]`/`ext[8]` | `camera-tested` at `c3cf266` | #112 |
-| Firmware version `0.3` | `camera-tested` at `c3cf266` | #112 |
-| Base-curve selector (`v4 ext[0]`) | `emulator-only` | `verify_base_curve_emu.mjs` |
-| 32-look starter pack | `emulator-only` | `make_starter_looks.py` + `om-emu` listing |
-| LCD green/magenta trim | `camera-tested` in v0.2.0 | `verify_lcd_tint.py` + user report |
-| Synchronous `LOOKS.BIN` load | `camera-tested` | no blank thumbnails observed |
-| Full Phase 3 regression | `emulator-only` | `test_em10iv_emu.mjs` → ALL PASSED |
-| Binary audit (0 gap bytes, 0 `clr aN`, OE checksums) | `emulator-only` | `port/docs/test_logs/binary_audit.md` |
-| **Final v0.3.0 artifact (`0dd624ac…`)** | **`camera-tested`** 2026-12-13 (flashed as provisional `v0.3.1`; same bytes) | phase4 §10 |
-
-The release is **0x100-only**; it does not touch ART thumbnails (`0x102`) until that path is camera-tested.
-The exact release `0x100` block was booted in `om-emu` through MENU → ART → S1/S2 with zero emulator errors.
-
-**One build or two?** `v0.3.0` ships one ART-mode build (`--film-entry full-art`). The
-`--film-entry=art-mode|color-wheel|both|full-ux|full-art` selector remains available for development builds.
-
-## Known issues
-
-- **Freeze after rapid shots with a Bloom look (seen once, not reproduced).** In P mode with test-pack slot
-  `Bloom 5`, about three shots back to back left the screen black and the camera unresponsive, and only a battery pull
-  recovered it. Two of the frames were saved. Repeating the same steps did not trigger it again. The cause is unknown
-  (`analysis/guess`, see `port/docs/known_issues.md` #7). If it happens, pull the battery
-  and note the slot, drive mode, image quality and whether the card LED was lit.
-
-- **#114 — P-mode boot loop.** Root cause: hooks into not-yet-loaded sections at boot; fixed with section
-  gates in v0.3.0 (`camera-tested` 2026-12-12). The `v0.3.0-bootdiag` builds (fw 0.4) looped in
-  every mode for the same reason and must not be flashed.
-- **Split-tone tint presets are limited to three** (Orange / Green / Blue by default). The firmware's
-  5-value slider settings cannot expose the full 12-hue wheel; use `LOOKS.BIN` / the Control Panel for that.
-  `ui.split_tint_presets` rebuilds the three presets.
-- **ART sidebar is limited to 5 rows.** The left-hand sidebar viewer is a fixed 5-row layout; the split-tone
-  controls live in the Picture Mode submenu shown above, which renders all seven rows.
-- **First ART slot may show a stale stock "Add Effect" frame** until you switch away and back. Cosmetic.
-- **No IR swap in `full-ux`.** `feature_ir_swap` is a separate development feature; see the roadmap.
-
-## Roadmap
-
-The coordinating issue is
-[**#35 — E-M10 Mark IV (E140) Modular Feature Expansion & Public Release Tracker**](https://github.com/hessius/Caduceus-EM10IV/issues/35).
-
-| Stage | What it means for users | Status |
-|---|---|---|
-| Modular entry points | One firmware with ART Filter (Color Creator deferred) | **Shipped** (v0.2.0 ART; v0.3.0 ART-only) |
-| Extended look effects | Split toning, base curves, grain/bloom/clarity/halation, LCD fix | **Split tone + base curve + grain/halation/bloom/clarity + LCD shipped**; Glow row + live-view Bloom shipped in v0.3.0 ([#113](https://github.com/hessius/Caduceus-EM10IV/issues/113)) |
-| Inherited photography features | `Lowest S/S`, shading/sharpness off, XPan 65:24 / 21:9 | [#38](https://github.com/hessius/Caduceus-EM10IV/issues/38) |
-| More photography & video | Panasonic aperture ring, hybrid shutter, IR swap, Log/Flat, 4K bitrates, vertical video, Clean HDMI | [#39](https://github.com/hessius/Caduceus-EM10IV/issues/39) |
-| Public beta & installer | Double-click installer, entry-point picker, firmware fetch/verify, public docs | [#40](https://github.com/hessius/Caduceus-EM10IV/issues/40) |
-
-Tier 2 is executed one feature at a time:
-[button/dial customization (#41)](https://github.com/hessius/Caduceus-EM10IV/issues/41),
-[quality-of-life tweaks (#42)](https://github.com/hessius/Caduceus-EM10IV/issues/42),
-[bracketing drive modes (#43)](https://github.com/hessius/Caduceus-EM10IV/issues/43),
-[RAW Data Edit (#44)](https://github.com/hessius/Caduceus-EM10IV/issues/44),
-[Live ND (#45)](https://github.com/hessius/Caduceus-EM10IV/issues/45),
-[MySets / quick profiles (#46)](https://github.com/hessius/Caduceus-EM10IV/issues/46).
-
-These are plans, not shipped features. Every item still has to pass `om-emu`, a binary/section audit, and a
-real-camera gate before it is described as camera-tested.
-
-### Hardware limits (not planned)
-
-- **PDAF & AI subject tracking** — the E-M10 IV sensor is CDAF-only and TruePic VIII has no PDAF pixels or
-  TruePic X NPU, so phase-detect/AI tracking cannot be added by patching.
-- **Handheld High Res Shot (HHHR)** — requires more RAM and a secondary ARM coprocessor that the E-M10 IV
-  does not have.
-- **USB charging during operation / native USB UVC webcam** — the USB power circuit only charges while the
-  camera is off, and TruePic VIII has no UVC stack. Clean HDMI is the planned alternative (#39); use a
-  BLS-50 dummy battery and an HDMI-to-USB capture dongle for long calls.
-
----
-
-## Repository layout
-
-```
-AGENTS.md                 hard safety rules (read before contributing)
-port/docs/history/        original phased plan, roadmap, clean-HDMI plan, v0.3.0 camera checklist
-Build Caduceus (Mac).command / Build Caduceus (Windows).bat / build-caduceus-linux.sh
-                          turnkey installer launchers
-port/scripts/caduceus_install.py
-                          installer: verify stock, choose entry point, write SD card files
-port/config/              E140 target definitions (sections, hooks, RAM slots)
-port/patches/             modular MN10300 patch builders
-port/control_panel/       E140 Control Panel export target + validation
-port/scripts/             builder, section/signature audits, om-emu harness
-port/releases/<tag>/      committed, reproducible recipe (edits.json) for every flashable build
-port/docs/                space audit, address map, architecture, test logs
-docs/                     public install / looks / troubleshooting / release notes
-docs/images/v0.3.0/       om-emu screenshots used in this README
-firmware/stock/           untouched stock E140 v1.1 input (git-ignored)
-firmware/builds/          scratch dev/emulator builds (git-ignored, disposable)
-dist/<tag>/               flashable SD-card trees built from port/releases/<tag> (git-ignored)
-refs/                     read-only upstream references (git-ignored)
-```
-
-## Building / testing from source
-
-- Full emulator regression: `node port/scripts/test_em10iv_emu.mjs`
-  (writes `port/docs/test_logs/phase3_regression.md`; needs `refs/om-emu` and the MN10300 toolchain).
-- All development targets + binary audit: `python3 port/scripts/build_em10iv.py --package-all`.
-- Reproduce the release without a toolchain:
-  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0`.
-- Release build from source: see [Quick start](#2-build-the-update-on-your-computer).
-- Modular entry-point builds (emulator-only):
-  `python3 port/scripts/build_em10iv.py --film-entry full-art --emit-edits /tmp/full-art.json`
-  (or `art-mode` / `color-wheel` / `both`).
-- Exact release artifact boot: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.3.0 --ux art`.
-- Regenerate the raw README screenshots (needs the built `dist/v0.3.0` tree):
-  `node port/scripts/emu_harness/capture_readme_shots.mjs` (writes `docs/images/v0.3.0/`; `hero.png` is
-  the 2×2 montage of `02`, `04`, `01` and `10`).
-- Architecture, verified addresses, and space audit: [`port/docs/architecture.md`](port/docs/architecture.md),
-  [`port/docs/address_map.md`](port/docs/address_map.md), [`port/docs/space_audit.md`](port/docs/space_audit.md).
-- Current roadmap and workstreams: the [tracker #35](https://github.com/hessius/Caduceus-EM10IV/issues/35).
-
----
-
-## Safety rules (summary)
-
-1. **Section tails only** — no injected byte may land in an inter-section gap.
-2. **Never touch** the bootloader, updater, early reset vectors, or the `OK + Power` recovery path.
-3. **Emulator first** — every patch passes `om-emu` before a flashable build is produced.
-4. **Verify before flashing** — battery 100%, dedicated Stock Restore card, never remove the card while the
-   LED is solid.
-5. **No firmware redistribution** — builds are made locally from each user's official stock file.
-6. **CI binary guard** — every pull request is scanned for firmware, ROM, RAW, and large opaque artifacts.
-
-The full rules and the hardware safety ladder are in [`AGENTS.md`](AGENTS.md).
-
----
-
-## Attribution & license
+## Credits
 
 Based on Caduceus for the Olympus PEN E-P7 by **cakelesscoder**
 ([github.com/cakelesscoder/caduceus-ep7](https://github.com/cakelesscoder/caduceus-ep7)), with research and
-tooling from `flatpanda/om-emu`, `emudojo/caduceus` (E-M1 II), `androidfanman/caduceus-om3`, and
-`tadejs/caduceus-om5`.
+tooling from `flatpanda/om-emu`, `emudojo/caduceus`, `androidfanman/caduceus-om3` and `tadejs/caduceus-om5`.
+See [NOTICE](NOTICE).
 
-Caduceus patch code, tools and docs are released under the [Apache License 2.0](LICENSE). The Olympus
-firmware itself is © OM Digital Solutions and is **not** distributed here. See [NOTICE](NOTICE).
+Released under the [Apache License 2.0](LICENSE), without warranty. Not affiliated with OM Digital Solutions,
+Olympus, Kodak, Fujifilm or CineStill. Product and film names are trademarks of their owners.
+
+---
+
+**Developers and tinkerers:** [development notes](docs/DEVELOPMENT.md) · [release notes](docs/RELEASE_NOTES.md)
+· [camera test log](port/docs/test_logs/phase4_hardware.md) · [roadmap](https://github.com/hessius/Caduceus-EM10IV/issues/35)
