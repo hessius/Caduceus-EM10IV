@@ -492,6 +492,7 @@ includes `feature_sharp_off`. Base = `safety_step3_text`, `feature_sd_loader`, `
 | D2 | `v0.4.1-diag-cc-artux` | `art_atlas`, `art_ux` | `30595fd0e54428086fe0f3df470c7fde12f37d3bd0301c2ed1376e2591d12dc3` |
 | D3 | `v0.4.1-diag-cc-noartux` | everything in v0.4.1-test-cc except `art_ux` and `sharp_off` | `c864c38dabd9d4bbb28346a0a9a32cbe868f648ecec1fcdcb17dd7bbbe4789dc` |
 | D4 | `v0.4.1-diag-cc-gamma` | `gamma` | `b61fb35c68fa2812dbaae07bb8ef5cf0d53db06741820ae8b3b7a660230398bb` |
+| D2a | `v0.4.1-diag-cc-artux-nodata` | D2 minus the 215 `art_ux` Picture Mode data spans (sid lists, pickers, value labels): `art_ux` code + hooks only. Recipe derived from D2 | `67b3c2a3c1753668ad7f4b223dab3f35955c15162ea7294eb18bfdb7d0bfe3b3` |
 | D5 | `v0.4.1-diag-cc-hlcpu` | `grain`, `halation`, `halation_cpu` (WDT 10 → 30 s), `min_ss` | `e43eaa027e7abaad43c17b1ef72374fe42c5f866d523ec27ca95bdcf3a37dbe6` |
 
 All builds use the same stock restore (`9de6891f…`) and the same starter `LOOKS.BIN` (`bd30fb34…`).
@@ -511,12 +512,15 @@ Record PASS (JPEG + ORF saved) or FAIL (blinking SD, nothing saved). A FAIL need
 1. D1 base. Expect PASS (it repeats v0.3.0's camera-tested minimal-CC result). A FAIL puts the cause in the v0.4
    caduceus core or `cc_trim`/Sec 6 ext, and the other builds are not needed.
 2. D2 + art_ux. A FAIL points at `feature_art_ux` (v0.3.0 bisection row 3 left only it out and passed colour looks).
+   If D2 FAILs, flash D2a in the same session. FAIL → `art_ux` code/hooks; PASS → the Picture Mode data edits.
+   On D2a stay in Color Creator: the ART menus point at stock item lists and may look wrong.
 3. D3 everything except art_ux. Expect the opposite of D2. If D2 PASS and D3 FAIL, run D4 and D5 to split it.
 4. D2 and D3 both FAIL → two causes, or one that needs art_ux plus another module; report and stop.
 
 ### Results
 - [ ] D1 base:
 - [ ] D2 artux:
+- [ ] D2a artux-nodata (only if D2 FAIL):
 - [ ] D3 noartux:
 - [ ] D4 gamma (only if D3 FAIL):
 - [ ] D5 hlcpu (only if D3 FAIL):
