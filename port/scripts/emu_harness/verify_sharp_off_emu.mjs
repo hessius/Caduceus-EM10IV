@@ -22,7 +22,7 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-sharp-'));
-const EDITS = path.join(TMP, 'sharp_off.json');
+const EDITS = process.env.E140_EDITS || path.join(TMP, 'sharp_off.json');  // E140_EDITS: verify another build (e.g. a full-ux --sharp-off release edits.json)
 const BASE_CARD = path.join(TMP, 'card.bin');
 const FIX = path.join(TMP, 'fixtures');
 
@@ -76,8 +76,8 @@ async function session(name, { looks, nav, stockGate = false }) {
   }
 }
 
-// ---- build ----
-run('python3', ['-c', `
+// ---- build (skipped when E140_EDITS names an existing spec) ----
+if (!process.env.E140_EDITS) run('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
