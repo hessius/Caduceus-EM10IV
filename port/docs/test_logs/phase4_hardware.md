@@ -254,14 +254,23 @@ User-reported hardware results:
   - [ ] Switch to a non-ART mode (Vivid, Monotone, e-Portrait) from the panel: tile looks stock, nothing misplaced.
   - [ ] Picture Mode = an empty slot / no `LOOKS.BIN`: stock "ARTn" tag + stock name.
 
-## 11. v0.4.0 camera test = ART + Color Creator (#117) + Lowest S/S (#101) + Sharpness Off (#38) — pending
+## 11. v0.4.0 camera test = ART + Color Creator (#117) + Lowest S/S (#101) + Sharpness Off (#38) — `camera-tested` 2026-12-13: CC FAIL, rest PASS
 
-- **Build:** `dist/v0.4.0/`, recipe `port/releases/v0.4.0/edits.json`, fw label `0.4`,
+- **Build:** `dist/v0.4.0-rc1/` (built as `dist/v0.4.0/`), recipe `port/releases/v0.4.0-rc1/edits.json` (committed as `port/releases/v0.4.0/`, renamed after the CC fail), fw label `0.4`,
   `--film-entry full-ux --sharp-off` (target `caduceus_both_full_ux` + `feature_sharp_off`; `feature_min_ss` is in
   the target). `DCOLYMP/E1409999.BIN` = `cc80315071022456e1b119ca73f17a50431ed1beeab6b9f4b556c59fe53b42ee`,
   restore `9de6891f…`. Starter pack (clamped to the panel ranges) in `EM10MOD/LOOKS.BIN` (`e998cd21…`). Recipe rebuilds
   byte-identical via `--from-edits` (`emulator-only` checks on this exact recipe/tree: Phase 3 regression, binary audit,
   release-artifact ART + CC boots, sharp_off, min_ss, CC quick menu, ART UX, Glow, split, section gates).
+- **Result (user-reported, 2026-12-13, build `cc803150…`):**
+  - **11.1 FAIL:** the Color Creator capture crash (#115) is **still there** on the first item (colour look,
+    ART sliders non-Look). 11.1–11.4 not run. The #117 Phase 1 hypothesis (ART-only passes on key-11 jobs) is
+    therefore **wrong or incomplete**.
+  - **11.5 PASS:** Lowest S/S (#101).
+  - **11.6 PASS:** Sharpness Off (#38), visual. EXIF of the two test shots (`PC130241.JPG`, `PC130242.JPG`,
+    Natural picture mode with a look, ISO 200 / 3200): `SharpnessSetting -5`, `PictureModeSharpness -5`.
+  - **11.7 ART PASS** for all 6 panel looks (the user wants them in the shipped pack). Color Creator: crashes
+    on Hue 0, so not testable.
 - **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
   `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
   `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG for every shot below.
@@ -320,3 +329,22 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
 - [ ] ART, live view + JPEG: Split Glow = teal shadows/orange highlights + bloom; Split Only = strongest split;
       Glow Only = amber bloom; Halo Red = red halo; Clarity Pop = crisper + punchy colour; HSL Shift = obvious hue shift.
 - [ ] Color Creator Hue 0/1: split + HSL visible, **no** glow (effects are ART-only in CC). Hue 6: stock CC.
+
+## 12. v0.4.0 release smoke test (ART-only) — pending
+
+- **Build:** `dist/v0.4.0/`, recipe `port/releases/v0.4.0/edits.json`, fw label `0.4`, `--film-entry full-art --sharp-off`
+  (target `caduceus_art_ux` + `feature_sharp_off`; `feature_min_ss` included). `DCOLYMP/E1409999.BIN` =
+  `6e5ca6eeacaee983b124db453fbd7342c1860b569dca625f785f8447c5cb2301`, restore `9de6891f…`, `EM10MOD/LOOKS.BIN` =
+  `bd30fb34…` (starter pack with the 6 Control Panel looks). Color Creator code is not in this build (stock CC).
+- **Why a smoke test:** compared with rc1, Color Creator is dropped and the shared grain/halation/gamma code has
+  shifted, so this is a different binary even though its ART paths match rc1.
+- **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG.
+- [ ] Setup → Firmware shows Caduceus 0.4. Cold boot in P, A, ART: no boot loop.
+- [ ] ART picker: Portra 400 on Pop Art I; Split Glow on Grainy Film I; HSL Shift on Bleach Bypass II.
+- [ ] ART captures (JPEG + ORF, no black screen): a grain look (HP5 Plus), Split Glow, Halo Red, Clarity Pop; one
+      with the ART submenu Grain = Med + Halation = Med; a 5-frame burst.
+- [ ] Lowest S/S row still in Custom Menu D1 and works as in §11.5.
+- [ ] A look shot: EXIF `SharpnessSetting -5` (as §11.6).
+- [ ] Picture Mode → Color Creator: stock behaviour, stock colours, a capture saves JPEG + ORF.
