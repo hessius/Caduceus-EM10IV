@@ -271,6 +271,15 @@ User-reported hardware results:
     Natural picture mode with a look, ISO 200 / 3200): `SharpnessSetting -5`, `PictureModeSharpness -5`.
   - **11.7 ART PASS** for all 6 panel looks (the user wants them in the shipped pack). Color Creator: crashes
     on Hue 0, so not testable.
+- **Follow-up discriminators on rc1 (user-reported, 2026-12-13, no reflash):**
+  1. Crash comes after pressing the shutter; **no image saved** (v0.3.0 saved the JPEG).
+  2. All ART rows on Look, CC Hue 0: still crashes. The SD icon blinks with live view for 20+ s, then a freeze
+     that needs a battery pull. The ART sliders are not the trigger.
+  3. CC Hue past the last look (stock CC, `LOOKS.BIN` loaded): **no crash**.
+  4. No `LOOKS.BIN`: **no crash**.
+  5. **JPEG only**, same settings as 2: **no crash**.
+  → Needs a Caduceus look resolved in Color Creator **and** RAW recording. The long hang points to an image
+  job that never completes (deadlock/timeout), not a data fault. Diagnostic builds: §13.
 - **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
   `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
   `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG for every shot below.
@@ -352,3 +361,18 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
       Off / Low / Med / Camera visibly differ on a detailed scene (EXIF Sharpness -5 / -5 / -3 / -1 / camera's own).
       The value survives a power cycle. Pin Hole III with no `LOOKS.BIN` still shoots (stock).
 - [ ] Picture Mode → Color Creator: stock behaviour, stock colours, a capture saves JPEG + ORF.
+
+## 13. Color Creator crash diagnostics (#115/#117) — derived from rc1, pending
+
+Two `0x100`-only diagnostic builds, made by editing the rc1 recipe (no new code), not releases. Same fw label 0.4,
+same restore (`9de6891f…`) and pre-flight as §11. Flash one, test, then the other.
+
+| Tag | DCOLYMP SHA-256 | Change vs rc1 | Tests |
+|---|---|---|---|
+| `v0.4.0-diag-cc-noprop` | `9bda10dcbb05999fe7bb91d5aa53234ce15d3263533db0abed8d0a6d5400b637` | the 4 prop-getter calls in the CC look path (Hue in `cc_lookup`, Vividness/Highlight/Shadow in `cc_trim`) → `clr d0`: the image always uses look 0 with no trims | do the CC-specific live prop reads during capture trigger the hang? |
+| `v0.4.0-diag-cc-noosd` | `faffb34e6c3dfea1f31f5e5bd43c20a31343613864af98cd31d0a0ddf053bf1c` | the 5 global OSD hooks (`osd_string_get`, `osd_icon_draw`, 3 × SCP tile) not installed: stock menus/badges/names | does `feature_art_ux` UI code running during save/rec-view trigger it? |
+
+Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0.4.0` starter pack):
+- [ ] 3 single shots: JPEG + ORF saved, no hang.
+- [ ] 5-frame sequential burst.
+- [ ] (noprop only) the picture shows look 0 (Portra 400) at any Hue below 30; the menu name may still follow Hue.
