@@ -381,3 +381,24 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
 - **Result (user-reported, 2026-12-13):** `v0.4.0-diag-cc-noprop` **crashed like before**;
   `v0.4.0-diag-cc-noosd` **crashed like before**. Neither the CC look-path prop reads nor the `feature_art_ux`
   OSD/SCP hooks are the trigger. Analysis and next steps: `port/docs/cc_quick_menu.md` "Camera results".
+
+## 14. v0.4.0 + #39 IR swap + 4K 150M camera test — pending
+
+- **Build:** `dist/v0.4.0-test-ir-4k/`, recipe `port/releases/v0.4.0-test-ir-4k/edits.json` = the camera-tested v0.4.0
+  (`55c7115a…`) + 7 added edits, none changed (`--film-entry full-art --sharp-off --ir-swap --movie-4k-150`, fw label 0.4).
+  `DCOLYMP/E1409999.BIN` = `58c0e38e494aa5a69ec4e1faaced09159952a37986d5dbe44e0c66c931ee43bf`, restore `9de6891f…`,
+  starter LOOKS `bd30fb34…`. `emulator-only`: ir_swap, movie bitrate, sharp_off, sharp_menu, min_ss, art_ux, release-artifact
+  boot, `--from-edits` byte-identical.
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **IR swap (global, every mode):** on a normal (non-IR) body, red and blue are expected to swap.
+  - [ ] P mode JPEG of a scene with blue sky / red object: R and B swapped; a grey card stays neutral after WB.
+  - [ ] Live view: note whether it is swapped too (the hook is in the dev-stage CCM; LV is unknown).
+  - [ ] ORF opened in a raw converter: normal colours (expected: RAW untouched).
+  - [ ] ART look shot: still saves JPEG + ORF; no boot loop on a cold boot in P and ART.
+- **4K 150M** (V30 or faster card):
+  - [ ] Movie 4K 30p, record ≥ 1 min: no "card too slow" stop; the file plays. Bitrate check with
+        `exiftool -AvgBitrate` (or file size ≈ 1.1 GB/min; stock 100 M ≈ 0.75 GB/min).
+  - [ ] Same for 25p and 24p (short clips).
+  - [ ] FHD clip: unchanged, stock bitrate.
+- **Afterwards:** flash `dist/v0.4.0/` back (IR swap is global).
