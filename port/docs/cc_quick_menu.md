@@ -237,8 +237,8 @@ the look the Hue selects:
 | `0x0913` | `@A042@Color Creator` | `@A042@` + look name (icon kept) |
 
 Hue ≥ n or no `LOOKS.BIN` → stock text. **Decided 2026-12-14: showing the name in the Super Control Panel is
-sufficient** (om-emu `verify_scp_pm_emu` shows it there). `camera-tested` 2026-12-14 on `v0.4.1-test-cc2` (§19.2):
-**not shown**, under investigation.
+sufficient**. `camera-tested` 2026-12-14 on `v0.4.1-test-cc2`: shown (after a reflash; the first session showed
+stock UI everywhere, not a build fault, phase4 §19.4).
 
 Phase 3 also asked to "limit the dial to n looks, or show unused slots as stock": unused Hue
 positions (≥ n) already fall back to stock CC. **Decided 2026-12-14: no dial limit** (skipped).

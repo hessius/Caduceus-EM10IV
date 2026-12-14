@@ -19,6 +19,11 @@
   1820..1836). Reverted to 5 rows (commit 8552638). Revisit if a scrollable/9-row viewer
   layout is ever reverse-engineered.
 
+## 2b. ART badges / thumbnails stock for a whole session after a flash (seen once)
+- `camera-tested` 2026-12-14, `v0.4.1-test-cc2`: after flashing, the ART badges, Atlas thumbnails and the SCP CC name
+  stayed stock in every check. Reflashing the identical file later: all correct. Cause unknown. If it recurs, record
+  the preceding flash and settings, and reflash before debugging (phase4 §19.4).
+
 ## 3. Boot-time "Art Effect" frame on the first ART slot (Bonus 1)
 - **Symptom:** booting into Kodak Chrome (1.1) shows a stale stock "Add Effect" frame
   (2nd ART dial); switching away and back clears it. No other film sim affected.

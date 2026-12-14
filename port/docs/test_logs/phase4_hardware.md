@@ -654,6 +654,13 @@ RAW+JPEG shot.
 - Reading (`analysis/guess`): removing *either* the CC-name code or the `cc_wb` hook fixes the UI, so no single
   piece is broken by itself; the code paths differ in nothing the ART badges use. Every build after test-cc2 in that
   session was correct, so a persisted camera setting reset by the v0.4.0 flash is as likely. Next: reflash test-cc2.
+- [x] **test-cc2 reflashed (same bytes, `a072989f…`; recipe and source rebuild identical): PASS** (`camera-tested`
+  2026-12-14). Badges, thumbnails and the SCP Color Creator look name are all correct. The first test-cc2 session's
+  stock UI was **not** caused by the build. Cause unknown (`analysis/guess`: camera state at that flash, cleared by
+  the next flashes). If it recurs: note the flash order and settings, then reflash before debugging the build.
+  F1/F2 were diagnostics only.
+
+**§19.2 verdict: PASS** for capture (#115) and the CC UI (#117). The boot frame is pre-existing (#137).
 
 ### 19.3 test-all-cc2 (only after 19.2 passes)
 - [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.
