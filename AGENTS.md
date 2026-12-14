@@ -1,7 +1,9 @@
 # Agent Rules — Caduceus for the OM-D E-M10 Mark IV (`E140`, firmware v1.1, MN10300/AM33)
 
-Start with `port/docs/FACTS.md` (verified addresses, free space, tools). Inspect firmware bytes with
-`python3 port/scripts/fw.py dis|read|find|xref` — don't write ad-hoc decode scripts.
+Start with `port/docs/FACTS.md` (verified addresses, free space, tools) and `port/config/e140_atlas.json`
+via `python3 port/scripts/fw.py sym|func|dis|read|find|xref|sid|space|batch` — don't write ad-hoc decode
+scripts. `fw.py dis`/`func` auto-annotate verified E140 symbols and tag unverified E-P7 signature transfers
+as `~name [ep7-lead]` (leads only, never proof — Rules 6–7). Promote newly verified symbols with `fw.py sym --add`.
 `port/docs/history/` holds the original plan/roadmap: background only, not instructions.
 
 ## Hard rules
@@ -55,6 +57,14 @@ Battery 100%. A separate, labelled restore SD card with `dist/<tag>/restore/E140
 ## Shared look format
 
 `LOOKS.BIN` (and `BUNDLES.BIN`) stay byte-compatible with the Caduceus Control Panel (`refs/caduceus-ep7/webapp/`: `CONTROL_PANEL.md`, `LOOK_FORMAT_V4.md`). One panel, one format, one set of share codes (`pk1_`): E-M10 IV is a profile + export target, not a fork. Body differences go in the export translation; new look fields get proposed upstream.
+
+## Token & context hygiene
+
+- **1 phase per session / subagent:** Keep RE, implementation, and release packaging in separate bounded sessions or subagents; compact or reset around 80k–120k tokens instead of running 200k+ marathon sessions.
+- **Batch tool calls:** Run independent file reads/searches in parallel, and group firmware queries with `python3 port/scripts/fw.py batch "..." "..."` + `fw.py func ADDR` instead of serial 1-address turns.
+- **Prefer native file tools over Bash** (`Read`/`Grep`/`Glob` instead of shell `cat`/`sed`/`grep`/`ls`), and pipe verbose build/emulator logs (`| tail -n 40`) unless debugging a failure.
+- **Never full-read large logs or load screenshots into long sessions:** `port/docs/test_logs/binary_audit.md` is ~739 KB (`Grep`/`tail` only). Delegate `.png` emulator screenshot checks to a disposable subagent returning text-only findings.
+- **Model tiering (where supported):** Use the strongest model (e.g. Opus) for MN10300 RE, hook ABI design, and crash root cause; use a faster/lighter model (e.g. Sonnet) for scoped implementation, emulator runs, `git`/PRs, and docs.
 
 ## Attribution
 
