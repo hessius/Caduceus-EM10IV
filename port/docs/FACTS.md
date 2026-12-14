@@ -11,11 +11,12 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
 - Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117; all dials 0 → returns the LOOKS.BIN record, no copy, #115), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu; `0x6122a100..abe0` #119 popup table; `0x6122ad80..ae00` ir_swap (#39); `0x6122ae00` sharp_off; `0x6122a100..0x6122ae00` relocated popup descriptor table (#119, 116 × 24 B used, ≤ 127); `0x6122ae00` sharp_off `sh_get`; `0x6122b000..` section gates for Sec 6 sites. `0x6122bc00..0x6122bc28` `feature_movie_log` `ml_e` (#124, window to `0x6122c000`).
+- **#51 layout v2 (default; `--layout legacy` = frozen pre-#51 placement):** `0x61225000..0x61227000` = allocator-placed relocation window (core, halation, halation_cpu early pieces; art_ux menu tables now end below `0x61225000`). With the Sec 6 extension the Sec 1/7/2 tails hold **only section gates** (max stack: 609 of 3,216 B). Budget + inventory: [space_budget.md](space_budget.md) (`emulator-only`).
 - 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
 
 ## Section load order (#114 root cause)
 - Camera copies sections **1,7,2,3,4,5,6,8,9** one at a time during boot (`load_section` ORs bit n-1 into COPIED `0xa272e474`; stock waits via `0x6004587a`). Code in an early section can run before a later one is in DRAM. **om-emu pre-loads everything (COPIED = `0x1ff`) and cannot show this.**
-- So a hook may only jump to code in a section copied no later than the hook site's section. `port/scripts/section_gate.py` gates every far hook on COPIED bit 8 (`btst 1,(0xa272e475)`) and the build fails on any ungated violation. New hook site → add a template there.
+- So a hook may only jump to code in a section copied no later than the hook site's section. Every build also runs `section_gate.reach_audit`: code behind an *ungated* hook may not reach (branch/call/address) a later-loaded section (#51). `port/scripts/section_gate.py` gates every far hook on COPIED bit 8 (`btst 1,(0xa272e475)`) and the build fails on any ungated violation. New hook site → add a template there.
 
 ## Core APIs (`analysis/guess` unless noted)
 | Name | Addr | Notes |

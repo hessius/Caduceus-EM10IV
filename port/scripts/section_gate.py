@@ -35,11 +35,19 @@ SECTIONS = {                     # (start, loaded_end), port/docs/space_audit.md
     7: (0x612C7000, 0x61379000), 8: (0x613BD000, 0x613BD000), 9: (0x613C1000, 0x6143A800),
 }
 SEC6_EXT = (0x6121C000, 0x6122C000)   # copied with section 6 when feature_sec6_ext raises its end
+# Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
+# so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
+# in sections loading no earlier, but only in builds that select its module. Adding a camera-proven "Sec 1 ext" /
+# "Sec 7 ext" later is one line here, e.g. 1: (0x60210800, 0x6023F800, "feature_sec1_ext") — NOT yet: the Sec 1 /
+# Sec 7 extensions are emulator-only (research/v050-space-sources), awaiting a camera probe.
+SECTION_EXTS = {
+    6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),
+}
 CADUCEUS_REGIONS = [               # where injected code may live (proven tails + Sec 6 extension)
     (0x60210078, 0x60210800), (0x6055B690, 0x6055B800), (0x605B18C0, 0x605B2000),
     (0x607477C0, 0x60747800), (0x60B8EE40, 0x60B8F000), (0x6121BD88, 0x6121C000),
-    (0x61378C68, 0x61379000), (0x6143A1D4, 0x6143A800), SEC6_EXT,
-]
+    (0x61378C68, 0x61379000), (0x6143A1D4, 0x6143A800),
+] + [(lo, hi) for lo, hi, _m in SECTION_EXTS.values()]
 # Gate pools, in preference order. A pool may serve a site only if its section loads no later.
 POOLS = [
     (2, 0x6055B690, 0x6055B800),     # Sec 2 tail (same section as the image-pipeline sites)
@@ -115,6 +123,24 @@ JMP_TEMPLATES = {
     0x602B6F86: ("capture Sharpness getter -> sh_get",
                  "call 0x6005e96f,[d2,d3],12",
                  "call 0x6005e96f,[d2,d3],12\n jmp 0x602b6f8d"),
+    # #51 v2 layout: the shared core (feature_caduceus) moves to the Sec 6 extension, so its five Sec 2 hooks
+    # are gated. Flags are dead on entry at each site (each displaced sequence sets them before any read:
+    # cmp / mov+btst / call / movhu+cmp / extbu+cmp) and the stock path below re-creates them for the resume.
+    0x603BD31A: ("color_selector -> cc_sel (#51)",
+                 "cmp 11,d1\n bne 0x603bd352\n mov (12,a2),d1",
+                 "cmp 11,d1\n beq 1f\n jmp 0x603bd352\n1:\n mov (12,a2),d1\n jmp 0x603bd321"),
+    0x603BD337: ("color_selector -> cc_hl (#51)",
+                 "mov (60,a2),d0\n btst 2,d0",
+                 "mov (60,a2),d0\n btst 2,d0\n jmp 0x603bd33d"),
+    0x603BE46B: ("dev_stage_list -> fs_hook (#51)",
+                 "call 0x603bb28a,[d2,d3,a2,a3],52",
+                 "call 0x603bb28a,[d2,d3,a2,a3],52\n jmp 0x603be470"),
+    0x6035712A: ("effect_key_map -> art_key_hook (#51)",
+                 "movhu (a1),d0\n cmp 100,d0\n blt 0x6035713a",
+                 "movhu (a1),d0\n cmp 100,d0\n bge 1f\n jmp 0x6035713a\n1:\n jmp 0x60357130"),
+    0x6031968F: ("is_lv_mono -> lv_mono_hook (#51)",
+                 "extbu d0\n cmp 104,d0\n beq 0x603196a2",
+                 "extbu d0\n cmp 104,d0\n bne 1f\n jmp 0x603196a2\n1:\n jmp 0x60319694"),
     0x60DEAF1E: ("label_by_value -> hookA",
                  "movhu (a3),d0\n cmp 1,d0\n beq 0x60deaf48",
                  "movhu (a3),d0\n cmp 1,d0\n bne 1f\n jmp 0x60deaf48\n1:\n jmp 0x60deaf24"),
@@ -132,8 +158,9 @@ def section_of(addr: int) -> int:
     """Section number holding addr; 0 = resident head; -1 = unknown/outside."""
     if addr < HEAD_END:
         return 0
-    if SEC6_EXT[0] <= addr < SEC6_EXT[1]:
-        return 6
+    for sec, (lo, hi, _m) in SECTION_EXTS.items():
+        if lo <= addr < hi:
+            return sec
     for n, (lo, hi) in SECTIONS.items():
         if lo <= addr < hi:
             return n
@@ -180,13 +207,15 @@ def _hook_edges(edits: list[dict]):
                 yield e, "ptr", site, v
 
 
-def _free_ranges(edits: list[dict], have_ext: bool) -> list[list[int]]:
+def _free_ranges(edits: list[dict], have_ext: bool, pools=None, selected=()) -> list[list[int]]:
     """Free [sec, lo, hi) spans in the gate pools: not written by any edit, 4 B guard after
     each written span, 4-byte aligned, at least 16 B long."""
     used = sorted((int(e["addr"], 16), int(e["addr"], 16) + len(bytes.fromhex(e["new"]))) for e in edits)
     res = []
-    for sec, lo, hi in POOLS:
-        if sec == 6 and not have_ext:
+    for sec, lo, hi, *need in (pools or POOLS):
+        if pools is None and sec == 6 and not have_ext:          # legacy table
+            continue
+        if need and not (need[0] in selected or (need[0] == "feature_sec6_ext" and have_ext)):
             continue
         cur = lo
         for ulo, uhi in used:
@@ -231,14 +260,43 @@ def _symbolize(text: str) -> tuple[str, dict]:
     return re.sub(r"0x([0-9a-fA-F]{8})", sub, text), syms
 
 
-def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, selected=()) -> tuple[list[dict], list[tuple[int, int]], list[dict]]:
-    """Gate every far hook; return (new_edits, allowlisted gate ranges, report rows)."""
-    free = _free_ranges(edits, have_ext)
+# v2 (#51) pool table: (section, lo, hi[, module that must be selected]). Order = preference: latest-loaded
+# eligible pool first, so the scarce early tails (Sec 1, copied first, the only pool for a Sec 1 site; Sec 7 for
+# Sec 7 sites) stay free for the sites that need them. The Sec 6 extension pool stops at 0x6122bc00 (the window
+# above is reserved for movie_log / probe code). A future Sec 1/7 extension pool is one more row, e.g.
+# (7, 0x61379000, 0x613BD000, "feature_sec7_ext") before the Sec 7 tail row (plus its SECTION_EXTS line).
+POOLS_V2 = [
+    (6, 0x6122B000, 0x6122BC00, "feature_sec6_ext"),
+    (2, 0x6055B690, 0x6055B800),
+    (7, 0x61378C68, 0x61379000),
+    (1, 0x60210078, 0x60210800),
+]
+
+
+def _gate_order(hooks: list) -> list:
+    """v2: most constrained hook sites first (earliest-loaded site section = fewest eligible pools);
+    stable within a section so the layout is deterministic."""
+    return sorted(hooks, key=lambda h: RANK.get(section_of(h[2]), -1) if section_of(h[2]) > 0 else -1)
+
+
+def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, selected=(),
+          layout: str = "legacy") -> tuple[list[dict], list[tuple[int, int]], list[dict]]:
+    """Gate every far hook; return (new_edits, allowlisted gate ranges, report rows).
+
+    layout "legacy": the frozen pre-#51 placement (first fit, own section first, 4-byte aligned gates with a
+    4 B guard between them), kept so committed recipes rebuild byte-identically from source.
+    layout "v2": gates are byte-packed (AM33 code needs no alignment; a gate is never a branch target except
+    its own entry), placed most-constrained site first into the latest-loaded eligible pool."""
+    packed = layout != "legacy"
+    free = _free_ranges(edits, have_ext, POOLS_V2 if packed else None, selected)
     gate_edits: list[dict] = []
     report: list[dict] = []
     allow: list[tuple[int, int]] = []
 
-    for e, kind, site, target in list(_hook_edges(edits)):
+    hooks = list(_hook_edges(edits))
+    if packed:
+        hooks = _gate_order(hooks)
+    for e, kind, site, target in hooks:
         tmpl = JMP_TEMPLATES.get(site) if kind == "jmp" else PTR_TEMPLATES.get(site)
         site_sec = section_of(site)
         if tmpl is None:
@@ -264,16 +322,19 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
         src = f".am33_2\n.text\n.global _start\n_start:\n{body}"
 
         placed = None
-        for fr in sorted(free, key=lambda f: f[0] != site_sec):   # own section first
+        order = free if packed else sorted(free, key=lambda f: f[0] != site_sec)   # legacy: own section first
+        for fr in order:
             sec, a, b = fr
             if site_sec > 0 and RANK[sec] > RANK[site_sec]:
                 continue
+            if site_sec == 0:
+                raise RuntimeError(f"section gate {name}: site {site:#x} is resident code; no pool loads before it")
             blob, _ = assemble_asm(src, a, bsyms, audit=True)
             if blob[:7] != bytes.fromhex("fe0275e472a201"):
                 raise RuntimeError(f"section gate {name}: unexpected gate encoding {blob[:7].hex()}")
             if a + len(blob) <= b:
                 placed = (a, blob)
-                fr[1] = (a + len(blob) + 3) & ~3
+                fr[1] = a + len(blob) if packed else (a + len(blob) + 3) & ~3
                 break
         if placed is None:
             raise RuntimeError(f"section gate {name}: no free gate space for site {site:#x}")
@@ -306,3 +367,93 @@ def audit(edits: list[dict]) -> None:
     if bad:
         raise RuntimeError("SECTION-ORDER AUDIT FAIL: hooks into later-loaded sections without a gate:\n  "
                            + "\n  ".join(bad))
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Transitive reach audit (#51). `audit` checks only the first hop (stock site -> Caduceus target). Code
+# reached by an UNGATED hook runs whenever its stock site runs, i.e. possibly before later sections are
+# copied, so everything it can reach by direct branches/calls (and every Caduceus address it loads as an
+# immediate) must also be in a section copied no later than the site. Static, conservative on direct control
+# flow; indirect calls through tables are not followed.
+# Runtime-guarded edges the static walk cannot see through: (source blob `why` prefix, destination blob `why`
+# prefix, reason). Keep this list short and justified.
+GUARDED_EDGES = [
+    ("caduceus_core", "entry_color_wheel",
+     "resolve_look jumps to the Sec 3 Color Creator continuation only after p_get returns a valid heap P with "
+     "a loaded LOOKS.BIN; P is created only by the SD loader, which runs behind the appevent section gate "
+     "(all sections copied). camera-tested since v0.3 (core in Sec 1, entry in Sec 3)"),
+]
+_INSN = re.compile(r"^\s*([0-9a-f]+):\s+[0-9a-f ]+?\t(\S+)\s*(.*)$")
+_STOP = {"jmp", "bra", "ret", "retf", "rets", "rti"}
+
+
+def _sweep(objdump: Path, blob: bytes, base: int) -> dict[int, tuple[str, str]]:
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "b.bin"
+        p.write_bytes(blob)
+        txt = subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
+                              f"--adjust-vma={base:#x}", str(p)], capture_output=True, text=True, check=True).stdout
+    out = {}
+    for line in txt.splitlines():
+        m = _INSN.match(line)
+        if m:
+            out[int(m.group(1), 16)] = (m.group(2), m.group(3).split("#")[0].strip())
+    return out
+
+
+def reach_audit(edits: list[dict], objdump: Path, gate_addrs=(), *, max_insns: int = 50000) -> list[str]:
+    """Return violations: (site sec S) ungated hook -> ... -> Caduceus code/data in a section loading after S."""
+    blobs = []
+    for e in edits:
+        a = int(e["addr"], 16)
+        new = bytes.fromhex(e["new"])
+        if in_caduceus(a) and set(new) - {0xFF}:
+            blobs.append((a, a + len(new), new, e.get("why", "")))
+
+    def why_of(addr: int) -> str:
+        return next((w for lo, hi, _n, w in blobs if lo <= addr < hi), "")
+
+    def guarded(src: int, dst: int) -> bool:
+        ws, wd = why_of(src), why_of(dst)
+        return any(ws.startswith(a) and wd.startswith(b) for a, b, _r in GUARDED_EDGES)
+    gates = set(gate_addrs)
+    cache: dict[int, dict[int, tuple[str, str]]] = {}
+
+    def insn_at(addr: int):
+        for lo, hi, new, _w in blobs:
+            if lo <= addr < hi:
+                m = cache.setdefault(lo, {})
+                if addr not in m:
+                    m.update({k: v for k, v in _sweep(objdump, new[addr - lo:], addr).items() if k not in m})
+                nxt = min((k for k in m if k > addr), default=hi)
+                return m.get(addr), nxt
+        return None, None
+
+    bad: list[str] = []
+    for e, _kind, site, target in _hook_edges(edits):
+        if target in gates:
+            continue
+        s = section_of(site)
+        todo, seen, n = [target], set(), 0
+        while todo and n < max_insns:
+            pc = todo.pop()
+            while pc is not None and pc not in seen and n < max_insns:
+                seen.add(pc)
+                n += 1
+                ins, nxt = insn_at(pc)
+                if ins is None:
+                    break
+                op, args = ins
+                for v in re.findall(r"0x([0-9a-f]{8})|\b(1[56]\d{8})\b", args):
+                    val = int(v[0], 16) if v[0] else int(v[1])
+                    if in_caduceus(val) and val not in gates and loads_later(section_of(val), s):
+                        if guarded(pc, val):
+                            continue
+                        bad.append(f"{site:#x} (sec {s}) -> {target:#x} ... {pc:#x}: {op} {args} "
+                                   f"reaches sec {section_of(val)}")
+                    elif in_caduceus(val) and (op.startswith(("b", "l", "call", "jmp"))) and val not in gates:
+                        todo.append(val)
+                if op in _STOP or op.startswith("unknown"):
+                    break
+                pc = nxt
+    return sorted(set(bad))

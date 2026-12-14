@@ -97,6 +97,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         regions[".hlc_pc"] = (0x6122A000, 0x6122A0AC)
         regions[".hlc_x98"] = (0x6122A0B0, 0x6122A0CC)
 
+    reloc = helpers.get("reloc")
+    if reloc is not None:
+        # #51 v2 layout: every entry into this module is gated (SF-final pointer gate; hl_* gates) or comes
+        # from its own code, so the early-tail pieces move into the allocator's Sec 6 extension window
+        # (same per-piece budgets; the Sec 6 tail pieces stay: that tail hosts no gates).
+        for sec in (".hlc_entry", ".hlc_passb", ".hlc_hot", ".hlc_box", ".hlc_ztab"):
+            lo, hi = regions[sec]
+            at = reloc.allocate(f"feature_halation_cpu {sec}", hi - lo)
+            regions[sec] = (at, at + (hi - lo))
+
     src = render_source(swap=swap)
     blobs, out = assemble_multi_asm(src, regions, syms, audit=False)
     code_ranges_by_sec = {}

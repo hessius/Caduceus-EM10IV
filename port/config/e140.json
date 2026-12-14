@@ -667,6 +667,511 @@
           "length": 4
         }
       ]
+    },
+    "aspect_pano_sites": {
+      "note": "#38 --xpan stock data/hook sites (feature_aspect_pano allowlisted_sites), so --from-edits can re-audit xpan recipes",
+      "extra_sites": [
+        {
+          "site": "0x601e5c88",
+          "length": 4
+        },
+        {
+          "site": "0x601e5c8c",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cbc",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cc0",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cf0",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cf4",
+          "length": 4
+        },
+        {
+          "site": "0x60245f70",
+          "length": 4
+        },
+        {
+          "site": "0x60252540",
+          "length": 8
+        },
+        {
+          "site": "0x60252548",
+          "length": 8
+        },
+        {
+          "site": "0x60252598",
+          "length": 8
+        },
+        {
+          "site": "0x602525a0",
+          "length": 8
+        },
+        {
+          "site": "0x60256fe4",
+          "length": 4
+        },
+        {
+          "site": "0x60256fe8",
+          "length": 4
+        },
+        {
+          "site": "0x6025700c",
+          "length": 4
+        },
+        {
+          "site": "0x60257010",
+          "length": 4
+        },
+        {
+          "site": "0x60257034",
+          "length": 4
+        },
+        {
+          "site": "0x60257038",
+          "length": 4
+        },
+        {
+          "site": "0x6025705c",
+          "length": 4
+        },
+        {
+          "site": "0x60257060",
+          "length": 4
+        },
+        {
+          "site": "0x60257084",
+          "length": 4
+        },
+        {
+          "site": "0x60257088",
+          "length": 4
+        },
+        {
+          "site": "0x602570d4",
+          "length": 4
+        },
+        {
+          "site": "0x602570d8",
+          "length": 4
+        },
+        {
+          "site": "0x602570fc",
+          "length": 4
+        },
+        {
+          "site": "0x60257100",
+          "length": 4
+        },
+        {
+          "site": "0x60257124",
+          "length": 4
+        },
+        {
+          "site": "0x60257128",
+          "length": 4
+        },
+        {
+          "site": "0x6025714c",
+          "length": 4
+        },
+        {
+          "site": "0x60257150",
+          "length": 4
+        },
+        {
+          "site": "0x60257174",
+          "length": 4
+        },
+        {
+          "site": "0x60257178",
+          "length": 4
+        },
+        {
+          "site": "0x6025719c",
+          "length": 4
+        },
+        {
+          "site": "0x602571a0",
+          "length": 4
+        },
+        {
+          "site": "0x604d1138",
+          "length": 4
+        },
+        {
+          "site": "0x604d1140",
+          "length": 1
+        },
+        {
+          "site": "0x604db692",
+          "length": 16
+        },
+        {
+          "site": "0x604e2006",
+          "length": 8
+        },
+        {
+          "site": "0x604eabb0",
+          "length": 6
+        },
+        {
+          "site": "0x604eabb6",
+          "length": 6
+        },
+        {
+          "site": "0x6051ff04",
+          "length": 6
+        },
+        {
+          "site": "0x6051ff0a",
+          "length": 6
+        },
+        {
+          "site": "0x60520144",
+          "length": 4
+        },
+        {
+          "site": "0x60520148",
+          "length": 4
+        },
+        {
+          "site": "0x6053120c",
+          "length": 16
+        },
+        {
+          "site": "0x6053121c",
+          "length": 16
+        },
+        {
+          "site": "0x605312bc",
+          "length": 16
+        },
+        {
+          "site": "0x605312cc",
+          "length": 16
+        },
+        {
+          "site": "0x6053b678",
+          "length": 8
+        },
+        {
+          "site": "0x6053b848",
+          "length": 48
+        },
+        {
+          "site": "0x6053b878",
+          "length": 48
+        },
+        {
+          "site": "0x6053b9f8",
+          "length": 48
+        },
+        {
+          "site": "0x6053ba28",
+          "length": 48
+        },
+        {
+          "site": "0x6053bb82",
+          "length": 4
+        },
+        {
+          "site": "0x6053bb94",
+          "length": 4
+        },
+        {
+          "site": "0x6066333c",
+          "length": 26
+        },
+        {
+          "site": "0x606633ae",
+          "length": 26
+        },
+        {
+          "site": "0x60716f74",
+          "length": 8
+        },
+        {
+          "site": "0x60716fa0",
+          "length": 8
+        },
+        {
+          "site": "0x6085b970",
+          "length": 8
+        },
+        {
+          "site": "0x6085b978",
+          "length": 4
+        },
+        {
+          "site": "0x608843d7",
+          "length": 15
+        },
+        {
+          "site": "0x608844aa",
+          "length": 15
+        },
+        {
+          "site": "0x60892b66",
+          "length": 15
+        },
+        {
+          "site": "0x6089499c",
+          "length": 15
+        },
+        {
+          "site": "0x608d3d75",
+          "length": 15
+        },
+        {
+          "site": "0x60af2c6c",
+          "length": 8
+        },
+        {
+          "site": "0x60af3584",
+          "length": 8
+        },
+        {
+          "site": "0x60af35b0",
+          "length": 8
+        },
+        {
+          "site": "0x60af35dc",
+          "length": 8
+        },
+        {
+          "site": "0x60af5a18",
+          "length": 12
+        },
+        {
+          "site": "0x60af5a44",
+          "length": 12
+        },
+        {
+          "site": "0x60afb814",
+          "length": 8
+        },
+        {
+          "site": "0x60afb81c",
+          "length": 8
+        },
+        {
+          "site": "0x60afb86c",
+          "length": 8
+        },
+        {
+          "site": "0x60afb874",
+          "length": 8
+        },
+        {
+          "site": "0x60afb8bc",
+          "length": 8
+        },
+        {
+          "site": "0x60afb8c4",
+          "length": 8
+        },
+        {
+          "site": "0x60afb90c",
+          "length": 8
+        },
+        {
+          "site": "0x60afb914",
+          "length": 8
+        },
+        {
+          "site": "0x60afb9ac",
+          "length": 8
+        },
+        {
+          "site": "0x60afb9b4",
+          "length": 8
+        },
+        {
+          "site": "0x60afba4c",
+          "length": 8
+        },
+        {
+          "site": "0x60afba54",
+          "length": 8
+        },
+        {
+          "site": "0x60afbb3c",
+          "length": 8
+        },
+        {
+          "site": "0x60afbb44",
+          "length": 8
+        },
+        {
+          "site": "0x60afbbdc",
+          "length": 8
+        },
+        {
+          "site": "0x60afbbe4",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc2c",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc34",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc7c",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc84",
+          "length": 8
+        },
+        {
+          "site": "0x60aff0e8",
+          "length": 12
+        },
+        {
+          "site": "0x60aff6dc",
+          "length": 12
+        },
+        {
+          "site": "0x60b10954",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d83c",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d848",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d8b4",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d8c0",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d92c",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d938",
+          "length": 12
+        },
+        {
+          "site": "0x60b7da94",
+          "length": 12
+        },
+        {
+          "site": "0x60b7daa0",
+          "length": 12
+        },
+        {
+          "site": "0x60b7db84",
+          "length": 12
+        },
+        {
+          "site": "0x60b7db90",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dcec",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dcf8",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dddc",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dde8",
+          "length": 12
+        },
+        {
+          "site": "0x60b7de54",
+          "length": 12
+        },
+        {
+          "site": "0x60b7de60",
+          "length": 12
+        },
+        {
+          "site": "0x60b7decc",
+          "length": 12
+        },
+        {
+          "site": "0x60b7ded8",
+          "length": 12
+        },
+        {
+          "site": "0x60b7df44",
+          "length": 12
+        },
+        {
+          "site": "0x60b7df50",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e05c",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e068",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e0d4",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e0e0",
+          "length": 12
+        },
+        {
+          "site": "0x60dcf86d",
+          "length": 5
+        },
+        {
+          "site": "0x60df0298",
+          "length": 5
+        },
+        {
+          "site": "0x60df0463",
+          "length": 5
+        },
+        {
+          "site": "0x60e276e9",
+          "length": 5
+        },
+        {
+          "site": "0x60e3075f",
+          "length": 6
+        },
+        {
+          "site": "0x6115bbfe",
+          "length": 10
+        },
+        {
+          "site": "0x6115faf2",
+          "length": 6
+        }
+      ]
     }
   },
   "ui": {

@@ -791,3 +791,31 @@ Stop at the first surprise.
 - [ ] 10. After all steps: power off/on, a P shot, menu and playback work.
 
 **Result:** _pending (user flashes and reports)._
+
+## 25. #51 layout v2 (packed gates, core/halation relocated to the Sec 6 extension) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-rc2/` (`--film-entry full-ux --sharp-off --xpan --movie-log --ir-swap --movie-4k-150 --rs-probe`,
+  fw 0.5, layout v2). Every v2 build moves the shared look core (1,860 B) from the Sec 1 tail and halation +
+  halation_cpu (1,664 B) from the Sec 7/3/4/9/1 tails into the Sec 6 extension (`0x61225000..`); the five core hooks
+  (`cc_sel`, `cc_hl`, `fs_hook`, `art_key_hook`, `lv_mono_hook`) are now behind section gates; all gates are byte-packed.
+  Emulator regression + max-stack boot/S1/S2 pass (`emulator-only`). The camera is the only test of the boot window.
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-rc2/restore/E1409999.BIN` in `DCOLYMP/`;
+  never power off / open the door / pull the card while the LED is solid (wait for steady blinking); delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. Stop at the first surprise; a boot loop = restore card.
+
+- [ ] 1. Boot in P, A, S, M, ART and Movie mode dial positions (cold boot each, ×2): no hang, no loop, live view up.
+      Setup → Firmware shows `Caduceus: 0.5`.
+- [ ] 2. All looks: step through every LOOKS.BIN ART slot and Color Creator look; live view tint/curve matches v0.5.0-rc1;
+      one JPEG each for 3 ART looks + 2 CC looks (compare with rc1 shots: identical colour).
+- [ ] 3. ART UX: sidebar rows, initials/atlas tiles, ART submenu pages (Grain, Halation, Glow, Sharpness), picker labels.
+- [ ] 4. Color Creator: Hue/Vividness/Highlight/Shadow trims change the image as in v0.4.1; LV SCP Picture Mode tile.
+- [ ] 5. Grain + Halation/Bloom/Glow look: still capture (RAW+JPEG) completes, effect visible; CC look with grain set
+      does NOT freeze (#115 regression).
+- [ ] 6. Opt-in smoke tests: `--sharp-off` (EXIF Sharpness −5 on an ART look), `--xpan` (Panorama/Wide aspects + frame),
+      `--movie-log` (record 5 s in Muted → flat clip), `--ir-swap` (IR look), `--movie-4k-150` (4K clip records, bitrate),
+      vertical video (portrait clip plays rotated), `--rs-probe` (§24 steps 2–3: M 1/4000 single = silent).
+- [ ] 7. Lowest S/S menu (Custom D1) and Auto ISO shot.
+- [ ] 8. Power off/on ×3, playback, menu, SD card swap with and without EM10MOD/LOOKS.BIN (stock looks without it).
+- [ ] 9. Restore: flash `restore/E1409999.BIN`, camera boots stock, then reflash rc2.
+
+**Result:** _pending (user flashes and reports)._

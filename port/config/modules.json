@@ -177,7 +177,8 @@
         "color-wheel",
         "both"
       ],
-      "description": "Shared look core + selectable ART / Color Wheel entry points (#36)."
+      "description": "Shared look core + selectable ART / Color Wheel entry points (#36).",
+      "reloc_v2": "core -> Sec 6 ext #51 window (allocator) unless feature_base_curve; entry_cc Sec 3, labels Sec 9 stay"
     },
     "feature_base_curve": {
       "kind": "feature",
@@ -280,7 +281,8 @@
         "0x603ad6db",
         "0x603adcfd"
       ],
-      "description": "Experimental per-look Bloom / Halation Tint / Clarity via job flag 0x80 + Combiner 11/12 (#99)."
+      "description": "Experimental per-look Bloom / Halation Tint / Clarity via job flag 0x80 + Combiner 11/12 (#99).",
+      "reloc_v2": "code -> Sec 6 ext #51 window (allocator)"
     },
     "feature_halation_cpu": {
       "kind": "feature",
@@ -308,7 +310,8 @@
         "0x6005b241",
         "0x6005bcfd"
       ],
-      "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99)."
+      "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99).",
+      "reloc_v2": ".hlc_entry/.hlc_passb/.hlc_hot/.hlc_box/.hlc_ztab -> Sec 6 ext #51 window (allocator)"
     },
     "feature_sec6_ext": {
       "kind": "infra",
