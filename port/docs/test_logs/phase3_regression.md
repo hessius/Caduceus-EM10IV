@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-14T12:42:39.433Z
+**Date:** 2026-12-14T12:48:00.727Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 5a963a175f56d15ffb457ca29a739a7c9931800827bf32ea255eeb38c386e3d6
-- Build 2 SHA256SUMS hash: 5a963a175f56d15ffb457ca29a739a7c9931800827bf32ea255eeb38c386e3d6
+- Build 1 SHA256SUMS hash: 845292854de063f3e2d911f1e116ccb56f666f4f226a90a6abc0b5dd54fc93b3
+- Build 2 SHA256SUMS hash: 845292854de063f3e2d911f1e116ccb56f666f4f226a90a6abc0b5dd54fc93b3
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 32 targets (PASS)
-- clr aN instructions: 0 (PASS across 32 targets)
-- OE re-parse & checksum: PASS across 32 targets
+- Inter-section gap bytes: 0 across all 33 targets (PASS)
+- clr aN instructions: 0 (PASS across 33 targets)
+- OE re-parse & checksum: PASS across 33 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -204,6 +204,13 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
   [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [6, 7, 1, 3, 2, 4, 9]
 - **#38 XPan (`--xpan`): validator, capture W/H, S1-S10 switches, AF chains, 5 Sec 6 lookup hooks vs the same build without the module; stacked with --movie-log: PASS** (emulator-only)
+
+## #123 rs probe (`caduceus_both_full_ux_rs_probe`)
+  [PASS] bytes: site 0x602ac1c2 -> gate 0x61378e30 (26 B) -> rs_e 0x6122bc40 (106 B)
+  [PASS] stock decider 0x602b6200: silent / continue_mode 4 / d96a+0x20 -> 1; mechanical, silent+fpn -> 0
+  [PASS] rs decider matrix (stock/patched): M 1/4000 single=0/1, M 1/4000 anti-shock=0/1, M 1/3200=0/0, M 1/5000=0/0, M 1/8000=0/0, M bulb=0/0, P 1/4000=0/0, A 1/4000=0/0, S 1/4000=0/0, iAuto 1/4000=0/0, M 1/4000 sequential=0/0, M 1/4000 strobe=0/0, M 1/4000 fpn=0/0, M 1/4000 silent=1/1, M 1/4000 silent fpn=0/0, M 1/4000 continue_mode 4=1/1, M 1/4000 d96a+flags 0x20=1/1
+  [PASS] gate closed (boot window): every case stock; d2/d3/a2/a3/sp equal stock, a0 = 0x6223d2dc in all runs
+- **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
 ## Summary
 - Deterministic build: **PASS**

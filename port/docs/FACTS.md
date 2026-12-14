@@ -53,6 +53,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
 | Movie Log (`--movie-log`, #124): +929 writer | `0x6031c64e` `266001f172` (gated; gate may sit in the Sec 1 tail) → `0x6122bc00` | stock `0x6031c653` / hooked store `0x6031c678` | `emulator-only`; clip not camera-tested |
+| rs probe (`--rs-probe`, #123, diagnostic): rs decider call | `0x602ac1c2` `dd3ea000000008` (gated; gate 26 B, Sec 7 tail in the probe build) → `0x6122bc40` (106 B) | `0x602ac1c9` (store `rs_flg` `0x6223d972`) | decision matrix `emulator-only`; capture not yet camera-tested |
 | Sharpness (`--sharp-off`, #38/#119): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | forced −5 `camera-tested` (v0.4.0-rc1 EXIF); row values `emulator-only`; code `0x6122ae00`; ART looks only, Color Creator (pm 9) stock since v0.4.1 (#115) |
 
 ## Props / SIDs (all `camera-tested`)

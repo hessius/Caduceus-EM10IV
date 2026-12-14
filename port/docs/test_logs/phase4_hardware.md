@@ -753,3 +753,41 @@ Stop at the first surprise. P mode unless stated, JPEG+RAW.
 - [ ] 10. Switch back to 4:3, 3:2, 16:9, 1:1, 3:4: live view, AF selector and file sizes unchanged from v0.4.1.
 - [ ] 11. Movie mode with Panorama set as the still aspect: record a short clip (movie aspect is separate; expect stock).
 - [ ] 12. ART filter + a Caduceus look in Panorama: shot completes, look applied.
+
+**Result:** _pending (user flashes and reports)._
+
+## 24. v0.5.0-probe-rs: electronic readout at M 1/4000 (#123 hybrid shutter probe, `--rs-probe`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-probe-rs/`, recipe `port/releases/v0.5.0-probe-rs/edits.json`
+  (`--release v0.5.0-probe-rs --film-entry full-ux --sharp-off --rs-probe --fw-version 0.5`; video rotation on by default).
+  **Diagnostic build, not for everyday use.** Research and design: `port/docs/hybrid_shutter_research.md` (H2).
+  Costs: 106 B code (Sec 6 ext `0x6122bc40`) + 26 B section gate (Sec 7 tail `0x61378e30`). The `ir_swap` variants
+  (`full-ux:ir_swap,video_rot`, `+movie_4k_150`) do not fit the gate pools and are left out of `variants.json`.
+- **What it changes:** only when **M mode, exactly 1/4000, single frame, flash off, not in a silent (♥) drive mode**,
+  the camera is told to use the electronic (silent-mode) readout instead of the mechanical shutter. Every other mode,
+  speed and drive is stock. No AE change. Emulator checks cover only the decision (`emulator-only`); om-emu cannot run a capture.
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-probe-rs/restore/E1409999.BIN` in `DCOLYMP/`;
+  never power off / open the door / pull the card while the LED is solid (wait for steady blinking); delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. If a probe shot hangs: battery pull, then go on with the
+  other steps only if it boots normally; if it hangs at every boot, flash the restore card.
+
+Bright daylight scene (sky or a sunlit wall), base ISO 200, flash closed, single-frame drive (□), JPEG+RAW.
+Stop at the first surprise.
+
+- [ ] 1. Boot, Setup -> Firmware shows `Caduceus: 0.5`. P mode: a shot is unchanged from v0.4.1 (mechanical click).
+- [ ] 2. **M, 1/4000, f/8, single drive:** 3 shots. **Listen:** mechanical shutter click, or silent? Live view comes back
+      normally after each shot (no freeze, no black screen, no error)? Image saved?
+- [ ] 3. **M, 1/3200, f/8 (control, must be mechanical):** 3 shots. Click heard?
+- [ ] 4. **Silent single (♥ □) at M 1/4000, f/8 (stock electronic reference):** 3 shots.
+- [ ] 5. Compare 2 vs 3 vs 4 on a computer: exposure of 2 matches 4 (not 1 stop off), no banding, no partial or
+      black frame, no double exposure, RAW opens.
+- [ ] 6. `exiftool -DriveMode -ShutterType -ExposureTime -ShutterSpeedValue -Olympus:all` on one file of each: report
+      DriveMode/shutter fields (expected for 2: "Electronic shutter" like 4; 3: mechanical / no electronic tag) and
+      ExposureTime 1/4000 for 2 and 4.
+- [ ] 7. M 1/4000 with the **flash up** (flash mode on): the camera should limit or refuse 1/4000 as stock; a shot
+      must be mechanical/flash as stock (no hang).
+- [ ] 8. M 1/4000 in **Sequential L** (2-3 frame burst): stock mechanical burst (the probe only acts in single drive).
+- [ ] 9. A mode in bright light reaching 1/4000: stock mechanical (the probe is M-only).
+- [ ] 10. After all steps: power off/on, a P shot, menu and playback work.
+
+**Result:** _pending (user flashes and reports)._

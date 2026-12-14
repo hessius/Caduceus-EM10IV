@@ -975,6 +975,35 @@ json.dump(spec, open('${mlJson}', 'w'))
   log('- **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)');
 }
 
+async function testRsProbe() {
+  // #123 camera probe: --rs-probe on its probe composition (caduceus_both_full_ux_rs_probe). Diagnostic only.
+  log('\n## #123 rs probe (`caduceus_both_full_ux_rs_probe`)');
+  const rsJson = '/tmp/e140_both_full_ux_rs_probe.json';
+  const rsBuild = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_rs_probe'], version='0.5', film_entry='both')
+json.dump(spec, open('${rsJson}', 'w'))
+`], { timeout: 600000 });
+  if (rsBuild.status !== 0) throw new Error(`caduceus_both_full_ux_rs_probe build failed:\n${rsBuild.stdout}\n${rsBuild.stderr}`);
+  const rs = runCmd('node', ['port/scripts/emu_harness/verify_rs_probe_emu.mjs'], { env: { ...process.env, E140_EDITS: rsJson }, timeout: 900000 });
+  if (rs.status !== 0) throw new Error(`verify_rs_probe_emu failed:\n${rs.stdout}\n${rs.stderr}`);
+  for (const line of rs.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  await withEmuSession(
+    'caduceus_both_full_ux_rs_probe_boot',
+    [rsJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_full_ux_rs_probe step ${t} failed`);
+      }
+    }
+  );
+  log('- **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1000,6 +1029,7 @@ async function main() {
     await testVideoRot();
     await testMovieLog();
     await testXpan();
+    await testRsProbe();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');

@@ -295,6 +295,18 @@ Tester steps (with the pre-flight in AGENTS.md):
 **Pass** (1 ≡ 3, DriveMode "Electronic shutter", no click, no hang) → build H1+H2 for P/A
 (`v0.5.x-test-hybrid`). **Fail/hang** → retry with H2 also setting `shutter_mode = 2` for that capture.
 
+### Built: `feature_rs_probe` (`--rs-probe`, v0.5.0-probe-rs)
+
+H2 as a diagnostic module: code `0x6122bc40` (106 B, Sec 6 ext window `0x6122bc40..0x6122c000`), site
+`0x602ac1c2` replaced by `jmp` gate + `cbcb`, section gate 26 B (lands in the Sec 7 tail in the probe build).
+Condition: stock decision 0 AND sid 24 == 6 (M; `emulator-only` mode-dial mapping P/A/S/M/iAuto = 3/4/5/6/7)
+AND Tv == 3072 AND `continue_mode` 0 AND `stb_onoff` 0 AND `shutter_mode` != 2 AND `fpn_flg` 0 → 1.
+It does **not** fit on the full v0.5.0 stack (`--xpan --movie-log` + Tier 1 flags): no gate pool space left.
+`verify_rs_probe_emu.mjs` (`emulator-only`) drives the site with poked state: the stock decider returns 1 for
+silent / `continue_mode` 4 / `d96a`+flags 0x20 and 0 for mechanical and silent+fpn (confirms §1.3), the probe
+changes only M 1/4000 single (incl. anti-shock), and the closed gate is stock. Camera checklist:
+`test_logs/phase4_hardware.md` §24.
+
 ## 8. Key addresses
 
 | What | Address | Label |

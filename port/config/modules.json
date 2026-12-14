@@ -452,6 +452,21 @@
       ],
       "description": "Movie Log (build flag --movie-log, #124): in movie mode, picture mode Muted sets record +929 = 2 at its sole writer 0x6031c64e (gated), so the firmware's hidden OM-Log movie mode (effect id 2001: log gamma 0x604f59a8, identity tone, picture params zeroed) records instead of Muted. Stills and other modes stock. Code Sec 6 ext 0x6122bc00..0x6122c000."
     },
+    "feature_rs_probe": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 96,
+      "hooks": [
+        "0x602ac1c2"
+      ],
+      "description": "Camera probe (diagnostic build flag --rs-probe, #123 H2): wraps the per-capture readout decider call 0x602ac1c2 (gated) and forces rs_flg 0x6223d972 = 1 only at M (sid 24 == 6), Tv 3072 (1/4000), single frame, strobe off, not silent, no dark-frame NR. Everything else stock; no AE change. Code Sec 6 ext 0x6122bc40..0x6122c000."
+    },
     "feature_aspect_pano": {
       "kind": "feature",
       "depends_on": [

@@ -607,6 +607,12 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_log"] = "both"
 # --xpan stacked with --movie-log (both v0.5.0 Sec 6 extension windows + the shared gate pools).
 TARGETS["caduceus_both_full_ux_xpan_log"] = TARGETS["caduceus_both_full_ux_movie_log"] + ["feature_aspect_pano"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan_log"] = "both"
+# #123 camera probe (--rs-probe): the probe release composition (full-ux --sharp-off + default video_rot).
+# Diagnostic only: it does NOT fit on the full v0.5.0 stack (--xpan --movie-log + Tier 1 flags): its 26-B Sec 2
+# gate finds no pool space there (Sec 2/7 tails and Sec 1 leftovers are taken).
+TARGETS["caduceus_both_full_ux_rs_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_video_rot",
+                                                                                         "feature_rs_probe"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
@@ -615,6 +621,7 @@ RELEASE_FLAG_MODULES = {
     "video_rot": "feature_video_rot",
     "xpan": "feature_aspect_pano",
     "movie_log": "feature_movie_log",
+    "rs_probe": "feature_rs_probe",
 }
 
 
@@ -854,6 +861,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
 OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot")
+# Diagnostic camera-probe flags: their releases keep only the optional variants that fit the gate pools.
+DIAGNOSTIC_RELEASE_FLAGS = ("rs_probe",)
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -892,8 +901,16 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
             key = variant_key(entry, flags)
             if key == base_key:
                 continue
-            spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
-                                                  [RELEASE_FLAG_MODULES[f] for f in flags])
+            try:
+                spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
+                                                      [RELEASE_FLAG_MODULES[f] for f in flags])
+            except RuntimeError as exc:
+                # Diagnostic probe builds (#123 --rs-probe) only promise their own combination: a variant whose
+                # gates do not fit is left out (and reported) instead of failing the probe release.
+                if not any(f in DIAGNOSTIC_RELEASE_FLAGS for f in fixed) or "no free gate space" not in str(exc):
+                    raise
+                print(f"[variants] {key}: left out ({exc})")
+                continue
             # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
             delta = {k: v for k, v in spec.items()
                      if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
@@ -1042,6 +1059,9 @@ def main():
     ap.add_argument("--movie-log", action="store_true",
                     help="With --release: add feature_movie_log (movie mode + Muted records the firmware's hidden "
                          "OM-Log curve, effect id 2001, #124)")
+    ap.add_argument("--rs-probe", action="store_true",
+                    help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
+                         "only at M 1/4000 single frame, no flash; everything else stock)")
     ap.add_argument("--video-rot", action="store_true",
                     help="With --release: feature_video_rot is now on by default; kept so old commands still work")
     ap.add_argument("--no-video-rot", action="store_true",
