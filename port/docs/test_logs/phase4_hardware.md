@@ -664,3 +664,11 @@ RAW+JPEG shot.
 
 ### 19.3 test-all-cc2 (only after 19.2 passes)
 - [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.
+
+## #137 boot-time ART frame on slot 1.1: settings fix — `camera-tested` PASS (2026-12-14)
+No build; the user's current build. Cause and mechanism: `known_issues.md` §3.
+- [x] `EM10MOD/LOOKS.BIN` taken off the card (stock behaviour), booted in ART on Pop Art I, ART sidebar row 2
+  (Art Effect) set to Off, `LOOKS.BIN` put back.
+- [x] Booting into slot 1.1 (Portra 400) no longer shows the frame. **PASS.**
+- Verdict: a stored stock Add Effect for Pop Art I, applied at boot before the looks load. Not a firmware bug in
+  v0.4.x; no v0.4.1 blocker. #137 closed with the documented fix.
