@@ -7,16 +7,19 @@ Builds a ready-to-copy SD card folder from your own official E140 v1.1 firmware:
   EM10MOD/LOOKS.BIN      starter looks  -> SD card
   BUILD_INFO.txt, SHA256SUMS.txt, README.txt
 
-By default it applies the committed release recipe (port/releases/<RELEASE_TAG>/edits.json),
-exactly like `build_em10iv.py --from-edits`: no MN10300 toolchain needed, and the output is
-byte-identical to the published release. That release includes vertical-video rotation (#125).
+It applies the committed release recipe (port/releases/<RELEASE_TAG>/edits.json), exactly like
+`build_em10iv.py --from-edits`: no MN10300 toolchain needed. With no options the output is
+byte-identical to the published release.
 
-Optional extras change the build, so they are assembled from the patch sources with the same
-module list as `build_em10iv.py --release` and need the MN10300 toolchain
-(`bash port/scripts/setup_toolchain.sh`):
-  --ir-swap        swap red and blue for IR-converted bodies only (#39)
-  --movie-4k-150   record 4K at 150 Mbit/s instead of 100 (needs a V30 card) (#39)
-  --no-video-rot   leave out vertical-video rotation (#125)
+Options (the feature table in docs/INSTALL.md lists every feature):
+  --art-only       leave Color Creator stock; looks only in the Art menu
+  --no-video-rot   leave out vertical-video rotation
+  --movie-4k-150   record 4K at 150 Mbit/s instead of 100 (needs a V30 card)
+  --ir-swap        swap red and blue, for infrared-converted cameras only
+
+Every combination is stored next to the recipe (variants.json), so options need no toolchain
+either. When run in a terminal without options or --yes, the installer asks about each option,
+with the release's choice as the default.
 
 It never flashes, downloads or redistributes firmware. The stock file is verified (size and
 SHA-256) before anything is built.
@@ -37,11 +40,18 @@ import build_em10iv as b  # noqa: E402
 RELEASE_TAG = "v0.4.1"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
-# installer option -> build_em10iv RELEASE_FLAG_MODULES key
-OPT_IN = {"ir-swap": "ir_swap", "movie-4k-150": "movie_4k_150"}
-# --features names from older installer versions that are now part of every build
+CC_ENTRY, ART_ENTRY = "full-ux", "full-art"
+# --features names from older installer versions: opt-ins, and names that are now always built in
+FEATURE_ALIASES = {"ir-swap": "ir_swap", "movie-4k-150": "movie_4k_150"}
 ALWAYS_ON = {"video-rot", "base-curve", "lcd-tint", "grain", "halation", "halation-cpu",
              "sec6-ext", "art-atlas", "art-ux"}
+# (flag or entry, question, release default comes from the recipe)
+QUESTIONS = [
+    ("color_creator", "Color Creator looks: the colour-only way to use each look (n = Art menu only)"),
+    ("video_rot", "Upright vertical videos: clips filmed with the camera on its side play the right way up"),
+    ("movie_4k_150", "4K movies at 150 Mbit/s instead of 100 (needs a V30 card)"),
+    ("ir_swap", "IR swap: swaps red and blue. ONLY for infrared-converted cameras"),
+]
 
 
 def find_stock(explicit: str | None) -> Path | None:
@@ -80,92 +90,139 @@ def load_stock(path: Path, cfg: dict):
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stock", help=f"path to the official {STOCK_NAME} (default: firmware/stock/, ~/Downloads, .)")
-    ap.add_argument("--ir-swap", action="store_true", help="IR-converted bodies only: swap red and blue")
-    ap.add_argument("--movie-4k-150", action="store_true", help="4K at 150 Mbit/s (needs a V30 card)")
+    ap.add_argument("--art-only", action="store_true", help="leave Color Creator stock (looks in the Art menu only)")
     ap.add_argument("--no-video-rot", action="store_true", help="leave out vertical-video rotation")
+    ap.add_argument("--movie-4k-150", action="store_true", help="4K at 150 Mbit/s (needs a V30 card)")
+    ap.add_argument("--ir-swap", action="store_true", help="infrared-converted cameras only: swap red and blue")
+    ap.add_argument("--recipe", type=Path, default=RECIPE, help=argparse.SUPPRESS)  # tests: another committed recipe
     ap.add_argument("--features", help=argparse.SUPPRESS)  # older comma-separated form: ir-swap,movie-4k-150
-    ap.add_argument("--film-entry", help=argparse.SUPPRESS)  # older installers; only the release's entry is built
+    ap.add_argument("--film-entry", help=argparse.SUPPRESS)  # older installers: art-mode/full-art = --art-only
     ap.add_argument("--out", type=Path, default=ROOT / "SD card files",
                     help="output folder (default: 'SD card files')")
     ap.add_argument("--force", action="store_true", help="replace an existing output folder")
-    ap.add_argument("--yes", action="store_true", help="don't ask for confirmation")
+    ap.add_argument("--yes", action="store_true", help="don't ask anything; use the options given")
     args = ap.parse_args(argv)
     for name in (x.strip() for x in (args.features or "").split(",") if x.strip()):
-        if name in OPT_IN:
-            setattr(args, OPT_IN[name], True)
+        if name in FEATURE_ALIASES:
+            setattr(args, FEATURE_ALIASES[name], True)
         elif name not in ALWAYS_ON:
-            ap.error(f"unknown feature {name!r}; options are --ir-swap, --movie-4k-150, --no-video-rot")
+            ap.error(f"unknown feature {name!r}; options are --art-only, --no-video-rot, --movie-4k-150, --ir-swap")
+    if args.film_entry in ("art-mode", ART_ENTRY):
+        args.art_only = True
+    elif args.film_entry not in (None, CC_ENTRY, "both", "full-ux"):
+        ap.error(f"--film-entry {args.film_entry} is no longer an option; use --art-only to leave Color Creator stock")
     return args
+
+
+def ask(question: str, default: bool) -> bool:
+    hint = "[Y/n]" if default else "[y/N]"
+    while True:
+        try:
+            ans = input(f"  {question}? {hint} ").strip().lower()
+        except EOFError:
+            raise SystemExit("\nNo answer; nothing built.")
+        if not ans:
+            return default
+        if ans in ("y", "yes", "n", "no"):
+            return ans.startswith("y")
+        print("  Please answer y or n.")
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cfg = b.load_cfg()
-    recipe = json.loads(RECIPE.read_text())
-    rel = recipe["release"]
-    film_entry = rel.get("film_entry")
-    if args.film_entry and args.film_entry != film_entry:
-        print(f"--film-entry is no longer an option: {RELEASE_TAG} is built with {film_entry}.", file=sys.stderr)
-        return 2
-
-    # The release's own flags (e.g. sharp_off, video_rot), then the user's changes.
-    flags = [f for f, m in b.RELEASE_FLAG_MODULES.items() if m in rel["modules"]]
-    if b.release_modules(rel["ux"], film_entry, [b.RELEASE_FLAG_MODULES[f] for f in flags])[0] != rel["modules"]:
-        raise SystemExit(f"internal error: {RECIPE} does not match the builder's {film_entry} module list")
-    extras = [o for o, f in OPT_IN.items() if getattr(args, f)]
-    if args.no_video_rot:
-        extras.append("no-video-rot")
-    flags = [f for f in b.RELEASE_FLAG_MODULES
-             if (f in flags or getattr(args, f, False)) and not (f == "video_rot" and args.no_video_rot)]
-    custom = bool(extras)
-
     print(f"Caduceus {RELEASE_TAG} for the Olympus OM-D E-M10 Mark IV (E140, firmware 1.1)")
     print("This builds a firmware update on your computer. It does NOT flash the camera.")
     print("Unofficial and experimental: flashing can brick the camera or lose data.\n")
+
+    if not args.recipe.is_file():
+        print(f"{args.recipe.parent.name} is not built yet ({args.recipe} is missing).", file=sys.stderr)
+        print("Download the latest Caduceus (Code -> Download ZIP) and try again.", file=sys.stderr)
+        return 2
+    recipe = json.loads(args.recipe.read_text())
+    vpath = args.recipe.parent / "variants.json"
+    stored = json.loads(vpath.read_text()) if vpath.is_file() else {"pool": [], "variants": {}}
+    rel = recipe["release"]
+    entry = rel.get("film_entry")
+    base_flags = [f for f, m in b.RELEASE_FLAG_MODULES.items() if m in rel["modules"]]
+    if b.release_modules(rel["ux"], entry, [b.RELEASE_FLAG_MODULES[f] for f in base_flags])[0] != rel["modules"]:
+        raise SystemExit(f"internal error: {args.recipe} does not match the builder's {entry} module list")
+
+    # Current choices: the release's defaults, changed by the command-line options.
+    choice = {f: f in base_flags for f in b.OPTIONAL_RELEASE_FLAGS}
+    choice["color_creator"] = entry == CC_ENTRY
+    given = args.art_only or args.no_video_rot or args.movie_4k_150 or args.ir_swap
+    if args.art_only:
+        choice["color_creator"] = False
+    if args.no_video_rot:
+        choice["video_rot"] = False
+    if args.movie_4k_150:
+        choice["movie_4k_150"] = True
+    if args.ir_swap:
+        choice["ir_swap"] = True
+    if not given and not args.yes and sys.stdin.isatty():
+        print("Options (press Enter to keep the release's choice):")
+        for key, question in QUESTIONS:
+            if key == "color_creator" and entry != CC_ENTRY:
+                continue
+            choice[key] = ask(question, choice[key])
+        print()
+
+    want_entry = entry if choice["color_creator"] or entry != CC_ENTRY else ART_ENTRY
+    fixed = [f for f in base_flags if f not in b.OPTIONAL_RELEASE_FLAGS]
+    flags = [f for f in b.RELEASE_FLAG_MODULES if f in fixed or choice.get(f)]
+    key = b.variant_key(want_entry, flags)
+    base_key = b.variant_key(entry, base_flags)
+    if key != base_key and key not in stored["variants"] and not b.AS.exists():
+        print(f"{args.recipe.parent.name} has no stored build for {key} and the MN10300 toolchain is missing,",
+              file=sys.stderr)
+        print("so it can't be built here. Run without options for the published release.", file=sys.stderr)
+        return 2
 
     stock_path = find_stock(args.stock)
     if stock_path is None:
         print(f"Could not find {STOCK_NAME}.", file=sys.stderr)
         print("Put the official E-M10 IV v1.1 firmware in your Downloads folder, or pass --stock PATH.", file=sys.stderr)
         return 2
-    if custom and not b.AS.exists():
-        print(f"Options ({', '.join('--' + e for e in extras)}) change the firmware, so they are built from the patch",
-              file=sys.stderr)
-        print("sources. That needs the MN10300 toolchain.", file=sys.stderr)
-        print("Run `bash port/scripts/setup_toolchain.sh` (macOS/Linux), then try again.",
-              file=sys.stderr)
-        print(f"Without options, the installer builds the published {RELEASE_TAG} and needs nothing extra.", file=sys.stderr)
-        return 2
 
+    def onoff(v: bool) -> str:
+        return "on" if v else "off"
     print(f"Stock firmware: {stock_path}")
-    if custom:
-        print(f"Build: {RELEASE_TAG} with {', '.join('--' + e for e in extras)} (not the published release; built from source)")
-        if args.ir_swap:
-            print("WARNING: --ir-swap is for infrared-converted cameras only. On a normal camera, red and blue swap.")
-    else:
-        print(f"Build: {RELEASE_TAG}, the published release (includes vertical-video rotation)")
+    print(f"Build: {rel['tag']}" + (" (the published release)" if key == base_key else " with your options"))
+    if entry == CC_ENTRY:
+        print(f"  Color Creator looks: {onoff(choice['color_creator'])}")
+    print(f"  Vertical-video rotation: {onoff(choice['video_rot'])}")
+    print(f"  4K at 150 Mbit/s: {onoff(choice['movie_4k_150'])}")
+    print(f"  IR swap: {onoff(choice['ir_swap'])}")
+    if choice["ir_swap"]:
+        print("WARNING: IR swap is for infrared-converted cameras only. On a normal camera, red and blue swap.")
     print(f"Output: {args.out}")
 
     if args.out.exists() and not args.force:
         print(f"Output exists: {args.out} (use --force to replace)", file=sys.stderr)
         return 2
-    if not args.yes:
-        if input("\nBuild now? [Y/n] ").strip().lower() not in ("", "y", "yes"):
+    if not args.yes and sys.stdin.isatty():
+        try:
+            go = input("\nBuild now? [Y/n] ").strip().lower()
+        except EOFError:
+            go = "n"
+        if go not in ("", "y", "yes"):
             print("Nothing built.")
             return 1
     by_kind = load_stock(stock_path, cfg)
     if args.out.exists():
         shutil.rmtree(args.out)
 
-    if custom:
-        tag = f"{RELEASE_TAG}-custom"
-        spec, _rows, ux = b.build_release_spec(
-            cfg, by_kind, tag, rel["ux"], rel["fw_version"], film_entry,
-            [b.RELEASE_FLAG_MODULES[f] for f in flags])
-        spec["release"]["installer_options"] = extras
+    if key == base_key:
+        out = b.apply_release(cfg, by_kind, args.recipe, args.out)
+    elif key in stored["variants"]:
+        out = b.apply_release(cfg, by_kind, args.recipe, args.out, variant=key)
+    else:  # an older recipe without this stored combination: build from source
+        tag = f"{rel['tag']}-custom"
+        spec, _rows, ux = b.build_release_spec(cfg, by_kind, tag, rel["ux"], rel["fw_version"], want_entry,
+                                               [b.RELEASE_FLAG_MODULES[f] for f in flags])
+        spec["release"]["variant"] = key
         out = b._write_release_tree(cfg, by_kind, spec, args.out, tag=tag, fw_version=rel["fw_version"], ux=ux)
-    else:
-        out = b.apply_release(cfg, by_kind, RECIPE, args.out)
 
     print(f"\nBuilt: {args.out}")
     print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")

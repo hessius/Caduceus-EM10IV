@@ -84,7 +84,11 @@ On Windows, use `python` instead of `python3`, and `.venv/Scripts/` instead of `
 Your files are now in `dist/v0.4.1/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
-instead. It builds the same files into a folder called `SD card files`.
+instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
+
+**Options:** Color Creator looks and upright vertical videos are on. 4K at 150 Mbit/s (needs a V30 card) and IR
+swap (infrared-converted cameras only) are off. Every feature, and how to turn it on or off:
+[Features and options](docs/INSTALL.md#features-and-options).
 
 ### 4. Put it on the camera
 

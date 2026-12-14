@@ -1,26 +1,27 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.4.1 — Upright vertical videos, installer rewrite, Python 3.9 (smoke test pending)
+## v0.4.1 — Color Creator looks, upright vertical videos, installer options (draft)
 
-> **Status:** the image `98b2f7d6…` is the camera-tested v0.4.0 (§12) plus the five vertical-video edits, with no
-> other edit changed (identical edit set to `v0.4.1-test-rot2`). The rotation code is `camera-tested` in
-> `v0.4.1-test-all` (§15); there it sat behind a different section gate (IR swap took the first one). The exact
-> v0.4.1 file still needs its own smoke test.
-
-Build: `--film-entry full-art --sharp-off --fw-version 0.4` (vertical-video rotation is now on by default for
-`--release`). Firmware screen: Caduceus 0.4. Color Creator stays stock.
+> **Status:** draft, not built yet. Build: `--film-entry full-ux --sharp-off --fw-version 0.4` (vertical-video
+> rotation is on by default for `--release`). Firmware screen: Caduceus 0.4. Vertical-video rotation is
+> `camera-tested` in `v0.4.1-test-all` (§15); Color Creator and the exact release file await their camera test.
 
 ### New
+- **Color Creator looks (#115, #117):** _TODO (Color Creator session): what the colour mode does, its trims and the camera result._
 - **Vertical video (#125):** a movie started with the camera on its side or upside down gets a rotation in its
   MOV header, so it plays upright on computers and phones. Level clips are unchanged.
+- **Feature table:** `docs/INSTALL.md` → *Features and options* lists every feature, whether it is on, and how to
+  change it.
 
 ### Changed
-- **Installer rewritten.** The double-click launchers now set up Python (`.venv` + `numpy`) on first run and build
-  the published release from its committed recipe: no toolchain needed, byte-identical to `--from-edits`.
-  `--ir-swap`, `--movie-4k-150` and `--no-video-rot` build from source with the release's module list (they need
-  the MN10300 toolchain). The old installer built a v0.2-era feature set (base curve, ART/Color Creator/both
-  choice) and failed with "no free gate space" for `--features halation-cpu`.
-- `build_em10iv.py --release` includes `feature_video_rot` unless `--no-video-rot`; `--video-rot` still works.
+- **Installer rewritten.** The double-click launchers set up Python (`.venv` + `numpy`) on first run and ask about
+  each optional feature (Color Creator looks, vertical video, 4K 150 Mbit/s, IR swap), defaulting to the release's
+  choice. Terminal flags: `--art-only`, `--no-video-rot`, `--movie-4k-150`, `--ir-swap`. No toolchain is needed for
+  any combination: `--release` now also writes `variants.json` (every option combination, plus the Art-menu-only
+  build), and `--from-edits … --variant KEY` applies one. With the defaults, the output is byte-identical to
+  `--from-edits`. The old installer built a v0.2-era feature set and failed with "no free gate space" for
+  `--features halation-cpu`.
+- `build_em10iv.py --release` includes `feature_video_rot` for full-art/full-ux unless `--no-video-rot`.
 - **Python 3.9** (the `python3` built into macOS) works for building (#134).
 
 ## v0.4.0 — Lowest S/S, Sharpness Off + Sharpness row, Control Panel looks (`camera-tested`)

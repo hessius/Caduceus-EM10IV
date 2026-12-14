@@ -3,9 +3,9 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> **`v0.4.1`** = the camera-tested `v0.4.0` (§12) + vertical-video rotation, with no other edit changed.
-> Rotation is `camera-tested` in `v0.4.1-test-all` (2026-12-13, §15); the exact `v0.4.1` file awaits its own
-> smoke test. Evidence: `port/docs/test_logs/phase4_hardware.md`.
+> **`v0.4.1`** (in preparation): the camera-tested `v0.4.0` (§12) + Color Creator looks + vertical-video rotation.
+> Rotation is `camera-tested` in `v0.4.1-test-all` (2026-12-13, §15). Color Creator with the #115 fix is
+> `emulator-only` until its camera test. Evidence: `port/docs/test_logs/phase4_hardware.md`.
 
 ## Easiest: the installer
 
@@ -16,8 +16,8 @@ Double-click the launcher for your system, or run it from a terminal:
 - Linux: **`./build-caduceus-linux.sh`**
 
 On first run it sets up Python (a `.venv` folder with `numpy`). It finds and verifies the official stock
-firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), then builds the published release,
-byte-identical to Option A below, into a ready-to-copy **`SD card files/`** folder:
+firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), asks about the optional features
+(press Enter to keep the release's choice), and writes a ready-to-copy **`SD card files/`** folder:
 
 ```
 SD card files/
@@ -31,17 +31,28 @@ SD card files/
 
 It does **not** flash the camera. Continue with §3–§4.
 
-**Options** (terminal only, e.g. `./build-caduceus-linux.sh --movie-4k-150`). These change the firmware, so they
-are built from the patch sources and need the MN10300 toolchain (Option B); without it the installer says so and
-stops.
+With every answer left at its default, the files are byte-identical to Option A below. Every option combination
+is stored with the release, so options need no extra tools either. From a terminal, pass the options as flags
+instead of answering questions, e.g. `./build-caduceus-linux.sh --movie-4k-150` (add `--yes` to skip the
+confirmation). `BUILD_INFO.txt` lists what was built.
 
-| Option | What it does |
-|---|---|
-| `--ir-swap` | Swaps red and blue, for **infrared-converted bodies only**. Do not use it on a normal camera. |
-| `--movie-4k-150` | Records 4K at 150 Mbit/s instead of 100. Needs a V30 card. |
-| `--no-video-rot` | Leaves out vertical-video rotation (the build then equals `v0.4.0`). |
+## Features and options
 
-`--ir-swap --movie-4k-150` gives the same firmware as the camera-tested `v0.4.1-test-all` (§15).
+| Feature | What it does | Status | Install script (`caduceus_install.py`) | Double-click installer |
+|---|---|---|---|---|
+| Film looks in the Art menu | 31 looks, each under its own name, replace the Art Filters. | Always on (can't be turned off) | — | — |
+| Fine-tuning in the Art menu: grain, halation, glow | In Picture Mode, highlight a look and press **right** to set grain, halation (red glow around lights), bloom and clarity, and shadow/highlight tints. Art menu only. | Always on (can't be turned off) | — | — |
+| Sharpness Off and the ART Sharpness row | Photos taken with a look in the Art menu get no in-camera sharpening. The Sharpness row in the same menu sets Off, Low, Med or the camera's own. | Always on (can't be turned off; choose **Camera** in the row for normal sharpening) | — | — |
+| Color Creator looks | The colour-only way to use each look: the Hue wheel picks the look, Vividness/Highlight/Shadow adjust it, and the camera's own Sharpness applies. No grain or glow. | On by default | `--art-only` turns it off (Color Creator stays stock) | Answer **n** to "Color Creator looks" |
+| Your own looks from the SD card | Loads `EM10MOD/LOOKS.BIN` (the starter pack, or your [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) export) at start-up. Without the file the camera behaves as stock. | Always on (can't be turned off) | — | — |
+| Lowest shutter speed for Auto ISO | A Custom Menu D1 row under ISO-Auto Set keeps P and A modes at or above the speed you set, raising ISO first. **Auto** = stock. | Always on (can't be turned off; leave it on **Auto** for stock behaviour) | — | — |
+| Rear screen colour | Corrects a slight magenta cast on the rear display. Photos are unaffected. | Always on (can't be turned off) | — | — |
+| Upright vertical videos | Movies started with the camera on its side or upside down play the right way up on computers and phones. | On by default | `--no-video-rot` turns it off | Answer **n** to "Upright vertical videos" |
+| 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
+| IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
+| Firmware name | *Setup → Firmware* reads **Caduceus 0.4**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
+
+RAW files are never changed by any of these.
 
 ## 0. Check your camera
 
@@ -98,11 +109,12 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.4.1 --film-entry full-art --sharp-off --fw-version 0.4
+python3 port/scripts/build_em10iv.py --release v0.4.1 --film-entry full-ux --sharp-off --fw-version 0.4
 ```
 
 Vertical-video rotation is included by default; add `--no-video-rot` to leave it out, or `--ir-swap` /
-`--movie-4k-150` to opt in.
+`--movie-4k-150` to opt in. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output
 
@@ -154,7 +166,8 @@ written. Rebuild, re-copy, and try again.
 
 - **ART Filter:** *Picture Mode → Art Filter → ART1..ART16* (I/II/III variations). Look names replace stock
   filter names.
-- **Color Creator:** stock in `v0.4.1`.
+- **Color Creator:** *Picture Mode → Color Creator*, turn the **Hue** wheel to pick a look (colour only; see the
+  README's *Using it*). Builds made with `--art-only` leave Color Creator stock.
 - **Vertical video:** a clip started with the camera on its side is tagged with its rotation (±90°, or 180°
   upside down), so it plays upright on computers and phones. The orientation at the start of the clip is kept.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.

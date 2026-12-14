@@ -529,37 +529,54 @@ async function testEntrypointMatrix() {
   log(`- ${lcdVerify.stdout.trim()}`);
   log('- **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)');
 
-  // Installer (#40): no options = the committed release recipe (no toolchain); options = the release
-  // module list built from source (same as build_em10iv.py --release).
-  const instTag = /^RELEASE_TAG = "([^"]+)"/m.exec(fs.readFileSync('port/scripts/caduceus_install.py', 'utf8'))[1];
-  const instDir = '/tmp/e140_installer_default';
-  const instRecipeDir = '/tmp/e140_installer_recipe';
-  fs.rmSync(instRecipeDir, { recursive: true, force: true });
-  const inst = runCmd('python3', ['port/scripts/caduceus_install.py', '--yes', '--out', instDir, '--force']);
-  if (inst.status !== 0) throw new Error(`installer default build failed:\n${inst.stdout}\n${inst.stderr}`);
-  const instRef = runCmd('python3', [
-    'port/scripts/build_em10iv.py', '--from-edits', `port/releases/${instTag}/edits.json`, '--dist', instRecipeDir,
-  ]);
-  if (instRef.status !== 0) throw new Error(`installer reference build failed:\n${instRef.stdout}\n${instRef.stderr}`);
-  for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'BUILD_INFO.txt', 'SHA256SUMS.txt']) {
-    assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
+  // Installer (#40): applies a committed release recipe; options come from the stored variants.json
+  // (no toolchain). Throwaway Color Creator (full-ux) release, like the v0.4.1 build.
+  const instTag = 'v0.0.0-instregress';
+  const instRel = path.join('port/releases', instTag);
+  const instRecipe = path.join(instRel, 'edits.json');
+  const instRef = '/tmp/e140_installer_ref';
+  const instDir = '/tmp/e140_installer_out';
+  fs.rmSync(instRel, { recursive: true, force: true });
+  try {
+    const rel = runCmd('python3', [
+      'port/scripts/build_em10iv.py', '--release', instTag, '--film-entry', 'full-ux', '--sharp-off',
+      '--fw-version', '0.4', '--dist', instRef,
+    ]);
+    if (rel.status !== 0) throw new Error(`installer test release failed:\n${rel.stdout}\n${rel.stderr}`);
+    const relSpec = JSON.parse(fs.readFileSync(instRecipe, 'utf8'));
+    assert.ok(relSpec.modules.includes('feature_video_rot'), '--release must include feature_video_rot by default');
+    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe]);
+    if (vcheck.status !== 0) throw new Error(`variants.json check failed:\n${vcheck.stdout}\n${vcheck.stderr}`);
+    log(`- ${vcheck.stdout.trim().split('\n').pop()} (each == a direct source build)`);
+    const same = (a, b) => ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN']
+      .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
+    const cases = [
+      [[], null],
+      [['--art-only', '--no-video-rot'], 'full-art:'],
+      [['--ir-swap', '--movie-4k-150'], 'full-ux:ir_swap,movie_4k_150,video_rot'],
+    ];
+    for (const [opts, variant] of cases) {
+      // HOME without the toolchain: options must not need it.
+      const r = runCmd('python3', [
+        'port/scripts/caduceus_install.py', '--yes', '--recipe', instRecipe, ...opts, '--out', instDir, '--force',
+      ], { env: { ...process.env, HOME: '/tmp/e140_installer_nohome' } });
+      if (r.status !== 0) throw new Error(`installer ${opts.join(' ')} failed:\n${r.stdout}\n${r.stderr}`);
+      let ref = instRef;
+      if (variant) {
+        ref = '/tmp/e140_installer_ref_variant';
+        fs.rmSync(ref, { recursive: true, force: true });
+        const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', instRecipe, '--variant', variant, '--dist', ref]);
+        if (v.status !== 0) throw new Error(`--variant ${variant} failed:\n${v.stdout}\n${v.stderr}`);
+      }
+      assert.ok(same(instDir, ref), `installer ${opts.join(' ') || '(default)'} differs from ${variant || 'the recipe'}`);
+      for (const f of ['BUILD_INFO.txt', 'SHA256SUMS.txt', 'README.txt']) {
+        assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
+      }
+    }
+  } finally {
+    fs.rmSync(instRel, { recursive: true, force: true });
   }
-  for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN']) {
-    assert.ok(fs.readFileSync(path.join(instDir, f)).equals(fs.readFileSync(path.join(instRecipeDir, f))),
-      `installer ${f} differs from --from-edits ${instTag}`);
-  }
-  const instOpt = '/tmp/e140_installer_options';
-  const instO = runCmd('python3', [
-    'port/scripts/caduceus_install.py', '--yes', '--ir-swap', '--movie-4k-150', '--out', instOpt, '--force',
-  ]);
-  if (instO.status !== 0) throw new Error(`installer option build failed:\n${instO.stdout}\n${instO.stderr}`);
-  const bi = fs.readFileSync(path.join(instOpt, 'BUILD_INFO.txt'), 'utf8');
-  for (const mod of ['feature_gamma', 'feature_halation_cpu', 'feature_sharp_off', 'feature_ir_swap',
-    'feature_movie_bitrate', 'feature_video_rot']) {
-    assert.ok(bi.includes(mod), `installer option BUILD_INFO missing ${mod}`);
-  }
-  assert.ok(!bi.includes('feature_base_curve'), 'installer option build still uses feature_base_curve');
-  log(`- **installer: default == --from-edits ${instTag}; --ir-swap --movie-4k-150 = release module list + flags: PASS**`);
+  log('- **installer: default == recipe; --art-only --no-video-rot and --ir-swap --movie-4k-150 == stored variants, no toolchain: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [
