@@ -865,3 +865,42 @@ Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 exten
 (do not use; note when it first appeared). Same for `6` (Sec 6 beyond 0x6122c000). (The reset-head tail is not probed: rejected, AGENTS.md rule 4.)
 
 **Result:** _pending (user flashes and reports)._
+
+## 27. v0.5.0-rc3: legacy layout, movie Log + 4K 150M (fallback `rc3-nolog`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-rc3/`, recipe `port/releases/v0.5.0-rc3/edits.json`
+  (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5 --layout legacy`; video rotation on by
+  default). `DCOLYMP/E1409999.BIN` SHA-256 `be177ecae376e39fe66c5d31fcb1473f7695e1a5a89d1d872390e3c30056d847`.
+- **Fallback:** `dist/v0.5.0-rc3-nolog/` (same without `--movie-log`), `DCOLYMP/E1409999.BIN` SHA-256
+  `f4d0b86674d576acee14701edf9bdaef97fd0575c201421d6fedfc69d39181f4`. Restore (`restore/E1409999.BIN`, both trees): `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- **Against v0.4.1 (§20, camera-good):** same layout, same hooks and gates, plus 4K UHD 24/25/30p at 150 Mbit/s,
+  movie Log (rc3 only) and the version label 0.5 (`analysis/guess`, recipe diff).
+- **Not in this build:** IR swap (kept off), XPan (failed on rc2, fixed separately), layout v2, rs-probe. rs-probe
+  already passed on camera (§24) and does not fit next to movie Log in the legacy layout (26 B gate, 24 B free).
+- **Cause of the rc2 boot loop is not proven** (`port/docs/rc3_bootloop.md`); movie Log's hook is one of its leads, so
+  step 2 is the real test.
+- **Pre-flight:** battery 100 %; a separate, labelled restore SD card with `dist/v0.5.0-rc3/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid (wait for steady
+  blinking); delete `DCOLYMP/*.BIN` from the shooting card after flashing. Use a V30 card for 4K.
+- **Keep the `EM10MOD/LOOKS.BIN` already on your card:** the one in these two trees is the builder's test pack, not the
+  v0.4.1 starter pack, and comparisons with v0.4.1 need the same looks.
+- **`emulator-only`:** full regression, binary audit, `verify_release_artifact` (boot, menu, S1/S2) on both trees,
+  `verify_movie_log_emu` on the rc3 recipe, release variants 15/15 matched for both.
+
+Checklist, most important first:
+- [ ] 1. Flash rc3. Report: Setup → Firmware shows `Caduceus: 0.5` (yes/no).
+- [ ] 2. **Cold boot ×2** in each of P, A, S, M, ART and Movie (power off, set the dial, wait 10 s, power on). Report per
+      position: live view or loop/hang, and the **picture mode** and **Image Aspect** that were set.
+      **Stop on any loop:** battery out, flash the restore card, then flash `v0.5.0-rc3-nolog` and repeat step 2.
+      If rc3-nolog also loops: restore, stop, report.
+- [ ] 3. Movie Log (rc3 only): same scene and exposure, one FHD 10 s clip in **Natural**, one in **Muted**. Report:
+      Muted clearly flatter than Natural, in live view and in the file (yes/no). Then a still in Muted: looks stock
+      (yes/no). Report any stopped recording or odd colours.
+- [ ] 4. **4K 30p** and **FHD 30p**, 10 s each, picture mode Natural (no Caduceus look). Then both again with an ART slot
+      that has grain or halation set. Report per clip: file fps and bitrate (ffprobe / exiftool) and whether live view
+      or playback was laggy. If laggy, flash v0.4.1, shoot the same clip, and report its fps too.
+- [ ] 5. Looks and Color Creator quick regression: two ART slots and one CC look, one JPEG each; a grain + halation
+      still (RAW+JPEG) completes; CC look with grain set does not freeze. Report anything different from v0.4.1.
+- [ ] 6. Portrait clip plays rotated; power off/on once; playback and menu work. Report pass/fail.
+
+**Result:** _pending (user flashes and reports)._

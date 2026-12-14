@@ -28,7 +28,8 @@ def main() -> int:
         entry, opts = key.split(":")
         flags = [f for f in b.RELEASE_FLAG_MODULES if f in fixed or f in opts.split(",")]
         spec, _, _ = b.build_release_spec(cfg, by_kind, rel["tag"], rel["ux"], rel["fw_version"], entry,
-                                          [b.RELEASE_FLAG_MODULES[f] for f in flags])
+                                          [b.RELEASE_FLAG_MODULES[f] for f in flags],
+                                          base.get("layout", "legacy"))  # legacy recipes carry no "layout" key
         got = b.resolve_variant(base, stored, key)
         got["release"].pop("variant")
         spec.pop("allowlisted_sites", None)
