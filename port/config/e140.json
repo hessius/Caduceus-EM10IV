@@ -318,6 +318,14 @@
       "trigger_pm": 3,
       "mode": 2
     },
+    "rs_probe_hook": {
+      "note": "#123 camera probe (feature_rs_probe, --rs-probe): call to the per-capture electronic/rolling readout decider 0x602b6200 in the still-release prep (a0 = shooting state 0x6223d2dc, d0 = flags (72,*(0x6223d2d4)); result stored to rs_flg 0x6223d972 at 0x602ac1c9). analysis/guess; see port/docs/hybrid_shutter_research.md.",
+      "site": "0x602ac1c2",
+      "length": 7,
+      "stock_hex": "dd3ea000000008",
+      "resume": "0x602ac1c9",
+      "callee": "0x602b6200"
+    },
     "ir_swap_hook": {
       "site": "0x603be3fb",
       "length": 5,
