@@ -797,7 +797,7 @@ Stop at the first surprise.
 - **Build:** `v0.5.0-probe-space` (full-ux `--sharp-off` + video_rot default + `--space-probe`, fw label 0.5),
   recipe `port/releases/v0.5.0-probe-space/edits.json`, tree `dist/v0.5.0-probe-space/`
   (`DCOLYMP/E1409999.BIN` SHA-256 `a6568940…f59245eccf`). Fallback `v0.5.0-probe-space-early` (same without the Sec 6 rest,
-  `--space-probe-early`): `dist/v0.5.0-probe-space-early/` (SHA-256 `c412387b…9c1020328b`). DIAGNOSTIC: research in
+  `--space-probe-early`): `dist/v0.5.0-probe-space-early/` (SHA-256 `c412387b…1c9020328b`). DIAGNOSTIC: research in
   `port/docs/space_sources.md` §4; emulator checks `emulator-only`.
 - **What it changes:** the loader copies three more ranges at boot (Sec 1 +188 KiB, Sec 7 +272 KiB, Sec 6 +620 KiB),
   filled with test markers. Each time **Setup -> Firmware** opens, the probe checks them and shows the result in the
