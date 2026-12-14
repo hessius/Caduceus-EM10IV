@@ -319,7 +319,13 @@ LAYOUTS = ("legacy", "v2")
 DEFAULT_LAYOUT = "v2"
 # v2: Sec 6 extension window for code relocated out of the early tails (#51), placed by the allocator in
 # module build order. Taken from the top of the old art_ux menu-data budget (art_ux tables now end below it).
-RELOC_WINDOW = (0x61225000, 0x61227000)
+# Table-driven: (lo, hi, module that must be selected); the first selected window is used. Code placed in an
+# extension of an early section (a future camera-proven "Sec 1 ext": one row before this one, plus its
+# section_gate.SECTION_EXTS line) would need no gate for Sec 2 sites: the audits derive that from the address.
+RELOC_WINDOWS = [
+    (0x61225000, 0x61227000, "feature_sec6_ext"),
+]
+RELOC_WINDOW = RELOC_WINDOWS[0][:2]
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
@@ -344,8 +350,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         symbols={},
         layout=layout,
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
-        reloc=(ml.SectionTailAllocator(*RELOC_WINDOW, align=4)
-               if layout != "legacy" and "feature_sec6_ext" in mod_names else None),
+        reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
+                    if need in mod_names), None) if layout != "legacy" else None,
     )
     built: dict[str, dict] = {}
     for mname in mod_names:
@@ -402,7 +408,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
 def _check_reloc(alloc, edits: list[dict]) -> None:
     """Every allocator placement must be backed by edits inside it, and no edit of another module may
     overlap the relocation window outside the placements (fail closed on a stale hardcoded address)."""
-    lo, hi = RELOC_WINDOW
+    lo, hi = alloc.start, alloc.end
     spans = [(p.addr, p.addr + p.size, p.name) for p in alloc.placements]
     for e in edits:
         a = int(e["addr"], 16)

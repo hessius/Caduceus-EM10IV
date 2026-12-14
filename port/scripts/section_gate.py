@@ -35,11 +35,19 @@ SECTIONS = {                     # (start, loaded_end), port/docs/space_audit.md
     7: (0x612C7000, 0x61379000), 8: (0x613BD000, 0x613BD000), 9: (0x613C1000, 0x6143A800),
 }
 SEC6_EXT = (0x6121C000, 0x6122C000)   # copied with section 6 when feature_sec6_ext raises its end
+# Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
+# so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
+# in sections loading no earlier, but only in builds that select its module. Adding a camera-proven "Sec 1 ext" /
+# "Sec 7 ext" later is one line here, e.g. 1: (0x60210800, 0x6023F800, "feature_sec1_ext") — NOT yet: the Sec 1 /
+# Sec 7 extensions are emulator-only (research/v050-space-sources), awaiting a camera probe.
+SECTION_EXTS = {
+    6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),
+}
 CADUCEUS_REGIONS = [               # where injected code may live (proven tails + Sec 6 extension)
     (0x60210078, 0x60210800), (0x6055B690, 0x6055B800), (0x605B18C0, 0x605B2000),
     (0x607477C0, 0x60747800), (0x60B8EE40, 0x60B8F000), (0x6121BD88, 0x6121C000),
-    (0x61378C68, 0x61379000), (0x6143A1D4, 0x6143A800), SEC6_EXT,
-]
+    (0x61378C68, 0x61379000), (0x6143A1D4, 0x6143A800),
+] + [(lo, hi) for lo, hi, _m in SECTION_EXTS.values()]
 # Gate pools, in preference order. A pool may serve a site only if its section loads no later.
 POOLS = [
     (2, 0x6055B690, 0x6055B800),     # Sec 2 tail (same section as the image-pipeline sites)
@@ -150,8 +158,9 @@ def section_of(addr: int) -> int:
     """Section number holding addr; 0 = resident head; -1 = unknown/outside."""
     if addr < HEAD_END:
         return 0
-    if SEC6_EXT[0] <= addr < SEC6_EXT[1]:
-        return 6
+    for sec, (lo, hi, _m) in SECTION_EXTS.items():
+        if lo <= addr < hi:
+            return sec
     for n, (lo, hi) in SECTIONS.items():
         if lo <= addr < hi:
             return n
@@ -198,13 +207,15 @@ def _hook_edges(edits: list[dict]):
                 yield e, "ptr", site, v
 
 
-def _free_ranges(edits: list[dict], have_ext: bool, pools=None) -> list[list[int]]:
+def _free_ranges(edits: list[dict], have_ext: bool, pools=None, selected=()) -> list[list[int]]:
     """Free [sec, lo, hi) spans in the gate pools: not written by any edit, 4 B guard after
     each written span, 4-byte aligned, at least 16 B long."""
     used = sorted((int(e["addr"], 16), int(e["addr"], 16) + len(bytes.fromhex(e["new"]))) for e in edits)
     res = []
-    for sec, lo, hi in (pools or POOLS):
-        if sec == 6 and not have_ext:
+    for sec, lo, hi, *need in (pools or POOLS):
+        if pools is None and sec == 6 and not have_ext:          # legacy table
+            continue
+        if need and not (need[0] in selected or (need[0] == "feature_sec6_ext" and have_ext)):
             continue
         cur = lo
         for ulo, uhi in used:
@@ -249,10 +260,13 @@ def _symbolize(text: str) -> tuple[str, dict]:
     return re.sub(r"0x([0-9a-fA-F]{8})", sub, text), syms
 
 
-# v2 (#51) pool preference: latest-loaded eligible pool first, so the scarce early tails (Sec 1, copied
-# first, the only pool for a Sec 1 site; Sec 7 for Sec 7 sites) stay free for the sites that need them.
+# v2 (#51) pool table: (section, lo, hi[, module that must be selected]). Order = preference: latest-loaded
+# eligible pool first, so the scarce early tails (Sec 1, copied first, the only pool for a Sec 1 site; Sec 7 for
+# Sec 7 sites) stay free for the sites that need them. The Sec 6 extension pool stops at 0x6122bc00 (the window
+# above is reserved for movie_log / probe code). A future Sec 1/7 extension pool is one more row, e.g.
+# (7, 0x61379000, 0x613BD000, "feature_sec7_ext") before the Sec 7 tail row (plus its SECTION_EXTS line).
 POOLS_V2 = [
-    (6, 0x6122B000, 0x6122C000),
+    (6, 0x6122B000, 0x6122BC00, "feature_sec6_ext"),
     (2, 0x6055B690, 0x6055B800),
     (7, 0x61378C68, 0x61379000),
     (1, 0x60210078, 0x60210800),
@@ -274,7 +288,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
     layout "v2": gates are byte-packed (AM33 code needs no alignment; a gate is never a branch target except
     its own entry), placed most-constrained site first into the latest-loaded eligible pool."""
     packed = layout != "legacy"
-    free = _free_ranges(edits, have_ext, POOLS_V2 if packed else None)
+    free = _free_ranges(edits, have_ext, POOLS_V2 if packed else None, selected)
     gate_edits: list[dict] = []
     report: list[dict] = []
     allow: list[tuple[int, int]] = []

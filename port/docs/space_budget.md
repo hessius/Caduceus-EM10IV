@@ -104,7 +104,16 @@ Relocation only happens with `feature_sec6_ext` (all full-ux / full-art builds).
 recipes from source byte-identically (v0.4.0 … v0.5.0-rc1; older recipes were already built from older sources and
 rebuild only via `--from-edits`, unchanged). New recipes record `"layout": "v2"`.
 
-## 7. Remaining #51 work
+## 7. Adding early pools later (table-driven)
+
+Gate pools (`section_gate.POOLS_V2`), section extensions (`section_gate.SECTION_EXTS`) and relocation windows
+(`build_em10iv.RELOC_WINDOWS`) are tables. Once a Sec 1 / Sec 7 `section_end` extension is camera-proven
+(research/v050-space-sources: Sec 1 → `0x6023f800`, Sec 7 → `0x613bd000`, `emulator-only`, NOT used here), adding it is
+one row in each: the load-order and reach audits then treat the range as that section, so code moved there needs **no
+gate** for Sec 2 sites, and the range becomes a gate pool. The v2 Sec 6 extension gate pool stops at `0x6122bc00`
+(`0x6122bc40..0x6122c000` = rs_probe / space-probe code).
+
+## 8. Remaining #51 work
 
 - Allocator-placed so far: `feature_caduceus` core, `feature_halation`, `feature_halation_cpu` early pieces (v2 + Sec 6
   extension). Still at fixed addresses: `feature_sd_loader` (`0x605b1900`), entry_cc (`0x605b1e40`), ART labels

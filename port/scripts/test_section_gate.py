@@ -116,7 +116,7 @@ def main() -> int:
     print("[PASS] negative: ungated later-section hook and transitive reach are refused")
     # 4c. pool exhaustion: fill every gate pool, then a gated hook has nowhere to go
     fill = [{"kind": "0x100", "addr": f"{lo:#010x}", "expect": "ff" * (hi - lo), "new": "00" * (hi - lo), "why": "fill"}
-            for _s, lo, hi in G.POOLS_V2]
+            for _s, lo, hi, *_m in G.POOLS_V2]
     for layout in ("legacy", "v2"):
         try:
             G.apply([dict(hook)] + fill + [blob], B.assemble_asm, have_ext=True, objdump=B.OBJDUMP, layout=layout)
