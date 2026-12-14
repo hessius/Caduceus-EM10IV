@@ -790,7 +790,10 @@ Stop at the first surprise.
 - [ ] 9. A mode in bright light reaching 1/4000: stock mechanical (the probe is M-only).
 - [ ] 10. After all steps: power off/on, a P shot, menu and playback work.
 
-**Result:** _pending (user flashes and reports)._
+**Result (`camera-tested` 2026-12-14, user report, run on `v0.5.0-rc2`, which includes `--rs-probe`): PASS.**
+1 PASS; 2 **silent** (electronic readout); 3 audible click; 4 PASS; 5 PASS; 6 files `PC140025/26` (1/4000) and
+`PC140027` (1/3200): EXIF DriveMode is `Single Shot` with no electronic-shutter tag on any of them, ShutterType absent;
+7 flash up: shutter limited to 1/250 (stock flash sync), so the probe does not act; 8, 9, 10 PASS.
 
 ## 25. #51 layout v2 (packed gates, core/halation relocated to the Sec 6 extension) — not yet camera-tested
 
@@ -818,7 +821,16 @@ Stop at the first surprise.
 - [ ] 8. Power off/on ×3, playback, menu, SD card swap with and without EM10MOD/LOOKS.BIN (stock looks without it).
 - [ ] 9. Restore: flash `restore/E1409999.BIN`, camera boots stock, then reflash rc2.
 
-**Result:** _pending (user flashes and reports)._
+**Result (`camera-tested` 2026-12-14, user report, build `dist/v0.5.0-rc2/`; rc1 never flashed):**
+1. **FAIL: boot loop** on cold boot in P, A, S and M. ART boots fine, and from ART the dial can then be turned to
+   PASM without a crash. Setup -> Firmware reports correctly. Movie-position cold boot not reported.
+2. PASS (hard to judge colour with IR swap on). 3. PASS (CC and ART). 4. PASS. 5. PASS. 7. PASS.
+6. Sharpness off PASS (`PC140019.JPG`: Sharpness −5 on Pale & Light Color). **XPan FAIL:** the SCP Image Aspect row
+   shows 5 slots, right-aligned (looks like two empty slots on the left); one step past the right end the marker
+   vanishes and the title reads `0x0`; one more step the same (`109x0` once). Both save very wide files. Live view is
+   squished into 4:3. **4K 30p recording very laggy (~6 fps).** Remaining video tests (movie Log) aborted: IR swap
+   makes flatness impossible to judge. rs-probe: see §24.
+8, 9: not reported.
 
 ## 26. v0.5.0-probe-space: patch-space probe (Sec 1 / Sec 7 extensions, Sec 6 rest) — not yet camera-tested
 
