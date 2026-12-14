@@ -9,7 +9,7 @@ camera-tested because every CC look capture crashes.
 
 ## Design decision (2026-12-14): Color Creator is the colour mode
 
-**#117 scope, final:** Vividness/Highlight/Shadow trims + look name (shown in the Super Control Panel) + Hue ≥ n →
+**#117 scope, final:** Vividness/Highlight/Shadow trims + look name in the Super Control Panel + Hue ≥ n →
 stock CC. Ship once `phase4_hardware.md` §19 passes. No dial limit, no ring recolouring/swatches.
 
 Decided with the user: **Color Creator applies a look's colour only; ART rows are the full film sim.** This is
@@ -236,8 +236,9 @@ the look the Hue selects:
 | `0x04f6` | `Color Creator` | look name |
 | `0x0913` | `@A042@Color Creator` | `@A042@` + look name (icon kept) |
 
-Hue ≥ n or no `LOOKS.BIN` → stock text. `camera-tested` (user report, 2026-12-14): the look name shows in
-the Super Control Panel. Other screens are not traced (om-emu cannot open the CC wheel). **Decided: sufficient.**
+Hue ≥ n or no `LOOKS.BIN` → stock text. **Decided 2026-12-14: showing the name in the Super Control Panel is
+sufficient** (om-emu `verify_scp_pm_emu` shows it there). `camera-tested` 2026-12-14 on `v0.4.1-test-cc2` (§19.2):
+**not shown**, under investigation.
 
 Phase 3 also asked to "limit the dial to n looks, or show unused slots as stock": unused Hue
 positions (≥ n) already fall back to stock CC. **Decided 2026-12-14: no dial limit** (skipped).

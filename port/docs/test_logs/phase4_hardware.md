@@ -618,5 +618,36 @@ blinking; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
       (known_issues §3) shows.
 - Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
 
+**19.2 result (`camera-tested` 2026-12-14, user report): capture PASS, UI FAIL.**
+- Capture "working flawlessly" in Color Creator and ART (RAW+JPEG). ART names show the film names, and ART and CC
+  photos get the looks (`LOOKS.BIN` from `dist/v0.4.1-test-cc2`). **#115 capture fix confirmed on camera.**
+- (a) The CC look name does not show in the Super Control Panel.
+- (b) ART: stock thumbnails and stock OSD icons in the Quick Menu, the ART slider menu and live view (Caduceus badges
+  / atlas tiles missing).
+- (c) Booting into ART on Portra 400 (slot 1.1) shows the stock ART frame (`known_issues.md` §3).
+- All three block v0.4.1. Statically, the atlas (`0x60c50d86`) and badge (`0x60d05896`) hooks and their code are
+  byte-identical in v0.3.0, v0.4.0 and test-cc2, and pass in om-emu on the test-cc2 recipe. The badges were last
+  checked on camera in v0.2.0 (§7). Whether v0.4.0 shows them is unknown.
+
+### 19.4 UI regression split (camera, 2026-12-14)
+`camera-tested` controls: on test-cc2 the badges/thumbnails stay stock every time (re-opening the Quick Menu,
+switching slots, booting in P then switching to ART); the CC SCP header reads the stock "Color Creator" (Swedish UI).
+**v0.4.0 (full-art): the ART UI is correct everywhere** (OSD, SCP, Quick Menu, ART menu). So the regression comes from
+the Color Creator entry. Around the ART UI, the CC entry adds only: (1) 77 B of CC-name code at the top of
+`osd_str_hook`, which shifts the rest of the art_ux blob by 78 B (data from 4- to 2-aligned), and (2) the `cc_wb`
+hook in `wb_gain_calc` (+ gate). Both builds below are test-cc2 minus one of them; recipes made by
+`build_modules` with one module wrapped, rebuild byte-identical with `--from-edits`.
+
+| Build | Change vs test-cc2 | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|
+| F1 `v0.4.1-diag-ui-noccname` | art_ux without the CC-name code (blob byte-identical to v0.4.0's) | `1961a370250da16567d98a59a3f67299b8609344de78b408cc456ca027a5e10a` |
+| F2 `v0.4.1-diag-ui-nowb` | no `cc_wb` hook (CC WB wheel tint stays stock) | `b34d6d9c2aa62d8bcff26b6fe44135a63042dccddafd8b1ad3d7f2fa07fa046f` |
+
+`emulator-only`: section gates, grain (#115 cases), art_ux / CC quick menu pass, except F1's expected CC-name checks.
+Per build: badges in the Quick Menu, ART slider menu and live view; boot into ART on Portra 400 (frame?); one CC Hue 0
+RAW+JPEG shot.
+- [ ] F1:
+- [ ] F2:
+
 ### 19.3 test-all-cc2 (only after 19.2 passes)
 - [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.
