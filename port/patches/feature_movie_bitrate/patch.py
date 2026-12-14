@@ -17,6 +17,8 @@ Port of caduceus-ep7 patches/movie_bitrate (v0.34) to E140 addresses (all re-der
 User note: 4K writes ~19.5 MB/s (stock 13.1): use a V30 card. A 4K file splits ~every 3 min 20 s (each file still
 stops just under 4 GB); remaining-time shows ~2/3 of stock. A slow card stops the recording with a card error.
 """
+from __future__ import annotations
+
 import struct
 
 TABLE = 0x605374C0

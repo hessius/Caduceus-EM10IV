@@ -41,6 +41,8 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
     +1..6   6 x s8 matrix [m01, m02, m10, m12, m20, m21] in 1/128 units (-64..64)
     +7..15  0
 """
+from __future__ import annotations
+
 import argparse
 import json
 import struct

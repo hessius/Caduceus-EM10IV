@@ -1,4 +1,6 @@
 """#37 Tier -1: per-look v4 base curve (gamma row pointer rewrite)."""
+from __future__ import annotations
+
 from pathlib import Path
 
 SEC2_AT = 0x6055B6B0

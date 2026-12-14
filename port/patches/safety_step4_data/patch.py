@@ -1,4 +1,6 @@
 """Stage 2 safety patch: Harmless reversible rec_limit 1740s -> 7200s constant edit."""
+from __future__ import annotations
+
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:

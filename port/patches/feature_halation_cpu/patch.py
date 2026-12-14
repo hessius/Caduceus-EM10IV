@@ -1,4 +1,6 @@
 """Opt-in highlight-threshold CPU halation (Y > 224 glow pass + 30s WDT, #99)."""
+from __future__ import annotations
+
 from pathlib import Path
 import struct
 

@@ -1,4 +1,6 @@
 """Stage 4 patch: SD card C:\\EM10MOD\\LOOKS.BIN loader + opt-in DEBUG.TXT->CADLOG.TXT logger."""
+from __future__ import annotations
+
 from pathlib import Path
 
 

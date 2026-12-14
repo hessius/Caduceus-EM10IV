@@ -10,6 +10,8 @@ caduceus-om3 / emudojo (`analysis/guess` on E140 until hardware probe).
 A 16-byte sentinel header is written at 0x6121c000 (`E14S`) so runtime probes
 or unit tests can verify Section 6's extended range was copied to RAM.
 """
+from __future__ import annotations
+
 import struct
 
 SEC6_EXT_BASE = 0x6121C000

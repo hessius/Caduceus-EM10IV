@@ -6,6 +6,8 @@ Also hooks the C3D atlas #3 upload (sole vgCreateImageDataDMP caller) to
 repaint the 43 96x72 ART sprites (atlas indices 37..79) with numbered tiles
 at runtime, overriding the stock sample thumbnails in the live-view strip.
 """
+from __future__ import annotations
+
 import io
 import math
 import struct

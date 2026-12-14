@@ -5,6 +5,8 @@ Row layout: +0 mode (0x80/0x91), +1 0x01, +2 R, +3 0x01, +4 G, +5 0x01, +6 B.
 Stock rows attenuate G against R/B (the magenta cast). This patch raises G by
 8% (clamped) across the 15 colour-temp steps, matching the upstream E-P7 fix.
 """
+from __future__ import annotations
+
 TABLE = 0x60244746
 ROWS, ROW = 225, 26
 SINGLES = (0x60244556, 0x6024461A, 0x60245E92)

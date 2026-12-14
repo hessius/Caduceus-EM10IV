@@ -3,11 +3,11 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> **`v0.1.0` is camera-tested** (2026-12-04): Gate A (ART), Gate B (Color Creator >4) and Gate C
-> (edge/stress, Color Creator build) passed with no crashes, freezes, or corruption. Evidence:
-> `port/docs/test_logs/phase4_hardware.md`.
+> **`v0.4.0` is camera-tested** (2026-12-13). Evidence: `port/docs/test_logs/phase4_hardware.md` §12.
 
-## Quick path — turnkey installer
+## Development installer (not the published release)
+
+The launchers build development feature sets. For the camera-tested release, skip to section 0 and use Option A.
 
 If you do not want to run the CLI manually, use the launcher for your OS:
 
@@ -54,12 +54,13 @@ You need:
 - A **fully charged battery** (100%).
 - A **camera-formatted SD card**.
 - A second SD card (or folder) prepared as a **dedicated Stock Restore card** — label it.
-- A computer with **Python 3.10+** and `numpy`.
+- A computer with **Python 3.9+** and `numpy`.
 - The official **E-M10 IV v1.1** firmware file (see below).
 
 ### Get and verify the stock firmware
 
-Download `OLY_E_140_1100_0000_0000.BIN` from OM System's E-M10 Mark IV firmware page and verify it:
+OM System offers no direct `.BIN` download. Use the command in the [README](../README.md#2-download-the-official-firmware),
+then verify the file:
 
 ```bash
 shasum -a 256 OLY_E_140_1100_0000_0000.BIN
@@ -81,8 +82,8 @@ The firmware is not distributed with this project.
 ```bash
 python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.1.0/edits.json \
-  --gate-b --dist dist/v0.1.0
+  --from-edits port/releases/v0.4.0/edits.json \
+  --dist dist/v0.4.0
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -95,22 +96,16 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
+python3 port/scripts/build_em10iv.py --release v0.4.0 --film-entry full-art --sharp-off --fw-version 0.4
 ```
-
-`--ux art_filter` builds the ART Filter UX; `--ux color_creator` builds the Color Creator UX (a separate build
-— it is not part of the `v0.1.0` ART artifact).
-
-`--gate-b` is no longer required (it is accepted and ignored); the builder writes the card-flashable
-`DCOLYMP/E1409999.BIN` directly.
 
 ### Output
 
 ```
-dist/v0.1.0/
+dist/v0.4.0/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
-├── EM10MOD/LOOKS.BIN      sample look pack (replace with a Control Panel export) -> SD card
+├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
 ├── README.txt
 └── SHA256SUMS.txt
 ```
@@ -144,7 +139,7 @@ Eject the card properly.
 3. The light stays **solid** while the update is written. **Do not power off, open the battery door, or remove
    the card.**
 4. When the light **blinks steadily (~2 Hz)**, the update is finished. Power the camera off, then on normally.
-5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.1`**.
+5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.4`**.
 6. On the computer, **delete `DCOLYMP/E1409999.BIN`** from the shooting card. Keep `EM10MOD/`.
 
 **If the light blinks fast immediately** (no solid phase), the camera rejected the file and nothing was
@@ -154,13 +149,11 @@ written. Rebuild, re-copy, and try again.
 
 - **ART Filter:** *Picture Mode → Art Filter → ART1..ART16* (I/II/III variations). Look names replace stock
   filter names.
-- **Color Creator (only in a `--ux color_creator` build):** *Picture Mode → Color Creator*, turn the Hue wheel
-  (`0 .. min(n,30)-1` = look index; higher values keep stock Color Creator).
+- **Color Creator:** stock in `v0.4.0`.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
-- The `LOOKS.BIN` in the build is only a **four-look diagnostic sample**. For real looks, open the live
+- The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7
-  target until the E-M10 IV target is upstream), and replace `EM10MOD/LOOKS.BIN`. The E-P7 export is
-  byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
+  target) and replace `EM10MOD/LOOKS.BIN`.
 
 See [`LOOKS.md`](LOOKS.md) for slot mapping, share codes, and diagnostics.
 
@@ -184,13 +177,6 @@ Keep the restore file on your computer for as long as you use the modified firmw
 
 More: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
-## Known limitations in `v0.1.0`
+## Known limitations
 
-- The release build patches the main `0x100` component only; ART live-view thumbnails are **not** included
-  (see issue #20).
-- Colour/matrix calibration beyond the neutral-WB fix is still in progress (issue #16).
-- Color Creator 4-look MVP is camera-tested; 12-look and 31-look packs are camera-tested (the 31-look test
-  used the latest Color Creator build, 2026-12-04); the 32-look pack is emulator-verified. The `v0.1.0`
-  artifact is the **ART** build; Color Creator requires a separate `--ux color_creator` build.
-- Glow, halation, grain, clarity and alternative aspect ratios are not implemented; they are tracked in the
-  modular expansion roadmap (#37 for extended look effects, #38 for XPan/21:9).
+See [`RELEASE_NOTES.md`](RELEASE_NOTES.md) and [`known_issues.md`](../port/docs/known_issues.md).
