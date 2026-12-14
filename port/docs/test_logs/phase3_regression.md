@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-13T16:47:43.599Z
+**Date:** 2026-12-14T08:03:26.083Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -127,7 +127,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
-- **installer default base curve + LCD tint + grain, --features ir-swap: PASS**
+- **installer: default == --from-edits v0.4.1; --ir-swap --movie-4k-150 = release module list + flags: PASS**
   [PASS] bytes: site 0x603be3fb -> gate 0x6055b6cc -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
   [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal

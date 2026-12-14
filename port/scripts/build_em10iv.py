@@ -794,16 +794,9 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
                 looks_sha=looks_sha, diff_bytes=diff_bytes)
 
 
-def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
-                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
-                  extra_modules: list[str] | None = None):
-    if not RELEASE_TAG_RE.fullmatch(tag):
-        raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
-    if with_thumbnails:
-        raise RuntimeError(
-            "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
-            "serialisable and #20 is not camera-tested. Use --package-all for test builds."
-        )
+def release_modules(ux: str, film_entry: str | None = None,
+                    extra_modules: list[str] | None = None) -> tuple[list[str], str, str | None]:
+    """Module list, ux label and entry mode of a release build (shared with caduceus_install.py)."""
     entry_mode = None
     if film_entry:
         if film_entry not in FILM_ENTRY_TARGETS:
@@ -821,6 +814,14 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     for extra in extra_modules or []:
         if extra not in mods:
             mods.append(extra)
+    return mods, ux, entry_mode
+
+
+def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
+                       film_entry: str | None = None, extra_modules: list[str] | None = None):
+    """Assemble a release edit set from the patch sources (needs the MN10300 toolchain).
+    Writes nothing; returns (spec, rows, ux)."""
+    mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
     spec, rows, comp_patches = build_modules(
         cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode
     )
@@ -829,6 +830,20 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
     if film_entry:
         spec["release"]["film_entry"] = film_entry
+    return spec, rows, ux
+
+
+def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
+                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
+                  extra_modules: list[str] | None = None):
+    if not RELEASE_TAG_RE.fullmatch(tag):
+        raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
+    if with_thumbnails:
+        raise RuntimeError(
+            "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
+            "serialisable and #20 is not camera-tested. Use --package-all for test builds."
+        )
+    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules)
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -924,12 +939,22 @@ def main():
     ap.add_argument("--movie-4k-150", action="store_true",
                     help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
     ap.add_argument("--video-rot", action="store_true",
-                    help="With --release: add feature_video_rot (vertical clips get a rotation matrix in the MOV video tkhd, #125)")
+                    help="With --release: feature_video_rot is now on by default; kept so old commands still work")
+    ap.add_argument("--no-video-rot", action="store_true",
+                    help="With --release: leave out feature_video_rot (vertical clips get a rotation matrix in the "
+                         "MOV video tkhd, #125). On by default from v0.4.1 for targets with the Sec 6 extension "
+                         "(full-art, full-ux); camera-tested in v0.4.1-test-all")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
     if args.force_release and not args.release:
         ap.error("--force-release is only valid with --release")
+    if args.no_video_rot and (args.video_rot or not args.release):
+        ap.error("--no-video-rot is only valid with --release, without --video-rot")
+    # #125: from v0.4.1, vertical-video rotation is part of every release build whose target carries the Sec 6
+    # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
+    if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
+        args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "

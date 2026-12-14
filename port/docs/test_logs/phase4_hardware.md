@@ -472,3 +472,20 @@ Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, 
 - [ ] Remove `EM10MOD/LOOKS.BIN`: Color Creator is 100% stock.
 - [ ] Power-cycle, cold boot in P with CC selected: no boot loop; one more CC look shot.
 - Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
+
+## 17. v0.4.1 release smoke test (ART-only + vertical video) — pending
+
+- **Build:** `dist/v0.4.1/`, recipe `port/releases/v0.4.1/edits.json`, fw label `0.4`,
+  `--film-entry full-art --sharp-off` (vertical-video rotation now on by default). `DCOLYMP/E1409999.BIN` =
+  `98b2f7d659ccd758bd5407261ead3c71a357e338ef6799bd2fb567fa786f76f9`, restore `9de6891f…`, starter LOOKS `bd30fb34…`.
+  Also what the rewritten installer builds with no options.
+- **Why a smoke test:** the edit set is the camera-tested v0.4.0 (§12) + the 5 `feature_video_rot` edits, none changed
+  (identical to `v0.4.1-test-rot2`, never flashed). In §15 the rotation dispatch hook used section gate `0x61378c68`
+  because IR swap took `0x6055b7e0`; here it uses `0x6055b7e0`. `emulator-only`: full Phase 3 regression, binary audit.
+- **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.1/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG.
+- [ ] Setup → Firmware shows Caduceus 0.4. Cold boot in P, A, ART: no boot loop.
+- [ ] ART captures (JPEG + ORF): a grain look (HP5 Plus), Split Glow; a 5-frame burst.
+- [ ] Movie: a level clip has no rotation; a vertical clip plays upright on a computer or phone; a clip plays on the camera.
+- [ ] Picture Mode → Color Creator: stock behaviour, a capture saves JPEG + ORF.

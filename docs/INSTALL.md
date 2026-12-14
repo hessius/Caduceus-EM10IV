@@ -3,20 +3,21 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> **`v0.4.0` is camera-tested** (2026-12-13). Evidence: `port/docs/test_logs/phase4_hardware.md` §12.
+> **`v0.4.1`** = the camera-tested `v0.4.0` (§12) + vertical-video rotation, with no other edit changed.
+> Rotation is `camera-tested` in `v0.4.1-test-all` (2026-12-13, §15); the exact `v0.4.1` file awaits its own
+> smoke test. Evidence: `port/docs/test_logs/phase4_hardware.md`.
 
-## Development installer (not the published release)
+## Easiest: the installer
 
-The launchers build development feature sets. For the camera-tested release, skip to section 0 and use Option A.
+Double-click the launcher for your system, or run it from a terminal:
 
-If you do not want to run the CLI manually, use the launcher for your OS:
+- macOS: **`Build Caduceus (Mac).command`**
+- Windows: **`Build Caduceus (Windows).bat`**
+- Linux: **`./build-caduceus-linux.sh`**
 
-- macOS: double-click **`Build Caduceus (Mac).command`**
-- Windows: double-click **`Build Caduceus (Windows).bat`**
-- Linux: run **`./build-caduceus-linux.sh`**
-
-The installer asks where film simulations should live (**ART Filter**, **Color Creator**, or **Both**),
-finds/verifies the official stock firmware, and writes a ready-to-copy **`SD card files/`** folder:
+On first run it sets up Python (a `.venv` folder with `numpy`). It finds and verifies the official stock
+firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), then builds the published release,
+byte-identical to Option A below, into a ready-to-copy **`SD card files/`** folder:
 
 ```
 SD card files/
@@ -24,22 +25,23 @@ SD card files/
 ├── restore/E1409999.BIN
 ├── EM10MOD/LOOKS.BIN
 ├── BUILD_INFO.txt
+├── README.txt
 └── SHA256SUMS.txt
 ```
 
-It does **not** flash the camera. Continue with §3–§4 to copy and flash, or use the CLI below.
+It does **not** flash the camera. Continue with §3–§4.
 
-**Default features:** the default build now includes the per-look base curve and the LCD
-green/magenta trim. Both are camera-tested (user-reported, 2026-12-05) on the combined build.
+**Options** (terminal only, e.g. `./build-caduceus-linux.sh --movie-4k-150`). These change the firmware, so they
+are built from the patch sources and need the MN10300 toolchain (Option B); without it the installer says so and
+stops.
 
-**IR swap opt-in:** `--features ir-swap` adds the IR R↔B channel swap for infrared-converted
-bodies only. It is `emulator-only` and not camera-tested; do **not** use it on a normal camera.
-Example:
+| Option | What it does |
+|---|---|
+| `--ir-swap` | Swaps red and blue, for **infrared-converted bodies only**. Do not use it on a normal camera. |
+| `--movie-4k-150` | Records 4K at 150 Mbit/s instead of 100. Needs a V30 card. |
+| `--no-video-rot` | Leaves out vertical-video rotation (the build then equals `v0.4.0`). |
 
-```bash
-python3 port/scripts/caduceus_install.py --yes --film-entry both \
-  --features ir-swap --out "SD card files"
-```
+`--ir-swap --movie-4k-150` gives the same firmware as the camera-tested `v0.4.1-test-all` (§15).
 
 ## 0. Check your camera
 
@@ -82,8 +84,8 @@ The firmware is not distributed with this project.
 ```bash
 python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.4.0/edits.json \
-  --dist dist/v0.4.0
+  --from-edits port/releases/v0.4.1/edits.json \
+  --dist dist/v0.4.1
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -96,13 +98,16 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.4.0 --film-entry full-art --sharp-off --fw-version 0.4
+python3 port/scripts/build_em10iv.py --release v0.4.1 --film-entry full-art --sharp-off --fw-version 0.4
 ```
+
+Vertical-video rotation is included by default; add `--no-video-rot` to leave it out, or `--ir-swap` /
+`--movie-4k-150` to opt in.
 
 ### Output
 
 ```
-dist/v0.4.0/
+dist/v0.4.1/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
 ├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
@@ -149,7 +154,9 @@ written. Rebuild, re-copy, and try again.
 
 - **ART Filter:** *Picture Mode → Art Filter → ART1..ART16* (I/II/III variations). Look names replace stock
   filter names.
-- **Color Creator:** stock in `v0.4.0`.
+- **Color Creator:** stock in `v0.4.1`.
+- **Vertical video:** a clip started with the camera on its side is tagged with its rotation (±90°, or 180°
+  upside down), so it plays upright on computers and phones. The orientation at the start of the clip is kept.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
 - The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7
