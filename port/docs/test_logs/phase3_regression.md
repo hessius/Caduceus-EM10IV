@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-14T17:50:38.260Z
+**Date:** 2026-12-14T23:39:27.539Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: aed76ffe2cc69225d0d56a8ce0b8f0cf97edf745fe3522d289d64ea193a18e45
-- Build 2 SHA256SUMS hash: aed76ffe2cc69225d0d56a8ce0b8f0cf97edf745fe3522d289d64ea193a18e45
+- Build 1 SHA256SUMS hash: 5f5112b5fc49b49775c3ec68ad3e57e854d9d34c05d19c02cdfb68c3ce5bba44
+- Build 2 SHA256SUMS hash: 5f5112b5fc49b49775c3ec68ad3e57e854d9d34c05d19c02cdfb68c3ce5bba44
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -191,18 +191,22 @@ Generating canonical LOOKS.BIN fixtures...
 - **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)
-  [PASS] static: 127 feature_aspect_pano edits, none in the base build; Sec 6 ext 372 B inside 0x6122b600..0x6122bc00
+  [PASS] static: 139 feature_aspect_pano edits, none in the base build; Sec 6 ext 864 B inside 0x6122b600..0x6122bc00
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
   [PASS] W/S/D: 183 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 16:9 640x360, AF rows/cols = 16:9 9/11 | 3/5
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
-  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [6, 7, 1, 3, 2, 4, 9]
-  [PASS] static: 127 feature_aspect_pano edits, none in the base build; Sec 6 ext 372 B inside 0x6122b600..0x6122bc00
+  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
+  [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
+  [PASS] static: 139 feature_aspect_pano edits, none in the base build; Sec 6 ext 864 B inside 0x6122b600..0x6122bc00
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
   [PASS] W/S/D: 183 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 16:9 640x360, AF rows/cols = 16:9 9/11 | 3/5
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
-  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [6, 7, 1, 3, 2, 4, 9]
+  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
+  [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
 - **#38 XPan (`--xpan`): validator, capture W/H, S1-S10 switches, AF chains, 5 Sec 6 lookup hooks vs the same build without the module; stacked with --movie-log: PASS** (emulator-only)
 
 ## #123 rs probe (`caduceus_both_full_ux_rs_probe`)
@@ -217,7 +221,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 13 committed recipes rebuild byte-identically from source
-  early pools (Sec 1/7/2): 609 B used of 3216 B, gates only
+  early pools (Sec 1/7/2): 616 B used of 3216 B, gates only (plus the 7 B xpan value list)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## Summary

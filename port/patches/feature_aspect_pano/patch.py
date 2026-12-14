@@ -4,9 +4,12 @@ E140 port of the E-P7 aspect work (refs/caduceus-ep7/docs/ASPECT.md, patches/asp
 on E140 (every site disassembled / byte-checked here; see port/docs/xpan_aspect.md). The hidden stock aspect
 ids 6 (7:6) and 7 (6:5) are repurposed as Panorama 65:24 and Wide 21:9:
 
-* selectable: validator sid 270 list -> a stock 7-byte run [6,7,1,3,2,4,9] (Sec 2 data, loaded before any
-  reader), main-menu option list (8 entries, text "Panorama"/"Wide", strings 241/2661), Live Control / SCP
-  option strip record (7 entries, text); the row-16 icon list stays stock (blank label for 6/7);
+* selectable: validator sid 270 list -> [1,3,2,4,9,6,7] (7 new bytes at the end of the Sec 1 tail, loaded
+  first, so before the Sec 2 record that points at it), main-menu option list (8 entries, text
+  "Panorama"/"Wide", strings 241/2661), Live Control / SCP option strip record (7 entries, text);
+* SCP pop-up strip (Lv_Control row 16): 7-entry lists in Sec 6 ext: the five stock icon entries plus two
+  kind-5 (inline ASCII) entries "XPan" / "21:9"; pixel-size title readout 0x60e9f01d gets a 7-column table
+  in Sec 6 ext (without it ids 6/7 miss and the caller prints stale stack);
 * capture: the 43 per-aspect size tables + split capture W/H rows + rec-view rows (upstream values,
   `tables.json`), the ORF AspectFrame dispatch (ids 6/7 -> width-limited case), the UI 640-class size
   switches S1-S4 / playback frame S10 (dead 5:4/7:6/6:5 case blocks rewritten in place, 640 x 240 / 272),
@@ -33,7 +36,8 @@ LIMIT = 0x6122BC00
 # ---- selectability ---------------------------------------------------------------------------------
 VREC = 0x604D1134             # validator record sid 270 {u16 270, u16 0x80, list, alt, u8 count 5, 1, 0, 1}
 VLIST_STOCK = 0x604CDE84      # [1,3,2,4,9]
-VLIST_NEW = 0x604CE2A8        # stock bytes 06 07 01 03 02 04 09 (tails of two other validator lists, Sec 2)
+VLIST_NEW = 0x602107F8        # 7 new bytes at the end of the Sec 1 tail (0x60210078..0x60210800, loads first)
+VALUES_NEW = bytes([1, 3, 2, 4, 9, 6, 7])
 MENU_DESC = 0x6115FAF0        # {u16 270, u16 6, u32 0x6115f410}
 MENU_LIST = 0x6115F410        # 6 x {u32 value, u16 type, u16 string, u32 cond}: 1,3,2,4,9,10
 MENU_COND = 0x6115E618
@@ -41,6 +45,24 @@ SCP_REC = 0x6115BBFC          # {u16 270, u16 5, A, B}
 SCP_A, SCP_B, SCP_COND = 0x6115A9B4, 0x6115A9F0, 0x61159150
 ROW16 = 0x61150084            # Lv_Control row 16 {u32 16, A 0x6114c180, B 0x6114c1bc, u32 5}
 ROW16_A, ROW16_B = 0x6114C180, 0x6114C1BC
+ROW16_COND = 0x61148F04
+KIND_TEXT = 5                 # option entry {value, u16 5, u16 0, ASCII ptr}: label_by_value draws it inline
+ROW16_TEXT = ((6, b"XPan"), (7, b"21:9"))
+
+# ---- pixel-size title readout 0x60e9f01d (d0 aspect, d1 size key, a0 &w, a1 &h) --------------------------
+RD_IDS = 0x611D11E4           # u16[5] = 1,3,2,4,9
+RD_ROWS = 0x611D11EE          # 10 x {u16 key, u16 w[5], u16 h[5]}
+# size key -> id-6 row of the u32 {id, w, h} capture table (tables.json) whose stock-id rows equal that key's
+RD_SRC = {0: 0x60B7DCEC, 13: 0x60B7DB84, 11: 0x60B7DA94, 8: 0x60B7D92C, 7: 0x60B7D8B4, 6: 0x60B7E0D4,
+          5: 0x60B7E05C, 3: 0x60B7DDDC, 20: 0x60B7DECC, 21: 0x60B7DF44}
+# literal sites (the 4-byte literal, instruction + 2): (addr, stock target, offset into ids'/rows')
+RD_LITS = [(0x60E9F02C, RD_ROWS + 2, "rows", 2), (0x60E9F034, RD_ROWS + 12, "rows", 16),
+           (0x60E9F069, RD_ROWS, "rows", 0), (0x60E9F07C, RD_IDS, "ids", 0), (0x60E9F0B1, RD_ROWS, "rows", 0)]
+RD_IMMS = [(0x60E9F09E, "a505", "a507", "cmp 5,d1 -> 7 (id count)"),
+           (0x60E9F0A4, "2016", "201e", "add 22,a0 -> 30 (row size)"),
+           (0x60E9F0AA, "f90216", "f9021e", "mul 22,d2 -> 30 (row size)"),
+           (0x60E9F08F, "200c", "2010", "add 12,a0 -> 16 (h column)"),
+           (0x60E9F0C3, "220c", "2210", "add 12,a2 -> 16 (h column, log)")]
 STR_PANORAMA, STR_WIDE = 241, 2661   # English bank: "Panorama", "Wide" (same ids as E-P7)
 
 # ---- capture-side dispatch -------------------------------------------------------------------------
@@ -114,16 +136,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_aspect_pano: {why}: no-op edit at {addr:#x}")
         edits.append({"kind": "0x100", "addr": f"0x{addr:08x}", "expect": exp.hex(), "new": new.hex(),
                       "why": f"feature_aspect_pano: {why}"})
-        if not (0x6121C000 <= addr < 0x6122C000):
+        if not (0x6121C000 <= addr < 0x6122C000 or addr == VLIST_NEW):     # tail / ext: audit ranges
             allow.append((addr, addr + len(new)))
 
     # -- validator --------------------------------------------------------------------------------------
     sid, attr, lst, alt, cnt = struct.unpack("<HHIIB", at(VREC, 13))
     if (sid, attr, lst, alt, cnt) != (270, 0x80, VLIST_STOCK, 0, 5) or list(at(VLIST_STOCK, 5)) != [1, 3, 2, 4, 9]:
         raise RuntimeError("feature_aspect_pano: validator record sid 270 not stock")
-    if list(at(VLIST_NEW, 7)) != [6, 7, 1, 3, 2, 4, 9]:
-        raise RuntimeError("feature_aspect_pano: stock 7-byte run 0x604ce2a8 is not [6,7,1,3,2,4,9]")
-    edit(VREC + 4, struct.pack("<I", VLIST_NEW), "validator sid 270 list -> stock run [6,7,1,3,2,4,9] @0x604ce2a8")
+    edit(VLIST_NEW, VALUES_NEW, f"aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @{VLIST_NEW:#x}",
+         expect=b"\xff" * len(VALUES_NEW))
+    edit(VREC + 4, struct.pack("<I", VLIST_NEW), f"validator sid 270 list -> [1,3,2,4,9,6,7] @{VLIST_NEW:#x}")
     edit(VREC + 12, b"\x07", "validator sid 270 count 5 -> 7")
 
     # -- option lists (Sec 6 extension data) ------------------------------------------------------------
@@ -156,18 +178,75 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     data += b"".join(scp["A"])
     b_new = DATA_AT + len(data)
     data += b"".join(scp["B"])
+    # SCP pop-up strip (row 16): stock icon entries + two kind-5 inline-text entries, strings behind the lists
+    r16 = {}
+    for name, addr in (("A", ROW16_A), ("B", ROW16_B)):
+        rows = stock_list(addr, 5, 3, ROW16_COND)
+        if [struct.unpack_from("<I", r)[0] for r in rows] != [1, 3, 2, 9, 4]:      # stock order; lookup by value
+            raise RuntimeError(f"feature_aspect_pano: row-16 list {name} values not stock")
+        r16[name] = rows
+    r16_a = DATA_AT + len(data)
+    r16_b = r16_a + 12 * 7
+    str_at, strings = {}, b""
+    for value, text in ROW16_TEXT:
+        str_at[value] = r16_b + 12 * 7 + len(strings)
+        strings += text + b"\0"
+    for name in ("A", "B"):
+        data += b"".join(r16[name] + [_ent(v, KIND_TEXT, 0, str_at[v]) for v, _ in ROW16_TEXT])
+    data += strings
+    data += b"\xff" * (len(data) & 1)
+
+    # pixel-size readout: 7-column copy (ids 1,3,2,4,9,6,7); 6/7 = the capture sizes this module writes
+    if at(RD_IDS, 10) != struct.pack("<5H", 1, 3, 2, 4, 9):
+        raise RuntimeError("feature_aspect_pano: size readout id table not stock")
+    tables = json.loads((HERE / "tables.json").read_text())["edits"]
+    caps = {int(t["addr"], 16): t for t in tables}
+    rows_new, keys = b"", []
+    for i in range(10):
+        key, *wh = struct.unpack("<11H", at(RD_ROWS + 22 * i, 22))
+        w, h = wh[:5], wh[5:]
+        keys.append(key)
+        src = RD_SRC.get(key)
+        if src is None:
+            raise RuntimeError(f"feature_aspect_pano: size readout key {key} unknown")
+        new6 = []
+        for value, addr in ((6, src), (7, src + 12)):
+            vid, vw, vh = struct.unpack("<III", bytes.fromhex(caps[addr]["new"]))
+            if vid != value:
+                raise RuntimeError(f"feature_aspect_pano: capture row {addr:#x} is not id {value}")
+            new6.append((vw, vh))
+        for j, vid in enumerate((1, 3, 2, 4, 9)):     # capture table rows are indexed by id
+            got = struct.unpack("<III", at(src + 12 * (vid - 6), 12))
+            if got != (vid, w[j], h[j]):
+                raise RuntimeError(f"feature_aspect_pano: readout key {key} id {vid} {w[j]}x{h[j]} != capture "
+                                   f"row {got} of the table at {src:#x}")
+        rows_new += struct.pack("<15H", key, *w, new6[0][0], new6[1][0], *h, new6[0][1], new6[1][1])
+    if keys != [0, 13, 11, 8, 7, 6, 5, 3, 20, 21]:
+        raise RuntimeError(f"feature_aspect_pano: size readout keys {keys} not stock")
+    ids_new = DATA_AT + len(data)
+    data += struct.pack("<7H", 1, 3, 2, 4, 9, 6, 7)
+    rows_at = DATA_AT + len(data)
+    data += rows_new
     if DATA_AT + len(data) > LIMIT or at(DATA_AT, len(data)) != b"\xff" * len(data):
         raise RuntimeError("feature_aspect_pano: data window not free")
     edit(DATA_AT, data, f"option lists in Sec 6 ext: main menu 8 @{DATA_AT:#x}, SCP A' 7 @{a_new:#x}, "
-                        f"B' 7 @{b_new:#x} (+6 Panorama, +7 Wide, text)", expect=b"\xff" * len(data))
+                        f"B' 7 @{b_new:#x} (+6 Panorama, +7 Wide, text), row-16 A' @{r16_a:#x} B' @{r16_b:#x}, "
+                        f"size readout ids @{ids_new:#x} rows @{rows_at:#x}", expect=b"\xff" * len(data))
     edit(MENU_DESC + 2, struct.pack("<HI", 8, DATA_AT), "main-menu Image Aspect descriptor: count 6 -> 8, list -> ext")
     edit(SCP_REC + 2, struct.pack("<HII", 7, a_new, b_new), "SCP/Live Control 270 record: count 5 -> 7, lists -> ext")
-    # Lv_Control row 16 (ROW16) stays stock on purpose: its lists are type-3 icons only and a 6/7 lookup
-    # miss leaves the cell label blank (upstream ran that state for many releases); a type-4 text entry there
-    # was never run on any camera.
+    edit(ROW16 + 4, struct.pack("<III", r16_a, r16_b, 7), "Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext")
+
+    # -- pixel-size title readout -----------------------------------------------------------------------
+    new_base = {"ids": ids_new, "rows": rows_at}
+    for lit, old, kind, off in RD_LITS:
+        if at(lit - 2, 1) != b"\xfc":
+            raise RuntimeError(f"feature_aspect_pano: size readout literal {lit:#x} opcode not stock")
+        edit(lit, struct.pack("<I", new_base[kind] + off), f"size readout literal @{lit:#x} -> {kind}'+{off}",
+             expect=struct.pack("<I", old))
+    for a, old, new, why in RD_IMMS:
+        edit(a, bytes.fromhex(new), f"size readout {why}", expect=bytes.fromhex(old))
 
     # -- capture-side tables (upstream values, byte-checked) ----------------------------------------------
-    tables = json.loads((HERE / "tables.json").read_text())["edits"]
     for t in tables:
         edit(int(t["addr"], 16), bytes.fromhex(t["new"]), f"{t['why'][:110]} [E-P7 {t['ep7']}]",
              expect=bytes.fromhex(t["expect"]))
@@ -264,4 +343,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     return {"name": "feature_aspect_pano", "edits": edits, "allowlisted_sites": allow,
             "symbols": {k: hex(v) for k, v in out.items()},
-            "data": {"menu_list": hex(DATA_AT), "scp_a": hex(a_new), "scp_b": hex(b_new)}}
+            "data": {"menu_list": hex(DATA_AT), "scp_a": hex(a_new), "scp_b": hex(b_new), "values": hex(VLIST_NEW),
+                     "row16_a": hex(r16_a), "row16_b": hex(r16_b), "size_ids": hex(ids_new),
+                     "size_rows": hex(rows_at)}}

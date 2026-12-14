@@ -477,12 +477,13 @@
       ],
       "conflicts": [],
       "sections": [
+        1,
         2,
         4,
         5,
         6
       ],
-      "estimated_bytes": 384,
+      "estimated_bytes": 896,
       "hooks": [
         "0x60dcf86d",
         "0x60df0298",
@@ -490,7 +491,7 @@
         "0x60e276e9",
         "0x60e3075f"
       ],
-      "description": "XPan 65:24 (Panorama) and 21:9 (Wide) still aspects (build flag --xpan, #38): hidden ids 6/7 repurposed. Validator sid 270 -> stock run [6,7,1,3,2,4,9]; menu/SCP/row-16 option lists (text) in Sec 6 ext 0x6122b700; capture size tables, ORF frame, UI 640-class switches S1-S6/S10 (in place); live view/AF/AE treat 6/7 as 16:9 (ratio pairs, CapThr S7-S9, AF chains/window rows in place; AF selector/frame/metering/selected-point lookups via 5 Sec 6 hooks -> stubs 0x6122b600). See port/docs/xpan_aspect.md."
+      "description": "XPan 65:24 (Panorama) and 21:9 (Wide) still aspects (build flag --xpan, #38): hidden ids 6/7 repurposed. Validator sid 270 -> new list [1,3,2,4,9,6,7] (7 B, Sec 1 tail 0x602107f8); menu/SCP option lists (text), SCP strip row-16 lists (icons + inline 'XPan'/'21:9') and the 7-column size readout table in Sec 6 ext 0x6122b700 (readout 0x60e9f01d retargeted); capture size tables, ORF frame, UI 640-class switches S1-S6/S10 (in place); live view/AF/AE treat 6/7 as 16:9 (ratio pairs, CapThr S7-S9, AF chains/window rows in place; AF selector/frame/metering/selected-point lookups via 5 Sec 6 hooks -> stubs 0x6122b600). See port/docs/xpan_aspect.md."
     }
   }
 }

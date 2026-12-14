@@ -21,6 +21,10 @@ import build_em10iv as B  # noqa: E402
 FROZEN_TAGS = ("v0.4.0", "v0.4.0-4k150", "v0.4.0-irswap", "v0.4.0-test-ir-4k", "v0.4.1", "v0.4.1-test-all",
                "v0.4.1-test-all-cc2", "v0.4.1-test-cc2", "v0.4.1-test-rot2", "v0.5.0-probe-rs", "v0.5.0-rc1",
                "v0.5.0-test-flat", "v0.5.0-test-xpan")
+# Built before the rc3 XPan strip/title fixes changed feature_aspect_pano (docs/rc3_xpan.md): that module's edits
+# are left out of the comparison; every other module's edits must still be identical. The recipes themselves
+# replay unchanged with --from-edits.
+CHANGED_SINCE = {"v0.5.0-rc1": "feature_aspect_pano", "v0.5.0-test-xpan": "feature_aspect_pano"}
 
 
 def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
@@ -33,10 +37,12 @@ def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
                                             rel["fw_version"], film_entry, extra or None, layout="legacy")
     if spec["modules"] != rec["modules"]:
         return False, f"module list differs: {spec['modules']} != {rec['modules']}"
-    if spec["edits"] != rec["edits"]:
-        n = sum(a != b for a, b in zip(spec["edits"], rec["edits"])) + abs(len(spec["edits"]) - len(rec["edits"]))
+    skip = CHANGED_SINCE.get(tag)
+    new, old = ([e for e in s["edits"] if not (skip and e.get("why", "").startswith(skip))] for s in (spec, rec))
+    if new != old:
+        n = sum(a != b for a, b in zip(new, old)) + abs(len(new) - len(old))
         return False, f"{n} edit(s) differ"
-    return True, f"{len(spec['edits'])} edits identical"
+    return True, f"{len(new)} edits identical" + (f" ({skip} excluded)" if skip else "")
 
 
 def main() -> int:

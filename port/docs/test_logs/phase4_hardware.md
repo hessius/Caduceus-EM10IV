@@ -865,3 +865,27 @@ Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 exten
 (do not use; note when it first appeared). Same for `6` (Sec 6 beyond 0x6122c000). (The reset-head tail is not probed: rejected, AGENTS.md rule 4.)
 
 **Result:** _pending (user flashes and reports)._
+
+## 27. v0.5.0-test-xpan2: XPan / 21:9 strip and size title fixes (#38, `--xpan`) — not yet camera-tested
+
+- **Build:** `v0.5.0-test-xpan2` (`--film-entry full-ux --sharp-off --xpan --fw-version 0.5`; video rotation on by
+  default, no IR swap), recipe `port/releases/v0.5.0-test-xpan2/edits.json`, tree `dist/v0.5.0-test-xpan2/`.
+  Emulator checks `emulator-only` (`verify_xpan_emu.mjs`, port/docs/xpan_aspect.md).
+- **Changed since rc2 / test-xpan:** the SCP aspect strip order is 4:3, 16:9, 3:2, 1:1, 3:4, **XPan**, **21:9** (the
+  last two are plain text), and the size title has values for XPan and 21:9. **Live view is not changed** (it is still
+  expected to look squished for XPan / 21:9).
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-test-xpan2/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the door / pull the card while the LED is solid (wait for steady blinking);
+  delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+- [ ] 1. Flash. Does it boot normally to live view (no loop, no long black screen)? If not, restore and stop.
+- [ ] 2. SCP (OK), highlight Image Aspect, OK: seven cells, stock icons first, then "XPan" and "21:9"?
+- [ ] 3. Step right through all seven: a highlighted cell at every step, and it wraps from 21:9 back to 4:3?
+- [ ] 4. Title above the strip at each step (note it): 4:3 5184x3888, XPan 5184x1920, 21:9 5184x2224 (at L). Repeat
+      for XPan with another image size (M or S) set.
+- [ ] 5. Shoot one RAW+JPEG each in XPan and 21:9; note JPEG pixel sizes and whether playback shows them unstretched.
+- [ ] 6. Photo of the live view in XPan and 21:9 with a round object centred (documents the distortion).
+- [ ] 7. Power off/on with XPan set: still XPan?
+- [ ] 8. Set aspect back to 4:3; normal stills, playback and a short movie behave as before?
+
+**Result:** _pending (user flashes and reports)._

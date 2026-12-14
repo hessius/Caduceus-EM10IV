@@ -1026,9 +1026,12 @@ spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_ful
 assert spec.get('layout') == 'v2', spec.get('layout')
 early = [(0x60210078, 0x60210800), (0x61378C68, 0x61379000), (0x6055B690, 0x6055B800)]
 used = sum(len(bytes.fromhex(e['new'])) for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early))
-code = [e for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early) and not e['why'].startswith('section gate')]
+# one data exception: #38's 7-byte aspect value list, which its Sec 2 validator record needs loaded by then
+xpan_list = ('0x602107f8', '01030204090607')
+code = [e for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early) and not e['why'].startswith('section gate')
+        and (e['addr'], e['new']) != xpan_list]
 assert not code, [e['why'][:60] for e in code]
-print(f'early pools (Sec 1/7/2): {used} B used of 3216 B, gates only')
+print(f'early pools (Sec 1/7/2): {used} B used of 3216 B, gates only (plus the 7 B xpan value list)')
 json.dump(spec, open('${maxJson}', 'w'))
 `], { timeout: 600000 });
   if (mb.status !== 0) throw new Error(`caduceus_both_full_ux_max build failed:\n${mb.stdout}\n${mb.stderr}`);

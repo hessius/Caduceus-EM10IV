@@ -5,7 +5,13 @@
  * view, so every consumer is driven by direct execution after a real boot, on the patched build and
  * on the same build without the module ("base"), and compared:
  *   V  validator: base rejects SET 270=6 (descriptor [1,3,2,4,9]); patched accepts 6 and 7, list
- *      [6,7,1,3,2,4,9]; 5 stays rejected (checked last: a refused SET ends the session).
+ *      [1,3,2,4,9,6,7]; 5 stays rejected (checked last: a refused SET ends the session).
+ *   T  pixel-size title readout 0x60e9f01d, 10 size keys + the key-22 shortcut: ids 1,2,3,4,9 == base,
+ *      6/7 = the capture sizes of tables.json.
+ *   U  real UI: LV SCP -> Image Aspect -> pop-up strip, stepped right through all seven values: the strip
+ *      filler's cell order is 4:3 16:9 3:2 1:1 3:4 XPan 21:9 (icon cells type 3, last two inline text), the
+ *      selected cell uses the green (B) icon and, on screen, is the only highlighted cell; the title readout
+ *      is called with each value.
  *   W  capture W/H getters 0x603fd704/0x603fd718, ids 1,2,3,4,9 x classes 0..8: patched == base;
  *      ids 6/7: L 5184x1920 / 5184x2224, 1024-class 1024x384 / 1024x432, thumb 160x64.
  *   S  S1-S4/S10 640-class switches (regs), S5 ratio switch, S7-S9 CapThr LV boxes (stack):
@@ -25,6 +31,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
@@ -152,11 +159,125 @@ function afSel(E) {
   return E.rd(R(r, 'sp') + 24, 4).readUInt32LE(0);
 }
 
+// ---- pixel-size title readout -------------------------------------------------------------------------
+// 0x60e9f01d takes a size *setting id* in d1 and reads its value (the table key) into (28,sp); run it from
+// there (0x60e9f063) with the frame it would have built, for every table key.
+const SIZE_KEYS = [0, 13, 11, 8, 7, 6, 5, 3, 20, 21];
+function readout(E, ids) {
+  const out = {};
+  const scr = SP + 80;
+  for (const id of ids) for (const key of SIZE_KEYS) {
+    E.wr(scr, Buffer.from('aaaaaaaa', 'hex'));
+    E.wr(SP + 16, Buffer.concat([u32(scr), u32(scr + 2), u32(id), u32(key)]));
+    const r = E.call(0x60e9f063, {}, [0x60e9f0d2]);                 // stop at the function's ret
+    assert.equal(r.pc, hex(0x60e9f0d2), `readout id ${id} key ${key}: ${r.pc}`);
+    const b = E.rd(scr, 4);
+    out[`${id}.${key}`] = `${b.readUInt16LE(0)}x${b.readUInt16LE(2)}`;
+  }
+  // setting-id shortcut (22): row 0, column 0 (w h of 4:3), whatever the aspect
+  for (const id of ids) {
+    E.call(0x60e9f01d, { d0: id, d1: 22, a0: scr, a1: scr + 2 }, [0x60e9f0d2]);
+    const b = E.rd(scr, 4);
+    out[`${id}.22`] = `${b.readUInt16LE(0)}x${b.readUInt16LE(2)}`;
+  }
+  return out;
+}
+// ids 6/7 expected per size key (same capture sizes the module writes into the u32 {id,w,h} tables)
+const SIZE_67 = {
+  0: ['5184x1920', '5184x2224'], 13: ['3200x1184', '3200x1376'], 11: ['2560x944', '2560x1104'],
+  8: ['1600x592', '1600x688'], 7: ['1280x480', '1280x544'], 6: ['1024x384', '1024x432'],
+  5: ['640x240', '640x272'], 3: ['1920x704', '1920x816'], 20: ['8160x3008', '8160x3504'],
+  21: ['5760x2128', '5760x2464'],
+};
+
+// ---- SCP pop-up strip through the real UI -------------------------------------------------------------
+// Fresh E140 NVRAM: Custom Menu C1 -> Control Settings -> P/A/S/M = LV-SCP, leave the menu, OK (SCP),
+// move to the Image Aspect tile, OK (pop-up strip).
+const TO_LV_SCP = ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'right', 'ok',
+  'down', 'right', 'down', 'ok'];
+const FILLER = 0x60df4ac7;                                  // default strip cell filler (a1 cells, d1 n)
+const ORDER = [1, 3, 2, 4, 9, 6, 7];
+const ICON_A = { 1: 0x1dd, 3: 0x1dc, 2: 0x1de, 9: 0x1df, 4: 0x976 };   // stock row-16 A / B resource ids
+const ICON_B = { 1: 0x1d8, 3: 0x1d7, 2: 0x1d9, 9: 0x1db, 4: 0x975 };
+const cellX = (i) => 126 + 67 * i;                          // strip cell i: screen x .. +66, y 420..474
+
+function png(file) {                                        // 8-bit RGB/RGBA, non-interlaced
+  const f = fs.readFileSync(file);
+  let w, h, ch; const idat = [];
+  for (let o = 8; o < f.length;) {
+    const n = f.readUInt32BE(o), t = f.toString('ascii', o + 4, o + 8), d = f.subarray(o + 8, o + 8 + n);
+    if (t === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ch = d[9] === 6 ? 4 : 3; assert.ok(d[8] === 8 && (d[9] === 2 || d[9] === 6)); }
+    if (t === 'IDAT') idat.push(d);
+    o += 12 + n;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), row = w * ch, px = Buffer.alloc(row * h);
+  for (let y = 0; y < h; y++) {
+    const ft = raw[y * (row + 1)];
+    for (let x = 0; x < row; x++) {
+      const a = x >= ch ? px[y * row + x - ch] : 0, b = y ? px[(y - 1) * row + x] : 0, c = y && x >= ch ? px[(y - 1) * row + x - ch] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][ft];
+      px[y * row + x] = (raw[y * (row + 1) + 1 + x] + pred) & 255;
+    }
+  }
+  return { w, h, ch, px };
+}
+function highlighted(file) {                                // strip cells holding yellow-green pixels
+  const { w, ch, px } = png(file);
+  return ORDER.map((_, i) => {
+    let n = 0;
+    for (let y = 420; y < 475; y++) for (let x = cellX(i); x < cellX(i) + 66; x++) {
+      const o = (y * w + x) * ch;
+      if (px[o] > 140 && px[o + 1] > 180 && px[o + 2] < 90) n++;
+    }
+    return n;
+  }).flatMap((n, i) => (n > 100 ? [i] : []));
+}
+
+async function strip() {
+  const E = await open(EDITS);
+  const { st, rd } = E;
+  for (const t of TO_LV_SCP) st(t);
+  for (let i = 0; i < 3; i++) if (st('menu').gui.includes('CA_REQ_DISP')) break;
+  for (const t of ['ok', 'right', 'down', 'down', 'right', 'right']) st(t);
+  st(`trace:${FILLER},${0x60e9f01d}`);
+  const seen = [];
+  for (let step = 0; step <= ORDER.length; step++) {
+    const r = st(step ? 'right' : 'ok');
+    if (!step) assert.match(r.gui, /ID_ST_MENU_FUNC_DIRECT/, `aspect pop-up did not open (${r.gui})`);
+    const hits = (r.hits || []).map((h) => ({ d0: parseInt(h.regs.d0, 16) >>> 0, d1: parseInt(h.regs.d1, 16) >>> 0, a1: parseInt(h.regs.a1, 16) >>> 0 }));
+    const fill = hits.filter((h) => h.d1 === ORDER.length && h.d0 === 0 && h.a1 > 0x1000).at(-1);
+    assert.ok(fill, `step ${step}: strip filler not run with n=7 (${JSON.stringify(hits).slice(0, 200)})`);
+    const value = st('setting:270').setting.value;
+    assert.equal(value, ORDER[step % ORDER.length], `step ${step}: aspect ${value}`);
+    assert.ok(hits.some((h) => (h.d0 & 0xffff) === value), `step ${step}: size readout not called with aspect ${value}`);
+    const cells = rd(fill.a1, 74 * ORDER.length);
+    for (const [i, v] of ORDER.entries()) {
+      const c = cells.subarray(74 * i, 74 * (i + 1)), type = c.readUInt16LE(0);
+      if (v === 6 || v === 7) {
+        const text = c.subarray(8, 74).toString('utf16le').split('\0')[0];
+        assert.deepEqual([type, text], [5, v === 6 ? 'XPan' : '21:9'], `step ${step} cell ${i}`);
+      } else {
+        const want = (v === value ? ICON_B : ICON_A)[v];
+        assert.equal(type, 3, `step ${step} cell ${i}: type ${type}`);
+        assert.ok([c.readUInt16LE(2), c.readUInt16LE(4)].includes(want), `step ${step} cell ${i} (aspect ${v}): icon ${c.subarray(0, 8).toString('hex')}, want ${hex(want)}`);
+      }
+    }
+    const shot = path.join(TMP, `strip${step}.png`);
+    st(`shot:${shot}`);
+    assert.deepEqual(highlighted(shot), [step % ORDER.length], `step ${step}: highlighted strip cells`);
+    seen.push(value);
+  }
+  try { E.s.close(); } catch {}
+  return seen;
+}
+
 // ---- base build ---------------------------------------------------------------------------------------
 const Eb = await open(BASE);
 const pb = probes(Eb);
 const hb = hooks(Eb);
 const selBase = afSel(Eb);
+const sizeBase = readout(Eb, [1, 3, 2, 4, 9]);
 const vb = Eb.s.step('SET:270=6');
 assert.equal(vb.ok, false, 'base: SET 270=6 must be refused');
 assert.match(vb.error, /\[1, 3, 2, 4, 9\]/, `base: unexpected validator list ${vb.error}`);
@@ -167,6 +288,14 @@ console.log('[PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]');
 const E = await open(EDITS);
 const pp = probes(E);
 const hp = hooks(E);
+const size = readout(E, [1, 3, 2, 4, 9, 6, 7]);
+for (const [k, v] of Object.entries(sizeBase)) assert.equal(size[k], v, `size readout ${k}: ${v} -> ${size[k]}`);
+for (const [key, want] of Object.entries(SIZE_67)) {
+  for (const [i, id] of [6, 7].entries()) assert.equal(size[`${id}.${key}`], want[i], `size readout id ${id} key ${key}`);
+}
+assert.equal(size['6.22'], size['1.22'], 'size readout key-22 shortcut');
+assert.equal(size['1.22'], sizeBase['1.22']);
+console.log(`[PASS] T size title: ${Object.keys(sizeBase).length} stock-id results identical to base; 6/7 all ${Object.keys(SIZE_67).length} keys, L ${size['6.0']} / ${size['7.0']}`);
 assert.equal(afSel(E), 1, 'af_sel: default 4:3 must read 1');
 assert.equal(selBase, 1, 'base af_sel: default 4:3 must read 1');
 for (const [v, want] of [[6, 3], [7, 3], [3, 3], [9, 9]]) {
@@ -217,7 +346,9 @@ for (const t of ['menu', 'wait:800', 'menu', 'wait:800', 's1', 'wait:500', 's2',
 assert.equal(E.st('setting:270').setting.value, 6, 'Panorama lost after menu / S1 / S2');
 const v5 = E.s.step('SET:270=5');
 assert.equal(v5.ok, false, 'SET 270=5 must stay refused');
-assert.match(v5.error, /\[6, 7, 1, 3, 2, 4, 9\]/, `patched validator list: ${v5.error}`);
+assert.match(v5.error, /\[1, 3, 2, 4, 9, 6, 7\]/, `patched validator list: ${v5.error}`);
 try { E.s.close(); } catch {}
-console.log('[PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [6, 7, 1, 3, 2, 4, 9]');
+console.log('[PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]');
+const seen = await strip();
+console.log(`[PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped ${seen.join(',')}, selected cell highlighted each step`);
 fs.rmSync(TMP, { recursive: true, force: true });
