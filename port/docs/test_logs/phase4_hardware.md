@@ -337,7 +337,7 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
       Halo Red, Clarity Pop, HSL Shift.
 - [ ] ART, live view + JPEG: Split Glow = teal shadows/orange highlights + bloom; Split Only = strongest split;
       Glow Only = amber bloom; Halo Red = red halo; Clarity Pop = crisper + punchy colour; HSL Shift = obvious hue shift.
-- [x] Color Creator Hue 0/1: split + HSL visible, **no** glow (effects are ART-only in CC). Hue 6: stock CC.
+- [ ] Color Creator Hue 0/1: split + HSL visible, **no** glow (effects are ART-only in CC). Hue 6: stock CC.
 
 ## 12. v0.4.0 release smoke test (ART-only) — `camera-tested` PASS (2026-12-13)
 
@@ -353,7 +353,7 @@ Copy `dist/v0.4.0/test_looks_panel/EM10MOD/LOOKS.BIN` (`948e1600…`, 6 looks, e
 - **Pre-flight:** battery 100%; separate labelled restore card with `dist/v0.4.0/restore/E1409999.BIN` in
   `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete
   `DCOLYMP/*.BIN` from the shooting card after flashing. RAW+JPEG.
-- [x] Setup → Firmware shows Caduceus 0.4. Cold boot in P, A, ART: no boot loop.
+- [ ] Setup → Firmware shows Caduceus 0.4. Cold boot in P, A, ART: no boot loop.
 - [ ] ART picker: Portra 400 on Pop Art I; Split Glow on Grainy Film I; HSL Shift on Bleach Bypass II.
 - [ ] ART captures (JPEG + ORF, no black screen): a grain look (HP5 Plus), Split Glow, Halo Red, Clarity Pop; one
       with the ART submenu Grain = Med + Halation = Med; a 5-frame burst.
@@ -683,9 +683,9 @@ needed (the release build replaces test-all-cc2; see §20).
   open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after.
 
 Checklist (RAW+JPEG):
-- [ ] Setup → Firmware reads Caduceus 0.4. Cold boot in P and in ART (no boot loop).
+- [x] Setup → Firmware reads Caduceus 0.4. Cold boot in P and in ART (no boot loop).
 - [x] ART: badges/thumbnails in Quick Menu, ART slider menu and live view; Portra 400 2 shots (grain visible).
-- [ ] Color Creator Hue 0 (Portra 400): 2 shots; Super Control Panel shows the look name; Vividness +2: 1 shot.
+- [x] Color Creator Hue 0 (Portra 400): 2 shots; Super Control Panel shows the look name; Vividness +2: 1 shot.
 - [x] Movie with the camera on its side: plays upright on a computer/phone; a level movie unchanged.
 
 **Result (`camera-tested` 2026-12-14, user report): PASS** on `cd5b6184…`, the release image.
