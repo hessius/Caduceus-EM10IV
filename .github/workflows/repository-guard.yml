@@ -2,8 +2,9 @@ name: repository-guard
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "chore/v050-public-checkpoint"]
 
 permissions:
   contents: read
