@@ -1004,6 +1004,52 @@ json.dump(spec, open('${rsJson}', 'w'))
   log('- **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)');
 }
 
+async function testLayout51() {
+  // #51 v2 layout: gate templates == stock control flow + negatives, frozen legacy layout reproduces the committed
+  // recipes, and EVERY opt-in release flag stacks (caduceus_both_full_ux_max) and boots with S1/S2 in om-emu.
+  log('\n## #51 layout v2 (packed gates, relocation window, all opt-in flags stack)');
+  const sg = runCmd('python3', ['port/scripts/test_section_gate.py'], { timeout: 600000 });
+  if (sg.status !== 0) throw new Error(`test_section_gate failed:\n${sg.stdout}\n${sg.stderr}`);
+  for (const line of sg.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  const fz = runCmd('python3', ['port/scripts/check_frozen_layout.py'], { timeout: 900000 });
+  if (fz.status !== 0) throw new Error(`check_frozen_layout failed:\n${fz.stdout}\n${fz.stderr}`);
+  log(`  frozen legacy layout: ${fz.stdout.trim().split('\n').filter((l) => l.startsWith('PASS')).length} committed recipes rebuild byte-identically from source`);
+  const maxJson = '/tmp/e140_both_full_ux_max.json';
+  const mb = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b, section_gate as g
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_max'], version='0.5', film_entry='both')
+assert spec.get('layout') == 'v2', spec.get('layout')
+early = [(0x60210078, 0x60210800), (0x61378C68, 0x61379000), (0x6055B690, 0x6055B800)]
+used = sum(len(bytes.fromhex(e['new'])) for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early))
+code = [e for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early) and not e['why'].startswith('section gate')]
+assert not code, [e['why'][:60] for e in code]
+print(f'early pools (Sec 1/7/2): {used} B used of 3216 B, gates only')
+json.dump(spec, open('${maxJson}', 'w'))
+`], { timeout: 600000 });
+  if (mb.status !== 0) throw new Error(`caduceus_both_full_ux_max build failed:\n${mb.stdout}\n${mb.stderr}`);
+  log(`  ${mb.stdout.trim().split('\n').pop()}`);
+  const rs = runCmd('node', ['port/scripts/emu_harness/verify_rs_probe_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
+  if (rs.status !== 0) throw new Error(`verify_rs_probe_emu (max stack) failed:\n${rs.stdout}\n${rs.stderr}`);
+  const ml = runCmd('node', ['port/scripts/emu_harness/verify_movie_log_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
+  if (ml.status !== 0) throw new Error(`verify_movie_log_emu (max stack) failed:\n${ml.stdout}\n${ml.stderr}`);
+  const gv = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
+  if (gv.status !== 0) throw new Error(`verify_section_gate_emu (max stack) failed:\n${gv.stdout}\n${gv.stderr}`);
+  await withEmuSession(
+    'caduceus_both_full_ux_max_boot',
+    [maxJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_full_ux_max step ${t} failed`);
+      }
+    }
+  );
+  log('- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1030,6 +1076,7 @@ async function main() {
     await testMovieLog();
     await testXpan();
     await testRsProbe();
+    await testLayout51();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');

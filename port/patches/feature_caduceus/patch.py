@@ -6,7 +6,8 @@ Builds one deterministic module for any of:
   - ``--film-entry=both``        (both entry points, one shared pipeline)
 
 Layout:
-  Section 1 tail 0x60210090..<0x602107e0 : shared core (+ ART hooks when enabled)
+  Section 1 tail 0x60210090..<0x602107e0 : shared core (+ ART hooks when enabled); layout v2 (#51) with the
+                                          Sec 6 extension: allocator-placed in 0x61225000.. instead, hooks gated
   Section 3 tail 0x605b1e40..<0x605b1ff0 : Color Wheel resolver + WB-tint bypass
   Ext Sec 6     0x61227800..<0x61227bc0 : Color Creator Vividness/Highlight/Shadow trims (#117)
   Ext Sec 6     0x61227bc0..<0x61227c00 : 64 B trimmed CC record copy (runtime scratch)
