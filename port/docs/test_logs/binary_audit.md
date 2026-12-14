@@ -5339,8 +5339,8 @@
 | `0x61378e30..0x61378e4a` | 26 | 25 | `section_7_tail` | section gate (rs decider call -> rs_probe rs_e (#123)): wait for all sections before 0x6122bc40 |
 
 ### Target `caduceus_both_full_ux_space_probe` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `76eea83c36a20d2ee826a37835041320881467063dd1302d3a5e71b3dd2cb7af`)
-- **Edits:** `600` spans, `42834` bytes modified in `0x100` (`37379` B in proven section tails, `12359` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `32c5222fa067d5556533ec4fff0f32a23322c92df12d4100cb36db35c7f9316c`)
+- **Edits:** `599` spans, `42787` bytes modified in `0x100` (`37355` B in proven section tails, `12335` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5656,7 +5656,6 @@
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378e14] |
 | `0x600457ac..0x600457b0` | 4 | 2 | `allowlisted_hook_or_data` | space probe: section_end(1) 0x60210800 -> 0x6023f800 (DIAGNOSTIC) |
 | `0x600457d4..0x600457d8` | 4 | 2 | `allowlisted_hook_or_data` | space probe: section_end(7) 0x61379000 -> 0x613bd000 (DIAGNOSTIC) |
-| `0x600d00a0..0x600d00b8` | 24 | 23 | `allowlisted_hook_or_data` | space probe marker region B block 0x600d00a0 (DIAGNOSTIC) |
 | `0x60210800..0x60210818` | 24 | 23 | `allowlisted_hook_or_data` | space probe marker region 1 block 0x60210800 (DIAGNOSTIC) |
 | `0x60211800..0x60211810` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 1 block 0x60211800 (DIAGNOSTIC) |
 | `0x60212800..0x60212810` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 1 block 0x60212800 (DIAGNOSTIC) |
@@ -5927,7 +5926,7 @@
 | `0x612c4000..0x612c4010` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 6 block 0x612c4000 (DIAGNOSTIC) |
 | `0x612c5000..0x612c5010` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 6 block 0x612c5000 (DIAGNOSTIC) |
 | `0x612c6000..0x612c6010` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 6 block 0x612c6000 (DIAGNOSTIC) |
-| `0x6122bc40..0x6122be14` | 468 | 464 | `section_6_tail` | feature_space_probe sp_fw checker + region table in Sec 6 ext (468 B, DIAGNOSTIC) |
+| `0x6122bc40..0x6122bdfc` | 444 | 440 | `section_6_tail` | feature_space_probe sp_fw checker + region table in Sec 6 ext (444 B, DIAGNOSTIC) |
 | `0x60d795e1..0x60d795e8` | 7 | 4 | `allowlisted_hook_or_data` | Setup -> Firmware first version-row setter call -> feature_space_probe sp_fw (DIAGNOSTIC) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
@@ -5948,8 +5947,8 @@
 | `0x61378e14..0x61378e2d` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
 
 ### Target `caduceus_both_full_ux_space_probe_early` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe_early)
-- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe_early/E140_caduceus_both_full_ux_space_probe_early.pkg.bin` (`26,214,400` B, SHA-256 `865f484befa877bc6bc6c4fa9ea2b93af1bf14b64751bec6f9f1b9a4c990cc9a`)
-- **Edits:** `445` spans, `40486` bytes modified in `0x100` (`37355` B in proven section tails, `9871` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe_early/E140_caduceus_both_full_ux_space_probe_early.pkg.bin` (`26,214,400` B, SHA-256 `308cc607895ccee54f806c7eb5f0a2a31ae321f65de715c5560fd479c9a06cc4`)
+- **Edits:** `444` spans, `40439` bytes modified in `0x100` (`37331` B in proven section tails, `9847` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6265,7 +6264,6 @@
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378e14] |
 | `0x600457ac..0x600457b0` | 4 | 2 | `allowlisted_hook_or_data` | space probe: section_end(1) 0x60210800 -> 0x6023f800 (DIAGNOSTIC) |
 | `0x600457d4..0x600457d8` | 4 | 2 | `allowlisted_hook_or_data` | space probe: section_end(7) 0x61379000 -> 0x613bd000 (DIAGNOSTIC) |
-| `0x600d00a0..0x600d00b8` | 24 | 23 | `allowlisted_hook_or_data` | space probe marker region B block 0x600d00a0 (DIAGNOSTIC) |
 | `0x60210800..0x60210818` | 24 | 23 | `allowlisted_hook_or_data` | space probe marker region 1 block 0x60210800 (DIAGNOSTIC) |
 | `0x60211800..0x60211810` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 1 block 0x60211800 (DIAGNOSTIC) |
 | `0x60212800..0x60212810` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 1 block 0x60212800 (DIAGNOSTIC) |
@@ -6381,7 +6379,7 @@
 | `0x613ba000..0x613ba010` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 7 block 0x613ba000 (DIAGNOSTIC) |
 | `0x613bb000..0x613bb010` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 7 block 0x613bb000 (DIAGNOSTIC) |
 | `0x613bc000..0x613bc010` | 16 | 15 | `allowlisted_hook_or_data` | space probe marker region 7 block 0x613bc000 (DIAGNOSTIC) |
-| `0x6122bc40..0x6122bdfc` | 444 | 440 | `section_6_tail` | feature_space_probe sp_fw checker + region table in Sec 6 ext (444 B, DIAGNOSTIC) |
+| `0x6122bc40..0x6122bde4` | 420 | 416 | `section_6_tail` | feature_space_probe sp_fw checker + region table in Sec 6 ext (420 B, DIAGNOSTIC) |
 | `0x60d795e1..0x60d795e8` | 7 | 4 | `allowlisted_hook_or_data` | Setup -> Firmware first version-row setter call -> feature_space_probe sp_fw (DIAGNOSTIC) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
