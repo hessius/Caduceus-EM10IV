@@ -920,6 +920,35 @@ json.dump(spec, open('${stJson}', 'w'))
   log('- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)');
 }
 
+async function testMovieLog() {
+  // #124 Tier 1: --movie-log on the full v0.4.1 stack (caduceus_both_full_ux_movie_log).
+  log('\n## #124 movie Log (`caduceus_both_full_ux_movie_log`)');
+  const mlJson = '/tmp/e140_both_full_ux_movie_log.json';
+  const mlBuild = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_movie_log'], version='0.5', film_entry='both')
+json.dump(spec, open('${mlJson}', 'w'))
+`], { timeout: 600000 });
+  if (mlBuild.status !== 0) throw new Error(`caduceus_both_full_ux_movie_log build failed:\n${mlBuild.stdout}\n${mlBuild.stderr}`);
+  const ml = runCmd('node', ['port/scripts/emu_harness/verify_movie_log_emu.mjs'], { env: { ...process.env, E140_EDITS: mlJson }, timeout: 900000 });
+  if (ml.status !== 0) throw new Error(`verify_movie_log_emu failed:\n${ml.stdout}\n${ml.stderr}`);
+  for (const line of ml.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  await withEmuSession(
+    'caduceus_both_full_ux_movie_log_boot',
+    [mlJson],
+    { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] },
+    async (s) => {
+      for (const t of ['wait:1500', 'menu', 'ok', 'down', 'ok', 'menu', 's1', 's2']) {
+        assert.equal(s.step(t).ok, true, `caduceus_both_full_ux_movie_log step ${t} failed`);
+      }
+    }
+  );
+  log('- **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -943,6 +972,7 @@ async function main() {
     await testEntrypointMatrix();
     await testReleaseBuild();
     await testVideoRot();
+    await testMovieLog();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');

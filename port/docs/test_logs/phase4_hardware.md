@@ -697,3 +697,35 @@ No build; the user's current build. Cause and mechanism: `known_issues.md` §3.
 - [x] Booting into slot 1.1 (Portra 400) no longer shows the frame. **PASS.**
 - Verdict: a stored stock Add Effect for Pop Art I, applied at boot before the looks load. Not a firmware bug in
   v0.4.x; no v0.4.1 blocker. #137 closed with the documented fix.
+
+## 22. v0.5.0-test-flat: movie Log (#124, `--movie-log`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-test-flat/`, recipe `port/releases/v0.5.0-test-flat/edits.json`
+  (`--release v0.5.0-test-flat --film-entry full-ux --sharp-off --movie-log --fw-version 0.5`; video rotation on by default).
+  `DCOLYMP/E1409999.BIN` = `1db016604251aef27034e20bfaa2f6ecae32715eee0eccbef23d459cc271589a`, restore `9de6891f…`.
+- **What it is:** v0.4.1 (§20) plus 3 spans: hook `0x6031c64e` → section gate `0x61378e30` → `ml_e` `0x6122bc00`
+  (40 B). All other spans equal v0.4.1 except the firmware-version string (0.5). Detail: `port/docs/movie_log.md`.
+- **Expected:** movie mode + picture mode **Muted** records with the firmware's hidden OM-Log curve (id 2001): flat,
+  low-contrast, low-saturation image; live view in movie Muted is flat too (no View Assist). Everything else stock.
+- **`emulator-only`:** `verify_movie_log_emu` on this recipe (only movie + Muted changes the +929 byte; gate closed =
+  stock; E140 mapper/gamma give 2001 → log curve `0x604f59a8`); `verify_release_variants` 15 variants, 0 mismatched.
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after.
+
+Checklist (same scene, tripod, fixed WB and exposure where noted):
+- [ ] Setup → Firmware reads Caduceus 0.5. Cold boot in P, ART and movie (no boot loop).
+- [ ] Movie, Natural, FHD 10 s clip. Then movie, **Muted**, same exposure, FHD 10 s. Muted clip is clearly flatter
+      (histogram bunched toward the middle, no deep blacks; waveform compressed) and less saturated than Natural.
+      Live view in Muted already looks flat before recording.
+- [ ] Movie Muted again with −1.7 EV: highlights hold, shadows lift in grading (note what the histogram shows).
+- [ ] Stock picture modes unchanged in movie: Natural, Vivid, i-Enhance, Monotone, one ART filter, Color Creator
+      clip each look as on v0.4.1.
+- [ ] Stills Muted (P mode, JPEG): looks like stock Muted, not flat. A still taken in movie mode with Muted: stock Muted.
+- [ ] Switch movie Muted → Natural → Muted without power-cycling: each clip follows the current mode (note any clip
+      that keeps the previous look; the settings message lags one update on E-P7).
+- [ ] 4K 30p Muted 10+ minutes continuous: no stop, no error, normal bitrate (file size ≈ v0.4.1), no unusual heat
+      warning. Playback in camera works.
+- [ ] HD 120p (High Speed) Muted short clip: records normally (flat or stock both acceptable; note which).
+- [ ] Photos and ART looks as v0.4.1 (one Portra 400 shot, grain visible).
+
+**Result:** _pending (user flashes and reports)._

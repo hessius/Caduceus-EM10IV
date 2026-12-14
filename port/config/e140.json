@@ -308,6 +308,16 @@
       "length": 5,
       "stock_hex": "8022df2008"
     },
+    "movie_log_hook": {
+      "note": "#124 movie Log (feature_movie_log, --movie-log): sole writer of record +929 (rec68+13; E-P7 +925 at 0x6030df3d), called once from 0x6033471f as call [a2],4 with a0 = settings message A, a1 = rec68+13. +929 = 1/2 -> effect_key_map b6 -> id 2000/2001 -> gamma 0x604f57a8/0x604f59a8 (emulator-only). Picture mode = rec68+32 (prop 0x9481 via 0xa2735508, written at 0x603346c2). trigger_pm 3 = Muted (analysis/guess), mode 2 = OM-Log.",
+      "site": "0x6031c64e",
+      "length": 5,
+      "stock_hex": "266001f172",
+      "resume": "0x6031c653",
+      "store": "0x6031c678",
+      "trigger_pm": 3,
+      "mode": 2
+    },
     "ir_swap_hook": {
       "site": "0x603be3fb",
       "length": 5,
