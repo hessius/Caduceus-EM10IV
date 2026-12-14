@@ -646,8 +646,14 @@ hook in `wb_gain_calc` (+ gate). Both builds below are test-cc2 minus one of the
 `emulator-only`: section gates, grain (#115 cases), art_ux / CC quick menu pass, except F1's expected CC-name checks.
 Per build: badges in the Quick Menu, ART slider menu and live view; boot into ART on Portra 400 (frame?); one CC Hue 0
 RAW+JPEG shot.
-- [ ] F1:
-- [ ] F2:
+`camera-tested` 2026-12-14 (flash order: test-cc2 → v0.4.0 → F1 → F2):
+- [x] F1: all badges and thumbnails correct; CC capture works; SCP CC title not noted; boot frame on Portra 400 present.
+- [x] F2: all badges correct; CC capture works; **SCP CC title shows the look name**; boot frame present.
+- The boot frame also reproduces on **v0.4.0** → pre-existing (`known_issues.md` §3), not a CC regression.
+- The SCP CC name worked in an earlier CC build (user recollection, the v0.4.0 rc era), so (a) is a regression too.
+- Reading (`analysis/guess`): removing *either* the CC-name code or the `cc_wb` hook fixes the UI, so no single
+  piece is broken by itself; the code paths differ in nothing the ART badges use. Every build after test-cc2 in that
+  session was correct, so a persisted camera setting reset by the v0.4.0 flash is as likely. Next: reflash test-cc2.
 
 ### 19.3 test-all-cc2 (only after 19.2 passes)
 - [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.
