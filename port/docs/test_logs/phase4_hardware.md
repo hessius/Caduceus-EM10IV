@@ -729,3 +729,27 @@ Checklist (same scene, tripod, fixed WB and exposure where noted):
 - [ ] Photos and ART looks as v0.4.1 (one Portra 400 shot, grain visible).
 
 **Result:** _pending (user flashes and reports)._
+
+## 23. v0.5.0-test-xpan: XPan 65:24 / 21:9 still aspects (#38, `--xpan`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-test-xpan/`, recipe `port/releases/v0.5.0-test-xpan/edits.json`
+  (`--release v0.5.0-test-xpan --film-entry full-ux --sharp-off --xpan --fw-version 0.5`; video rotation on by default).
+  Design and limits: `port/docs/xpan_aspect.md`. Everything below is `emulator-only` until ticked.
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-test-xpan/restore/E1409999.BIN` in `DCOLYMP/`;
+  never power off / open the door while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+  If the camera hangs in Panorama/Wide: battery pull; if it then hangs at every boot (the aspect is kept), flash the restore card.
+
+Stop at the first surprise. P mode unless stated, JPEG+RAW.
+
+- [ ] 1. Boot, Setup -> Firmware shows `Caduceus: 0.5`. 4:3 live view, AF, a shot: unchanged.
+- [ ] 2. SCP (OK) -> Image Aspect: options 4:3, 16:9, 3:2, 1:1, 3:4 **plus Panorama and Wide** (expected: text, possibly clipped or blank in the icon cell; note which). Also try Live Control (LV-C) and the main menu if it has an Image Aspect row (expected: blank label for Panorama/Wide in Live Control).
+- [ ] 3. Select **Panorama**: live view shows the **16:9** view (expected, no XPan bars); the SCP value cell may still show 4:3 (known).
+- [ ] 4. Shoot JPEG+RAW in Panorama: JPEG must be **5184 x 1920**, centred band of the 16:9 view; ORF opens; note the rec view and playback (letterbox vs squish), and the size readout ("0x0" expected).
+- [ ] 5. Same in **Wide**: JPEG **5184 x 2224**.
+- [ ] 6. In Panorama: open the **AF target selector**, move to all four corners, OK, back (upstream crashed here without the fix): no crash, 16:9 grid.
+- [ ] 7. In Panorama: S-AF single point, C-AF+TR on a moving subject, face/eye priority on a face, spot metering marks, iAuto (half-press, shot, exposure sane), EVF and rear screen both.
+- [ ] 8. Smaller sizes (M / S, e.g. 1280 x 480 / 1280 x 544) and JPEG only.
+- [ ] 9. Power off/on in Panorama: comes back in Panorama; live view, AF and the selector work straight away.
+- [ ] 10. Switch back to 4:3, 3:2, 16:9, 1:1, 3:4: live view, AF selector and file sizes unchanged from v0.4.1.
+- [ ] 11. Movie mode with Panorama set as the still aspect: record a short clip (movie aspect is separate; expect stock).
+- [ ] 12. ART filter + a Caduceus look in Panorama: shot completes, look applied.

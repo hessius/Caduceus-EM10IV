@@ -105,3 +105,11 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - +929 sole writer `0x6031c64e` (caller `0x6033471f`, `call [a2],4`, a0 = message A, a1 = rec68+13). A+352/A+353 = hidden props `0x4501`/`0x91b1`[0] (254 Flat, 255 Log); A+332 (u32) == 1 = movie (`analysis/guess`).
 - rec68+32 = picture mode `0x9481` (ptr `0xa2735508`, writer `0x6032a54f` at `0x603346c2`). **rec68+29 is NOT picture mode on E140** (it is `0x3719` CC Highlight via `0xa2735560`; E-P7 differs). Pointer table `0x604e3b00..` {key, type, ptr} (`analysis/guess`).
 - Muted = `0x9481` value 3 (`analysis/guess`: E-P7 camera log + contrast-family map).
+
+## XPan 65:24 / 21:9 (#38, `--xpan`; `emulator-only`, detail in `xpan_aspect.md`)
+- Aspect sid 270 (key `0x3081`): validator record `0x604d1134` (`{270, 0x80, list 0x604cde84 [1,3,2,4,9], 0, count 5}`); stock run `[6,7,1,3,2,4,9]` at `0x604ce2a8`. Main-menu descriptor `0x6115faf0` (list `0x6115f410`, 6 x 12 B, cond `0x6115e618`); SCP / Live Control record `0x6115bbfc` (`{270,5,A 0x6115a9b4,B 0x6115a9f0}`, cond `0x61159150`); Live Control row 16 `0x61150084`. Strings: 241 "Panorama", 2661 "Wide" (English bank = OSD string resource 8).
+- Capture W/H getters `0x603fd704` / `0x603fd718` (d0 id, d1 class); split tables W `0x6053b758` / H `0x6053b908` (48 B per id, index id-1); ORF AspectFrame JT `0x6053b664` (index id-1; `0x603f8d11` width-limited, `0x603f8d3a` height-limited).
+- Per-id switches (index id): S1 `0x60af5a04`, S2 `0x60af5a30`, S3 `0x60aff0d4`, S4 `0x60aff6c8` (640-class UI sizes), S10 `0x60b10940` (playback frame), S5 `0x60ae6128` (ratio, index id-1), S6 `0x60af2c54` (fit group), CapThr LV boxes S7 `0x60af356c` / S8 `0x60af3598` / S9 `0x60af35c4`.
+- LV/AF ratio pair u8 `.data` `0x60245f64 + 2*id`, u16 copy `0x604e1ff2 + 4*(id-1)`; 320x240 bounds `0x604db662 + 8*id`; AF window rows `0x60716f5c` / `0x60716f88` (u16 pairs by id); AF rows/cols chains `0x6066333a` / `0x606633ac` -> `0x6066341a`.
+- Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. Sec 6 ext `0x6122b600..0x6122b66c` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
+- om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings do not survive `restart`.

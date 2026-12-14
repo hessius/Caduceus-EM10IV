@@ -920,6 +920,32 @@ json.dump(spec, open('${stJson}', 'w'))
   log('- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)');
 }
 
+async function testXpan() {
+  // #38 Tier 0: --xpan (feature_aspect_pano) on the full v0.4.1 stack, alone and stacked with --movie-log.
+  log('\n## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)');
+  for (const [target, baseTarget] of [['caduceus_both_full_ux_xpan', 'caduceus_both_full_ux_all'],
+    ['caduceus_both_full_ux_xpan_log', 'caduceus_both_full_ux_movie_log']]) {
+    const out = {};
+    for (const t of [target, baseTarget]) {
+      out[t] = `/tmp/e140_${t}.json`;
+      const r = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['${t}'], version='0.5', film_entry='both')
+json.dump(spec, open('${out[t]}', 'w'))
+`], { timeout: 600000 });
+      if (r.status !== 0) throw new Error(`${t} build failed:\n${r.stdout}\n${r.stderr}`);
+    }
+    const v = runCmd('node', ['port/scripts/emu_harness/verify_xpan_emu.mjs'],
+      { env: { ...process.env, E140_EDITS: out[target], E140_EDITS_BASE: out[baseTarget] }, timeout: 900000 });
+    if (v.status !== 0) throw new Error(`verify_xpan_emu (${target}) failed:\n${v.stdout}\n${v.stderr}`);
+    for (const line of v.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  }
+  log('- **#38 XPan (`--xpan`): validator, capture W/H, S1-S10 switches, AF chains, 5 Sec 6 lookup hooks vs the same build without the module; stacked with --movie-log: PASS** (emulator-only)');
+}
+
 async function testMovieLog() {
   // #124 Tier 1: --movie-log on the full v0.4.1 stack (caduceus_both_full_ux_movie_log).
   log('\n## #124 movie Log (`caduceus_both_full_ux_movie_log`)');
@@ -973,6 +999,7 @@ async function main() {
     await testReleaseBuild();
     await testVideoRot();
     await testMovieLog();
+    await testXpan();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
