@@ -28,7 +28,7 @@
   frame; switching away and back clears it. The user remembered it as fixed. v0.4.0 and the ART-only v0.4.1 test
   builds use the `full-art` entry. v0.3.0 (where this was first logged) and v0.4.1-test-cc use `full-ux`.
   ~~Lead: the frame comes with the `full-ux`/`both` entry.~~ **Reproduced on v0.4.0 (full-art), `camera-tested`
-  2026-12-14**: not entry-specific.
+  2026-12-14**: not entry-specific. Tracked in #137.
 
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
 - **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
