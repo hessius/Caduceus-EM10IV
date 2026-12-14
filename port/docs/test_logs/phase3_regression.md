@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-14T10:24:42.512Z
+**Date:** 2026-12-14T12:16:23.523Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 33c30ccdd882d0dfa265d00cdc1269695ded75dd04885bc5a89e138d469909bc
-- Build 2 SHA256SUMS hash: 33c30ccdd882d0dfa265d00cdc1269695ded75dd04885bc5a89e138d469909bc
+- Build 1 SHA256SUMS hash: 3dc4fea694b6a5caaaa54c4ab813e1784813e0f7399a17128f769d61e14812c9
+- Build 2 SHA256SUMS hash: 3dc4fea694b6a5caaaa54c4ab813e1784813e0f7399a17128f769d61e14812c9
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 29 targets (PASS)
-- clr aN instructions: 0 (PASS across 29 targets)
-- OE re-parse & checksum: PASS across 29 targets
+- Inter-section gap bytes: 0 across all 30 targets (PASS)
+- clr aN instructions: 0 (PASS across 30 targets)
+- OE re-parse & checksum: PASS across 30 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -182,6 +182,13 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] X ffprobe/ffmpeg: {"1": {"ffprobe": 0, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}, "6": {"ffprobe": -90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "8": {"ffprobe": 90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "3": {"ffprobe": -180, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}}
   [PASS] `caduceus_art_ux_tier1_rot` (--ir-swap --movie-4k-150 --video-rot stacked): video-rot and IR verifiers PASS
 - **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)
+
+## #124 movie Log (`caduceus_both_full_ux_movie_log`)
+  [PASS] bytes: site 0x6031c64e -> gate 0x60210078 -> ml_e 0x6122bc00 (40 B)
+  [PASS] stock chain: mapper b6=1/2 -> 2000/2001 (b6 wins over ART); gamma_select 2000/2001 -> 0x604f57a8/0x604f59a8, Muted -> 0x604ef3a8
+  [PASS] +929 writer matrix (stock/patched): movie Muted=0/2, stills Muted=0/0, A+332=2 Muted=0/0, movie Vivid=0/0, movie Natural=0/0, movie Portrait=0/0, movie Monotone=0/0, movie Custom=0/0, movie i-Enhance=0/0, movie e-Portrait=0/0, movie Color Creator=0/0, movie ART 100=0/0, movie ART 103=0/0, movie Muted, A+8=1=0/2, stock type 1/254 Muted=1/1, stock type 1/255 Natural=2/2, stock type 1/255 A+8=1 Muted=0/0, stock type 1/7 Muted=0/0, stock type 2 Muted=0/0
+  [PASS] gate closed (boot window): every case stock; a0/a1/a2/d1/d2/d3/a3/sp equal stock in all runs
+- **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## Summary
 - Deterministic build: **PASS**
