@@ -180,3 +180,23 @@ Design (modelled on OM-3's GX probes, surfaced like `safety_step3_text`'s versio
   RAW+JPEG bursts, 4K video, playback, menus, ART filters, Wi-Fi/Bluetooth (still `Y` with a higher count after
   use); repeat after a power cycle. If the full probe does not boot, the restore card plus `-early` separates
   "Sec 6 rest" from "early sections".
+
+### 4.1 Builds (2026-12-14)
+
+| Tag | Flags | `DCOLYMP/E1409999.BIN` SHA-256 | Label when all good |
+|---|---|---|---|
+| `v0.5.0-probe-space` | `--film-entry full-ux --sharp-off --space-probe --fw-version 0.5` | `a656894099aee6fd1998574e76fc9f5236d942ca93cbdf97fdc8c2f59245eccf` | `BY1Y7Y6Y` |
+| `v0.5.0-probe-space-early` | `--film-entry full-ux --sharp-off --space-probe-early --fw-version 0.5` | `c412387beb35c0c4d1aa676a3a7f314f8344bf5b8385ffdbb3015f1c9020328b` | `BY1Y7Y6-` |
+
+Both recipes rebuild byte-identically with `--from-edits`; `node port/scripts/test_em10iv_emu.mjs` (incl.
+`--package-all`, which now also audits `caduceus_both_full_ux_space_probe[_early]`) passed on this branch;
+`verify_space_probe.mjs` passes on both recipes (`emulator-only`). Camera checklist: `phase4_hardware.md` §26.
+
+### 4.2 After the camera result
+
+- `1`/`7` = `Y` after use → add `sec1_ext` / `sec7_ext` placement ranges to the audit (like `SEC6_EXT`) and to
+  `section_gate.py` (`CADUCEUS_REGIONS`, `section_of`: code there counts as Sec 1 / Sec 7, so hooks in Sec 2–6 need
+  no gate to reach it). Start with the gate targets and the early-hook code now squeezed into the Sec 1/2/7 tails.
+- `6` = `Y` → raise `feature_sec6_ext`'s word to `0x612c7000` (or as far as needed) for late features.
+- `B` = `Y` → 1,888 B before every section; keep for tiny boot-critical stubs only.
+- Any `X`/`N`/`C` or a boot failure → that range stays forbidden; record it in FACTS / space_audit.md.

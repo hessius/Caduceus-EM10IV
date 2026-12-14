@@ -791,3 +791,38 @@ Stop at the first surprise.
 - [ ] 10. After all steps: power off/on, a P shot, menu and playback work.
 
 **Result:** _pending (user flashes and reports)._
+
+## 26. v0.5.0-probe-space: patch-space probe (Sec 1 / Sec 7 extensions, Sec 6 rest, reset-head tail) — not yet camera-tested
+
+- **Build:** `v0.5.0-probe-space` (full-ux `--sharp-off` + video_rot default + `--space-probe`, fw label 0.5),
+  recipe `port/releases/v0.5.0-probe-space/edits.json`, tree `dist/v0.5.0-probe-space/`
+  (`DCOLYMP/E1409999.BIN` SHA-256 `a6568940…f59245eccf`). Fallback `v0.5.0-probe-space-early` (same without the Sec 6 rest,
+  `--space-probe-early`): `dist/v0.5.0-probe-space-early/` (SHA-256 `c412387b…9c1020328b`). DIAGNOSTIC: research in
+  `port/docs/space_sources.md` §4; emulator checks `emulator-only`.
+- **What it changes:** the loader copies three more ranges at boot (Sec 1 +188 KiB, Sec 7 +272 KiB, Sec 6 +620 KiB),
+  filled with test markers. Each time **Setup -> Firmware** opens, the probe checks them and shows the result in the
+  Body row instead of `Caduceus: 0.5`: `B?1?7?6? : NNN`, where after each region letter (B = reset-head tail,
+  1 = Sec 1, 7 = Sec 7, 6 = Sec 6 rest) **Y** = loaded, intact, its code ran; **N** = damaged/overwritten; **X** = not
+  loaded; **C** = intact but its code returned a wrong value; **-** = not probed; NNN = how many checks since power-on.
+  Everything else behaves as the v0.4.1-style full-ux build (Caduceus looks, sharpness off on looks).
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-probe-space/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the door / pull the card while the LED is solid (wait for steady blinking);
+  delete `DCOLYMP/*.BIN` from the shooting card after flashing. Write down every label you see (a photo of the screen
+  is ideal).
+
+- [ ] 1. Flash `v0.5.0-probe-space`. Does it boot normally to live view (no loop, no long black screen)? If it
+      loops/hangs: battery out, flash the restore card, then flash `v0.5.0-probe-space-early` and continue with it
+      (expect `6-`); note which build booted.
+- [ ] 2. Right after boot: Setup -> Firmware. Record the Body row (expected `BY1Y7Y6Y : 00n`).
+- [ ] 3. Use the camera ~5 min: P-mode stills, a RAW+JPEG burst (Sequential, ~20 frames), an ART filter shot with
+      a Caduceus look (grain/halation), playback + zoom, a 4K movie of ~30 s, menus (Picture Mode, Color Creator),
+      Wi-Fi/Bluetooth connect if handy.
+- [ ] 4. Setup -> Firmware again: Body row (expected all `Y`, count higher than in step 2).
+- [ ] 5. Power off/on, Setup -> Firmware once more (count restarts; letters must again be `Y`).
+- [ ] 6. Restore the normal release (v0.4.1 or current) and delete `DCOLYMP/*.BIN` from the card.
+
+Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 extensions are usable early space
+(`camera-tested`); `X` = that loader word does not work as expected (do not use); `N` = something writes that RAM
+(do not use; note when it first appeared). Same for `6` (Sec 6 beyond 0x6122c000) and `B` (reset-head tail).
+
+**Result:** _pending (user flashes and reports)._
