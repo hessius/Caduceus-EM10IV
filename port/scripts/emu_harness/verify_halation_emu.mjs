@@ -109,6 +109,17 @@ function navToColorCreatorHue(s, hueIdx) {
   assert.equal(s.step(`SET:617=${hueIdx}`).ok, true, `set hue ${hueIdx}`);
 }
 
+// ART Picture Mode rows below Color Creator: row n+1 = ART slot n = look n (row -1 = Color Creator).
+// sid 111 is the filter, so variations share a value (Pop Art I/II = 8, ...).
+const ART_SID111 = [8, 8, 9, 10, 10, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16];
+let artRow = -1;
+function gotoSlot(s, slot) {
+  while (artRow < slot) { for (const t of ['ok', 'down', 'ok']) assert.equal(s.step(t).ok, true); artRow++; }
+  while (artRow > slot) { for (const t of ['ok', 'up', 'ok']) assert.equal(s.step(t).ok, true); artRow--; }
+  const want = slot < 0 ? 21 : ART_SID111[slot];
+  assert.equal(s.step('setting:111').setting.value, want, `expected ART slot ${slot} (sid 111 = ${want})`);
+}
+
 function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0, ent2 = 0 } = {}) {
   const job = Buffer.alloc(15520);
   job.writeUInt8(job12 & 0xff, 12);
@@ -188,8 +199,21 @@ await runWithSession(true, async (s) => {
   assert.equal(resNat.flagsAfter, 0, 'Natural must not set 0x80');
   assert.ok(!resNat.entries.includes(SF_PASS_1), 'Natural must not push Soft Focus pass');
 
-  // 1a. Bloom-only (Slot 1: effect_id=1, str=4, grain=0)
+  // 0. #115: Color Creator picture mode never takes the halation passes, whatever the job key
+  //    (resolve_art_look: no look in CC; the RAW flow can run a key-2 sub-job, analysis/guess).
   navToColorCreatorHue(s, 1);
+  for (const hue of [1, 4]) {
+    assert.equal(s.step(`SET:617=${hue}`).ok, true);
+    for (const key of [2, 11]) {
+      const r = callWorkList(s, { key, jobType: 0x1000, flags: 0, job12: 0 });
+      assert.equal(r.flagsAfter, 0, `CC picture mode hue=${hue} key=${key}: no 0x80 (#115)`);
+      assert.notEqual(r.entry2, GF_DEV_ENTRY, `CC picture mode hue=${hue} key=${key}: no GF list (#115)`);
+    }
+  }
+  console.log('  [PASS] #115: Color Creator picture mode -> no Soft Focus/GF passes for key 2 and key 11');
+
+  // 1a. Bloom-only (Slot 1: effect_id=1, str=4, grain=0)
+  gotoSlot(s, 1);
   {
     const rCc = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
     assert.equal(rCc.flagsAfter, 0, 'bloom wl key=11 (Color Creator) must stay stock: no 0x80 (#117)');
@@ -221,7 +245,7 @@ await runWithSession(true, async (s) => {
   console.log('  [PASS] Bloom-only work-list (key=2 -> job+16=0x80 + SF passes 0x6036ac36/ae23; alloc=0)');
 
   // 1b. Halation + Grain composition (Slot 4: effect_id=2, str=4, tint=1, grain=2)
-  assert.equal(s.step('SET:617=4').ok, true);
+  gotoSlot(s, 4);
   {
     const rCc = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
     assert.equal(rCc.flagsAfter, 0, 'halo+grain wl key=11 (Color Creator) must stay stock (#117)');
@@ -269,7 +293,7 @@ await runWithSession(true, async (s) => {
     assert.ok(!rN.entries.includes(SF_PASS_1), `neg ${label} must not push SF pass`);
   }
   for (const [slot, label] of [[0, 'effect_id=0'], [15, 'effect_strength=0']]) {
-    assert.equal(s.step(`SET:617=${slot}`).ok, true);
+    gotoSlot(s, slot);
     const rN = callWorkList(s, { key: 2, jobType: 0x1000 });
     assert.equal(rN.flagsAfter, 0, `${label} must not set 0x80`);
     assert.ok(!rN.entries.includes(SF_PASS_1), `${label} must not push SF pass`);
@@ -328,7 +352,7 @@ await runWithSession(true, async (s) => {
 
   // 2a. Plain Bloom strengths 1..5 on Combiner 11 & 12
   for (const [hue, expW] of [[5, 942], [6, 881], [7, 819], [1, 748], [8, 666]]) {
-    assert.equal(s.step(`SET:617=${hue}`).ok, true);
+    gotoSlot(s, hue);
     const expB = 1024 - expW;
     const cc11 = runComb(0x603adcb8, 11);
     assert.notDeepEqual([cc11.aY, cc11.aCb, cc11.aCr], [expW, expW, expW], `bloom hue=${hue} C11 key=11 (CC) must stay stock (#117)`);
@@ -345,7 +369,7 @@ await runWithSession(true, async (s) => {
 
   // 2b. Tinted Halation (effect_id=2 tint 0/1, effect_id=1 tint 2/3/4; str=4 -> w=748, b=276)
   for (const [hue, tintIdx] of [[9, 1], [2, 1], [10, 2], [11, 3], [12, 4]]) {
-    assert.equal(s.step(`SET:617=${hue}`).ok, true);
+    gotoSlot(s, hue);
     const w = 748;
     const b = 1024 - w;
     const [kCb, kCr] = TINT_K[tintIdx];
@@ -364,7 +388,7 @@ await runWithSession(true, async (s) => {
 
   // 2c. Clarity (effect_id=3, str=1/4/5 -> C11 A=1100/1340/1420 + signed B=-76/-316/-396; C12 neutral)
   for (const [hue, expW] of [[13, 1100], [3, 1340], [14, 1420]]) {
-    assert.equal(s.step(`SET:617=${hue}`).ok, true);
+    gotoSlot(s, hue);
     const expB = 1024 - expW;
     const c11 = runComb(0x603adcb8, 2);
     assert.deepEqual([c11.aY, c11.aCb, c11.aCr], [expW, expW, expW], `clarity hue=${hue} C11 A`);
@@ -374,27 +398,31 @@ await runWithSession(true, async (s) => {
     assert.deepEqual([c12.bY, c12.bCb, c12.bCr], [1024, 1024, 1024], `clarity hue=${hue} C12 B neutral`);
   }
   // effect_id=0 -> neutral 1024 on both C11/C12; stock Soft Focus (0x01010065) -> 600 (index 5 = 5+0 in 0x604ed57a)
-  assert.equal(s.step('SET:617=0').ok, true);
+  gotoSlot(s, 0);
   const cOff11 = runComb(0x603adcb8, 2);
   assert.deepEqual([cOff11.aY, cOff11.bY], [1024, 0], 'effect_id=0 C11 neutral');
   const cSf11 = runComb(0x603adcb8, SF_KEY);
   assert.deepEqual([cSf11.aY, cSf11.aCb, cSf11.bY], [600, 600, 424], 'stock Soft Focus (0x01010065) untouched (w=600)');
   console.log('  [PASS] Clarity C11/C12 (1100/1340/1420 + signed negative B; C12 neutral; stock SF w=600 preserved)');
 
-  // 2d. Real ART Picture Mode selection (Pop Art II sid 111=8 -> Slot 1 Bloom4, Soft Focus sid 111=9 -> Slot 2 HaloRed4)
-  for (const tok of ['ok', 'down', 'ok', 'ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
-  assert.equal(s.step('setting:111').setting.value, 8, 'expected Pop Art II (sid 111 = 8)');
+  // 2d. Real ART Picture Mode selection (Pop Art II -> Slot 1 Bloom4, Soft Focus -> Slot 2 HaloRed4)
+  gotoSlot(s, 1);
   const rArt1 = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.equal(rArt1.flagsAfter, 0x80, 'Pop Art II (Slot 1 Bloom4) sets 0x80');
   assert.equal(runComb(0x603adcb8, 2).aY, 748, 'Pop Art II C11 Bloom4 w=748');
 
-  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
-  assert.equal(s.step('setting:111').setting.value, 9, 'expected Soft Focus (sid 111 = 9)');
+  gotoSlot(s, 2);
   const rArt2 = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.equal(rArt2.flagsAfter, 0x80, 'Soft Focus (Slot 2 HaloRed4) sets 0x80');
   const cArt2 = runComb(0x603adcb8, 2);
   assert.deepEqual([cArt2.aY, cArt2.bCb, cArt2.bCr], [748, 138, 966], 'Soft Focus (Slot 2 HaloRed4) C11 red tint');
   console.log('  [PASS] Real ART Picture Mode selection (Pop Art II -> Bloom4, Soft Focus -> HaloRed4)');
+
+  // 2e. #115: back in Color Creator on the Bloom4 look, the Soft Focus weight stays stock for key 2 too
+  gotoSlot(s, -1);
+  assert.equal(s.step('SET:617=1').ok, true);
+  assert.notEqual(runComb(0x603adcb8, 2).aY, 748, 'CC picture mode key=2: C11 must not take the Bloom4 weight (#115)');
+  console.log('  [PASS] #115: Color Creator picture mode -> stock Soft Focus weight for key 2');
 });
 
 // 3. Missing LOOKS.BIN -> 100% stock work-list fallback

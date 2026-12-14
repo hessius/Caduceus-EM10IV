@@ -25,7 +25,12 @@ def _jmp_pad(assemble_asm, site: int, target: int, length: int) -> bytes:
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assemble_asm = helpers["assemble_asm"]
     syms_in = helpers.get("symbols", {})
-    resolve = syms_in.get("resolve_look")
+    # #115: ART-only pass. With the Color Creator entry, use resolve_art_look ("no look" in CC,
+    # whatever the job key); ART-only builds have no cc_trim.* symbols and keep resolve_look.
+    resolve = syms_in.get("cc_trim.resolve_art_look") or syms_in.get("resolve_look")
+    if syms_in.get("cc.cc_lookup") and not syms_in.get("cc_trim.resolve_art_look"):
+        raise RuntimeError("feature_halation with the Color Creator entry needs feature_sec6_ext "
+                           "(resolve_art_look keeps this ART-only pass off CC captures, #115)")
     if not resolve:
         raise RuntimeError("feature_halation requires feature_caduceus")
 

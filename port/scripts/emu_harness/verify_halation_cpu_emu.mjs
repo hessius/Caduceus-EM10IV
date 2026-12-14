@@ -277,6 +277,17 @@ function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0
   return job;
 }
 
+// ART Picture Mode rows below Color Creator: row n+1 = ART slot n = look n (row -1 = Color Creator).
+// sid 111 is the filter, so variations share a value (Pop Art I/II = 8, ...).
+const ART_SID111 = [8, 8, 9, 10, 10, 11, 12, 12, 13, 13, 13];
+let artRow = -1;
+function gotoSlot(s, slot) {
+  while (artRow < slot) { for (const t of ['ok', 'down', 'ok']) assert.equal(s.step(t).ok, true); artRow++; }
+  while (artRow > slot) { for (const t of ['ok', 'up', 'ok']) assert.equal(s.step(t).ok, true); artRow--; }
+  const want = slot < 0 ? 21 : ART_SID111[slot];
+  assert.equal(s.step('setting:111').setting.value, want, `expected ART slot ${slot} (sid 111 = ${want})`);
+}
+
 function navToColorCreatorHue(s, hueIdx) {
   for (const t of ['wait:800', 'menu', 'ok', 'down', 'ok',
     'down', 'down', 'down', 'down', 'down', 'down', 'ok']) {
@@ -469,6 +480,24 @@ await runWithSession(true, async (s) => {
 
   // 5. Work-list + hlc_sf_final entry gating
   navToColorCreatorHue(s, 2); // HaloRedM
+  // #115: Color Creator picture mode -> no 0x80 / hlc_sf_final push, whatever the job key
+  for (const key of [2, 11]) {
+    const job = makeJobBuf({ key, jobType: 0x1000 });
+    const rw = s.input({
+      type: 'debug', op: 'call', fn: 0x60362441, frame: [0xb0, 16],
+      regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+      mem: [['scratch', job.toString('hex')]],
+      read: [['scratch+16', 4], ['scratch+10984', 120]],
+      scratch: 16384,
+    });
+    assert.equal(rw.debug?.ok, true, `CC key=${key} wl failed`);
+    const flags = Buffer.from(rw.debug.reads[0].hex, 'hex').readUInt32LE(0);
+    const wlBuf = Buffer.from(rw.debug.reads[1].hex, 'hex');
+    const ents = Array.from({ length: 10 }, (_, i) => wlBuf.readUInt32LE(i * 12));
+    assert.equal(flags, 0, `CC picture mode HaloRedM key=${key}: no 0x80 (#115)`);
+    assert.ok(!ents.includes(SF_WORD), `CC picture mode HaloRedM key=${key}: no hlc_sf_final (#115)`);
+  }
+  console.log('  [PASS] #115: Color Creator picture mode -> no Soft Focus / CPU halo work-list for key 2 and key 11');
 
   // Check 0x60362441 pushes HLC_SF_FINAL for Bloom / Halation / Halo+Grain
   for (const [slot, label, expectGF] of [
@@ -476,7 +505,7 @@ await runWithSession(true, async (s) => {
     [2, 'HaloRedM', false],
     [10, 'HaloGrain', true],
   ]) {
-    assert.equal(s.step(`SET:617=${slot}`).ok, true);
+    gotoSlot(s, slot);
     const job = makeJobBuf({ key: 2, jobType: 0x1000 });
     const rw = s.input({
       type: 'debug', op: 'call', fn: 0x60362441, frame: [0xb0, 16],
@@ -518,12 +547,12 @@ await runWithSession(true, async (s) => {
   };
 
   for (const [slot, label] of [[0, 'Off'], [1, 'Bloom4 tint=0'], [3, 'Clarity4']]) {
-    assert.equal(s.step(`SET:617=${slot}`).ok, true);
+    gotoSlot(s, slot);
     const res = testSfEntry({ key: 2, jobType: 0x1000 });
     assert.equal(res.stopPc, SF_FINAL_STOCK, `${label} must bail to stock 0x6036ae23`);
   }
   // Negative job gates on active HaloRedM slot
-  assert.equal(s.step('SET:617=2').ok, true);
+  gotoSlot(s, 2);
   for (const [label, opts] of [
     ['Color Creator key 11 (#117)', { key: 11, jobType: 0x1000 }],
     ['stock SF key', { key: SF_KEY, job12: 0 }],
@@ -546,7 +575,7 @@ await runWithSession(true, async (s) => {
     [9,  (4 << 4) | 2, 'HaloCool'],
     [10, (1 << 4) | 2, 'HaloGrain'],
   ]) {
-    assert.equal(s.step(`SET:617=${slot}`).ok, true);
+    gotoSlot(s, slot);
     assert.equal(testSfEntry({ key: 11, jobType: 0x1000 }).stopPc, SF_FINAL_STOCK, `${label} key=11 (CC) must bail to stock (#117)`);
     for (const key of [2]) {
       const res = testSfEntry({ key, jobType: 0x1000 });
@@ -600,7 +629,7 @@ await runWithSession(true, async (s) => {
       [1, 'Bloom4 (eff=1,str=4)',   [748, 748, 748],    [276, 276, 276], [276, 276, 276], [748, 748, 748]],
       [3, 'Clarity4 (eff=3,str=4)', [1340, 1340, 1340], [-316, -316, -316], [0, 0, 0], [1024, 1024, 1024]],
     ]) {
-      assert.equal(s.step(`SET:617=${slot}`).ok, true);
+      gotoSlot(s, slot);
       for (const key of [2]) {
         const c11 = runComb(0x603adcb8, key);
         assert.deepEqual(c11.a, expC11A, `${label} key=${key} C11 A`);
@@ -614,7 +643,10 @@ await runWithSession(true, async (s) => {
   }
 
   // S1/S2 shutter smoke test while in Color Creator HaloRedM
+  gotoSlot(s, -1);
   assert.equal(s.step('SET:617=2').ok, true);
+  // #115: in Color Creator the CPU halo entry bails to stock for key 2 too
+  assert.equal(testSfEntry({ key: 2, jobType: 0x1000 }).stopPc, SF_FINAL_STOCK, 'CC picture mode HaloRedM key=2 must bail to stock (#115)');
   assert.equal(s.step('ok').ok, true);
   assert.equal(s.step('s1').ok, true);
   assert.equal(s.step('s2').ok, true);

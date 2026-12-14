@@ -1,6 +1,6 @@
 # Vertical video: rotation matrix in the MOV video `tkhd` (#125, E140 v1.1)
 
-Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Written 2026-12-13. **Not camera-tested.**
+Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Written 2026-12-13. **`camera-tested` 2026-12-13: PASS** (v0.4.1-test-all `86c652a7…`, phase4 §15).
 
 Build flag `--video-rot` → module `feature_video_rot` (`port/patches/feature_video_rot/`). The design is a port
 of `refs/caduceus-ep7/docs/VIDEO_ROTATION.md` + `patches/v026_rot/`, which upstream also only checked in an

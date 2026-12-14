@@ -104,6 +104,12 @@ Select *Picture Mode → Color Creator*. The **Hue** value selects the look:
 Hue values at or above the number of looks in the file keep **stock** Color Creator behaviour. Vividness
 and Highlight/Shadow remain camera controls.
 
+> **Coming with the ART + Color Creator build (not yet released):** Color Creator becomes the *colour mode*.
+> It applies the look's colour and tone (HSL, matrix, Blacks/Whites, base curve, split tone), and Vividness,
+> Highlight and Shadow trim the selected look. Grain, halation, glow and Sharpness Off are applied in the ART
+> rows only, so pick a look in Color Creator for the colour alone and in ART for the full film sim. Sharpness
+> in Color Creator is the camera's own control.
+
 The stock Color Creator wheel tint is bypassed when a Caduceus look is active **in the `--ux color_creator`
 build** (the `cc_wb` hook lives in `feature_film_sims`, not in the ART release), so the look's own colour
 matrix is not contaminated. Manual WB shift (A–B / G–M) is still applied.

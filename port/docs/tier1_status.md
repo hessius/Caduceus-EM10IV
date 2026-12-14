@@ -4,13 +4,13 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Updated 2026-12-13
 
 | Item | State | Build | Label | Camera test needs |
 |---|---|---|---|---|
-| IR R↔B swap | **done** | `--ir-swap` (`feature_ir_swap`, 46 B Sec 6 ext + gated hook) | `emulator-only` | any body (a normal body shows R/B swapped = hook runs); real use needs an IR-converted body |
-| 4K bitrate | **partial**: fixed 4K 150 M | `--movie-4k-150` (`feature_movie_bitrate`, 4 data words) | `analysis/guess` (upstream E-P7 also not camera-tested) | 4K 30p clip on a V30 card; check with `ffprobe` / MediaInfo (~150 Mbit/s), playback, 4 GB split |
+| IR R↔B swap | **done** | `--ir-swap` (`feature_ir_swap`, 46 B Sec 6 ext + gated hook) | `camera-tested` 2026-12-13 (v0.4.1-test-all, phase4 §15) | any body (a normal body shows R/B swapped = hook runs); real use needs an IR-converted body |
+| 4K bitrate | **partial**: fixed 4K 150 M | `--movie-4k-150` (`feature_movie_bitrate`, 4 data words) | `camera-tested` 2026-12-13 (v0.4.1-test-all, phase4 §15) | 4K 30p clip on a V30 card; check with `ffprobe` / MediaInfo (~150 Mbit/s), playback, 4 GB split |
 | Clean HDMI | research: Track A plausible | — | `analysis/guess` | HDMI monitor or capture dongle |
 | Aperture ring | not started; E-P7 port exists | — | — | Panasonic/Leica lens with an aperture ring |
 | Hybrid shutter | not started; no reference design | — | — | — |
 | True Log / Flat | not started | — | — | — |
-| Vertical video flag | **done** (#125) | `--video-rot` (`feature_video_rot`, 286 B Sec 6 ext + 2 gated hooks; stacks with `--ir-swap --movie-4k-150`) | `emulator-only` | level / grip-up / grip-down / upside-down clips, `ffprobe -show_streams` (see [video_rotation.md](video_rotation.md)) |
+| Vertical video flag | **done** (#125) | `--video-rot` (`feature_video_rot`, 286 B Sec 6 ext + 2 gated hooks; stacks with `--ir-swap --movie-4k-150`) | `camera-tested` 2026-12-13 (v0.4.1-test-all, phase4 §15) | level / grip-up / grip-down / upside-down clips, `ffprobe -show_streams` (see [video_rotation.md](video_rotation.md)) |
 
 ## IR swap
 See [ir_swap_analysis.md](ir_swap_analysis.md) § Implementation.
