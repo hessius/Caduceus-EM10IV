@@ -41,6 +41,23 @@ Check, in order:
    - Color Creator: Hue `0..min(n,30)-1`; higher Hues keep stock Color Creator.
 5. The pack has the look you expect: `N=00040004` in `CADLOG.TXT` means v4 with 4 looks (so Hue 0–3 only).
 
+## A frame (or other ART effect) appears when the camera starts in an ART slot
+
+Seen on slot 1.1. The frame is gone after you switch to another film sim and back, and returns at the next
+power-on. Cause: the stock ART filter behind that slot still has an **Art Effect** (e.g. Frame) saved. The
+camera applies it for a moment at power-on, before Caduceus has loaded your looks. Caduceus hides the Art
+Effect row while looks are loaded, so you can't clear it from there.
+
+Fix (once per affected slot):
+
+1. Take `EM10MOD/LOOKS.BIN` off the card (copy it to your computer), or use a card without it. The camera now
+   behaves as stock.
+2. Switch on in **ART**, choose the affected filter (slot 1.1 = Pop Art I) and open the ART menu.
+3. Set **Art Effect** (the second row) to **Off**.
+4. Put `LOOKS.BIN` back in `EM10MOD/`.
+
+Your looks and captures are unaffected; this only changes the hidden stock setting.
+
 ## RAW is fine but JPEG does not change
 
 - The look may have no HSL/tone/matrix values (empty record).
