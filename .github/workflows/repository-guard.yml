@@ -26,12 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.9"
+      # setup-python has no 3.9 for current ubuntu-latest (3.9 is EOL); uv still ships a standalone build.
+      - uses: astral-sh/setup-uv@v6
       - name: Every port/ script defers annotations (PEP 604 `X | None` breaks 3.9 at import)
         run: |
           missing=$(git ls-files 'port/*.py' | xargs grep -L '^from __future__ import annotations' || true)
           if [ -n "$missing" ]; then echo "Missing 'from __future__ import annotations':"; echo "$missing"; exit 1; fi
       - name: Compile all scripts on 3.9
-        run: git ls-files 'port/*.py' | xargs python -m py_compile
+        run: git ls-files 'port/*.py' | xargs uv run --no-project --python 3.9 python -m py_compile
