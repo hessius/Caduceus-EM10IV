@@ -104,13 +104,41 @@ gm_hook:
     cmp   0,a0
     beq   gm_none
 
-    /* #117: (24,sp) = 1 for a Color Creator look (rec == E140_CC_REC) */
+    /* #117/#115: (L_CC,sp) = 1 for a Color Creator look: the trimmed copy (rec == E140_CC_REC),
+       or, with neutral dials (cc_trim hands back the LOOKS.BIN record), picture mode 9.
+       a0/a1/d0/d1 (resolve_look results) are parked in the free slots 4..16 across the getter. */
     clr   d2
+.if ENABLE_CC_CHECK
+    mov   a1,d3
+    cmp   E140_CC_REC,d3
+    beq   2f
+    mov   a0,(4,sp)
+    mov   a1,(8,sp)
+    mov   d0,(12,sp)
+    mov   d1,(16,sp)
+    mov   E140_PROP_PICMODE_KEY,d0
+    clr   d1
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    mov   d0,d3
+    mov   (4,sp),a0
+    mov   (8,sp),a1
+    mov   (12,sp),d0
+    mov   (16,sp),d1
+    clr   d2
+    cmp   9,d3
+    bne   1f
+2:
+    mov   1,d2
+1:
+.else
+    /* ART-only builds: the v0.4.0 sequence, byte-identical (E140_CC_REC = 0 never matches) */
     mov   a1,d3
     cmp   E140_CC_REC,d3
     bne   1f
     mov   1,d2
 1:
+.endif
     mov   d2,(L_CC,sp)
 
     /* a0 = P, a1 = rec, d0 = slot, d1 = looks_meta (n | ver<<16) */

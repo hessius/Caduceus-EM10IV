@@ -10,7 +10,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
-- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu; `0x6122a100..abe0` #119 popup table; `0x6122ad80..ae00` ir_swap (#39); `0x6122ae00` sharp_off; `0x6122a100..0x6122ae00` relocated popup descriptor table (#119, 116 × 24 B used, ≤ 127); `0x6122ae00` sharp_off `sh_get`; `0x6122b000..` section gates for Sec 6 sites.
+- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117; all dials 0 → returns the LOOKS.BIN record, no copy, #115), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu; `0x6122a100..abe0` #119 popup table; `0x6122ad80..ae00` ir_swap (#39); `0x6122ae00` sharp_off; `0x6122a100..0x6122ae00` relocated popup descriptor table (#119, 116 × 24 B used, ≤ 127); `0x6122ae00` sharp_off `sh_get`; `0x6122b000..` section gates for Sec 6 sites.
 - 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
 
 ## Section load order (#114 root cause)
@@ -52,7 +52,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
-| Sharpness (`--sharp-off`, #38/#119): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | forced −5 `camera-tested` (v0.4.0-rc1 EXIF); row values `emulator-only`; code `0x6122ae00` |
+| Sharpness (`--sharp-off`, #38/#119): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | forced −5 `camera-tested` (v0.4.0-rc1 EXIF); row values `emulator-only`; code `0x6122ae00`; ART looks only, Color Creator (pm 9) stock since v0.4.1 (#115) |
 
 ## Props / SIDs (all `camera-tested`)
 - sid → prop key table: `0x604d8814 + 4*sid` (u32 = key | idx<<16); e.g. 111→`0x9481`, 461→`0xdd61`, 889→`0x2dd71` (`emulator-only`, matches every camera-tested key).
@@ -86,7 +86,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - `feature_min_ss` data: extended Sec 6 `0x61229000..0x612295c4` (reserved to `0x6122a000`).
 
 ## Pitfalls already paid for
-- Never let an ART-only image pass (GF II work-list, 0x80 Soft Focus, CPU halo) run on a Color Creator (job key 11) still job: it crashes after the JPEG (#115). Grain/halation gates accept key 2 only (#117).
+- Never let an ART-only image pass (GF II work-list, 0x80 Soft Focus, CPU halo) run in a Color Creator capture (#115). **The job key is not a picture-mode test** (`camera-tested` 2026-12-13: base + grain froze a CC look RAW+JPEG capture despite the key-2-only gates; stock `effect_key_map` 0x603570f3 sets the key per job, key 2 possible in CC). ART-only passes resolve looks with `resolve_art_look` (no look when 0x9481 == 9); the key-2 gates stay as a second check.
 - Hooks into later-loaded sections crash/hang the camera at boot (#114: P-mode loop, bootdiag loop in every mode). Fixed by section gates; never bypass the audit.
 - `call` overwrites `mdr` and writes the return PC at `(0,sp)`; never emit `clr aN` (use `mov 0,aN`).
 - `0x622caa00..08` RAM is UNSAFE (inside a 556 B singleton); keep state in block `P`.

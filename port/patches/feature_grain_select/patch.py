@@ -10,7 +10,12 @@ CODE_LIMIT = 0x605B1F80
 def build(cfg, main_dec, helpers):
     assemble_asm = helpers["assemble_asm"]
     hook = cfg["hooks"]["grain_select_hook"]
-    resolve = helpers.get("symbols", {}).get("resolve_look")
+    # #115: ART-only pass. With the Color Creator entry, use resolve_art_look ("no look" in CC,
+    # whatever the job key); ART-only builds have no cc_trim.* symbols and keep resolve_look.
+    resolve = helpers.get("symbols", {}).get("cc_trim.resolve_art_look") or helpers.get("symbols", {}).get("resolve_look")
+    if helpers.get("symbols", {}).get("cc.cc_lookup") and not helpers.get("symbols", {}).get("cc_trim.resolve_art_look"):
+        raise RuntimeError("feature_grain_select with the Color Creator entry needs feature_sec6_ext "
+                           "(resolve_art_look keeps this ART-only pass off CC captures, #115)")
     if not resolve:
         raise RuntimeError("feature_grain_select requires feature_caduceus")
     src = (Path(__file__).resolve().parent / "select.s").read_text()

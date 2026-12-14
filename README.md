@@ -30,12 +30,15 @@ you make your own.
   Kodachrome 64, CineStill 800T, Tri-X 400, HP5 Plus, Teal & Orange, Cyanotype and more.
 - **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights), soft bloom,
   clarity, sharpness, and separate colour tints for shadows and highlights.
+- **Full look or colour only:** the Art menu gives you the whole film look, with grain and glow. Color
+  Creator gives you just the look's colours, with quick dials to adjust them.
 - **Your own looks:** design them in your web browser with the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), copy one file to the SD card, done.
   Looks can be shared as short text codes.
 - **Softer, less "digital" JPEGs:** in-camera sharpening is off by default for photos taken with a look.
 - **Lowest shutter speed for Auto ISO:** stop P and A modes from dropping to a blurry shutter speed.
 - **A truer screen:** corrects a slight magenta cast on the rear display.
+- **Upright vertical videos:** clips filmed with the camera on its side play the right way up on computers and phones.
 - **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
 - **You can go back.** Every build includes a file that restores the official firmware.
 
@@ -75,16 +78,23 @@ the file rather than build something untested.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install numpy
-.venv/bin/python port/scripts/build_em10iv.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0
+.venv/bin/python port/scripts/build_em10iv.py --from-edits port/releases/v0.4.1/edits.json --dist dist/v0.4.1
 ```
 
 On Windows, use `python` instead of `python3`, and `.venv/Scripts/` instead of `.venv/bin/`.
 
-Your files are now in `dist/v0.4.0/`.
+Your files are now in `dist/v0.4.1/`.
+
+Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
+instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
+
+**Options:** Color Creator looks and upright vertical videos are on. 4K at 150 Mbit/s (needs a V30 card) and IR
+swap (infrared-converted cameras only) are off. Every feature, and how to turn it on or off:
+[Features and options](docs/INSTALL.md#features-and-options).
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.0/` to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.1/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
@@ -98,9 +108,31 @@ The [full install guide](docs/INSTALL.md) covers checks and what to do if someth
 
 ## Using it
 
+Every look can be used in two ways. Both use the same looks, in the same order.
+
+| | **Art menu: the full film look** | **Color Creator: colour only** |
+|---|---|---|
+| Colours, contrast, shadow/highlight tints | ✅ | ✅ |
+| Grain, halation, glow, clarity | ✅ | — |
+| Sharpening | off by default | the camera's normal Sharpness setting |
+| Quick adjustments | grain, halation, glow, sharpness, tints | Vividness, Highlight, Shadow |
+
+Use the Art menu when you want the finished film photo. Use Color Creator when you only want the look's
+colours, for a cleaner JPEG.
+
+**Art menu (full film look)**
 - **Pick a look:** turn the mode dial to **ART**, or choose one under **Picture Mode**.
 - **Adjust it:** in Picture Mode, highlight a look and press **right** for grain, halation, glow, sharpness
   and tint settings. Leave a setting on **Look** to use what the look was designed with.
+
+**Color Creator (colour only)**
+- **Pick a look:** choose **Picture Mode → Color Creator** and turn the **Hue** wheel. Each step is the next
+  look, in the same order as the Art menu. The Super Control Panel shows the look's name.
+- **Adjust it:** **Vividness** makes the colours stronger or softer. **Highlight** and **Shadow** brighten or
+  darken those tones. At 0 you get the look as designed.
+- Turning Hue past your last look gives you the camera's standard Color Creator.
+
+**Both**
 - **Change the looks:** make your own in the
   [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
@@ -112,11 +144,12 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 
 ## Good to know
 
-- **Tested on a real camera:** version 0.4.0 passed its checks on an E-M10 IV, and restoring the official
+- **Tested on a real camera:** version 0.4.1 passed its checks on an E-M10 IV, and restoring the official
   firmware was tested earlier in the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
   Removing the battery recovered the camera.
-- **Color Creator is left as standard.** Looks there caused crashes, so for now they live in the Art menu only.
+- **Color Creator has no grain or glow, by design.** It is the colour-only way to use a look. Pick the same
+  look in the Art menu for the full effect.
 - **It cannot add hardware features** such as phase-detect autofocus, subject tracking or charging while in use.
 
 Found a problem? See [troubleshooting](docs/TROUBLESHOOTING.md) or

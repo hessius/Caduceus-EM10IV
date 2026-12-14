@@ -37,9 +37,11 @@ getter idx = picture mode), so **live view stays sharpened**, as on E-P7.
   getter, then calls core `resolve_look`. With a look active (LOOKS.BIN loaded, current ART slot assigned) it
   returns −5; otherwise it returns the stock value. It then resumes at `0x602b6f8d`.
 - Why −5: it is the smallest value that reaches index 0 for class 1 (base 5, the ART keys), the value E-P7 t1
-  used. Builds with a Color Creator entry (#117) also resolve CC looks; the CC job key's class is not checked
-  yet. If its base is 6–7, −5 leaves a little gain, so check this before shipping `--sharp-off` with CC.
-- Scope: stills only, Caduceus looks only. Unassigned ART slots, other picture modes, no LOOKS.BIN, live view:
+  used. Color Creator looks are excluded (v0.4.1, #115): in builds with a Color Creator entry, `sh_get` reads
+  picture mode `0x9481` after `resolve_look` and returns the stock value for mode 9. −5 is outside CC's
+  −2..+2 and was a prime suspect for the CC + RAW capture hang (`cc_quick_menu.md`). ART-only builds compile
+  the check out (byte-identical to v0.4.0).
+- Scope: stills only, Caduceus ART looks only. Color Creator, unassigned ART slots, other picture modes, no LOOKS.BIN, live view:
   stock.
 - Build: `build_em10iv.py --release <tag> --film-entry full-art --sharp-off`; `--package-all` builds
   `caduceus_art_ux_sharp_off`.

@@ -116,24 +116,36 @@ console.log('=== verify_cc_quick_menu_emu ===');
 try {
   for (const t of NAV_TO_CC) assert.equal(s.step(t).ok, true, `nav ${t}`);
 
-  // 1. trims
+  // 1. trims. #115: neutral dials (Vividness 0 / Highlight 0 / Shadow 0, or values that map to no
+  //    trim) hand back the LOOKS.BIN record itself, so a neutral Color Creator capture runs the same
+  //    data path as the camera-tested minimal CC build (no cc_rec copy). Any real trim -> cc_rec.
+  const noTrim = (v) => !(v >= -7 && v <= 7) || TMAP[v + 7] === 0;
+  const isNeutral = (viv, hl, sh) => !(viv >= -4 && viv <= 3 && viv !== 0) && noTrim(hl) && noTrim(sh);
   let cases = 0;
+  let plain = 0;
   for (const hue of [0, 1, 2, 3]) {
-    for (const [viv, hl, sh] of [[0, 0, 0], [3, 7, -7], [-4, -7, 7], [1, 3, -2], [-2, -1, 5]]) {
+    for (const [viv, hl, sh] of [[0, 0, 0], [3, 7, -7], [-4, -7, 7], [1, 3, -2], [-2, -1, 5], [1, 0, 0], [0, 1, 0], [0, 0, -1], [0, -7, 0]]) {
       set(617, hue); set(618, viv); set(383, hl); set(384, sh);
       const r = resolve();
       assert.notEqual(r.a0, 0, `hue ${hue}: look must resolve`);
-      assert.equal(r.a1, CC_REC, `hue ${hue}: a1 must be the trimmed copy`);
       assert.equal(r.d0, hue);
-      const got = readBuf(CC_REC, 64);
-      const want = modelTrim(rec(hue), viv, hl, sh);
-      assert.equal(got.toString('hex'), want.toString('hex'), `trim hue=${hue} viv=${viv} hl=${hl} sh=${sh}`);
+      if (isNeutral(viv, hl, sh)) {
+        const buf = readBuf(r.a0 + 8, 4).readUInt32LE(0);
+        assert.equal(r.a1, (buf + 64 + 64 * hue) >>> 0, `hue ${hue} viv=${viv} hl=${hl} sh=${sh}: neutral trims must return the LOOKS.BIN record`);
+        plain++;
+      } else {
+        assert.equal(r.a1, CC_REC, `hue ${hue} viv=${viv} hl=${hl} sh=${sh}: a1 must be the trimmed copy`);
+        const got = readBuf(CC_REC, 64);
+        const want = modelTrim(rec(hue), viv, hl, sh);
+        assert.equal(got.toString('hex'), want.toString('hex'), `trim hue=${hue} viv=${viv} hl=${hl} sh=${sh}`);
+      }
       cases++;
     }
   }
+  assert.equal(plain, 4, 'expected 1 neutral case per hue');
   set(617, 7);
   assert.equal(resolve().a0, 0, 'Hue >= n must fall back to stock');
-  console.log(`  [PASS] CC trims: ${cases} Hue/Vividness/Highlight/Shadow cases match the cc_trim model; Hue >= n -> stock`);
+  console.log(`  [PASS] CC trims: ${cases} Hue/Vividness/Highlight/Shadow cases (${cases - plain} trimmed copies match the cc_trim model, ${plain} neutral -> LOOKS.BIN record); Hue >= n -> stock`);
 
   // 2. names
   set(617, 1);
@@ -159,7 +171,7 @@ try {
   });
   assert.equal(g.debug?.end, 'stop', `gamma stage: ${JSON.stringify(g.debug)}`);
   assert.equal(readBuf(0x61227000, 8).readUInt16LE(4), 0x5158, 'CC split must stay the look split (sliders ignored)');
-  console.log('  [PASS] CC gamma: ART split sliders ignored, look split 0x5158 kept');
+  console.log('  [PASS] CC gamma (neutral trims = LOOKS.BIN record, CC found by picture mode): ART split sliders ignored, look split 0x5158 kept');
 
   // 4. S1/S2 in Color Creator with trims set
   set(887, 0); set(462, 0);

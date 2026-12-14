@@ -363,7 +363,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     # run before its target section is copied (#114; port/scripts/section_gate.py).
     all_edits, gate_allow, _ = section_gate.apply(
         all_edits, assemble_asm, have_ext="feature_sec6_ext" in mod_names, objdump=OBJDUMP,
-        selected=set(mod_names),
+        selected=set(mod_names) | (
+            {"cc_entry"} if film_entry in ("both", "color-wheel") and "feature_caduceus" in mod_names else set()),
     )
     allow_sites.update(gate_allow)
 
@@ -499,10 +500,12 @@ TARGETS.update({
     "caduceus_cc": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext",  # #115: resolve_art_look (cc_trim.s) keeps grain off CC captures
     ],
     "caduceus_both": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext",  # #115: resolve_art_look (cc_trim.s) keeps grain off CC captures
     ],
     "caduceus_both_base_curve": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_base_curve",
@@ -523,13 +526,16 @@ TARGETS.update({
     ],
     "caduceus_both_grain_select": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain_select",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_grain": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_halation": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_halation_cpu": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
@@ -585,6 +591,13 @@ TARGET_FILM_ENTRY["caduceus_art_ux_video_rot"] = "art-mode"
 # All three Tier 1 flags stacked (--ir-swap --movie-4k-150 --video-rot): catches gate-pool exhaustion (Sec 7 tail).
 TARGETS["caduceus_art_ux_tier1_rot"] = TARGETS["caduceus_art_ux_tier1"] + ["feature_video_rot"]
 TARGET_FILM_ENTRY["caduceus_art_ux_tier1_rot"] = "art-mode"
+# #115/#117: ART + Color Creator with --sharp-off (Sharpness Off must stay ART-only), and the full
+# v0.4.1 stack (full-ux --sharp-off --ir-swap --movie-4k-150 --video-rot) for the gate-pool audit.
+TARGETS["caduceus_both_full_ux_sharp_off"] = TARGETS["caduceus_both_full_ux"] + ["feature_sharp_off"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_sharp_off"] = "both"
+TARGETS["caduceus_both_full_ux_all"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_ir_swap", "feature_movie_bitrate", "feature_video_rot"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_all"] = "both"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
@@ -771,7 +784,8 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
             f"firmware_version: {fw_version}\n"
             f"film_entry: {film_entry}\n"
             f"modules: {', '.join(spec.get('modules', []))}\n"
-            f"git_commit: {git_commit}\n"
+            + (f"variant: {spec['release']['variant']}\n" if spec["release"].get("variant") else "")
+            + f"git_commit: {git_commit}\n"
             f"stock_sha256: {cfg['stock']['sha256']}\n"
             f"DCOLYMP/E1409999.BIN: {pkg_sha}\n"
             f"restore/E1409999.BIN: {rest_sha}\n"
@@ -787,16 +801,9 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
                 looks_sha=looks_sha, diff_bytes=diff_bytes)
 
 
-def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
-                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
-                  extra_modules: list[str] | None = None):
-    if not RELEASE_TAG_RE.fullmatch(tag):
-        raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
-    if with_thumbnails:
-        raise RuntimeError(
-            "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
-            "serialisable and #20 is not camera-tested. Use --package-all for test builds."
-        )
+def release_modules(ux: str, film_entry: str | None = None,
+                    extra_modules: list[str] | None = None) -> tuple[list[str], str, str | None]:
+    """Module list, ux label and entry mode of a release build (shared with caduceus_install.py)."""
     entry_mode = None
     if film_entry:
         if film_entry not in FILM_ENTRY_TARGETS:
@@ -814,6 +821,14 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     for extra in extra_modules or []:
         if extra not in mods:
             mods.append(extra)
+    return mods, ux, entry_mode
+
+
+def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
+                       film_entry: str | None = None, extra_modules: list[str] | None = None):
+    """Assemble a release edit set from the patch sources (needs the MN10300 toolchain).
+    Writes nothing; returns (spec, rows, ux)."""
+    mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
     spec, rows, comp_patches = build_modules(
         cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode
     )
@@ -822,6 +837,84 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
     if film_entry:
         spec["release"]["film_entry"] = film_entry
+    return spec, rows, ux
+
+
+# Release options a user can toggle without the toolchain: build_release stores every combination
+# (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot")
+ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
+
+
+def variant_key(film_entry: str, flags) -> str:
+    """e.g. 'full-ux:ir_swap,video_rot' (only the optional flags; fixed ones like sharp_off are implied)."""
+    return f"{film_entry}:" + ",".join(f for f in OPTIONAL_RELEASE_FLAGS if f in flags)
+
+
+def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
+                           film_entry: str, base_flags: list[str], base_spec: dict) -> dict:
+    """Every optional-flag combination as a delta against base_spec: {"pool": [edits not in the base],
+    "variants": {key: {changed top-level keys, "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
+    apply_release(variant=...) rebuilds the full spec."""
+    fixed = [f for f in base_flags if f not in OPTIONAL_RELEASE_FLAGS]
+    index = {json.dumps(e, sort_keys=True): i for i, e in enumerate(base_spec["edits"])}
+    pool: list[dict] = []
+    pool_index: dict[str, int] = {}
+
+    def ref(e: dict) -> int:
+        k = json.dumps(e, sort_keys=True)
+        if k in index:
+            return index[k]
+        if k not in pool_index:
+            pool_index[k] = len(pool)
+            pool.append(e)
+        return -pool_index[k] - 1
+
+    base_key = variant_key(film_entry, base_flags)
+    out = {}
+    for entry in [film_entry] + ALT_FILM_ENTRIES.get(film_entry, []):
+        if "feature_sec6_ext" not in release_modules(ux, entry)[0]:
+            continue
+        for n in range(1 << len(OPTIONAL_RELEASE_FLAGS)):
+            opts = [f for i, f in enumerate(OPTIONAL_RELEASE_FLAGS) if n >> i & 1]
+            flags = [f for f in RELEASE_FLAG_MODULES if f in fixed or f in opts]
+            key = variant_key(entry, flags)
+            if key == base_key:
+                continue
+            spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
+                                                  [RELEASE_FLAG_MODULES[f] for f in flags])
+            # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
+            delta = {k: v for k, v in spec.items()
+                     if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
+            delta["edits"] = [ref(e) for e in spec["edits"]]
+            out[key] = delta
+    return {"pool": pool, "variants": out}
+
+
+def resolve_variant(spec: dict, stored: dict, key: str) -> dict:
+    variants = stored.get("variants", {})
+    if key not in variants:
+        raise RuntimeError(f"no release variant {key!r}; known: {', '.join(sorted(variants)) or 'none'}")
+    delta = variants[key]
+    base, pool = spec["edits"], stored["pool"]
+    out = {**{k: v for k, v in spec.items() if k != "allowlisted_sites"},
+           **{k: v for k, v in delta.items() if k != "edits"}}
+    out["edits"] = [base[i] if i >= 0 else pool[-i - 1] for i in delta["edits"]]
+    out["release"] = {**out["release"], "variant": key}
+    return out
+
+
+def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
+                  with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
+                  extra_modules: list[str] | None = None):
+    if not RELEASE_TAG_RE.fullmatch(tag):
+        raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
+    if with_thumbnails:
+        raise RuntimeError(
+            "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
+            "serialisable and #20 is not camera-tested. Use --package-all for test builds."
+        )
+    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules)
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -833,6 +926,17 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "bump the tag or pass --force-release to replace the reviewed spec"
         )
     edits_path.write_text(new_spec)
+    variants_path = rel_dir / "variants.json"
+    if film_entry and "feature_sec6_ext" in spec["modules"]:
+        base_flags = [f for f, m in RELEASE_FLAG_MODULES.items() if m in spec["modules"]]
+        variants = build_release_variants(cfg, by_kind, tag, ux, fw_version, film_entry, base_flags, spec)
+        new_var = json.dumps(variants, indent=1, sort_keys=True) + "\n"
+        if variants_path.exists() and variants_path.read_text() != new_var and not force:
+            raise RuntimeError(f"{variants_path} already exists and differs from this build; "
+                               "bump the tag or pass --force-release")
+        variants_path.write_text(new_var)
+    elif variants_path.exists():
+        variants_path.unlink()
     out = _write_release_tree(cfg, by_kind, spec, dist, tag=tag, fw_version=fw_version, ux=ux)
     out["edits_json"] = str(edits_path)
     out["spans"] = len(rows)
@@ -858,8 +962,11 @@ def cfg_allow_sites(cfg: dict) -> set[tuple[int, int]]:
     return out
 
 
-def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path):
+def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, variant: str | None = None):
     spec = json.loads(edits_path.read_text())
+    if variant:
+        vpath = edits_path.parent / "variants.json"
+        spec = resolve_variant(spec, json.loads(vpath.read_text()) if vpath.exists() else {}, variant)
     if spec.get("camera") != "E140":
         raise RuntimeError(f"{edits_path}: expected camera E140, got {spec.get('camera')!r}")
     known_mods = {m for mods in TARGETS.values() for m in mods}
@@ -908,6 +1015,8 @@ def main():
     ap.add_argument("--release", metavar="TAG", help="Build a public release tree (e.g. v0.1.0); writes port/releases/<TAG>/edits.json + dist/")
     ap.add_argument("--fw-version", default="0.1", help="3-char Setup->Firmware version for --release (default 0.1)")
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
+    ap.add_argument("--variant", help="With --from-edits: apply a stored option combination from variants.json, "
+                                      "e.g. full-ux:ir_swap,video_rot or full-art:video_rot")
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
     ap.add_argument("--sharp-off", action="store_true",
@@ -917,12 +1026,24 @@ def main():
     ap.add_argument("--movie-4k-150", action="store_true",
                     help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
     ap.add_argument("--video-rot", action="store_true",
-                    help="With --release: add feature_video_rot (vertical clips get a rotation matrix in the MOV video tkhd, #125)")
+                    help="With --release: feature_video_rot is now on by default; kept so old commands still work")
+    ap.add_argument("--no-video-rot", action="store_true",
+                    help="With --release: leave out feature_video_rot (vertical clips get a rotation matrix in the "
+                         "MOV video tkhd, #125). On by default from v0.4.1 for targets with the Sec 6 extension "
+                         "(full-art, full-ux); camera-tested in v0.4.1-test-all")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
+    if args.variant and not args.from_edits:
+        ap.error("--variant is only valid with --from-edits")
     if args.force_release and not args.release:
         ap.error("--force-release is only valid with --release")
+    if args.no_video_rot and (args.video_rot or not args.release):
+        ap.error("--no-video-rot is only valid with --release, without --video-rot")
+    # #125: from v0.4.1, vertical-video rotation is part of every release build whose target carries the Sec 6
+    # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
+    if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
+        args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
@@ -934,7 +1055,7 @@ def main():
     if args.from_edits:
         if args.ux or args.film_entry or args.module or args.package_all or args.release or args.emit_edits or args.package or args.no_art_thumbnails:
             ap.error("--from-edits cannot be combined with build/edit flags")
-        out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"))
+        out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"), args.variant)
         print(f"Built release tree {out['dist']} from {args.from_edits}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")

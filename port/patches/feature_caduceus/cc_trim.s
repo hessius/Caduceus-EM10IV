@@ -8,9 +8,10 @@
  * The copy is always in the canonical tone_flag = 1 form (B/W/H/M/S + saturation
  * nibbles), so the trims work for raw-saturation (v3 style) records too.
  *
- * The copy lives at E140_CC_REC (64 B). A record pointer equal to E140_CC_REC
- * marks a Color Creator look for the other modules (gamma split sliders, ART
- * slider helpers) without any shared mode flag or cross-task state. Every byte
+ * The copy lives at E140_CC_REC (64 B). With all three dials neutral (#115) no copy is
+ * made: the LOOKS.BIN record itself is returned, exactly as in the camera-tested minimal
+ * CC build. Consumers that must know "this is a Color Creator look" (gamma: ignore the ART
+ * split sliders; sharp_off: ART-only) test picture mode 9, not this pointer. Every byte
  * is written once with its final value, so the live-view and capture tasks can
  * rebuild it concurrently from the same props without a reader ever seeing a
  * half-trimmed value. Out-of-range prop values count as 0 (no trim).
@@ -38,7 +39,8 @@ _start:
  * cc_trim: continuation of entry_cc cc_lookup (itself resolve_look's continuation).
  * On entry: d0 = idx (< n), a2 = P, a3 = looks buffer, d2 = n, d3 = looks_meta.
  * Frame (resolve_look's 32 B): (0) ret, (4) idx, (8) vividness, (12) highlight.
- * On return: a0 = P (or 0), a1 = E140_CC_REC, d0 = idx, d1 = looks_meta.
+ * On return: a0 = P (or 0), a1 = E140_CC_REC (any dial trims) or the LOOKS.BIN record
+ * (all dials neutral), d0 = idx, d1 = looks_meta.
  * ------------------------------------------------------------------------- */
 cc_trim:
     mov   d0,(4,sp)
@@ -64,6 +66,37 @@ cc_trim:
     add   64,d1
     mov   a3,a1
     add   d1,a1                  /* a1 = buf + 64 + 64*idx */
+
+    /* #115: neutral dials (each value 0 or outside its range, i.e. no trim) -> hand back the
+       LOOKS.BIN record itself, so the capture runs the camera-tested minimal-CC data path
+       with no cc_rec copy. Vividness -4..3 non-zero, or Highlight/Shadow -7..7 non-zero, trims. */
+    mov   (8,sp),d0
+    cmp   0,d0
+    beq   1f
+    add   4,d0
+    cmp   8,d0
+    bcs   ct_trim
+1:
+    mov   (12,sp),d0
+    cmp   0,d0
+    beq   2f
+    add   7,d0
+    cmp   15,d0
+    bcs   ct_trim
+2:
+    mov   a0,d0
+    cmp   0,d0
+    beq   ct_plain
+    add   7,d0
+    cmp   15,d0
+    bcs   ct_trim
+ct_plain:
+    mov   (4,sp),d0              /* d0 = idx, a1 = LOOKS.BIN record */
+    mov   a2,a0
+    mov   d3,d1                  /* d1 = looks_meta */
+    ret   [d2,d3,a2,a3],32
+
+ct_trim:
     mov   (8,sp),d0              /* d0 = vividness */
     mov   (12,sp),d1             /* d1 = highlight */
     call  cc_build,[d2,d3,a2,a3],24
@@ -208,6 +241,37 @@ cb_copy:
     cmp   64,d1
     bne   cb_copy
     ret   [d2,d3,a2,a3],24
+
+/* -------------------------------------------------------------------------
+ * resolve_art_look: resolve_look for the ART-only image passes (grain, halation,
+ * CPU halo, grain select). Same call frame and return contract as core
+ * resolve_look (callers: call resolve_art_look,[d2,d3,a2,a3],32; a0 = P or 0,
+ * a1 = rec). In Color Creator (0x9481 == 9) it returns "no look", whatever the
+ * job key, so those passes see a CC capture exactly as one with no look active.
+ *
+ * Why (#115, camera bisection 2026-12-13, phase4 §17/§18): base + feature_grain
+ * alone freezes a CC look RAW+JPEG capture although every grain gate requires job
+ * key 2 (#117). analysis/guess: the RAW flow runs a sub-job with key 2 (stock
+ * effect_key_map emits {0,0,2} at 0x6035711f), so the key gate is not a CC test,
+ * and the CC look's grain forced the Grainy Film II work-list onto a job with no
+ * grain texture. A CC capture with no look active is camera-tested OK in the same
+ * builds, so "no look" puts these passes on a camera-tested path.
+ * Built with the CC entry + Sec 6 extension only (ART-only builds keep plain
+ * resolve_look: no bytes change). Callers must be section-gated (section_gate
+ * "cc_entry"): this is Sec 6 extension code.
+ * ------------------------------------------------------------------------- */
+    .global resolve_art_look
+resolve_art_look:
+    mov   E140_PROP_PICMODE_KEY,d0
+    clr   d1
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    cmp   9,d0
+    beq   ral_none
+    jmp   E140_CORE_RESOLVE_LOOK    /* same frame: resolve_look returns to our caller */
+ral_none:
+    mov   0,a0
+    ret   [d2,d3,a2,a3],32
 
     .balign 4
 data_start:

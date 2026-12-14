@@ -5,8 +5,9 @@
  * (d0 = 0x8119 Sharpness, d1 = 0, a0 = 0; result -> movhu d0,(24002,a0) at 0x602b6f8f).
  * The 7-B call becomes `jmp sh_get; nop; nop` (through a section gate: site is Sec 2).
  *
- * sh_get replays the stock getter. Only when a Caduceus look is active (resolve_look
- * returns P != 0: LOOKS.BIN loaded and the current ART slot assigned) it replaces the
+ * sh_get replays the stock getter. Only when a Caduceus ART look is active (resolve_look
+ * returns P != 0: LOOKS.BIN loaded and the current ART slot assigned; never in Color Creator,
+ * picture mode 9, #115) it replaces the
  * value according to the ART submenu "Sharpness" row (#119, sid 877 -> key 0xF5F1 idx 10):
  *     0 Look   -> -5 (no per-look sharpness field yet: looks are unsharpened)
  *     1 Off    -> -5   gain index 0 (gain 0)
@@ -40,6 +41,17 @@ sh_get:
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
     beq   sh_stock
+.if ENABLE_CC_CHECK
+    /* #115: Sharpness Off is ART-only. A Color Creator look (picture mode 9) keeps the stock
+       Sharpness: -5 is outside Color Creator's -2..+2 and goes into the RAW-recording settings
+       (capture+24002 -> +24806 picture-mode record), the prime suspect for the CC + RAW hang. */
+    mov   E140_PROP_PICMODE_KEY,d0
+    clr   d1
+    mov   0,a0
+    call  E140_PROP_GETTER,[d2,d3],12
+    cmp   9,d0
+    beq   sh_stock
+.endif
     mov   SHARP_KEY,d0
     mov   SHARP_IDX,d1
     mov   0,a0

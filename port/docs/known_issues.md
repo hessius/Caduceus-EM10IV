@@ -19,11 +19,40 @@
   1820..1836). Reverted to 5 rows (commit 8552638). Revisit if a scrollable/9-row viewer
   layout is ever reverse-engineered.
 
-## 3. Boot-time "Art Effect" frame on the first ART slot (Bonus 1)
-- **Symptom:** booting into Kodak Chrome (1.1) shows a stale stock "Add Effect" frame
-  (2nd ART dial); switching away and back clears it. No other film sim affected.
-- **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
-  selector sid/DSE key not yet located. Cosmetic.
+## 2b. ART badges / thumbnails stock for a whole session after a flash (seen once)
+- `camera-tested` 2026-12-14, `v0.4.1-test-cc2`: after flashing, the ART badges, Atlas thumbnails and the SCP CC name
+  stayed stock in every check. Reflashing the identical file later: all correct. Cause unknown. If it recurs, record
+  the preceding flash and settings, and reflash before debugging (phase4 §19.4).
+
+## 3. Boot-time "Art Effect" frame on the first ART slot (#137) — RESOLVED (settings, no firmware change)
+- **Symptom (`camera-tested`, v0.3.x → v0.4.0 and every v0.4.1 test build, both `full-ux` and `full-art`):**
+  booting straight into ART slot 1.1 (Pop Art I) shows a stock ART frame; switching away and back clears it
+  until the next boot. Only slot 1.1 seen. Cosmetic.
+- **Cause (`camera-tested` 2026-12-14 by the fix below; mechanism `analysis/guess`):**
+  1. The camera held a stock Add Effect (Frame) for Pop Art I. With `LOOKS.BIN` active, sidebar row 2 is
+     Grain (sid 461), so the stock Add Effect row is never shown and the value can't be cleared there. How it
+     got set (stock use, an old build, the stock sidebar before the looks load at boot) is unknown.
+  2. `effect_key_map` is event-driven, not per-frame (`emulator-only`: calls only on Picture Mode change, menu
+     open and capture). Live view starts before every section is copied, so before `LOOKS.BIN` loads (#114,
+     `v0.3.0_bootloop_analysis.md`). At boot `art_key_hook` sees no `P` and returns the stock ART key, so
+     Pop Art I + its Add Effect latch. The per-frame colour hooks (`fs_hook`/`cc_sel`) pick the look up once it
+     loads, so only the frame stays stale. The next Picture Mode change re-runs the key with `P` loaded →
+     Natural → frame gone.
+- **Storage (static, `fw.py dis`):** Pop Art I Add Effect = sid 370 = `0x44D1` idx 0; Pop Art II = sid 873 =
+  `0xF5E1` idx 0 (`0x44D1` idx n / `0xF5E1` / `0xF5F1` = variation I / II / III). The stock settings snapshot
+  (`0x60c661b1`, jump table `0x60f12ec0`, pm 100 → `0x60c661f5`) copies the variant into `+24776` and its Add
+  Effect into `+24777`; the Art Effect converter `0x603f799e` switches on `+24777` (0..9). Stock default 0 =
+  none (`emulator-only`, blank om-emu body).
+- **Fix (`camera-tested` 2026-12-14, user):** take `EM10MOD/LOOKS.BIN` off the card (the firmware is then 100%
+  stock), boot in ART on the affected filter, open the ART sidebar, set Art Effect (row 2) to Off, put
+  `LOOKS.BIN` back. The frame no longer appears at boot. User-facing steps: `docs/TROUBLESHOOTING.md`.
+- **om-emu can't show it:** E140 has no S-NVRAM (no boot into a saved mode). Settings don't survive `restart`.
+  The ART live-view and capture setup (`effect_key_map` from `0x603f78d6`, snapshot, Art Effect converter)
+  never runs there: zero trace hits in Pop Art I.
+- **Not done (only if it recurs for others):** (a) after `LOOKS.BIN` loads, trigger the stock Picture Mode
+  refresh (needs the notifying setter, not located); (b) after load, clear the stored Add Effect of ART slots
+  that have a look (`prop_setter`; changes the user's stock setting, only effective from the next boot). Either
+  needs a camera test; the stale stock key at boot (cause 2) would still latch any other stock ART effect.
 
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
 - **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
@@ -88,6 +117,29 @@
   nothing. The crash needs a look resolved in Color Creator **and** RAW recording: JPEG-only, stock CC Hue and
   no `LOOKS.BIN` all work, and the ART sliders don't matter. Two diagnostic builds (no CC prop reads; no
   art_ux OSD hooks) also crash. v0.4.0 ships ART-only. Next steps: `cc_quick_menu.md` "Camera results".
+- **Fix attempt 2 (v0.4.1, `emulator-only`; mechanism `analysis/guess`):** the two pieces of code that run only
+  in a Color Creator look capture, are new since the camera-tested minimal CC build, and stayed active in both
+  crashing diagnostic builds are now off the CC capture path:
+  1. `feature_sharp_off` forced Sharpness −5 on CC looks too (outside CC's −2..+2; the value goes into the
+     settings the RAW recording reads). Sharpness Off is now **ART-only**: picture mode 9 keeps stock Sharpness.
+  2. `cc_trim` (#117) built a trimmed copy for every CC look. With Vividness, Highlight and Shadow all 0 it now
+     hands back the `LOOKS.BIN` record itself (the minimal-CC data path), so the camera can bisect without a
+     reflash: neutral dials vs one dial moved.
+  This assumes two causes: v0.3.0's (ART passes on key-11 jobs, fixed by #117) and a new one in rc1 (the
+  symptom changed from "JPEG saved" to "nothing saved"). If a neutral-dial CC capture still crashes, the
+  remaining suspects are the art_ux data tables, the gamma stage on CC jobs and the halation_cpu WDT edits.
+  Camera plan: `phase4_hardware.md` §16 (`v0.4.1-test-cc`).
+- **Fix attempt 2 camera result 2026-12-13 (`camera-tested`): NOT fixed.** `v0.4.1-test-cc`, CC Hue 0, dials 0,
+  RAW+JPEG: the first shot saved nothing and the SD icon kept blinking. Live view did not freeze this time.
+  Sharpness Off and the `cc_trim` copy are ruled out. Next: module bisection, `phase4_hardware.md` §17 (five
+  `v0.4.1-diag-cc-*` builds: base, +art_ux, all-but-art_ux, +gamma, +grain/halation/halation_cpu).
+- **Module bisection result 2026-12-13 (`camera-tested`, §17):** base, +art_ux and +gamma PASS. Builds with
+  grain/halation/halation_cpu/min_ss FAIL and boot-loop in P. Round 4 (§18) splits that group per module.
+- **Cause (`camera-tested` 2026-12-13, §18): `feature_grain`** (base + grain alone freezes; halation, CPU halo,
+  min_ss pass). Mechanism (`analysis/guess`): the #117 job-key gate is not a picture-mode test; a key-2 job in a CC
+  capture took the CC look's grain and the Grainy Film II work-list. **Fix 3 (`emulator-only`):** ART-only passes use
+  `resolve_art_look` ("no look" in Color Creator). Camera plan §19 (`v0.4.1-diag-cc-grain2`, `v0.4.1-test-cc2`).
+- **P boot loop in D3/D5 (`camera-tested`, both with grain):** unexplained; check again on test-cc2 (§19.2).
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 
