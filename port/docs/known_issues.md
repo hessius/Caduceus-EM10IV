@@ -24,16 +24,35 @@
   stayed stock in every check. Reflashing the identical file later: all correct. Cause unknown. If it recurs, record
   the preceding flash and settings, and reflash before debugging (phase4 §19.4).
 
-## 3. Boot-time "Art Effect" frame on the first ART slot (Bonus 1)
-- **Symptom:** booting into Kodak Chrome (1.1) shows a stale stock "Add Effect" frame
-  (2nd ART dial); switching away and back clears it. No other film sim affected.
-- **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
-  selector sid/DSE key not yet located. Cosmetic.
-- **Seen again 2026-12-13 (`camera-tested`, `v0.4.1-test-cc`):** booting into slot 1.1 (Portra 400) shows the
-  frame; switching away and back clears it. The user remembered it as fixed. v0.4.0 and the ART-only v0.4.1 test
-  builds use the `full-art` entry. v0.3.0 (where this was first logged) and v0.4.1-test-cc use `full-ux`.
-  ~~Lead: the frame comes with the `full-ux`/`both` entry.~~ **Reproduced on v0.4.0 (full-art), `camera-tested`
-  2026-12-14**: not entry-specific. Tracked in #137.
+## 3. Boot-time "Art Effect" frame on the first ART slot (#137) — RESOLVED (settings, no firmware change)
+- **Symptom (`camera-tested`, v0.3.x → v0.4.0 and every v0.4.1 test build, both `full-ux` and `full-art`):**
+  booting straight into ART slot 1.1 (Pop Art I) shows a stock ART frame; switching away and back clears it
+  until the next boot. Only slot 1.1 seen. Cosmetic.
+- **Cause (`camera-tested` 2026-12-14 by the fix below; mechanism `analysis/guess`):**
+  1. The camera held a stock Add Effect (Frame) for Pop Art I. With `LOOKS.BIN` active, sidebar row 2 is
+     Grain (sid 461), so the stock Add Effect row is never shown and the value can't be cleared there. How it
+     got set (stock use, an old build, the stock sidebar before the looks load at boot) is unknown.
+  2. `effect_key_map` is event-driven, not per-frame (`emulator-only`: calls only on Picture Mode change, menu
+     open and capture). Live view starts before every section is copied, so before `LOOKS.BIN` loads (#114,
+     `v0.3.0_bootloop_analysis.md`). At boot `art_key_hook` sees no `P` and returns the stock ART key, so
+     Pop Art I + its Add Effect latch. The per-frame colour hooks (`fs_hook`/`cc_sel`) pick the look up once it
+     loads, so only the frame stays stale. The next Picture Mode change re-runs the key with `P` loaded →
+     Natural → frame gone.
+- **Storage (static, `fw.py dis`):** Pop Art I Add Effect = sid 370 = `0x44D1` idx 0; Pop Art II = sid 873 =
+  `0xF5E1` idx 0 (`0x44D1` idx n / `0xF5E1` / `0xF5F1` = variation I / II / III). The stock settings snapshot
+  (`0x60c661b1`, jump table `0x60f12ec0`, pm 100 → `0x60c661f5`) copies the variant into `+24776` and its Add
+  Effect into `+24777`; the Art Effect converter `0x603f799e` switches on `+24777` (0..9). Stock default 0 =
+  none (`emulator-only`, blank om-emu body).
+- **Fix (`camera-tested` 2026-12-14, user):** take `EM10MOD/LOOKS.BIN` off the card (the firmware is then 100%
+  stock), boot in ART on the affected filter, open the ART sidebar, set Art Effect (row 2) to Off, put
+  `LOOKS.BIN` back. The frame no longer appears at boot. User-facing steps: `docs/TROUBLESHOOTING.md`.
+- **om-emu can't show it:** E140 has no S-NVRAM (no boot into a saved mode). Settings don't survive `restart`.
+  The ART live-view and capture setup (`effect_key_map` from `0x603f78d6`, snapshot, Art Effect converter)
+  never runs there: zero trace hits in Pop Art I.
+- **Not done (only if it recurs for others):** (a) after `LOOKS.BIN` loads, trigger the stock Picture Mode
+  refresh (needs the notifying setter, not located); (b) after load, clear the stored Add Effect of ART slots
+  that have a look (`prop_setter`; changes the user's stock setting, only effective from the next boot). Either
+  needs a camera test; the stale stock key at boot (cause 2) would still latch any other stock ART effect.
 
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
 - **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
