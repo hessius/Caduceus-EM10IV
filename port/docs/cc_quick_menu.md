@@ -7,6 +7,26 @@ camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture cras
 ART-only (`--film-entry full-art`); the CC code stays in the tree. Phases 2/3a (trims, names) were never
 camera-tested because every CC look capture crashes.
 
+## Design decision (2026-12-14): Color Creator is the colour mode
+
+Decided with the user: **Color Creator applies a look's colour only; ART rows are the full film sim.** This is
+intended behaviour, not a limitation to fix.
+
+| | Color Creator (colour mode) | ART rows (full sim) |
+|---|---|---|
+| HSL sectors, matrix, Blacks/Whites, base curve, look split tone | yes | yes |
+| Vividness / Highlight / Shadow trims (#117) | yes | no (ART split sliders instead) |
+| Grain, halation, glow/bloom, clarity, CPU halo | **no** | yes |
+| Sharpness | camera's own CC Sharpness (−2..+2) | Sharpness Off (−5) |
+
+Why (`analysis/guess`): grain and halation reuse the ART Grainy Film II / Soft Focus stages, whose device
+entries and texture exist only in an ART filter job. Forcing them onto a CC capture froze the camera twice
+(v0.3.0, #115 E1). Giving CC captures those stages would mean faking an ART job deep in the capture path, which
+om-emu cannot run. `resolve_art_look` enforces the split in code.
+
+Backlog (not planned): Sharpness −2 (the CC minimum) for CC looks, one camera test; a CPU-only grain pass on a
+hook that every capture runs, research only.
+
 ## Cause found (round 4, `camera-tested` 2026-12-13) and fix 3 (`emulator-only`) — read this first
 
 Bisection (`phase4_hardware.md` §17/§18): base, +art_ux, +gamma, +halation, +halation/halation_cpu, +min_ss all PASS;
