@@ -144,7 +144,7 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 
 ## Good to know
 
-- **Tested on a real camera:** version 0.4.0 passed its checks on an E-M10 IV, and restoring the official
+- **Tested on a real camera:** version 0.4.1 passed its checks on an E-M10 IV, and restoring the official
   firmware was tested earlier in the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
   Removing the battery recovered the camera.
