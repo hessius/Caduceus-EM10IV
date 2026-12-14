@@ -26,6 +26,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     new_val = int(hk["ext_end"], 16)
     if site != SEC6_END_IMM_SITE or new_val != SEC6_EXT_END:
         raise RuntimeError(f"Unexpected sec6_end_imm config: {hk}")
+    # DIAGNOSTIC only (feature_space_probe, port/docs/space_sources.md): load the rest of the Sec 6 gap
+    # too (up to Section 7's start). Code/data placement rules are unchanged: the audit still treats only
+    # 0x6121c000..0x6122c000 as Sec 6 extension space.
+    load_end = int(helpers.get("sec6_ext_load_end", new_val))
+    if load_end != new_val:
+        if not (new_val < load_end <= 0x612C7000) or load_end & 0x7FF:
+            raise RuntimeError(f"sec6_ext_load_end {load_end:#x} outside 0x6122c000..0x612c7000 or unaligned")
+        new_val = load_end
 
     new_hex = struct.pack("<I", new_val).hex()
     sentinel = b"E14S" + struct.pack("<III", SEC6_EXT_END - SEC6_EXT_BASE, SEC6_EXT_END, 1)
@@ -36,7 +44,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "addr": f"0x{site:08x}",
             "expect": expect_hex,
             "new": new_hex,
-            "why": f"Extend Section 6 loaded_end 0x6121c000 -> 0x{SEC6_EXT_END:08x} (+64 KiB)",
+            "why": (f"Extend Section 6 loaded_end 0x6121c000 -> 0x{new_val:08x} (+64 KiB)" if new_val == SEC6_EXT_END
+                    else f"Extend Section 6 loaded_end 0x6121c000 -> 0x{new_val:08x} (DIAGNOSTIC space probe)"),
         },
         {
             "kind": "0x100",

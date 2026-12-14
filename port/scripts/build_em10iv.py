@@ -337,7 +337,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     allow_sites = set()
     component_patches: dict[int, object] = {}
     descriptors = ml.load_modules_config()
-    ml.validate_module_set(mod_names, descriptors, film_entry=film_entry)
+    ml.validate_module_set([m for m in mod_names if m not in PROBE_MODULES], descriptors, film_entry=film_entry)
+    validate_probe_modules(mod_names)
     helpers = dict(
         assemble_asm=assemble_asm,
         assemble_multi_asm=assemble_multi_asm,
@@ -353,6 +354,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
                     if need in mod_names), None) if layout != "legacy" else None,
     )
+    for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
+        if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
+            helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
     for mname in mod_names:
         mod = load_patch_module(mname)
@@ -388,7 +392,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
 
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
-    rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites, sec6_ext_end=sec6_ext_end)
+    rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites | probe_allow_ranges(mod_names),
+                                     sec6_ext_end=sec6_ext_end)
     ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes)
     if helpers["reloc"] is not None:
         _check_reloc(helpers["reloc"], all_edits)
@@ -661,8 +666,48 @@ TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "rs_probe")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
+# Patch-space camera probes (--space-probe / --space-probe-early, port/docs/space_sources.md): DIAGNOSTIC, on the
+# same base as the rs probe (full-ux --sharp-off + video_rot). Built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_space_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_space_probe"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe"] = "both"
+TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_space_probe_early"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
+
+# DIAGNOSTIC camera probes kept out of port/config/modules.json: their own requirements here, and the probed
+# ranges they alone may write (marker blocks, never product code/data; the audit adds these ranges only when the
+# probe module is in the build / recipe).
+PROBE_MODULES = {
+    "feature_space_probe": {"needs": ("safety_step3_text", "feature_sec6_ext"),
+                            "conflicts": ("feature_rs_probe", "feature_space_probe_early"),
+                            "sec6_load_end": 0x612C7000, "early": False},
+    "feature_space_probe_early": {"needs": ("safety_step3_text", "feature_sec6_ext"),
+                                  "conflicts": ("feature_rs_probe", "feature_space_probe"), "early": True},
+}
+
+
+def validate_probe_modules(mod_names) -> None:
+    sel = set(mod_names)
+    for m in sel & PROBE_MODULES.keys():
+        for need in PROBE_MODULES[m]["needs"]:
+            if need not in sel:
+                raise RuntimeError(f"{m}: missing dependency {need!r}")
+        for c in PROBE_MODULES[m]["conflicts"]:
+            if c in sel:
+                raise RuntimeError(f"{m}: conflicts with selected module {c!r}")
+
+
+def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
+    out: set[tuple[int, int]] = set()
+    for m in mod_names:
+        if m in PROBE_MODULES:
+            out.update(load_patch_module("feature_space_probe").probe_ranges(PROBE_MODULES[m]["early"]))
+    return out
+
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
+RELEASE_FLAG_MODULES.update({"space_probe": "feature_space_probe", "space_probe_early": "feature_space_probe_early"})
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -903,7 +948,7 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
 OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot")
 # Diagnostic camera-probe flags: their releases keep only the optional variants that fit the gate pools.
-DIAGNOSTIC_RELEASE_FLAGS = ("rs_probe",)
+DIAGNOSTIC_RELEASE_FLAGS = ("rs_probe", "space_probe", "space_probe_early")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1052,7 +1097,9 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
     # Never trust the JSON's own allowlist: only the target config's known hook/data
     # ranges may sit outside a proven section tail.
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec.get("modules", []) else None
-    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg), sec6_ext_end=sec6_ext_end)
+    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"],
+                                     cfg_allow_sites(cfg) | probe_allow_ranges(spec.get("modules", [])),
+                                     sec6_ext_end=sec6_ext_end)
     rel = spec.get("release", {})
     out = _write_release_tree(
         cfg, by_kind, spec, dist,
@@ -1108,6 +1155,12 @@ def main():
     ap.add_argument("--rs-probe", action="store_true",
                     help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
                          "only at M 1/4000 single frame, no flash; everything else stock)")
+    ap.add_argument("--space-probe", action="store_true",
+                    help="With --release: add feature_space_probe (DIAGNOSTIC camera probe: loads the Sec 1 / Sec 7 "
+                         "extensions and the rest of the Sec 6 gap, checks marker blocks there and in the reset-head "
+                         "copy tail; result on Setup -> Firmware. port/docs/space_sources.md)")
+    ap.add_argument("--space-probe-early", action="store_true",
+                    help="With --release: add feature_space_probe_early (as --space-probe without the Sec 6 rest)")
     ap.add_argument("--video-rot", action="store_true",
                     help="With --release: feature_video_rot is now on by default; kept so old commands still work")
     ap.add_argument("--no-video-rot", action="store_true",
