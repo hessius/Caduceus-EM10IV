@@ -601,6 +601,12 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_all"] = "both"
 # #38 Tier 0: XPan 65:24 / 21:9 still aspects (--xpan) on the full v0.4.1 stack, built by --package-all for the audit.
 TARGETS["caduceus_both_full_ux_xpan"] = TARGETS["caduceus_both_full_ux_all"] + ["feature_aspect_pano"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan"] = "both"
+# #124 Tier 1 opt-in flag (--movie-log) on the full v0.4.1 stack, built by --package-all for the gate-pool audit.
+TARGETS["caduceus_both_full_ux_movie_log"] = TARGETS["caduceus_both_full_ux_all"] + ["feature_movie_log"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_log"] = "both"
+# --xpan stacked with --movie-log (both v0.5.0 Sec 6 extension windows + the shared gate pools).
+TARGETS["caduceus_both_full_ux_xpan_log"] = TARGETS["caduceus_both_full_ux_movie_log"] + ["feature_aspect_pano"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan_log"] = "both"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
@@ -608,6 +614,7 @@ RELEASE_FLAG_MODULES = {
     "movie_4k_150": "feature_movie_bitrate",
     "video_rot": "feature_video_rot",
     "xpan": "feature_aspect_pano",
+    "movie_log": "feature_movie_log",
 }
 
 
@@ -1032,6 +1039,9 @@ def main():
     ap.add_argument("--xpan", action="store_true",
                     help="With --release: add feature_aspect_pano (XPan 65:24 'Panorama' and 21:9 'Wide' still "
                          "aspects; live view framed as 16:9, #38)")
+    ap.add_argument("--movie-log", action="store_true",
+                    help="With --release: add feature_movie_log (movie mode + Muted records the firmware's hidden "
+                         "OM-Log curve, effect id 2001, #124)")
     ap.add_argument("--video-rot", action="store_true",
                     help="With --release: feature_video_rot is now on by default; kept so old commands still work")
     ap.add_argument("--no-video-rot", action="store_true",

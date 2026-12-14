@@ -2,6 +2,7 @@ name: repository-guard
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 
@@ -20,6 +21,21 @@ jobs:
         run: python3 port/scripts/check_repo_guard.py --selftest
       - name: Scan tracked files
         run: python3 port/scripts/check_repo_guard.py
+      - name: Guard rejects a committed fake firmware file (synthetic bytes, never real firmware)
+        run: |
+          set -u
+          d=$(mktemp -d)
+          git init -q "$d"
+          cp port/scripts/check_repo_guard.py "$d/"
+          # OE firmware-container-style magic followed by zeros, in a throwaway repo
+          { printf 'OE\x00\x00'; head -c 1024 /dev/zero; } > "$d/OLY_E_140_1100_0000_0000.BIN"
+          git -C "$d" add -f check_repo_guard.py OLY_E_140_1100_0000_0000.BIN
+          if python3 port/scripts/check_repo_guard.py --root "$d"; then
+            echo "guard did NOT reject a fake .BIN"; exit 1
+          fi
+          # and passes once the fake file is gone
+          git -C "$d" rm -q -f --cached OLY_E_140_1100_0000_0000.BIN
+          python3 port/scripts/check_repo_guard.py --root "$d"
 
   python39:
     # Camera owners run the build with whatever python3 they have; stock macOS ships 3.9.

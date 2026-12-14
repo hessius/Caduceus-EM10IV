@@ -437,6 +437,21 @@
       ],
       "description": "Vertical video (build flag --video-rot, #125): one hook on the AVM command dispatch 0x603e0f40 latches the orientation getter 0x6006d167 at REC_START into byte 0x6203c8ba and clears it after REC_FREE (stock case replayed); the video tkhd serialiser hook 0x61308ad0 writes the matching 9-word matrix into the trak's tkhd struct. Both sites gated; code Sec 6 ext 0x6122b400..0x6122b580."
     },
+    "feature_movie_log": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 48,
+      "hooks": [
+        "0x6031c64e"
+      ],
+      "description": "Movie Log (build flag --movie-log, #124): in movie mode, picture mode Muted sets record +929 = 2 at its sole writer 0x6031c64e (gated), so the firmware's hidden OM-Log movie mode (effect id 2001: log gamma 0x604f59a8, identity tone, picture params zeroed) records instead of Muted. Stills and other modes stock. Code Sec 6 ext 0x6122bc00..0x6122c000."
+    },
     "feature_aspect_pano": {
       "kind": "feature",
       "depends_on": [

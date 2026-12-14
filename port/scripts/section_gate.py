@@ -45,6 +45,7 @@ POOLS = [
     (2, 0x6055B690, 0x6055B800),     # Sec 2 tail (same section as the image-pipeline sites)
     (7, 0x61378C68, 0x61379000),     # Sec 7 tail gaps (loads before Sec 2)
     (6, 0x6122B000, 0x6122C000),     # top 4 KiB of the Sec 6 extension (Sec 6 sites only)
+    (1, 0x60210078, 0x60210800),     # Sec 1 tail leftovers (copied first): last resort once Sec 2/7 are full (#124)
 ]
 
 # site -> (name, stock sequence at the site, relocated stock path ending in a jmp back
@@ -99,6 +100,9 @@ JMP_TEMPLATES = {
     0x603BE3FB: ("swap stage -> ir_swap (experimental)",
                  "call 0x603ba57e,[d2,d3,a2,a3],84",
                  "call 0x603ba57e,[d2,d3,a2,a3],84\n jmp 0x603be400"),
+    0x6031C64E: ("+929 writer -> movie_log ml_e (#124)",
+                 "mov 352,a2\n add a0,a2",
+                 "mov 352,a2\n add a0,a2\n jmp 0x6031c653"),
     0x603E0F40: ("AVM command dispatch -> rot_disp (#125)",
                  "mov (4,a0),a0\n jmp (a0)",
                  "mov (4,a0),a0\n jmp (a0)"),

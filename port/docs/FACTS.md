@@ -10,7 +10,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
-- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117; all dials 0 → returns the LOOKS.BIN record, no copy, #115), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu; `0x6122a100..abe0` #119 popup table; `0x6122ad80..ae00` ir_swap (#39); `0x6122ae00` sharp_off; `0x6122a100..0x6122ae00` relocated popup descriptor table (#119, 116 × 24 B used, ≤ 127); `0x6122ae00` sharp_off `sh_get`; `0x6122b000..` section gates for Sec 6 sites.
+- Extended Sec 6 (`feature_sec6_ext`, `section_end(6)` → `0x6122c000`): `0x6121c000..0x6122c000`, sentinel `E14S` @ `0x6121c000`. Layout: `0x6121c040` atlas hook; `0x6121d000` art_ux code; `0x6121f000..0x61227000` art_ux tables; `0x61227000..0x61227610` split-tone RAM; `0x61227800..0x61227bc0` CC trims `cc_trim` (#117; all dials 0 → returns the LOOKS.BIN record, no copy, #115), `0x61227bc0..0x61227c00` trimmed CC record copy `cc_rec` (runtime scratch); `0x61228000` gamma code; `0x6122a000` halation_cpu; `0x6122a100..abe0` #119 popup table; `0x6122ad80..ae00` ir_swap (#39); `0x6122ae00` sharp_off; `0x6122a100..0x6122ae00` relocated popup descriptor table (#119, 116 × 24 B used, ≤ 127); `0x6122ae00` sharp_off `sh_get`; `0x6122b000..` section gates for Sec 6 sites. `0x6122bc00..0x6122bc28` `feature_movie_log` `ml_e` (#124, window to `0x6122c000`).
 - 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
 
 ## Section load order (#114 root cause)
@@ -52,6 +52,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
+| Movie Log (`--movie-log`, #124): +929 writer | `0x6031c64e` `266001f172` (gated; gate may sit in the Sec 1 tail) → `0x6122bc00` | stock `0x6031c653` / hooked store `0x6031c678` | `emulator-only`; clip not camera-tested |
 | Sharpness (`--sharp-off`, #38/#119): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | forced −5 `camera-tested` (v0.4.0-rc1 EXIF); row values `emulator-only`; code `0x6122ae00`; ART looks only, Color Creator (pm 9) stock since v0.4.1 (#115) |
 
 ## Props / SIDs (all `camera-tested`)
@@ -98,3 +99,9 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Latch byte `0x6203c8ba` (sensor .bss padding, no literal in any alias, reset-cleared). Sec 6 ext `0x6122b400..0x6122b580` = `feature_video_rot` code.
 - Hooks (both gated): AVM command dispatch `0x603e0f40` `f82004f0f4` (`mov (4,a0),a0; jmp (a0)`; table `0x60536088` {id, case}: REC_START case `0x603e0f5b`, REC_FREE case `0x603e0f87`); video tkhd serialiser `0x61308ad0` `fad090004304` → `0x61308ad6`. (The `v0.4.1-test-rot` recipe used the call sites `0x603e0f69` / `0x603e0f95` instead.) Video identity constant `0x613714d8`, tkhd builder `0x61307dd1`, serialiser `0x61308ab6`.
 - om-emu does not run the orientation module (statics stay 0) and records no movie: test these hooks with debug calls only.
+
+## Movie Log (#124, `--movie-log`; detail in `movie_log.md`)
+- Hidden movie modes exist on E140: record +929 (rec68+13) = 1/2 → `effect_key_map` `0x603570f3` b6 → id **2000 Flat / 2001 OM-Log** → `gamma_select` `0x603bb8fd` → `0x604f57a8` / `0x604f59a8` (stock modes `0x604ef3a8`) (`emulator-only`). Job setup `0x60361cfa` zeroes picture params for 2000/2001 (`analysis/guess`).
+- +929 sole writer `0x6031c64e` (caller `0x6033471f`, `call [a2],4`, a0 = message A, a1 = rec68+13). A+352/A+353 = hidden props `0x4501`/`0x91b1`[0] (254 Flat, 255 Log); A+332 (u32) == 1 = movie (`analysis/guess`).
+- rec68+32 = picture mode `0x9481` (ptr `0xa2735508`, writer `0x6032a54f` at `0x603346c2`). **rec68+29 is NOT picture mode on E140** (it is `0x3719` CC Highlight via `0xa2735560`; E-P7 differs). Pointer table `0x604e3b00..` {key, type, ptr} (`analysis/guess`).
+- Muted = `0x9481` value 3 (`analysis/guess`: E-P7 camera log + contrast-family map).
