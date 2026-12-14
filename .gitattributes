@@ -1,0 +1,4 @@
+# The Windows launcher must have CRLF line endings (cmd.exe labels/goto break on LF); Unix launchers must stay LF.
+*.bat text eol=crlf
+*.sh text eol=lf
+*.command text eol=lf
