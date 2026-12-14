@@ -427,7 +427,7 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   vertical video, stills regression. The user reported group-level PASS (no per-item detail; IR live-view swap and the
   measured bitrate were not reported separately).
 
-## 16. v0.4.1-test-cc = v0.4.0 + Color Creator film-sim quick menu (#117) with the #115 capture fix — pending
+## 16. v0.4.1-test-cc = v0.4.0 + Color Creator film-sim quick menu (#117) with the #115 capture fix — **16.2 FAIL** (2026-12-13)
 
 - **Build (flash this one first):** `dist/v0.4.1-test-cc/`, recipe `port/releases/v0.4.1-test-cc/edits.json`
   (`--film-entry full-ux --sharp-off`, fw label 0.4): the v0.4.0 module set + the Color Creator entry. No Tier-1 flags
@@ -449,7 +449,11 @@ Per build, RAW+JPEG, all ART rows on Look, Picture Mode Color Creator Hue 0 (`v0
   flashing. **RAW+JPEG for every shot**, all ART submenu rows on Look.
 
 ### 16.1 Control
-- [ ] ART slot with a look (Portra 400 on Pop Art I), RAW+JPEG, 2 shots: JPEG + ORF, no hang.
+- [x] ART slot with a look (Portra 400 on Pop Art I), RAW+JPEG, 2 shots: JPEG + ORF, no hang.
+- **Result (`camera-tested` 2026-12-13): PASS**, with one cosmetic regression: booting into ART slot 1.1 (Portra 400)
+  shows the stock ART effect frame around the image again (`known_issues.md` §3); switching to another film sim and
+  back removes it. The user remembered it as fixed. v0.4.0 uses the `full-art` entry; this build uses `full-ux`, like
+  v0.3.0, where §3 was first logged (`analysis/guess`: the frame comes with the `full-ux`/`both` entry).
 
 ### 16.2 Color Creator, dials neutral (the sharpness fix alone)
 Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, Shadow 0**.
@@ -458,6 +462,10 @@ Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, 
 - [ ] 5-frame sequential burst on Portra 400.
 - [ ] EXIF of one shot: `exiftool -Olympus:Sharpness -Olympus:PictureMode*` (expect the camera's own value, not −5).
 - If this crashes, stop and report: neither change was the trigger (next: recipe bisection, `cc_quick_menu.md`).
+- **Result (`camera-tested` 2026-12-13): FAIL on the first shot.** RAW+JPEG, CC Hue 0 (Portra 400), dials 0. The SD
+  icon kept blinking and no file was saved. New: live view did **not** freeze this time (rc1 froze after 20+ s).
+  No further tests on this build (16.3/16.4 not run). Reading: neither Sharpness Off on CC nor the `cc_trim` copy is
+  the trigger (fix attempt 2 falsified). Next: §17 module bisection.
 
 ### 16.3 Color Creator, one dial trimmed (adds the cc_trim copy)
 - [ ] Vividness +1 (Highlight/Shadow 0): 3 shots + a 5-frame burst. JPEG + ORF, no hang.
@@ -472,3 +480,187 @@ Picture Mode → Color Creator, Hue 0 (Portra 400), **Vividness 0, Highlight 0, 
 - [ ] Remove `EM10MOD/LOOKS.BIN`: Color Creator is 100% stock.
 - [ ] Power-cycle, cold boot in P with CC selected: no boot loop; one more CC look shot.
 - Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
+
+## 17. #115 module bisection (v0.4.1-diag-cc-*) — done 2026-12-13: cause is in grain/halation/halation_cpu/min_ss
+
+Fix attempt 2 failed (§16.2), so neither Sharpness Off nor the `cc_trim` copy is the trigger. These five diagnostic
+builds each hold a subset of the v0.4.1-test-cc modules. They use the same v0.4 code and are built through the
+`--release` path, so each rebuilds byte-identically with `--from-edits port/releases/<tag>/edits.json`. None of them
+includes `feature_sharp_off`. Base = `safety_step3_text`, `feature_sd_loader`, `feature_caduceus`,
+`feature_sec6_ext` (minimal CC + the `cc_trim` code, which passes the record straight through with the dials at 0).
+
+| # | Tag | Modules on top of base | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|---|
+| D1 | `v0.4.1-diag-cc-base` | none | `d4a0de69e2f9ec5dbd0a4bc7c04c70f75a57b8dbb461813f6822a00d62c9f0fd` |
+| D2 | `v0.4.1-diag-cc-artux` | `art_atlas`, `art_ux` | `30595fd0e54428086fe0f3df470c7fde12f37d3bd0301c2ed1376e2591d12dc3` |
+| D3 | `v0.4.1-diag-cc-noartux` | everything in v0.4.1-test-cc except `art_ux` and `sharp_off` | `c864c38dabd9d4bbb28346a0a9a32cbe868f648ecec1fcdcb17dd7bbbe4789dc` |
+| D4 | `v0.4.1-diag-cc-gamma` | `gamma` | `b61fb35c68fa2812dbaae07bb8ef5cf0d53db06741820ae8b3b7a660230398bb` |
+| D2a | `v0.4.1-diag-cc-artux-nodata` | D2 minus the 215 `art_ux` Picture Mode data spans (sid lists, pickers, value labels): `art_ux` code + hooks only. Recipe derived from D2 | `67b3c2a3c1753668ad7f4b223dab3f35955c15162ea7294eb18bfdb7d0bfe3b3` |
+| D5 | `v0.4.1-diag-cc-hlcpu` | `grain`, `halation`, `halation_cpu` (WDT 10 → 30 s), `min_ss` | `e43eaa027e7abaad43c17b1ef72374fe42c5f866d523ec27ca95bdcf3a37dbe6` |
+
+All builds use the same stock restore (`9de6891f…`) and the same starter `LOOKS.BIN` (`bd30fb34…`).
+`emulator-only`: all five boot and pass the 36 CC trim/resolve cases of `verify_cc_quick_menu_emu.mjs` (later cases
+need modules a subset leaves out). The section-gate verifier passes on D3/D4, 0 gap bytes, and `--from-edits` rebuilds
+all five byte-identically.
+
+**Pre-flight (every flash):** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in
+`DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid, and wait for steady
+blinking; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+**Same test on each build:** P mode, **RAW+JPEG**, Picture Mode → Color Creator, Hue 0 (Portra 400), Vividness /
+Highlight / Shadow 0. Take 3 single shots; then, if they pass, a 5-frame burst and 2 shots on a mono look (HP5 Plus).
+Record PASS (JPEG + ORF saved) or FAIL (blinking SD, nothing saved). A FAIL needs a battery pull, then the next build.
+
+**Order and reading:**
+1. D1 base. Expect PASS (it repeats v0.3.0's camera-tested minimal-CC result). A FAIL puts the cause in the v0.4
+   caduceus core or `cc_trim`/Sec 6 ext, and the other builds are not needed.
+2. D2 + art_ux. A FAIL points at `feature_art_ux` (v0.3.0 bisection row 3 left only it out and passed colour looks).
+   If D2 FAILs, flash D2a in the same session. FAIL → `art_ux` code/hooks; PASS → the Picture Mode data edits.
+   On D2a stay in Color Creator: the ART menus point at stock item lists and may look wrong.
+3. D3 everything except art_ux. Expect the opposite of D2. If D2 PASS and D3 FAIL, run D4 and D5 to split it.
+4. D2 and D3 both FAIL → two causes, or one that needs art_ux plus another module; report and stop.
+
+### Results
+`camera-tested` 2026-12-13, CC Hue 0 (Portra 400), dials 0, RAW+JPEG:
+- [x] D1 base: **PASS** (3 shots + burst; the HP5 shots were skipped, but D2 contains D1 and passed with HP5).
+- [x] D2 artux: **PASS** (incl. HP5 Plus). D2a not needed.
+- [x] D3 noartux: **FAIL**: first Portra 400 shot freezes the camera. Also **boot loop in P** on the first boot.
+  Switching to ART broke the loop; a later power cycle into P booted.
+- [x] D4 gamma: **PASS**.
+- [x] D5 hlcpu: **FAIL**: freezes on the first Portra 400 shot. **Boot loop in P**; booted fine into ART mode
+  and could then switch to P.
+
+Reading: the capture freeze is in `feature_grain`, `feature_halation`, `feature_halation_cpu` (incl. the WDT
+10 → 30 s edits) or `feature_min_ss`. `art_ux`, gamma, the core, `cc_trim` and Sharpness Off are cleared for a CC
+look capture.
+
+**P boot loop: still unexplained.** My first reading (`analysis/guess`) was that the ungated halation hooks reached
+`cc_lookup`/`cc_trim` before those sections were copied. That is **wrong**: `resolve_look` only continues into the
+CC path with a valid heap block P, and P exists only after the gated SD loader ran (all sections copied). The
+`cc_entry` gate is kept anyway: since the §18 fix, the ART-only passes call `resolve_art_look` in the Sec 6
+extension, so those hooks now do need it. Both loop builds had `feature_grain` (D3, D5); E1 (base + grain) was not
+reported to loop.
+
+## 18. #115 round 4: single-module split of the D5 group (v0.4.1-diag-cc-*) — done 2026-12-13: `feature_grain`
+
+Same base and same test as §17. Each build adds one suspect (`halation_cpu` needs `halation`). Built with the §17 gate
+fix, so the halation hooks are gated. A boot loop here would be new information, not the known gap.
+
+| # | Tag | Adds to base | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|---|
+| E1 | `v0.4.1-diag-cc-grain` | `grain` | `df2f8d3f15fd3d468f59c148eac2da05cbb9570a0567197473712d9c39a304d6` |
+| E2 | `v0.4.1-diag-cc-hal` | `halation` | `892c6cac07dcc14499303a465d670a21a256587e20a635441969100c6e692c70` |
+| E3 | `v0.4.1-diag-cc-halcpu` | `halation`, `halation_cpu` (CPU halo + WDT 10 → 30 s) | `3c998f6058ea7abd4515a4d35b2ee37a8ddfe46f162c50e686b6596fdc10a186` |
+| E4 | `v0.4.1-diag-cc-minss` | `min_ss` | `7fedfa9b10e9aa931a4551531d5bd9c02b7942050d798e26035e28d716ddad5a` |
+
+`emulator-only`: all four boot and pass the 36 CC trim/resolve cases; `--from-edits` byte-identical; regression and
+`--package-all` audit (0 gap bytes, 29 targets) pass with the gate fix.
+
+**Test on each:** cold boot into P with Color Creator selected (note any boot loop), CC Hue 0 (Portra 400), dials 0,
+RAW+JPEG, 3 shots, then a 5-frame burst and 2 shots on HP5 Plus. Pre-flight as in §17.
+
+### Results
+`camera-tested` 2026-12-13:
+- [x] E1 grain: **FAIL**, freezes on the first photo.
+- [x] E2 hal: **PASS**.
+- [x] E3 halcpu: **PASS**.
+- [x] E4 minss: **PASS**.
+
+**Cause: `feature_grain` on a Color Creator look capture.** Portra 400 (CC Hue 0) has grain 1. E2/E3 do not clear
+halation for CC looks *with* halation (Portra 400 has none). Same code path, so the fix covers it too.
+
+Mechanism (`analysis/guess`, `emulator-only` for the code behaviour): the #117 gates test the job key
+(`job+11308 == 2` = ART/Natural) as a stand-in for "not Color Creator". The key is not a picture-mode test. Stock
+`effect_key_map` (`0x603570f3`) emits the key per job: for job types `0x100a`/`0x2006` it is the picture-mode code;
+for other jobs it comes from a table on `capture+24014` with entries that emit key 2 (caller `0x603f78d6`). A
+key-2 job during a CC capture then took `gr_level` → `resolve_look` → the CC look's grain → Grainy Film II
+work-list on a job without the GF device/texture, as in v0.3.0. In om-emu, the E1 recipe builds the GF list for a
+key-2 job while Color Creator is selected (`verify_grain_emu` #115 case fails on it).
+
+**Fix (`emulator-only`):** `resolve_art_look` (cc_trim.s, Sec 6 ext): resolve_look that returns "no look" when the
+picture mode is Color Creator (0x9481 == 9), whatever the job key. Grain, halation, CPU halo and grain-select use
+it. Those passes then see a CC capture exactly like a CC capture with no look active, which passed on camera in
+every build (rc1 "Hue past the last look"). Colour, tone, gamma and the trims still apply (they keep
+`resolve_look`). ART-only builds are byte-identical (v0.4.0, v0.4.1-test-all). A CC-entry build with an ART-only
+pass now needs `feature_sec6_ext` (build error otherwise; targets `caduceus_cc`, `caduceus_both`,
+`caduceus_both_grain(_select)`, `caduceus_both_halation` gained it).
+
+## 19. v0.4.1-test-cc2: Color Creator with the #115 fix — pending
+
+| Build | Recipe | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|
+| **A/B first:** `v0.4.1-diag-cc-grain2` = E1 + fix (base + grain) | `port/releases/v0.4.1-diag-cc-grain2/` | `3c0c7bfbb56fe4b50443e0d494811275c29353dc64ed9026ea8986ef50450084` |
+| **`v0.4.1-test-cc2`** = v0.4.0 set + Color Creator (`--film-entry full-ux --sharp-off`) | `port/releases/v0.4.1-test-cc2/` | `a072989fc940fc99645ca448c0d3ad53ed0eaea8af88041d7675f4e899cba4e8` |
+| `v0.4.1-test-all-cc2` = test-cc2 + IR swap + 4K 150M + video rotation (only after test-cc2 passes) | `port/releases/v0.4.1-test-all-cc2/` | `f72d78eae2b8f222ddac702849a0262589ce60630bd116afe4fb0063735775d8` |
+
+Restore `9de6891f…`, starter LOOKS `bd30fb34…` for all three.
+
+`emulator-only`: Phase 3 regression, `--package-all` audit (29 targets, 0 gap bytes, 0 `clr aN`); on the exact
+test-cc2 recipe: CC quick menu (trims, names, gamma, S1/S2), Sharpness (CC stock, ART −5), section gates, grain
+and CPU halo verifiers incl. the new #115 cases. Negative controls: the #115 cases fail on the E1/E2 recipes.
+
+**Pre-flight (every flash):** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in
+`DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid, and wait for steady
+blinking; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+### 19.1 A/B on grain2 (one flash, confirms the mechanism)
+- [ ] Cold boot into P with Color Creator selected (note any boot loop). CC Hue 0 (Portra 400), dials 0, RAW+JPEG:
+      3 shots + 5-frame burst. E1 froze here. PASS = fix confirmed for grain.
+
+### 19.2 test-cc2: Color Creator (all RAW+JPEG, ART rows on Look)
+- [ ] Cold boot into P with CC selected: no boot loop (repeat 3 times).
+- [ ] CC Hue 0 (Portra 400, grain 1), dials 0: 3 shots + burst. HP5 Plus (Hue 8, grain 3): 2 shots. Split Glow
+      (Hue 6, Bloom) and Halo Red (Hue 23, halation): 2 shots each (E2/E3 never shot a CC look with an effect).
+- [ ] Vividness +1, then Highlight +3 / Shadow −3: 2 shots each.
+- [ ] #117 features: Vividness −4/0/+3 changes saturation; Highlight/Shadow ±7 move tones; the Super Control Panel shows
+      the look name (seen on earlier builds); Hue past the last look → stock CC; no `LOOKS.BIN` → stock CC.
+- [ ] ART control: slot 1.1 Portra 400 2 shots (grain still visible in ART), and note whether the boot frame
+      (known_issues §3) shows.
+- Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
+
+**19.2 result (`camera-tested` 2026-12-14, user report): capture PASS, UI FAIL.**
+- Capture "working flawlessly" in Color Creator and ART (RAW+JPEG). ART names show the film names, and ART and CC
+  photos get the looks (`LOOKS.BIN` from `dist/v0.4.1-test-cc2`). **#115 capture fix confirmed on camera.**
+- (a) The CC look name does not show in the Super Control Panel.
+- (b) ART: stock thumbnails and stock OSD icons in the Quick Menu, the ART slider menu and live view (Caduceus badges
+  / atlas tiles missing).
+- (c) Booting into ART on Portra 400 (slot 1.1) shows the stock ART frame (`known_issues.md` §3).
+- All three block v0.4.1. Statically, the atlas (`0x60c50d86`) and badge (`0x60d05896`) hooks and their code are
+  byte-identical in v0.3.0, v0.4.0 and test-cc2, and pass in om-emu on the test-cc2 recipe. The badges were last
+  checked on camera in v0.2.0 (§7). Whether v0.4.0 shows them is unknown.
+
+### 19.4 UI regression split (camera, 2026-12-14)
+`camera-tested` controls: on test-cc2 the badges/thumbnails stay stock every time (re-opening the Quick Menu,
+switching slots, booting in P then switching to ART); the CC SCP header reads the stock "Color Creator" (Swedish UI).
+**v0.4.0 (full-art): the ART UI is correct everywhere** (OSD, SCP, Quick Menu, ART menu). So the regression comes from
+the Color Creator entry. Around the ART UI, the CC entry adds only: (1) 77 B of CC-name code at the top of
+`osd_str_hook`, which shifts the rest of the art_ux blob by 78 B (data from 4- to 2-aligned), and (2) the `cc_wb`
+hook in `wb_gain_calc` (+ gate). Both builds below are test-cc2 minus one of them; recipes made by
+`build_modules` with one module wrapped, rebuild byte-identical with `--from-edits`.
+
+| Build | Change vs test-cc2 | `DCOLYMP/E1409999.BIN` SHA-256 |
+|---|---|---|
+| F1 `v0.4.1-diag-ui-noccname` | art_ux without the CC-name code (blob byte-identical to v0.4.0's) | `1961a370250da16567d98a59a3f67299b8609344de78b408cc456ca027a5e10a` |
+| F2 `v0.4.1-diag-ui-nowb` | no `cc_wb` hook (CC WB wheel tint stays stock) | `b34d6d9c2aa62d8bcff26b6fe44135a63042dccddafd8b1ad3d7f2fa07fa046f` |
+
+`emulator-only`: section gates, grain (#115 cases), art_ux / CC quick menu pass, except F1's expected CC-name checks.
+Per build: badges in the Quick Menu, ART slider menu and live view; boot into ART on Portra 400 (frame?); one CC Hue 0
+RAW+JPEG shot.
+`camera-tested` 2026-12-14 (flash order: test-cc2 → v0.4.0 → F1 → F2):
+- [x] F1: all badges and thumbnails correct; CC capture works; SCP CC title not noted; boot frame on Portra 400 present.
+- [x] F2: all badges correct; CC capture works; **SCP CC title shows the look name**; boot frame present.
+- The boot frame also reproduces on **v0.4.0** → pre-existing (`known_issues.md` §3), not a CC regression.
+- The SCP CC name worked in an earlier CC build (user recollection, the v0.4.0 rc era), so (a) is a regression too.
+- Reading (`analysis/guess`): removing *either* the CC-name code or the `cc_wb` hook fixes the UI, so no single
+  piece is broken by itself; the code paths differ in nothing the ART badges use. Every build after test-cc2 in that
+  session was correct, so a persisted camera setting reset by the v0.4.0 flash is as likely. Next: reflash test-cc2.
+- [x] **test-cc2 reflashed (same bytes, `a072989f…`; recipe and source rebuild identical): PASS** (`camera-tested`
+  2026-12-14). Badges, thumbnails and the SCP Color Creator look name are all correct. The first test-cc2 session's
+  stock UI was **not** caused by the build. Cause unknown (`analysis/guess`: camera state at that flash, cleared by
+  the next flashes). If it recurs: note the flash order and settings, then reflash before debugging the build.
+  F1/F2 were diagnostics only.
+
+**§19.2 verdict: PASS** for capture (#115) and the CC UI (#117). The boot frame is pre-existing (#137).
+
+### 19.3 test-all-cc2 (only after 19.2 passes)
+- [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.

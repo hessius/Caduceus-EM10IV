@@ -361,7 +361,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     # run before its target section is copied (#114; port/scripts/section_gate.py).
     all_edits, gate_allow, _ = section_gate.apply(
         all_edits, assemble_asm, have_ext="feature_sec6_ext" in mod_names, objdump=OBJDUMP,
-        selected=set(mod_names),
+        selected=set(mod_names) | (
+            {"cc_entry"} if film_entry in ("both", "color-wheel") and "feature_caduceus" in mod_names else set()),
     )
     allow_sites.update(gate_allow)
 
@@ -497,10 +498,12 @@ TARGETS.update({
     "caduceus_cc": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext",  # #115: resolve_art_look (cc_trim.s) keeps grain off CC captures
     ],
     "caduceus_both": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain",
+        "feature_sec6_ext",  # #115: resolve_art_look (cc_trim.s) keeps grain off CC captures
     ],
     "caduceus_both_base_curve": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_base_curve",
@@ -521,13 +524,16 @@ TARGETS.update({
     ],
     "caduceus_both_grain_select": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain_select",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_grain": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus", "feature_grain",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_halation": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation",
+        "feature_sec6_ext",  # #115
     ],
     "caduceus_both_halation_cpu": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",

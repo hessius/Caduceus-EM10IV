@@ -8,8 +8,9 @@
  *          -> builds Grainy Film II Block-1 list
  *          (job+11314 >= 4, entry 2 == 0x60368bb8, mod 2 == 0x60368b3f,
  *          entry 3 == 0x60368f31), and restores original job+11308 key!
- *          (The look is picked with the Color Creator Hue: resolve_look follows
- *          the picture mode, the job key is set per call.)
+ *          (The look is picked by ART slot; the job key is set per call.)
+ *        - #115: with Color Creator selected, a key-2 job stays stock too
+ *          (resolve_art_look: no look in CC, whatever the key).
  *        - Color Creator jobs (key=11) never get grain (#117, CC capture crash
  *          #115) -> stock work-list at every grain level; ART grain 3 builds GF.
  *        - Negative controls (grain=0, job+16!=0, split mode +25=2, gated job
@@ -91,6 +92,15 @@ function navToColorCreatorHue(s, hueIdx) {
   }
   assert.equal(s.step('setting:111').setting.value, 21, 'expected Color Creator (sid 111 = 21)');
   assert.equal(s.step(`SET:617=${hueIdx}`).ok, true, `set hue ${hueIdx}`);
+}
+
+// ART Picture Mode rows below Color Creator: slot n = look n (Grain n). Row -1 = Color Creator.
+const ART_SID111 = [8, 8, 9, 10]; // sid 111 = filter (Pop Art I and II are both 8)
+let artRow = -1;
+function gotoSlot(s, slot) {
+  while (artRow < slot) { for (const t of ['ok', 'down', 'ok']) assert.equal(s.step(t).ok, true); artRow++; }
+  while (artRow > slot) { for (const t of ['ok', 'up', 'ok']) assert.equal(s.step(t).ok, true); artRow--; }
+  assert.equal(s.step('setting:111').setting.value, ART_SID111[slot], `expected ART slot ${slot} (sid 111 = ${ART_SID111[slot]})`);
 }
 
 function makeJobBuf({ key = 2, jobType = 0x1000, flags = 0, job12 = 0, split = 0, entCount = 0, ent2 = 0, ent3 = 0, tileObj = 0 } = {}) {
@@ -195,7 +205,28 @@ await runWithSession(true, async (s) => {
     return;
   }
 
-  // 1. Work-list dispatch positive (key=2); Color Creator jobs (key=11) stay stock (#117)
+  // 0. #115: Color Creator picture mode never gets grain, whatever the job key. The RAW flow
+  //    can run a key-2 sub-job in CC (analysis/guess); camera: base + grain froze a CC look
+  //    RAW+JPEG capture (phase4 §18 E1). resolve_art_look returns "no look" in CC.
+  for (const key of [2, 11]) {
+    for (const opts of [{}, { flags: 0x80 }]) {
+      const r = callWorkList(s, { key, jobType: 0x1000, ...opts });
+      assert.notEqual(r.entry2, GF_DEV_ENTRY, `CC picture mode key=${key} ${JSON.stringify(opts)} grain=2 must stay stock (#115)`);
+      assert.notEqual(r.entry3, GF_DEV_ENTRY, `CC picture mode key=${key} ${JSON.stringify(opts)} grain=2 must stay stock (#115)`);
+      assert.equal(r.keyAfter, key, 'CC job key untouched');
+    }
+  }
+  assert.equal(s.step('SET:617=3').ok, true); // CC look grain=3
+  for (const key of [2, 11]) {
+    const r = callWorkList(s, { key, jobType: 0x1000 });
+    assert.notEqual(r.entry2, GF_DEV_ENTRY, `CC picture mode key=${key} grain=3 must stay stock (#115)`);
+  }
+  assert.equal(s.step('SET:617=2').ok, true);
+  console.log('  [PASS] #115: Color Creator picture mode -> stock work-list for key 2 and key 11 (grain 2/3, +0x80)');
+
+  gotoSlot(s, 2); // Soft Focus = look 2 (grain=2)
+
+  // 1. Work-list dispatch positive (ART slot, key=2); key=11 jobs stay stock (#117)
   {
     const resCc = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
     assert.notEqual(resCc.entry2, GF_DEV_ENTRY, 'CC job (key=11) grain=2 must stay stock (#117)');
@@ -211,10 +242,10 @@ await runWithSession(true, async (s) => {
     assert.equal(res.mod2, GF_MOD_ENTRY, `wl key=${key} mod2=0x60368b3f`);
     assert.equal(res.entry3, GF_OUT_ENTRY, `wl key=${key} entry3=0x60368f31`);
   }
-  console.log('  [PASS] Work-list dispatch (key=2, grain=2 -> 0x60368bb8/0x60368b3f/0x60368f31, key restored; key=11 CC -> stock)');
+  console.log('  [PASS] Work-list dispatch (ART slot, key=2, grain=2 -> 0x60368bb8/0x60368b3f/0x60368f31, key restored; key=11 -> stock)');
 
-  // 1a2. Color Creator grain level 3 is disabled (GF texture cannot allocate for a CC job)
-  assert.equal(s.step('SET:617=3').ok, true); // grain=3
+  // 1a2. Grain level 3: key 11 stays stock, ART builds the GF list
+  gotoSlot(s, 3); // Pale & Light I = look 3 (grain=3)
   {
     const resCc3 = callWorkList(s, { key: 11, jobType: 0x1000, flags: 0, job12: 0 });
     assert.notEqual(resCc3.entry2, GF_DEV_ENTRY, 'CC grain=3 must stay stock (GF texture disabled)');
@@ -225,8 +256,8 @@ await runWithSession(true, async (s) => {
     assert.equal(resArt3.entry2, GF_DEV_ENTRY, 'ART grain=3 must still build the GF list');
     assert.equal(resArt3.entry3, GF_OUT_ENTRY, 'ART grain=3 entry3 must be the GF output entry');
   }
-  assert.equal(s.step('SET:617=2').ok, true); // back to grain=2 for the negative controls
-  console.log('  [PASS] Work-list dispatch grain 3 (CC -> stock, ART -> GF)');
+  gotoSlot(s, 2); // back to grain=2 for the negative controls
+  console.log('  [PASS] Work-list dispatch grain 3 (key 11 -> stock, ART -> GF)');
 
   // 1b. Work-list negative controls (note 0x80 Soft Focus flag is allowed for Halation composition)
   for (const [label, opts] of [
@@ -247,7 +278,7 @@ await runWithSession(true, async (s) => {
   const resSf = callWorkList(s, { key: 2, jobType: 0x1000, flags: 0x80 });
   assert.equal(resSf.entry2, GF_DEV_ENTRY, 'wl flags=0x80 + grain=2 must compose GF Block-2');
   assert.ok(resSf.entries.slice(0, resSf.countAfter).includes(0x6036ac36), 'wl flags=0x80 + grain=2 must push Soft Focus pass');
-  assert.equal(s.step('SET:617=0').ok, true); // Grain0 -> grain=0
+  gotoSlot(s, 0); // Pop Art I = look 0 (grain=0)
   const resOff = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.notEqual(resOff.entry2, GF_DEV_ENTRY, 'wl grain=0 entry2 must stay stock');
   assert.notEqual(resOff.entry3, GF_DEV_ENTRY, 'wl grain=0 entry3 must stay stock');
@@ -385,7 +416,7 @@ await runWithSession(true, async (s) => {
   };
 
   for (const [hue, expGain] of [[1, 160], [2, 352], [3, 640]]) {
-    assert.equal(s.step(`SET:617=${hue}`).ok, true);
+    gotoSlot(s, hue);
     const cCc = runComb(11, 0, 0x0100);
     assert.equal(cCc.mode4, 0x00200000, `hue=${hue} key=11 (CC) must keep stock Combiner 0 (#117)`);
     assert.equal(cCc.mode8, 0, `hue=${hue} key=11 (CC) stock Combiner 0`);
@@ -413,17 +444,15 @@ await runWithSession(true, async (s) => {
   console.log('  [PASS] Combiner 1 setup (grain 1/2/3 -> B_Y=160/352/640 + colour chroma; stock GF/plain preserved)');
 
   // 5b. Real ART Picture Mode selection (Pop Art I grain=0, Pop Art II grain=1, Soft Focus grain=2)
-  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
+  gotoSlot(s, 0);
   const resArt0 = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.notEqual(resArt0.entry2, GF_DEV_ENTRY, 'Pop Art I (slot 0, grain=0) must stay stock');
-  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
-  assert.equal(s.step('setting:111').setting.value, 8, 'expected Pop Art II (sid 111 = 8)');
+  gotoSlot(s, 1);
   const resArt1 = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.equal(resArt1.entry2, GF_DEV_ENTRY, 'Pop Art II (slot 1, grain=1) must build grain work list');
   const cArt1 = runComb(2, 0, 0x0100);
   assert.equal(cArt1.bYCb136, 160, 'Pop Art II (grain=1) Combiner 1 B_Y=160');
-  for (const tok of ['ok', 'down', 'ok']) assert.equal(s.step(tok).ok, true);
-  assert.equal(s.step('setting:111').setting.value, 9, 'expected Soft Focus (sid 111 = 9)');
+  gotoSlot(s, 2);
   const resArt2 = callWorkList(s, { key: 2, jobType: 0x1000 });
   assert.equal(resArt2.entry2, GF_DEV_ENTRY, 'Soft Focus (slot 2, grain=2) must build grain work list');
   const cArt2 = runComb(2, 0, 0x0100);

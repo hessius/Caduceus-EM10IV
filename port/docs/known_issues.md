@@ -19,11 +19,21 @@
   1820..1836). Reverted to 5 rows (commit 8552638). Revisit if a scrollable/9-row viewer
   layout is ever reverse-engineered.
 
+## 2b. ART badges / thumbnails stock for a whole session after a flash (seen once)
+- `camera-tested` 2026-12-14, `v0.4.1-test-cc2`: after flashing, the ART badges, Atlas thumbnails and the SCP CC name
+  stayed stock in every check. Reflashing the identical file later: all correct. Cause unknown. If it recurs, record
+  the preceding flash and settings, and reflash before debugging (phase4 §19.4).
+
 ## 3. Boot-time "Art Effect" frame on the first ART slot (Bonus 1)
 - **Symptom:** booting into Kodak Chrome (1.1) shows a stale stock "Add Effect" frame
   (2nd ART dial); switching away and back clears it. No other film sim affected.
 - **Root cause:** a per-filter stock "Add Effect" selector with a persisted value;
   selector sid/DSE key not yet located. Cosmetic.
+- **Seen again 2026-12-13 (`camera-tested`, `v0.4.1-test-cc`):** booting into slot 1.1 (Portra 400) shows the
+  frame; switching away and back clears it. The user remembered it as fixed. v0.4.0 and the ART-only v0.4.1 test
+  builds use the `full-art` entry. v0.3.0 (where this was first logged) and v0.4.1-test-cc use `full-ux`.
+  ~~Lead: the frame comes with the `full-ux`/`both` entry.~~ **Reproduced on v0.4.0 (full-art), `camera-tested`
+  2026-12-14**: not entry-specific. Tracked in #137.
 
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
 - **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
@@ -100,6 +110,17 @@
   symptom changed from "JPEG saved" to "nothing saved"). If a neutral-dial CC capture still crashes, the
   remaining suspects are the art_ux data tables, the gamma stage on CC jobs and the halation_cpu WDT edits.
   Camera plan: `phase4_hardware.md` §16 (`v0.4.1-test-cc`).
+- **Fix attempt 2 camera result 2026-12-13 (`camera-tested`): NOT fixed.** `v0.4.1-test-cc`, CC Hue 0, dials 0,
+  RAW+JPEG: the first shot saved nothing and the SD icon kept blinking. Live view did not freeze this time.
+  Sharpness Off and the `cc_trim` copy are ruled out. Next: module bisection, `phase4_hardware.md` §17 (five
+  `v0.4.1-diag-cc-*` builds: base, +art_ux, all-but-art_ux, +gamma, +grain/halation/halation_cpu).
+- **Module bisection result 2026-12-13 (`camera-tested`, §17):** base, +art_ux and +gamma PASS. Builds with
+  grain/halation/halation_cpu/min_ss FAIL and boot-loop in P. Round 4 (§18) splits that group per module.
+- **Cause (`camera-tested` 2026-12-13, §18): `feature_grain`** (base + grain alone freezes; halation, CPU halo,
+  min_ss pass). Mechanism (`analysis/guess`): the #117 job-key gate is not a picture-mode test; a key-2 job in a CC
+  capture took the CC look's grain and the Grainy Film II work-list. **Fix 3 (`emulator-only`):** ART-only passes use
+  `resolve_art_look` ("no look" in Color Creator). Camera plan §19 (`v0.4.1-diag-cc-grain2`, `v0.4.1-test-cc2`).
+- **P boot loop in D3/D5 (`camera-tested`, both with grain):** unexplained; check again on test-cc2 (§19.2).
 - **Reference:** `port/docs/v0.3.0_cc_crash_issue.md`, `port/docs/history/v0.3.0_crash_bisect.md`,
   `port/docs/cc_quick_menu.md`.
 

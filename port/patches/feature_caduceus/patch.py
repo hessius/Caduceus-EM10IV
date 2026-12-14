@@ -192,6 +192,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 "E140_PROP_HIGHLIGHT_KEY": ui["prop_highlight_key"],
                 "E140_PROP_SHADOW_KEY": ui["prop_shadow_key"],
                 "E140_CC_REC": hex(CC_REC),
+                "E140_PROP_PICMODE_KEY": ui["prop_picmode_key"],
+                "E140_CORE_RESOLVE_LOOK": hex(core_out["resolve_look"]),
             }
             trim_blob, trim_out = _assemble_blob(
                 assemble_asm, (here / "cc_trim.s").read_text(), CC_TRIM_AT, trim_syms, "data_start"
