@@ -113,12 +113,26 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     }
 
     core_src = (here / "core.s").read_text()
-    _, pre_core = assemble_asm(core_src, SEC1_AT, core_syms, audit=False)
+    # #51 v2 layout: the core moves to the allocator's Sec 6 extension window and its five Sec 2 hooks go
+    # through section gates (port/scripts/section_gate.py). Not with feature_base_curve: its Sec 2 tail
+    # wrapper is reached by an UNGATED hook and calls resolve_look, so the core must stay in Sec 1 there.
+    reloc = helpers.get("reloc")
+    if "feature_base_curve" in helpers.get("selected_modules", ()):
+        reloc = None
+    core_at = SEC1_AT
+    if reloc is not None:   # pass 1: size at the legacy base; pass 2: assemble at the allocated base
+        sized, _ = assemble_asm(core_src, SEC1_AT, core_syms, audit=False)
+        core_at = reloc.allocate("feature_caduceus core", len(sized))
+    _, pre_core = assemble_asm(core_src, core_at, core_syms, audit=False)
     data_start = pre_core["data_start"]
     core_blob, core_out = assemble_asm(
-        core_src, SEC1_AT, core_syms, code_ranges=[(SEC1_AT, data_start)], audit=True
+        core_src, core_at, core_syms, code_ranges=[(core_at, data_start)], audit=True
     )
-    if SEC1_AT + len(core_blob) > SEC1_LIMIT:
+    if reloc is not None:
+        if len(core_blob) != reloc.placements[-1].size:
+            raise RuntimeError(f"caduceus core size changed at its relocated base: "
+                               f"{len(core_blob)} != {reloc.placements[-1].size} B")
+    elif SEC1_AT + len(core_blob) > SEC1_LIMIT:
         raise RuntimeError(
             f"caduceus core overflowed Section 1 tail: {len(core_blob)} B > {SEC1_LIMIT - SEC1_AT}"
         )
@@ -152,7 +166,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         # Second pass: resolve the core -> entry_cc continuation target.
         core_syms["E140_CC_LOOKUP"] = hex(entry_cc_out["cc_lookup"])
         core_blob2, core_out2 = assemble_asm(
-            core_src, SEC1_AT, core_syms,
+            core_src, core_at, core_syms,
             code_ranges=[(SEC1_AT, data_start)], audit=True
         )
         if len(core_blob2) != len(core_blob):
@@ -163,12 +177,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     edits.append({
         "kind": "0x100",
-        "addr": f"0x{SEC1_AT:08x}",
+        "addr": f"0x{core_at:08x}",
         "expect": "ff" * len(core_blob),
         "new": core_blob.hex(),
         "why": (
-            f"caduceus_core ({film_entry}) shared HSL/CCM/Tone pipeline in proven "
-            f"sec-1 tail ({len(core_blob)} B, "
+            f"caduceus_core ({film_entry}) shared HSL/CCM/Tone pipeline in "
+            f"{'proven sec-1 tail' if reloc is None else 'Sec 6 extension #51 window'} ({len(core_blob)} B, "
             f"cc_sel=0x{core_out['cc_sel']:08x} cc_hl=0x{core_out['cc_hl']:08x} "
             f"fs_hook=0x{core_out['fs_hook']:08x} fs_apply=0x{core_out['fs_apply']:08x} "
             f"resolve_look=0x{core_out['resolve_look']:08x})"

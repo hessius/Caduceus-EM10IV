@@ -21,7 +21,7 @@ import struct
 UX_CODE_AT = 0x6121D000
 UX_CODE_LIMIT = 0x6121F000  # 8 KiB in extended Section 6 (0x6121c000..0x6122c000)
 UX_MENU_DATA_AT = 0x6121F000
-UX_MENU_DATA_LIMIT = 0x61227000  # 32 KiB for ART submenu item/value tables
+UX_MENU_DATA_LIMIT = 0x61225000  # 24 KiB for ART submenu item/value tables (0x61225000.. = #51 relocation window)
 E140_MAIN_BASE = 0x60020020
 
 LANG_BANK_GET = 0x60D0C567
