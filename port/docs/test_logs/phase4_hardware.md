@@ -585,7 +585,7 @@ every build (rc1 "Hue past the last look"). Colour, tone, gamma and the trims st
 pass now needs `feature_sec6_ext` (build error otherwise; targets `caduceus_cc`, `caduceus_both`,
 `caduceus_both_grain(_select)`, `caduceus_both_halation` gained it).
 
-## 19. v0.4.1-test-cc2: Color Creator with the #115 fix — pending
+## 19. v0.4.1-test-cc2: Color Creator with the #115 fix — `camera-tested` 2026-12-14: PASS
 
 | Build | Recipe | `DCOLYMP/E1409999.BIN` SHA-256 |
 |---|---|---|
@@ -660,7 +660,31 @@ RAW+JPEG shot.
   the next flashes). If it recurs: note the flash order and settings, then reflash before debugging the build.
   F1/F2 were diagnostics only.
 
-**§19.2 verdict: PASS** for capture (#115) and the CC UI (#117). The boot frame is pre-existing (#137).
+**§19.2 verdict: PASS** for capture (#115) and the CC UI (#117): the Vividness / Highlight / Shadow trims also
+pass (`camera-tested` 2026-12-14, user report). The boot frame is pre-existing (#137). §19.1 and §19.3 were not
+needed (the release build replaces test-all-cc2; see §20).
 
 ### 19.3 test-all-cc2 (only after 19.2 passes)
 - [ ] §15 items (IR swap, 4K 150M, vertical video) + one CC look RAW+JPEG capture.
+
+## 20. v0.4.1 release smoke test — pending
+
+- **Build:** `dist/v0.4.1/`, recipe `port/releases/v0.4.1/edits.json` + `variants.json`
+  (`--release v0.4.1 --film-entry full-ux --sharp-off --fw-version 0.4`; vertical-video rotation on by default).
+  `DCOLYMP/E1409999.BIN` = `cd5b6184328ab17e3dab82282c0af39161dfc17df2118bd7d7a988f1d2a8d826`, restore `9de6891f…`,
+  starter LOOKS `bd30fb34…`.
+- **What it is:** the camera-tested `v0.4.1-test-cc2` (§19) plus the 5 `feature_video_rot` spans. All other 320
+  spans are byte-identical to test-cc2. The 5 video spans are byte-identical to camera-tested `v0.4.1-test-all` (§15).
+- **`emulator-only`:** `--from-edits` byte-identical; `verify_release_variants` 15 variants, 0 mismatched; CC quick
+  menu, Sharpness (ART −5 / CC stock), section gates, grain and CPU halo (#115 cases), video rotation, ART UX, Atlas,
+  SCP, Lowest S/S verifiers pass on this recipe. (`verify_halation_emu` is scoped to the no-CPU-halo target and fails
+  the same way on v0.4.0; not applicable.)
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after.
+
+Checklist (RAW+JPEG):
+- [ ] Setup → Firmware reads Caduceus 0.4. Cold boot in P and in ART (no boot loop).
+- [ ] ART: badges/thumbnails in Quick Menu, ART slider menu and live view; Portra 400 2 shots (grain visible).
+- [ ] Color Creator Hue 0 (Portra 400): 2 shots; Super Control Panel shows the look name; Vividness +2: 1 shot.
+- [ ] Movie with the camera on its side: plays upright on a computer/phone; a level movie unchanged.
+

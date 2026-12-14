@@ -2,12 +2,22 @@
 
 ## v0.4.1 — Color Creator looks, upright vertical videos, installer options (draft)
 
-> **Status:** draft, not built yet. Build: `--film-entry full-ux --sharp-off --fw-version 0.4` (vertical-video
-> rotation is on by default for `--release`). Firmware screen: Caduceus 0.4. Vertical-video rotation is
-> `camera-tested` in `v0.4.1-test-all` (§15); Color Creator and the exact release file await their camera test.
+> **Status:** built, awaiting the release smoke test (`port/docs/test_logs/phase4_hardware.md` §20). Build:
+> `--release v0.4.1 --film-entry full-ux --sharp-off --fw-version 0.4` (vertical-video rotation on by default).
+> `DCOLYMP/E1409999.BIN` = `cd5b6184…`. Firmware screen: Caduceus 0.4. It is the `camera-tested` `v0.4.1-test-cc2`
+> (§19) plus the vertical-video spans, which are byte-identical to the `camera-tested` `v0.4.1-test-all` (§15).
 
 ### New
-- **Color Creator looks (#115, #117):** _TODO (Color Creator session): what the colour mode does, its trims and the camera result._
+- **Color Creator looks (#115, #117):** Color Creator is the *colour-only* way to use a look. *Picture Mode →
+  Color Creator*, turn **Hue** to pick the look (same order as the Art menu); the Super Control Panel shows its
+  name. **Vividness**, **Highlight** and **Shadow** adjust the selected look (0 = as designed). It applies the
+  look's colour and tone (HSL, matrix, Blacks/Whites, base curve, split tone); grain, halation, glow, clarity and
+  Sharpness Off stay in the Art menu, and Sharpness is the camera's own setting. Hue past the last look, or no
+  `LOOKS.BIN`, gives stock Color Creator. `--art-only` builds without it. `camera-tested` on `v0.4.1-test-cc2`
+  (2026-12-14): RAW+JPEG captures, the trims and the name.
+- **Fixed: the Color Creator capture freeze (#115).** Earlier ART + Color Creator builds froze on the first RAW+JPEG
+  shot with a look. The grain pass (an Art-filter stage) ran in a Color Creator capture, because its gate tested a
+  per-job key instead of the picture mode. The Art-only passes now check the picture mode.
 - **Vertical video (#125):** a movie started with the camera on its side or upside down gets a rotation in its
   MOV header, so it plays upright on computers and phones. Level clips are unchanged.
 - **Feature table:** `docs/INSTALL.md` → *Features and options* lists every feature, whether it is on, and how to
@@ -23,6 +33,10 @@
   `--features halation-cpu`.
 - `build_em10iv.py --release` includes `feature_video_rot` for full-art/full-ux unless `--no-video-rot`.
 - **Python 3.9** (the `python3` built into macOS) works for building (#134).
+
+### Known issues
+- Booting straight into ART slot 1.1 can show a stock Art Effect frame until you switch film sims (#137; also in
+  v0.4.0).
 
 ## v0.4.0 — Lowest S/S, Sharpness Off + Sharpness row, Control Panel looks (`camera-tested`)
 
