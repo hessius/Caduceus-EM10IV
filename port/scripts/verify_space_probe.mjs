@@ -56,7 +56,7 @@ await session(async (s) => {
   for (const t of NAV) assert.equal(s.step(t).ok, true, t);
   r1 = readFw(s);
   res.push(['first open', r1]);
-  assert.equal(r1.lbl, `BY1Y7Y${six}`, `first open: ${JSON.stringify(r1)}`);
+  assert.equal(r1.lbl, `1Y7Y${six}`, `first open: ${JSON.stringify(r1)}`);
   assert.match(r1.ver, /^\d{3}$/);
   assert.ok(Number(r1.ver) >= 1, `run count ${r1.ver}`);
   for (const t of OUT) s.step(t);
@@ -66,7 +66,7 @@ await session(async (s) => {
   for (const t of REOPEN) assert.equal(s.step(t).ok, true, t);
   const r2 = readFw(s);
   res.push(['after pokes', r2]);
-  assert.equal(r2.lbl, `BY1N7N${six}`, `after pokes: ${JSON.stringify(r2)}`);
+  assert.equal(r2.lbl, `1N7N${six}`, `after pokes: ${JSON.stringify(r2)}`);
   assert.ok(Number(r2.ver) > Number(r1.ver), `run count did not advance: ${r1.ver} -> ${r2.ver}`);
 });
 await session(async (s) => {
@@ -76,7 +76,7 @@ await session(async (s) => {
   for (const t of NAV) assert.equal(s.step(t).ok, true, t);
   const r = readFw(s);
   res.push(['not loaded', r]);
-  assert.equal(r.lbl, `BY1X7Y${EARLY ? '6-' : '6N'}`, `not loaded: ${JSON.stringify(r)}`);
+  assert.equal(r.lbl, `1X7Y${EARLY ? '6-' : '6N'}`, `not loaded: ${JSON.stringify(r)}`);
 });
 for (const [k, r] of res) console.log(`${k}: Body label '${r.lbl}', version '${r.ver}'`);
 console.log(`space probe (${EARLY ? 'early' : 'full'}): PASS (emulator-only)`);

@@ -12,13 +12,13 @@ camera-tested yet except where it cites an earlier camera result.
 | 1 | **Sec 7 extension** (`section_end(7)` word `0x600457d4`) | `0x61379000..0x613bd000` | 278,528 | 2nd (right after Sec 1) | low–medium | **probe, then use** | `analysis/guess` + `emulator-only` |
 | 2 | **Sec 1 extension** (`section_end(1)` word `0x600457ac`) | `0x60210800..0x6023f800` | 192,512 | 1st | low–medium | **probe, then use** | `analysis/guess` + `emulator-only` |
 | 3 | Sec 6 extension, rest of its gap | `0x6122c000..0x612c7000` | 634,880 | 7th (late, as today) | low | probe (same mechanism as the camera-tested +64 KiB; OM-3 proved its full gap) | `analysis/guess` + `emulator-only` |
-| 4 | Reset-head copy tail (no loader change) | `0x600d00a0..0x600d0800` | 1,888 | before every section | medium (sits after the exception stubs) | probe; small early pool | `analysis/guess` + `emulator-only` |
+| 4 | Reset-head copy tail (no loader change) | `0x600d00a0..0x600d0800` | 1,888 | before every section | shares the page with the exception stubs, copied by the reset head | **REJECTED (AGENTS.md rule 4)**: not probed, no writes in `0x600d0000..0x600d0800` | `analysis/guess` |
 | 5 | Sec 2 / 3 / 4 / 5 extensions | gaps `0x6055b800..`, `0x605b2000..`, `0x60747800..`, `0x60b8f000..` | 129,536 / 35,328 / 77,824 / 98,304 | 3rd–6th | low–medium | not probed yet (1 + 2 cover early needs) | `analysis/guess` + `emulator-only` |
 | 6 | IRAM staging tail | `0x6143d4e0..0x6143e200` | 3,360 | before every section | high (bytes are also copied into IRAM `0x47000800..0x47002000`) | **no** | `analysis/guess` |
 | 7 | Dead stock code/data in Sec 1 / 7 | scattered | < ~5 KB found | — | high (proof cost) | **no** while 1–3 are open | `analysis/guess` |
 | 8 | Heap (`malloc`) / compressing our tables | RAM | KBs–100s of KB of RAM, 0 B of code | runtime | low | already used for data; not a code source | `analysis/guess` |
 
-Recommended path: one camera session with `v0.5.0-probe-space` (§4) proves 1–4 together. If Sec 1 / Sec 7
+Recommended path: one camera session with `v0.5.0-probe-space` (§4) proves 1–3 together. If Sec 1 / Sec 7
 pass, move early code (section gates' targets, Sec 1/2/7 tail users) into them and drop most gates; if Sec 6
 rest passes, late features stop competing for the 64 KiB window.
 
@@ -96,8 +96,10 @@ rest passes, late features stop competing for the 64 KiB window.
   `0x60030000..0x600d0800` (end word stored at `0x6218d980`, read only there) before the loader task runs. The
   base image's data ends at `0x600d009a` (exception stubs `0x600d0020..0x600d0098`, their addresses written to
   `0x8000..0x801c` by `0x60026efa..`); `0x600d00a0..0x600d0800` is `0xFF` inside the copy: **1,888 B loaded before
-  every section, no loader change**. `0x600d0800..0x600d7800` is not copied (forbidden). Risk is medium only
-  because it shares a page with the exception stubs (we would only append; the stubs and the copier stay stock).
+  every section, no loader change**. `0x600d0800..0x600d7800` is not copied (forbidden). **REJECTED** (coordinator
+  review, 2026-12-14): the range shares the page with the exception stubs and is copied by the reset head, too close
+  to AGENTS.md rule 4 (bootloader / early reset vectors / recovery path stay 100 % stock). No recipe writes
+  `0x600d0000..0x600d0800`; `feature_space_probe` refuses edits there.
 - **IRAM staging tail** (row 6): the reset head copies `0x6143ca00` (+`0x1800`) from flash to DRAM and then to IRAM
   `0x47000800` (`0x60020297..`, `0x60026f5e..`; IRAM stack top `0x470007fc`). Bytes put in the `0xFF` tail
   `0x6143d4db..0x6143e200` would also land in IRAM (whose tail may be runtime data). Rejected.
@@ -154,16 +156,16 @@ Design (modelled on OM-3's GX probes, surfaced like `safety_step3_text`'s versio
 - **Loader words**: `section_end(1)` `0x600457ac` → `0x6023f800` (+188 KiB), `section_end(7)` `0x600457d4` →
   `0x613bd000` (+272 KiB), and (full probe only) `feature_sec6_ext`'s word `0x600457cc` → `0x612c7000` (+620 KiB
   beyond today's `0x6122c000`; product code still limited to `0x6121c000..0x6122c000` by the audit). The reset-head
-  tail needs no change.
+  tail (row 4) is rejected and not probed.
 - **Markers**: every 4 KiB block of each range starts with `{"E14X", block, ~block, region}`, the rest stays
   `0xFF`; the first block of each region also holds an 8-B stub `mov 0x5350000n,d0; rets`. Uncopied DRAM holds stale
   garbage (OM-3 GX1: gaps never read as 0xFF), so a correct marker + all-`0xFF` filler can only come from the
   loader's copy.
-- **Checker** `sp_fw` (468 B with its table, Sec 6 extension `0x6122bc40`, the rs-probe window; conflicts with
+- **Checker** `sp_fw` (444 B with its table, 420 B early, Sec 6 extension `0x6122bc40`, the rs-probe window; conflicts with
   `--rs-probe`): the first `fw_text_setter` call of the Setup → Firmware builder (`0x60d795e1`, Sec 6 site → Sec 6
   extension target, no gate) calls it; it checks every block of every region (~1.1 MB of word compares, a few ms),
   calls each region's stub only if its 8 bytes match, stores sticky per-boot results and rewrites the Body row:
-  label `B?1?7?6?` (status after each region name: `Y` loaded + intact + stub ran, `C` intact but the stub returned
+  label `1?7?6?` (status after each region name: `Y` loaded + intact + stub ran, `C` intact but the stub returned
   a wrong value, `N` a marker or filler word changed — partial copy or overwritten since an earlier good check,
   `X` first marker missing — not loaded, `-` not probed) and the version box = number of checks (001…999).
   Then it tail-jumps to the stock setter with the call's own arguments/frame (d0/d1/a0/a1/MDR restored).
@@ -171,9 +173,9 @@ Design (modelled on OM-3's GX probes, surfaced like `safety_step3_text`'s versio
   firmware reads the probed ranges. The risk is the copy itself (a boot-time user of the RAM being overwritten):
   hence the `-early` fallback (no Sec 6 change) to bisect in the same session.
 - **Emulator** (`emulator-only`, `node port/scripts/verify_space_probe.mjs EDITS [early]`): om-emu maps every range,
-  so the first check reads `BY1Y7Y6Y`; poking the Sec 7 head + one Sec 1 filler word then reopening gives `BY1N7N6Y`;
-  a fresh session with a garbage Sec 1 head and one bad Sec 6 marker gives `BY1X7Y6N`; the run count advances per
-  screen build (2 per open in om-emu). The Firmware screen renders `BY1Y7N6Y : 004` legibly (om-emu screenshot).
+  so the first check reads `1Y7Y6Y`; poking the Sec 7 head + one Sec 1 filler word then reopening gives `1N7N6Y`;
+  a fresh session with a garbage Sec 1 head and one bad Sec 6 marker gives `1X7Y6N`; the run count advances per
+  screen build (2 per open in om-emu). The Firmware screen rendered the earlier 8-char form `BY1Y7N6Y : 004` legibly (om-emu screenshot); the label is now 6 chars.
 - **What one camera session proves** (checklist: `phase4_hardware.md` §26): boots with all three loader words moved
   (Sec 1 / Sec 7 / Sec 6 loads and the code paths in between survive the longer copies); each range is copied
   (`Y` vs `X`) and executable (`Y` vs `C`) on the first check after boot; nothing overwrites them during stills,
@@ -181,12 +183,12 @@ Design (modelled on OM-3's GX probes, surfaced like `safety_step3_text`'s versio
   use); repeat after a power cycle. If the full probe does not boot, the restore card plus `-early` separates
   "Sec 6 rest" from "early sections".
 
-### 4.1 Builds (2026-12-14)
+### 4.1 Builds (2026-12-14, rebuilt without the reset-head tail after review)
 
 | Tag | Flags | `DCOLYMP/E1409999.BIN` SHA-256 | Label when all good |
 |---|---|---|---|
-| `v0.5.0-probe-space` | `--film-entry full-ux --sharp-off --space-probe --fw-version 0.5` | `a656894099aee6fd1998574e76fc9f5236d942ca93cbdf97fdc8c2f59245eccf` | `BY1Y7Y6Y` |
-| `v0.5.0-probe-space-early` | `--film-entry full-ux --sharp-off --space-probe-early --fw-version 0.5` | `c412387beb35c0c4d1aa676a3a7f314f8344bf5b8385ffdbb3015f1c9020328b` | `BY1Y7Y6-` |
+| `v0.5.0-probe-space` | `--film-entry full-ux --sharp-off --space-probe --fw-version 0.5` | `9c74db96469240e11f5254ae4b7af4d42ccc8548ae5b413a61a834e33d44126d` | `1Y7Y6Y` |
+| `v0.5.0-probe-space-early` | `--film-entry full-ux --sharp-off --space-probe-early --fw-version 0.5` | `4286bf44bc56b41a8e6247b175fbd2fb8b8041ef2e1a92548b41e14692629100` | `1Y7Y6-` |
 
 Both recipes rebuild byte-identically with `--from-edits`; `node port/scripts/test_em10iv_emu.mjs` (incl.
 `--package-all`, which now also audits `caduceus_both_full_ux_space_probe[_early]`) passed on this branch;
@@ -198,5 +200,4 @@ Both recipes rebuild byte-identically with `--from-edits`; `node port/scripts/te
   `section_gate.py` (`CADUCEUS_REGIONS`, `section_of`: code there counts as Sec 1 / Sec 7, so hooks in Sec 2–6 need
   no gate to reach it). Start with the gate targets and the early-hook code now squeezed into the Sec 1/2/7 tails.
 - `6` = `Y` → raise `feature_sec6_ext`'s word to `0x612c7000` (or as far as needed) for late features.
-- `B` = `Y` → 1,888 B before every section; keep for tiny boot-critical stubs only.
 - Any `X`/`N`/`C` or a boot failure → that range stays forbidden; record it in FACTS / space_audit.md.

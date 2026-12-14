@@ -3,7 +3,6 @@
 Research: port/docs/space_sources.md. Proves on the camera, in one session, which new ranges the
 stock loader copies and nothing overwrites:
 
-  B  reset-head copy tail   0x600d00a0..0x600d0800  (no loader change; copied before every section)
   1  Sec 1 extension        0x60210800..0x6023f800  (section_end(1) word 0x600457ac -> 0x6023f800)
   7  Sec 7 extension        0x61379000..0x613bd000  (section_end(7) word 0x600457d4 -> 0x613bd000)
   6  Sec 6 rest             0x6122c000..0x612c7000  (feature_sec6_ext's word -> 0x612c7000; not with -early)
@@ -11,11 +10,12 @@ stock loader copies and nothing overwrites:
 Each range is filled with 4 KiB blocks (16-B marker at each block start, 0xFF elsewhere, an 8-B
 `mov imm32,d0; rets` stub in the first block). sp_fw (space_probe.s, Sec 6 extension 0x6122bc40, the
 rs_probe window) checks them every time Setup -> Firmware opens and shows the result in the Body row:
-label "B?1?7?6?" (Y ok / C stub ran wrong / N damaged / X not loaded / - not probed) and the run
+label "1?7?6?" (Y ok / C stub ran wrong / N damaged / X not loaded / - not probed) and the run
 count in the version box. Everything else is the stock / release behaviour.
 
 Data only in the probed ranges (allowlisted for this module alone: config `probe_ranges`); the code
-lives in the camera-tested Sec 6 extension. The site 0x60d795e1 is in Sec 6 and the code in the Sec 6
+lives in the camera-tested Sec 6 extension. The reset-head copy tail 0x600d00a0..0x600d0800 is NOT probed: it shares
+the page with the exception stubs and is copied by the reset head (AGENTS.md rule 4; space_sources.md row 4). The site 0x60d795e1 is in Sec 6 and the code in the Sec 6
 extension: no section gate needed.
 """
 from __future__ import annotations
@@ -33,7 +33,6 @@ FW_TEXT_SETTER = 0x60D480FE
 
 # (name, lo, hi, end-word hook key or None, new end)
 REGIONS = [
-    ("B", 0x600D00A0, 0x600D0800, None, None),
     ("1", 0x60210800, 0x6023F800, "sec1_end_imm", 0x6023F800),
     ("7", 0x61379000, 0x613BD000, "sec7_end_imm", 0x613BD000),
     ("6", 0x6122C000, 0x612C7000, None, 0x612C7000),   # end word owned by feature_sec6_ext (helper override)
@@ -109,7 +108,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
              "    .balign 4",
              "SP_STATE: .long 0, 0, 0, 0", ""]
     src = src + "\n".join(data)
-    syms = {"SP_MAGIC": MAGIC, "SP_LABEL": LABEL_AT, "SP_SFX": SFX_AT, "E140_FW_TEXT_SETTER": FW_TEXT_SETTER}
+    syms = {"SP_NREG": len(REGIONS), "SP_MAGIC": MAGIC, "SP_LABEL": LABEL_AT, "SP_SFX": SFX_AT, "E140_FW_TEXT_SETTER": FW_TEXT_SETTER}
     blob, out = assemble_asm(src, CODE_AT, syms, audit=False)
     code_end = out["SP_TAB"]
     helpers["audit_mn10300_code"](blob[:code_end - CODE_AT], CODE_AT, "feature_space_probe@code")
@@ -132,5 +131,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     edits.append({"kind": "0x100", "addr": f"0x{site:08x}", "expect": hk["stock_hex"], "new": call.hex(),
                   "why": "Setup -> Firmware first version-row setter call -> feature_space_probe sp_fw (DIAGNOSTIC)"})
     allow.append((site, site + 7))
+    for e in edits:   # AGENTS.md rule 4: nothing in the reset-head copy page with the exception stubs
+        a = int(e["addr"], 16)
+        if a < 0x600D0800 and a + len(e["new"]) // 2 > 0x600D0000:
+            raise RuntimeError(f"feature_space_probe: edit at {a:#x} in the reset-head page 0x600d0000..0x600d0800")
     return {"name": "feature_space_probe", "edits": edits, "allowlisted_sites": allow,
             "symbols": {"sp_fw": hex(out["sp_fw"]), "sp_state": hex(out["SP_STATE"])}}

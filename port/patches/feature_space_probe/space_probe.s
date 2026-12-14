@@ -19,7 +19,7 @@
  * The stub is only called when its 8 bytes match exactly. Results are sticky
  * per boot (worst wins; a head that was OK and later breaks counts as N) and
  * shown on the Setup -> Firmware screen:
- *   Body label (ASCII, 0x6121bfb0, safety_step3_text's "Caduceus")  "B?1?7?6?"
+ *   Body label (ASCII, 0x6121bfb0, safety_step3_text's "Caduceus")  "1?7?6?"
  *   Body version (UTF-16, 0x6121bfc0, the "0.5" box)                runs 001..999
  * Status chars: '-' not probed, Y, C, N, X.
  *
@@ -160,7 +160,7 @@ mg_keep:
     bra   reg_lp
 
 show:
-    /* label: 4 x {name, status} + NUL */
+    /* label: 3 x {name, status} + NUL */
     mov   SP_LABEL,a0
     mov   SP_NAMES,a1
     mov   a2,d3
@@ -180,7 +180,7 @@ lb_lp:
     inc   a0
     inc   a1
     inc   d2
-    cmp   4,d2
+    cmp   SP_NREG,d2
     bcs   lb_lp
     clr   d0
     movbu d0,(a0)

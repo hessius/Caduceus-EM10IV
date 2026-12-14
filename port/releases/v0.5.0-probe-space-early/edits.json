@@ -2194,822 +2194,815 @@
     },
     {
       "kind": "0x100",
-      "addr": "0x600d00a0",
-      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "45313458a0000d605ffff29f00000000fccc00005053f0fc",
-      "why": "space probe marker region B block 0x600d00a0 (DIAGNOSTIC)"
-    },
-    {
-      "kind": "0x100",
       "addr": "0x60210800",
       "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "4531345800082160fff7de9f01000000fccc01005053f0fc",
+      "new": "4531345800082160fff7de9f00000000fccc00005053f0fc",
       "why": "space probe marker region 1 block 0x60210800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60211800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800182160ffe7de9f01000000",
+      "new": "4531345800182160ffe7de9f00000000",
       "why": "space probe marker region 1 block 0x60211800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60212800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800282160ffd7de9f01000000",
+      "new": "4531345800282160ffd7de9f00000000",
       "why": "space probe marker region 1 block 0x60212800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60213800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800382160ffc7de9f01000000",
+      "new": "4531345800382160ffc7de9f00000000",
       "why": "space probe marker region 1 block 0x60213800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60214800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800482160ffb7de9f01000000",
+      "new": "4531345800482160ffb7de9f00000000",
       "why": "space probe marker region 1 block 0x60214800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60215800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800582160ffa7de9f01000000",
+      "new": "4531345800582160ffa7de9f00000000",
       "why": "space probe marker region 1 block 0x60215800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60216800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800682160ff97de9f01000000",
+      "new": "4531345800682160ff97de9f00000000",
       "why": "space probe marker region 1 block 0x60216800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60217800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800782160ff87de9f01000000",
+      "new": "4531345800782160ff87de9f00000000",
       "why": "space probe marker region 1 block 0x60217800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60218800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800882160ff77de9f01000000",
+      "new": "4531345800882160ff77de9f00000000",
       "why": "space probe marker region 1 block 0x60218800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60219800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800982160ff67de9f01000000",
+      "new": "4531345800982160ff67de9f00000000",
       "why": "space probe marker region 1 block 0x60219800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6021a800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a82160ff57de9f01000000",
+      "new": "4531345800a82160ff57de9f00000000",
       "why": "space probe marker region 1 block 0x6021a800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6021b800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b82160ff47de9f01000000",
+      "new": "4531345800b82160ff47de9f00000000",
       "why": "space probe marker region 1 block 0x6021b800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6021c800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c82160ff37de9f01000000",
+      "new": "4531345800c82160ff37de9f00000000",
       "why": "space probe marker region 1 block 0x6021c800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6021d800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d82160ff27de9f01000000",
+      "new": "4531345800d82160ff27de9f00000000",
       "why": "space probe marker region 1 block 0x6021d800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6021e800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e82160ff17de9f01000000",
+      "new": "4531345800e82160ff17de9f00000000",
       "why": "space probe marker region 1 block 0x6021e800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6021f800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800f82160ff07de9f01000000",
+      "new": "4531345800f82160ff07de9f00000000",
       "why": "space probe marker region 1 block 0x6021f800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60220800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800082260fff7dd9f01000000",
+      "new": "4531345800082260fff7dd9f00000000",
       "why": "space probe marker region 1 block 0x60220800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60221800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800182260ffe7dd9f01000000",
+      "new": "4531345800182260ffe7dd9f00000000",
       "why": "space probe marker region 1 block 0x60221800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60222800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800282260ffd7dd9f01000000",
+      "new": "4531345800282260ffd7dd9f00000000",
       "why": "space probe marker region 1 block 0x60222800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60223800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800382260ffc7dd9f01000000",
+      "new": "4531345800382260ffc7dd9f00000000",
       "why": "space probe marker region 1 block 0x60223800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60224800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800482260ffb7dd9f01000000",
+      "new": "4531345800482260ffb7dd9f00000000",
       "why": "space probe marker region 1 block 0x60224800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60225800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800582260ffa7dd9f01000000",
+      "new": "4531345800582260ffa7dd9f00000000",
       "why": "space probe marker region 1 block 0x60225800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60226800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800682260ff97dd9f01000000",
+      "new": "4531345800682260ff97dd9f00000000",
       "why": "space probe marker region 1 block 0x60226800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60227800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800782260ff87dd9f01000000",
+      "new": "4531345800782260ff87dd9f00000000",
       "why": "space probe marker region 1 block 0x60227800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60228800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800882260ff77dd9f01000000",
+      "new": "4531345800882260ff77dd9f00000000",
       "why": "space probe marker region 1 block 0x60228800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60229800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800982260ff67dd9f01000000",
+      "new": "4531345800982260ff67dd9f00000000",
       "why": "space probe marker region 1 block 0x60229800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6022a800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a82260ff57dd9f01000000",
+      "new": "4531345800a82260ff57dd9f00000000",
       "why": "space probe marker region 1 block 0x6022a800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6022b800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b82260ff47dd9f01000000",
+      "new": "4531345800b82260ff47dd9f00000000",
       "why": "space probe marker region 1 block 0x6022b800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6022c800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c82260ff37dd9f01000000",
+      "new": "4531345800c82260ff37dd9f00000000",
       "why": "space probe marker region 1 block 0x6022c800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6022d800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d82260ff27dd9f01000000",
+      "new": "4531345800d82260ff27dd9f00000000",
       "why": "space probe marker region 1 block 0x6022d800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6022e800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e82260ff17dd9f01000000",
+      "new": "4531345800e82260ff17dd9f00000000",
       "why": "space probe marker region 1 block 0x6022e800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6022f800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800f82260ff07dd9f01000000",
+      "new": "4531345800f82260ff07dd9f00000000",
       "why": "space probe marker region 1 block 0x6022f800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60230800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800082360fff7dc9f01000000",
+      "new": "4531345800082360fff7dc9f00000000",
       "why": "space probe marker region 1 block 0x60230800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60231800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800182360ffe7dc9f01000000",
+      "new": "4531345800182360ffe7dc9f00000000",
       "why": "space probe marker region 1 block 0x60231800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60232800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800282360ffd7dc9f01000000",
+      "new": "4531345800282360ffd7dc9f00000000",
       "why": "space probe marker region 1 block 0x60232800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60233800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800382360ffc7dc9f01000000",
+      "new": "4531345800382360ffc7dc9f00000000",
       "why": "space probe marker region 1 block 0x60233800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60234800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800482360ffb7dc9f01000000",
+      "new": "4531345800482360ffb7dc9f00000000",
       "why": "space probe marker region 1 block 0x60234800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60235800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800582360ffa7dc9f01000000",
+      "new": "4531345800582360ffa7dc9f00000000",
       "why": "space probe marker region 1 block 0x60235800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60236800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800682360ff97dc9f01000000",
+      "new": "4531345800682360ff97dc9f00000000",
       "why": "space probe marker region 1 block 0x60236800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60237800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800782360ff87dc9f01000000",
+      "new": "4531345800782360ff87dc9f00000000",
       "why": "space probe marker region 1 block 0x60237800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60238800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800882360ff77dc9f01000000",
+      "new": "4531345800882360ff77dc9f00000000",
       "why": "space probe marker region 1 block 0x60238800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x60239800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800982360ff67dc9f01000000",
+      "new": "4531345800982360ff67dc9f00000000",
       "why": "space probe marker region 1 block 0x60239800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6023a800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a82360ff57dc9f01000000",
+      "new": "4531345800a82360ff57dc9f00000000",
       "why": "space probe marker region 1 block 0x6023a800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6023b800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b82360ff47dc9f01000000",
+      "new": "4531345800b82360ff47dc9f00000000",
       "why": "space probe marker region 1 block 0x6023b800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6023c800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c82360ff37dc9f01000000",
+      "new": "4531345800c82360ff37dc9f00000000",
       "why": "space probe marker region 1 block 0x6023c800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6023d800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d82360ff27dc9f01000000",
+      "new": "4531345800d82360ff27dc9f00000000",
       "why": "space probe marker region 1 block 0x6023d800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6023e800",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e82360ff17dc9f01000000",
+      "new": "4531345800e82360ff17dc9f00000000",
       "why": "space probe marker region 1 block 0x6023e800 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61379000",
       "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "4531345800903761ff6fc89e02000000fccc02005053f0fc",
+      "new": "4531345800903761ff6fc89e01000000fccc01005053f0fc",
       "why": "space probe marker region 7 block 0x61379000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6137a000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a03761ff5fc89e02000000",
+      "new": "4531345800a03761ff5fc89e01000000",
       "why": "space probe marker region 7 block 0x6137a000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6137b000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b03761ff4fc89e02000000",
+      "new": "4531345800b03761ff4fc89e01000000",
       "why": "space probe marker region 7 block 0x6137b000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6137c000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c03761ff3fc89e02000000",
+      "new": "4531345800c03761ff3fc89e01000000",
       "why": "space probe marker region 7 block 0x6137c000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6137d000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d03761ff2fc89e02000000",
+      "new": "4531345800d03761ff2fc89e01000000",
       "why": "space probe marker region 7 block 0x6137d000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6137e000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e03761ff1fc89e02000000",
+      "new": "4531345800e03761ff1fc89e01000000",
       "why": "space probe marker region 7 block 0x6137e000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6137f000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800f03761ff0fc89e02000000",
+      "new": "4531345800f03761ff0fc89e01000000",
       "why": "space probe marker region 7 block 0x6137f000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61380000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800003861ffffc79e02000000",
+      "new": "4531345800003861ffffc79e01000000",
       "why": "space probe marker region 7 block 0x61380000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61381000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800103861ffefc79e02000000",
+      "new": "4531345800103861ffefc79e01000000",
       "why": "space probe marker region 7 block 0x61381000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61382000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800203861ffdfc79e02000000",
+      "new": "4531345800203861ffdfc79e01000000",
       "why": "space probe marker region 7 block 0x61382000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61383000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800303861ffcfc79e02000000",
+      "new": "4531345800303861ffcfc79e01000000",
       "why": "space probe marker region 7 block 0x61383000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61384000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800403861ffbfc79e02000000",
+      "new": "4531345800403861ffbfc79e01000000",
       "why": "space probe marker region 7 block 0x61384000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61385000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800503861ffafc79e02000000",
+      "new": "4531345800503861ffafc79e01000000",
       "why": "space probe marker region 7 block 0x61385000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61386000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800603861ff9fc79e02000000",
+      "new": "4531345800603861ff9fc79e01000000",
       "why": "space probe marker region 7 block 0x61386000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61387000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800703861ff8fc79e02000000",
+      "new": "4531345800703861ff8fc79e01000000",
       "why": "space probe marker region 7 block 0x61387000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61388000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800803861ff7fc79e02000000",
+      "new": "4531345800803861ff7fc79e01000000",
       "why": "space probe marker region 7 block 0x61388000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61389000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800903861ff6fc79e02000000",
+      "new": "4531345800903861ff6fc79e01000000",
       "why": "space probe marker region 7 block 0x61389000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6138a000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a03861ff5fc79e02000000",
+      "new": "4531345800a03861ff5fc79e01000000",
       "why": "space probe marker region 7 block 0x6138a000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6138b000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b03861ff4fc79e02000000",
+      "new": "4531345800b03861ff4fc79e01000000",
       "why": "space probe marker region 7 block 0x6138b000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6138c000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c03861ff3fc79e02000000",
+      "new": "4531345800c03861ff3fc79e01000000",
       "why": "space probe marker region 7 block 0x6138c000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6138d000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d03861ff2fc79e02000000",
+      "new": "4531345800d03861ff2fc79e01000000",
       "why": "space probe marker region 7 block 0x6138d000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6138e000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e03861ff1fc79e02000000",
+      "new": "4531345800e03861ff1fc79e01000000",
       "why": "space probe marker region 7 block 0x6138e000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6138f000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800f03861ff0fc79e02000000",
+      "new": "4531345800f03861ff0fc79e01000000",
       "why": "space probe marker region 7 block 0x6138f000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61390000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800003961ffffc69e02000000",
+      "new": "4531345800003961ffffc69e01000000",
       "why": "space probe marker region 7 block 0x61390000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61391000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800103961ffefc69e02000000",
+      "new": "4531345800103961ffefc69e01000000",
       "why": "space probe marker region 7 block 0x61391000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61392000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800203961ffdfc69e02000000",
+      "new": "4531345800203961ffdfc69e01000000",
       "why": "space probe marker region 7 block 0x61392000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61393000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800303961ffcfc69e02000000",
+      "new": "4531345800303961ffcfc69e01000000",
       "why": "space probe marker region 7 block 0x61393000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61394000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800403961ffbfc69e02000000",
+      "new": "4531345800403961ffbfc69e01000000",
       "why": "space probe marker region 7 block 0x61394000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61395000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800503961ffafc69e02000000",
+      "new": "4531345800503961ffafc69e01000000",
       "why": "space probe marker region 7 block 0x61395000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61396000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800603961ff9fc69e02000000",
+      "new": "4531345800603961ff9fc69e01000000",
       "why": "space probe marker region 7 block 0x61396000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61397000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800703961ff8fc69e02000000",
+      "new": "4531345800703961ff8fc69e01000000",
       "why": "space probe marker region 7 block 0x61397000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61398000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800803961ff7fc69e02000000",
+      "new": "4531345800803961ff7fc69e01000000",
       "why": "space probe marker region 7 block 0x61398000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x61399000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800903961ff6fc69e02000000",
+      "new": "4531345800903961ff6fc69e01000000",
       "why": "space probe marker region 7 block 0x61399000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6139a000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a03961ff5fc69e02000000",
+      "new": "4531345800a03961ff5fc69e01000000",
       "why": "space probe marker region 7 block 0x6139a000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6139b000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b03961ff4fc69e02000000",
+      "new": "4531345800b03961ff4fc69e01000000",
       "why": "space probe marker region 7 block 0x6139b000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6139c000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c03961ff3fc69e02000000",
+      "new": "4531345800c03961ff3fc69e01000000",
       "why": "space probe marker region 7 block 0x6139c000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6139d000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d03961ff2fc69e02000000",
+      "new": "4531345800d03961ff2fc69e01000000",
       "why": "space probe marker region 7 block 0x6139d000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6139e000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e03961ff1fc69e02000000",
+      "new": "4531345800e03961ff1fc69e01000000",
       "why": "space probe marker region 7 block 0x6139e000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6139f000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800f03961ff0fc69e02000000",
+      "new": "4531345800f03961ff0fc69e01000000",
       "why": "space probe marker region 7 block 0x6139f000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a0000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800003a61ffffc59e02000000",
+      "new": "4531345800003a61ffffc59e01000000",
       "why": "space probe marker region 7 block 0x613a0000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a1000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800103a61ffefc59e02000000",
+      "new": "4531345800103a61ffefc59e01000000",
       "why": "space probe marker region 7 block 0x613a1000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a2000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800203a61ffdfc59e02000000",
+      "new": "4531345800203a61ffdfc59e01000000",
       "why": "space probe marker region 7 block 0x613a2000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a3000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800303a61ffcfc59e02000000",
+      "new": "4531345800303a61ffcfc59e01000000",
       "why": "space probe marker region 7 block 0x613a3000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a4000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800403a61ffbfc59e02000000",
+      "new": "4531345800403a61ffbfc59e01000000",
       "why": "space probe marker region 7 block 0x613a4000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a5000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800503a61ffafc59e02000000",
+      "new": "4531345800503a61ffafc59e01000000",
       "why": "space probe marker region 7 block 0x613a5000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a6000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800603a61ff9fc59e02000000",
+      "new": "4531345800603a61ff9fc59e01000000",
       "why": "space probe marker region 7 block 0x613a6000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a7000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800703a61ff8fc59e02000000",
+      "new": "4531345800703a61ff8fc59e01000000",
       "why": "space probe marker region 7 block 0x613a7000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a8000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800803a61ff7fc59e02000000",
+      "new": "4531345800803a61ff7fc59e01000000",
       "why": "space probe marker region 7 block 0x613a8000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613a9000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800903a61ff6fc59e02000000",
+      "new": "4531345800903a61ff6fc59e01000000",
       "why": "space probe marker region 7 block 0x613a9000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613aa000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a03a61ff5fc59e02000000",
+      "new": "4531345800a03a61ff5fc59e01000000",
       "why": "space probe marker region 7 block 0x613aa000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613ab000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b03a61ff4fc59e02000000",
+      "new": "4531345800b03a61ff4fc59e01000000",
       "why": "space probe marker region 7 block 0x613ab000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613ac000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c03a61ff3fc59e02000000",
+      "new": "4531345800c03a61ff3fc59e01000000",
       "why": "space probe marker region 7 block 0x613ac000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613ad000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800d03a61ff2fc59e02000000",
+      "new": "4531345800d03a61ff2fc59e01000000",
       "why": "space probe marker region 7 block 0x613ad000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613ae000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800e03a61ff1fc59e02000000",
+      "new": "4531345800e03a61ff1fc59e01000000",
       "why": "space probe marker region 7 block 0x613ae000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613af000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800f03a61ff0fc59e02000000",
+      "new": "4531345800f03a61ff0fc59e01000000",
       "why": "space probe marker region 7 block 0x613af000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b0000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800003b61ffffc49e02000000",
+      "new": "4531345800003b61ffffc49e01000000",
       "why": "space probe marker region 7 block 0x613b0000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b1000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800103b61ffefc49e02000000",
+      "new": "4531345800103b61ffefc49e01000000",
       "why": "space probe marker region 7 block 0x613b1000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b2000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800203b61ffdfc49e02000000",
+      "new": "4531345800203b61ffdfc49e01000000",
       "why": "space probe marker region 7 block 0x613b2000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b3000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800303b61ffcfc49e02000000",
+      "new": "4531345800303b61ffcfc49e01000000",
       "why": "space probe marker region 7 block 0x613b3000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b4000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800403b61ffbfc49e02000000",
+      "new": "4531345800403b61ffbfc49e01000000",
       "why": "space probe marker region 7 block 0x613b4000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b5000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800503b61ffafc49e02000000",
+      "new": "4531345800503b61ffafc49e01000000",
       "why": "space probe marker region 7 block 0x613b5000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b6000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800603b61ff9fc49e02000000",
+      "new": "4531345800603b61ff9fc49e01000000",
       "why": "space probe marker region 7 block 0x613b6000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b7000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800703b61ff8fc49e02000000",
+      "new": "4531345800703b61ff8fc49e01000000",
       "why": "space probe marker region 7 block 0x613b7000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b8000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800803b61ff7fc49e02000000",
+      "new": "4531345800803b61ff7fc49e01000000",
       "why": "space probe marker region 7 block 0x613b8000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613b9000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800903b61ff6fc49e02000000",
+      "new": "4531345800903b61ff6fc49e01000000",
       "why": "space probe marker region 7 block 0x613b9000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613ba000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800a03b61ff5fc49e02000000",
+      "new": "4531345800a03b61ff5fc49e01000000",
       "why": "space probe marker region 7 block 0x613ba000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613bb000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800b03b61ff4fc49e02000000",
+      "new": "4531345800b03b61ff4fc49e01000000",
       "why": "space probe marker region 7 block 0x613bb000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x613bc000",
       "expect": "ffffffffffffffffffffffffffffffff",
-      "new": "4531345800c03b61ff3fc49e02000000",
+      "new": "4531345800c03b61ff3fc49e01000000",
       "why": "space probe marker region 7 block 0x613bc000 (DIAGNOSTIC)"
     },
     {
       "kind": "0x100",
       "addr": "0x6122bc40",
-      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "f8fee442044608430c4710f2e04214fcdeecbd22619820048503f04040a00ac40c00f0504129ffc9f3ca04f050fcdf80bd22610c73a000c905cc9e00f1e1f80304421871fcc845313458c964f80104f194c95df80108f230f194c95494201073f194c9042008f1d6fac200105818a2c70382f1a8c60a7050a0ffc8f8ca32fad100105818f1a1c4bdf003f80010f80708a4c919f80014f8070ca4c9102010f0f0f80710a4c9068501ca0f8502ca0b850373f194c9048504982008f16cf040a504c90ca000c808a004c8048503a1c704f05423184ccc60fffcdcb0bf2161fcdde0bd2261f1db2b0808f041f05041f1eff16bf043fcdfe4bd2261f163f043f050414548aa04c4e400f050fcdcc0bf2161f842062830f070f842052830f87002f842042830f8700400f870065814f2f25d105c0c59085804f8fe1cdc85c3b1ff0000a0000d6000080d60fccc00005053f0fc00005053000000000008216000f82360fccc01005053f0fc01005053000000000090376100d03b61fccc02005053f0fc0200505300000000000000000000000000000000000000000000000000000000423137362d59434e5800000000000000000000000000000000000000",
-      "why": "feature_space_probe sp_fw checker + region table in Sec 6 ext (444 B, DIAGNOSTIC)"
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "f8fee442044608430c4710f2e04214fcded4bd22619820048503f04040a00ac40c00f0504129ffc9f3ca04f050fcdf84bd22610c73a000c905cc9e00f1e1f80304421871fcc845313458c964f80104f194c95df80108f230f194c95494201073f194c9042008f1d6fac200105818a2c70382f1a8c60a7050a0ffc8f8ca32fad100105818f1a1c4bdf003f80010f80708a4c919f80014f8070ca4c9102010f0f0f80710a4c9068501ca0f8502ca0b850373f194c9048504982008f16cf040a504c90ca000c808a004c8048503a1c704f05423184ccc60fffcdcb0bf2161fcddccbd2261f1db2b0808f041f05041f1eff16bf043fcdfcfbd2261f163f043f050414548fcca03000000c4e000f050fcdcc0bf2161f842062830f070f842052830f87002f842042830f8700400f870065814f2f25d105c0c59085804f8fe1cdc81c3b1ff00000008216000f82360fccc00005053f0fc00005053000000000090376100d03b61fccc01005053f0fc01005053000000000000000000000000000000000000000000000000000000003137362d59434e5800000000000000000000000000000000",
+      "why": "feature_space_probe sp_fw checker + region table in Sec 6 ext (420 B, DIAGNOSTIC)"
     },
     {
       "kind": "0x100",

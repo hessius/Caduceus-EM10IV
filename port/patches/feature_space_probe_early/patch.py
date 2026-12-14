@@ -1,8 +1,8 @@
 """Patch-space camera probe, early ranges only (DIAGNOSTIC build flag --space-probe-early).
 
 Same as feature_space_probe (port/patches/feature_space_probe/patch.py) without the Sec 6 rest
-(0x6122c000..0x612c7000): probes the reset-head copy tail, the Sec 1 extension and the Sec 7 extension.
-The fallback build if the full probe does not boot. Label "B?1?7?6-".
+(0x6122c000..0x612c7000): probes the Sec 1 and Sec 7 extensions only.
+The fallback build if the full probe does not boot. Label "1?7?6-".
 """
 from __future__ import annotations
 
