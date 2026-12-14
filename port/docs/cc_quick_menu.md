@@ -9,6 +9,9 @@ camera-tested because every CC look capture crashes.
 
 ## Design decision (2026-12-14): Color Creator is the colour mode
 
+**#117 scope, final:** Vividness/Highlight/Shadow trims + look name (shown in the Super Control Panel) + Hue ≥ n →
+stock CC. Ship once `phase4_hardware.md` §19 passes. No dial limit, no ring recolouring/swatches.
+
 Decided with the user: **Color Creator applies a look's colour only; ART rows are the full film sim.** This is
 intended behaviour, not a limitation to fix.
 
@@ -233,14 +236,15 @@ the look the Hue selects:
 | `0x04f6` | `Color Creator` | look name |
 | `0x0913` | `@A042@Color Creator` | `@A042@` + look name (icon kept) |
 
-Hue ≥ n or no `LOOKS.BIN` → stock text. Which screens use which id is not traced (om-emu cannot
-open the CC wheel). The expectation is the Picture Mode menu entry, the SCP tile header and
-possibly the CC screen title (`analysis/guess`).
+Hue ≥ n or no `LOOKS.BIN` → stock text. `camera-tested` (user report, 2026-12-14): the look name shows in
+the Super Control Panel. Other screens are not traced (om-emu cannot open the CC wheel). **Decided: sufficient.**
 
 Phase 3 also asked to "limit the dial to n looks, or show unused slots as stock": unused Hue
-positions (≥ n) already fall back to stock CC.
+positions (≥ n) already fall back to stock CC. **Decided 2026-12-14: no dial limit** (skipped).
 
-## Phase 3b spike: redrawn hue ring / swatches — **NO-GO for 0.4.0**
+## Phase 3b spike: redrawn hue ring / swatches — **dropped (decided 2026-12-14)**
+
+With Color Creator scoped to the colour mode, the stock ring stays. Notes kept for reference:
 
 - om-emu stalls on entering the CC wheel (`SS_MENU_LV/ID_ST_ANIMATION`, no `SCP_CELL` for E140), so
   every widget experiment costs a camera flash round.

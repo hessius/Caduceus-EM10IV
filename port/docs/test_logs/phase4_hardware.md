@@ -612,8 +612,8 @@ blinking; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
 - [ ] CC Hue 0 (Portra 400, grain 1), dials 0: 3 shots + burst. HP5 Plus (Hue 8, grain 3): 2 shots. Split Glow
       (Hue 6, Bloom) and Halo Red (Hue 23, halation): 2 shots each (E2/E3 never shot a CC look with an effect).
 - [ ] Vividness +1, then Highlight +3 / Shadow −3: 2 shots each.
-- [ ] #117 features: Vividness −4/0/+3 changes saturation; Highlight/Shadow ±7 move tones; the CC entry in Picture
-      Mode / SCP reads the look name; Hue past the last look → stock CC; no `LOOKS.BIN` → stock CC.
+- [ ] #117 features: Vividness −4/0/+3 changes saturation; Highlight/Shadow ±7 move tones; the Super Control Panel shows
+      the look name (seen on earlier builds); Hue past the last look → stock CC; no `LOOKS.BIN` → stock CC.
 - [ ] ART control: slot 1.1 Portra 400 2 shots (grain still visible in ART), and note whether the boot frame
       (known_issues §3) shows.
 - Expected by design: CC looks get no grain/halation/glow and no Sharpness Off (ART-only).
