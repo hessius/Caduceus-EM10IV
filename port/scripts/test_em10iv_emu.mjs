@@ -529,20 +529,54 @@ async function testEntrypointMatrix() {
   log(`- ${lcdVerify.stdout.trim()}`);
   log('- **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)');
 
-  const instDir = '/tmp/e140_installer_features';
-  const inst = runCmd('python3', [
-    'port/scripts/caduceus_install.py', '--yes', '--film-entry', 'both',
-    '--features', 'ir-swap', '--out', instDir, '--force',
-  ]);
-  if (inst.status !== 0) throw new Error(`installer feature build failed:\n${inst.stdout}\n${inst.stderr}`);
-  for (const f of ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN', 'BUILD_INFO.txt', 'SHA256SUMS.txt']) {
-    assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
+  // Installer (#40): applies a committed release recipe; options come from the stored variants.json
+  // (no toolchain). Throwaway Color Creator (full-ux) release, like the v0.4.1 build.
+  const instTag = 'v0.0.0-instregress';
+  const instRel = path.join('port/releases', instTag);
+  const instRecipe = path.join(instRel, 'edits.json');
+  const instRef = '/tmp/e140_installer_ref';
+  const instDir = '/tmp/e140_installer_out';
+  fs.rmSync(instRel, { recursive: true, force: true });
+  try {
+    const rel = runCmd('python3', [
+      'port/scripts/build_em10iv.py', '--release', instTag, '--film-entry', 'full-ux', '--sharp-off',
+      '--fw-version', '0.4', '--dist', instRef,
+    ]);
+    if (rel.status !== 0) throw new Error(`installer test release failed:\n${rel.stdout}\n${rel.stderr}`);
+    const relSpec = JSON.parse(fs.readFileSync(instRecipe, 'utf8'));
+    assert.ok(relSpec.modules.includes('feature_video_rot'), '--release must include feature_video_rot by default');
+    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe]);
+    if (vcheck.status !== 0) throw new Error(`variants.json check failed:\n${vcheck.stdout}\n${vcheck.stderr}`);
+    log(`- ${vcheck.stdout.trim().split('\n').pop()} (each == a direct source build)`);
+    const same = (a, b) => ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN']
+      .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
+    const cases = [
+      [[], null],
+      [['--art-only', '--no-video-rot'], 'full-art:'],
+      [['--ir-swap', '--movie-4k-150'], 'full-ux:ir_swap,movie_4k_150,video_rot'],
+    ];
+    for (const [opts, variant] of cases) {
+      // HOME without the toolchain: options must not need it.
+      const r = runCmd('python3', [
+        'port/scripts/caduceus_install.py', '--yes', '--recipe', instRecipe, ...opts, '--out', instDir, '--force',
+      ], { env: { ...process.env, HOME: '/tmp/e140_installer_nohome' } });
+      if (r.status !== 0) throw new Error(`installer ${opts.join(' ')} failed:\n${r.stdout}\n${r.stderr}`);
+      let ref = instRef;
+      if (variant) {
+        ref = '/tmp/e140_installer_ref_variant';
+        fs.rmSync(ref, { recursive: true, force: true });
+        const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', instRecipe, '--variant', variant, '--dist', ref]);
+        if (v.status !== 0) throw new Error(`--variant ${variant} failed:\n${v.stdout}\n${v.stderr}`);
+      }
+      assert.ok(same(instDir, ref), `installer ${opts.join(' ') || '(default)'} differs from ${variant || 'the recipe'}`);
+      for (const f of ['BUILD_INFO.txt', 'SHA256SUMS.txt', 'README.txt']) {
+        assert.ok(fs.existsSync(path.join(instDir, f)), `installer output missing ${f}`);
+      }
+    }
+  } finally {
+    fs.rmSync(instRel, { recursive: true, force: true });
   }
-  const bi = fs.readFileSync(path.join(instDir, 'BUILD_INFO.txt'), 'utf8');
-  for (const mod of ['feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_ir_swap']) {
-    assert.ok(bi.includes(mod), `installer BUILD_INFO missing ${mod}`);
-  }
-  log('- **installer default base curve + LCD tint + grain, --features ir-swap: PASS**');
+  log('- **installer: default == recipe; --art-only --no-video-rot and --ir-swap --movie-4k-150 == stored variants, no toolchain: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [

@@ -3,20 +3,21 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> **`v0.1.0` is camera-tested** (2026-12-04): Gate A (ART), Gate B (Color Creator >4) and Gate C
-> (edge/stress, Color Creator build) passed with no crashes, freezes, or corruption. Evidence:
-> `port/docs/test_logs/phase4_hardware.md`.
+> **`v0.4.1`** (in preparation): the camera-tested `v0.4.0` (§12) + Color Creator looks + vertical-video rotation.
+> Rotation is `camera-tested` in `v0.4.1-test-all` (2026-12-13, §15). Color Creator with the #115 fix is
+> `emulator-only` until its camera test. Evidence: `port/docs/test_logs/phase4_hardware.md`.
 
-## Quick path — turnkey installer
+## Easiest: the installer
 
-If you do not want to run the CLI manually, use the launcher for your OS:
+Double-click the launcher for your system, or run it from a terminal:
 
-- macOS: double-click **`Build Caduceus (Mac).command`**
-- Windows: double-click **`Build Caduceus (Windows).bat`**
-- Linux: run **`./build-caduceus-linux.sh`**
+- macOS: **`Build Caduceus (Mac).command`**
+- Windows: **`Build Caduceus (Windows).bat`**
+- Linux: **`./build-caduceus-linux.sh`**
 
-The installer asks where film simulations should live (**ART Filter**, **Color Creator**, or **Both**),
-finds/verifies the official stock firmware, and writes a ready-to-copy **`SD card files/`** folder:
+On first run it sets up Python (a `.venv` folder with `numpy`). It finds and verifies the official stock
+firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), asks about the optional features
+(press Enter to keep the release's choice), and writes a ready-to-copy **`SD card files/`** folder:
 
 ```
 SD card files/
@@ -24,22 +25,34 @@ SD card files/
 ├── restore/E1409999.BIN
 ├── EM10MOD/LOOKS.BIN
 ├── BUILD_INFO.txt
+├── README.txt
 └── SHA256SUMS.txt
 ```
 
-It does **not** flash the camera. Continue with §3–§4 to copy and flash, or use the CLI below.
+It does **not** flash the camera. Continue with §3–§4.
 
-**Default features:** the default build now includes the per-look base curve and the LCD
-green/magenta trim. Both are camera-tested (user-reported, 2026-12-05) on the combined build.
+With every answer left at its default, the files are byte-identical to Option A below. Every option combination
+is stored with the release, so options need no extra tools either. From a terminal, pass the options as flags
+instead of answering questions, e.g. `./build-caduceus-linux.sh --movie-4k-150` (add `--yes` to skip the
+confirmation). `BUILD_INFO.txt` lists what was built.
 
-**IR swap opt-in:** `--features ir-swap` adds the IR R↔B channel swap for infrared-converted
-bodies only. It is `emulator-only` and not camera-tested; do **not** use it on a normal camera.
-Example:
+## Features and options
 
-```bash
-python3 port/scripts/caduceus_install.py --yes --film-entry both \
-  --features ir-swap --out "SD card files"
-```
+| Feature | What it does | Status | Install script (`caduceus_install.py`) | Double-click installer |
+|---|---|---|---|---|
+| Film looks in the Art menu | 31 looks, each under its own name, replace the Art Filters. | Always on (can't be turned off) | — | — |
+| Fine-tuning in the Art menu: grain, halation, glow | In Picture Mode, highlight a look and press **right** to set grain, halation (red glow around lights), bloom and clarity, and shadow/highlight tints. Art menu only. | Always on (can't be turned off) | — | — |
+| Sharpness Off and the ART Sharpness row | Photos taken with a look in the Art menu get no in-camera sharpening. The Sharpness row in the same menu sets Off, Low, Med or the camera's own. | Always on (can't be turned off; choose **Camera** in the row for normal sharpening) | — | — |
+| Color Creator looks | The colour-only way to use each look: the Hue wheel picks the look, Vividness/Highlight/Shadow adjust it, and the camera's own Sharpness applies. No grain or glow. | On by default | `--art-only` turns it off (Color Creator stays stock) | Answer **n** to "Color Creator looks" |
+| Your own looks from the SD card | Loads `EM10MOD/LOOKS.BIN` (the starter pack, or your [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) export) at start-up. Without the file the camera behaves as stock. | Always on (can't be turned off) | — | — |
+| Lowest shutter speed for Auto ISO | A Custom Menu D1 row under ISO-Auto Set keeps P and A modes at or above the speed you set, raising ISO first. **Auto** = stock. | Always on (can't be turned off; leave it on **Auto** for stock behaviour) | — | — |
+| Rear screen colour | Corrects a slight magenta cast on the rear display. Photos are unaffected. | Always on (can't be turned off) | — | — |
+| Upright vertical videos | Movies started with the camera on its side or upside down play the right way up on computers and phones. | On by default | `--no-video-rot` turns it off | Answer **n** to "Upright vertical videos" |
+| 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
+| IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
+| Firmware name | *Setup → Firmware* reads **Caduceus 0.4**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
+
+RAW files are never changed by any of these.
 
 ## 0. Check your camera
 
@@ -54,12 +67,13 @@ You need:
 - A **fully charged battery** (100%).
 - A **camera-formatted SD card**.
 - A second SD card (or folder) prepared as a **dedicated Stock Restore card** — label it.
-- A computer with **Python 3.10+** and `numpy`.
+- A computer with **Python 3.9+** and `numpy`.
 - The official **E-M10 IV v1.1** firmware file (see below).
 
 ### Get and verify the stock firmware
 
-Download `OLY_E_140_1100_0000_0000.BIN` from OM System's E-M10 Mark IV firmware page and verify it:
+OM System offers no direct `.BIN` download. Use the command in the [README](../README.md#2-download-the-official-firmware),
+then verify the file:
 
 ```bash
 shasum -a 256 OLY_E_140_1100_0000_0000.BIN
@@ -81,8 +95,8 @@ The firmware is not distributed with this project.
 ```bash
 python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.1.0/edits.json \
-  --gate-b --dist dist/v0.1.0
+  --from-edits port/releases/v0.4.1/edits.json \
+  --dist dist/v0.4.1
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -95,22 +109,20 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.1.0 --ux art_filter --gate-b
+python3 port/scripts/build_em10iv.py --release v0.4.1 --film-entry full-ux --sharp-off --fw-version 0.4
 ```
 
-`--ux art_filter` builds the ART Filter UX; `--ux color_creator` builds the Color Creator UX (a separate build
-— it is not part of the `v0.1.0` ART artifact).
-
-`--gate-b` is no longer required (it is accepted and ignored); the builder writes the card-flashable
-`DCOLYMP/E1409999.BIN` directly.
+Vertical-video rotation is included by default; add `--no-video-rot` to leave it out, or `--ir-swap` /
+`--movie-4k-150` to opt in. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output
 
 ```
-dist/v0.1.0/
+dist/v0.4.1/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
-├── EM10MOD/LOOKS.BIN      sample look pack (replace with a Control Panel export) -> SD card
+├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
 ├── README.txt
 └── SHA256SUMS.txt
 ```
@@ -144,7 +156,7 @@ Eject the card properly.
 3. The light stays **solid** while the update is written. **Do not power off, open the battery door, or remove
    the card.**
 4. When the light **blinks steadily (~2 Hz)**, the update is finished. Power the camera off, then on normally.
-5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.1`**.
+5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.4`**.
 6. On the computer, **delete `DCOLYMP/E1409999.BIN`** from the shooting card. Keep `EM10MOD/`.
 
 **If the light blinks fast immediately** (no solid phase), the camera rejected the file and nothing was
@@ -154,13 +166,14 @@ written. Rebuild, re-copy, and try again.
 
 - **ART Filter:** *Picture Mode → Art Filter → ART1..ART16* (I/II/III variations). Look names replace stock
   filter names.
-- **Color Creator (only in a `--ux color_creator` build):** *Picture Mode → Color Creator*, turn the Hue wheel
-  (`0 .. min(n,30)-1` = look index; higher values keep stock Color Creator).
+- **Color Creator:** *Picture Mode → Color Creator*, turn the **Hue** wheel to pick a look (colour only; see the
+  README's *Using it*). Builds made with `--art-only` leave Color Creator stock.
+- **Vertical video:** a clip started with the camera on its side is tagged with its rotation (±90°, or 180°
+  upside down), so it plays upright on computers and phones. The orientation at the start of the clip is kept.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
-- The `LOOKS.BIN` in the build is only a **four-look diagnostic sample**. For real looks, open the live
+- The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7
-  target until the E-M10 IV target is upstream), and replace `EM10MOD/LOOKS.BIN`. The E-P7 export is
-  byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
+  target) and replace `EM10MOD/LOOKS.BIN`.
 
 See [`LOOKS.md`](LOOKS.md) for slot mapping, share codes, and diagnostics.
 
@@ -184,13 +197,6 @@ Keep the restore file on your computer for as long as you use the modified firmw
 
 More: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
-## Known limitations in `v0.1.0`
+## Known limitations
 
-- The release build patches the main `0x100` component only; ART live-view thumbnails are **not** included
-  (see issue #20).
-- Colour/matrix calibration beyond the neutral-WB fix is still in progress (issue #16).
-- Color Creator 4-look MVP is camera-tested; 12-look and 31-look packs are camera-tested (the 31-look test
-  used the latest Color Creator build, 2026-12-04); the 32-look pack is emulator-verified. The `v0.1.0`
-  artifact is the **ART** build; Color Creator requires a separate `--ux color_creator` build.
-- Glow, halation, grain, clarity and alternative aspect ratios are not implemented; they are tracked in the
-  modular expansion roadmap (#37 for extended look effects, #38 for XPan/21:9).
+See [`RELEASE_NOTES.md`](RELEASE_NOTES.md) and [`known_issues.md`](../port/docs/known_issues.md).

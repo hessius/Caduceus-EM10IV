@@ -1,4 +1,6 @@
 """Experimental per-look grain combiner selector (effect_id 2 -> Film)."""
+from __future__ import annotations
+
 from pathlib import Path
 
 CODE_AT = 0x605B1E90

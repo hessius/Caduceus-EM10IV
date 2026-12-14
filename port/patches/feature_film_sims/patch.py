@@ -1,4 +1,6 @@
 """Stage 5 patch: Option A Color Creator film simulation pipeline (color_selector HSL + v4 CCM + Tone LUT)."""
+from __future__ import annotations
+
 from pathlib import Path
 
 

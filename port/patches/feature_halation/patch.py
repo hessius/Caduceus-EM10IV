@@ -1,4 +1,6 @@
 """Per-look Bloom / Halation Tint / Clarity via 0x80 job flag + Combiner 11/12 (#99)."""
+from __future__ import annotations
+
 from pathlib import Path
 
 CODE_AT = 0x61378C80

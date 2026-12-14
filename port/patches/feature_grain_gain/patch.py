@@ -1,4 +1,6 @@
 """Experimental: halve the E140 grain gain tables (data-only)."""
+from __future__ import annotations
+
 TABLE_A = 0x604ED5FE
 TABLE_B = 0x604ED604
 NEW_A = bytes.fromhex("37009601" + "2c01")  # 55,150,300

@@ -13,6 +13,8 @@
    extended Section 6 (0x6121d000..0x6121f000) for feature_grain,
    feature_halation, and feature_halation_cpu.
 """
+from __future__ import annotations
+
 from pathlib import Path
 import struct
 

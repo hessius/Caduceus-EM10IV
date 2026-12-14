@@ -1,4 +1,6 @@
 """Experimental per-look colour-preserving hardware grain via 0x8001 texture + Combiner 1 (#98)."""
+from __future__ import annotations
+
 from pathlib import Path
 
 CODE_AT = 0x60B8EE50

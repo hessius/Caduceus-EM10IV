@@ -1,4 +1,6 @@
 """Stage 1 safety patch: Setup -> Firmware label & Body version suffix in Section 6 tail."""
+from __future__ import annotations
+
 import re
 import struct
 

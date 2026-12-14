@@ -1,4 +1,6 @@
 """Option B patch (#14): ART Filter UX film simulation pipeline + look name labels (E140 v1.1)."""
+from __future__ import annotations
+
 from pathlib import Path
 
 

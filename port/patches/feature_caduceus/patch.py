@@ -14,6 +14,8 @@ Layout:
 
 The two entry points share exactly one copy of cc_sel/cc_hl/fs_hook/fs_apply.
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 SEC1_AT = 0x60210090

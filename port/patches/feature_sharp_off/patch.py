@@ -12,6 +12,8 @@ belongs to an ART filter E140 does not have, so no stock code reads it (the capt
 the RAW develop path 0x60c66xxx read 0xF5F1 at idx 5/21/22 only). Its validator (record 539, [0, 3]) is
 pointed at the stock 5-value list [0..4] (sid 461's). Stored 0 (fresh NVRAM) = Look = the old forced -5.
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 CODE_AT = 0x6122AE00          # Sec 6 extension, free in every full-ux/full-art build (0x6122a0c4..0x6122b000)
