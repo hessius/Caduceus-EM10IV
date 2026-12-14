@@ -979,6 +979,10 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
     spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules, layout)
+    # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
+    # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
+    sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
+    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg), sec6_ext_end=sec6_end)
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)

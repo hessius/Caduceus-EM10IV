@@ -855,9 +855,11 @@ async function testReleaseBuild() {
   // Committed historical recipes must still rebuild (they predate the section gates).
   const dirC = '/tmp/e140_release_build_c';
   fs.rmSync(dirC, { recursive: true, force: true });
-  const r3 = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.1.0/edits.json', '--dist', dirC]);
-  if (r3.status !== 0) throw new Error(`v0.1.0 --from-edits failed:\n${r3.stdout}\n${r3.stderr}`);
-  fs.rmSync(dirC, { recursive: true, force: true });
+  for (const tag of ['v0.1.0', 'v0.4.1', 'v0.5.0-rc1', 'v0.5.0-rc2']) {
+    const r3 = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', `port/releases/${tag}/edits.json`, '--dist', dirC]);
+    if (r3.status !== 0) throw new Error(`${tag} --from-edits failed:\n${r3.stdout}\n${r3.stderr}`);
+    fs.rmSync(dirC, { recursive: true, force: true });
+  }
 
   const sums = (d) => fs.readFileSync(path.join(d, 'SHA256SUMS.txt'), 'utf8');
   assert.equal(sums(dirA), sums(dirB), 'release and --from-edits trees must be byte-identical');
