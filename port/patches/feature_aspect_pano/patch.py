@@ -1,0 +1,267 @@
+"""#38 Tier 0: XPan 65:24 ("Panorama") and 21:9 ("Wide") still aspects (opt-in build flag --xpan).
+
+E140 port of the E-P7 aspect work (refs/caduceus-ep7/docs/ASPECT.md, patches/aspect + aspect_fix), re-derived
+on E140 (every site disassembled / byte-checked here; see port/docs/xpan_aspect.md). The hidden stock aspect
+ids 6 (7:6) and 7 (6:5) are repurposed as Panorama 65:24 and Wide 21:9:
+
+* selectable: validator sid 270 list -> a stock 7-byte run [6,7,1,3,2,4,9] (Sec 2 data, loaded before any
+  reader), main-menu option list (8 entries, text "Panorama"/"Wide", strings 241/2661), Live Control / SCP
+  option strip record (7 entries, text); the row-16 icon list stays stock (blank label for 6/7);
+* capture: the 43 per-aspect size tables + split capture W/H rows + rec-view rows (upstream values,
+  `tables.json`), the ORF AspectFrame dispatch (ids 6/7 -> width-limited case), the UI 640-class size
+  switches S1-S4 / playback frame S10 (dead 5:4/7:6/6:5 case blocks rewritten in place, 640 x 240 / 272),
+  the UI ratio switch S5 (65:24 / 21:9) and fit group S6;
+* live view / AF / AE: **16:9** for ids 6/7 (ratio pair u8 + u16, 320x240 bounds, CapThr LV output switches
+  S7-S9, AF grid rows/cols switches, AF window rows, AF selector / AF frame / metering / selected-point
+  lookups). The XPan live-view frame of upstream needs pair-keyed AF/AE driver hooks in Sec 4, and every
+  Sec <= 5 tail and gate pool is full, so this build frames with the 16:9 view (picture = centre band).
+
+Nothing here is reached unless the aspect setting holds 6 or 7, which only this module's validator list
+allows; the stock ids keep their stock results everywhere (checked in verify_xpan_emu.mjs).
+"""
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CODE_AT = 0x6122B600          # reserved window 0x6122b600..0x6122bc00 (Sec 6 extension)
+DATA_AT = 0x6122B700
+LIMIT = 0x6122BC00
+
+# ---- selectability ---------------------------------------------------------------------------------
+VREC = 0x604D1134             # validator record sid 270 {u16 270, u16 0x80, list, alt, u8 count 5, 1, 0, 1}
+VLIST_STOCK = 0x604CDE84      # [1,3,2,4,9]
+VLIST_NEW = 0x604CE2A8        # stock bytes 06 07 01 03 02 04 09 (tails of two other validator lists, Sec 2)
+MENU_DESC = 0x6115FAF0        # {u16 270, u16 6, u32 0x6115f410}
+MENU_LIST = 0x6115F410        # 6 x {u32 value, u16 type, u16 string, u32 cond}: 1,3,2,4,9,10
+MENU_COND = 0x6115E618
+SCP_REC = 0x6115BBFC          # {u16 270, u16 5, A, B}
+SCP_A, SCP_B, SCP_COND = 0x6115A9B4, 0x6115A9F0, 0x61159150
+ROW16 = 0x61150084            # Lv_Control row 16 {u32 16, A 0x6114c180, B 0x6114c1bc, u32 5}
+ROW16_A, ROW16_B = 0x6114C180, 0x6114C1BC
+STR_PANORAMA, STR_WIDE = 241, 2661   # English bank: "Panorama", "Wide" (same ids as E-P7)
+
+# ---- capture-side dispatch -------------------------------------------------------------------------
+ORF_JT = 0x6053B664           # ORF AspectFrame, index id-1: 0x603f8d11 width-limited, 0x603f8d3a height-limited
+ORF_W, ORF_H = 0x603F8D11, 0x603F8D3A
+S6_JT = 0x60AF2C54            # fit group, index id: 0x60872fdc width scale, 0x60872fe7 height scale (2,3,10)
+S6_W, S6_H = 0x60872FDC, 0x60872FE7
+S5_ID6 = (0x6085B970, "80074218" "8006ca24", "80414218" "8018ca24")   # mov 7/6 -> 65/24
+S5_ID7 = (0x6085B978, "8006ca04", "8015ca14")                         # mov 6; bra 97e -> mov 21; bra 98e (16:9's H 9)
+# 640-class switches: (name, JT base (index id), id-5 block P, W-reg prefix, H-reg prefix, join, default)
+SWITCHES = [
+    ("S1", 0x60AF5A04, 0x608843D7, 0x2E, 0x2F, 0x608843F9, 0x608843F3),
+    ("S2", 0x60AF5A30, 0x608844AA, 0x2F, 0x2E, 0x608844CC, 0x608844C6),
+    ("S3", 0x60AFF0D4, 0x60892B66, 0x2D, 0x2C, 0x60892B88, 0x60892B82),
+    ("S4", 0x60AFF6C8, 0x6089499C, 0x2C, 0x2D, 0x608949BE, 0x608949B8),
+    ("S10", 0x60B10940, 0x608D3D75, 0x24, 0x2F, 0x608D3D97, 0x608D3D91),
+]
+XPAN_H, WIDE_H, W640 = 240, 272, 640
+
+# ---- live view / AF / AE: 16:9 for ids 6/7 ------------------------------------------------------------
+PAIR_U8 = 0x60245F70          # .data (RAM copy) u8 (W,H) by id; id 3 = 16:9 at 0x60245f6a
+PAIR_U16 = 0x604E2006         # u16 (W,H) by id-1
+GRID320 = 0x604DB692          # u16 (x0,x1,y0,y1) by id; id 3 row 0x604db67a
+LV_SWITCHES = [("S7", 0x60AF356C), ("S8", 0x60AF3598), ("S9", 0x60AF35C4)]   # CapThr, index id
+AFWIN = (0x60716F5C, 0x60716F88)   # u16 (w,h) by id; ids 6/7 stock (0,0)
+AFDIM = [  # compare chains on the aspect id (movbu (a2),d0); default case = log + the 1/2 (resp. 1/4) result
+    # (start, {target: ids}, fallthrough)
+    (0x6066333C, [(0x6066335C, (3, 6, 7)), (0x60663363, (4,)), (0x6066336A, (9, 10))], 0x60663356),
+    (0x606633AE, [(0x606633D7, (3, 6, 7, 10)), (0x606633C8, (2,)), (0x606633D1, (9,))], 0x606633CD),
+]
+AFDIM_STOCK = ["a001c818a002c814a003c816a004c819a009c81ca00ac818ca1d",
+               "a001c81da002c814a003c81fa004c811a009c811a00ac813ca17"]
+HOOKS = [  # name, site, stock bytes, resume
+    ("af_sel", 0x60DCF86D, "2c0e01f0f2", 0x60DCF872),
+    ("ag1", 0x60DF0298, "0cfa23e400", 0x60DF029D),
+    ("ag2", 0x60DF0463, "0cfa23e400", 0x60DF0468),
+    ("mt", 0x60E276E9, "9500085834", 0x60E276EE),
+    ("sv", 0x60E3075F, "5d0804f80904", 0x60E30765),
+]
+HOOK_CONTEXT = {  # bytes right after each resume (the loop body the stub feeds), checked stock
+    "af_sel": "5808a064c84e",
+    "ag1": "db1ef9160c99f16975f191",
+    "ag2": "db1ef9160c99f16975f191",
+    "mt": "db9cf16874a4c91b",
+    "sv": "db70a2c909f800",
+}
+
+
+def _ent(value: int, typ: int, string: int, cond: int) -> bytes:
+    return struct.pack("<IHHI", value, typ, string, cond)
+
+
+def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
+    base = int(cfg["stock"]["main_base"], 16)
+    assemble_asm = helpers["assemble_asm"]
+
+    def at(a: int, n: int) -> bytes:
+        return bytes(main_dec[a - base:a - base + n])
+
+    def u32(a: int) -> int:
+        return struct.unpack("<I", at(a, 4))[0]
+
+    edits: list[dict] = []
+    allow: list[tuple[int, int]] = []
+
+    def edit(addr: int, new: bytes, why: str, expect: bytes | None = None):
+        exp = at(addr, len(new)) if expect is None else expect
+        if at(addr, len(exp)) != exp:
+            raise RuntimeError(f"feature_aspect_pano: {why}: stock bytes at {addr:#x} differ")
+        if exp == new:
+            raise RuntimeError(f"feature_aspect_pano: {why}: no-op edit at {addr:#x}")
+        edits.append({"kind": "0x100", "addr": f"0x{addr:08x}", "expect": exp.hex(), "new": new.hex(),
+                      "why": f"feature_aspect_pano: {why}"})
+        if not (0x6121C000 <= addr < 0x6122C000):
+            allow.append((addr, addr + len(new)))
+
+    # -- validator --------------------------------------------------------------------------------------
+    sid, attr, lst, alt, cnt = struct.unpack("<HHIIB", at(VREC, 13))
+    if (sid, attr, lst, alt, cnt) != (270, 0x80, VLIST_STOCK, 0, 5) or list(at(VLIST_STOCK, 5)) != [1, 3, 2, 4, 9]:
+        raise RuntimeError("feature_aspect_pano: validator record sid 270 not stock")
+    if list(at(VLIST_NEW, 7)) != [6, 7, 1, 3, 2, 4, 9]:
+        raise RuntimeError("feature_aspect_pano: stock 7-byte run 0x604ce2a8 is not [6,7,1,3,2,4,9]")
+    edit(VREC + 4, struct.pack("<I", VLIST_NEW), "validator sid 270 list -> stock run [6,7,1,3,2,4,9] @0x604ce2a8")
+    edit(VREC + 12, b"\x07", "validator sid 270 count 5 -> 7")
+
+    # -- option lists (Sec 6 extension data) ------------------------------------------------------------
+    def stock_list(addr: int, n: int, typ: int, cond: int) -> list[bytes]:
+        rows = [at(addr + 12 * i, 12) for i in range(n)]
+        for r in rows:
+            v, t, _s, c = struct.unpack("<IHHI", r)
+            if t != typ or c != cond:
+                raise RuntimeError(f"feature_aspect_pano: option list {addr:#x} row {r.hex()} not stock")
+        return rows
+
+    if at(MENU_DESC, 8) != struct.pack("<HHI", 270, 6, MENU_LIST):
+        raise RuntimeError("feature_aspect_pano: main-menu descriptor {270, 6, list} not stock")
+    menu = stock_list(MENU_LIST, 6, 4, MENU_COND)
+    if [struct.unpack_from("<I", r)[0] for r in menu] != [1, 3, 2, 4, 9, 10]:
+        raise RuntimeError("feature_aspect_pano: main-menu aspect list values not stock")
+    menu_new = menu[:5] + [_ent(6, 4, STR_PANORAMA, MENU_COND), _ent(7, 4, STR_WIDE, MENU_COND)] + menu[5:]
+    if at(SCP_REC, 12) != struct.pack("<HHII", 270, 5, SCP_A, SCP_B):
+        raise RuntimeError("feature_aspect_pano: SCP/Live Control record {270, 5, A, B} not stock")
+    if at(ROW16, 16) != struct.pack("<IIII", 16, ROW16_A, ROW16_B, 5):
+        raise RuntimeError("feature_aspect_pano: Lv_Control row 16 record not stock")
+    scp = {}
+    for name, addr in (("A", SCP_A), ("B", SCP_B)):
+        rows = stock_list(addr, 5, 3, SCP_COND)
+        if [struct.unpack_from("<I", r)[0] for r in rows] != [1, 3, 2, 4, 9]:
+            raise RuntimeError(f"feature_aspect_pano: SCP list {name} values not stock")
+        scp[name] = rows + [_ent(6, 4, STR_PANORAMA, SCP_COND), _ent(7, 4, STR_WIDE, SCP_COND)]
+    data = b"".join(menu_new)
+    a_new = DATA_AT + len(data)
+    data += b"".join(scp["A"])
+    b_new = DATA_AT + len(data)
+    data += b"".join(scp["B"])
+    if DATA_AT + len(data) > LIMIT or at(DATA_AT, len(data)) != b"\xff" * len(data):
+        raise RuntimeError("feature_aspect_pano: data window not free")
+    edit(DATA_AT, data, f"option lists in Sec 6 ext: main menu 8 @{DATA_AT:#x}, SCP A' 7 @{a_new:#x}, "
+                        f"B' 7 @{b_new:#x} (+6 Panorama, +7 Wide, text)", expect=b"\xff" * len(data))
+    edit(MENU_DESC + 2, struct.pack("<HI", 8, DATA_AT), "main-menu Image Aspect descriptor: count 6 -> 8, list -> ext")
+    edit(SCP_REC + 2, struct.pack("<HII", 7, a_new, b_new), "SCP/Live Control 270 record: count 5 -> 7, lists -> ext")
+    # Lv_Control row 16 (ROW16) stays stock on purpose: its lists are type-3 icons only and a 6/7 lookup
+    # miss leaves the cell label blank (upstream ran that state for many releases); a type-4 text entry there
+    # was never run on any camera.
+
+    # -- capture-side tables (upstream values, byte-checked) ----------------------------------------------
+    tables = json.loads((HERE / "tables.json").read_text())["edits"]
+    for t in tables:
+        edit(int(t["addr"], 16), bytes.fromhex(t["new"]), f"{t['why'][:110]} [E-P7 {t['ep7']}]",
+             expect=bytes.fromhex(t["expect"]))
+
+    # ORF AspectFrame: ids 6/7 (index 5/6) -> width-limited case
+    if [u32(ORF_JT + 4 * i) for i in range(9)] != [0x603F8D6A, ORF_W, ORF_W, ORF_H, ORF_H, ORF_H, ORF_H, ORF_W, ORF_H]:
+        raise RuntimeError("feature_aspect_pano: ORF AspectFrame jump table not stock")
+    edit(ORF_JT + 20, struct.pack("<II", ORF_W, ORF_W), "ORF AspectFrame ids 6/7 -> width-limited case 0x603f8d11")
+    # S6 fit group: ids 6/7 -> height-scaled (wide) group like 2/3/10
+    if [u32(S6_JT + 4 * i) for i in range(11)] != [0x60872FF7, S6_W, S6_H, S6_H] + [S6_W] * 6 + [S6_H]:
+        raise RuntimeError("feature_aspect_pano: S6 fit-group jump table not stock")
+    edit(S6_JT + 24, struct.pack("<II", S6_H, S6_H), "S6 fit group ids 6/7 -> wide group 0x60872fe7")
+    # S5 UI ratio switch: immediates of the dead 7:6 / 6:5 cases
+    for a, stock_hex, new_hex in (S5_ID6, S5_ID7):
+        edit(a, bytes.fromhex(new_hex), f"S5 ratio switch case @{a:#x} -> {'65:24' if a == S5_ID6[0] else '21:9'}",
+             expect=bytes.fromhex(stock_hex))
+    # S1-S4, S10: rewrite the dead 5:4 / 7:6 / 6:5 blocks (15 B) as the 6/7 cases; 5 -> default; 8 untouched
+    for name, jt, p, wpre, hpre, join, dflt in SWITCHES:
+        stock = at(p, 15)
+        if (stock[0], stock[1:3], stock[3], stock[5], stock[6:8], stock[8], stock[10], stock[11:13], stock[13]) != (
+                wpre, (640).to_bytes(2, "little"), 0xCA, wpre, (560).to_bytes(2, "little"), 0xCA,
+                wpre, (576).to_bytes(2, "little"), 0xCA):
+            raise RuntimeError(f"feature_aspect_pano: {name} 5:4/7:6/6:5 case blocks at {p:#x} not stock")
+        jtv = [u32(jt + 4 * i) for i in range(9)]
+        if jtv[0] != dflt or jtv[5:9] != [p, p + 5, p + 10, p + 15]:
+            raise RuntimeError(f"feature_aspect_pano: {name} jump table {jt:#x} not stock ({[hex(x) for x in jtv]})")
+        off = join - (p + 11)
+        if not -128 <= off < 128:
+            raise RuntimeError(f"feature_aspect_pano: {name} join out of bra range")
+        blk = (bytes([hpre]) + XPAN_H.to_bytes(2, "little") + b"\xca\x05"       # id 6: H 240; bra P+8
+               + bytes([hpre]) + WIDE_H.to_bytes(2, "little")                   # id 7: H 272 (falls through)
+               + bytes([wpre]) + W640.to_bytes(2, "little") + bytes([0xCA, off & 0xFF]) + b"\xcb\xcb")
+        edit(p, blk, f"{name} 640-class switch: dead 5:4/7:6/6:5 blocks -> id 6 640x{XPAN_H} / id 7 640x{WIDE_H}")
+        edit(jt + 20, struct.pack("<III", dflt, p, p + 5), f"{name} jump entries 5 -> default, 6/7 -> new blocks")
+
+    # -- live view / AF / AE: 16:9 ----------------------------------------------------------------------
+    if at(PAIR_U8 - 6, 12).hex() != "100906060504070606050705":
+        raise RuntimeError("feature_aspect_pano: u8 ratio pair table not stock")
+    edit(PAIR_U8, bytes.fromhex("10091009"), "LV/AF u8 ratio pair ids 6/7 (7:6, 6:5) -> 16:9 (.data, RAM copy)")
+    if at(PAIR_U16 - 12, 16).hex() != "10000900060006000500040007000600":
+        raise RuntimeError("feature_aspect_pano: u16 ratio pair table not stock")
+    edit(PAIR_U16, bytes.fromhex("1000090010000900"), "u16 ratio pair ids 6/7 -> 16:9")
+    row169 = at(GRID320 - 24, 8)
+    if row169.hex() != "000040011e00d200":
+        raise RuntimeError("feature_aspect_pano: 320x240 bounds id 3 row not stock")
+    edit(GRID320, row169 * 2, "320x240 per-aspect bounds ids 6/7 -> the 16:9 row")
+    for name, jt in LV_SWITCHES:
+        v = [u32(jt + 4 * i) for i in range(11)]
+        if len({v[3], v[6], v[7]}) != 3 or not all(0x60870000 <= x < 0x60880000 for x in v):
+            raise RuntimeError(f"feature_aspect_pano: {name} CapThr jump table {jt:#x} not stock")
+        edit(jt + 24, struct.pack("<II", v[3], v[3]), f"{name} CapThr LV output switch ids 6/7 -> 16:9 case {v[3]:#x}")
+    for tb in AFWIN:
+        rows = [at(tb + 4 * i, 4) for i in range(11)]
+        if rows[6] != b"\0" * 4 or rows[7] != b"\0" * 4 or rows[3] == b"\0" * 4:
+            raise RuntimeError(f"feature_aspect_pano: AF window table {tb:#x} not stock")
+        edit(tb + 24, rows[3] * 2, f"AF window table {tb:#x} ids 6/7 (0,0) -> 16:9 row")
+    for (start, cases, fall), stock_hex in zip(AFDIM, AFDIM_STOCK):
+        if at(start - 2, 2).hex() != "f042" or at(start, 26).hex() != stock_hex:
+            raise RuntimeError(f"feature_aspect_pano: AF rows/cols chain {start:#x} not stock")
+        code = b""
+        for tgt, ids in cases:
+            for i in ids:
+                pc = start + len(code) + 2
+                code += bytes([0xA0, i, 0xC8, (tgt - pc) & 0xFF])
+        pc = start + len(code)
+        code += bytes([0xCA, (fall - pc) & 0xFF])
+        if len(code) != 26:
+            raise RuntimeError(f"feature_aspect_pano: chain {start:#x} rewrite is {len(code)} B, not 26")
+        edit(start, code, f"AF rows/cols chain {start:#x}: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock "
+                          "result without the log call)")
+
+    # -- hooks (Sec 6 sites -> Sec 6 ext stubs) ----------------------------------------------------------
+    syms = {}
+    for name, site, stock_hex, resume in HOOKS:
+        if at(site, len(stock_hex) // 2).hex() != stock_hex:
+            raise RuntimeError(f"feature_aspect_pano: hook {name} site {site:#x} not stock")
+        ctx = HOOK_CONTEXT[name]
+        if at(resume, len(ctx) // 2).hex() != ctx:
+            raise RuntimeError(f"feature_aspect_pano: hook {name} resume context {resume:#x} not stock")
+        syms[f"E140_{name.upper()}_RET"] = resume
+    src = (HERE / "aspect_pano.s").read_text()
+    blob, out = assemble_asm(src, CODE_AT, syms, audit=True)
+    if CODE_AT + len(blob) > DATA_AT or at(CODE_AT, len(blob)) != b"\xff" * len(blob):
+        raise RuntimeError(f"feature_aspect_pano: code ({len(blob)} B) overflows {CODE_AT:#x}..{DATA_AT:#x}")
+    edit(CODE_AT, blob, f"AF/overlay lookup stubs in Sec 6 ext ({len(blob)} B)", expect=b"\xff" * len(blob))
+    for name, site, stock_hex, _resume in HOOKS:
+        jb, _ = assemble_asm(".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n", site, {"tgt": out[name]},
+                             audit=False)
+        n = len(stock_hex) // 2
+        if len(jb) != 5:
+            raise RuntimeError(f"feature_aspect_pano: {name} jmp is {len(jb)} B")
+        edit(site, jb + b"\xcb" * (n - 5), f"hook {name} @{site:#x} -> {out[name]:#x}",
+             expect=bytes.fromhex(stock_hex))
+
+    return {"name": "feature_aspect_pano", "edits": edits, "allowlisted_sites": allow,
+            "symbols": {k: hex(v) for k, v in out.items()},
+            "data": {"menu_list": hex(DATA_AT), "scp_a": hex(a_new), "scp_b": hex(b_new)}}

@@ -598,12 +598,16 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_sharp_off"] = "both"
 TARGETS["caduceus_both_full_ux_all"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_ir_swap", "feature_movie_bitrate", "feature_video_rot"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_all"] = "both"
+# #38 Tier 0: XPan 65:24 / 21:9 still aspects (--xpan) on the full v0.4.1 stack, built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_xpan"] = TARGETS["caduceus_both_full_ux_all"] + ["feature_aspect_pano"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan"] = "both"
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = {
     "sharp_off": "feature_sharp_off",
     "ir_swap": "feature_ir_swap",
     "movie_4k_150": "feature_movie_bitrate",
     "video_rot": "feature_video_rot",
+    "xpan": "feature_aspect_pano",
 }
 
 
@@ -1025,6 +1029,9 @@ def main():
                     help="With --release: add feature_ir_swap (R<->B CCM column swap for IR-converted bodies only, #39)")
     ap.add_argument("--movie-4k-150", action="store_true",
                     help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
+    ap.add_argument("--xpan", action="store_true",
+                    help="With --release: add feature_aspect_pano (XPan 65:24 'Panorama' and 21:9 'Wide' still "
+                         "aspects; live view framed as 16:9, #38)")
     ap.add_argument("--video-rot", action="store_true",
                     help="With --release: feature_video_rot is now on by default; kept so old commands still work")
     ap.add_argument("--no-video-rot", action="store_true",
