@@ -2,12 +2,74 @@
 
 Status: implemented on `feat/cc-quick-menu` and merged into `release/v0.4.0`, but **not shipped**: the
 camera test of `v0.4.0-rc1` (2026-12-13) showed the **Color Creator capture crash is not fixed**. Fix attempt 2
-(v0.4.1, below) is in camera test `v0.4.1-test-cc` (v0.4.0 set + Color Creator, no Tier-1 flags). The stacked
-`v0.4.1-test-all-cc` (+ IR swap, 4K 150M, video rotation) is for after that passes. v0.4.0 ships
+(v0.4.1) **failed on camera** (2026-12-13, §16.2). The module bisection (§17/§18) found `feature_grain`; fix 3
+(below) is `emulator-only` in `v0.4.1-test-cc2`, camera plan §19. Do not flash `v0.4.1-test-cc` / `-test-all-cc`. v0.4.0 ships
 ART-only (`--film-entry full-art`); the CC code stays in the tree. Phases 2/3a (trims, names) were never
 camera-tested because every CC look capture crashes.
 
-## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`) — read this first
+## Design decision (2026-12-14): Color Creator is the colour mode
+
+**#117 scope, final:** Vividness/Highlight/Shadow trims + look name in the Super Control Panel + Hue ≥ n →
+stock CC. Ship once `phase4_hardware.md` §19 passes. No dial limit, no ring recolouring/swatches.
+
+Decided with the user: **Color Creator applies a look's colour only; ART rows are the full film sim.** This is
+intended behaviour, not a limitation to fix.
+
+| | Color Creator (colour mode) | ART rows (full sim) |
+|---|---|---|
+| HSL sectors, matrix, Blacks/Whites, base curve, look split tone | yes | yes |
+| Vividness / Highlight / Shadow trims (#117) | yes | no (ART split sliders instead) |
+| Grain, halation, glow/bloom, clarity, CPU halo | **no** | yes |
+| Sharpness | camera's own CC Sharpness (−2..+2) | Sharpness Off (−5) |
+
+Why (`analysis/guess`): grain and halation reuse the ART Grainy Film II / Soft Focus stages, whose device
+entries and texture exist only in an ART filter job. Forcing them onto a CC capture froze the camera twice
+(v0.3.0, #115 E1). Giving CC captures those stages would mean faking an ART job deep in the capture path, which
+om-emu cannot run. `resolve_art_look` enforces the split in code.
+
+Backlog (not planned): Sharpness −2 (the CC minimum) for CC looks, one camera test; a CPU-only grain pass on a
+hook that every capture runs, research only.
+
+## Cause found (round 4, `camera-tested` 2026-12-13) and fix 3 (`emulator-only`) — read this first
+
+Bisection (`phase4_hardware.md` §17/§18): base, +art_ux, +gamma, +halation, +halation/halation_cpu, +min_ss all PASS;
+**base + `feature_grain` alone FAILS** (freeze on the first CC Portra 400 RAW+JPEG shot). Portra 400 has grain 1.
+
+**Mechanism (`analysis/guess`).** #117 kept the ART-only passes off Color Creator by testing the *job key*
+(`job+11308 == 2`). The key is per job, not per picture mode: stock `effect_key_map` (`0x603570f3`) gives jobs of
+type `0x100a`/`0x2006` the picture-mode code and others a key from a table on `capture+24014`, which includes key 2
+(caller `0x603f78d6`). A key-2 job in a CC look capture therefore passed the gate, `gr_level` resolved the CC
+look's grain, and `gr_wl` forced the Grainy Film II work-list onto a job with no GF texture: the v0.3.0 crash,
+through a different door. In om-emu, the E1 recipe builds the GF list for a key-2 job while CC is selected.
+
+**Fix 3.** `resolve_art_look` (`cc_trim.s`, Sec 6 ext) = `resolve_look`, but "no look" when the picture mode
+(0x9481) is Color Creator. Grain, halation, CPU halo and grain-select call it, so in Color Creator they behave
+exactly as in a CC capture with no look, which passed on camera. Colour/tone/gamma/trims keep `resolve_look`. ART-only
+builds are byte-identical. Builds: `v0.4.1-diag-cc-grain2` (A/B for E1), `v0.4.1-test-cc2`, `v0.4.1-test-all-cc2`;
+camera plan `phase4_hardware.md` §19.
+
+## Fix attempt 2 camera result (2026-12-13, `camera-tested`): FALSIFIED
+
+`v0.4.1-test-cc`, Color Creator Hue 0 (Portra 400), Vividness/Highlight/Shadow 0, RAW+JPEG: the first shot saved
+nothing and the SD icon kept blinking. Live view kept running this time (rc1 froze after 20+ s). That is the
+"neutral CRASH" branch below: neither Sharpness Off on CC jobs nor the `cc_trim` copy is the trigger.
+
+**Round 3: module bisection** (`phase4_hardware.md` §17). Instead of dropping hook spans from a recipe, each build
+is a module subset built through the `--release` code path. None has `sharp_off`; base = minimal CC + `sec6_ext`.
+D1 base, D2 +`art_atlas`/`art_ux`, D3 all-but-`art_ux`, D4 +`gamma`, D5 +`grain`/`halation`/`halation_cpu`/`min_ss`.
+Reasoning (`analysis/guess`): the only camera-tested passing full-ish build was v0.3.0 bisection row 3 (no
+`art_ux`). Every crashing build since has had `art_ux`, so D2/D3 test that first, and D1 re-checks the base with v0.4
+code.
+
+**Round 3 result (`camera-tested` 2026-12-13, `phase4_hardware.md` §17):** base, +art_ux and +gamma PASS; all-but-art_ux
+and base+grain/halation/halation_cpu/min_ss FAIL (and both boot-loop in P). The trigger is in that group. Round 4
+(§18) splits it into one module per build. The P boot loop matches a gap in `section_gate.py`: it gated the
+halation hooks only when `art_ux` was selected, and on a CC look `resolve_look` continues into Sec 3 / Sec 6 ext.
+Gated in the builder (`cc_entry`). *Correction:* that gap cannot explain the loop (the CC path needs the heap
+block, which exists only after all sections are copied); the gate is now required for `resolve_art_look`. The P boot
+loop is still unexplained.
+
+## v0.4.1 fix attempt 2 (`emulator-only`; mechanism `analysis/guess`)
 
 **Reasoning.** Minimal CC (`sd_loader` + `feature_caduceus`) saved JPEG + ORF for CC looks on camera (v0.3.0
 bisection row 5), and `full-ux minus art_ux` saved colour looks too (row 3, with gamma, grain, halation,
@@ -174,14 +236,16 @@ the look the Hue selects:
 | `0x04f6` | `Color Creator` | look name |
 | `0x0913` | `@A042@Color Creator` | `@A042@` + look name (icon kept) |
 
-Hue ≥ n or no `LOOKS.BIN` → stock text. Which screens use which id is not traced (om-emu cannot
-open the CC wheel). The expectation is the Picture Mode menu entry, the SCP tile header and
-possibly the CC screen title (`analysis/guess`).
+Hue ≥ n or no `LOOKS.BIN` → stock text. **Decided 2026-12-14: showing the name in the Super Control Panel is
+sufficient**. `camera-tested` 2026-12-14 on `v0.4.1-test-cc2`: shown (after a reflash; the first session showed
+stock UI everywhere, not a build fault, phase4 §19.4).
 
 Phase 3 also asked to "limit the dial to n looks, or show unused slots as stock": unused Hue
-positions (≥ n) already fall back to stock CC.
+positions (≥ n) already fall back to stock CC. **Decided 2026-12-14: no dial limit** (skipped).
 
-## Phase 3b spike: redrawn hue ring / swatches — **NO-GO for 0.4.0**
+## Phase 3b spike: redrawn hue ring / swatches — **dropped (decided 2026-12-14)**
+
+With Color Creator scoped to the colour mode, the stock ring stays. Notes kept for reference:
 
 - om-emu stalls on entering the CC wheel (`SS_MENU_LV/ID_ST_ANIMATION`, no `SCP_CELL` for E140), so
   every widget experiment costs a camera flash round.

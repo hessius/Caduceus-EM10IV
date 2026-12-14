@@ -54,7 +54,12 @@ def render_source(*, swap: bool = False) -> str:
 def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> dict:
     assemble_multi_asm = helpers["assemble_multi_asm"]
     syms_in = helpers.get("symbols", {})
-    resolve = syms_in.get("resolve_look")
+    # #115: ART-only pass. With the Color Creator entry, use resolve_art_look ("no look" in CC,
+    # whatever the job key); ART-only builds have no cc_trim.* symbols and keep resolve_look.
+    resolve = syms_in.get("cc_trim.resolve_art_look") or syms_in.get("resolve_look")
+    if syms_in.get("cc.cc_lookup") and not syms_in.get("cc_trim.resolve_art_look"):
+        raise RuntimeError("feature_halation_cpu with the Color Creator entry needs feature_sec6_ext "
+                           "(resolve_art_look keeps this ART-only pass off CC captures, #115)")
     if not resolve:
         raise RuntimeError("feature_halation_cpu requires feature_caduceus")
     selected = helpers.get("selected_modules", ())
