@@ -1,8 +1,9 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.4.1 — Color Creator looks, upright vertical videos, installer options (draft)
+## v0.4.1 — Color Creator looks, upright vertical videos, installer options (`camera-tested`)
 
-> **Status:** built, awaiting the release smoke test (`port/docs/test_logs/phase4_hardware.md` §20). Build:
+> **Status:** `camera-tested` 2026-12-14: the release image passed the smoke test
+> (`port/docs/test_logs/phase4_hardware.md` §20). Build:
 > `--release v0.4.1 --film-entry full-ux --sharp-off --fw-version 0.4` (vertical-video rotation on by default).
 > `DCOLYMP/E1409999.BIN` = `cd5b6184…`. Firmware screen: Caduceus 0.4. It is the `camera-tested` `v0.4.1-test-cc2`
 > (§19) plus the vertical-video spans, which are byte-identical to the `camera-tested` `v0.4.1-test-all` (§15).
