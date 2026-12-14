@@ -37,7 +37,10 @@
 
 ### Known issues
 - Booting straight into ART slot 1.1 can show a stock Art Effect frame until you switch film sims (#137; also in
-  v0.4.0).
+  v0.4.0). It's a stored stock Art Effect, not a firmware fault. Fix: take `EM10MOD/LOOKS.BIN` off the card, boot
+  in ART on Pop Art I, set **Art Effect** (the second row) to **Off**, then put `LOOKS.BIN` back. See
+  [TROUBLESHOOTING.md](TROUBLESHOOTING.md#a-frame-or-other-art-effect-appears-when-the-camera-starts-in-an-art-slot).
+- Menus showing stock after a flash (seen once): reflash the same file (`port/docs/known_issues.md` §2b).
 
 ## v0.4.0 — Lowest S/S, Sharpness Off + Sharpness row, Control Panel looks (`camera-tested`)
 
