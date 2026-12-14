@@ -103,3 +103,13 @@ Relocation only happens with `feature_sec6_ext` (all full-ux / full-art builds).
 `--layout legacy` reproduces the pre-#51 placement exactly: `port/scripts/check_frozen_layout.py` rebuilds 13 committed
 recipes from source byte-identically (v0.4.0 … v0.5.0-rc1; older recipes were already built from older sources and
 rebuild only via `--from-edits`, unchanged). New recipes record `"layout": "v2"`.
+
+## 7. Remaining #51 work
+
+- Allocator-placed so far: `feature_caduceus` core, `feature_halation`, `feature_halation_cpu` early pieces (v2 + Sec 6
+  extension). Still at fixed addresses: `feature_sd_loader` (`0x605b1900`), entry_cc (`0x605b1e40`), ART labels
+  (`0x6143a1f0`), `feature_grain` (`0x60b8ee50`), and every Sec 6 extension window (atlas, art_ux, gamma, min_ss,
+  ir_swap, sharp_off, video_rot, aspect_pano, movie_log, rs_probe). Next step: one allocator per pool for all of them,
+  with the legacy addresses kept only under `--layout legacy`.
+- Optional: ART labels Sec 9 → Sec 6 extension (drops 2 gates / 60 B in the 6x gate pool; frees Sec 9).
+- Legacy pre-gate recipes (v0.1.0 … v0.3.x) rebuild only via `--from-edits` (unchanged), not from source.
