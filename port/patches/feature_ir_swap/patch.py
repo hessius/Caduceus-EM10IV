@@ -3,6 +3,8 @@
 Code lives in the Sec 6 extension (the old Sec 2 tail slot 0x6055b750 now holds
 feature_halation_cpu .hlc_pc); the Sec 2 hook site is routed through section_gate.py.
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 CODE_AT = 0x6122AD80          # Sec 6 ext, free in every full-ux/full-art build (0x6122abe0..0x6122ae00)

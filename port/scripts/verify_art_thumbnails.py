@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic verification & contact-sheet generator for feature_art_thumbnails (0x102)."""
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io

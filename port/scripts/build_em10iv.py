@@ -5,6 +5,8 @@ Usage:
   python3 port/scripts/build_em10iv.py --module safety_step3_text --emit-edits firmware/builds/step3_text/edits.json
   python3 port/scripts/build_em10iv.py --package-all
 """
+from __future__ import annotations
+
 import argparse
 import hashlib
 import importlib.util

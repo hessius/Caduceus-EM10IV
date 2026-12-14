@@ -3,6 +3,8 @@
 blob and check the 4K bitrate words. Everything in the bitrate table 0x605374c0 (11 x 0x50) other than
 the three 4K F cells, and every byte around the ceiling immediate, must be stock. Usage: verify_movie_bitrate.py EDITS.json
 """
+from __future__ import annotations
+
 import json
 import struct
 import sys

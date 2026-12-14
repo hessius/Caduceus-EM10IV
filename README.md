@@ -50,7 +50,7 @@ Solutions. Instead, your computer downloads the official file from OM and adds t
 
 **You need:** an E-M10 IV on firmware **1.1** (check *Setup → Firmware*), a fully charged battery, an SD card
 formatted in the camera, and a Mac or Linux computer, or Windows with [Git Bash](https://git-scm.com/downloads),
-with [Python 3.10 or newer](https://www.python.org/downloads/).
+with [Python 3.9 or newer](https://www.python.org/downloads/) (the `python3` that comes with macOS is fine).
 
 ### 1. Download Caduceus
 

@@ -54,7 +54,7 @@ You need:
 - A **fully charged battery** (100%).
 - A **camera-formatted SD card**.
 - A second SD card (or folder) prepared as a **dedicated Stock Restore card** — label it.
-- A computer with **Python 3.10+** and `numpy`.
+- A computer with **Python 3.9+** and `numpy`.
 - The official **E-M10 IV v1.1** firmware file (see below).
 
 ### Get and verify the stock firmware

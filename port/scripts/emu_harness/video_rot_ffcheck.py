@@ -7,6 +7,8 @@ PIL's EXIF transpose for the same Orientation code (RMS small; the opposite dire
 usage: video_rot_ffcheck.py '{"1": "<36 B hex>", "3": ..., "6": ..., "8": ...}' SCRATCH_DIR
 exit 0 pass, 1 fail, 3 skipped (ffmpeg/ffprobe/PIL missing)
 """
+from __future__ import annotations
+
 import io
 import json
 import shutil
