@@ -667,6 +667,25 @@
           "length": 4
         }
       ]
+    },
+    "sec1_end_imm": {
+      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md).",
+      "site": "0x600457ac",
+      "length": 4,
+      "stock_hex": "00082160"
+    },
+    "sec7_end_imm": {
+      "note": "section_end(7) case immediate (mov imm32,d0 at 0x600457d2): Section 7 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe).",
+      "site": "0x600457d4",
+      "length": 4,
+      "stock_hex": "00903761"
+    },
+    "space_probe_fw_row": {
+      "note": "Setup -> Firmware screen builder: first fw_text_setter call (a1 = (4,sp)+980). DIAGNOSTIC space probe hook (feature_space_probe) -> sp_fw, which tail-jumps to the setter.",
+      "site": "0x60d795e1",
+      "length": 7,
+      "stock_hex": "dd1debfcfff018",
+      "callee": "0x60d480fe"
     }
   },
   "ui": {
