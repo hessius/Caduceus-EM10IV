@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-14T12:16:23.523Z
+**Date:** 2026-12-14T12:29:27.727Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 3dc4fea694b6a5caaaa54c4ab813e1784813e0f7399a17128f769d61e14812c9
-- Build 2 SHA256SUMS hash: 3dc4fea694b6a5caaaa54c4ab813e1784813e0f7399a17128f769d61e14812c9
+- Build 1 SHA256SUMS hash: 5a963a175f56d15ffb457ca29a739a7c9931800827bf32ea255eeb38c386e3d6
+- Build 2 SHA256SUMS hash: 5a963a175f56d15ffb457ca29a739a7c9931800827bf32ea255eeb38c386e3d6
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 30 targets (PASS)
-- clr aN instructions: 0 (PASS across 30 targets)
-- OE re-parse & checksum: PASS across 30 targets
+- Inter-section gap bytes: 0 across all 32 targets (PASS)
+- clr aN instructions: 0 (PASS across 32 targets)
+- OE re-parse & checksum: PASS across 32 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -189,6 +189,21 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] +929 writer matrix (stock/patched): movie Muted=0/2, stills Muted=0/0, A+332=2 Muted=0/0, movie Vivid=0/0, movie Natural=0/0, movie Portrait=0/0, movie Monotone=0/0, movie Custom=0/0, movie i-Enhance=0/0, movie e-Portrait=0/0, movie Color Creator=0/0, movie ART 100=0/0, movie ART 103=0/0, movie Muted, A+8=1=0/2, stock type 1/254 Muted=1/1, stock type 1/255 Natural=2/2, stock type 1/255 A+8=1 Muted=0/0, stock type 1/7 Muted=0/0, stock type 2 Muted=0/0
   [PASS] gate closed (boot window): every case stock; a0/a1/a2/d1/d2/d3/a3/sp equal stock in all runs
 - **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)
+
+## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)
+  [PASS] static: 127 feature_aspect_pano edits, none in the base build; Sec 6 ext 372 B inside 0x6122b600..0x6122bc00
+  [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
+  [PASS] W/S/D: 183 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 16:9 640x360, AF rows/cols = 16:9 9/11 | 3/5
+  [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
+  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [6, 7, 1, 3, 2, 4, 9]
+  [PASS] static: 127 feature_aspect_pano edits, none in the base build; Sec 6 ext 372 B inside 0x6122b600..0x6122bc00
+  [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
+  [PASS] W/S/D: 183 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 16:9 640x360, AF rows/cols = 16:9 9/11 | 3/5
+  [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
+  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [6, 7, 1, 3, 2, 4, 9]
+- **#38 XPan (`--xpan`): validator, capture W/H, S1-S10 switches, AF chains, 5 Sec 6 lookup hooks vs the same build without the module; stacked with --movie-log: PASS** (emulator-only)
 
 ## Summary
 - Deterministic build: **PASS**

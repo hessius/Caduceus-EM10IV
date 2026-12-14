@@ -1,0 +1,58 @@
+# XPan 65:24 / 21:9 still aspects (`feature_aspect_pano`, `--xpan`, #38)
+
+**Status (2026-12-14):** opt-in module, `emulator-only`. Not camera-tested. Recon and upstream background:
+[tier0_xpan_recon.md](tier0_xpan_recon.md), `refs/caduceus-ep7/docs/ASPECT.md`.
+
+## What it does
+
+The hidden stock aspect ids **6** (7:6) and **7** (6:5) become **Panorama = XPan 65:24** and **Wide = 21:9**
+(labels are the stock strings 241 "Panorama" / 2661 "Wide"; E140 has the same ids as E-P7).
+
+| Area | Ids 6/7 behave as | How | Label |
+|---|---|---|---|
+| Selectable | new values | validator sid 270 (record `0x604d1134`) list -> stock 7-byte run `0x604ce2a8` = `[6,7,1,3,2,4,9]` (Sec 2 data, no new bytes), count 7; main-menu descriptor `0x6115faf0` -> 8-entry list; SCP / Live Control record `0x6115bbfc` -> 7-entry lists A'/B' (6/7 = type-4 text) | emulator-only (om-emu SET 270=6/7 accepted, 5 refused; base refuses 6) |
+| JPEG / ORF size | XPan / 21:9 | 43 per-aspect size tables + split capture W/H rows + rec-view rows (`tables.json`, upstream values, byte-identical stock rows on both bodies), ORF AspectFrame JT `0x6053b664` ids 6/7 -> width-limited case `0x603f8d11` | W/H getters emulator-only; files analysis/guess |
+| UI 640-class sizes S1-S4, playback frame S10 | 640x240 / 640x272 | dead 5:4/7:6/6:5 case blocks rewritten in place (15 B each); JT id 5 -> default (4:3), 6/7 -> new blocks; id 8 untouched | emulator-only |
+| UI ratio S5 / fit group S6 | 65:24, 21:9 / wide group | immediates of the dead 7:6/6:5 cases; S6 JT `0x60af2c6c` | emulator-only |
+| **Live view** (ratio pair u8 `0x60245f70` + u16 `0x604e2006`, 320x240 bounds `0x604db692`, CapThr S7-S9 JT entries) | **16:9** | data only | emulator-only (S7-S9 = 640x360) |
+| AF / AE | 16:9 | AF rows/cols compare chains `0x6066333c` / `0x606633ae` recompacted in place (misses keep the stock result, minus the log call); AF window rows `0x60716f74` / `0x60716fa0`; 5 Sec 6 hooks (below) | emulator-only |
+
+Live view is framed as **16:9**: the picture is the centred full-width band of what you see (XPan: 66 %
+of the 16:9 height, 21:9: 76 %). Upstream framed live view as XPan with pair 65:24 + 640x240 boxes, which
+needs five pair-keyed AF/AE driver hooks in Sec 4 (`pr_w1..3`, `au_mask`, `au_thr`); every Sec <= 5 tail
+and the Sec 2/7 gate pools are full, so this port keeps every live-view/AF/AE input at the proven 16:9 path
+instead. That also makes the upstream AF crash class (#23 upstream) impossible by construction for the pair
+dispatches.
+
+## Hooks (all Section 6 sites -> Sec 6 ext, no section gate needed)
+
+Stubs at `0x6122b600` (108 B), data at `0x6122b700..0x6122b808` (264 B); window `0x6122b600..0x6122bc00`.
+
+| Hook | Site (displaced) | Resume | What |
+|---|---|---|---|
+| `af_sel` | `0x60dcf86d` `2c0e01f0f2` | `0x60dcf872` | AF target selector GetValue(270) out `(24,sp)`: 6/7 -> 3 (else mask pointer/style unwritten -> upstream crash) |
+| `ag1` / `ag2` | `0x60df0298` / `0x60df0463` `0cfa23e400` | `+5` | AF frame display geometry lookup key `(228,a3)` -> local `a0` |
+| `mt` | `0x60e276e9` `9500085834` | `0x60e276ee` | metering marks lookup `(52,sp)` -> local `d0` |
+| `sv` | `0x60e3075f` `5d0804f80904` | `0x60e30765` | selected-point validity `(4,a1)` -> local `d2` (else stack garbage -> 48-way jump table) |
+
+Each stub replays the displaced instructions; only registers the displaced code already wrote are touched.
+
+## Not done (and why)
+
+- **XPan live-view frame / frame lines**: see above (no Sec <= 5 code space); grid lines need new OSD bitmaps.
+- **Live Control row 16** (`0x61150084`, icon-only list) left stock: 6/7 draw a blank label there (the
+  upstream state for many releases; a text entry there never ran on a camera).
+- **SCP value cell** shows 4:3 for 6/7; **size readout** prints "0x0"; **info-display icon** blank (upstream
+  aspect_scp / readout / OSD bitmaps: OSD component edits, not shipped by this port yet).
+- Ids 5 (5:4) in S1-S4/S10 now take the default (4:3) case: id 5 is not selectable (validator).
+- The main-menu Image Aspect descriptor is patched but the E-M10 IV Shooting Menu 1 shows no Image Aspect
+  row (om-emu walk): the aspect is set from the SCP / Live Control.
+- om-emu keeps no setting across a restart (a stock 16:9 resets to 4:3 too): power-cycle persistence is a
+  camera check.
+
+## Verification
+
+`port/scripts/emu_harness/verify_xpan_emu.mjs` (wired into `test_em10iv_emu.mjs`, on `caduceus_both_full_ux_xpan`
+and `caduceus_both_full_ux_xpan_log`): runs every consumer natively on the patched build and on the same build
+without the module and compares (183 stock-id results identical). `fw.py --ep7 dis|read|find` reads the
+upstream E-P7 image for side-by-side porting (reference only, rule 6).

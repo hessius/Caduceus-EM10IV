@@ -1,6 +1,6 @@
 # Tier 0 — XPan 65:24 / 21:9 recon (`E140` v1.1, #38)
 
-**Status (2026-12-13):** read-only recon; no firmware change. All addresses are `analysis/guess` leads
+**Status (2026-12-14):** implemented as `feature_aspect_pano` (`--xpan`), see [xpan_aspect.md](xpan_aspect.md). Recon below (2026-12-13) kept for history. All addresses are `analysis/guess` leads
 (signature matches) until each one is confirmed by disassembly / emulation on E140 (AGENTS.md rule 7).
 
 ## 1. Upstream reference

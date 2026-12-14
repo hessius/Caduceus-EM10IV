@@ -9,6 +9,7 @@ The decoded 0x100 blob is cached in tmp/fwcache/ (gitignored) after a verified s
   fw.py find (HEXBYTES | --ascii STR | --utf16 STR | --u32 VAL) [--max N]
   fw.py xref ADDR [--max N]         abs32 literals + rel call/jmp/calls targeting ADDR (leads only!)
   fw.py info                        base/size/sha of the cached 0x100 blob
+  fw.py --ep7 dis|read|find|xref …  same, on the upstream E-P7 (E142) image: reference for porting only
 
 xref/find hits are LEADS, not proof (AGENTS.md rule 6): confirm with `dis`.
 """
@@ -27,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_em10iv as b  # noqa: E402
 
 CACHE = b.ROOT / "tmp/fwcache/e140_0100.dec.bin"
+EP7_IMAGE = b.ROOT / "refs/om-emu/unpacked/E142/OLY_E_142_1100_0000_0000.BIN.blk00000000.OE.0100.bin"
 
 
 def load_main() -> tuple[bytes, int]:
@@ -145,6 +147,9 @@ def cmd_xref(a, data, base):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--ep7", action="store_true",
+                    help="read the upstream E-P7 (E142 v1.1) 0x100 image from refs/om-emu instead (reference only: "
+                         "never copy its addresses, AGENTS.md rule 6)")
     sp = ap.add_subparsers(dest="cmd", required=True)
     p = sp.add_parser("dis"); p.add_argument("addr"); p.add_argument("end", nargs="?")
     p = sp.add_parser("read"); p.add_argument("addr"); p.add_argument("len")
@@ -154,7 +159,10 @@ def main():
     p = sp.add_parser("xref"); p.add_argument("addr"); p.add_argument("--max", type=int, default=60)
     sp.add_parser("info")
     a = ap.parse_args()
-    data, base = load_main()
+    if a.ep7:
+        data, base = EP7_IMAGE.read_bytes(), 0x60020020
+    else:
+        data, base = load_main()
     if a.cmd == "info":
         print(f"0x100 base={base:#x} size={len(data):,} sha256={hashlib.sha256(data).hexdigest()}")
         return
