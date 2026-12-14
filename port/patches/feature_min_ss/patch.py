@@ -29,6 +29,8 @@ Custom Menu D1 page simply never lists a row for it. This module:
 Data block: extended Section 6 at 0x61229000 (needs feature_sec6_ext). It is read only by menu code
 long after boot; no hook jumps into it.
 """
+from __future__ import annotations
+
 import struct
 
 DATA_AT = 0x61229000

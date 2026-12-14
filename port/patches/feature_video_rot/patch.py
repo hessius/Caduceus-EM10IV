@@ -5,6 +5,8 @@ tkhd serialiser 0x61308ad0 in Sec 7), code in the Sec 6 extension 0x6122b400.. (
 integrator); both sites go through section_gate.py templates. One dispatch hook instead of two call-site
 hooks keeps the gates small enough to stack with --ir-swap (Sec 7 gate pool). See port/docs/video_rotation.md.
 """
+from __future__ import annotations
+
 import struct
 from pathlib import Path
 

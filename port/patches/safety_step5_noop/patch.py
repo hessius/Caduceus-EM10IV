@@ -1,4 +1,6 @@
 """Stage 3 safety patch: Proven Section-3 tail no-op trampoline at appevent_s1_hook_site."""
+from __future__ import annotations
+
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:

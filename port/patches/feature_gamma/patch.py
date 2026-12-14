@@ -5,6 +5,8 @@ replaces the R/G/B curve pointers: base curve (v4 ext[0]) and split tone (v4
 ext[7]/ext[8], OM-3 st_run formula) with bent RAM curves in the extended
 Section 6 headroom.
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 GAMMA_AT = 0x61228000

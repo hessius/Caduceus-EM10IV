@@ -6,6 +6,8 @@ LOOKS.BIN initials ("KC", "PW", ...) + slot badge when loaded, leaving
 unassigned stock ART slots untouched and falling back to numbered slot tiles on
 cold boot. Lives in extended Section 6 (0x6121c040..0x6121d000, 0x100-only).
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 ATLAS_CODE_AT = 0x6121C040
