@@ -153,6 +153,15 @@ JMP_TEMPLATES = {
     0x6031968F: ("is_lv_mono -> lv_mono_hook (#51)",
                  "extbu d0\n cmp 104,d0\n beq 0x603196a2",
                  "extbu d0\n cmp 104,d0\n bne 1f\n jmp 0x603196a2\n1:\n jmp 0x60319694"),
+    # movie_4k_stutter.md fix 1 (feature_movie_rate): both frame-rate divider readers sit in Sec 2, the hook code in
+    # the Sec 6 extension. Flags are dead at both sites (cmp is the first displaced instruction) and the stock path
+    # re-runs the whole displaced sequence before resuming.
+    0x60315DE6: ("rate divider reader A -> movie_rate mr_a",
+                 "cmp 100,d3\n blt 0x60315e50\n mov d3,d0",
+                 "cmp 100,d3\n bge 1f\n jmp 0x60315e50\n1:\n mov d3,d0\n jmp 0x60315deb"),
+    0x6031671F: ("rate divider reader B -> movie_rate mr_b",
+                 "cmp 100,d0\n blt 0x60316751\n mov sp,a0",
+                 "cmp 100,d0\n bge 1f\n jmp 0x60316751\n1:\n mov sp,a0\n jmp 0x60316724"),
     0x60DEAF1E: ("label_by_value -> hookA",
                  "movhu (a3),d0\n cmp 1,d0\n beq 0x60deaf48",
                  "movhu (a3),d0\n cmp 1,d0\n bne 1f\n jmp 0x60deaf48\n1:\n jmp 0x60deaf24"),

@@ -55,6 +55,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_RESOLVE_LOOK": resolve,
         "E140_UX_GRAIN_LEVEL": syms.get("ux_grain_level", 0),
         "ENABLE_ART_UX_SLIDERS": enable_ux,
+        # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
+        "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "E140_WL_GF": WL_GF,
         "E140_WL_STOCK": WL_STOCK,
         "E140_ALLOC_GF": ALLOC_GF,

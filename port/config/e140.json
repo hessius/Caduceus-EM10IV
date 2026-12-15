@@ -1279,6 +1279,24 @@
       "length": 7,
       "stock_hex": "dd1debfcfff018",
       "callee": "0x60d480fe"
+    },
+    "movie_rate_a": {
+      "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader A imgpro_rate_calc 0x60315d8b, `cmp 100,d3; blt; mov d3,d0` before the per-ART-filter rate table call; active look -> 0x60315e88 (the no-divider path of picture modes < 100). emulator-only",
+      "site": "0x60315de6",
+      "length": 5,
+      "stock_hex": "af64c0688c",
+      "resume": "0x60315deb",
+      "lt100": "0x60315e50",
+      "active": "0x60315e88"
+    },
+    "movie_rate_b": {
+      "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader B movie_rate_query 0x60316716, `cmp 100,d0; blt; mov sp,a0`; active look -> 0x603167e2. emulator-only",
+      "site": "0x6031671f",
+      "length": 5,
+      "stock_hex": "a064c0303c",
+      "resume": "0x60316724",
+      "lt100": "0x60316751",
+      "active": "0x603167e2"
     }
   },
   "ui": {

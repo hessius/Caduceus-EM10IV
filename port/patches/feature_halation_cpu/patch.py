@@ -76,6 +76,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "E140_RESOLVE_LOOK": resolve,
         "E140_UX_HL_STAGE": syms_in.get("ux_hl_stage", 0),
         "ENABLE_ART_UX_SLIDERS": enable_ux,
+        # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
+        "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "E140_MALLOC": svc["malloc"],
         "E140_FREE": svc["free"],
         "E140_LOCK": svc["bus_lock"],
