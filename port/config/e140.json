@@ -988,6 +988,42 @@
           "length": 8
         },
         {
+          "site": "0x6087bd4e",
+          "length": 20,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S7 CapThr dead 5:4/7:6/6:5/7:5 case blocks -> id 6/7 boxes (docs/xpan_liveview.md)"
+        },
+        {
+          "site": "0x6087c054",
+          "length": 20,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S8 CapThr dead case blocks -> id 6/7 boxes"
+        },
+        {
+          "site": "0x6087c54a",
+          "length": 20,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S9 CapThr dead case blocks -> id 6/7 boxes"
+        },
+        {
+          "site": "0x60af3580",
+          "length": 16,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S7 CapThr jump table entries 5..8"
+        },
+        {
+          "site": "0x60af35ac",
+          "length": 16,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S8 CapThr jump table entries 5..8"
+        },
+        {
+          "site": "0x60af35d8",
+          "length": 16,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S9 CapThr jump table entries 5..8"
+        },
+        {
           "site": "0x60af3584",
           "length": 8
         },

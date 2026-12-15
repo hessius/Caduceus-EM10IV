@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T09:13:28.532Z
+**Date:** 2026-12-15T09:38:23.708Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -224,6 +224,10 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
+  release audit: PASS legacy xpan: 472 edits pass both audits
+  release audit: PASS v2 xpan: 477 edits pass both audits
+  release audit: PASS v2 xpan test-v2 stack: 484 edits pass both audits
+  release audit: PASS negative: unregistered site refused
   early pools (Sec 1/7/2): 592 B used of 3216 B, gates only (plus the 7 B xpan value list)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 

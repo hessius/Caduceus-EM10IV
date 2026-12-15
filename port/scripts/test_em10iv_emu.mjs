@@ -1017,6 +1017,9 @@ async function testLayout51() {
   const fz = runCmd('python3', ['port/scripts/check_frozen_layout.py'], { timeout: 900000 });
   if (fz.status !== 0) throw new Error(`check_frozen_layout failed:\n${fz.stdout}\n${fz.stderr}`);
   log(`  frozen legacy layout: ${fz.stdout.trim().split('\n').filter((l) => l.startsWith('PASS')).length} committed recipes rebuild byte-identically from source`);
+  const ra = runCmd('python3', ['port/scripts/check_release_audit.py'], { timeout: 900000 });
+  if (ra.status !== 0) throw new Error(`check_release_audit failed:\n${ra.stdout}\n${ra.stderr}`);
+  for (const line of ra.stdout.trim().split('\n')) if (line.startsWith('PASS')) log(`  release audit: ${line.trim()}`);
   const maxJson = tp('e140_both_full_ux_max.json');
   const mb = runCmd('python3', ['-c', `
 import sys, json
