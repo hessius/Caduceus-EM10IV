@@ -18,10 +18,13 @@ The hidden stock aspect ids **6** (7:6) and **7** (6:5) become **Panorama = XPan
 | SCP aspect pop-up strip (`Lv_Control` row 16 `0x61150084`) | icons for the five stock aspects, then filled-box tiles "XPan" / "21:9" (stock size and style, normal and selected) | 7-entry A'/B' lists in Sec 6 ext: stock icon entries + kind-3 entries `{6/7, 3, 0x7e00..0x7e03, cond 0x61148f04}`; the new RIDs resolve through a 29-B stub on `osd_bitmap_get` (site `0x60d0c509`) to fmt-10 PackBits records in Sec 6 ext (full spec: [xpan_labels.md](xpan_labels.md)) | emulator-only (real SCP walk); camera: the earlier plain-text cells were too wide / unboxed |
 | Pop-up pixel-size title (`0x60e9f01d`, table `0x611d11e4`/`0x611d11ee`) | 5184x1920 / 5184x2224 (and the other 9 size keys) | 7-column copy of the readout table in Sec 6 ext; 5 literals + 5 imm8 retargeted; 6/7 taken from `tables.json`, stock columns build-asserted against the capture tables | emulator-only |
 | UI ratio S5 / fit group S6 | 65:24, 21:9 / wide group | immediates of the dead 7:6/6:5 cases; S6 JT `0x60af2c6c` | emulator-only |
-| **Live view** (ratio pair u8 `0x60245f70` + u16 `0x604e2006`, 320x240 bounds `0x604db692`, CapThr S7-S9 JT entries) | **16:9** | data only | emulator-only (S7-S9 = 640x360) |
+| **Live view box** (CapThr S7 `0x6087bd4e` / S8 `0x6087c054` / S9 `0x6087c54a`, JT entries 5..8 at `0x60af3580` / `0x60af35ac` / `0x60af35d8`) | **640x240 / 640x272** (fix B) | dead 20-B case blocks rewritten in place (assembled from source, build-asserted); entries 5/8 -> default, 6/7 -> the blocks | emulator-only (stack + registers match the stock 16:9 case except the height) |
+| Live view ratio pair (u8 `0x60245f70` + u16 `0x604e2006`), 320x240 bounds `0x604db692` | **16:9** | data only | emulator-only |
 | AF / AE | 16:9 | AF rows/cols compare chains `0x6066333c` / `0x606633ae` recompacted in place (misses keep the stock result, minus the log call); AF window rows `0x60716f74` / `0x60716fa0`; 5 Sec 6 hooks (below) | emulator-only |
 
-Live view is framed as **16:9**: the picture is the centred full-width band of what you see (XPan: 66 %
+**Fix B (live-view squish, `analysis/guess`).** On camera (`v0.5.0-test-xpan2`) live view was squished in XPan/21:9. Likely cause, static analysis only and **not proven on camera**: the image-job source crop for ids 6/7 is 65:24 / 21:9 (table `T` at `0x604eab8c`, scaler `0x60363560`), but the CapThr output box pointed at 16:9 640x360, a mismatch of this port's own making ([xpan_liveview.md](xpan_liveview.md)). The box is now 640x240 (id 6) / 640x272 (id 7), so a true XPan band is shown. Stock ids and movie mode (ids 1/3/10) are byte-identical in state and stack; never-selectable ids 5 and 8 now give the 4:3 default (stock 5:4 640x512 / 7:5 672x480). Known risk: AF/AE data stays 16:9 (pair, bounds, AF rows/cols, AF windows, hooks), so **AF frames, touch AF and metering marks may be offset vertically** against the narrower band; fine zoom (S8/S9) changes too. Fallback if unacceptable: fix C (16:9 live view), see xpan_liveview.md section 4.
+
+The AF/AE inputs below remain **16:9** (older text, still true for AF/AE): the picture is the centred full-width band of what you see (XPan: 66 %
 of the 16:9 height, 21:9: 76 %). Upstream framed live view as XPan with pair 65:24 + 640x240 boxes, which
 needs five pair-keyed AF/AE driver hooks in Sec 4 (`pr_w1..3`, `au_mask`, `au_thr`); every Sec <= 5 tail
 and the Sec 2/7 gate pools are full, so this port keeps every live-view/AF/AE input at the proven 16:9 path
@@ -55,7 +58,7 @@ Each stub replays the displaced instructions; only registers the displaced code 
 - The XPan / 21:9 tiles have no anti-aliasing (the stock ones have light AA; ~280 B more, no room). Camera-only unknowns: the real
   panel's CLUT for indices `0x16`, `0x5c..0x70`, and the OSD engine reading fmt 10 records from Sec 6 ext (art_ux already uses
   fmt 10 / 8 bpp, but from a stack buffer). The Live Control list, the SCP current-value tile and the info icon still show text / nothing.
-- **Live view distortion** (camera, rc2): unchanged. om-emu traces of S1-S5, S7-S10 across boot, aspect change,
+- **Live view distortion** (camera, rc2/xpan2): addressed by fix B above, untested on camera. Earlier note: unchanged. om-emu traces of S1-S5, S7-S10 across boot, aspect change,
   S1/S2, playback and menu gave **zero hits**, so which switch sizes the live-view display window cannot be
   proven in the emulator; no change was made (rc3_xpan.md §2 option L1 not applied).
 - Ids 5 (5:4) in S1-S4/S10 now take the default (4:3) case: id 5 is not selectable (validator).
