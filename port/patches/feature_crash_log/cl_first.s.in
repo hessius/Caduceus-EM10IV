@@ -7,8 +7,13 @@
  *  - Requires P != 0, P_SD_STATE == 1 (LOOKS.BIN loaded from C:\EM10MOD\), and P+30 (crash_done) == 0.
  *  - No record in RAM: 3 uncached reads, marks P+30 = 1, zero malloc/fopen.
  *  - Record found (BRSH or CRSH in any slot): Class-2 malloc(9396), copies marked slots & zeroes others,
- *    CLEARS RAM MARKS BEFORE fopen (so a write failure can never loop on the next boot), marks P+30 = 1,
- *    writes C:\EM10MOD\CRASH.BIN ("wb"), closes, frees.
+ *    clears the RAM marks before fopen (an error code from the card cannot repeat the write), marks P+30 = 1,
+ *    sets the write-in-progress word GUARD (uncached, the 4 B right after the 3 slots) = 'WRIT',
+ *    writes C:\EM10MOD\CRASH.BIN ("wb"), closes, THEN clears GUARD, frees.
+ *  - Boot-loop guard: a crash or hang INSIDE fopen/fwrite/fclose leaves GUARD set (and the NMI stores a new record).
+ *    If GUARD is set at the next boot, clear it and all marks and skip the write (that record is dropped on purpose,
+ *    so a card/file-system fault that crashes the write cannot loop). Random RAM equals 'WRIT' with p = 2^-32 and the
+ *    only effect then is dropping a record.
  *  - Always tail-calls debug_log(P) and jumps to sd_gate's gate_exit.
  */
  .am33_2
@@ -23,6 +28,8 @@ _start:
  .set R, {r}
  .set SLOT, {slot}
  .set MAGIC_BUSY_NEG, {magic_busy_neg}
+ .set GUARD, {guard}
+ .set GUARD_MAGIC, {guard_magic}
 
  .macro COPYZ words
  mov \words,d1
@@ -49,6 +56,24 @@ cl_first:
  movbu (30,a0),d0                 /* P_CRASH_DONE: run at most once per power-on */
  cmp 0,d0
  bne cl_done
+ mov GUARD,a2                     /* boot-loop guard: write-in-progress word still set = the last write died */
+ mov (a2),d0
+ cmp GUARD_MAGIC,d0
+ bne 7f
+ clr d0
+ mov d0,(a2)                      /* clear guard and all 3 marks, skip the write */
+ mov R,a2
+ mov {ncpu},d3
+8:
+ mov d0,(a2)
+ add SLOT,a2
+ add -1,d3
+ bne 8b
+ mov (4,sp),a0
+ mov 1,d0
+ movbu d0,(30,a0)
+ bra cl_done
+7:
  mov R,a2                         /* check 3 uncached RAM slots for BRSH or CRSH */
  clr d2
  mov {ncpu},d3
@@ -92,6 +117,9 @@ cl_first:
  mov (4,sp),a0
  mov 1,d0
  movbu d0,(30,a0)                 /* mark checked before file I/O */
+ mov GUARD,a0                     /* write in progress: set before fopen, cleared after fclose */
+ mov GUARD_MAGIC,d0
+ mov d0,(a0)
  mov cl_path,a0
  mov cl_mode,a1
  call e140_fopen,[],4
@@ -106,6 +134,9 @@ cl_first:
  mov a2,a0
  call e140_fclose,[d2,a2,a3],16
 6:
+ mov GUARD,a0                     /* file closed (or never opened): write finished */
+ clr d0
+ mov d0,(a0)
  mov a3,a0
  call e140_free,[],4
  bra cl_done

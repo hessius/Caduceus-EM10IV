@@ -1,11 +1,11 @@
 /* cl_nmi (C1, feature_crash_log, E140 v1.1; port/docs/crash_log.md).
- * Reached from resident cl_gate (0x600cb320) once the target section (Sec 1 in v2, Sec 6 in legacy) is copied.
+ * Reached from the in-place hook `hk` (nmi_handler 0x60059aab) once the target section (Sec 1 in v2, Sec 6 in legacy) is copied.
  *
  * Strict transparency contract:
  *  - No call, ret, mul, div, setlb (never touches MDR, LIR, LAR).
  *  - Never emits `clr aN` (uses `mov 0,a0`).
- *  - Uses 28 B below handler's sp (handler's next call dbg_printf,[d2,d3,a2,a3],28 uses 32 B there).
- *  - Restores every register (d0-d3, a0-a3, sp) and flags (cmp 0,d0) before replaying `mov 0x600774fc,a0; jmp 0x60059ab1`.
+ *  - Uses 28 B below handler's sp (the handler's own later calls use at least as much).
+ *  - Restores every register (d0-d3, a0-a3, sp) before `jmp 0x60059ac5` (the hook's displaced CPU dispatch; flags, d0/d1/a0/a1/MDR are dead there).
  *  - Per-CPU 3,132-B slot at uncached R = 0xa2ae8100 (first fault wins; BRSH -> CRSH anti-loop).
  *  - Every pointer dereference is alignment- and bounds-checked first.
  *  - E140 has 2 capture rings (CPU0 at RING, CPU2 at RING+0x448; CPU1 has none -> zeros).
@@ -245,7 +245,5 @@ cl_out:
  mov (0,sp),d0
  add 12,sp
  movm (sp),[d2,d3,a2,a3]
- cmp 0,d0
- mov {hook_imm},a0
  jmp e140_nmi_back
 cl_nmi_end:

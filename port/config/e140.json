@@ -1283,17 +1283,11 @@
     },
     "crash_log_nmi": {
       "site": "0x60059aab",
-      "resume": "0x60059ab1",
-      "length": 6,
-      "stock_hex": "fcdcfc740760",
-      "hook_imm": "0x600774fc",
-      "extra_sites": [
-        {
-          "site": "0x600cb320",
-          "length": 32,
-          "role": "cl_gate in resident Section 0 pure-0xFF hole (0x600c8010..0x600d0000)"
-        }
-      ]
+      "resume": "0x60059ac5",
+      "length": 34,
+      "stock_hex": "fcdcfc740760dd4e8afcfff01c3250801eaa00c927fcdc18750760dd398afcfff01c",
+      "only_with": "feature_crash_log",
+      "role": "in-place gate over the two debug prints of nmi_handler (no Sec 0 padding); allowed only in builds with feature_crash_log"
     }
   },
   "ui": {

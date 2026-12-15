@@ -43,8 +43,12 @@ const EDITS_LEG = path.join(TMP, 'crash_log_legacy.json');
 
 // Verified E140 addresses (port/docs/crash_log.md)
 const SITE = 0x60059aab;
-const BACK = 0x60059ab1;
-const HOOK_IMM = 0x600774fc;
+// In-place hook span 0x60059aab..0x60059acd (2 debug prints replaced); the span ends at the CPU0 join point,
+// the CPU1/CPU2/unknown-CPU path joins at STOP_N.
+const SITE_END = 0x60059acd;
+const STOP0 = SITE_END;
+const STOP_N = 0x60059ae5;
+const SITE_OLD_HEX = 'fcdcfc740760dd4e8afcfff01c3250801eaa00c927fcdc18750760dd398afcfff01c';
 const R = 0xa2ae8100;
 const FRAMES = 0x62ae8000;
 const RING = 0xa26a089c;
@@ -266,6 +270,7 @@ function runC1(s, {
   wmodeBuf.writeUInt32LE(0, 4);
   wmodeBuf.writeUInt32LE(4, 8);
 
+  const cid = (cpuw !== null ? cpuw : cpu) & 0xffff;
   const mem = [
     [hex(0x8050), u32le(cpuw !== null ? cpuw : ((0xbeef0000 | cpu) >>> 0))],
     [hex(0x8900), u32le(nmi)],
@@ -289,25 +294,38 @@ function runC1(s, {
     ...extraMem,
   ];
   const r = s.input({
-    type: 'debug', op: 'call', fn: SITE, frame: [0, 0], stops: [BACK],
+    type: 'debug', op: 'call', fn: SITE, frame: [0, 0], stops: [cid === 0 ? STOP0 : STOP_N],
     regs: INIT_REGS, mem, restore: true,
     read: [[hex(R), FILE_LEN]],
     limit: 200000,
   });
   assert.equal(r.debug?.ok, true, `runC1 failed: ${JSON.stringify(r.debug?.error || r.debug)}`);
-  assert.equal(r.debug.end, 'stop', `did not stop at BACK: ${JSON.stringify(r.debug)}`);
-  assert.equal(parseInt(r.debug.regs.pc, 16) >>> 0, BACK, 'pc != BACK');
+  assert.equal(r.debug.end, 'stop', `did not stop at the join point: ${JSON.stringify(r.debug)}`);
+  assert.equal(parseInt(r.debug.regs.pc, 16) >>> 0, cid === 0 ? STOP0 : STOP_N, 'pc != join point');
   return {
+    cid,
     regs: r.debug.regs,
     steps: r.debug.steps,
     rec: Buffer.from(r.debug.reads[0].hex, 'hex'),
   };
 }
 
-function assertRegsEqual(got, want, label) {
-  for (const k of KEEP_REGS) {
-    assert.equal(got[k], want[k], `${label}: reg ${k} mismatch got=${got[k]} want=${want[k]}`);
+// Registers the stock code after the span still reads (d2 = CPU id, d3/a2/a3/sp saved by the handler) must equal a
+// stock run; d0/d1/a0/a1/mdr/psw are dead there (stock clobbers them with dbg_printf) but the patched path leaves them
+// untouched, so they must still equal the input, and lir/lar/mdr must not move.
+const LIVE_REGS = ['d2', 'd3', 'a2', 'a3', 'sp', 'lir', 'lar'];
+let MDR_REF = null;
+function assertRegsEqual(got, stock, label, cid) {
+  const want = stock[cid === 0 ? 0 : 1];
+  for (const k of LIVE_REGS) {
+    const w = k === 'd2' ? '0x' + (cid >>> 0).toString(16).padStart(8, '0') : want[k];
+    assert.equal(got[k], w, `${label}: reg ${k} mismatch got=${got[k]} want=${w}`);
   }
+  for (const k of ['d0', 'd1', 'a1']) {   // a0 is dead and cl_nmi leaves its scratch value (every stock path reloads a0)
+    assert.equal(parseInt(got[k], 16) >>> 0, INIT_REGS[k] >>> 0, `${label}: dead reg ${k} not preserved: ${got[k]}`);
+  }
+  if (MDR_REF === null) MDR_REF = got.mdr;
+  assert.equal(got.mdr, MDR_REF, `${label}: mdr changed`);
 }
 
 // =========================================================================
@@ -344,9 +362,10 @@ async function testC0C1(editsPath, label, layout) {
   let stockRegs;
   try {
     assert.equal(sStock.step('wait:600').ok, true);
-    const base = runC1(sStock, { cpu: 0 });
-    stockRegs = { ...base.regs, psw: '0x00000001' }; // om-emu debug call starts psw=0; real wdt_hw_set returns cmp 0,d0 -> Z=1
-    assert.equal(parseInt(stockRegs.a0, 16) >>> 0, HOOK_IMM, 'stock a0 == HOOK_IMM');
+    // Stock runs through both dbg_printf calls (stock bytes of the span asserted by the builder too).
+    const chk = Buffer.from(sStock.input({ type: 'debug', op: 'read', addr: SITE, size: 34 }).debug.hex, 'hex');
+    assert.equal(chk.toString('hex'), SITE_OLD_HEX, 'stock span bytes');
+    stockRegs = [runC1(sStock, { cpu: 0 }).regs, runC1(sStock, { cpu: 1 }).regs];
     assert.equal(sStock.close().ok, true);
   } finally {
     try { sStock.close(); } catch {}
@@ -364,9 +383,9 @@ async function testC0C1(editsPath, label, layout) {
     // Check if om-emu's debugger write actually updates 0x8900/0x8044/0x8ff000b0/0x9a000008, or if MMIO returns 0
     // (we inspect what our run reads so our expectations match real om-emu MMIO mapping if any register is read-only)
     const probeRegs = s.input({
-      type: 'debug', op: 'call', fn: SITE, frame: [0, 0], stops: [BACK],
+      type: 'debug', op: 'call', fn: SITE, frame: [0, 0], stops: [STOP0],
       regs: INIT_REGS,
-      mem: [[hex(SECT), u32le(0)], [hex(R), sent.toString('hex')]],
+      mem: [[hex(0x8050), u32le(0xbeef0000)], [hex(SECT), u32le(0)], [hex(R), sent.toString('hex')]],
       restore: true, read: [[hex(R), FILE_LEN]],
     });
     assert.equal(probeRegs.debug?.ok, true);
@@ -376,7 +395,7 @@ async function testC0C1(editsPath, label, layout) {
     for (const mask of closedMasks) {
       for (let cpu = 0; cpu < 3; cpu++) {
         const res = runC1(s, { cpu, sect: mask });
-        assertRegsEqual(res.regs, stockRegs, `${label} gate closed sect=${hex(mask)} cpu=${cpu}`);
+        assertRegsEqual(res.regs, stockRegs, `${label} gate closed sect=${hex(mask)} cpu=${cpu}`, res.cid);
         assert.deepEqual(res.rec, sent, `${label} gate closed must not touch RAM`);
       }
     }
@@ -417,9 +436,10 @@ async function testC0C1(editsPath, label, layout) {
 
     // Helper: confirm MMIO registers reflect back on reads
     const mmioProbe = s.input({
-      type: 'debug', op: 'call', fn: SITE, frame: [0, 0], stops: [BACK],
+      type: 'debug', op: 'call', fn: SITE, frame: [0, 0], stops: [STOP0],
       regs: INIT_REGS,
       mem: [
+        [hex(0x8050), u32le(0xbeef0000)],
         [hex(0x8900), u32le(4)], [hex(0x8044), u32le(0x20)],
         [hex(XCODE), u32le(0x33)],
         [hex(SECT), u32le(0)],
@@ -438,7 +458,7 @@ async function testC0C1(editsPath, label, layout) {
     const effAd = (c) => [0xc0de0000 + c, 0x0da7a000, 0x0da7a111, 0x5a5a0000 + c];
 
     function checkSlot(name, res, cpu, wantSlot, baseRec = sent) {
-      assertRegsEqual(res.regs, stockRegs, `${label} ${name}`);
+      assertRegsEqual(res.regs, stockRegs, `${label} ${name}`, res.cid);
       const exp = Buffer.from(baseRec);
       if (wantSlot) wantSlot.copy(exp, cpu * SLOT);
       if (!res.rec.equals(exp)) {

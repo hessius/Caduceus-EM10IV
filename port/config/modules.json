@@ -506,10 +506,9 @@
       ],
       "estimated_bytes": 900,
       "hooks": [
-        "0x60059aab",
-        "0x600cb320"
+        "0x60059aab"
       ],
-      "description": "Crash record dump (EM10MOD/CRASH.BIN, build flag --crash-log, #142): resident Sec 0 cl_gate (0x600cb320) + C1 cl_nmi (Sec 1 tail 0x60210080 in v2, Sec 6 ext 0x61228800 in legacy) + C2 cl_first in Sec 6 ext (0x61228c00). See port/docs/crash_log.md."
+      "description": "Crash record dump (EM10MOD/CRASH.BIN, build flag --crash-log, #142): in-place gate over the two debug prints in nmi_handler (0x60059aab..0x60059acd) + C1 cl_nmi (Sec 1 tail 0x60210080 in v2, Sec 6 ext 0x61228800 in legacy) + C2 cl_first in Sec 6 ext (0x61228c00). See port/docs/crash_log.md."
     }
   }
 }

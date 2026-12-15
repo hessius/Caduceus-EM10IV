@@ -106,7 +106,6 @@ LG_ON_NAME = {0: "unchecked", 1: "DEBUG.TXT found", 2: "DEBUG.TXT absent"}
 
 # Proven E140 Caduceus injection regions (used when --spec is not supplied)
 E140_CLAIMS = [
-    (0x600CB320, 0x600CB340, "feature_crash_log resident Sec 0 cl_gate"),
     (0x60210078, 0x60210800, "Sec 1 tail (core / v2 gates / cl_nmi)"),
     (0x6055B690, 0x6055B800, "Sec 2 tail (section gates)"),
     (0x605B18C0, 0x605B2000, "Sec 3 tail (feature_sd_loader / entry_cc)"),

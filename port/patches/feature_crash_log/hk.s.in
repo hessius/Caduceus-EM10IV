@@ -1,0 +1,29 @@
+/* hk (feature_crash_log, E140 v1.1): in-place gate inside nmi_handler, 0x60059aab..0x60059acd (34 B).
+ * Replaces the two dbg_printf calls (and their `mov imm,a0` setup) of stock nmi_handler. No other stock bytes.
+ * Stock span: mov imm,a0; call dbg_printf; mov (0x8050),d2; exthu d2; cmp 0,d2; bne 0x60059ae5;
+ *             mov imm,a0; call dbg_printf.  Code after 0x60059acd (a0/d3/d0 set before use) and after 0x60059ae5
+ * (cmp 1,d2 ...) reads only d2 (CPU id) and the saved d2,d3,a2,a3; d0/d1/a0/a1/MDR/flags are dead there.
+ *
+ * Tests COPIED (0xa272e474) bit 0 (Sec 1 copied, layout v2) or bit 5 (Sec 6 copied, layout legacy).
+ * Bit set   -> jmp cl_nmi (it ends with jmp to `closed`, i.e. the stock CPU dispatch).
+ * Bit clear -> `closed`: the displaced CPU dispatch (stock behaviour minus the two debug prints).
+ * Zero stack, zero stores, zero calls.
+ */
+ .am33_2
+ .text
+ .global _start
+ .global hk_site
+ .global hk_closed
+_start:
+hk_site:
+ btst {sect_mask},({sect})
+ beq hk_closed
+ jmp e140_cl_nmi
+ .rept 12
+ nop
+ .endr
+hk_closed:
+ mov (0x8050),d2
+ exthu d2
+ cmp 0,d2
+ bne e140_cpu1_path

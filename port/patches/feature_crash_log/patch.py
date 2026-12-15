@@ -1,15 +1,16 @@
 """Crash record dump (EM10MOD/CRASH.BIN, issue #142) for E140 v1.1.
 
 Three pieces:
-  - C0 (`cl_gate`, 27 B) in resident Section 0's verified FF hole (`0x600cb320..0x600cb340`,
-    inside stage-0 loaded `0x600c8010..0x600d0000`, 0 xrefs across all 4 aliases + rel).
+  - C0 (`hk`, 34 B span, 22 B live) IN PLACE inside `nmi_handler` (`0x60059aab..0x60059acd`), replacing its two
+    debug prints. No Section 0 padding is used (AGENTS.md rule 5; port/docs/crash_log_review.md 1.3).
     Tests COPIED (`0xa272e474`) bit 0 (Sec 1 copied, layout v2) or bit 5 (Sec 6 copied, layout legacy)
-    before jumping to `cl_nmi`.
+    before jumping to `cl_nmi`; closed gate = the stock CPU dispatch minus the two prints.
   - C1 (`cl_nmi`, ~600 B): transparent, lock-free, call-free NMI hook (Sec 1 tail `0x60210080`
     in `--layout v2` for full early-boot coverage; Sec 6 ext `0x61228800` in `--layout legacy`
     for post-Sec-6 coverage). Writes per-CPU 3,132-B slots at uncached `R = 0xa2ae8100`.
   - C2 (`cl_first`, ~250 B) in Sec 6 ext (`0x61228c00`), called from `feature_sd_loader`'s
-    `sd_gate` once `LOOKS.BIN` loads. Clears RAM marks BEFORE `fopen("C:\\EM10MOD\\CRASH.BIN", "wb")`.
+    `sd_gate` once `LOOKS.BIN` loads. Clears RAM marks BEFORE `fopen("C:\\EM10MOD\\CRASH.BIN", "wb")` and brackets the
+    file I/O with a write-in-progress word (a crash inside the write cannot loop; see `cl_first.s.in`).
 
 All addresses and stock-byte assertions are verified on stock E140 v1.1 (`port/docs/crash_log.md`).
 """
@@ -57,18 +58,19 @@ WMODE = 0xA2715FF0
 ADDEC = 0x9A000000
 RAM = 0x08000000
 
-# C1 hook site in nmi_handler (0x60059a9d..0x60059cee)
+# C0 in-place hook span in nmi_handler (0x60059a9d..0x60059cee): two dbg_printf calls + CPU dispatch
 SITE = 0x60059AAB
-SITE_OLD = bytes.fromhex("fcdcfc740760")
-BACK = 0x60059AB1
-HOOK_IMM = 0x600774FC
+SITE_END = 0x60059ACD
+SITE_OLD = bytes.fromhex(
+    "fcdcfc740760dd4e8afcfff01c" "3250801eaa00c927" "fcdc187507" "60dd398afcfff01c")
+assert len(SITE_OLD) == SITE_END - SITE == 34
+BACK = SITE_END - 8          # 0x60059ac5: displaced CPU dispatch inside the hook (closed-gate path)
+CPU1_PATH = 0x60059AE5       # stock `bne` target of the CPU dispatch
+DBG_PRINTF = 0x600224FF
 HANDLER = (0x60059A9D, 0x60059CEE)
 
-# C0 resident gate slot (Section 0 pure-0xFF hole 0x600c8010..0x600d0000)
-GATE_HOLE = (0x600C8010, 0x600D0000)
-GATE_AT = 0x600CB320
-GATE_END = 0x600CB340
-GATE_GUARD = 16
+# Write-in-progress word (boot-loop guard): the 4 B right after the 3 slots, uncached, outside every slot
+GUARD_MAGIC = 0x57524954  # 'WRIT'
 
 # Placement addresses
 C1_V2_AT = 0x60210080       # Sec 1 tail (0x60210078..0x60210800, 8 B head guard)
@@ -107,8 +109,7 @@ NEED = (
     (0x6005627A, "fca40802009a", "ADDEC CPU2 +0x200"),
     (0x600589D9, "fc81b000f08f", "sys_down_req: XCODE 0x8ff000b0"),
     (0x60059AA2, "8001dd077ffcff0000", "nmi_handler: mov 1,d0; call wdt_hw_set,[],0"),
-    (0x60059AAB, "fcdcfc740760dd4e8afcfff01c", "C1 site: mov 0x600774fc,a0; call dbg_printf"),
-    (0x60059AB8, "3250801e", "nmi_handler: cpu=(0x8050), exthu"),
+    (0x60059AAB, SITE_OLD.hex(), "C0 span: 2x (mov imm,a0; call dbg_printf) around the CPU dispatch"),
     (0x60059ACD, "fca00c631a62fccf0080ae62f8601018", "nmi_handler CPU0 TCB/frame/tid"),
     (0x60059AF6, "fca084166662fccf4080ae62f8601018", "nmi_handler CPU1 TCB/frame/tid"),
     (0x60059B1F, "fca09cc06762fccf8080ae62f8601018", "nmi_handler CPU2 TCB/frame/tid"),
@@ -157,21 +158,31 @@ def _check_stock(main_dec: bytes, objdump: Path) -> None:
         got = main_dec[addr - BASE : addr - BASE + len(raw)]
         if got != raw:
             raise RuntimeError(f"feature_crash_log: stock mismatch at {addr:#x} ({what}): got {got.hex()}, want {hex_b}")
-    # Gate hole pure 0xFF check
-    if set(main_dec[GATE_HOLE[0] - BASE : GATE_HOLE[1] - BASE]) != {0xFF}:
-        raise RuntimeError(f"feature_crash_log: resident gate hole {GATE_HOLE[0]:#x}..{GATE_HOLE[1]:#x} is not pure 0xFF")
-    # NMI handler linear decode + no internal branch into site
+    # NMI handler linear decode: the span is exactly the two prints + CPU dispatch, and nothing enters it
     ins = _disasm(objdump, main_dec[HANDLER[0] - BASE : HANDLER[1] - BASE], HANDLER[0])
     at = {a for a, _, _ in ins}
-    if not {SITE, BACK} <= at or any(SITE < a < BACK for a in at):
-        raise RuntimeError("feature_crash_log: C1 site/back not on instruction boundaries in nmi_handler")
+    if not {SITE, SITE_END, CPU1_PATH} <= at:
+        raise RuntimeError("feature_crash_log: hook span/targets not on instruction boundaries in nmi_handler")
     if any(op.startswith(".") or op == "(bad)" for _, op, _ in ins):
         raise RuntimeError("feature_crash_log: undecodable instruction in nmi_handler")
+    span = [(a, op, args) for a, op, args in ins if SITE <= a < SITE_END]
+    ops = [op for _, op, _ in span]
+    calls = [args for _, op, args in span if op == "call"]
+    if ops != ["mov", "call", "mov", "exthu", "cmp", "bne", "mov", "call"] or any(
+        not c.startswith(f"{DBG_PRINTF:#x},") for c in calls
+    ) or span[5][2] != f"{CPU1_PATH:#x}" or span[2][0] != SITE + 13 or span[6][0] != SITE + 21:
+        raise RuntimeError(f"feature_crash_log: nmi_handler span is not 2 prints + CPU dispatch: {span}")
     for a, op, args in ins:
-        if op[:1] in "bjl":
+        if op[:1] in "bjl" and not SITE <= a < SITE_END:
             for t in re.findall(r"0x([0-9a-f]{8})", args):
-                if SITE < int(t, 16) < BACK:
-                    raise RuntimeError(f"feature_crash_log: nmi_handler branch from {a:#x} lands inside site")
+                if SITE < int(t, 16) < SITE_END:
+                    raise RuntimeError(f"feature_crash_log: nmi_handler branch from {a:#x} lands inside the hook span")
+    # no 32-bit literal (cached/uncached/physical alias) pointing into the span anywhere in the main image
+    for tgt in range(SITE, SITE_END):
+        for alias in (tgt, tgt | 0x80000000, tgt & 0x1FFFFFFF, (tgt & 0x1FFFFFFF) | 0xA0000000):
+            pos = main_dec.find(struct.pack("<I", alias))
+            if pos >= 0:
+                raise RuntimeError(f"feature_crash_log: literal {alias:#x} into the hook span at file+{pos:#x}")
 
 
 def _store_ops(ins: list[tuple[int, str, str]]) -> list[tuple[int, str]]:
@@ -237,7 +248,8 @@ def _sub_map(version: str, sect_mask: int) -> dict:
         ring_words=F.RING_LEN // 4,
         pstate_words=F.PSTATE_LEN // 4,
         stack_words=F.STACK_LEN // 4,
-        hook_imm=hex(HOOK_IMM),
+        guard=hex(R + F.FILE_LEN),
+        guard_magic=hex(GUARD_MAGIC),
         build_tag=hex(F.build_tag(version)),
         ncpu=F.NCPU,
         file_len=F.FILE_LEN,
@@ -248,25 +260,26 @@ def _sub_map(version: str, sect_mask: int) -> dict:
 def _audit_c0(objdump: Path, blob: bytes, base: int, cl_nmi_addr: int, sect_mask: int) -> None:
     ins = _disasm(objdump, blob, base)
     if any(op.startswith(".") or op == "(bad)" or op in BAD_INSNS | {"call", "ret"} for _, op, _ in ins):
-        raise RuntimeError(f"feature_crash_log: forbidden/bad insn in cl_gate: {ins}")
+        raise RuntimeError(f"feature_crash_log: forbidden/bad insn in hk: {ins}")
     if _store_ops(ins):
-        raise RuntimeError(f"feature_crash_log: cl_gate must not store: {_store_ops(ins)}")
+        raise RuntimeError(f"feature_crash_log: hk must not store: {_store_ops(ins)}")
+    if len(blob) != SITE_END - SITE:
+        raise RuntimeError(f"feature_crash_log: hk must be exactly {SITE_END - SITE} B, got {len(blob)}")
     got = [(op, args) for _, op, args in ins]
     want = [
         ("btst", f"{sect_mask},({SECT:#x})"),
-        ("bne", None),
-        ("cmp", "0,d0"),
-        ("mov", f"{HOOK_IMM},a0"),
-        ("jmp", f"{BACK:#x}"),
+        ("beq", f"{BACK:#x}"),
         ("jmp", f"{cl_nmi_addr:#x}"),
+    ] + [("nop", "")] * 12 + [
+        ("mov", "(0x8050),d2"),
+        ("exthu", "d2"),
+        ("cmp", "0,d2"),
+        ("bne", f"{CPU1_PATH:#x}"),
     ]
-    if len(got) != len(want):
-        raise RuntimeError(f"feature_crash_log: unexpected cl_gate length: {got}")
-    for (op, args), (wop, wargs) in zip(got, want):
-        if op != wop or (wargs is not None and args != wargs):
-            raise RuntimeError(f"feature_crash_log: cl_gate mismatch: got {(op, args)}, want {(wop, wargs)}")
-    if int(got[1][1], 16) != ins[5][0]:
-        raise RuntimeError(f"feature_crash_log: cl_gate bne target mismatch: {got}")
+    if got != want:
+        raise RuntimeError(f"feature_crash_log: hk mismatch: got {got}, want {want}")
+    if ins[3][0] != SITE + 14 or [a for a, op, _ in ins if op == "mov"][0] != BACK:
+        raise RuntimeError("feature_crash_log: hk layout does not put the displaced dispatch at BACK")
 
 
 def _audit_c1(objdump: Path, blob: bytes, base: int) -> None:
@@ -297,10 +310,10 @@ def _audit_c1(objdump: Path, blob: bytes, base: int) -> None:
         ("add", "12,sp"), ("movm", "(sp),[d2,d3,a2,a3]")
     ]:
         raise RuntimeError(f"feature_crash_log: cl_nmi stack frame mismatch: {stack}")
-    if [(op, args) for _, op, args in ins[-3:]] != [
-        ("cmp", "0,d0"), ("mov", f"{HOOK_IMM},a0"), ("jmp", f"{BACK:#x}")
+    if [(op, args) for _, op, args in ins[-2:]] != [
+        ("movm", "(sp),[d2,d3,a2,a3]"), ("jmp", f"{BACK:#x}")
     ]:
-        raise RuntimeError(f"feature_crash_log: cl_nmi exit tail mismatch: {ins[-3:]}")
+        raise RuntimeError(f"feature_crash_log: cl_nmi exit tail mismatch: {ins[-2:]}")
 
 
 def _audit_c2(objdump: Path, blob: bytes, base: int, code_end: int, path_addr: int, syms: dict) -> None:
@@ -357,14 +370,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"feature_crash_log: cl_nmi ({len(c1_blob)} B) overflowed {c1_at:#x}..{c1_limit:#x}")
     _audit_c1(objdump, c1_blob, c1_at)
 
-    # 2. Assemble C0 (cl_gate in resident Section 0 FF hole)
-    c0_src = _subst((HERE / "cg.s.in").read_text(), sub)
+    # 2. Assemble C0 (hk: in-place gate over the two debug prints in nmi_handler)
+    c0_src = _subst((HERE / "hk.s.in").read_text(), sub)
     c0_blob, c0_syms = assemble_asm(
-        c0_src, GATE_AT, {"e140_nmi_back": hex(BACK), "e140_cl_nmi": hex(c1_syms["cl_nmi"])}, audit=True
+        c0_src, SITE, {"e140_cl_nmi": hex(c1_syms["cl_nmi"]), "e140_cpu1_path": hex(CPU1_PATH)}, audit=True
     )
-    if c0_syms["cl_gate"] != GATE_AT or GATE_AT + len(c0_blob) > GATE_END:
-        raise RuntimeError(f"feature_crash_log: cl_gate ({len(c0_blob)} B) overflowed {GATE_AT:#x}..{GATE_END:#x}")
-    _audit_c0(objdump, c0_blob, GATE_AT, c1_syms["cl_nmi"], sect_mask)
+    if c0_syms["hk_site"] != SITE or c0_syms["hk_closed"] != BACK or len(c0_blob) != SITE_END - SITE:
+        raise RuntimeError(f"feature_crash_log: hk layout wrong ({len(c0_blob)} B, {c0_syms})")
+    _audit_c0(objdump, c0_blob, SITE, c1_syms["cl_nmi"], sect_mask)
 
     # 3. Assemble C2 (cl_first in Sec 6 ext at fixed 0x61228c00)
     c2_link = {
@@ -385,14 +398,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"feature_crash_log: cl_first ({len(c2_blob)} B) overflowed {CL_FIRST_AT:#x}..{CL_FIRST_LIMIT:#x}")
     _audit_c2(objdump, c2_blob, CL_FIRST_AT, c2_syms["cl_code_end"], c2_syms["cl_path"], c2_link)
 
-    # 4. NMI handler site patch: `mov 0x600774fc,a0` (6 B) -> `jmp cl_gate; nop`
-    site_blob, _ = assemble_asm(
-        ".am33_2\n.text\n.global _start\n_start:\n jmp tgt\n nop\n",
-        SITE, {"tgt": hex(GATE_AT)}, audit=False,
-    )
-    if len(site_blob) != 6 or site_blob[0] != 0xDC or site_blob[5] != 0xCB:
-        raise RuntimeError(f"feature_crash_log: unexpected site patch encoding {site_blob.hex()}")
-
     edits = [
         {
             "kind": "0x100",
@@ -410,22 +415,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         },
         {
             "kind": "0x100",
-            "addr": f"0x{GATE_AT:08x}",
-            "expect": "ff" * len(c0_blob),
-            "new": c0_blob.hex(),
-            "why": f"feature_crash_log C0 cl_gate ({len(c0_blob)} B, resident Sec 0 hole, btst {sect_mask:#x},(0xa272e474), cl_gate=0x{GATE_AT:08x})",
-        },
-        {
-            "kind": "0x100",
             "addr": f"0x{SITE:08x}",
             "expect": SITE_OLD.hex(),
-            "new": site_blob.hex(),
-            "why": f"feature_crash_log NMI handler hook (0x60059aab -> cl_gate 0x{GATE_AT:08x})",
+            "new": c0_blob.hex(),
+            "why": f"feature_crash_log C0 hk ({len(c0_blob)} B in place over nmi_handler 0x{SITE:08x}..0x{SITE_END:08x}: btst {sect_mask:#x},(0xa272e474); replaces 2 debug prints)",
         },
     ]
 
     all_syms = {
-        "cl_gate": hex(GATE_AT),
+        "hk": hex(SITE),
+        "hk_closed": hex(BACK),
         "cl_nmi": hex(c1_syms["cl_nmi"]),
         "cl_first": hex(c2_syms["cl_first"]),
         "cl_path": hex(c2_syms["cl_path"]),
@@ -440,10 +439,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "file_len": F.FILE_LEN,
             "slot": F.SLOT,
             "record": [hex(R), hex(R + F.FILE_LEN)],
+            "guard": [hex(R + F.FILE_LEN), hex(GUARD_MAGIC)],
             "site": hex(SITE),
             "back": hex(BACK),
             "gate": {
-                "addr": hex(GATE_AT),
+                "addr": hex(SITE),
                 "len": len(c0_blob),
                 "test": f"btst {sect_mask:#x},({SECT:#x})",
                 "sect_mask": sect_mask,
@@ -456,7 +456,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     return {
         "name": "feature_crash_log",
         "edits": edits,
-        "allowlisted_sites": [(SITE, SITE + 6), (GATE_AT, GATE_END)],
+        "allowlisted_sites": [(SITE, SITE_END)],
         "symbols": all_syms,
         "metadata": metadata,
     }
