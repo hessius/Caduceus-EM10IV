@@ -14,6 +14,7 @@
  *      STRICTLY FORBIDDEN for flash-resident code/static data regardless.
  *   3. Class-1 malloc pool [0xa1f8d800 .. 0xa1f98540) activity & OlyHfwEventManager region.
  */
+import { tp } from './emu_harness/tmpdir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -29,7 +30,7 @@ const DEFAULT_IMAGE = path.join(
   ROOT,
   'refs/om-emu/unpacked/E140/OLY_E_140_1100_0000_0000.BIN.blk00000000.OE.0100.bin',
 );
-const OUT_PATH = process.argv[2] || '/tmp/e140_gapprobe.json';
+const OUT_PATH = process.argv[2] || tp('e140_gapprobe.json');
 
 const { expandImage } = await import(EMU + '/src/fw/expand.mjs');
 const { loadBlock } = await import(EMU + '/bin/run.mjs');

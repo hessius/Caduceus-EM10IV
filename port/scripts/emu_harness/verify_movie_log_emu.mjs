@@ -2,16 +2,19 @@
 /**
  * om-emu verifier for feature_movie_log (#124, build flag --movie-log). All results emulator-only.
  *
- *  1. Bytes: hook 0x6031c64e (stock `266001f172`) -> section gate -> ml_e.
+ *  1. Bytes: in-place 19 B rewrite of 0x6031c64e..0x6031c661 (stock `266001f172f042a001c92049f042fac8fe00c9`
+ *     -> `fa004c01a001c923f84113a003c91c8002ca19`, port/docs/movie_log_bootloop.md); no hook, no gate, no code
+ *     in any other section, no other edit by the module.
  *  2. Stock chain on E140 (no patch needed): effect_key_map 0x603570f3 with b6 = 1/2 -> id 2000/2001,
  *     gamma_select 0x603bb8fd for id 2000/2001 -> 0x604f57a8 / 0x604f59a8 (stock modes -> 0x604ef3a8).
  *  3. Real +929 writer 0x6031c64e called as stock calls it (`call [a2],4`, a0 = message A,
- *     a1 = rec68+13), patched vs an unpatched session, over a case matrix: the result byte differs
- *     only for movie (A+332 == 1) + MovPicModeType 0 + picture mode rec68+32 == 3 (Muted) -> 2;
- *     every other case (stills, other modes, ART, stock type-1 requests) equals stock. With the gate
- *     closed (COPIED bit 8 clear: boot window) the patched image is stock for every case.
- *     a0/a1/d1/d2/d3/a3/sp after return equal the stock run.
- * E140_EDITS: verify a given edits.json (default: build caduceus_both_full_ux_movie_log).
+ *     a1 = rec68+13), patched vs an unpatched session, over a case matrix: the result byte changes
+ *     only for movie (A+332 == 1) + picture mode rec68+32 == 3 (Muted) -> 2 (also with a stock type-1
+ *     request). Every other case is 0; stock type-1 (hidden Flat/Log) requests are now IGNORED (stock
+ *     returns their value, e.g. type 1 -> the request byte), a documented behaviour change: no E140 menu
+ *     sets them. Stills/other modes/ART equal stock (0). a0/a1/a2/d1/d2/d3/a3/sp after return equal the
+ *     stock run (only d0/flags are clobbered).
+ * E140_EDITS: verify a given edits.json (default: build full-ux + sharp-off + movie-log (legacy layout)).
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,21 +37,23 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_movie_log'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_sharp_off'] + ['feature_movie_log'], version='0.5', film_entry='both')
 json.dump(spec, open(${JSON.stringify(EDITS)}, 'w'))
 `], { cwd: ROOT, encoding: 'utf8', timeout: 600000 });
   if (r.status !== 0) throw new Error(`build failed:\n${r.stdout}\n${r.stderr}`);
 }
 const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
-const code = spec.edits.find((e) => /feature_movie_log ml_e/.test(e.why || ''));
-assert.ok(code, 'missing feature_movie_log code edit');
-const site = spec.edits.find((e) => Number(e.addr) === SITE);
-assert.ok(site && site.expect === '266001f172', 'hook site edit missing or not stock-expecting');
-const gate = Number(/section gate (0x[0-9a-f]+)/.exec(site.why)?.[1]);
-assert.ok(spec.edits.find((e) => Number(e.addr) === gate)?.new.startsWith('fe0275e472a201'), 'section gate missing');
-const codeAt = Number(code.addr);
-assert.ok(codeAt >= 0x6122bc00 && codeAt + code.new.length / 2 <= 0x6122c000, 'code outside the #124 window');
-console.log(`[PASS] bytes: site ${hex(SITE)} -> gate ${hex(gate)} -> ml_e ${code.addr} (${code.new.length / 2} B)`);
+const STOCK19 = '266001f172f042a001c92049f042fac8fe00c9';
+const NEW19 = 'fa004c01a001c923f84113a003c91c8002ca19';   // from the analysis doc; patch.py asserts the assembled bytes equal it
+const mine = spec.edits.filter((e) => /feature_movie_log/.test(e.why || '') || /\+929/.test(e.why || ''));
+assert.equal(mine.length, 1, `feature_movie_log must be one edit, got ${mine.length}`);
+const site = mine[0];
+assert.equal(Number(site.addr), SITE, 'edit not at 0x6031c64e');
+assert.equal(site.expect, STOCK19, 'edit does not expect the stock 19 B');
+assert.equal(site.new, NEW19, 'edit bytes differ from the analysed in-place rewrite');
+assert.ok(!spec.edits.some((e) => /section gate \(\+929|ml_e/.test(e.why || '')), 'unexpected gate/ml_e edit');
+assert.ok(!spec.edits.some((e) => Number(e.addr) >= 0x6122bc00 && Number(e.addr) < 0x6122c000 && /movie_log/.test(e.why || '')), 'ml_e code present');
+console.log(`[PASS] bytes: in-place 19 B rewrite at ${hex(SITE)} (no hook/gate/ml_e), new = ${NEW19}`);
 
 // ---- case matrix for the +929 writer -------------------------------------------------------------
 // [label, movie A+332 (u32), type A+352, mode A+353, A+8, picture mode rec68+32]
@@ -103,7 +108,7 @@ async function matrix(patch, label) {
     assert.equal(s.step('wait:600').ok, true);
     const savedCopied = s.step(`read:${hex(COPIED_HI)}:1`).hex;
     const open = CASES.map((c) => runCase(s, c, false, savedCopied));
-    const closed = patch.length ? CASES.map((c) => runCase(s, c, true, savedCopied)) : null;
+    const closed = null;
     assert.equal(s.step(`read:${hex(COPIED_HI)}:1`).hex, savedCopied, `${label}: COPIED not restored`);
     let chain = null;
     if (!patch.length) chain = stockChain(s);
@@ -155,19 +160,19 @@ try {
   const pat = await matrix([EDITS], 'patched');
   const rows = [];
   CASES.forEach((c, i) => {
-    const st = stock.open[i], op = pat.open[i], cl = pat.closed[i];
-    const want = (c[0] === HOOKED || c[0] === HOOKED_A8) ? 2 : st.v;
-    assert.equal(op.v, want, `${c[0]}: patched (gate open) +929 = ${op.v}, want ${want} (stock ${st.v})`);
-    assert.equal(cl.v, st.v, `${c[0]}: patched (gate closed) +929 = ${cl.v}, stock ${st.v}`);
+    const st = stock.open[i], op = pat.open[i];
+    const trig = c[1] === 1 && c[5] === 3;                  // movie + Muted
+    const want = trig ? 2 : 0;
+    assert.equal(op.v, want, `${c[0]}: patched +929 = ${op.v}, want ${want} (stock ${st.v})`);
+    if (!trig && c[2] === 0) assert.equal(op.v, st.v, `${c[0]}: a non-type-1 case must equal stock`);
     for (const k of ['a0', 'a1', 'a2', 'd1', 'd2', 'd3', 'a3', 'sp']) {
-      assert.equal(op.regs[k], st.regs[k], `${c[0]}: ${k} hook ${op.regs[k]} != stock ${st.regs[k]}`);
-      assert.equal(cl.regs[k], st.regs[k], `${c[0]}: ${k} gate-closed ${cl.regs[k]} != stock ${st.regs[k]}`);
+      assert.equal(op.regs[k], st.regs[k], `${c[0]}: ${k} patched ${op.regs[k]} != stock ${st.regs[k]}`);
     }
     rows.push(`${c[0]}=${st.v}/${op.v}`);
   });
   assert.equal(stock.open[0].v, 0, 'stock movie Muted must give +929 = 0');
   console.log(`[PASS] +929 writer matrix (stock/patched): ${rows.join(', ')}`);
-  console.log('[PASS] gate closed (boot window): every case stock; a0/a1/a2/d1/d2/d3/a3/sp equal stock in all runs');
+  console.log('[PASS] no gate involved; a0/a1/a2/d1/d2/d3/a3/sp equal stock in all runs');
   console.log('Movie log verify PASS (emulator-only)');
 } finally {
   fs.rmSync(TMP, { recursive: true, force: true });

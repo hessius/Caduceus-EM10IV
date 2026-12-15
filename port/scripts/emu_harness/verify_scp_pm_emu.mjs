@@ -17,6 +17,7 @@
  *
  * E140_EDITS = edits.json of a build with feature_art_ux.
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,11 +26,15 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const EDITS = process.env.E140_EDITS || '/tmp/caduceus_both_full_ux.json';
+const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_scp_pm_base_card.bin';
-const CARD = '/tmp/e140_scp_pm_card.bin';
-const LOOKS = '/tmp/e140_scp_pm_looks.bin';
+const BASE_CARD = tp('e140_scp_pm_base_card.bin');
+const CARD = tp('e140_scp_pm_card.bin');
+const LOOKS = tp('e140_scp_pm_looks.bin');
 
 const OSD_STR_GET = 0x60d0c550;
 const OSD_ICON_DRAW = 0x60d05896;

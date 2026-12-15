@@ -23,6 +23,7 @@
  *       (13) 30-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,12,15,29
  *       (14) 32-look v4 pack: v4 ext alignment with n=32; hues 0/12/29 exact
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,8 +34,8 @@ const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/sessi
 
 const MVP_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_film_sims/edits.json');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const TEST_CARD = '/tmp/e140_test_card.bin';
-const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
+const TEST_CARD = tp('e140_test_card.bin');
+const FIXTURES_DIR = tp('e140_looks_fixtures');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 
 function ensureTestCard() {
@@ -375,7 +376,7 @@ async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRang
   assert.equal(looksBytes.readUInt16LE(4), 4, `${file} must be v4`);
   assert.equal(looksBytes.readUInt16LE(24), n, `${file} header n mismatch`);
 
-  const cardPath = `/tmp/e140_verify_multi_${n}_card.bin`;
+  const cardPath = tp(`e140_verify_multi_${n}_card.bin`);
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',
@@ -479,7 +480,7 @@ async function verifyV4Session(fsApplyAddr) {
   const looksPath = path.join(FIXTURES_DIR, 'valid_v4.bin');
   const looksBytes = fs.readFileSync(looksPath);
   const looks = parseLooksRecords(looksBytes);
-  const cardPath = '/tmp/e140_verify_v4_card.bin';
+  const cardPath = tp('e140_verify_v4_card.bin');
   fs.copyFileSync(TEST_CARD, cardPath);
 
   const s = await openSession({
@@ -627,7 +628,7 @@ async function verifyV4Session(fsApplyAddr) {
 async function verifyV3NoToneSession(fsApplyAddr) {
   const looksPath = path.join(FIXTURES_DIR, 'valid_v3_notone.bin');
   const looks = parseLooksRecords(fs.readFileSync(looksPath));
-  const cardPath = '/tmp/e140_verify_v3_card.bin';
+  const cardPath = tp('e140_verify_v3_card.bin');
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',
@@ -669,7 +670,7 @@ async function verifyV3NoToneSession(fsApplyAddr) {
 }
 
 async function verifyMissingLooksSession(fsApplyAddr) {
-  const cardPath = '/tmp/e140_verify_missing_card.bin';
+  const cardPath = tp('e140_verify_missing_card.bin');
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',

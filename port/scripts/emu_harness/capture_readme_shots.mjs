@@ -12,6 +12,7 @@
  * The images are the emulator's TFT frame (720x480) for the exact v0.3.0
  * release edits; they are emulator-only, not camera photographs.
  */
+import { tp } from './tmpdir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,7 +28,7 @@ const arg = (name, dflt) => {
 const EDITS = path.resolve(arg('edits', path.join(ROOT, 'port/releases/v0.3.0/edits.json')));
 const LOOKS = path.resolve(arg('looks', path.join(ROOT, 'dist/v0.3.0/EM10MOD/LOOKS.BIN')));
 const OUT = path.resolve(arg('out', path.join(ROOT, 'docs/images/v0.3.0')));
-const CARD = arg('card', '/tmp/e140_readme_card.bin');
+const CARD = arg('card', tp('e140_readme_card.bin'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 
 for (const f of [EDITS, LOOKS]) {

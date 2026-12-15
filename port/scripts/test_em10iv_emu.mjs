@@ -15,6 +15,7 @@
  * 8. Stage 6: feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look & missing fallbacks + CLI --ux flags)
  */
 
+import { tp } from './emu_harness/tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,9 +31,9 @@ const LOG_DIR = path.join(ROOT, 'port/docs/test_logs');
 const REGRESSION_LOG = path.join(LOG_DIR, 'phase3_regression.md');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 
-const TEST_CARD = '/tmp/e140_test_card.bin';
-const LOOKS_FIXTURES = '/tmp/e140_looks_fixtures';
-const DEBUG_TRIGGER = '/tmp/e140_debug_trigger.txt';
+const TEST_CARD = tp('e140_test_card.bin');
+const LOOKS_FIXTURES = tp('e140_looks_fixtures');
+const DEBUG_TRIGGER = tp('e140_debug_trigger.txt');
 
 const E140_BASE = 0x60020020 >>> 0;
 const toNotation = (rt) => `0x${((rt - E140_BASE) >>> 0).toString(16)}`;
@@ -124,7 +125,7 @@ async function testBinaryAudit() {
 }
 
 async function withEmuSession(name, patches, { cardPuts = [], cardGets = [] } = {}, fn) {
-  const cardFile = `/tmp/e140_${name.replace(/[^a-z0-9]/gi, '_')}.bin`;
+  const cardFile = tp(`e140_${name.replace(/[^a-z0-9]/gi, '_')}.bin`);
   fs.copyFileSync(TEST_CARD, cardFile);
   const s = await openSession({
     model: 'E140',
@@ -263,7 +264,7 @@ async function testSdLoader() {
   ];
 
   for (const tc of cases) {
-    const outLog = `/tmp/cadlog_${tc.name}.txt`;
+    const outLog = tp(`cadlog_${tc.name}.txt`);
     try { fs.unlinkSync(outLog); } catch {}
     const cardPuts = [['EM10MOD\\DEBUG.TXT', DEBUG_TRIGGER]];
     if (tc.file) cardPuts.push(['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, tc.file)]);
@@ -292,7 +293,7 @@ async function testSdLoader() {
   }
 
   // Explicit CADLOG P_APPLY_COUNT refresh test (P_LG_LAST_AP)
-  const refreshLog = '/tmp/cadlog_apply_refresh.txt';
+  const refreshLog = tp('cadlog_apply_refresh.txt');
   try { fs.unlinkSync(refreshLog); } catch {}
   await withEmuSession(
     'sd_loader_apply_refresh',
@@ -421,7 +422,7 @@ async function testEntrypointMatrix() {
   const modes = ['art-mode', 'color-wheel', 'both'];
   const edits = {};
   for (const mode of modes) {
-    const out = `/tmp/e140_entry_${mode}.json`;
+    const out = tp(`e140_entry_${mode}.json`);
     const r = runCmd('python3', [
       'port/scripts/build_em10iv.py', '--film-entry', mode, '--emit-edits', out,
     ]);
@@ -436,7 +437,7 @@ async function testEntrypointMatrix() {
 
   // Standalone --film-entry full-ux must select the full-ux target and pass the
   // core module's "both" entry mode (regression: it used to pass "full-ux").
-  const fullUxOut = '/tmp/e140_entry_full-ux.json';
+  const fullUxOut = tp('e140_entry_full-ux.json');
   const fullUxBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--film-entry', 'full-ux', '--emit-edits', fullUxOut,
   ]);
@@ -485,7 +486,7 @@ async function testEntrypointMatrix() {
   }
   // Tier -1 base-curve wrapper: build + boot/S1/S2 (pointer rewrite itself is
   // exercised by the direct gamma probe; this catches hook/ABI regressions).
-  const bcJson = '/tmp/e140_base_curve.json';
+  const bcJson = tp('e140_base_curve.json');
   const bc = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
     'feature_caduceus', 'feature_base_curve', '--film-entry', 'both', '--emit-edits', bcJson,
@@ -508,7 +509,7 @@ async function testEntrypointMatrix() {
   }
   log('- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)');
 
-  const lcdJson = '/tmp/e140_lcd_tint.json';
+  const lcdJson = tp('e140_lcd_tint.json');
   const lcd = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
     'feature_caduceus', 'feature_lcd_tint', '--film-entry', 'both', '--emit-edits', lcdJson,
@@ -534,8 +535,8 @@ async function testEntrypointMatrix() {
   const instTag = 'v0.0.0-instregress';
   const instRel = path.join('port/releases', instTag);
   const instRecipe = path.join(instRel, 'edits.json');
-  const instRef = '/tmp/e140_installer_ref';
-  const instDir = '/tmp/e140_installer_out';
+  const instRef = tp('e140_installer_ref');
+  const instDir = tp('e140_installer_out');
   fs.rmSync(instRel, { recursive: true, force: true });
   try {
     const rel = runCmd('python3', [
@@ -553,17 +554,17 @@ async function testEntrypointMatrix() {
     const cases = [
       [[], null],
       [['--art-only', '--no-video-rot'], 'full-art:'],
-      [['--ir-swap', '--movie-4k-150'], 'full-ux:ir_swap,movie_4k_150,video_rot'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot'],   // ir_swap no longer fits the legacy gate pools
     ];
     for (const [opts, variant] of cases) {
       // HOME without the toolchain: options must not need it.
       const r = runCmd('python3', [
         'port/scripts/caduceus_install.py', '--yes', '--recipe', instRecipe, ...opts, '--out', instDir, '--force',
-      ], { env: { ...process.env, HOME: '/tmp/e140_installer_nohome' } });
+      ], { env: { ...process.env, HOME: tp('e140_installer_nohome') } });
       if (r.status !== 0) throw new Error(`installer ${opts.join(' ')} failed:\n${r.stdout}\n${r.stderr}`);
       let ref = instRef;
       if (variant) {
-        ref = '/tmp/e140_installer_ref_variant';
+        ref = tp('e140_installer_ref_variant');
         fs.rmSync(ref, { recursive: true, force: true });
         const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', instRecipe, '--variant', variant, '--dist', ref]);
         if (v.status !== 0) throw new Error(`--variant ${variant} failed:\n${v.stdout}\n${v.stderr}`);
@@ -576,9 +577,9 @@ async function testEntrypointMatrix() {
   } finally {
     fs.rmSync(instRel, { recursive: true, force: true });
   }
-  log('- **installer: default == recipe; --art-only --no-video-rot and --ir-swap --movie-4k-150 == stored variants, no toolchain: PASS**');
+  log('- **installer: default == recipe; --art-only --no-video-rot and --movie-4k-150 == stored variants, no toolchain: PASS**');
 
-  const irJson = '/tmp/e140_both_ir.json';
+  const irJson = tp('e140_both_ir.json');
   const irBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
     'feature_caduceus', 'feature_sec6_ext', 'feature_ir_swap', '--film-entry', 'both', '--emit-edits', irJson,
@@ -599,7 +600,7 @@ async function testEntrypointMatrix() {
   );
   log('- **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)');
 
-  const expJson = '/tmp/e140_experimental.json';
+  const expJson = tp('e140_experimental.json');
   const expBuild = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sd_loader',
     'feature_caduceus', 'feature_base_curve', 'feature_lcd_tint', 'feature_grain', 'feature_sec6_ext', 'feature_ir_swap',
@@ -790,13 +791,13 @@ async function testEntrypointMatrix() {
   log('- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)');
   log('- **#115 Sharpness Off is ART-only (`caduceus_both_full_ux_sharp_off`): Color Creator look -> stock Sharpness, ART look on the same build -> -5: PASS** (emulator-only)');
   // #39 Tier 1: --ir-swap + --movie-4k-150 on the v0.4.0 release set (caduceus_art_ux_tier1).
-  const t1Json = '/tmp/e140_art_ux_tier1.json';
+  const t1Json = tp('e140_art_ux_tier1.json');
   const t1Build = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1'], version='0.4', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1'], version='0.4', film_entry='art-mode')
 json.dump(spec, open('${t1Json}', 'w'))
 `], { timeout: 600000 });
   if (t1Build.status !== 0) throw new Error(`caduceus_art_ux_tier1 build failed:\n${t1Build.stdout}\n${t1Build.stderr}`);
@@ -834,8 +835,8 @@ json.dump(spec, open('${t1Json}', 'w'))
 
 async function testReleaseBuild() {
   log('\n## 10. Release Build (`--release` + toolchain-free `--from-edits`)');
-  const dirA = '/tmp/e140_release_build_a';
-  const dirB = '/tmp/e140_release_build_b';
+  const dirA = tp('e140_release_build_a');
+  const dirB = tp('e140_release_build_b');
   for (const d of [dirA, dirB]) fs.rmSync(d, { recursive: true, force: true });
 
   // Throwaway tag: current sources (with section gates) -> release tree, then rebuild it toolchain-free.
@@ -853,7 +854,7 @@ async function testReleaseBuild() {
   fs.rmSync(tagDir, { recursive: true, force: true });
   if (r2.status !== 0) throw new Error(`from-edits build failed:\n${r2.stdout}\n${r2.stderr}`);
   // Committed historical recipes must still rebuild (they predate the section gates).
-  const dirC = '/tmp/e140_release_build_c';
+  const dirC = tp('e140_release_build_c');
   fs.rmSync(dirC, { recursive: true, force: true });
   for (const tag of ['v0.1.0', 'v0.4.1', 'v0.5.0-rc1', 'v0.5.0-rc2']) {
     const r3 = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', `port/releases/${tag}/edits.json`, '--dist', dirC]);
@@ -880,13 +881,13 @@ async function testReleaseBuild() {
 async function testVideoRot() {
   // #125 Tier 1: --video-rot on the v0.4.0 release set (caduceus_art_ux_video_rot).
   log('\n## #125 vertical video (`caduceus_art_ux_video_rot`)');
-  const vrJson = '/tmp/e140_art_ux_video_rot.json';
+  const vrJson = tp('e140_art_ux_video_rot.json');
   const vrBuild = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_video_rot'], version='0.4', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_video_rot'], version='0.4', film_entry='art-mode')
 json.dump(spec, open('${vrJson}', 'w'))
 `], { timeout: 600000 });
   if (vrBuild.status !== 0) throw new Error(`caduceus_art_ux_video_rot build failed:\n${vrBuild.stdout}\n${vrBuild.stderr}`);
@@ -894,13 +895,13 @@ json.dump(spec, open('${vrJson}', 'w'))
   if (vr.status !== 0) throw new Error(`verify_video_rot_emu failed:\n${vr.stdout}\n${vr.stderr}`);
   for (const line of vr.stdout.trim().split('\n')) if (/\[(PASS|SKIP)\]/.test(line)) log(`  ${line.trim()}`);
   // the same checks on all three Tier 1 flags stacked (gates land elsewhere: Sec 7 gate pool)
-  const stJson = '/tmp/e140_art_ux_tier1_rot.json';
+  const stJson = tp('e140_art_ux_tier1_rot.json');
   const stBuild = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1_rot'], version='0.4', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1_rot'], version='0.4', film_entry='art-mode')
 json.dump(spec, open('${stJson}', 'w'))
 `], { timeout: 600000 });
   if (stBuild.status !== 0) throw new Error(`caduceus_art_ux_tier1_rot build failed:\n${stBuild.stdout}\n${stBuild.stderr}`);
@@ -929,13 +930,13 @@ async function testXpan() {
     ['caduceus_both_full_ux_xpan_log', 'caduceus_both_full_ux_movie_log']]) {
     const out = {};
     for (const t of [target, baseTarget]) {
-      out[t] = `/tmp/e140_${t}.json`;
+      out[t] = tp(`e140_${t}.json`);
       const r = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['${t}'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['${t}'], version='0.5', film_entry='both')
 json.dump(spec, open('${out[t]}', 'w'))
 `], { timeout: 600000 });
       if (r.status !== 0) throw new Error(`${t} build failed:\n${r.stdout}\n${r.stderr}`);
@@ -951,13 +952,13 @@ json.dump(spec, open('${out[t]}', 'w'))
 async function testMovieLog() {
   // #124 Tier 1: --movie-log on the full v0.4.1 stack (caduceus_both_full_ux_movie_log).
   log('\n## #124 movie Log (`caduceus_both_full_ux_movie_log`)');
-  const mlJson = '/tmp/e140_both_full_ux_movie_log.json';
+  const mlJson = tp('e140_both_full_ux_movie_log.json');
   const mlBuild = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_movie_log'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_movie_log'], version='0.5', film_entry='both')
 json.dump(spec, open('${mlJson}', 'w'))
 `], { timeout: 600000 });
   if (mlBuild.status !== 0) throw new Error(`caduceus_both_full_ux_movie_log build failed:\n${mlBuild.stdout}\n${mlBuild.stderr}`);
@@ -980,13 +981,13 @@ json.dump(spec, open('${mlJson}', 'w'))
 async function testRsProbe() {
   // #123 camera probe: --rs-probe on its probe composition (caduceus_both_full_ux_rs_probe). Diagnostic only.
   log('\n## #123 rs probe (`caduceus_both_full_ux_rs_probe`)');
-  const rsJson = '/tmp/e140_both_full_ux_rs_probe.json';
+  const rsJson = tp('e140_both_full_ux_rs_probe.json');
   const rsBuild = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_rs_probe'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_rs_probe'], version='0.5', film_entry='both')
 json.dump(spec, open('${rsJson}', 'w'))
 `], { timeout: 600000 });
   if (rsBuild.status !== 0) throw new Error(`caduceus_both_full_ux_rs_probe build failed:\n${rsBuild.stdout}\n${rsBuild.stderr}`);
@@ -1016,13 +1017,13 @@ async function testLayout51() {
   const fz = runCmd('python3', ['port/scripts/check_frozen_layout.py'], { timeout: 900000 });
   if (fz.status !== 0) throw new Error(`check_frozen_layout failed:\n${fz.stdout}\n${fz.stderr}`);
   log(`  frozen legacy layout: ${fz.stdout.trim().split('\n').filter((l) => l.startsWith('PASS')).length} committed recipes rebuild byte-identically from source`);
-  const maxJson = '/tmp/e140_both_full_ux_max.json';
+  const maxJson = tp('e140_both_full_ux_max.json');
   const mb = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b, section_gate as g
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_max'], version='0.5', film_entry='both', layout='v2')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_max'], version='0.5', film_entry='both', layout='v2')
 assert spec.get('layout') == 'v2', spec.get('layout')
 early = [(0x60210078, 0x60210800), (0x61378C68, 0x61379000), (0x6055B690, 0x6055B800)]
 used = sum(len(bytes.fromhex(e['new'])) for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early))

@@ -13,6 +13,7 @@
  * om-emu cannot open the CC wheel or model the ORF write, so the capture crash fix
  * itself (#115) needs the camera.
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,10 +22,14 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const EDITS = process.env.E140_EDITS || '/tmp/caduceus_both_full_ux.json';
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_cc_quick_card.bin';
-const LOOKS = '/tmp/e140_cc_quick_looks.bin';
+const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_cc_quick_card.bin');
+const LOOKS = tp('e140_cc_quick_looks.bin');
 const CC_REC = 0x61227bc0;
 const OSD_STR_GET = 0x60d0c550;
 const NAV_TO_CC = ['wait:1500', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];

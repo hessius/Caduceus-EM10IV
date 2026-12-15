@@ -8,7 +8,8 @@ ids 6 (7:6) and 7 (6:5) are repurposed as Panorama 65:24 and Wide 21:9:
   first, so before the Sec 2 record that points at it), main-menu option list (8 entries, text
   "Panorama"/"Wide", strings 241/2661), Live Control / SCP option strip record (7 entries, text);
 * SCP pop-up strip (Lv_Control row 16): 7-entry lists in Sec 6 ext: the five stock icon entries plus two
-  kind-5 (inline ASCII) entries "XPan" / "21:9"; pixel-size title readout 0x60e9f01d gets a 7-column table
+  kind-3 icon entries for XPan / 21:9: new RIDs 0x7e00..0x7e03 resolved by a stub on osd_bitmap_get to filled-box
+  PackBits records in Sec 6 ext (docs/xpan_labels.md; tiles.txt + encoder below); pixel-size title readout 0x60e9f01d gets a 7-column table
   in Sec 6 ext (without it ids 6/7 miss and the caller prints stale stack);
 * capture: the 43 per-aspect size tables + split capture W/H rows + rec-view rows (upstream values,
   `tables.json`), the ORF AspectFrame dispatch (ids 6/7 -> width-limited case), the UI 640-class size
@@ -47,7 +48,158 @@ ROW16 = 0x61150084            # Lv_Control row 16 {u32 16, A 0x6114c180, B 0x611
 ROW16_A, ROW16_B = 0x6114C180, 0x6114C1BC
 ROW16_COND = 0x61148F04
 KIND_TEXT = 5                 # option entry {value, u16 5, u16 0, ASCII ptr}: label_by_value draws it inline
-ROW16_TEXT = ((6, b"XPan"), (7, b"21:9"))
+ROW16_TEXT = ((6, b"XPan"), (7, b"21:9"))   # strings stay in the data (layout unchanged), now unused
+ROW16_NEW_RID = {"A": {6: 0x7E00, 7: 0x7E01}, "B": {6: 0x7E02, 7: 0x7E03}}   # kind-3 entries (docs/xpan_labels.md)
+
+# ---- filled-box label records (docs/xpan_labels.md section 4) ---------------------------------------------
+BITMAP_GET_SITE = 0x60D0C509  # in osd_bitmap_get 0x60d0c4ff: mov (0x61fc0e58),a0
+BITMAP_GET_STOCK = bytes.fromhex("fca0580efc61")
+BITMAP_GET_RESUME = 0x60D0C50F
+STUB_AT = 0x6122B9F4          # 29 B resolver stub, right after the option-list data
+PTRS_AT = STUB_AT + 32        # four u32 -> headers (A6, A7, B6, B7)
+HDRS_AT = PTRS_AT + 16        # four 24-B records
+TABLES_AT = 0x61227C00        # four u16 row-offset tables (344 B)
+RID0 = 0x7E00
+# pool windows for the unique row bodies, first fit in this order
+POOL_WINDOWS = ((TABLES_AT + 344, 0x61228000), (HDRS_AT + 96, 0x6122BC00), (0x6122BCB0, 0x6122C000))
+# ranges (beyond CODE_AT..LIMIT) this module writes in the Sec 6 extension; module_layout/fw.py reserve them
+EXT_WINDOWS = ((0x6122B600, 0x6122BC00), (TABLES_AT, 0x61228000), (0x6122BCB0, 0x6122C000))
+# box geometry: record WxH, box x, y, w, h, text band start row inside the box
+GEO = {"A": (50, 38, 4, 6, 42, 26, 5), "B": (64, 48, 5, 8, 54, 33, 7)}
+A_BOX, B_GRAD = 0x16, ((3, 0x70), (5, 0x6F), (8, 0x6E), (12, 0x6D), (16, 0x66), (22, 0x5C), (27, 0x5D), (29, 0x65), (33, 0x67))
+DIGIT = 0x10
+# tile characters -> palette index; '.' = box colour. '=' / '+' are anti-aliased edge pixels (A: 0x18 dark / 0x17 mid,
+# B: 0x5a mid only; B has no dark edge colour, so '=' is the digit colour there).
+TILE_PIX = {"A": {"#": DIGIT, "=": 0x18, "+": 0x17}, "B": {"#": DIGIT, "=": DIGIT, "+": 0x5A}}
+
+
+def load_tiles() -> dict[str, list[str]]:
+    bands: dict[str, list[str]] = {}
+    cur = None
+    for line in (HERE / "tiles.txt").read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("# "):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            cur = line[1:-1]
+            bands[cur] = []
+        elif cur is not None:
+            bands[cur].append(line)
+    return bands
+
+
+def packbits_row(px: list[int]) -> bytes:
+    """One PackBits row body: trailing zeros dropped, run = 0x80|n,value (n 1..127), literal = n,bytes; then
+    the mandatory 0x00 terminator (the blitter 0x60d05c6d stops a row only on 0 or past the clip edge)."""
+    px = list(px)
+    while px and px[-1] == 0:
+        px.pop()
+    out, lit, i = b"", b"", 0
+
+    def flush():
+        nonlocal out, lit
+        if lit:
+            out += bytes([len(lit)]) + lit
+            lit = b""
+    while i < len(px):
+        j = i
+        while j < len(px) and px[j] == px[i] and j - i < 127:
+            j += 1
+        n = j - i
+        if n >= 3 or (n == 2 and not lit):
+            flush()
+            out += bytes([0x80 | n, px[i]])
+        else:
+            lit += bytes(px[i:j])
+            assert len(lit) < 128
+        i = j
+    flush()
+    out += b"\x00"
+    assert out[-1] == 0
+    return out
+
+
+def icon_rows(key: str, band: list[str]) -> list[bytes]:
+    W, H, bx, by, bw, bh, ty = GEO[key[0]]
+    assert len(band) and all(len(r) == bw for r in band), f"[{key}] band must be {bw} wide"
+    assert ty + len(band) <= bh, f"[{key}] text band leaves the box"
+    out = []
+    for y in range(H):
+        r = y - by
+        if not 0 <= r < bh:
+            out.append(packbits_row([]))
+            continue
+        c = A_BOX if key[0] == "A" else next(v for lim, v in B_GRAD if r < lim)
+        px = [0] * bx + [c] * bw + [0] * (W - bx - bw)
+        if r in (0, bh - 1):
+            px[bx] = px[bx + bw - 1] = 0                       # box corners
+        if 0 <= r - ty < len(band):
+            for x, ch in enumerate(band[r - ty]):
+                assert ch == "." or ch in TILE_PIX[key[0]], f"[{key}] bad tile char {ch!r}"
+                if ch != ".":
+                    px[bx + x] = TILE_PIX[key[0]][ch]
+        assert len(px) == W
+        out.append(packbits_row(px))
+    return out
+
+
+def label_icons() -> dict[int, bytes]:
+    """{address: bytes} of everything the filled-box records need (stub excluded), all asserted."""
+    bands = load_tiles()
+    keys = ("A6", "A7", "B6", "B7")
+    assert list(bands) == list(keys), f"tiles.txt bands {list(bands)}"
+    rows = {k: icon_rows(k, bands[k]) for k in keys}
+    wins = [list(w) for w in POOL_WINDOWS]
+    mem: dict[int, int] = {}
+
+    def put(a: int, b: bytes):
+        for i, c in enumerate(b):
+            assert a + i not in mem, f"label data overlap at {a + i:#x}"
+            mem[a + i] = c
+    place = {}
+    for b in sorted({b for r in rows.values() for b in r}, key=lambda b: (-len(b), b)):
+        for w in wins:
+            if w[0] + len(b) <= w[1]:
+                place[b] = w[0]
+                put(w[0], b)
+                w[0] += len(b)
+                break
+        else:
+            raise RuntimeError("feature_aspect_pano: label row pool is full")
+    t, hdrs, ptrs = TABLES_AT, b"", b""
+    for i, k in enumerate(keys):
+        offs = [place[b] - t for b in rows[k]]
+        assert all(0 <= o < 0x10000 for o in offs)
+        put(t, b"".join(struct.pack("<H", o) for o in offs))
+        ptrs += struct.pack("<I", HDRS_AT + 24 * i)
+        W, H = GEO[k[0]][:2]
+        hdrs += struct.pack("<HHHHHHIII", 10, W, H, 8, 1, 0, 2 * len(rows[k]) + sum(map(len, set(rows[k]))), t, 0)
+        t += 2 * len(rows[k])
+    assert t == TABLES_AT + 344
+    # every row body ends with 0x00 and decodes to <= W pixels
+    for k in keys:
+        for b in rows[k]:
+            assert b[-1] == 0
+            n, i = 0, 0
+            while b[i]:
+                if b[i] & 0x80:
+                    n += b[i] & 0x7F
+                    i += 2
+                else:
+                    n += b[i]
+                    i += 1 + b[i]
+            assert n <= GEO[k[0]][0]
+    put(PTRS_AT, ptrs)
+    put(HDRS_AT, hdrs)
+    return mem
+
+
+def resolver_stub() -> bytes:
+    stub = (bytes.fromhex("fca0580efc61" "fac9007e" "c40e" "fac9037e" "c508") + b"\xfc\xdc"
+            + struct.pack("<I", (PTRS_AT - RID0 * 4) & 0xFFFFFFFF) + b"\xdc"
+            + struct.pack("<i", BITMAP_GET_RESUME - (STUB_AT + 24)))
+    assert len(stub) == 29
+    return stub
 
 # ---- pixel-size title readout 0x60e9f01d (d0 aspect, d1 size key, a0 &w, a1 &h) --------------------------
 RD_IDS = 0x611D11E4           # u16[5] = 1,3,2,4,9
@@ -86,7 +238,15 @@ XPAN_H, WIDE_H, W640 = 240, 272, 640
 PAIR_U8 = 0x60245F70          # .data (RAM copy) u8 (W,H) by id; id 3 = 16:9 at 0x60245f6a
 PAIR_U16 = 0x604E2006         # u16 (W,H) by id-1
 GRID320 = 0x604DB692          # u16 (x0,x1,y0,y1) by id; id 3 row 0x604db67a
-LV_SWITCHES = [("S7", 0x60AF356C), ("S8", 0x60AF3598), ("S9", 0x60AF35C4)]   # CapThr, index id
+# CapThr output-size switches (index base 0 = id; entry 0 = default). name, dead block, jump table, scratch reg for
+# the height (the register the stock 1:1 case uses), stack offsets of width/height, join address.
+LV_BOXES = [("S7", 0x6087BD4E, 0x60AF356C, "d1", 44, 48, 0x6087BD80),
+            ("S8", 0x6087C054, 0x60AF3598, "a1", 40, 44, 0x6087C086),
+            ("S9", 0x6087C54A, 0x60AF35C4, "d1", 48, 52, 0x6087C57C)]
+LV_STOCK_BLOCK = bytes.fromhex("2c8002ca142c3002ca232c4002ca1e2ca002ca19")
+LV_NEW_BLOCK = {"S7": "2df000ca052d10012c8002422c4630ca23cbcbcb",
+                "S8": "25f000ca052510012c80024228472cca23cbcbcb",
+                "S9": "2df000ca052d10012c800242304634ca23cbcbcb"}
 AFWIN = (0x60716F5C, 0x60716F88)   # u16 (w,h) by id; ids 6/7 stock (0,0)
 AFDIM = [  # compare chains on the aspect id (movbu (a2),d0); default case = log + the 1/2 (resp. 1/4) result
     # (start, {target: ids}, fallthrough)
@@ -192,7 +352,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         str_at[value] = r16_b + 12 * 7 + len(strings)
         strings += text + b"\0"
     for name in ("A", "B"):
-        data += b"".join(r16[name] + [_ent(v, KIND_TEXT, 0, str_at[v]) for v, _ in ROW16_TEXT])
+        data += b"".join(r16[name] + [_ent(v, 3, ROW16_NEW_RID[name][v], ROW16_COND) for v, _ in ROW16_TEXT])
     data += strings
     data += b"\xff" * (len(data) & 1)
 
@@ -227,7 +387,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     data += struct.pack("<7H", 1, 3, 2, 4, 9, 6, 7)
     rows_at = DATA_AT + len(data)
     data += rows_new
-    if DATA_AT + len(data) > LIMIT or at(DATA_AT, len(data)) != b"\xff" * len(data):
+    if DATA_AT + len(data) > STUB_AT or at(DATA_AT, len(data)) != b"\xff" * len(data):
         raise RuntimeError("feature_aspect_pano: data window not free")
     edit(DATA_AT, data, f"option lists in Sec 6 ext: main menu 8 @{DATA_AT:#x}, SCP A' 7 @{a_new:#x}, "
                         f"B' 7 @{b_new:#x} (+6 Panorama, +7 Wide, text), row-16 A' @{r16_a:#x} B' @{r16_b:#x}, "
@@ -293,11 +453,28 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if row169.hex() != "000040011e00d200":
         raise RuntimeError("feature_aspect_pano: 320x240 bounds id 3 row not stock")
     edit(GRID320, row169 * 2, "320x240 per-aspect bounds ids 6/7 -> the 16:9 row")
-    for name, jt in LV_SWITCHES:
-        v = [u32(jt + 4 * i) for i in range(11)]
-        if len({v[3], v[6], v[7]}) != 3 or not all(0x60870000 <= x < 0x60880000 for x in v):
-            raise RuntimeError(f"feature_aspect_pano: {name} CapThr jump table {jt:#x} not stock")
-        edit(jt + 24, struct.pack("<II", v[3], v[3]), f"{name} CapThr LV output switch ids 6/7 -> 16:9 case {v[3]:#x}")
+    # CapThr output box: ids 6/7 -> the true XPan / 21:9 band (640x240 / 640x272), matching the image-job crop.
+    # Assembled from source; the dead 5:4 / 7:6 / 6:5 / 7:5 case blocks (ids 5..8) are rewritten in place.
+    for name, blk_at, jt, reg, ws, hs, join in LV_BOXES:
+        stock = at(blk_at, 20)
+        if stock != LV_STOCK_BLOCK:
+            raise RuntimeError(f"feature_aspect_pano: {name} dead case blocks at {blk_at:#x} not stock")
+        ent = [u32(jt + 4 * i) for i in range(9)]
+        if ent[5:9] != [blk_at, blk_at + 5, blk_at + 10, blk_at + 15] or ent[3] == ent[4]:
+            raise RuntimeError(f"feature_aspect_pano: {name} jump table {jt:#x} entries 5..8 not stock")
+        dflt = ent[0]
+        def movh(v):    # the assembler picks a 2-byte imm8 form for a1; keep the 3-byte imm16 form of the stock cases
+            return f" .byte 0x25,{v & 255},{v >> 8}\n" if reg == "a1" else f" mov {v},{reg}\n"
+        src = (" .am33_2\n .text\n .global _start\n_start:\n" + movh(XPAN_H) + " bra L7\n" + movh(WIDE_H)
+               + f"L7:\n mov {W640},d0\n mov d0,({ws},sp)\n mov {reg},({hs},sp)\n bra Join_\n nop\n nop\n nop\n"
+               f" .space {join - (blk_at + 20)}\nJoin_:\n nop\n")      # label at the real join address
+        blob, _ = assemble_asm(src, blk_at, {}, audit=True)
+        blob = blob[:20]
+        if len(blob) != 20 or blob.hex() != LV_NEW_BLOCK[name]:
+            raise RuntimeError(f"feature_aspect_pano: {name} assembled block {blob.hex()} != spec")
+        edit(blk_at, blob, f"{name} CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x{XPAN_H} / id 7 640x{WIDE_H}")
+        edit(jt + 20, struct.pack("<IIII", dflt, blk_at, blk_at + 5, dflt),
+             f"{name} CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks")
     for tb in AFWIN:
         rows = [at(tb + 4 * i, 4) for i in range(11)]
         if rows[6] != b"\0" * 4 or rows[7] != b"\0" * 4 or rows[3] == b"\0" * 4:
@@ -340,6 +517,32 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_aspect_pano: {name} jmp is {len(jb)} B")
         edit(site, jb + b"\xcb" * (n - 5), f"hook {name} @{site:#x} -> {out[name]:#x}",
              expect=bytes.fromhex(stock_hex))
+
+    # -- filled-box label records for XPan / 21:9 (docs/xpan_labels.md) --------------------------------------
+    # stock: osd_bitmap_get = mov d0,d1; exthu d1; cmp 0,d1; bne SITE; mov 0,a0; bra end; SITE: mov (..),a0;
+    # exthu d0; asl2 d0; add d0,a0; retf [],0. The only branch into the 6 bytes is the bne to the first one.
+    if (at(0x60D0C4FF, 10).hex() != "811da500c90690 00ca0c".replace(" ", "")
+            or at(BITMAP_GET_SITE, 6) != BITMAP_GET_STOCK
+            or at(BITMAP_GET_RESUME, 7).hex() != "1c54f160de0000"):
+        raise RuntimeError("feature_aspect_pano: osd_bitmap_get 0x60d0c4ff / site 0x60d0c509 bytes not stock")
+    mem = label_icons()
+    stub = resolver_stub()
+    for i, c in enumerate(stub):
+        assert STUB_AT + i not in mem
+        mem[STUB_AT + i] = c
+    addrs = sorted(mem)
+    i = 0
+    while i < len(addrs):
+        j = i
+        while j + 1 < len(addrs) and addrs[j + 1] == addrs[j] + 1:
+            j += 1
+        lo, hi = addrs[i], addrs[j] + 1
+        edit(lo, bytes(mem[x] for x in range(lo, hi)), f"XPan/21:9 filled-box label data ({hi - lo} B)",
+             expect=b"\xff" * (hi - lo))
+        i = j + 1
+    jmp = b"\xdc" + struct.pack("<i", STUB_AT - BITMAP_GET_SITE) + b"\xcb"
+    edit(BITMAP_GET_SITE, jmp, f"osd_bitmap_get hook @{BITMAP_GET_SITE:#x} -> RID 0x7e00..0x7e03 resolver {STUB_AT:#x}",
+         expect=BITMAP_GET_STOCK)
 
     return {"name": "feature_aspect_pano", "edits": edits, "allowlisted_sites": allow,
             "symbols": {k: hex(v) for k, v in out.items()},

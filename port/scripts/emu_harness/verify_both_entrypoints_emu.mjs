@@ -6,6 +6,7 @@
  * The full CC matrix is covered by verify_film_sims_emu.mjs against the same
  * build; this script covers the ART key-map / LV-mono hooks in `both` mode.
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,11 +16,15 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
-const EDITS = process.env.E140_EDITS || '/tmp/e140_both.json';
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_both_entry_card.bin';
-const STOCK_LOOKS = '/tmp/e140_looks_fixtures/valid_v4_12.bin';
-const SPLIT_LOOKS = '/tmp/e140_both_entry_split_looks.bin';
+const EDITS = process.env.E140_EDITS || tp('e140_both.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_both_entry_card.bin');
+const STOCK_LOOKS = tp('e140_looks_fixtures/valid_v4_12.bin');
+const SPLIT_LOOKS = tp('e140_both_entry_split_looks.bin');
 
 assert.ok(fs.existsSync(EDITS), `missing edits: ${EDITS}`);
 const EDITS_SPEC = JSON.parse(fs.readFileSync(EDITS, 'utf8'));

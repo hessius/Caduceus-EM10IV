@@ -204,7 +204,7 @@ def main() -> None:
     ap.add_argument("--ep7", type=Path, default=DEFAULT_EP7)
     ap.add_argument("--e140", type=Path, default=DEFAULT_E140)
     ap.add_argument("--edits", type=Path, default=ROOT / "refs/caduceus-ep7/releases/v0.20/edits.json")
-    ap.add_argument("--out", type=Path, default=Path("/tmp/e140_sigmatch_report.json"))
+    ap.add_argument("--out", type=Path, default=Path("tmp/e140_sigmatch_report.json"))
     args = ap.parse_args()
 
     ep7_buf = args.ep7.read_bytes()
