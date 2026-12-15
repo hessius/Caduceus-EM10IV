@@ -500,7 +500,8 @@
         "feature_sec6_ext",
         "feature_art_ux",
         "feature_halation",
-        "feature_halation_cpu"
+        "feature_halation_cpu",
+        "feature_movie_still_fx"
       ],
       "conflicts": [],
       "sections": [
@@ -512,8 +513,36 @@
         "0x60d9a1b6",
         "0x60d058a0"
       ],
-      "description": "Photo Borders (build flag --border, #144 Phase 1 & 2): White +1..+5 / Black -1..-5 JPEG frame pass on buffer 0x1000 via bd_run/cr_bdc in v2 reloc window + global ART Image Menu & Quick Menu Sidebar Border row (sid 878 -> 0xF5F1 idx 11, state 0x18c, popup 0x77) + Live-View border band preview (0x60e2755c, 0x60d9a1b6, 0x60d058a0).",
+      "description": "Photo Borders (build flag --border, #144 Phase 1 & 2): White +1..+5 / Black -1..-5 JPEG frame pass on still buffer 0x1000 via bd_run/cr_bdc in v2 reloc window + global ART Image Menu & Quick Menu Sidebar Border row (sid 878 -> 0xF5F1 idx 11, state 0x18c, popup 0x77) + Live-View border band preview (0x60e2755c, 0x60d9a1b6, 0x60d058a0). Requires feature_movie_still_fx (still-only job gate).",
       "reloc_v2": "code + tables -> Sec 6 ext #51 window (allocator)"
+    },
+    "feature_movie_rate": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 120,
+      "hooks": [
+        "0x60315de6",
+        "0x6031671f"
+      ],
+      "description": "Movie frame rate for film sims (build option --movie-rate, default on in layout v2 full releases; docs/movie_4k_stutter.md): the stock per-ART-filter rate table (reader A 0x60315de6, reader B 0x6031671f, both gated Sec 2 sites) is skipped for an active Caduceus look in movie mode. Code in the v2 Sec 6 extension window. emulator-only."
+    },
+    "feature_movie_still_fx": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "Marker (build option --movie-still-fx, default on): grain, halation and glow job-type gates accept only still jobs 0x1000/0x0000 (and the glow live-view preview 0x0030), so they stay out of video. No edits of its own."
     }
   }
 }

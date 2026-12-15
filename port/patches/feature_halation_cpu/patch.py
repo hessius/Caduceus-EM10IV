@@ -85,6 +85,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "ENABLE_BORDER": enable_border,
         "E140_UX_BORDER_LEVEL": syms_in.get("ux_border_level", 0),
         "E140_BD_RUN": syms_in.get("bd_run", 0),
+        # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
+        "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "E140_MALLOC": svc["malloc"],
         "E140_FREE": svc["free"],
         "E140_LOCK": svc["bus_lock"],

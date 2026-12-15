@@ -50,6 +50,13 @@ hlc_sf_final:
     cmp   2,d0                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   hlc_bail
     movhu (20,a0),d0                 /* still jobType gate (reject LV/movie/etc.) */
+.if ENABLE_STILL_ONLY_FX
+    cmp   0,d0
+    beq   2f
+    cmp   0x1000,d0
+    bne   hlc_bail
+2:
+.else
     mov   d0,d1
     and   0xf00,d1
     cmp   0x100,d1
@@ -68,6 +75,7 @@ hlc_sf_final:
     cmp   1,d0
     bls   hlc_bail
 2:
+.endif
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
     beq   hlc_bail

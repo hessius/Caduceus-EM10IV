@@ -155,3 +155,13 @@
   to (sid 890 read).
 - **Status:** tracking only. Details and the A/B plan are in `test_logs/phase4_hardware.md` §10.
 
+## 8. 4K 150M clips stutter in in-camera playback (2026-12-15, `camera-tested`)
+The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s, test-v2 Muted 90 of 90 at 135.7, and they play perfectly on a computer. Only in-camera playback stutters. Separate, addressed in v0.5.0-rc5 (`emulator-only`, awaiting camera): the 4K film-sim clip of `v0.5.0-probe-space` recorded at about 10 fps (each picture stored three times); the movie-rate hooks and the still-only effects option are meant to fix that, see `movie_4k_stutter.md`.
+
+## 9. Video with a film sim has no grain, halation or glow (by design, v0.5.0+, `emulator-only`)
+- With `feature_movie_still_fx` (default in full-ux / full-art releases) grain, halation, glow and clarity run only for
+  still jobs; movie and movie live view keep colour, tone, base curve and split tone. This is what lets a film sim in
+  an ART slot record 4K 30p at full frame rate together with `feature_movie_rate` (docs/movie_4k_stutter.md).
+- Build without it: `--no-movie-still-fx`. Layout legacy releases do not include `feature_movie_rate`: film sims in the
+  Soft Focus / Key Line ... slots then keep the stock ART movie rate (10 fps etc. at 4K 30p).
+

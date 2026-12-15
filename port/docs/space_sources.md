@@ -200,3 +200,6 @@ Both recipes rebuild byte-identically with `--from-edits`; `node port/scripts/te
   `section_gate.py` (`CADUCEUS_REGIONS`, `section_of`: code there counts as Sec 1 / Sec 7; CORRECTION 2026-12-15: only Sec 1 code is reachable from Sec 2–6 hooks without a gate, Sec 7 is copied later). Start with the gate targets and the early-hook code now squeezed into the Sec 1/2/7 tails.
 - `6` = `Y` → raise `feature_sec6_ext`'s word to `0x612c7000` (or as far as needed) for late features.
 - Any `X`/`N`/`C` or a boot failure → that range stays forbidden; record it in FACTS / space_audit.md.
+
+## Camera result (2026-12-15, `camera-tested`)
+`v0.5.0-probe-space` Body row `1Y7Y6Y : 002`: the Sec 1 extension, the Sec 7 extension and the Sec 6 rest are loaded and executable on camera. Limits: count 002 is few checks; unknown whether read before or after the use steps (burst, 4K, playback); a check after heavy use and after a power cycle is still open. Sec 1 is the valuable early one. No feature uses any of the three yet.

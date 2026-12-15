@@ -86,7 +86,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - D1 column (mode 93) record `0x61137a10`; column table `0x61137a48`; `.data` RAM = flash init + `0x1d58d40`.
 - D1 row-info entries `0x61146044` / `0x61163624` (`{u16 id, u16 n, label 8 B, rows, X}`, 36-B rows); kinds 0x4b/0x4c `0x611333f4`/`0x61133418` (OK tables now redirected by `feature_min_ss`).
 - Stock Lowest S/S picker = group-8 state `0x1a6` (sid 1147). **sid 1147 stock default = 2048**; `feature_min_ss` stores 2048 = Auto, 0 = 1/250.
-- `feature_min_ss` data: extended Sec 6 `0x61229000..0x612295c4` (reserved to `0x6122a000`).
+- `feature_min_ss` data: extended Sec 6 `0x61229000..0x612295c4` (reserved to `0x61229600`, `DATA_LIMIT`). `0x61229600..0x61229e00` is `feature_aspect_pano`'s (`--xpan`) SCP aspect tile + live-view icon data block (1,916 B, to `0x61229d7c`); `0x61229e00..0x6122a000` is free.
 
 ## Pitfalls already paid for
 - Never let an ART-only image pass (GF II work-list, 0x80 Soft Focus, CPU halo) run in a Color Creator capture (#115). **The job key is not a picture-mode test** (`camera-tested` 2026-12-13: base + grain froze a CC look RAW+JPEG capture despite the key-2-only gates; stock `effect_key_map` 0x603570f3 sets the key per job, key 2 possible in CC). ART-only passes resolve looks with `resolve_art_look` (no look when 0x9481 == 9); the key-2 gates stay as a second check.
@@ -113,5 +113,5 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Capture W/H getters `0x603fd704` / `0x603fd718` (d0 id, d1 class); split tables W `0x6053b758` / H `0x6053b908` (48 B per id, index id-1); ORF AspectFrame JT `0x6053b664` (index id-1; `0x603f8d11` width-limited, `0x603f8d3a` height-limited).
 - Per-id switches (index id): S1 `0x60af5a04`, S2 `0x60af5a30`, S3 `0x60aff0d4`, S4 `0x60aff6c8` (640-class UI sizes), S10 `0x60b10940` (playback frame), S5 `0x60ae6128` (ratio, index id-1), S6 `0x60af2c54` (fit group), CapThr LV boxes S7 `0x60af356c` / S8 `0x60af3598` / S9 `0x60af35c4`.
 - LV/AF ratio pair u8 `.data` `0x60245f64 + 2*id`, u16 copy `0x604e1ff2 + 4*(id-1)`; 320x240 bounds `0x604db662 + 8*id`; AF window rows `0x60716f5c` / `0x60716f88` (u16 pairs by id); AF rows/cols chains `0x6066333a` / `0x606633ac` -> `0x6066341a`.
-- Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. Sec 6 ext `0x6122b600..0x6122b66c` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
+- Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. `df` `0x60baacef` (AF frame, ids 6/7 -> 16:9, docs/xpan_af.md). Sec 6 ext `0x6122b600..0x6122b680` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
 - om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings do not survive `restart`.

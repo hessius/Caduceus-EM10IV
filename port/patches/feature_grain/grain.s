@@ -68,6 +68,14 @@ gr_wl:
     cmp   2,d0                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   gr_wl_stock
     movhu (16,a3),d0                 /* job+20: job type gate (0x60366506) */
+.if ENABLE_STILL_ONLY_FX
+    /* movie_4k_stutter.md fix 2: grain runs only for still jobs 0x1000 / 0x0000 (no video, no LV, no RAW-edit key mix) */
+    cmp   0,d0
+    beq   2f
+    cmp   0x1000,d0
+    bne   gr_wl_stock
+2:
+.else
     mov   d0,d1
     and   0xf00,d1
     cmp   0x100,d1
@@ -86,6 +94,7 @@ gr_wl:
     cmp   1,d0
     bls   gr_wl_stock                /* reject live view 0x0030 / 0x0130 */
 2:
+.endif
 
     call  gr_level,[],4
     cmp   0,d0

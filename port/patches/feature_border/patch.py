@@ -54,6 +54,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if reloc is None:
         raise RuntimeError("feature_border does not fit in legacy layout (requires layout v2)")
 
+    if "feature_movie_still_fx" not in helpers.get("selected_modules", ()):
+        raise RuntimeError("feature_border requires feature_movie_still_fx (still-only job gate): without it the "
+                           "border pass would run on movie job types. Do not combine --border with "
+                           "--no-movie-still-fx.")
     syms_in = helpers.get("symbols", {})
     p_get = syms_in.get("p_get")
     if not p_get:
