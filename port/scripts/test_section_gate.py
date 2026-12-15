@@ -176,6 +176,26 @@ def main() -> int:
         pass
     else:
         raise AssertionError("stale edit in the relocation window must fail")
+    # 4j. the frozen (unsound) layout can never reach a release, its variants, or the CLI; a non-fitting release fails
+    import subprocess
+    cfg_ = B.load_cfg()
+    _, _, bk_ = B.check_stock_and_decode(cfg_)
+    for fn, args in ((B.build_release, (cfg_, bk_, "v9.9.9-t", "art_filter", "0.5", Path("/nonexistent"), False, True)),
+                     (B.build_release_variants, (cfg_, bk_, "v9.9.9-t", "art_filter", "0.5", "full-ux", [], {"edits": []}))):
+        try:
+            fn(*args, layout=B.FROZEN_LAYOUT)
+        except RuntimeError as exc:
+            assert "reproducibility only" in str(exc), exc
+        else:
+            raise AssertionError(f"{fn.__name__} accepted the frozen layout")
+    assert B.FROZEN_LAYOUT not in B.LAYOUTS
+    r = subprocess.run([sys.executable, str(Path(B.__file__)), "--release", "v9.9.9-t", "--film-entry", "full-ux",
+                        "--layout", B.FROZEN_LAYOUT], capture_output=True, text=True)
+    assert r.returncode != 0 and "invalid choice" in r.stderr, r.stderr[-200:]
+    r = subprocess.run([sys.executable, str(Path(B.__file__)), "--release", "v9.9.9-t", "--film-entry", "full-ux",
+                        "--sharp-off", "--ir-swap", "--dist", "/nonexistent/x"], capture_output=True, text=True)
+    assert r.returncode != 0 and "DOES NOT FIT in layout legacy" in r.stderr + r.stdout, (r.stdout + r.stderr)[-300:]
+    assert not (B.ROOT / "port/releases/v9.9.9-t").exists()
     print("[PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK")
     return 0
 

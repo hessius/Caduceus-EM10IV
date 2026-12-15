@@ -753,7 +753,7 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         "",
     ]
 
-    frozen_targets: list[str] = []
+    not_fitting: list[tuple[str, str]] = []
     for target, mods in TARGETS.items():
         try:
             spec, rows, comp_patches = build_modules(
@@ -770,15 +770,15 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
                 spec, rows, comp_patches = build_modules(
                     cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target), layout="v2"
                 )
-            except RuntimeError as exc2:   # no Sec 6 extension in this old/dev stack: audit-only, unsound pools
+            except RuntimeError as exc2:   # fits neither safe layout: reported, never placed unsoundly
                 if not is_fit_error(exc2):
                     raise
-                print(f"[package-all] {target}: does not fit v2 either; audit-only in {FROZEN_LAYOUT} (UNSOUND)",
+                print(f"[package-all] {target}: DOES NOT FIT legacy or v2; not built ({str(exc2)[:100]})",
                       file=sys.stderr)
-                spec, rows, comp_patches = build_modules(
-                    cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target), layout=FROZEN_LAYOUT
-                )
-                frozen_targets.append(target)
+                not_fitting.append((target, str(exc2)[:160]))
+                audit_lines += [f"### Target `{target}` ({', '.join(mods)})",
+                                f"- **DOES NOT FIT** in legacy or v2 after the load-order fix; not built. {str(exc2)[:160]}", ""]
+                continue
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
@@ -795,8 +795,6 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
             f"### Target `{target}` ({', '.join(mods)})",
             *(["- **Layout:** v2, EXPERIMENTAL (does not fit legacy; boot loop on camera in rc2). Audit only."]
               if spec.get("layout") == "v2" else []),
-            *(["- **Layout:** legacy-frozen (UNSOUND pre-fix Sec 7 gate placement; no Sec 6 extension, fits neither new "
-               "layout). Emulator audit only, never a release."] if target in frozen_targets else []),
             f"- **Package:** `firmware/builds/{target}/E140_{target}.pkg.bin` (`{pkg_len:,}` B, SHA-256 `{pkg_sha}`)",
             f"- **Edits:** `{len(rows)}` spans, `{diff_bytes}` bytes modified in `0x100` (`{tail_bytes}` B in proven section tails, `{hook_bytes}` B in allowlisted stock hook/data sites, **`{gap_bytes}` B in inter-section gaps**).",
             "- **`clr aN` Check:** PASS (`0` instances).",
@@ -1010,6 +1008,7 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
     "variants": {key: {changed top-level keys, "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
     apply_release(variant=...) rebuilds the full spec. Combinations that do not fit are listed (with the
     reason) under "unavailable" (key present only when non-empty) and printed."""
+    _refuse_frozen(layout)
     fixed = [f for f in base_flags if f not in OPTIONAL_RELEASE_FLAGS]
     index = {json.dumps(e, sort_keys=True): i for i, e in enumerate(base_spec["edits"])}
     pool: list[dict] = []
@@ -1071,14 +1070,18 @@ def resolve_variant(spec: dict, stored: dict, key: str) -> dict:
     return out
 
 
+def _refuse_frozen(layout: str | None) -> None:
+    if layout == FROZEN_LAYOUT:
+        raise RuntimeError(f"layout {FROZEN_LAYOUT!r} (unsound pre-fix gate placement) is for recipe "
+                           "reproducibility only (check_frozen_layout.py) and cannot be used for a release or variants")
+
+
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
                   with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
                   extra_modules: list[str] | None = None, layout: str | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
-    if layout == FROZEN_LAYOUT:
-        raise RuntimeError(f"layout {FROZEN_LAYOUT!r} (unsound pre-fix gate placement) is for recipe "
-                           "reproducibility only and cannot be used for a new release")
+    _refuse_frozen(layout)
     if with_thumbnails:
         raise RuntimeError(
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
