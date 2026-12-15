@@ -65,6 +65,7 @@ SEC6_EXT_SLOTS = [
     (0x61227000, 0x61227610, "feature_gamma split-tone RAM headroom"),
     (0x61227800, 0x61227BC0, "cc_trim RAM (#117)"),
     (0x61227BC0, 0x61227C00, "cc_rec scratch RAM (#115/#117)"),
+    (0x61227C00, 0x61228000, "feature_aspect_pano XPan/21:9 label row tables + bodies (docs/xpan_labels.md)"),
     (0x61228000, 0x61229000, "feature_gamma code"),
     (0x61229000, 0x6122A000, "feature_min_ss data (#101)"),
     (0x6122A000, 0x6122A100, "feature_halation_cpu entry"),
@@ -73,9 +74,10 @@ SEC6_EXT_SLOTS = [
     (0x6122AE00, 0x6122B000, "feature_sharp_off sh_get (#38/#119)"),
     (0x6122B000, 0x6122B400, "Sec 6 section-gate pool"),
     (0x6122B400, 0x6122B600, "feature_video_rot code (#125)"),
-    (0x6122B600, 0x6122BC00, "feature_aspect_pano stubs + option lists (#38)"),
+    (0x6122B600, 0x6122BC00, "feature_aspect_pano stubs, option lists, label stub/headers/rows (#38, to 0x6122bbfd)"),
     (0x6122BC00, 0x6122BC40, "feature_movie_log ml_e (#124)"),
     (0x6122BC40, 0x6122BCB0, "feature_rs_probe rs_e (#123 diagnostic)"),
+    (0x6122BCB0, 0x6122BF2E, "feature_aspect_pano XPan/21:9 label rows part 3 (638 B); space_probe code also starts at 0x6122bc40 (conflict)"),
 ]
 
 

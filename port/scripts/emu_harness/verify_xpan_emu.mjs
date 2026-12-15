@@ -9,7 +9,7 @@
  *   T  pixel-size title readout 0x60e9f01d, 10 size keys + the key-22 shortcut: ids 1,2,3,4,9 == base,
  *      6/7 = the capture sizes of tables.json.
  *   U  real UI: LV SCP -> Image Aspect -> pop-up strip, stepped right through all seven values: the strip
- *      filler's cell order is 4:3 16:9 3:2 1:1 3:4 XPan 21:9 (icon cells type 3, last two inline text), the
+ *      filler's cell order is 4:3 16:9 3:2 1:1 3:4 XPan 21:9 (all seven cells type 3: stock RIDs, then the new filled-box RIDs 0x7e00..0x7e03), the
  *      selected cell uses the green (B) icon and, on screen, is the only highlighted cell; the title readout
  *      is called with each value.
  *   W  capture W/H getters 0x603fd704/0x603fd718, ids 1,2,3,4,9 x classes 0..8: patched == base;
@@ -22,6 +22,10 @@
  *      replayed registers set (d3 = 0 / a1 = 0, d2 = 0 / d1 = 0, a1 = (8,sp)), sp unchanged;
  *      af_sel run from the facade call to the resume with the real setting: (24,sp) = 3 for 6/7,
  *      = the setting otherwise.
+ *   L  filled-box labels (docs/xpan_labels.md): osd_bitmap_get 0x60d0c4ff: RIDs 0x7e00..0x7e03 -> PTRS + 4*i, every
+ *      other RID (stock icons, 0, 0x1dff, 0x7dff, 0x7e04, 0xffff, ...) returns the base build's a0 and ALL other
+ *      registers equal the base's (only a0 may differ; psw flags of the final add are dead across a call), d1 kept; the four records are fmt 10 / 8 bpp / u16 rows,
+ *      every PackBits row ends in 0x00; strip cells 5/6 are type 3 with RIDs 0x7e00/0x7e01 (normal) or 0x7e02/0x7e03.
  *   B  Panorama set: menu round trip and S1/S2 accepted, setting kept (om-emu keeps no setting across a
  *      restart, stock 16:9 included, so power-cycle persistence is camera-only).
  * E140_EDITS / E140_EDITS_BASE: specs to verify (default: build caduceus_both_full_ux_xpan and
@@ -68,11 +72,12 @@ for (const e of base.edits) {
   const lo = Number(e.addr), hi = lo + e.new.length / 2;
   for (const [a, b] of spans) assert.ok(hi <= a || lo >= b, `base build touches an xpan site ${e.addr} (${e.why})`);
 }
+const EXT_WINDOWS = [[0x6122b600, 0x6122bc00], [0x61227c00, 0x61228000], [0x6122bcb0, 0x6122c000]];
 for (const [a, b] of spans) {
-  assert.ok(!(a >= 0x6121c000 && a < 0x6122c000) || (a >= 0x6122b600 && b <= 0x6122bc00), `ext edit ${hex(a)} outside 0x6122b600..0x6122bc00`);
+  assert.ok(!(a >= 0x6121c000 && a < 0x6122c000) || EXT_WINDOWS.some(([lo, hi]) => a >= lo && b <= hi), `ext edit ${hex(a)}..${hex(b)} outside the reserved windows ${EXT_WINDOWS.map(([l, h]) => hex(l) + '..' + hex(h))}`);
 }
 const extBytes = spans.filter(([a]) => a >= 0x6121c000 && a < 0x6122c000).reduce((n, [a, b]) => n + b - a, 0);
-console.log(`[PASS] static: ${mine.length} feature_aspect_pano edits, none in the base build; Sec 6 ext ${extBytes} B inside 0x6122b600..0x6122bc00`);
+console.log(`[PASS] static: ${mine.length} feature_aspect_pano edits, none in the base build; Sec 6 ext ${extBytes} B inside the three reserved windows`);
 
 async function open(edits) {
   const s = await openSession({ model: 'E140', patch: [edits], say: () => {} });
@@ -162,6 +167,15 @@ function afSel(E) {
 // ---- pixel-size title readout -------------------------------------------------------------------------
 // 0x60e9f01d takes a size *setting id* in d1 and reads its value (the table key) into (28,sp); run it from
 // there (0x60e9f063) with the frame it would have built, for every table key.
+const PTRS = 0x6122ba14;
+const BITMAP_GET = 0x60d0c4ff;
+// osd_bitmap_get from entry (d0 = RID; d1 is set by the first instruction, so entry d1 is irrelevant), full register set
+function bitmapGet(E, rid) {
+  const r = E.call(BITMAP_GET, { d0: rid, d1: 0x5a5a, d2: 0x11, d3: 0x22, a1: 0x33, a2: 0x44, a3: 0x55 });
+  return r;
+}
+const BITMAP_RIDS = [0, 1, 0x1d7, 0x1d8, 0x1dc, 0x1dd, 0x1de, 0x1df, 0x1db, 0x975, 0x976, 0x1dff, 0x1e00, 0x7dff, 0x7e04, 0x7e05, 0x8000, 0xfffe, 0xffff,
+  0x10000 | 0x7e00, 0x20000 | 0x1dd];
 const SIZE_KEYS = [0, 13, 11, 8, 7, 6, 5, 3, 20, 21];
 function readout(E, ids) {
   const out = {};
@@ -255,8 +269,9 @@ async function strip() {
     for (const [i, v] of ORDER.entries()) {
       const c = cells.subarray(74 * i, 74 * (i + 1)), type = c.readUInt16LE(0);
       if (v === 6 || v === 7) {
-        const text = c.subarray(8, 74).toString('utf16le').split('\0')[0];
-        assert.deepEqual([type, text], [5, v === 6 ? 'XPan' : '21:9'], `step ${step} cell ${i}`);
+        const want = (v === value ? 0x7e02 : 0x7e00) + (v === 7 ? 1 : 0);
+        assert.equal(type, 3, `step ${step} cell ${i}: type ${type}`);
+        assert.ok([c.readUInt16LE(2), c.readUInt16LE(4)].includes(want), `step ${step} cell ${i} (aspect ${v}): icon ${c.subarray(0, 8).toString('hex')}, want ${hex(want)}`);
       } else {
         const want = (v === value ? ICON_B : ICON_A)[v];
         assert.equal(type, 3, `step ${step} cell ${i}: type ${type}`);
@@ -277,6 +292,7 @@ const Eb = await open(BASE);
 const pb = probes(Eb);
 const hb = hooks(Eb);
 const selBase = afSel(Eb);
+const bgBase = BITMAP_RIDS.map((rid) => bitmapGet(Eb, rid));
 const sizeBase = readout(Eb, [1, 3, 2, 4, 9]);
 const vb = Eb.s.step('SET:270=6');
 assert.equal(vb.ok, false, 'base: SET 270=6 must be refused');
@@ -287,6 +303,46 @@ console.log('[PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]');
 // ---- patched build --------------------------------------------------------------------------------------
 const E = await open(EDITS);
 const pp = probes(E);
+{
+  const rd32 = (a) => E.rd(a, 4).readUInt32LE(0);
+  let same = 0;
+  BITMAP_RIDS.forEach((rid, k) => {
+    const r = bitmapGet(E, rid), b = bgBase[k];
+    const lo = rid & 0xffff;
+    if (lo >= 0x7e00 && lo <= 0x7e03) {   // stock ignores bits 16+ of d0 too (exthu)
+      assert.equal(R(r, 'a0'), PTRS + 4 * (lo - 0x7e00), `RID ${hex(rid)}: a0 ${r.a0}`);
+    } else {
+      assert.equal(r.a0, b.a0, `RID ${hex(rid)}: a0 ${r.a0} != stock ${b.a0}`);
+      same++;
+    }
+    for (const reg of Object.keys(b)) {
+      if (reg === 'a0' || reg === 'psw') continue;   // psw = flags of the final add, dead across a call
+      assert.equal(r[reg], b[reg], `RID ${hex(rid)}: only a0 may differ, ${reg} ${r[reg]} != ${b[reg]}`);
+    }
+  });
+  // 0x7e00..0x7e03 explicitly (d1 = RID kept), plus the base table pointer is the stock one for a normal RID
+  for (let i = 0; i < 4; i++) {
+    const r = bitmapGet(E, 0x7e00 + i);
+    assert.equal(R(r, 'a0'), PTRS + 4 * i);
+    assert.equal(R(r, 'd1'), 0x7e00 + i, 'd1 must stay the zero-extended RID');
+  }
+  // the four records: fmt 10, 8 bpp, flags 1, u16 row offsets; every row body ends in 0x00 and fits the width
+  const dims = [[50, 38], [50, 38], [64, 48], [64, 48]];
+  dims.forEach(([w, h], i) => {
+    const hdr = E.rd(rd32(PTRS + 4 * i), 24);
+    assert.deepEqual([...Array(6)].map((_, j) => hdr.readUInt16LE(2 * j)), [10, w, h, 8, 1, 0], `record ${i} header`);
+    const tab = hdr.readUInt32LE(16);
+    assert.equal(hdr.readUInt32LE(20), 0, `record ${i} transparent`);
+    const offs = E.rd(tab, 2 * h);
+    for (let y = 0; y < h; y++) {
+      const body = E.rd(tab + offs.readUInt16LE(2 * y), 80);
+      let n = 0, p = 0;
+      while (body[p]) { if (body[p] & 0x80) { n += body[p] & 0x7f; p += 2; } else { n += body[p]; p += 1 + body[p]; } assert.ok(p < 79, `record ${i} row ${y} has no terminator`); }
+      assert.ok(n <= w, `record ${i} row ${y}: ${n} px > ${w}`);
+    }
+  });
+  console.log(`[PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS ${hex(PTRS)} + 4*i (d1 kept); ${same} other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated`);
+}
 const hp = hooks(E);
 const size = readout(E, [1, 3, 2, 4, 9, 6, 7]);
 for (const [k, v] of Object.entries(sizeBase)) assert.equal(size[k], v, `size readout ${k}: ${v} -> ${size[k]}`);

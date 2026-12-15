@@ -342,6 +342,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     descriptors = ml.load_modules_config()
     ml.validate_module_set([m for m in mod_names if m not in PROBE_MODULES], descriptors, film_entry=film_entry)
     validate_probe_modules(mod_names)
+    ml.check_sec6_windows(mod_names)
     helpers = dict(
         assemble_asm=assemble_asm,
         assemble_multi_asm=assemble_multi_asm,
