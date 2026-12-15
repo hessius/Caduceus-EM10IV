@@ -121,3 +121,15 @@ F1+F2+F3 (proven causes, low risk, data/immediates in Sec 1/7 + Sec 6 ext, no ho
 `v0.5.0-test-xpan2` camera build, together with an L1 trace in om-emu first. Product fallback if F2 draws badly:
 keep 6/7 last (F1) and accept blank cells, or replace a seldom-used aspect (3:4 / 1:1) instead of adding values
 (trade-off for the user).
+
+## 5. Implementation (branch `feat/v050-xpan2`, `emulator-only`)
+
+F1, F2, F3 are implemented in `feature_aspect_pano`; details in [xpan_aspect.md](xpan_aspect.md). Differences from
+the spec above:
+
+- §1: stock row-16 value order is **1,3,2,9,4** (copied as is; lookup is by value).
+- F1: list at `0x602107f8` (end of the Sec 1 tail, free in every xpan target).
+- F3: `d1` of `0x60e9f01d` is a size **setting id**, not the table key; the function reads that setting's value
+  into `(28,sp)` and searches the 10 keys (setting id 22 is the row-0 shortcut).
+- §2 L1: **not applied**. om-emu never executes S1-S5/S7-S10 during live view, shutter, playback or menu (zero
+  trace hits), so the live-view display window cannot be attributed to any switch. Live view is untouched.

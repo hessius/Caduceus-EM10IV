@@ -903,4 +903,34 @@ Checklist, most important first:
       still (RAW+JPEG) completes; CC look with grain set does not freeze. Report anything different from v0.4.1.
 - [ ] 6. Portrait clip plays rotated; power off/on once; playback and menu work. Report pass/fail.
 
+## 28. v0.5.0-test-xpan2: XPan / 21:9 strip and size title fixes (#38, `--xpan`) — not yet camera-tested
+
+- **Build:** `v0.5.0-test-xpan2` (`--film-entry full-ux --sharp-off --xpan --fw-version 0.5`; video rotation on by
+  default, no IR swap), **legacy layout** (not v2, which boot-looped in rc2), recipe
+  `port/releases/v0.5.0-test-xpan2/edits.json`, tree `dist/v0.5.0-test-xpan2/`.
+  `DCOLYMP/E1409999.BIN` SHA-256 `323b717c14abd14091d809548bf64e237e55859241491c2a407eff3764eed7e2`; restore
+  `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- **Against v0.4.1 (§20, camera-good):** same layout; adds `feature_aspect_pano` (XPan / 21:9) and the version label
+  0.5; every other module's edits and all section gates are identical (`analysis/guess`, recipe diff).
+  Emulator checks `emulator-only` (`verify_xpan_emu.mjs`, port/docs/xpan_aspect.md).
+- **Changed since rc2 / test-xpan:** the SCP aspect strip order is 4:3, 16:9, 3:2, 1:1, 3:4, **XPan**, **21:9** (the
+  last two are plain text), and the size title has values for XPan and 21:9.
+- **Expected, not bugs:** **live view stays squished** for XPan / 21:9 (not changed). On the SCP strip the XPan and
+  21:9 cells have **no icon**, only the text "XPan" / "21:9". The SCP grid's current-value aspect tile (shows 4:3 or
+  nothing for XPan / 21:9) and the info-display aspect icon (**blank**) are not changed (no bitmaps for them).
+- **Keep the `EM10MOD/LOOKS.BIN` already on your card** (the one in this tree is the builder's test pack).
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-test-xpan2/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the door / pull the card while the LED is solid (wait for steady blinking);
+  delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+- [ ] 1. Flash. Does it boot normally to live view (no loop, no long black screen)? If not, restore and stop.
+- [ ] 2. SCP (OK), highlight Image Aspect, OK: seven cells, stock icons first, then "XPan" and "21:9"?
+- [ ] 3. Step right through all seven: a highlighted cell at every step, and it wraps from 21:9 back to 4:3?
+- [ ] 4. Title above the strip at each step (note it): 4:3 5184x3888, XPan 5184x1920, 21:9 5184x2224 (at L). Repeat
+      for XPan with another image size (M or S) set.
+- [ ] 5. Shoot one RAW+JPEG each in XPan and 21:9; note JPEG pixel sizes and whether playback shows them unstretched.
+- [ ] 6. Photo of the live view in XPan and 21:9 with a round object centred (documents the distortion).
+- [ ] 7. Power off/on with XPan set: still XPan?
+- [ ] 8. Set aspect back to 4:3; normal stills, playback and a short movie behave as before?
+
 **Result:** _pending (user flashes and reports)._

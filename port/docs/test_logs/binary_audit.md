@@ -3784,8 +3784,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `fb2b405a5452a07d925e1a34c52ba8fab043317a0fe97926e38376df274d71a2`)
-- **Edits:** `464` spans, `39421` bytes modified in `0x100` (`37496` B in proven section tails, `9215` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `39c5498d49daff109e2ff2a1cabb0153fa4a4d9222bfdf2416a373fc62b81005`)
+- **Edits:** `476` spans, `39948` bytes modified in `0x100` (`37995` B in proven section tails, `9258` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -4105,11 +4105,23 @@
 | `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
 | `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x61378d19] |
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
-| `0x604d1138..0x604d113c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> stock run [6,7,1,3,2,4,9] @0x604ce2a8 |
+| `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
+| `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
 | `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
-| `0x6122b700..0x6122b808` | 264 | 264 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text) |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
 | `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
 | `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
+| `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
+| `0x60e9f02c..0x60e9f030` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f02c -> rows'+2 |
+| `0x60e9f034..0x60e9f038` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f034 -> rows'+16 |
+| `0x60e9f069..0x60e9f06d` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f069 -> rows'+0 |
+| `0x60e9f07c..0x60e9f080` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f07c -> ids'+0 |
+| `0x60e9f0b1..0x60e9f0b5` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f0b1 -> rows'+0 |
+| `0x60e9f09e..0x60e9f0a0` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout cmp 5,d1 -> 7 (id count) |
+| `0x60e9f0a4..0x60e9f0a6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 22,a0 -> 30 (row size) |
+| `0x60e9f0aa..0x60e9f0ad` | 3 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout mul 22,d2 -> 30 (row size) |
+| `0x60e9f08f..0x60e9f091` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a0 -> 16 (h column) |
+| `0x60e9f0c3..0x60e9f0c5` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a2 -> 16 (h column, log) |
 | `0x601e5c88..0x601e5c8c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id6 (560, 480) -> (720, 272) (XPan 65:24, align 16, stock class 4) [E-P7 0x601e5fe4] |
 | `0x601e5c8c..0x601e5c90` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id7 (576, 480) -> (720, 304) (21:9, align 16, stock class 4) [E-P7 0x601e5fe8] |
 | `0x601e5cbc..0x601e5cc0` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6004 id6 (784, 672) -> (1008, 368) (XPan 65:24, align 16, stock class 2) [E-P7 0x601e6018] |
@@ -4606,8 +4618,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `c4252683aae916301288c3595a3622963d705f34a361aa1c28d0c2a830956f68`)
-- **Edits:** `467` spans, `39487` bytes modified in `0x100` (`37560` B in proven section tails, `9220` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `efa5bf26a567a9ab72fadaafae98cd48523444c2de63c032a3b9096210c22c89`)
+- **Edits:** `479` spans, `40014` bytes modified in `0x100` (`38059` B in proven section tails, `9263` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -4929,11 +4941,23 @@
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
 | `0x6122bc00..0x6122bc28` | 40 | 38 | `section_6_tail` | feature_movie_log ml_e in Sec 6 ext (40 B, ml_e=0x6122bc00, movie pm 3 -> +929 = 2) |
 | `0x6031c64e..0x6031c653` | 5 | 5 | `allowlisted_hook_or_data` | Hook +929 writer @ 0x6031c64e -> feature_movie_log ml_e [via section gate 0x61378d2c] |
-| `0x604d1138..0x604d113c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> stock run [6,7,1,3,2,4,9] @0x604ce2a8 |
+| `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
+| `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
 | `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
-| `0x6122b700..0x6122b808` | 264 | 264 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text) |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
 | `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
 | `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
+| `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
+| `0x60e9f02c..0x60e9f030` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f02c -> rows'+2 |
+| `0x60e9f034..0x60e9f038` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f034 -> rows'+16 |
+| `0x60e9f069..0x60e9f06d` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f069 -> rows'+0 |
+| `0x60e9f07c..0x60e9f080` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f07c -> ids'+0 |
+| `0x60e9f0b1..0x60e9f0b5` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f0b1 -> rows'+0 |
+| `0x60e9f09e..0x60e9f0a0` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout cmp 5,d1 -> 7 (id count) |
+| `0x60e9f0a4..0x60e9f0a6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 22,a0 -> 30 (row size) |
+| `0x60e9f0aa..0x60e9f0ad` | 3 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout mul 22,d2 -> 30 (row size) |
+| `0x60e9f08f..0x60e9f091` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a0 -> 16 (h column) |
+| `0x60e9f0c3..0x60e9f0c5` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a2 -> 16 (h column, log) |
 | `0x601e5c88..0x601e5c8c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id6 (560, 480) -> (720, 272) (XPan 65:24, align 16, stock class 4) [E-P7 0x601e5fe4] |
 | `0x601e5c8c..0x601e5c90` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id7 (576, 480) -> (720, 304) (21:9, align 16, stock class 4) [E-P7 0x601e5fe8] |
 | `0x601e5cbc..0x601e5cc0` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6004 id6 (784, 672) -> (1008, 368) (XPan 65:24, align 16, stock class 2) [E-P7 0x601e6018] |
@@ -5424,8 +5448,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_rs_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `3982f1b35803443ad5511223dd2f3a9fefa7c027191ad71d8af3739b3c397758`)
-- **Edits:** `470` spans, `39623` bytes modified in `0x100` (`37692` B in proven section tails, `9227` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `4d61cdf286f5888dd35a25660e81f9cd273fe9eb3f19efd3ad6a2fe72a64bcb3`)
+- **Edits:** `482` spans, `40150` bytes modified in `0x100` (`38191` B in proven section tails, `9270` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5745,11 +5769,23 @@
 | `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
 | `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x61378d19] |
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
-| `0x604d1138..0x604d113c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> stock run [6,7,1,3,2,4,9] @0x604ce2a8 |
+| `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
+| `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
 | `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
-| `0x6122b700..0x6122b808` | 264 | 264 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text) |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
 | `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
 | `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
+| `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
+| `0x60e9f02c..0x60e9f030` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f02c -> rows'+2 |
+| `0x60e9f034..0x60e9f038` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f034 -> rows'+16 |
+| `0x60e9f069..0x60e9f06d` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f069 -> rows'+0 |
+| `0x60e9f07c..0x60e9f080` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f07c -> ids'+0 |
+| `0x60e9f0b1..0x60e9f0b5` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f0b1 -> rows'+0 |
+| `0x60e9f09e..0x60e9f0a0` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout cmp 5,d1 -> 7 (id count) |
+| `0x60e9f0a4..0x60e9f0a6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 22,a0 -> 30 (row size) |
+| `0x60e9f0aa..0x60e9f0ad` | 3 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout mul 22,d2 -> 30 (row size) |
+| `0x60e9f08f..0x60e9f091` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a0 -> 16 (h column) |
+| `0x60e9f0c3..0x60e9f0c5` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a2 -> 16 (h column, log) |
 | `0x601e5c88..0x601e5c8c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id6 (560, 480) -> (720, 272) (XPan 65:24, align 16, stock class 4) [E-P7 0x601e5fe4] |
 | `0x601e5c8c..0x601e5c90` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id7 (576, 480) -> (720, 304) (21:9, align 16, stock class 4) [E-P7 0x601e5fe8] |
 | `0x601e5cbc..0x601e5cc0` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6004 id6 (784, 672) -> (1008, 368) (XPan 65:24, align 16, stock class 2) [E-P7 0x601e6018] |
