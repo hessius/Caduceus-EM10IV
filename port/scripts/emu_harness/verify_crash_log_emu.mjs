@@ -62,6 +62,8 @@ const P_POOL1_HI = 0xa1f98440;
 const P_MAGIC = 0x50343145; // 'E14P'
 const XCODE = 0x8ff000b0;
 const SECT = 0xa272e474;
+const GUARD = 0xa2aea5b4;      // write-in-progress word right after the 3 slots
+const GUARD_MAGIC = 0x57524954;
 const WMODE = 0xa2715ff0;
 const ADDEC = 0x9a000000;
 
@@ -717,6 +719,8 @@ async function testC2AndDecoder() {
       const pHdr = Buffer.from(s.input({ type: 'debug', op: 'read', addr: pAddr, size: 32 }).debug.hex, 'hex');
       assert.equal(pHdr[30], 1, 'P_CRASH_DONE == 1');
       assert.equal(pHdr[28], 1, 'P_LGON == 1 (DEBUG.TXT still processed)');
+      const gAfter = Buffer.from(s.input({ type: 'debug', op: 'read', addr: GUARD, size: 4 }).debug.hex, 'hex');
+      assert.equal(gAfter.readUInt32LE(0), 0, 'write-in-progress guard must be cleared after a completed write');
 
       expectedFile = Buffer.alloc(FILE_LEN, 0);
       rBoth.rec.copy(expectedFile, 0, 0, SLOT);
@@ -773,6 +777,32 @@ async function testC2AndDecoder() {
     } finally { try { s.close(); } catch {} }
     assert.equal(cardGet(card, 'EM10MOD/CRASH.BIN', path.join(TMP, 'nolooks.bin')), false);
     console.log('[PASS] C2-4 no EM10MOD/LOOKS.BIN: no write, RAM marks preserved');
+  }
+
+  // C2-5: boot-loop guard. State left by a crash/hang INSIDE the write: guard set + a fresh record from the NMI.
+  // Next boot must clear the guard and all marks and write nothing (emulator-only: the crash is simulated by the state).
+  {
+    const card = makeCard('c2_guard', { withLooks: true, withDebug: true });
+    const s = await openSession({ model: 'E140', patch: [EDITS_V2], card, say: () => {} });
+    try {
+      assert.equal(s.step('wait:600').ok, true);
+      const rec = Buffer.alloc(FILE_LEN, 0x99);
+      MAGIC_OK.copy(rec, 0);
+      MAGIC_BUSY.copy(rec, 2 * SLOT);
+      assert.equal(s.input({ type: 'debug', op: 'write', addr: R, hex: rec.toString('hex') + u32le(GUARD_MAGIC) }).debug?.ok, true);
+      const pAddr = readPAddr(s);
+      assert.equal(s.input({ type: 'debug', op: 'write', addr: pAddr + 28, hex: '000000' }).debug?.ok, true);
+      for (const t of ['s1', 'wait:400', 's2', 'wait:400']) assert.equal(s.step(t).ok, true, `c2_guard ${t}`);
+      const after = Buffer.from(s.input({ type: 'debug', op: 'read', addr: R, size: FILE_LEN + 4 }).debug.hex, 'hex');
+      assert.equal(after.readUInt32LE(FILE_LEN), 0, 'guard must be cleared');
+      for (let c = 0; c < NCPU; c++) assert.equal(after.readUInt32LE(c * SLOT), 0, `slot ${c} mark must be cleared`);
+      const pHdr = Buffer.from(s.input({ type: 'debug', op: 'read', addr: pAddr, size: 32 }).debug.hex, 'hex');
+      assert.equal(pHdr[30], 1, 'P_CRASH_DONE == 1');
+      assert.equal(pHdr[28], 1, 'P_LGON == 1 (DEBUG.TXT still processed)');
+      assert.equal(s.close().ok, true);
+    } finally { try { s.close(); } catch {} }
+    assert.equal(cardGet(card, 'EM10MOD/CRASH.BIN', path.join(TMP, 'guard.bin')), false, 'guard set: no CRASH.BIN may be written');
+    console.log('[PASS] C2-5 boot-loop guard: guard set -> marks + guard cleared, no CRASH.BIN, CADLOG still ran');
   }
 
   // 8. Decoder verification (e140_crash.py)
@@ -839,7 +869,46 @@ print(f'TASKS verified: CPU0={len(c.TASKS[0])}, CPU1={len(c.TASKS[1])}, CPU2={le
   }
 }
 
+// Config scope (item 3): the NMI hook span is allowed only in builds that include feature_crash_log.
+function testConfigScope() {
+  const r = spawnSync('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+dec = bk[0x100]['dec']; base = int(cfg['stock']['main_base'], 16)
+site = 0x60059aab
+old = dec[site - base:site - base + 34]
+assert old.hex() == ${JSON.stringify(SITE_OLD_HEX)}
+bad = {'kind': '0x100', 'addr': hex(site), 'expect': old.hex(), 'new': ('ff' * 34), 'why': 'negative'}
+assert (site, site + 34) in b.cfg_allow_sites(cfg, ['feature_crash_log']), 'crash-log build must allow the NMI span'
+assert (site, site + 34) not in b.cfg_allow_sites(cfg), 'plain build must not allow the NMI span'
+assert (site, site + 34) not in b.cfg_allow_sites(cfg, ['feature_caduceus', 'feature_sd_loader'])
+# audit with the plain allowlist refuses the edit; with feature_crash_log it passes the policy check
+try:
+    b.audit_edits_against_tails(cfg, dec, [bad], b.cfg_allow_sites(cfg, ['feature_sd_loader']))
+    raise SystemExit('FAIL: NMI edit accepted in a build without feature_crash_log')
+except RuntimeError as e:
+    assert 'SECTION-TAIL POLICY VIOLATION' in str(e), e
+b.audit_edits_against_tails(cfg, dec, [bad], b.cfg_allow_sites(cfg, ['feature_crash_log']))
+# and the old Sec 0 padding is not allowed anywhere
+pad = dec[0x600cb320 - base:0x600cb320 - base + 27]
+assert set(pad) == {0xff}
+bad2 = {'kind': '0x100', 'addr': '0x600cb320', 'expect': pad.hex(), 'new': '00' * 27, 'why': 'negative'}
+for mods in ([], ['feature_crash_log']):
+    try:
+        b.audit_edits_against_tails(cfg, dec, [bad2], b.cfg_allow_sites(cfg, mods))
+        raise SystemExit('FAIL: Sec 0 padding edit accepted with ' + repr(mods))
+    except RuntimeError as e:
+        assert 'SECTION-TAIL POLICY VIOLATION' in str(e), e
+print('ok')
+`], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  console.log('[PASS] 9. config scope: NMI span allowed only with feature_crash_log; edit refused without it; Sec 0 padding 0x600cb320 refused in every build');
+}
+
 try {
+  testConfigScope();
   await testRamWriteProbe();
   await testC0C1(EDITS_V2, 'v2 (Sec 1 tail C1)', 'v2');
   await testC0C1(EDITS_LEG, 'legacy (Sec 6 ext C1)', 'legacy');
