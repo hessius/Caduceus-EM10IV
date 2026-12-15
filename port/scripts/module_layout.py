@@ -98,6 +98,30 @@ class SectionTailAllocator:
         return "\n".join(lines)
 
 
+# Fixed Sec 6 extension windows that modules write with hardcoded addresses (both layouts: the v2 relocation window
+# 0x61225000..0x61227000 and the gate pools are separate and checked by the builder). Two selected modules whose
+# windows overlap are refused up front with a clear message; the edit audit would also catch it, less readably.
+SEC6_EXT_WINDOWS = {
+    "feature_aspect_pano": [(0x6122B600, 0x6122BC00), (0x61227C00, 0x61228000), (0x6122BCB0, 0x6122C000)],
+    "feature_movie_log": [(0x6122BC00, 0x6122BC40)],
+    "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
+    "feature_space_probe": [(0x6122BC40, 0x6122C000)],
+    "feature_space_probe_early": [(0x6122BC40, 0x6122C000)],
+}
+
+
+def check_sec6_windows(selected) -> None:
+    names = [m for m in selected if m in SEC6_EXT_WINDOWS]
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            for alo, ahi in SEC6_EXT_WINDOWS[a]:
+                for blo, bhi in SEC6_EXT_WINDOWS[b]:
+                    if alo < bhi and blo < ahi:
+                        raise LayoutError(
+                            f"{a} ({alo:#x}..{ahi:#x}) and {b} ({blo:#x}..{bhi:#x}) reserve overlapping Sec 6 "
+                            f"extension windows: build them separately")
+
+
 def load_modules_config(path: Path = MODULES_PATH) -> dict:
     data = json.loads(path.read_text())
     mods = data.get("modules")

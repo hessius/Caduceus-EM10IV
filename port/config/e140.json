@@ -676,6 +676,10 @@
       "note": "#38 --xpan stock data/hook sites (feature_aspect_pano allowlisted_sites), so --from-edits can re-audit xpan recipes",
       "extra_sites": [
         {
+          "site": "0x60d0c509",
+          "length": 6
+        },
+        {
           "site": "0x61150088",
           "length": 12
         },
