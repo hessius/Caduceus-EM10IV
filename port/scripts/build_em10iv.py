@@ -753,11 +753,32 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         "",
     ]
 
+    frozen_targets: list[str] = []
     for target, mods in TARGETS.items():
-        spec, rows, comp_patches = build_modules(
-            cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target),
-            layout=TARGET_LAYOUT.get(target)
-        )
+        try:
+            spec, rows, comp_patches = build_modules(
+                cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target),
+                layout=TARGET_LAYOUT.get(target)
+            )
+        except RuntimeError as exc:
+            # The load-order fix removed the Sec 7 tail as a gate pool for Sec 2..6 sites: stacks that no longer fit the
+            # legacy layout (ir_swap, rs_probe, ...) are audited in the experimental v2 layout instead (audit only).
+            if TARGET_LAYOUT.get(target) or not is_fit_error(exc):
+                raise
+            print(f"[package-all] {target}: does not fit legacy ({str(exc)[:80]}); auditing in v2", file=sys.stderr)
+            try:
+                spec, rows, comp_patches = build_modules(
+                    cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target), layout="v2"
+                )
+            except RuntimeError as exc2:   # no Sec 6 extension in this old/dev stack: audit-only, unsound pools
+                if not is_fit_error(exc2):
+                    raise
+                print(f"[package-all] {target}: does not fit v2 either; audit-only in {FROZEN_LAYOUT} (UNSOUND)",
+                      file=sys.stderr)
+                spec, rows, comp_patches = build_modules(
+                    cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target), layout=FROZEN_LAYOUT
+                )
+                frozen_targets.append(target)
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
@@ -774,6 +795,8 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
             f"### Target `{target}` ({', '.join(mods)})",
             *(["- **Layout:** v2, EXPERIMENTAL (does not fit legacy; boot loop on camera in rc2). Audit only."]
               if spec.get("layout") == "v2" else []),
+            *(["- **Layout:** legacy-frozen (UNSOUND pre-fix Sec 7 gate placement; no Sec 6 extension, fits neither new "
+               "layout). Emulator audit only, never a release."] if target in frozen_targets else []),
             f"- **Package:** `firmware/builds/{target}/E140_{target}.pkg.bin` (`{pkg_len:,}` B, SHA-256 `{pkg_sha}`)",
             f"- **Edits:** `{len(rows)}` spans, `{diff_bytes}` bytes modified in `0x100` (`{tail_bytes}` B in proven section tails, `{hook_bytes}` B in allowlisted stock hook/data sites, **`{gap_bytes}` B in inter-section gaps**).",
             "- **`clr aN` Check:** PASS (`0` instances).",
@@ -1254,7 +1277,8 @@ def main():
                 raise
             sys.exit(f"{args.release}: this option combination DOES NOT FIT in layout "
                      f"{args.layout or DEFAULT_LAYOUT}; nothing built. ({exc})\n"
-                     "Known legacy limit: --rs-probe does not fit next to --movie-log (port/docs/space_budget.md).")
+                     "Known legacy limit: after the load-order fix (Sec 7 tail is no gate pool for Sec 2..6 sites) --ir-swap and "
+                     "--rs-probe do not fit (port/docs/movie_log.md, space_budget.md).")
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")

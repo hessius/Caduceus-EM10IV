@@ -1,7 +1,7 @@
 """Section-load gates for Caduceus hooks (#114).
 
 Why: at boot the camera copies the main block's sections from flash to DRAM one at a
-time, in the order 1, 7, 2, 3, 4, 5, 6, 8, 9 (E-P7 assumption; E140 is probably 1..9, see LOAD_ORDER_SEQ; `load_section` 0x600457f5 ORs bit n-1 into
+time, in the order 1..9 on E140 (the old E-P7 assumption 1, 7, 2, 3, 4, 5, 6, 8, 9 is kept as margin, see LOAD_ORDER_SEQ; `load_section` 0x600457f5 ORs bit n-1 into
 COPIED 0xa272e474; stock code that needs a section waits on that bit, 0x6004587a). Stock
 code in an early section can therefore run while a later section is still unloaded. A hook
 whose site is in section S but whose code lives in a later-loaded section T jumps into
@@ -26,9 +26,10 @@ import tempfile
 from pathlib import Path
 
 COPIED_HI = 0xA272E475           # byte 1 of the COPIED mask; bit 0 = section 9 (copied last)
-# Two candidate load orders. E140 camera boot (movie_log_bootloop.md, static analysis, NOT camera-proven) copies
-# 1..9 in sequence (two loader tasks); the E-P7 order 1,7,2,3,4,5,6,8,9 was the old assumption. Until one is
-# proven, a hook/gate may reach a section only if it is loaded no later than the site's section in BOTH orders
+# E140 loads sections 1..9 in sequence (two loader tasks; movie_log_bootloop.md, confirmed independently by
+# load_order_check.md, both disassembly = analysis/guess, not camera-proven). The E-P7 order 1,7,2,3,4,5,6,8,9 was the
+# old assumption and is kept only as extra margin: a hook/gate may reach a section only if it is loaded no later
+# than the site's section in BOTH orders
 # (= same section, or an earlier section number that is not Sec 7 for a Sec 2..6 site). LAYOUT_FROZEN keeps the
 # old single-order (EP7) rule ONLY so committed pre-fix recipes still rebuild byte-identically.
 LOAD_ORDER_SEQ = (1, 2, 3, 4, 5, 6, 7, 8, 9)
@@ -131,6 +132,9 @@ JMP_TEMPLATES = {
     0x602B6F86: ("capture Sharpness getter -> sh_get",
                  "call 0x6005e96f,[d2,d3],12",
                  "call 0x6005e96f,[d2,d3],12\n jmp 0x602b6f8d"),
+    0x60C50D86: ("atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)",
+                 "call 0x6135efd0,[d2,d3,a2,a3],32",
+                 "call 0x6135efd0,[d2,d3,a2,a3],32\n jmp 0x60c50d8d"),
     # #51 v2 layout: the shared core (feature_caduceus) moves to the Sec 6 extension, so its five Sec 2 hooks
     # are gated. Flags are dead on entry at each site (each displaced sequence sets them before any read:
     # cmp / mov+btst / call / movhu+cmp / extbu+cmp) and the stock path below re-creates them for the resume.
