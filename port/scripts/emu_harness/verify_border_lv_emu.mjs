@@ -37,6 +37,10 @@ const EMPTY_CARD = tp('e140_border_lv_empty_card.bin');
 const FIX = tp('e140_border_lv_fixtures');
 const QA_DIR = path.join(ROOT, 'tmp/qa_lv');
 fs.mkdirSync(QA_DIR, { recursive: true });
+// QA copies for review (emulator-only screenshots): set BORDER_QA_FINAL to a directory to keep them with clear names
+const FINAL_DIR = process.env.BORDER_QA_FINAL || '';
+if (FINAL_DIR) fs.mkdirSync(FINAL_DIR, { recursive: true });
+const keep = (src, name) => { if (FINAL_DIR) fs.copyFileSync(src, path.join(FINAL_DIR, name)); };
 
 const F5F1 = 0x6250cc13; // idx 11 = 0x6250cc1e
 const NAV_ART1 = ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'menu'];
@@ -194,6 +198,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0, 'Border Off: P+250 == 0');
     const offPath = path.join(QA_DIR, 'lv_off.png');
     step(`shot:${offPath}`);
+    keep(offPath, 'lv_border_off_4x3.png');
     const imgOff = png(offPath);
     assert.equal(imgOff.w, 720);
     assert.equal(imgOff.h, 480);
@@ -205,6 +210,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0xB002, 'White +3 LCD 4:3: P+250 == 0xB002');
     const w3Path = path.join(QA_DIR, 'lv_white3_43.png');
     step(`shot:${w3Path}`);
+    keep(w3Path, 'lv_border_white3_4x3.png');
     const imgW3 = png(w3Path);
     // Check 4 bands (~137 luma, 51% white 0x17) & 4 inner 1px lines (>245 luma, 98% white 0x16)
     for (const [label, x0, y0, x1, y1] of [
@@ -235,6 +241,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0xB043, 'Black -4 LCD 4:3: P+250 == 0xB043');
     const b4Path = path.join(QA_DIR, 'lv_black4_43.png');
     step(`shot:${b4Path}`);
+    keep(b4Path, 'lv_border_black4_4x3.png');
     const imgB4 = png(b4Path);
     for (const [label, x0, y0, x1, y1] of [
       ['top band', 68, 0, 651, 27],
@@ -264,6 +271,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0xB002);
     const gridPath = path.join(QA_DIR, 'lv_white3_grid.png');
     step(`shot:${gridPath}`);
+    keep(gridPath, 'lv_border_white3_4x3_thirds_grid.png');
     const imgGrid = png(gridPath);
     assert.ok(fractionWhere(imgGrid, imgOff, 61, 0, 658, 20, (l) => l >= 125 && l <= 155).frac >= 0.55, 'Grid + White +3 top band still present');
     assert.ok(fractionWhere(imgGrid, imgOff, 61, 21, 658, 21, (l) => l >= 245).frac >= 0.55, 'Grid + White +3 top inner line still present');
@@ -334,6 +342,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(hitsOff, 0);
     const maxOffPath = tp('lv_max_off.png');
     step(`shot:${maxOffPath}`);
+    keep(maxOffPath, 'lv_border_off_xpan_source_4x3.png');
     const imgMaxOff = png(maxOffPath);
 
     // XPan 65:24 (SET:270=6) + White +3 (8) -> LCD {0, 105, 719, 374}, S=270, B=12
@@ -343,6 +352,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0xB02A, '_max XPan White +3: P+250 == 0xB02A');
     const xpanPath = path.join(QA_DIR, 'lv_white3_xpan.png');
     step(`shot:${xpanPath}`);
+    keep(xpanPath, 'lv_border_white3_xpan.png');
     const imgXpan = png(xpanPath);
     assert.equal(imgXpan.w, 720);
     assert.equal(imgXpan.h, 480);
@@ -363,10 +373,15 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0xB06B, '_max XPan Black -4: P+250 == 0xB06B');
     const xbPath = path.join(QA_DIR, 'lv_black4_xpan_grid.png');
     step(`shot:${xbPath}`);
+    keep(xbPath, 'lv_border_black4_xpan_thirds_grid.png');
     const imgXb = png(xbPath);
     assert.ok(fractionWhere(imgXb, imgMaxOff, 100, 105, 620, 120, (l, lo) => l <= 4 && lo >= 8, 8).frac >= 0.55, 'XPan Black -4 top band y=105..120');
     assert.ok(fractionWhere(imgXb, imgMaxOff, 100, 121, 620, 121, (l) => l >= 125 && l <= 155).frac >= 0.55, 'XPan Black -4 top hairline y=121');
     step('SET:155=0');
+    setBorderAndSync(s, 0, LV_BDR_PAINT);
+    const xoPath = path.join(QA_DIR, 'lv_off_xpan.png');
+    step(`shot:${xoPath}`);
+    keep(xoPath, 'lv_border_off_xpan.png');
     console.log('  [PASS] _max XPan Black -4 + thirds grid: P+250=0xB06B, bands B=16 + hairline');
   } finally {
     s.close();
@@ -396,6 +411,7 @@ console.log('=== verify_border_lv_emu ===');
     assert.equal(readP250(s), 0xB102, 'EVF White +3 4:3: P+250 == 0xB102');
     const evfW3Path = tp('lv_evf_white3.png');
     step(`shot:${evfW3Path}`);
+    keep(evfW3Path, 'lv_border_white3_evf_composite_1024x768.png');
     const imgEvfW3 = png(evfW3Path);
     // B=21 -> 33.6 px in the shot; sample well inside each band, and just inside the interior for the picture.
     for (const [label, x0, y0, x1, y1] of [
