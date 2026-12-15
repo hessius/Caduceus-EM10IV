@@ -962,6 +962,9 @@ spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both
 json.dump(spec, open('${mlJson}', 'w'))
 `], { timeout: 600000 });
   if (mlBuild.status !== 0) throw new Error(`caduceus_both_full_ux_movie_log build failed:\n${mlBuild.stdout}\n${mlBuild.stderr}`);
+  const mr = runCmd('node', ['port/scripts/emu_harness/verify_movie_rate_emu.mjs'], { timeout: 1800000 });
+  if (mr.status !== 0) throw new Error(`verify_movie_rate_emu failed:\n${mr.stdout}\n${mr.stderr}`);
+  for (const line of mr.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  movie rate: ${line.trim()}`);
   const ml = runCmd('node', ['port/scripts/emu_harness/verify_movie_log_emu.mjs'], { env: { ...process.env, E140_EDITS: mlJson }, timeout: 900000 });
   if (ml.status !== 0) throw new Error(`verify_movie_log_emu failed:\n${ml.stdout}\n${ml.stderr}`);
   for (const line of ml.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
@@ -1008,9 +1011,9 @@ json.dump(spec, open('${rsJson}', 'w'))
 }
 
 async function testLayout51() {
-  // #51 v2 layout (EXPERIMENTAL, not the default: rc2 boot loop on camera): gate templates == stock control flow + negatives, frozen legacy layout reproduces the committed
+  // #51 v2 layout (builder default): gate templates == stock control flow + negatives, frozen legacy layout reproduces the committed
   // recipes, and EVERY opt-in release flag stacks (caduceus_both_full_ux_max) and boots with S1/S2 in om-emu.
-  log('\n## #51 layout v2, EXPERIMENTAL opt-in (packed gates, relocation window, all opt-in flags stack)');
+  log('\n## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)');
   const sg = runCmd('python3', ['port/scripts/test_section_gate.py'], { timeout: 600000 });
   if (sg.status !== 0) throw new Error(`test_section_gate failed:\n${sg.stdout}\n${sg.stderr}`);
   for (const line of sg.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);

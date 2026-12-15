@@ -72,12 +72,12 @@ for (const e of base.edits) {
   const lo = Number(e.addr), hi = lo + e.new.length / 2;
   for (const [a, b] of spans) assert.ok(hi <= a || lo >= b, `base build touches an xpan site ${e.addr} (${e.why})`);
 }
-const EXT_WINDOWS = [[0x6122b600, 0x6122bc00], [0x61227c00, 0x61228000], [0x6122bcb0, 0x6122c000]];
+const EXT_WINDOWS = [[0x6122b600, 0x6122bc00], [0x61227c00, 0x61228000], [0x6122bcb0, 0x6122c000], [0x61229600, 0x61229e00]];
 for (const [a, b] of spans) {
   assert.ok(!(a >= 0x6121c000 && a < 0x6122c000) || EXT_WINDOWS.some(([lo, hi]) => a >= lo && b <= hi), `ext edit ${hex(a)}..${hex(b)} outside the reserved windows ${EXT_WINDOWS.map(([l, h]) => hex(l) + '..' + hex(h))}`);
 }
 const extBytes = spans.filter(([a]) => a >= 0x6121c000 && a < 0x6122c000).reduce((n, [a, b]) => n + b - a, 0);
-console.log(`[PASS] static: ${mine.length} feature_aspect_pano edits, none in the base build; Sec 6 ext ${extBytes} B inside the three reserved windows`);
+console.log(`[PASS] static: ${mine.length} feature_aspect_pano edits, none in the base build; Sec 6 ext ${extBytes} B inside the four reserved windows`);
 
 async function open(edits) {
   const s = await openSession({ model: 'E140', patch: [edits], say: () => {} });
@@ -172,14 +172,14 @@ function afSel(E) {
 // ---- pixel-size title readout -------------------------------------------------------------------------
 // 0x60e9f01d takes a size *setting id* in d1 and reads its value (the table key) into (28,sp); run it from
 // there (0x60e9f063) with the frame it would have built, for every table key.
-const PTRS = 0x6122ba14;
+const PTRS = 0x61229600;          // PTRS': 6 record pointers (4 strip headers at 0x6122ba24.., 2 SCP tile headers)
 const BITMAP_GET = 0x60d0c4ff;
 // osd_bitmap_get from entry (d0 = RID; d1 is set by the first instruction, so entry d1 is irrelevant), full register set
 function bitmapGet(E, rid) {
   const r = E.call(BITMAP_GET, { d0: rid, d1: 0x5a5a, d2: 0x11, d3: 0x22, a1: 0x33, a2: 0x44, a3: 0x55 });
   return r;
 }
-const BITMAP_RIDS = [0, 1, 0x1d7, 0x1d8, 0x1dc, 0x1dd, 0x1de, 0x1df, 0x1db, 0x975, 0x976, 0x1dff, 0x1e00, 0x7dff, 0x7e04, 0x7e05, 0x8000, 0xfffe, 0xffff,
+const BITMAP_RIDS = [0, 1, 0x1d7, 0x1d8, 0x1dc, 0x1dd, 0x1de, 0x1df, 0x1db, 0x975, 0x976, 0x1dff, 0x1e00, 0x7dff, 0x7e06, 0x7e07, 0x8000, 0xfffe, 0xffff,
   0x10000 | 0x7e00, 0x20000 | 0x1dd];
 const SIZE_KEYS = [0, 13, 11, 8, 7, 6, 5, 3, 20, 21];
 function readout(E, ids) {
@@ -306,7 +306,7 @@ try { Eb.s.close(); } catch {}
 console.log('[PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]');
 
 // ---- patched build --------------------------------------------------------------------------------------
-const E = await open(EDITS);
+let E = await open(EDITS);
 const pp = probes(E);
 {
   const rd32 = (a) => E.rd(a, 4).readUInt32LE(0);
@@ -314,7 +314,7 @@ const pp = probes(E);
   BITMAP_RIDS.forEach((rid, k) => {
     const r = bitmapGet(E, rid), b = bgBase[k];
     const lo = rid & 0xffff;
-    if (lo >= 0x7e00 && lo <= 0x7e03) {   // stock ignores bits 16+ of d0 too (exthu)
+    if (lo >= 0x7e00 && lo <= 0x7e05) {   // stock ignores bits 16+ of d0 too (exthu)
       assert.equal(R(r, 'a0'), PTRS + 4 * (lo - 0x7e00), `RID ${hex(rid)}: a0 ${r.a0}`);
     } else {
       assert.equal(r.a0, b.a0, `RID ${hex(rid)}: a0 ${r.a0} != stock ${b.a0}`);
@@ -326,13 +326,13 @@ const pp = probes(E);
     }
   });
   // 0x7e00..0x7e03 explicitly (d1 = RID kept), plus the base table pointer is the stock one for a normal RID
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const r = bitmapGet(E, 0x7e00 + i);
     assert.equal(R(r, 'a0'), PTRS + 4 * i);
     assert.equal(R(r, 'd1'), 0x7e00 + i, 'd1 must stay the zero-extended RID');
   }
   // the four records: fmt 10, 8 bpp, flags 1, u16 row offsets; every row body ends in 0x00 and fits the width
-  const dims = [[50, 38], [50, 38], [64, 48], [64, 48]];
+  const dims = [[50, 38], [50, 38], [64, 48], [64, 48], [106, 31], [106, 31]];
   dims.forEach(([w, h], i) => {
     const hdr = E.rd(rd32(PTRS + 4 * i), 24);
     assert.deepEqual([...Array(6)].map((_, j) => hdr.readUInt16LE(2 * j)), [10, w, h, 8, 1, 0], `record ${i} header`);
@@ -346,7 +346,7 @@ const pp = probes(E);
       assert.ok(n <= w, `record ${i} row ${y}: ${n} px > ${w}`);
     }
   });
-  console.log(`[PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS ${hex(PTRS)} + 4*i (d1 kept); ${same} other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated`);
+  console.log(`[PASS] L osd_bitmap_get: 0x7e00..0x7e05 -> PTRS' ${hex(PTRS)} + 4*i (d1 kept; 0x7e06/0x7e07 stock); ${same} other RIDs: a0 and every other register equal to stock; 6 records fmt 10 / 8 bpp, all rows 0x00-terminated`);
 }
 const hp = hooks(E);
 const size = readout(E, [1, 3, 2, 4, 9, 6, 7]);
@@ -416,6 +416,121 @@ for (const [k, v] of Object.entries(hp)) {
   else assert.equal(v, hb[k], `${k}: id ${id} changed (${hb[k]} -> ${v})`);
 }
 console.log(`[PASS] H ag1/ag2/mt/sv: 6/7 -> 3, ${Object.keys(hp).filter((k) => !/\.(6|7)$/.test(k)).length} other id runs identical to base, replayed registers set`);
+
+// ---- SCP aspect tile / live-view info icon / AF frame hook (docs/xpan_scp_tile.md, docs/xpan_af.md) --------------
+{
+  // om-emu runs one machine at a time: observe the base build, close it, then the patched build, then compare.
+  const OUT = SP + 12, OUTP = SP + 0x200, OBJ = SP - 0x4000, ARG = 0x8a200000;
+  const LV_STATES = [2, 3, 4, 5, 6, 7, 9];
+  const collect = async (edits, ords) => {
+    const X = await open(edits);
+    const o = { lk: {}, chain: {}, df: {} };
+    const lk = (fn, v, tbl, cnt, w) => {
+      X.wr(OUT, u32(OUTP)); X.wr(OUTP, Buffer.from([0xee, 0xee, 0xee, 0xee]));    // (12,sp) holds the out pointer
+      X.call(fn, { d0: v, a1: tbl, d1: cnt }, [fn + 0x17]);    // stop before the retf (0x60deaead / 0x60deaec7)
+      const b = X.rd(OUTP, 4);
+      return w === 2 ? (b.readUInt16LE(0) === 0xeeee ? null : b.readUInt16LE(0)) : (b[0] === 0xee ? null : b[0]);
+    };
+    o.site = {
+      A: [X.rd(0x60df93f8, 4).readUInt32LE(0), X.rd(0x60df93fd, 1)[0]], B: [X.rd(0x60dff75a, 4).readUInt32LE(0), X.rd(0x60dff75f, 1)[0]],
+      L1: [X.rd(0x60e24eee, 4).readUInt32LE(0), X.rd(0x60e24ef5, 1)[0]], L2: [X.rd(0x60e24f1f, 4).readUInt32LE(0), X.rd(0x60e24f26, 1)[0]],
+    };
+    for (const w of ['A', 'B']) for (let v = 0; v <= 12; v++) o.lk[`${w}${v}`] = lk(0x60deae96, v, o.site[w][0], o.site[w][1], 2);
+    for (const c of ['L1', 'L2']) for (let v = 0; v <= 12; v++) o.lk[`${c}${v}`] = lk(0x60deaeb0, v, o.site[c][0], o.site[c][1], 1);
+    for (const st_ of LV_STATES) o.chain[st_] = X.call(0x60d994f4, { d0: st_, d2: 0 }, ['0x60d99518'].map(Number));
+    const widget = (a) => { const b = X.rd(a, 12); const n = b[1], list = b.readUInt32LE(4), style = b.readUInt32LE(8);
+      return { b0: b[0], n, list, style, imgs: Array.from({ length: n }, (_, i) => X.rd(list + 16 * i, 16)), zero: X.rd(style, 14).every((x) => x === 0) }; };
+    o.scpW = widget(0x6108b2c0); o.lvW = widget(0x610779c4);
+    for (let id = 0; id <= 10; id++) for (const kind of [1, 2]) for (const [x, y] of [[479, 239], [399, 292], [239, 184], [320, 121]]) {
+      X.wr(OBJ, Buffer.alloc(32)); X.wr(ARG, Buffer.concat([u32(0), u32(y), u32(60), u32(60), u32(kind)]));
+      const r = X.s.input({ type: 'debug', op: 'call', fn: 0x60baacef, regs: { d0: 0, d1: id, a0: OBJ, a1: x }, stops: [0x60baad60], frame: [0xf0, 44] }).debug;
+      assert.ok(r.ok && r.regs.pc === '0x60baad60', `df id ${id}: ${JSON.stringify(r).slice(0, 200)}`);
+      const b = X.rd(OBJ, 8);
+      o.df[`${id}/${kind}/${x}`] = { rect: [0, 2, 4, 6].map((i) => b.readInt16LE(i)), regs: JSON.stringify(Object.fromEntries(Object.entries(r.regs).filter(([k]) => !['cycles', 'steps', 'd1'].includes(k)))), stack: X.rd(R(r.regs, 'sp'), 64).toString('hex') };
+    }
+    // screens
+    o.scr = {};
+    for (const t_ of TO_LV_SCP) X.st(t_);
+    for (let i = 0; i < 3; i++) if (X.st('menu').gui.includes('CA_REQ_DISP')) break;
+    for (const v of ords) {
+      X.st(`SET:270=${v}`); X.st('wait:500');
+      const lv = path.join(TMP, `${edits === EDITS ? 'n' : 'b'}_lv_${v}.png`); X.st(`shot:${lv}`);
+      X.st('ok'); X.st('wait:300');
+      const scp = path.join(TMP, `${edits === EDITS ? 'n' : 'b'}_scp_${v}.png`); X.st(`shot:${scp}`);
+      o.scr[`${edits === EDITS ? 'n' : 'b'}lv${v}`] = png(lv); o.scr[`${edits === EDITS ? 'n' : 'b'}scp${v}`] = png(scp);
+      X.st('s1'); X.st('wait:600');
+    }
+    try { X.s.close(); } catch {}
+    return o;
+  };
+  try { E.s.close(); } catch {}
+  const ob = await collect(BASE, [1, 3, 2, 9, 4]);
+  const on = await collect(EDITS, [1, 3, 2, 9, 4, 6, 7, 1, 7, 6]);
+  E = await open(EDITS);
+  assert.deepEqual([ob.site.A[1], ob.site.B[1], ob.site.L1[1], ob.site.L2[1]], [6, 6, 5, 4], 'base counts');
+  assert.deepEqual([on.site.A[1], on.site.B[1], on.site.L1[1], on.site.L2[1]], [7, 7, 7, 6], 'patched counts');
+  const SCP_STATE = { 1: 2, 3: 6, 2: 3, 4: 5, 9: 4, 6: 7, 7: 8 };      // value -> state; image index = state - 2
+  const LV_STATE = { 1: 2, 2: 4, 9: 6, 4: 5, 3: 3, 6: 7, 7: 9 };
+  const LV_IDX = { 2: 0, 4: 1, 6: 2, 5: 4, 3: 3, 7: 5, 9: 6 };           // state -> image index of the draw chain
+  for (const w of ['A', 'B']) for (let v = 0; v <= 12; v++) {
+    const b = ob.lk[`${w}${v}`], n = on.lk[`${w}${v}`];
+    if (v === 6 || v === 7) { assert.equal(b, null, `base writer ${w}: value ${v} must miss`); assert.equal(n, SCP_STATE[v], `SCP writer ${w}: value ${v} -> state ${SCP_STATE[v]}, got ${n}`); }
+    else if (v === 10) assert.equal(n, null, `SCP writer ${w}: value 10 (never selectable) is dropped`);
+    else assert.equal(n, b, `SCP writer ${w}: stock value ${v} changed ${b} -> ${n}`);
+    if (SCP_STATE[v]) assert.equal(n, SCP_STATE[v]);
+  }
+  for (const c of ['L1', 'L2']) for (let v = 0; v <= 12; v++) {
+    const b = ob.lk[`${c}${v}`], n = on.lk[`${c}${v}`];
+    if (v === 6 || v === 7) { assert.equal(b, null); assert.equal(n, LV_STATE[v], `LV table ${c}: value ${v} -> ${LV_STATE[v]}, got ${n}`); }
+    else if (c === 'L2' && v === 1) assert.equal(n, null, 'LV case 2 starts at entry 1: value 1 stays a miss');
+    else assert.equal(n, b, `LV table ${c}: stock value ${v} changed ${b} -> ${n}`);
+  }
+  for (const st_ of [2, 3, 4, 5, 6]) {
+    const b = ob.chain[st_], n = on.chain[st_];
+    assert.equal(n.pc, '0x60d99518');
+    for (const k of Object.keys(b)) if (!['cycles', 'steps', 'psw'].includes(k)) assert.equal(n[k], b[k], `LV index chain state ${st_}: ${k} ${b[k]} -> ${n[k]}`);
+  }
+  for (const [st_, idx] of Object.entries(LV_IDX)) assert.equal(R(on.chain[st_], 'd2'), idx, `LV state ${st_} -> image ${idx}`);
+  for (const [name, key, rids] of [['SCP', 'scpW', [0x7e04, 0x7e05]], ['LV', 'lvW', [0x7e00, 0x7e01]]]) {
+    const wb = ob[key], wn = on[key];
+    assert.deepEqual([wb.b0, wb.n, wn.b0, wn.n], [2, 5, 2, 7], `${name} widget counts`);
+    for (let i = 0; i < 5; i++) assert.ok(wb.imgs[i].equals(wn.imgs[i]), `${name} image ${i} changed`);
+    rids.forEach((rid, j) => {
+      const e = wn.imgs[5 + j]; assert.ok(e.subarray(0, 12).equals(wn.imgs[0].subarray(0, 12)), `${name} new entry ${j} header`);
+      assert.equal(e.readUInt32LE(12), rid, `${name} new entry ${j} RID`);
+    });
+    assert.ok(wn.style >= 0x61229600 && wn.style + 14 <= 0x61229e00, `${name} style array outside the window`);
+    assert.ok(wn.zero, `${name} style array: at least 14 zero bytes`);
+  }
+  assert.equal(on.scpW.style, on.lvW.style, 'both widgets share the zero style array');
+  console.log('[PASS] SCP / LV state tables: both SCP writers map 1,3,2,4,9,6,7 -> states 2,6,3,5,4,7,8 (images 0,4,1,3,2,5,6), stock values identical to base, value 10 dropped; '
+    + 'LV icon tables 6/7 -> states 7/9, case 2 still starts at entry 1; image-index chain: stock states 2-6 identical to base in every register, 7 -> 5, 9 -> 6; widgets 7 images, 14+ zero style bytes');
+  let nDf = 0;
+  for (const k of Object.keys(ob.df)) {
+    const [id, kind, x] = k.split('/').map(Number), n = on.df[k], b = ob.df[k], ref = on.df[`3/${kind}/${x}`];
+    if (id === 6 || id === 7) assert.deepEqual(n, ref, `df id ${id} kind ${kind} x ${x}: must equal 16:9`);
+    else assert.deepEqual(n, b, `df id ${id} kind ${kind} x ${x}: stock id changed`);
+    nDf++;
+  }
+  const t = on.df['6/1/479'].rect, t0 = ob.df['6/1/479'].rect;
+  assert.deepEqual(t0, [245, 105, 30, 30], 'base: tap 540,240 frame');
+  assert.deepEqual(t, [253, 103, 33, 33], 'patched: tap 540,240 frame');
+  console.log(`[PASS] AF frame hook 0x60baacef: ${nDf} id/kind/point runs, ids 6/7 == id 3 (16:9), the other ids 0-10 identical to base incl. registers and stack; tap 540,240: centre ${2 * (t0[0] + t0[2] / 2)} -> ${2 * (t[0] + t[2] / 2)} px`);
+  for (const v of [1, 3, 2, 9, 4]) for (const k of ['lv', 'scp'])
+    assert.ok(ob.scr[`b${k}${v}`].px.equals(on.scr[`n${k}${v}`].px), `${k} aspect ${v}: stock aspect not pixel-identical to the build without the module`);
+  const g = on.scr;
+  const box = (k, v, x0, y0, x1, y1) => { const q = g[`n${k}${v}`]; const o = []; for (let y = y0; y < y1; y++) o.push(q.px.subarray((y * q.w + x0) * q.ch, (y * q.w + x1) * q.ch)); return Buffer.concat(o); };
+  const diffOutside = (a, b, x0, y0, x1, y1) => { let n = 0; for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { if (x >= x0 && x < x1 && y >= y0 && y < y1) continue; const o = (y * a.w + x) * a.ch; for (let c = 0; c < a.ch; c++) if (a.px[o + c] !== b.px[o + c]) { n++; break; } } return n; };
+  for (const v of [6, 7]) {
+    assert.equal(diffOutside(g[`nscp${v}`], g.nscp1, 455, 274, 521, 301), 0, `SCP aspect ${v}: pixels differ from 4:3 outside the tile area`);
+    assert.equal(diffOutside(g[`nlv${v}`], g.nlv1, 654, 261, 700, 291), 0, `LV aspect ${v}: pixels differ from 4:3 outside the icon area`);
+    assert.ok(!box('scp', v, 455, 274, 521, 301).equals(box('scp', 1, 455, 274, 521, 301)), `SCP aspect ${v}: tile unchanged (still 4:3)`);
+    assert.ok(!box('lv', v, 654, 261, 700, 291).equals(box('lv', 1, 654, 261, 700, 291)), `LV aspect ${v}: icon hidden / unchanged`);
+  }
+  assert.ok(!box('scp', 6, 455, 274, 521, 301).equals(box('scp', 7, 455, 274, 521, 301)), 'SCP XPan and 21:9 tiles must differ');
+  assert.ok(!box('lv', 6, 654, 261, 700, 291).equals(box('lv', 7, 654, 261, 700, 291)), 'LV XPan and 21:9 icons must differ');
+  console.log('[PASS] SCP / LV screens: 1,3,2,9,4 pixel-identical to the build without the module (720x480 frames); XPan / 21:9 change only the tile (455..520 x 274..300) / icon (654..699 x 261..290) area and differ from each other and from 4:3 (orders 1,7,6 after 6,7)');
+}
 
 // ---- shooting with Panorama set (om-emu keeps no setting across restart: a stock 16:9 resets to 4:3 too,
 // so persistence across power-off is a camera-only check) ------------------------------------------------

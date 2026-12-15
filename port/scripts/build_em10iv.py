@@ -313,17 +313,16 @@ def load_patch_module(name: str):
     return mod
 
 
-# #51 layouts. "legacy" (default) = the pre-#51 placement, the only one that has booted on a camera. "v2" =
-# allocator-placed relocation window + packed section gates: EXPERIMENTAL, the one camera build with it
-# (v0.5.0-rc2) boot-looped in P/A/S/M (cause unproven, port/docs/rc3_bootloop.md). Opt in with --layout v2 only.
+# #51 layouts. "v2" (default) = allocator-placed relocation window + packed section gates (camera-tested boot in
+# v0.5.0-test-v2; rc2 looped because of gate placement, port/docs/load_order_check.md). "legacy" = the pre-#51
+# placement with the same safe gate placement, kept as an explicit choice (--layout legacy). A committed recipe
+# with no "layout" key still means legacy.
 LAYOUTS = ("legacy", "v2")
-DEFAULT_LAYOUT = "legacy"
+DEFAULT_LAYOUT = "v2"
 # "legacy-frozen" = the pre-load-order-fix gate placement (Sec 7 tail gates for Sec 2 sites, old E-P7 order rule).
 # Reproducibility ONLY: check_frozen_layout.py rebuilds committed recipes with it. Not an argparse choice, and
 # build_release()/--release refuse it, so no new release can use the unsound placement.
 FROZEN_LAYOUT = section_gate.LAYOUT_FROZEN
-V2_WARNING = ("WARNING: layout v2 is EXPERIMENTAL: the v0.5.0-rc2 camera build with it boot-looped in P/A/S/M "
-              "(port/docs/rc3_bootloop.md). Do not flash it unless that is what you are testing.")
 # v2: Sec 6 extension window for code relocated out of the early tails (#51), placed by the allocator in
 # module build order. Taken from the top of the old art_ux menu-data budget (art_ux tables now end below it).
 # Table-driven: (lo, hi, module that must be selected); the first selected window is used. Code placed in an
@@ -420,17 +419,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
 
 
 def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
-    """Emulator/audit builds ONLY (never a release): build_modules in the default layout; a stack that no longer fits
-    it (the Sec 7 tail is no gate pool for Sec 2..6 sites after the load-order fix) is built in the experimental v2
-    layout instead, printed on stderr. Never frozen. Releases use build_release_spec and fail instead."""
-    try:
-        return build_modules(cfg, main_dec, mod_names, **kw)
-    except RuntimeError as exc:
-        if kw.get("layout") or not is_fit_error(exc):
-            raise
-        print(f"[dev build] does not fit layout legacy ({str(exc)[:90]}); building in v2 (EMULATOR/AUDIT ONLY)",
-              file=sys.stderr)
-        return build_modules(cfg, main_dec, mod_names, **{**kw, "layout": "v2"})
+    """Emulator/audit builds ONLY (never a release): build_modules in the default layout (v2)."""
+    return build_modules(cfg, main_dec, mod_names, **kw)
 
 
 def _check_reloc(alloc, edits: list[dict]) -> None:
@@ -646,6 +636,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
     "video_rot": "feature_video_rot", "xpan": "feature_aspect_pano", "movie_log": "feature_movie_log",
     "rs_probe": "feature_rs_probe",
+    # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
+    "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -687,8 +679,15 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
 # --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
-                                            "movie_log", "rs_probe")]
+                                            "movie_log", "rs_probe", "movie_rate", "movie_still_fx")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
+# movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
+# built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
+TARGETS["caduceus_both_full_ux_movie_rate"] = TARGETS["caduceus_both_full_ux"] + [
+    "feature_movie_rate", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_rate"] = "both"
+TARGETS["caduceus_art_ux_movie_rate"] = TARGETS["caduceus_art_ux"] + ["feature_movie_rate", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_art_ux_movie_rate"] = "art-mode"
 # Patch-space camera probes (--space-probe / --space-probe-early, port/docs/space_sources.md): DIAGNOSTIC, on the
 # same base as the rs probe (full-ux --sharp-off + video_rot). Built by --package-all for the audit.
 TARGETS["caduceus_both_full_ux_space_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
@@ -698,10 +697,9 @@ TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full
     "feature_video_rot", "feature_space_probe_early"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
 
-# Targets whose module set does not fit the legacy layout (--rs-probe next to --movie-log: 26 B gate, 24 B free):
-# --package-all builds them in the experimental v2 layout for the gate-pool audit only. Every other target uses
-# the default layout.
-TARGET_LAYOUT = {"caduceus_both_full_ux_max": "v2"}
+# Per-target layout override for --package-all (none needed now that v2 is the default; the old fallback to v2 for
+# stacks that do not fit legacy is gone: DEFAULT_LAYOUT is v2).
+TARGET_LAYOUT: dict[str, str] = {}
 
 # DIAGNOSTIC camera probes kept out of port/config/modules.json: their own requirements here, and the probed
 # ranges they alone may write (marker blocks, never product code/data; the audit adds these ranges only when the
@@ -776,24 +774,14 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
                 layout=TARGET_LAYOUT.get(target)
             )
         except RuntimeError as exc:
-            # The load-order fix removed the Sec 7 tail as a gate pool for Sec 2..6 sites: stacks that no longer fit the
-            # legacy layout (ir_swap, rs_probe, ...) are audited in the experimental v2 layout instead (audit only).
-            if TARGET_LAYOUT.get(target) or not is_fit_error(exc):
+            if not is_fit_error(exc):
                 raise
-            print(f"[package-all] {target}: does not fit legacy ({str(exc)[:80]}); auditing in v2", file=sys.stderr)
-            try:
-                spec, rows, comp_patches = build_modules(
-                    cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target), layout="v2"
-                )
-            except RuntimeError as exc2:   # fits neither safe layout: reported, never placed unsoundly
-                if not is_fit_error(exc2):
-                    raise
-                print(f"[package-all] {target}: DOES NOT FIT legacy or v2; not built ({str(exc2)[:100]})",
-                      file=sys.stderr)
-                not_fitting.append((target, str(exc2)[:160]))
-                audit_lines += [f"### Target `{target}` ({', '.join(mods)})",
-                                f"- **DOES NOT FIT** in legacy or v2 after the load-order fix; not built. {str(exc2)[:160]}", ""]
-                continue
+            print(f"[package-all] {target}: DOES NOT FIT layout {TARGET_LAYOUT.get(target) or DEFAULT_LAYOUT}; "
+                  f"not built ({str(exc)[:100]})", file=sys.stderr)
+            not_fitting.append((target, str(exc)[:160]))
+            audit_lines += [f"### Target `{target}` ({', '.join(mods)})",
+                            f"- **DOES NOT FIT** the default layout; not built. {str(exc)[:160]}", ""]
+            continue
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
@@ -808,8 +796,6 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         hook_bytes = sum(r["size"] for r in rows if r["placement"] == "allowlisted_hook_or_data")
         audit_lines += [
             f"### Target `{target}` ({', '.join(mods)})",
-            *(["- **Layout:** v2, EXPERIMENTAL (does not fit legacy; boot loop on camera in rc2). Audit only."]
-              if spec.get("layout") == "v2" else []),
             f"- **Package:** `firmware/builds/{target}/E140_{target}.pkg.bin` (`{pkg_len:,}` B, SHA-256 `{pkg_sha}`)",
             f"- **Edits:** `{len(rows)}` spans, `{diff_bytes}` bytes modified in `0x100` (`{tail_bytes}` B in proven section tails, `{hook_bytes}` B in allowlisted stock hook/data sites, **`{gap_bytes}` B in inter-section gaps**).",
             "- **`clr aN` Check:** PASS (`0` instances).",
@@ -849,13 +835,14 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str) -> str:
+def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str, notes: list[str] | None = None) -> str:
+    extra = "".join(f"NOTE            : {n}\n" for n in notes or [])
     return f"""Caduceus for the Olympus OM-D E-M10 Mark IV (E140) - {tag}
 =====================================================================
 
 Firmware screen : Caduceus {fw_version}
 Film-look UX    : {ux}
-STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
+{extra}STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
                   camera-tested status of this tag before flashing.
 Stock base      : {cfg['stock']['filename']}
 Stock SHA-256   : {cfg['stock']['sha256']}
@@ -916,7 +903,7 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)
 
-    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux))
+    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux, (spec.get("release") or {}).get("notes")))
     sums = (
         f"{pkg_sha}  DCOLYMP/E1409999.BIN\n"
         f"{rest_sha}  restore/E1409999.BIN\n"
@@ -940,6 +927,7 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
             f"film_entry: {film_entry}\n"
             f"modules: {', '.join(spec.get('modules', []))}\n"
             + (f"variant: {spec['release']['variant']}\n" if spec["release"].get("variant") else "")
+            + "".join(f"note: {n}\n" for n in spec["release"].get("notes", []))
             + f"git_commit: {git_commit}\n"
             f"stock_sha256: {cfg['stock']['sha256']}\n"
             f"DCOLYMP/E1409999.BIN: {pkg_sha}\n"
@@ -981,7 +969,7 @@ def release_modules(ux: str, film_entry: str | None = None,
 
 def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
                        film_entry: str | None = None, extra_modules: list[str] | None = None,
-                       layout: str | None = None):
+                       layout: str | None = None, notes: list[str] | None = None):
     """Assemble a release edit set from the patch sources (needs the MN10300 toolchain).
     Writes nothing; returns (spec, rows, ux)."""
     mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
@@ -993,6 +981,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
     spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
     if film_entry:
         spec["release"]["film_entry"] = film_entry
+    if notes:
+        spec["release"]["notes"] = list(notes)
     return spec, rows, ux
 
 
@@ -1052,7 +1042,8 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
                 continue
             try:
                 spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
-                                                      [RELEASE_FLAG_MODULES[f] for f in flags], layout)
+                                                      [RELEASE_FLAG_MODULES[f] for f in flags], layout,
+                                                      base_spec["release"].get("notes"))
             except RuntimeError as exc:
                 if not is_fit_error(exc):
                     raise
@@ -1093,7 +1084,8 @@ def _refuse_frozen(layout: str | None) -> None:
 
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
                   with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
-                  extra_modules: list[str] | None = None, layout: str | None = None):
+                  extra_modules: list[str] | None = None, layout: str | None = None,
+                  notes: list[str] | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
     _refuse_frozen(layout)
@@ -1102,7 +1094,7 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
-    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules, layout)
+    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules, layout, notes)
     # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
     # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
     sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
@@ -1240,9 +1232,22 @@ def main():
                     help="With --release: leave out feature_video_rot (vertical clips get a rotation matrix in the "
                          "MOV video tkhd, #125). On by default from v0.4.1 for targets with the Sec 6 extension "
                          "(full-art, full-ux); camera-tested in v0.4.1-test-all")
+    ap.add_argument("--movie-rate", action="store_true",
+                    help="With --release: add feature_movie_rate (film sims in ART slots skip the stock per-ART-filter "
+                         "movie frame-rate divider; docs/movie_4k_stutter.md fix 1). On by default for full-art / "
+                         "full-ux in layout v2 (needs the v2 Sec 6 extension window; does not fit legacy)")
+    ap.add_argument("--no-movie-rate", action="store_true",
+                    help="With --release: leave out feature_movie_rate (film sims in ART slots then record at the "
+                         "stock rate of their ART filter, e.g. 10 fps at 4K 30p in the Soft Focus slot)")
+    ap.add_argument("--movie-still-fx", action="store_true",
+                    help="With --release: grain, halation and glow only for still jobs (fix 2); on by default for "
+                         "full-art / full-ux, kept so commands are explicit")
+    ap.add_argument("--no-movie-still-fx", action="store_true",
+                    help="With --release: leave out feature_movie_still_fx (grain, halation and glow stay allowed "
+                         "in video; docs/movie_4k_stutter.md fix 2)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
-                    help="Placement layout (#51): legacy (default, pre-#51 placement) or v2 (EXPERIMENTAL, "
-                         "relocation window + packed gates: BOOT LOOP on camera in v0.5.0-rc2)")
+                    help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
+                         "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
@@ -1256,6 +1261,25 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
+    for opt in ("movie_rate", "movie_still_fx"):
+        if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
+            ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
+    # docs/movie_4k_stutter.md: both fixes are part of every release build whose target carries the Sec 6 extension
+    # (full-art, full-ux). Fix 1 needs the v2 relocation window; in layout legacy it is left out and the release says so.
+    release_notes: list[str] = []
+    if args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
+            args.ux or "art_filter", args.film_entry)[0]:
+        if not args.no_movie_still_fx:
+            args.movie_still_fx = True
+        if not args.no_movie_rate and not args.movie_rate:
+            if (args.layout or DEFAULT_LAYOUT) == "v2":
+                args.movie_rate = True
+            else:
+                msg = ("movie frame rate (feature_movie_rate) is NOT included: it does not fit layout legacy "
+                       "(Sec 1/Sec 2 tails are full). Film sims in ART slots keep the stock movie frame rate of "
+                       "their ART filter (e.g. 10 fps at 4K 30p in the Soft Focus slot). Use --layout v2.")
+                release_notes.append(msg)
+                print(f"WARNING: {msg}", file=sys.stderr)
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
@@ -1269,8 +1293,6 @@ def main():
             ap.error("--from-edits cannot be combined with build/edit flags")
         out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"), args.variant)
         print(f"Built release tree {out['dist']} from {args.from_edits}")
-        if json.loads(args.from_edits.read_text()).get("layout") == "v2":
-            print(V2_WARNING, file=sys.stderr)
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
         print(f"  EM10MOD/LOOKS.BIN     {out['looks_sha']}")
@@ -1282,21 +1304,19 @@ def main():
         if args.ux and args.film_entry:
             ap.error("--ux and --film-entry are mutually exclusive")
         ux = args.ux or "art_filter"
-        if args.layout == "v2":
-            print(V2_WARNING, file=sys.stderr)
         try:
             out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
                                 args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
                                 args.force_release, film_entry=args.film_entry,
                                 extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None,
-                                layout=args.layout)
+                                layout=args.layout, notes=release_notes or None)
         except RuntimeError as exc:
             if not is_fit_error(exc):
                 raise
             sys.exit(f"{args.release}: this option combination DOES NOT FIT in layout "
                      f"{args.layout or DEFAULT_LAYOUT}; nothing built. ({exc})\n"
-                     "Known legacy limit: after the load-order fix (Sec 7 tail is no gate pool for Sec 2..6 sites) --ir-swap and "
-                     "--rs-probe do not fit (port/docs/movie_log.md, space_budget.md).")
+                     "Layout legacy is tighter than v2 (Sec 7 tail is no gate pool for Sec 2..6 sites): try --layout v2 "
+                     "(port/docs/movie_log.md, space_budget.md).")
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")

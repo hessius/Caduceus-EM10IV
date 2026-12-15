@@ -1258,6 +1258,78 @@
         {
           "site": "0x6115faf2",
           "length": 6
+        },
+        {
+          "site": "0x60df93f8",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table literal, writer A"
+        },
+        {
+          "site": "0x60df93fc",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table count, writer A"
+        },
+        {
+          "site": "0x60dff75a",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table literal, writer B"
+        },
+        {
+          "site": "0x60dff75e",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table count, writer B"
+        },
+        {
+          "site": "0x6108b2c0",
+          "length": 12,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect tile widget record (7 images)"
+        },
+        {
+          "site": "0x60e24eee",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon state table literal, case 1"
+        },
+        {
+          "site": "0x60e24ef4",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon count 5 -> 7"
+        },
+        {
+          "site": "0x60e24f1f",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon state table literal, case 2"
+        },
+        {
+          "site": "0x60e24f25",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon count 4 -> 6"
+        },
+        {
+          "site": "0x610779c4",
+          "length": 12,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon widget record (7 images)"
+        },
+        {
+          "site": "0x60d994f4",
+          "length": 36,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon draw: state -> image index"
+        },
+        {
+          "site": "0x60baacef",
+          "length": 6,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): AF frame hook df: display_frame_convert ids 6/7 -> 16:9 (docs/xpan_af.md)"
         }
       ]
     },
@@ -1279,6 +1351,24 @@
       "length": 7,
       "stock_hex": "dd1debfcfff018",
       "callee": "0x60d480fe"
+    },
+    "movie_rate_a": {
+      "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader A imgpro_rate_calc 0x60315d8b, `cmp 100,d3; blt; mov d3,d0` before the per-ART-filter rate table call; active look -> 0x60315e88 (the no-divider path of picture modes < 100). emulator-only",
+      "site": "0x60315de6",
+      "length": 5,
+      "stock_hex": "af64c0688c",
+      "resume": "0x60315deb",
+      "lt100": "0x60315e50",
+      "active": "0x60315e88"
+    },
+    "movie_rate_b": {
+      "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader B movie_rate_query 0x60316716, `cmp 100,d0; blt; mov sp,a0`; active look -> 0x603167e2. emulator-only",
+      "site": "0x6031671f",
+      "length": 5,
+      "stock_hex": "a064c0303c",
+      "resume": "0x60316724",
+      "lt100": "0x60316751",
+      "active": "0x603167e2"
     }
   },
   "ui": {

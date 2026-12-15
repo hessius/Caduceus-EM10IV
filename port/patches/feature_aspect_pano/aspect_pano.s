@@ -86,4 +86,17 @@ sv:
  mov 3,d2
 10:
  jmp E140_SV_RET
+
+df:                                  # display_frame_convert 0x60baacef: ids 6/7 take the 16:9 case (docs/xpan_af.md)
+ cmp 6,d1
+ beq 11f
+ cmp 7,d1
+ bne 12f
+11:
+ mov 3,d1
+12:
+ movbu d1,(20,sp)
+ movbu d0,(21,sp)
+ jmp E140_DF_RET
+
 pano_end:

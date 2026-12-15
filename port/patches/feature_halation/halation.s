@@ -40,6 +40,16 @@ hl_wl:
     cmp   2,d1                       /* #117: Color Creator (key 11) jobs never take this ART-only pass (CC capture crash #115) */
     bne   hl_wl_stock_zero_d1
     movhu (16,a3),d0                 /* job+20: same still gate as gr_wl */
+.if ENABLE_STILL_ONLY_FX
+.if ENABLE_LV_BLOOM
+    cmp   0x30,d0                    /* live-view glow preview keeps its type */
+    beq   hl_wl_lv
+.endif
+    cmp   0,d0
+    beq   2f
+    cmp   0x1000,d0
+    bne   hl_wl_stock_zero_d1
+.else
     mov   d0,d1
     and   0xf00,d1
     cmp   0x100,d1
@@ -64,6 +74,7 @@ hl_wl:
     and   0x0f,d0
     cmp   1,d0
     bls   hl_wl_stock_zero_d1        /* reject live view 0x0030 / 0x0130 */
+.endif
 .if ENABLE_LV_BLOOM
     bra   2f
 hl_wl_lv:
