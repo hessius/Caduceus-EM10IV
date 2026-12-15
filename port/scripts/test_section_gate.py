@@ -193,7 +193,7 @@ def main() -> int:
                         "--layout", B.FROZEN_LAYOUT], capture_output=True, text=True)
     assert r.returncode != 0 and "invalid choice" in r.stderr, r.stderr[-200:]
     r = subprocess.run([sys.executable, str(Path(B.__file__)), "--release", "v9.9.9-t", "--film-entry", "full-ux",
-                        "--sharp-off", "--ir-swap", "--dist", "/nonexistent/x"], capture_output=True, text=True)
+                        "--sharp-off", "--ir-swap", "--layout", "legacy", "--dist", "/nonexistent/x"], capture_output=True, text=True)
     assert r.returncode != 0 and "DOES NOT FIT in layout legacy" in r.stderr + r.stdout, (r.stdout + r.stderr)[-300:]
     assert not (B.ROOT / "port/releases/v9.9.9-t").exists()
     print("[PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK")
