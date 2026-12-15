@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T08:58:30.025Z
+**Date:** 2026-12-15T09:13:28.532Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: bd77010be5750042fd90a4a346a0c7fe39242919a42849c747aac3f0b4b0aaba
-- Build 2 SHA256SUMS hash: bd77010be5750042fd90a4a346a0c7fe39242919a42849c747aac3f0b4b0aaba
+- Build 1 SHA256SUMS hash: d67953f0fe32c011b76cf36677ad2790fc6cd61d68f14ecebd69bc2181e409eb
+- Build 2 SHA256SUMS hash: d67953f0fe32c011b76cf36677ad2790fc6cd61d68f14ecebd69bc2181e409eb
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 35 targets (PASS)
-- clr aN instructions: 0 (PASS across 35 targets)
-- OE re-parse & checksum: PASS across 35 targets
+- Inter-section gap bytes: 0 across all 36 targets (PASS)
+- clr aN instructions: 0 (PASS across 36 targets)
+- OE re-parse & checksum: PASS across 36 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -137,15 +137,109 @@ Generating canonical LOOKS.BIN fixtures...
 - **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)
 - **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**
 - **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)
+- **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
+- **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
+- **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
+- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)
+- **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)
+- **#101 Lowest S/S (`feature_min_ss`, `caduceus_both_full_ux`): D1 row + stock picker commit, AE builder 2048 = Auto / 0 = 1/250, S1/S2 PASS** (emulator-only)
+- **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
+- **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
+  === verify_cc_quick_menu_emu ===
+    [PASS] CC trims: 36 Hue/Vividness/Highlight/Shadow cases (32 trimmed copies match the cc_trim model, 4 neutral -> LOOKS.BIN record); Hue >= n -> stock
+    [PASS] CC names: 0x04f6/0x0913 -> look name ("CC Raw Sat", "@A042@Long Look Name1"), Hue >= n -> stock
+    [PASS] CC gamma (neutral trims = LOOKS.BIN record, CC found by picture mode): ART split sliders ignored, look split 0x5158 kept
+    [PASS] CC S1/S2 smoke with trims
+- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
+- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
+  [PASS] bytes: site 0x602b6f86 -> gate 0x6055b7c4 -> sh_get 0x6122ae00
+  [PASS] A ART 1 + LOOKS.BIN: Sharpness 0 -> -5
+  [PASS] B boot picture mode + LOOKS.BIN: stock 0
+  [PASS] C ART 1 without LOOKS.BIN: stock 0
+  [PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path 0
+  [PASS] E Color Creator Hue 0 + LOOKS.BIN (ART + CC build): stock 0 (Sharpness Off is ART-only)
+  [PASS] F ART 1 + LOOKS.BIN (ART + CC build): Sharpness 0 -> -5
+- **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
+- **#115 Sharpness Off is ART-only (`caduceus_both_full_ux_sharp_off`): Color Creator look -> stock Sharpness, ART look on the same build -> -5: PASS** (emulator-only)
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b7e0 -> ir_e 0x6122ad80
+  [PASS] ir_swap_matrix: columns 0/2 swapped per row
+  [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
+  [PASS] movie bitrate: 4K UHD 30/25/24p F = 150 Mbit/s, ulMaxBitrate 157.5 M, rest of table + readers stock
+- **#39 Tier 1 (`caduceus_art_ux_tier1` = v0.4.0 set + --ir-swap + --movie-4k-150): IR hook path + gate, 4K bitrate words, boot/menu/S1/S2 PASS** (emulator-only)
+- **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
+- **3-way entry-point matrix: PASS**
 
-**REGRESSION FAILED: verify_halation_emu failed:
+## 10. Release Build (`--release` + toolchain-free `--from-edits`)
+- **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
 
-file:///Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/v050-int/port/scripts/emu_harness/verify_halation_emu.mjs:192
-if (!fs.existsSync(EDITS)) throw new Error(`missing ${EDITS}; run build_em10iv.py --package-all first`);
-                                 ^
+## #125 vertical video (`caduceus_art_ux_video_rot`)
+  [PASS] bytes: stubs 0x6122b400 (286 B); gates 0x603e0f40->0x6055b7e0, 0x61308ad0->0x61378e14
+  [PASS] S REC_START: 72 cases (real table states 1..4 = EXIF 1/6/3/8, unknown codes, mute, stale latch)
+  [PASS] F REC_FREE: 6 cases (latch cleared, return value and registers kept)
+  [PASS] D dispatch: all 32 jump-table entries reach their case (21 distinct; REC_FREE is F) with the stock registers; latch untouched except REC_START
+  [PASS] M tkhd: 36 cases (real serialiser; only the 36 matrix bytes differ from stock)
+  [PASS] Q sequence: start(6) -> 2x rotated tkhd -> free -> identity; start(level) -> identity
+  [PASS] W write-probe: no write to 0x6203c8ba over boot, LV, menu, mode dial 0..8, a still (orientation module not run by om-emu)
+  [PASS] X ffprobe/ffmpeg: {"1": {"ffprobe": 0, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}, "6": {"ffprobe": -90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "8": {"ffprobe": 90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "3": {"ffprobe": -180, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}}
+  [PASS] `caduceus_art_ux_tier1_rot` (--ir-swap --movie-4k-150 --video-rot stacked): video-rot and IR verifiers PASS
+- **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)
 
-Error: missing /Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/v050-int/firmware/builds/caduceus_both_halation/edits.json; run build_em10iv.py --package-all first
-    at file:///Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/v050-int/port/scripts/emu_harness/verify_halation_emu.mjs:192:34
+## #124 movie Log (`caduceus_both_full_ux_movie_log`)
+  [PASS] bytes: in-place 19 B rewrite at 0x6031c64e (no hook/gate/ml_e), new = fa004c01a001c923f84113a003c91c8002ca19
+  [PASS] stock chain: mapper b6=1/2 -> 2000/2001 (b6 wins over ART); gamma_select 2000/2001 -> 0x604f57a8/0x604f59a8, Muted -> 0x604ef3a8
+  [PASS] +929 writer matrix (stock/patched): movie Muted=0/2, stills Muted=0/0, A+332=2 Muted=0/0, movie Vivid=0/0, movie Natural=0/0, movie Portrait=0/0, movie Monotone=0/0, movie Custom=0/0, movie i-Enhance=0/0, movie e-Portrait=0/0, movie Color Creator=0/0, movie ART 100=0/0, movie ART 103=0/0, movie Muted, A+8=1=0/2, stock type 1/254 Muted=1/2, stock type 1/255 Natural=2/0, stock type 1/255 A+8=1 Muted=0/2, stock type 1/7 Muted=0/2, stock type 2 Muted=0/2
+  [PASS] no gate involved; a0/a1/a2/d1/d2/d3/a3/sp equal stock in all runs
+- **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)
 
-Node.js v26.14.0
-**
+## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)
+  [PASS] static: 147 feature_aspect_pano edits, none in the base build; Sec 6 ext 3213 B inside the three reserved windows
+  [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS 0x6122ba14 + 4*i (d1 kept); 20 other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated
+  [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
+  [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
+  [PASS] W/S/D: 229 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 640x240 / 640x272 (state + stack identical to base for stock ids), AF rows/cols = 16:9 9/11 | 3/5
+  [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
+  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
+  [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
+  [PASS] static: 147 feature_aspect_pano edits, none in the base build; Sec 6 ext 3213 B inside the three reserved windows
+  [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS 0x6122ba14 + 4*i (d1 kept); 20 other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated
+  [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
+  [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
+  [PASS] W/S/D: 229 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 640x240 / 640x272 (state + stack identical to base for stock ids), AF rows/cols = 16:9 9/11 | 3/5
+  [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
+  [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
+  [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
+- **#38 XPan (`--xpan`): validator, capture W/H, S1-S10 switches, AF chains, 5 Sec 6 lookup hooks vs the same build without the module; stacked with --movie-log: PASS** (emulator-only)
+
+## #123 rs probe (`caduceus_both_full_ux_rs_probe`)
+  [PASS] bytes: site 0x602ac1c2 -> gate 0x60210109 (26 B) -> rs_e 0x6122bc40 (106 B)
+  [PASS] stock decider 0x602b6200: silent / continue_mode 4 / d96a+0x20 -> 1; mechanical, silent+fpn -> 0
+  [PASS] rs decider matrix (stock/patched): M 1/4000 single=0/1, M 1/4000 anti-shock=0/1, M 1/3200=0/0, M 1/5000=0/0, M 1/8000=0/0, M bulb=0/0, P 1/4000=0/0, A 1/4000=0/0, S 1/4000=0/0, iAuto 1/4000=0/0, M 1/4000 sequential=0/0, M 1/4000 strobe=0/0, M 1/4000 fpn=0/0, M 1/4000 silent=1/1, M 1/4000 silent fpn=0/0, M 1/4000 continue_mode 4=1/1, M 1/4000 d96a+flags 0x20=1/1
+  [PASS] gate closed (boot window): every case stock; d2/d3/a2/a3/sp equal stock, a0 = 0x6223d2dc in all runs
+- **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
+
+## #51 layout v2, EXPERIMENTAL opt-in (packed gates, relocation window, all opt-in flags stack)
+  [PASS] 27 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] negative: ungated later-section hook and transitive reach are refused
+  [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
+  frozen legacy layout: 16 committed recipes rebuild byte-identically from source
+  early pools (Sec 1/7/2): 592 B used of 3216 B, gates only (plus the 7 B xpan value list)
+- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
+
+## Summary
+- Deterministic build: **PASS**
+- Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
+- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
+- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
+- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
+- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
+- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
+- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
+- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**
+- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)
+- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
+- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
+- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
+
+**ALL PHASE 3 TESTS PASSED (emulator-only)**
