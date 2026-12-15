@@ -418,6 +418,20 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     return spec, rows, component_patches
 
 
+def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
+    """Emulator/audit builds ONLY (never a release): build_modules in the default layout; a stack that no longer fits
+    it (the Sec 7 tail is no gate pool for Sec 2..6 sites after the load-order fix) is built in the experimental v2
+    layout instead, printed on stderr. Never frozen. Releases use build_release_spec and fail instead."""
+    try:
+        return build_modules(cfg, main_dec, mod_names, **kw)
+    except RuntimeError as exc:
+        if kw.get("layout") or not is_fit_error(exc):
+            raise
+        print(f"[dev build] does not fit layout legacy ({str(exc)[:90]}); building in v2 (EMULATOR/AUDIT ONLY)",
+              file=sys.stderr)
+        return build_modules(cfg, main_dec, mod_names, **{**kw, "layout": "v2"})
+
+
 def _check_reloc(alloc, edits: list[dict]) -> None:
     """Every allocator placement must be backed by edits inside it, and no edit of another module may
     overlap the relocation window outside the placements (fail closed on a stale hardcoded address)."""
@@ -1324,20 +1338,9 @@ def main():
     else:
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
-    try:
-        spec, rows, comp_patches = build_modules(
-            cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
-        )
-    except RuntimeError as exc:
-        # Dev/emulator builds only (never --release): a stack that no longer fits the default layout is built in the
-        # experimental v2 layout so the emulator tests can still run. Never silent: printed, and v2 is not flashable.
-        if args.layout or not is_fit_error(exc):
-            raise
-        print(f"[dev build] does not fit layout legacy ({str(exc)[:90]}); building in v2 (EMULATOR/AUDIT ONLY)",
-              file=sys.stderr)
-        spec, rows, comp_patches = build_modules(
-            cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout="v2"
-        )
+    spec, rows, comp_patches = build_dev_modules(
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
+    )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)
         args.emit_edits.write_text(json.dumps(spec, indent=2) + "\n")

@@ -553,7 +553,7 @@ async function testEntrypointMatrix() {
     const cases = [
       [[], null],
       [['--art-only', '--no-video-rot'], 'full-art:'],
-      [['--ir-swap', '--movie-4k-150'], 'full-ux:ir_swap,movie_4k_150,video_rot'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot'],   // ir_swap no longer fits the legacy gate pools
     ];
     for (const [opts, variant] of cases) {
       // HOME without the toolchain: options must not need it.
@@ -576,7 +576,7 @@ async function testEntrypointMatrix() {
   } finally {
     fs.rmSync(instRel, { recursive: true, force: true });
   }
-  log('- **installer: default == recipe; --art-only --no-video-rot and --ir-swap --movie-4k-150 == stored variants, no toolchain: PASS**');
+  log('- **installer: default == recipe; --art-only --no-video-rot and --movie-4k-150 == stored variants, no toolchain: PASS**');
 
   const irJson = '/tmp/e140_both_ir.json';
   const irBuild = runCmd('python3', [
@@ -796,7 +796,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1'], version='0.4', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1'], version='0.4', film_entry='art-mode')
 json.dump(spec, open('${t1Json}', 'w'))
 `], { timeout: 600000 });
   if (t1Build.status !== 0) throw new Error(`caduceus_art_ux_tier1 build failed:\n${t1Build.stdout}\n${t1Build.stderr}`);
@@ -886,7 +886,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_video_rot'], version='0.4', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_video_rot'], version='0.4', film_entry='art-mode')
 json.dump(spec, open('${vrJson}', 'w'))
 `], { timeout: 600000 });
   if (vrBuild.status !== 0) throw new Error(`caduceus_art_ux_video_rot build failed:\n${vrBuild.stdout}\n${vrBuild.stderr}`);
@@ -900,7 +900,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1_rot'], version='0.4', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_tier1_rot'], version='0.4', film_entry='art-mode')
 json.dump(spec, open('${stJson}', 'w'))
 `], { timeout: 600000 });
   if (stBuild.status !== 0) throw new Error(`caduceus_art_ux_tier1_rot build failed:\n${stBuild.stdout}\n${stBuild.stderr}`);
@@ -935,7 +935,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['${t}'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['${t}'], version='0.5', film_entry='both')
 json.dump(spec, open('${out[t]}', 'w'))
 `], { timeout: 600000 });
       if (r.status !== 0) throw new Error(`${t} build failed:\n${r.stdout}\n${r.stderr}`);
@@ -957,7 +957,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_movie_log'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_movie_log'], version='0.5', film_entry='both')
 json.dump(spec, open('${mlJson}', 'w'))
 `], { timeout: 600000 });
   if (mlBuild.status !== 0) throw new Error(`caduceus_both_full_ux_movie_log build failed:\n${mlBuild.stdout}\n${mlBuild.stderr}`);
@@ -986,7 +986,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_rs_probe'], version='0.5', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_rs_probe'], version='0.5', film_entry='both')
 json.dump(spec, open('${rsJson}', 'w'))
 `], { timeout: 600000 });
   if (rsBuild.status !== 0) throw new Error(`caduceus_both_full_ux_rs_probe build failed:\n${rsBuild.stdout}\n${rsBuild.stderr}`);
@@ -1022,7 +1022,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b, section_gate as g
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_max'], version='0.5', film_entry='both', layout='v2')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_max'], version='0.5', film_entry='both', layout='v2')
 assert spec.get('layout') == 'v2', spec.get('layout')
 early = [(0x60210078, 0x60210800), (0x61378C68, 0x61379000), (0x6055B690, 0x6055B800)]
 used = sum(len(bytes.fromhex(e['new'])) for e in spec['edits'] if any(lo <= int(e['addr'], 16) < hi for lo, hi in early))

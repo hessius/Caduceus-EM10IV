@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T08:26:31.056Z
+**Date:** 2026-12-15T08:43:52.548Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -115,32 +115,29 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
 ## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)
+  [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")
+- **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)
+- **color-wheel: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
+- **both: PASS** (Color Creator HSL/CCM/Tone, WB bypass, stock fallback)
+- **both: PASS** (ART hooks active alongside Color Wheel)
+- **art-mode: boot + S1/S2 PASS**
+- **color-wheel: boot + S1/S2 PASS**
+- **both: boot + S1/S2 PASS**
+  [PASS] pop: curve pop -> 604ef9a8 on all three pointers
+  [PASS] pale: curve pale -> 604f53a8 on all three pointers
+- **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
+- LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
+- **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
+- 11 variants, 0 mismatched (each == a direct source build)
 
-**REGRESSION FAILED: --film-entry art-mode build failed:
+**REGRESSION FAILED: installer --ir-swap --movie-4k-150 failed:
+Caduceus v0.4.1 for the Olympus OM-D E-M10 Mark IV (E140, firmware 1.1)
+This builds a firmware update on your computer. It does NOT flash the camera.
+Unofficial and experimental: flashing can brick the camera or lose data.
 
-Traceback (most recent call last):
-  File "/Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/load-order/port/scripts/build_em10iv.py", line 1343, in <module>
-    main()
-    ~~~~^^
-  File "/Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/load-order/port/scripts/build_em10iv.py", line 1327, in main
-    spec, rows, comp_patches = build_modules(
-                               ~~~~~~~~~~~~~^
-        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/load-order/port/scripts/build_em10iv.py", line 388, in build_modules
-    all_edits, gate_allow, gate_report = section_gate.apply(
-                                         ~~~~~~~~~~~~~~~~~~^
-        all_edits, assemble_asm, have_ext="feature_sec6_ext" in mod_names, objdump=OBJDUMP, layout=layout,
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-        selected=set(mod_names) | (
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-            {"cc_entry"} if film_entry in ("both", "color-wheel") and "feature_caduceus" in mod_names else set()),
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/load-order/port/scripts/section_gate.py", line 360, in apply
-    raise RuntimeError(f"section gate {name}: no free gate space for site {site:#x}")
-RuntimeError: section gate Combiner 1 -> gr_c1: no free gate space for site 0x603ad9b2
+
+
+This combination of options can't be built for v0.0.0-instregress: it does not fit in the camera's
+free patch space. (section gate swap stage -> ir_swap (experimental): no free gate space for site 0x603be3fb)
+Nothing was built. Change one option, or run without options for the published release.
 **
