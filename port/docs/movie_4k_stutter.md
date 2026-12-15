@@ -143,8 +143,9 @@ rate_b: cmp 100,d0 ; blt 1f
 
 - `emulator-only` check of exactly this code (40 + 32 B) with a **stub** in place of `resolve_look`: stub inactive = stock rates for all 19 picture modes;
   stub active + movie = the Natural result for all; reader A with the movie flag off = stock. d2/d3/a2/a3/sp preserved.
-- Recommended addition, not assembled or tested: if a stock Art Effect is set (`movbu (296,a3)` in A, `movbu (6,a2)` in B, != 0) take the stock path. The stock
-  effect flags (`0x603213c7..`) depend on the picture mode, so their passes still run for a film sim.
+- **Corrected 2026-12-15:** an earlier version recommended taking the stock path when a stock Art Effect is set (`movbu (296,a3)` in A, `movbu (6,a2)` in B, != 0).
+  That was wrong and was removed (`movie_glow_stutter.md`): a left-over stock Add Effect in a film sim slot (Split Glow, Grainy Film I, Add Effect 3) kept the
+  stock divider at 10 fps. An active look runs no Add Effect pass in movie, so the test is not needed. No look -> stock path, which still includes the Add Effect.
 - Fail-safe: no card or no LOOKS.BIN, or a slot beyond the file -> `resolve_look` returns 0 -> stock rate (Rule 8). A data-only edit of the table
   would break this: untouched stock filters would run unthrottled.
 - **Space:** by the committed recipes, the Sec 1 and Sec 2 tails are full in rc4 (legacy); in test-v2 (layout v2) Sec 1 has about 1.7 KB

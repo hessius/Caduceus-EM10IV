@@ -1018,7 +1018,11 @@ Not expected to be fixed: the AF grid outline in the control panel stays 4:3 in 
 **Result (`camera-tested` 2026-12-15, user report; clips measured with ffprobe and frame comparison):**
 1. Cold boots PASS. 3. Photo effects PASS. 4. XPan / 21:9 control panel, icon and tap-to-focus PASS. 5. Other aspects PASS.
 2. 4K 30p in Movie mode (slots not noted): "Ektar 100" 255/255 unique frames, "Faded film" 135/135, Muted 165/165, Natural 180/180: full
-   rate, so the movie-rate fix works. **FAIL: "Split Glow" 101/270**, a steady 1 new frame in 3 (10 fps); see `movie_glow_stutter.md`.
+   rate. **This does not show that the movie-rate fix works:** Ektar 100 (Pop Art II) and Faded film (Cross Process II) sit in slots whose stock rate is
+   30 fps, and Muted and Natural never had a limit. The fix is **not yet shown on camera** (proof slots: Gold 200 or HP5 Plus, `movie_glow_stutter.md`).
+   **FAIL: "Split Glow"**, a steady 1 new frame in 3 (10 fps); about 90 unique of 270 on recount (the 101 was a threshold effect). Very likely cause
+   (`analysis/guess`): a left-over stock Add Effect 3 in its slot (Grainy Film I), which `movie_rate.s` rc5 deliberately kept at the stock divider; the
+   test is removed in the next build. See `movie_glow_stutter.md`.
    **Open:** with the mode dial on ART, recording appeared to start, then aborted at once without a message. Cause not known.
 6. Not reported (Muted stills, FHD 30p).
 
