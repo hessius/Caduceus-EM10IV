@@ -22,10 +22,11 @@ FROZEN_TAGS = ("v0.4.0", "v0.4.0-4k150", "v0.4.0-irswap", "v0.4.0-test-ir-4k", "
                "v0.4.1-test-all-cc2", "v0.4.1-test-cc2", "v0.4.1-test-rot2", "v0.5.0-probe-rs", "v0.5.0-rc1",
                "v0.5.0-test-flat", "v0.5.0-test-xpan",
                "v0.5.0-rc3", "v0.5.0-rc3-nolog", "v0.5.0-test-xpan2")
-# Built before the rc3 XPan strip/title fixes changed feature_aspect_pano (docs/rc3_xpan.md): that module's edits
-# are left out of the comparison; every other module's edits must still be identical. The recipes themselves
-# replay unchanged with --from-edits.
-CHANGED_SINCE = {"v0.5.0-rc1": "feature_aspect_pano", "v0.5.0-test-xpan": "feature_aspect_pano"}
+# Built before feature_aspect_pano changed (rc3 XPan strip/title fixes, docs/rc3_xpan.md; filled-box XPan / 21:9
+# label tiles, docs/xpan_labels.md): that module's edits are left out of the comparison; every other module's edits must still be identical. The recipes themselves replay
+# unchanged with --from-edits.
+CHANGED_SINCE = {"v0.5.0-rc1": "feature_aspect_pano", "v0.5.0-test-xpan": "feature_aspect_pano",
+                 "v0.5.0-test-xpan2": "feature_aspect_pano"}
 
 
 def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
