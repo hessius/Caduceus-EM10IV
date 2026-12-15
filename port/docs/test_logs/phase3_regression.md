@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T09:38:23.708Z
+**Date:** 2026-12-15T11:15:56.373Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: d67953f0fe32c011b76cf36677ad2790fc6cd61d68f14ecebd69bc2181e409eb
-- Build 2 SHA256SUMS hash: d67953f0fe32c011b76cf36677ad2790fc6cd61d68f14ecebd69bc2181e409eb
+- Build 1 SHA256SUMS hash: 0b50e90d895442a4e686aa6e5e24ed2eb7dd85d5f8149ffa95161db0244d4d2e
+- Build 2 SHA256SUMS hash: 0b50e90d895442a4e686aa6e5e24ed2eb7dd85d5f8149ffa95161db0244d4d2e
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -102,10 +102,10 @@ Generating canonical LOOKS.BIN fixtures...
   
   ## verifyArtAtlasHook (emulator-only)
     Hook edit found at 0x0x61378c80: ART atlas #3 tile drawer in proven sec-7 tail (748 B, art_atlas_hook=0x61378c80 art_atlas_draw=0x61378cb5)
-    Hook edit found at 0x0x60c50d86: Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (jmp + movm trampoline preserves SP for correct stack args) [via section gate 0x6055b6ec]
-    Hook edit found at 0x0x6055b6ec: section gate (atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)): wait for all sections before 0x61378c80
+    Hook edit found at 0x0x60c50d86: Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (jmp + movm trampoline preserves SP for correct stack args) [via section gate 0x6055b6e7]
+    Hook edit found at 0x0x6055b6e7: section gate (atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)): wait for all sections before 0x61378c80
     art_atlas_draw at 0x61378cb5
-    Hook site (0x60c50d86) after patch: dc66a990ffcbcb
+    Hook site (0x60c50d86) after patch: dc61a990ffcbcb
     [PASS] verifyArtAtlasHook (edit verification)
     Note: Full guard logic & drawing verified by verify_art_thumbnails.py (software)
     and code inspection (hook guards: id==3, w==1024, h==512, buf!=0, size==2MiB)
@@ -128,9 +128,9 @@ Generating canonical LOOKS.BIN fixtures...
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
-- 11 variants, 0 mismatched (each == a direct source build)
+- 15 variants, 0 mismatched (each == a direct source build)
 - **installer: default == recipe; --art-only --no-video-rot and --movie-4k-150 == stored variants, no toolchain: PASS**
-  [PASS] bytes: site 0x603be3fb -> gate 0x6055b6cc -> ir_e 0x6122ad80
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b756 -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
   [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
   IR swap verify PASS (emulator-only)
@@ -152,7 +152,7 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] CC S1/S2 smoke with trims
 - **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
 - **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
-  [PASS] bytes: site 0x602b6f86 -> gate 0x6055b7c4 -> sh_get 0x6122ae00
+  [PASS] bytes: site 0x602b6f86 -> gate 0x602100bd -> sh_get 0x6122ae00
   [PASS] A ART 1 + LOOKS.BIN: Sharpness 0 -> -5
   [PASS] B boot picture mode + LOOKS.BIN: stock 0
   [PASS] C ART 1 without LOOKS.BIN: stock 0
@@ -161,7 +161,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] F ART 1 + LOOKS.BIN (ART + CC build): Sharpness 0 -> -5
 - **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
 - **#115 Sharpness Off is ART-only (`caduceus_both_full_ux_sharp_off`): Color Creator look -> stock Sharpness, ART look on the same build -> -5: PASS** (emulator-only)
-  [PASS] bytes: site 0x603be3fb -> gate 0x6055b7e0 -> ir_e 0x6122ad80
+  [PASS] bytes: site 0x603be3fb -> gate 0x602100d7 -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
   [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
   [PASS] movie bitrate: 4K UHD 30/25/24p F = 150 Mbit/s, ulMaxBitrate 157.5 M, rest of table + readers stock
@@ -173,7 +173,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
 
 ## #125 vertical video (`caduceus_art_ux_video_rot`)
-  [PASS] bytes: stubs 0x6122b400 (286 B); gates 0x603e0f40->0x6055b7e0, 0x61308ad0->0x61378e14
+  [PASS] bytes: stubs 0x6122b400 (286 B); gates 0x603e0f40->0x602100d7, 0x61308ad0->0x61378c68
   [PASS] S REC_START: 72 cases (real table states 1..4 = EXIF 1/6/3/8, unknown codes, mute, stale latch)
   [PASS] F REC_FREE: 6 cases (latch cleared, return value and registers kept)
   [PASS] D dispatch: all 32 jump-table entries reach their case (21 distinct; REC_FREE is F) with the stock registers; latch untouched except REC_START

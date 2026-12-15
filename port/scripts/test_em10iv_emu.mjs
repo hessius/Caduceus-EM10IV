@@ -1008,9 +1008,9 @@ json.dump(spec, open('${rsJson}', 'w'))
 }
 
 async function testLayout51() {
-  // #51 v2 layout (EXPERIMENTAL, not the default: rc2 boot loop on camera): gate templates == stock control flow + negatives, frozen legacy layout reproduces the committed
+  // #51 v2 layout (builder default): gate templates == stock control flow + negatives, frozen legacy layout reproduces the committed
   // recipes, and EVERY opt-in release flag stacks (caduceus_both_full_ux_max) and boots with S1/S2 in om-emu.
-  log('\n## #51 layout v2, EXPERIMENTAL opt-in (packed gates, relocation window, all opt-in flags stack)');
+  log('\n## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)');
   const sg = runCmd('python3', ['port/scripts/test_section_gate.py'], { timeout: 600000 });
   if (sg.status !== 0) throw new Error(`test_section_gate failed:\n${sg.stdout}\n${sg.stderr}`);
   for (const line of sg.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
