@@ -74,10 +74,21 @@ hlc_sf_final:
 
 .if ENABLE_ART_UX_SLIDERS
     call  E140_UX_HL_STAGE,[d2,d3,a2,a3],24
+.if ENABLE_BORDER
+    mov   d0,(8,sp)
+    call  E140_UX_BORDER_LEVEL,[d2,d3,a2,a3],24
+    mov   d0,(12,sp)
+    mov   (8,sp),d1
+    or    d1,d0
+    cmp   0,d0
+    beq   hlc_bail
+    bra   hlc_run_pass
+.else
     cmp   0,d0
     beq   hlc_bail
     mov   d0,(8,sp)
     bra   hlc_run_pass
+.endif
 
 hlc_bail:
     mov   (4,sp),a0
@@ -148,8 +159,24 @@ hlc_run_pass:
     mov   (4,sp),a0
     add   6592,a0
     add   d1,a0
+.if ENABLE_BORDER
+    mov   a0,a2                      /* preserve rec across hl_run */
+    mov   (8,sp),d0
+    cmp   0,d0
+    beq   1f
+    call  hl_run,[d2,d3,a2,a3],96    /* preserves a2 */
+1:
+    mov   (12,sp),d0
+    cmp   0,d0
+    beq   hlc_out
+    mov   (4,sp),a1                  /* job */
+    movbu (23,a1),d1                 /* aspect_id 1..9 */
+    mov   a2,a0                      /* rec */
+    call  E140_BD_RUN,[d2,d3,a2,a3],96
+.else
     mov   (8,sp),d0
     call  hl_run,[d2,d3,a2,a3],96
+.endif
 
 hlc_out:
     mov   (4,sp),a0

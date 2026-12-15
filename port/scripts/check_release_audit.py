@@ -24,6 +24,7 @@ def main() -> int:
     cases = [
         ("legacy xpan", "legacy", ["sharp_off", "xpan", "video_rot"]),
         ("v2 xpan", "v2", ["sharp_off", "xpan", "video_rot"]),
+        ("v2 xpan+border", "v2", ["sharp_off", "xpan", "video_rot", "border"]),
         ("v2 xpan test-v2 stack", "v2", ["sharp_off", "movie_4k_150", "rs_probe", "xpan", "video_rot"]),
     ]
     fails = 0

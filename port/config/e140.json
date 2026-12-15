@@ -1279,6 +1279,23 @@
       "length": 7,
       "stock_hex": "dd1debfcfff018",
       "callee": "0x60d480fe"
+    },
+    "border_data_sites": {
+      "note": "#144 Photo Borders (feature_border + feature_art_ux): sid 878 -> 0xF5F1 idx 11, validator record 550 -> stock [0..10] (0x604cdf07) x11, group-8 state 0x18c -> popup on sid 878 / label 0x77. Popup base/count immediates (0x60e89904, 0x60e89919) are in v040_sharp_row_sites.",
+      "extra_sites": [
+        {
+          "site": "0x604d95cc",
+          "length": 4
+        },
+        {
+          "site": "0x604d19d0",
+          "length": 10
+        },
+        {
+          "site": "0x6117df9c",
+          "length": 24
+        }
+      ]
     }
   },
   "ui": {

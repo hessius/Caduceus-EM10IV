@@ -66,6 +66,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
     enable_ux = int("feature_art_ux" in selected)
     if enable_ux and "ux_hl_stage" not in syms_in:
         raise RuntimeError("feature_halation_cpu with feature_art_ux requires ux_hl_stage symbol")
+    enable_border = int("feature_border" in selected)
+    if enable_border:
+        if not enable_ux:
+            raise RuntimeError("feature_halation_cpu with feature_border requires feature_art_ux")
+        if "ux_border_level" not in syms_in or "bd_run" not in syms_in:
+            raise RuntimeError("feature_halation_cpu with feature_border requires ux_border_level and bd_run symbols")
 
     svc = cfg["services"]
     hk_sf = cfg["hooks"]["halation_cpu_sf_word"]
@@ -76,6 +82,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "E140_RESOLVE_LOOK": resolve,
         "E140_UX_HL_STAGE": syms_in.get("ux_hl_stage", 0),
         "ENABLE_ART_UX_SLIDERS": enable_ux,
+        "ENABLE_BORDER": enable_border,
+        "E140_UX_BORDER_LEVEL": syms_in.get("ux_border_level", 0),
+        "E140_BD_RUN": syms_in.get("bd_run", 0),
         "E140_MALLOC": svc["malloc"],
         "E140_FREE": svc["free"],
         "E140_LOCK": svc["bus_lock"],
@@ -104,8 +113,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         # (same per-piece budgets; the Sec 6 tail pieces stay: that tail hosts no gates).
         for sec in (".hlc_entry", ".hlc_passb", ".hlc_hot", ".hlc_box", ".hlc_ztab"):
             lo, hi = regions[sec]
-            at = reloc.allocate(f"feature_halation_cpu {sec}", hi - lo)
-            regions[sec] = (at, at + (hi - lo))
+            sz = 408 if (sec == ".hlc_entry" and enable_border and hi - lo < 408) else (hi - lo)
+            at = reloc.allocate(f"feature_halation_cpu {sec}", sz)
+            regions[sec] = (at, at + sz)
 
     src = render_source(swap=swap)
     blobs, out = assemble_multi_asm(src, regions, syms, audit=False)

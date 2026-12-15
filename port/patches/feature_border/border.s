@@ -1,0 +1,549 @@
+/* ============================================================================
+ * Caduceus OM-D E-M10 Mark IV (E140 v1.1) — Photo Borders (#144 Phase 1)
+ *
+ * Placement: layout v2 relocation window (helpers["reloc"], Sec 6 ext).
+ * Exports:
+ *   - bd_run(a0 = rec, d0 = level -5..+5, d1 = aspect_id 1..9)
+ *   - cr_bdc(d0 = W, d1 = aspect_id 1..9, a0 = frame) -> d0 = W_eff, a0 = frame
+ *
+ * Rules: zero clr aN; zero 0xf9/0xfb forms; zero writes into .text (mr/mp
+ * stored strictly on bd_run's stack frame); zero malloc.
+ * ============================================================================ */
+    .am33_2
+    .text
+    .global _start
+    .global bd_run
+    .global cr_bdc
+    .global data_start
+
+    .equ BD_WORD,    0x80ff80ff
+    .equ BD_BLACK,   0x80008000
+    .equ BD_BUDGET,  24000
+    .equ CR_MR,      32
+    .equ CR_MP,      16
+
+_start:
+
+/* bd_run: `call bd_run,[d2,d3,a2,a3],96`, a0 = buffer record, d0 = level (-5..+5), d1 = aspect_id (1..9).
+ * Frame (passed in a1/a0 to helpers = sp):
+ *   (4,sp)  cur_phys                (44,sp) b_start (right span start pair)
+ *   (8,sp)  P (W_eff / 2 pairs)     (48,sp) budget (pairs remaining in lock)
+ *   (12,sp) H (H_eff rows)          (52,sp) open_slice (-1 closed)
+ *   (16,sp) pitch_bytes             (56,sp) va_base
+ *   (20,sp) bus (phys base)         (60,sp) lock_tok
+ *   (24,sp) B (top/bottom rows)     (64,sp) old_mode
+ *   (28,sp) Bp (left/right pairs)   (68,sp) band (0..2)
+ *   (32,sp) y (also aspect_id temp) (72,sp) mr (outward margin rows)
+ *   (36,sp) band_end                (76,sp) mp (outward margin pairs)
+ *   (40,sp) a_pairs (left pairs)
+ */
+bd_run:
+    mov   d1, (32, sp)               /* save aspect_id across checks */
+    mov   BD_WORD, d2                /* 1..5: white */
+    cmp   0, d0
+    bge   1f
+    not   d0                         /* -1..-5: black */
+    inc   d0
+    mov   BD_BLACK, d2
+1:
+    cmp   1, d0
+    bcs   .Lbd_ret
+    cmp   5, d0
+    bhi   .Lbd_ret
+    add   -1, d0
+    asl2  d0
+    mov   bd_tab, a1
+    add   d0, a1
+    mov   (a1), d3                   /* d3 = width factor (983..4915) */
+
+    /* Record & DRAM bounds checks (matches hl_run + W % 4 == 0, H >= 64) */
+    movhu (8, a0), d0                /* fmt == 0x0302 */
+    cmp   0x0302, d0
+    bne   .Lbd_ret
+    movhu (20, a0), d0               /* off_x | off_y == 0 */
+    movhu (22, a0), d1
+    or    d1, d0
+    bne   .Lbd_ret
+    movhu (12, a0), d0               /* W: 64..8192, W % 4 == 0 */
+    mov   d0, d1
+    add   -64, d1
+    cmp   8129, d1
+    bcc   .Lbd_ret
+    btst  3, d0
+    bne   .Lbd_ret
+    mov   d0, a2                     /* a2 = W */
+    lsr   1, d0
+    mov   d0, (8, sp)                /* P = W / 2 */
+    movhu (10, a0), d1               /* pitch_px >= W */
+    cmp   a2, d1
+    bcs   .Lbd_ret
+    add   d1, d1
+    mov   d1, (16, sp)               /* pitch_bytes */
+    movhu (14, a0), d1               /* H: 64..8192 */
+    mov   d1, a3
+    add   -64, a3
+    cmp   8129, a3
+    bcc   .Lbd_ret
+    mov   d1, (12, sp)               /* H */
+    mov   (16, sp), d0
+    mul   d1, d0                     /* total_bytes = pitch_bytes * H */
+    mov   mdr, d1
+    cmp   0, d1
+    bne   .Lbd_ret                   /* 32-bit overflow */
+    mov   (72, a0), d1               /* rec buffer size >= total_bytes */
+    cmp   d0, d1
+    bcs   .Lbd_ret
+
+    mov   (0, a0), d1                /* phys */
+    mov   d1, (20, sp)
+    add   d1, d0                     /* end = phys + total_bytes */
+    cmp   d1, d0
+    bcs   .Lbd_ret                   /* 32-bit wrap */
+    cmp   0xa0000000, d1
+    bcs   .Lbd_ret
+    cmp   0xb0000000, d1
+    bcc   2f
+    cmp   0xb0000001, d0
+    bcc   .Lbd_ret
+    bra   3f
+2:
+    cmp   0xe0000001, d0
+    bcc   .Lbd_ret
+    cmp   0xc4000000, d1
+    bcc   3f
+    cmp   0xc0000001, d0
+    bcc   .Lbd_ret
+3:
+    /* Crop-aware sub-rectangle + outward margin */
+    mov   a2, d0                     /* d0 = W */
+    mov   (32, sp), d1               /* d1 = aspect_id */
+    mov   sp, a0                     /* a0 = frame */
+    call  cr_bdc, [d2, d3, a2, a3], 28
+    mov   d0, a2                     /* W_eff */
+    mov   (12, sp), d1               /* H_eff */
+    cmp   d1, d0
+    bls   4f
+    mov   d1, d0                     /* S = min(W_eff, H_eff) */
+4:
+    mul   d3, d0
+    lsr   16, d0                     /* B = (S * bd_tab[|level|-1]) >> 16 */
+    cmp   0, d0
+    bne   5f
+    mov   1, d0
+5:
+    mov   d0, (24, sp)               /* B */
+    add   1, d0
+    lsr   1, d0
+    mov   d0, (28, sp)               /* Bp = (B + 1) >> 1 */
+
+    /* Apply outward preview margin mr / mp from stack locals */
+    mov   (72, sp), d0               /* mr */
+    cmp   0, d0
+    beq   6f
+    mov   (24, sp), d1
+    add   d0, d1
+    mov   d1, (24, sp)               /* B += mr */
+    mov   (12, sp), d1
+    add   d0, d1
+    add   d0, d1
+    mov   d1, (12, sp)               /* H += 2 * mr */
+    mov   (16, sp), d1
+    mul   d0, d1
+    mov   (20, sp), d0
+    sub   d1, d0
+    mov   d0, (20, sp)               /* bus -= mr * pitch_bytes */
+6:
+    mov   (76, sp), d0               /* mp */
+    cmp   0, d0
+    beq   7f
+    mov   (28, sp), d1
+    add   d0, d1
+    mov   d1, (28, sp)               /* Bp += mp */
+    mov   (8, sp), d1
+    add   d0, d1
+    add   d0, d1
+    mov   d1, (8, sp)                /* P += 2 * mp */
+    asl2  d0
+    mov   (20, sp), d1
+    sub   d0, d1
+    mov   d1, (20, sp)               /* bus -= 4 * mp */
+7:
+    /* Defensive clamp: B <= H/2, Bp <= P/2 */
+    mov   (12, sp), d0
+    lsr   1, d0
+    mov   (24, sp), d1
+    cmp   d0, d1
+    bls   8f
+    mov   d0, (24, sp)
+8:
+    mov   (8, sp), d0
+    lsr   1, d0
+    mov   (28, sp), d1
+    cmp   d0, d1
+    bls   9f
+    mov   d0, (28, sp)
+9:
+    mov   -1, d0
+    mov   d0, (52, sp)               /* open_slice = -1 */
+    mov   BD_BUDGET, d0
+    mov   d0, (48, sp)               /* budget */
+    clr   d0
+    mov   d0, (68, sp)               /* band = 0 */
+    mov   d0, (32, sp)               /* y = 0 */
+
+.Lbd_band:
+    mov   (68, sp), d0
+    cmp   1, d0
+    beq   .Lbd_b1
+    mov   (8, sp), d1                /* band 0 & 2: full row a_pairs = P, b_start = P */
+    mov   d1, (40, sp)
+    mov   d1, (44, sp)
+    mov   (24, sp), d1               /* band 0 ends at B */
+    cmp   0, d0
+    beq   .Lbd_bend
+    mov   (12, sp), d1               /* band 2 ends at H */
+    bra   .Lbd_bend
+.Lbd_b1:
+    mov   (28, sp), d1               /* band 1: a_pairs = Bp, b_start = P - Bp, ends at H - B */
+    mov   d1, (40, sp)
+    mov   (8, sp), d0
+    sub   d1, d0
+    mov   d0, (44, sp)
+    mov   (12, sp), d1
+    mov   (24, sp), d0
+    sub   d0, d1
+.Lbd_bend:
+    mov   d1, (36, sp)               /* band_end */
+
+.Lbd_row:
+    mov   (32, sp), d0               /* y */
+    mov   (36, sp), d1               /* band_end */
+    cmp   d1, d0
+    bcc   .Lbd_next_band
+
+    mov   (16, sp), d1               /* pitch_bytes */
+    mul   d1, d0
+    mov   (20, sp), d1               /* bus */
+    add   d1, d0
+    mov   d0, (4, sp)                /* row_phys */
+
+    mov   (40, sp), d1               /* a_pairs */
+    cmp   0, d1
+    beq   .Lbd_right
+    mov   sp, a1
+    call  bd_fill_span, [d2, d3, a2, a3], 28
+    cmp   0, d0
+    bne   .Lbd_close_ret
+
+.Lbd_right:
+    mov   (8, sp), d1                /* P */
+    mov   (44, sp), d0               /* b_start */
+    sub   d0, d1                     /* right_pairs = P - b_start */
+    beq   .Lbd_row_done
+    asl2  d0
+    mov   (4, sp), d3                /* row_phys */
+    add   d3, d0                     /* span_phys = row_phys + 4 * b_start */
+    mov   sp, a1
+    call  bd_fill_span, [d2, d3, a2, a3], 28
+    cmp   0, d0
+    bne   .Lbd_close_ret
+
+.Lbd_row_done:
+    mov   (40, sp), d0               /* a_pairs */
+    mov   (8, sp), d1                /* P */
+    add   d1, d0
+    mov   (44, sp), d1               /* b_start */
+    sub   d1, d0                     /* row_pairs = a_pairs + (P - b_start) */
+    mov   (48, sp), d1               /* budget */
+    sub   d0, d1
+    mov   d1, (48, sp)
+    cmp   0, d1
+    bgt   .Lbd_next_row
+    mov   sp, a1
+    call  bd_close, [a2], 8
+    mov   BD_BUDGET, d0
+    mov   d0, (48, sp)
+
+.Lbd_next_row:
+    mov   (32, sp), d0
+    inc   d0
+    mov   d0, (32, sp)
+    bra   .Lbd_row
+
+.Lbd_next_band:
+    mov   (68, sp), d0
+    inc   d0
+    mov   d0, (68, sp)
+    cmp   3, d0
+    blt   .Lbd_band
+
+.Lbd_close_ret:
+    mov   sp, a1
+    call  bd_close, [a2], 8
+.Lbd_ret:
+    ret   [d2, d3, a2, a3], 96
+
+/* bd_fill_span(d0 = cur_phys, d1 = rem_pairs > 0, d2 = fill_word, a1 = frame) -> d0 = 0 OK / 1 err */
+bd_fill_span:
+    mov   d0, (4, sp)                /* cur_phys */
+    mov   d1, d3                     /* rem_pairs */
+    mov   a1, a2                     /* frame */
+.Lfs_lp:
+    mov   (4, sp), d0
+    mov   d3, d1
+    mov   a2, a1
+    call  bd_map, [d2, a2], 16
+    cmp   0, a0
+    beq   .Lfs_err
+    cmp   0, d0
+    beq   .Lfs_err
+    mov   d0, a3                     /* n1 */
+    mov   d0, d1
+1:
+    mov   d2, (a0)
+    add   4, a0
+    add   -1, d1
+    bne   1b
+    mov   a3, d0
+    sub   d0, d3                     /* rem_pairs -= n1 */
+    beq   .Lfs_ok
+    asl2  d0
+    mov   (4, sp), d1
+    add   d0, d1
+    mov   d1, (4, sp)                /* cur_phys += 4 * n1 */
+    bra   .Lfs_lp
+.Lfs_ok:
+    clr   d0
+    ret   [d2, d3, a2, a3], 28
+.Lfs_err:
+    mov   1, d0
+    ret   [d2, d3, a2, a3], 28
+
+/* cr_bdc(d0 = W, d1 = aspect_id, a0 = bd_run frame) -> d0 = W_eff, a0 = frame */
+cr_bdc:
+    mov   a0, a3                     /* frame */
+    mov   d0, a2                     /* W */
+    clr   d0
+    mov   d0, (72, a3)               /* mr = 0 */
+    mov   d0, (76, a3)               /* mp = 0 */
+
+    mov   d1, d0
+    add   -1, d0
+    cmp   9, d0
+    bcs   1f
+    mov   0x3081, d0
+    clr   d1
+    mov   0, a0
+    call  E140_PROP_GETTER, [d2, d3], 12
+    add   -1, d0
+    cmp   9, d0
+    bcc   9f
+1:
+    asl   3, d0
+    mov   cr_bdt, a0
+    add   d0, a0                     /* a0 -> record */
+    movbu (0, a0), d1                /* side */
+    cmp   0, d1
+    beq   9f
+
+    mov   a2, d0                     /* side == 1: X = W */
+    cmp   1, d1
+    beq   2f
+    mov   (12, a3), d0               /* side == 2: X = H */
+2:
+    movbu (1, a0), d1                /* num */
+    mul   d1, d0
+    movhu (4, a0), d1                /* add */
+    add   d1, d0
+    movbu (3, a0), d2                /* q */
+    movbu (2, a0), d1                /* den */
+    asl   d2, d1                     /* den << q */
+    clr   d3
+    mov   d3, mdr
+    divu  d1, d0
+    asl   d2, d0                     /* Xc */
+
+    movbu (0, a0), d1                /* side */
+    cmp   1, d1
+    bne   5f
+    mov   (12, a3), d1               /* H */
+    cmp   d1, d0
+    bcc   9f
+    mov   d0, (12, a3)               /* H = Hc */
+    sub   d0, d1                     /* H - Hc */
+    lsr   1, d1
+    lsr   1, d1
+    add   d1, d1                     /* y0 = ((H - Hc) >> 1) & ~1 */
+    mov   d1, d3
+    cmp   CR_MR, d3
+    bls   3f
+    mov   CR_MR, d3
+3:
+    mov   d3, (72, a3)               /* mr */
+    mov   (16, a3), d0               /* pitch_bytes */
+    mul   d0, d1
+    mov   (20, a3), d0
+    add   d1, d0
+    mov   d0, (20, a3)               /* bus += y0 * pitch_bytes */
+    bra   9f
+
+5:
+    mov   a2, d1                     /* W */
+    cmp   d1, d0
+    bcc   9f
+    mov   d0, a2                     /* W = Wc */
+    sub   d0, d1                     /* W - Wc */
+    mov   d1, d3
+    lsr   2, d3
+    cmp   CR_MP, d3
+    bls   6f
+    mov   CR_MP, d3
+6:
+    mov   d3, (76, a3)               /* mp */
+    mov   (20, a3), d2
+    add   d1, d2
+    mov   d2, (20, a3)               /* bus += (W - Wc) */
+    lsr   1, d0
+    mov   d0, (8, a3)                /* P = Wc / 2 */
+
+9:
+    mov   a2, d0
+    mov   a3, a0
+    ret   [d2, d3, a2, a3], 28
+
+/* bd_map(d0 = phys_addr, d1 = wanted_pairs, a1 = frame) -> a0 = cached_va (0 on fail), d0 = n1 */
+bd_map:
+    mov   d1, (4, sp)
+    mov   a1, a2
+    mov   d0, d2
+    lsr   27, d0
+    mov   (52, a2), d1               /* open_slice */
+    cmp   d1, d0
+    beq   3f
+    mov   a2, a1
+    call  bd_close, [a2], 8
+    mov   d2, d0
+    call  bd_open, [d2, d3, a2, a3], 32
+    cmp   0, a0
+    bne   2f
+    call  E140_UNLOCK, [d2], 8
+    mov   0, a0
+    ret   [d2, a2], 16
+2:
+    mov   d0, (60, a2)               /* lock_tok */
+    mov   d1, (64, a2)               /* old_mode */
+    mov   d2, d0
+    lsr   27, d0
+    mov   d0, (52, a2)               /* open_slice */
+    add   -0x40000000, a0
+    mov   a0, d0
+    and   0xf8000000, d0
+    mov   d0, (56, a2)               /* va_base */
+3:
+    mov   d2, d0
+    and   0x07ffffff, d0
+    mov   (56, a2), d1
+    or    d0, d1
+    mov   d1, a0                     /* cached va */
+    mov   0x08000000, d1
+    sub   d0, d1
+    lsr   2, d1                      /* rem_slice_pairs */
+    mov   (4, sp), d0
+    cmp   d1, d0
+    bls   9f
+    mov   d1, d0
+9:
+    ret   [d2, a2], 16
+
+/* bd_close(a1 = frame) */
+bd_close:
+    mov   a1, a2
+    mov   (52, a2), d0
+    cmp   -1, d0
+    beq   9f
+    mov   -1, d0
+    mov   d0, (52, a2)
+    mov   (64, a2), d0
+    cmp   -1, d0
+    bne   1f
+    call  E140_FLUSH, [d2, d3], 16
+    bra   2f
+1:
+    call  E140_MODESET, [d2, d3, a2], 20
+2:
+    mov   (60, a2), d0
+    call  E140_UNLOCK, [d2], 8
+9:
+    ret   [a2], 8
+
+/* bd_open(d0 = phys) -> a0 = uncached_va (0 on fail), d0 = lock_tok, d1 = old_mode (-1 if unchanged) */
+bd_open:
+    mov   d0, a3
+    clr   d0
+    call  E140_LOCK, [d2], 8
+    mov   d0, a2
+    mov   -1, d2
+    mov   a3, d0
+    cmp   0xb0000000, d0
+    bcc   1f
+    mov   a3, a0
+    bra   8f
+1:
+    lsr   27, d0
+    add   -0x16, d0
+    mov   d0, d3
+    call  E140_MODEGET, [], 0
+    mov   bd_mtab, a1
+    movbu (d3, a1), d1
+    cmp   d1, d0
+    beq   2f
+    mov   d0, d2
+    mov   a3, a0
+    call  E140_WINMAP, [d2, d3, a2, a3], 28
+    bra   8f
+2:
+    mov   bd_btab, a1
+    movbu (d3, a1), d1
+    asl   24, d1
+    mov   a3, d0
+    and   0x07ffffff, d0
+    or    d1, d0
+    mov   d0, a0
+8:
+    mov   a2, d0
+    mov   d2, d1
+    ret   [d2, d3, a2, a3], 32
+
+/* ============================================================================
+ * Read-only Data Tables (never executed)
+ * ============================================================================ */
+    .balign 4
+data_start:
+bd_tab:
+    .long 983, 1966, 2949, 3932, 4915
+
+cr_bdt:
+    /* by Image Aspect id 1..9: {u8 side, u8 num, u8 den, u8 q, u16 add, u16 0} */
+    .byte 0, 0, 0, 0
+    .hword 0, 0                      /* 1: 4:3 */
+    .byte 1, 2, 3, 3
+    .hword 23, 0                     /* 2: 3:2 */
+    .byte 1, 9, 16, 3
+    .hword 127, 0                    /* 3: 16:9 */
+    .byte 2, 1, 1, 4
+    .hword 0, 0                      /* 4: 1:1 */
+    .byte 2, 5, 4, 4
+    .hword 32, 0                     /* 5: 5:4 */
+    .byte 1, 24, 65, 4
+    .hword 520, 0                    /* 6: XPan 65:24 */
+    .byte 1, 9, 21, 4
+    .hword 168, 0                    /* 7: 21:9 */
+    .byte 0, 0, 0, 0
+    .hword 0, 0                      /* 8: 7:5 */
+    .byte 2, 3, 4, 4
+    .hword 32, 0                     /* 9: 3:4 */
+
+bd_btab:
+    .byte 0xb0, 0xb8, 0xb0, 0xb0, 0xb0, 0xb8
+bd_mtab:
+    .byte 0, 0, 2, 3, 4, 4

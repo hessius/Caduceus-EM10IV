@@ -38,6 +38,9 @@
     .global ux_hl_weight
     .global ux_hl_stage
     .global ux_glow_lv
+.if ENABLE_BORDER
+    .global ux_border_level
+.endif
     .global data_start
 
     .equ P_SD_STATE,   6
@@ -455,7 +458,15 @@ ux_hl_should_run:
     mov     a2, a1
     call    ux_halo_read, [d2, d3, a2, a3], 24
     cmp     0, d0
+.if ENABLE_BORDER
+    bne     .Lsr_on
+    mov     a2, a1
+    call    ux_border_level, [d2, d3, a2, a3], 24
+    cmp     0, d0
     beq     .Lsr_skip
+.else
+    beq     .Lsr_skip
+.endif
 .Lsr_on:
 .if ENABLE_GRAIN
     mov     a2, a1
@@ -576,6 +587,36 @@ ux_glow_lv:
 1:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
+
+.if ENABLE_BORDER
+/* ============================================================================
+ * 6c. ux_border_level(a1 = look_rec) -> d0 = signed -5..+5 (0 if Off/invalid)
+ *     Reads sid 878 (0xF5F1 idx 11): 0=Off, 1..5=Black -1..-5, 6..10=White +5..+1.
+ *     Preserves a1.
+ * ============================================================================ */
+ux_border_level:
+    mov     a1, a2
+    PROP_GET  0xF5F1, 11
+    mov     a2, a1
+    cmp     10, d0
+    bhi     .Lbd_off
+    cmp     0, d0
+    beq     .Lbd_done                /* 0 -> 0 (Off) */
+    cmp     5, d0
+    bhi     .Lbd_white               /* 6..10 -> +(11 - raw) = +5..+1 */
+    not     d0                       /* 1..5  -> -raw        = -1..-5 */
+    inc     d0
+    ret     [d2, d3, a2, a3], 24
+.Lbd_white:
+    mov     11, d1
+    sub     d0, d1
+    mov     d1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lbd_off:
+    clr     d0
+.Lbd_done:
+    ret     [d2, d3, a2, a3], 24
+.endif
 
 /* ============================================================================
  * 7. ART Left-Hand Sidebar Hooks (0x13c3: row2..4 + icon2..4)
@@ -1984,6 +2025,19 @@ ux_custom_str_tbl:
     .hword 0x7f28, (.Ls_clarity - ux_str_pool)
     .hword 0x7f29, (.Ls_sharpness - ux_str_pool)
     .hword 0x7f2a, (.Ls_camera - ux_str_pool)
+.if ENABLE_BORDER
+    .hword 0x7f2b, (.Ls_border - ux_str_pool)
+    .hword 0x7f2c, (.Ls_white_1 - ux_str_pool)
+    .hword 0x7f2d, (.Ls_white_2 - ux_str_pool)
+    .hword 0x7f2e, (.Ls_white_3 - ux_str_pool)
+    .hword 0x7f2f, (.Ls_white_4 - ux_str_pool)
+    .hword 0x7f30, (.Ls_white_5 - ux_str_pool)
+    .hword 0x7f31, (.Ls_black_1 - ux_str_pool)
+    .hword 0x7f32, (.Ls_black_2 - ux_str_pool)
+    .hword 0x7f33, (.Ls_black_3 - ux_str_pool)
+    .hword 0x7f34, (.Ls_black_4 - ux_str_pool)
+    .hword 0x7f35, (.Ls_black_5 - ux_str_pool)
+.endif
     .hword 0, 0
 
 ux_str_tbl:
@@ -2097,6 +2151,30 @@ ux_str_pool:
     .hword 'H','i','g','h','l','i','g','h','t',' ','T','i','n','t',0
 .Ls_highlight_amt:
     .hword 'H','i','g','h','l','i','g','h','t',' ','A','m','o','u','n','t',0
+.if ENABLE_BORDER
+.Ls_border:
+    .hword 'B','o','r','d','e','r',0
+.Ls_white_1:
+    .hword 'W','h','i','t','e',' ','+','1',0
+.Ls_white_2:
+    .hword 'W','h','i','t','e',' ','+','2',0
+.Ls_white_3:
+    .hword 'W','h','i','t','e',' ','+','3',0
+.Ls_white_4:
+    .hword 'W','h','i','t','e',' ','+','4',0
+.Ls_white_5:
+    .hword 'W','h','i','t','e',' ','+','5',0
+.Ls_black_1:
+    .hword 'B','l','a','c','k',' ','-','1',0
+.Ls_black_2:
+    .hword 'B','l','a','c','k',' ','-','2',0
+.Ls_black_3:
+    .hword 'B','l','a','c','k',' ','-','3',0
+.Ls_black_4:
+    .hword 'B','l','a','c','k',' ','-','4',0
+.Ls_black_5:
+    .hword 'B','l','a','c','k',' ','-','5',0
+.endif
 
     .balign 2
 art_var62_ids:
