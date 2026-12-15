@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#51 frozen-layout check: rebuild committed release recipes from source with `--layout legacy` and compare.
+"""#51 frozen-layout check: rebuild committed release recipes from source with the frozen (pre-load-order-fix) placement `legacy-frozen` and compare.
 
 For each tag, re-runs the release build's module composition (modules, film entry, fw version from the
 recipe) with the frozen pre-#51 placement and asserts the edit list is identical to
@@ -35,7 +35,7 @@ def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
     base, _ux, _em = B.release_modules(rel["ux"] if not film_entry else "art_filter", film_entry)
     extra = [m for m in rel["modules"] if m not in base]
     spec, _rows, _ux = B.build_release_spec(cfg, by_kind, tag, rel["ux"] if not film_entry else "art_filter",
-                                            rel["fw_version"], film_entry, extra or None, layout="legacy")
+                                            rel["fw_version"], film_entry, extra or None, layout=B.FROZEN_LAYOUT)
     if spec["modules"] != rec["modules"]:
         return False, f"module list differs: {spec['modules']} != {rec['modules']}"
     skip = CHANGED_SINCE.get(tag)

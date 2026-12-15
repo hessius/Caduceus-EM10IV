@@ -1,7 +1,7 @@
 """Section-load gates for Caduceus hooks (#114).
 
 Why: at boot the camera copies the main block's sections from flash to DRAM one at a
-time, in the order 1, 7, 2, 3, 4, 5, 6, 8, 9 (`load_section` 0x600457f5 ORs bit n-1 into
+time, in the order 1, 7, 2, 3, 4, 5, 6, 8, 9 (E-P7 assumption; E140 is probably 1..9, see LOAD_ORDER_SEQ; `load_section` 0x600457f5 ORs bit n-1 into
 COPIED 0xa272e474; stock code that needs a section waits on that bit, 0x6004587a). Stock
 code in an early section can therefore run while a later section is still unloaded. A hook
 whose site is in section S but whose code lives in a later-loaded section T jumps into
@@ -26,8 +26,16 @@ import tempfile
 from pathlib import Path
 
 COPIED_HI = 0xA272E475           # byte 1 of the COPIED mask; bit 0 = section 9 (copied last)
-LOAD_ORDER = (1, 7, 2, 3, 4, 5, 6, 8, 9)
+# Two candidate load orders. E140 camera boot (movie_log_bootloop.md, static analysis, NOT camera-proven) copies
+# 1..9 in sequence (two loader tasks); the E-P7 order 1,7,2,3,4,5,6,8,9 was the old assumption. Until one is
+# proven, a hook/gate may reach a section only if it is loaded no later than the site's section in BOTH orders
+# (= same section, or an earlier section number that is not Sec 7 for a Sec 2..6 site). LAYOUT_FROZEN keeps the
+# old single-order (EP7) rule ONLY so committed pre-fix recipes still rebuild byte-identically.
+LOAD_ORDER_SEQ = (1, 2, 3, 4, 5, 6, 7, 8, 9)
+LOAD_ORDER = (1, 7, 2, 3, 4, 5, 6, 8, 9)          # E-P7 order (frozen layout / recipes only)
+RANK_SEQ = {s: i for i, s in enumerate(LOAD_ORDER_SEQ)}
 RANK = {s: i for i, s in enumerate(LOAD_ORDER)}
+LAYOUT_FROZEN = "legacy-frozen"                   # reproducibility only; never for a new --release
 HEAD_END = 0x600D7800            # below section 1: resident from reset (always present)
 SECTIONS = {                     # (start, loaded_end), port/docs/space_audit.md section 3
     1: (0x600D7800, 0x60210800), 2: (0x6028F800, 0x6055B800), 3: (0x6057B200, 0x605B2000),
@@ -167,12 +175,16 @@ def section_of(addr: int) -> int:
     return -1
 
 
-def loads_later(target_sec: int, site_sec: int) -> bool:
+def loads_later(target_sec: int, site_sec: int, frozen: bool = False) -> bool:
+    """True if code in target_sec may be unloaded while the site's section code runs (in either order unless
+    frozen, where only the old E-P7 order counts)."""
     if target_sec <= 0 or site_sec < 0:
         return False
     if site_sec == 0:              # resident code can run before any section is copied
         return True
-    return RANK[target_sec] > RANK[site_sec]
+    if RANK[target_sec] > RANK[site_sec]:
+        return True
+    return (not frozen) and RANK_SEQ[target_sec] > RANK_SEQ[site_sec]
 
 
 def in_caduceus(addr: int) -> bool:
@@ -273,10 +285,13 @@ POOLS_V2 = [
 ]
 
 
-def _gate_order(hooks: list) -> list:
-    """v2: most constrained hook sites first (earliest-loaded site section = fewest eligible pools);
-    stable within a section so the layout is deterministic."""
-    return sorted(hooks, key=lambda h: RANK.get(section_of(h[2]), -1) if section_of(h[2]) > 0 else -1)
+def _gate_order(hooks: list, frozen: bool = False) -> list:
+    """v2: most constrained hook sites first (fewest eligible pool sections); stable within a section so the
+    layout is deterministic."""
+    def key(h):
+        s = section_of(h[2])
+        return sum(1 for t in LOAD_ORDER if not loads_later(t, s, frozen)) if s > 0 else 0
+    return sorted(hooks, key=key)
 
 
 def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, selected=(),
@@ -287,7 +302,8 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
     4 B guard between them), kept so committed recipes rebuild byte-identically from source.
     layout "v2": gates are byte-packed (AM33 code needs no alignment; a gate is never a branch target except
     its own entry), placed most-constrained site first into the latest-loaded eligible pool."""
-    packed = layout != "legacy"
+    frozen = layout == LAYOUT_FROZEN
+    packed = layout not in ("legacy", LAYOUT_FROZEN)
     free = _free_ranges(edits, have_ext, POOLS_V2 if packed else None, selected)
     gate_edits: list[dict] = []
     report: list[dict] = []
@@ -295,7 +311,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
 
     hooks = list(_hook_edges(edits))
     if packed:
-        hooks = _gate_order(hooks)
+        hooks = _gate_order(hooks, frozen)
     for e, kind, site, target in hooks:
         tmpl = JMP_TEMPLATES.get(site) if kind == "jmp" else PTR_TEMPLATES.get(site)
         site_sec = section_of(site)
@@ -303,7 +319,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
             continue                          # audited below (fails if unsafe)
         deps = tmpl[3] if kind == "jmp" and len(tmpl) > 3 else ()
         deps = (deps,) if isinstance(deps, str) else deps
-        if not (loads_later(section_of(target), site_sec) or any(d in selected for d in deps)):
+        if not (loads_later(section_of(target), site_sec, frozen) or any(d in selected for d in deps)):
             continue                          # target already copied whenever the site runs
         if kind == "jmp":
             name, stock_asm, path_asm = tmpl[:3]
@@ -325,10 +341,10 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
         order = free if packed else sorted(free, key=lambda f: f[0] != site_sec)   # legacy: own section first
         for fr in order:
             sec, a, b = fr
-            if site_sec > 0 and RANK[sec] > RANK[site_sec]:
-                continue
             if site_sec == 0:
                 raise RuntimeError(f"section gate {name}: site {site:#x} is resident code; no pool loads before it")
+            if loads_later(sec, site_sec, frozen):          # pool must be loaded no later than the site, both orders
+                continue
             blob, _ = assemble_asm(src, a, bsyms, audit=True)
             if blob[:7] != bytes.fromhex("fe0275e472a201"):
                 raise RuntimeError(f"section gate {name}: unexpected gate encoding {blob[:7].hex()}")
@@ -354,15 +370,15 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
         report.append({"name": name, "site": site, "target": target, "gate": gaddr, "len": len(blob)})
 
     out = edits + gate_edits
-    audit(out)
+    audit(out, frozen=frozen)
     return out, allow, report
 
 
-def audit(edits: list[dict]) -> None:
+def audit(edits: list[dict], frozen: bool = False) -> None:
     """Fail if any hook reaches code in a section that loads later than the hook's site."""
     bad = []
     for e, kind, site, target in _hook_edges(edits):
-        if loads_later(section_of(target), section_of(site)):
+        if loads_later(section_of(target), section_of(site), frozen):
             bad.append(f"{site:#x} (sec {section_of(site)}) -> {target:#x} (sec {section_of(target)}): {e['why'][:70]}")
     if bad:
         raise RuntimeError("SECTION-ORDER AUDIT FAIL: hooks into later-loaded sections without a gate:\n  "
@@ -401,7 +417,8 @@ def _sweep(objdump: Path, blob: bytes, base: int) -> dict[int, tuple[str, str]]:
     return out
 
 
-def reach_audit(edits: list[dict], objdump: Path, gate_addrs=(), *, max_insns: int = 50000) -> list[str]:
+def reach_audit(edits: list[dict], objdump: Path, gate_addrs=(), *, max_insns: int = 50000,
+                frozen: bool = False) -> list[str]:
     """Return violations: (site sec S) ungated hook -> ... -> Caduceus code/data in a section loading after S."""
     blobs = []
     for e in edits:
@@ -446,7 +463,7 @@ def reach_audit(edits: list[dict], objdump: Path, gate_addrs=(), *, max_insns: i
                 op, args = ins
                 for v in re.findall(r"0x([0-9a-f]{8})|\b(1[56]\d{8})\b", args):
                     val = int(v[0], 16) if v[0] else int(v[1])
-                    if in_caduceus(val) and val not in gates and loads_later(section_of(val), s):
+                    if in_caduceus(val) and val not in gates and loads_later(section_of(val), s, frozen):
                         if guarded(pc, val):
                             continue
                         bad.append(f"{site:#x} (sec {s}) -> {target:#x} ... {pc:#x}: {op} {args} "

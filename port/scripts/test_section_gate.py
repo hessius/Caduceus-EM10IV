@@ -134,7 +134,37 @@ def main() -> int:
         raise AssertionError("template/stock mismatch must fail")
     # 4e. gated hook placed in v2 lands in Sec 2 and the site jumps to it
     out, _allow, rep = G.apply([dict(hook), blob], B.assemble_asm, have_ext=True, objdump=B.OBJDUMP, layout="v2")
-    assert rep and G.RANK[G.section_of(rep[0]["gate"])] <= G.RANK[2], rep
+    assert rep and not G.loads_later(G.section_of(rep[0]["gate"]), 2), rep
+    # 4g. both-orders rule: a Sec 2 site may use gates only in Sec 1/2, never Sec 7 (loaded after Sec 6 in 1..9)
+    for site_sec in (2, 3, 4, 5, 6):
+        assert G.loads_later(7, site_sec) and not G.loads_later(1, site_sec), site_sec
+    assert not G.loads_later(7, 7) and not G.loads_later(1, 7) and G.loads_later(2, 7) and G.loads_later(6, 7)
+    assert not G.loads_later(7, 8) and not G.loads_later(6, 8) and G.loads_later(9, 8) and G.loads_later(1, 0)
+    assert G.loads_later(2, 7, frozen=True) and not G.loads_later(7, 2, frozen=True), "frozen = EP7 order"
+    # 4h. Sec 2 site, only the Sec 7 tail has space: refused in legacy and v2 (the old placement would use it)
+    sec7_only = [{"kind": "0x100", "addr": f"{lo:#010x}", "expect": "ff" * (hi - lo), "new": "00" * (hi - lo), "why": "fill"}
+                 for sec, lo, hi, *_m in G.POOLS_V2 if sec != 7]
+    for layout in ("legacy", "v2"):
+        try:
+            G.apply([dict(hook)] + sec7_only + [blob], B.assemble_asm, have_ext=True, objdump=B.OBJDUMP, layout=layout)
+        except RuntimeError as exc:
+            assert "no free gate space" in str(exc), exc
+        else:
+            raise AssertionError(f"{layout}: a Sec 2 site must not get a Sec 7 gate")
+    out7, _a, rep7 = G.apply([dict(hook)] + sec7_only + [blob], B.assemble_asm, have_ext=True, objdump=B.OBJDUMP,
+                             layout=G.LAYOUT_FROZEN)
+    assert G.section_of(rep7[0]["gate"]) == 7, rep7          # frozen layout: old placement, reproducibility only
+    # 4i. an ungated/gated direct jump from a Sec 2 site into Sec 7 code is an audit failure (new rule), fine frozen
+    sec7blob = {"kind": "0x100", "addr": "0x61378c68", "expect": "ff", "new": "f0fc", "why": "test target (rets)"}
+    jmp7, _ = B.assemble_asm(".am33_2\n.text\n.global _start\n_start:\n jmp t\n", site, {"t": 0x61378C68}, audit=False)
+    hook7 = dict(hook, new=(jmp7 + b"\xcb\xcb").hex())
+    try:
+        G.audit([hook7, sec7blob])
+    except RuntimeError as exc:
+        assert "SECTION-ORDER AUDIT FAIL" in str(exc)
+    else:
+        raise AssertionError("Sec 2 -> Sec 7 jump must fail the audit")
+    G.audit([hook7, sec7blob], frozen=True)
     # 4f. relocation window: an edit inside the window but outside every placement is refused
     from module_layout import SectionTailAllocator
     alloc = SectionTailAllocator(*B.RELOC_WINDOW, align=4)

@@ -318,6 +318,10 @@ def load_patch_module(name: str):
 # (v0.5.0-rc2) boot-looped in P/A/S/M (cause unproven, port/docs/rc3_bootloop.md). Opt in with --layout v2 only.
 LAYOUTS = ("legacy", "v2")
 DEFAULT_LAYOUT = "legacy"
+# "legacy-frozen" = the pre-load-order-fix gate placement (Sec 7 tail gates for Sec 2 sites, old E-P7 order rule).
+# Reproducibility ONLY: check_frozen_layout.py rebuilds committed recipes with it. Not an argparse choice, and
+# build_release()/--release refuse it, so no new release can use the unsound placement.
+FROZEN_LAYOUT = section_gate.LAYOUT_FROZEN
 V2_WARNING = ("WARNING: layout v2 is EXPERIMENTAL: the v0.5.0-rc2 camera build with it boot-looped in P/A/S/M "
               "(port/docs/rc3_bootloop.md). Do not flash it unless that is what you are testing.")
 # v2: Sec 6 extension window for code relocated out of the early tails (#51), placed by the allocator in
@@ -334,7 +338,7 @@ RELOC_WINDOW = RELOC_WINDOWS[0][:2]
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
                   film_entry: str | None = None, layout: str | None = None):
     layout = layout or DEFAULT_LAYOUT
-    if layout not in LAYOUTS:
+    if layout not in LAYOUTS + (FROZEN_LAYOUT,):
         raise RuntimeError(f"unknown layout {layout!r}; expected one of {LAYOUTS}")
     all_edits = []
     allow_sites = set()
@@ -355,7 +359,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         layout=layout,
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
-                    if need in mod_names), None) if layout != "legacy" else None,
+                    if need in mod_names), None) if layout == "v2" else None,
     )
     for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
@@ -388,7 +392,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     )
     allow_sites.update(gate_allow)
     # #51: everything an UNGATED hook can reach must be copied no later than its site (transitive #114 check).
-    reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report])
+    reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report],
+                                     frozen=layout == FROZEN_LAYOUT)
     if reach:
         raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
                            + "\n  ".join(reach))
@@ -408,7 +413,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         "edits": all_edits,
         "allowlisted_sites": [[lo, hi] for lo, hi in sorted(allow_sites)],
     }
-    if layout != "legacy":
+    if layout == "v2":
         spec["layout"] = layout
     return spec, rows, component_patches
 
@@ -1048,6 +1053,9 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
                   extra_modules: list[str] | None = None, layout: str | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
+    if layout == FROZEN_LAYOUT:
+        raise RuntimeError(f"layout {FROZEN_LAYOUT!r} (unsound pre-fix gate placement) is for recipe "
+                           "reproducibility only and cannot be used for a new release")
     if with_thumbnails:
         raise RuntimeError(
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
