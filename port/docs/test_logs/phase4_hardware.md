@@ -951,3 +951,26 @@ are plain text.
 Live view vs JPEG in XPan (user, 2026-12-15): the top and bottom edges of live view match the saved JPEG (no extra
 height), but the picture is squished. This is the outcome predicted in `xpan_liveview.md` (source crop already 65:24,
 output box wrong). Not reported: 21:9, the measured squeeze ratio, and whether the picture area is 16:9 or 4:3.
+
+## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `emulator-only`
+
+- **Do not flash** `v0.5.0-rc1`, `rc2`, `rc3`, `test-flat`, `v0.4.1-test-all-cc`, `v0.4.1-test-all-cc2` (early code in Sec 7; see `port/docs/load_order_check.md`).
+- **Build:** `dist/v0.5.0-rc4/`, recipe `port/releases/v0.5.0-rc4/edits.json` (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5`, legacy layout). `DCOLYMP/E1409999.BIN` SHA-256 `547813475bbcd394de239ec93bcf284e2d9d4225be0d9116ed8e19da3551bc8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- Movie Log is the 19 B in-place edit at `0x6031c64e` (no `ml_e` code at `0x6122bc00`). IR swap variants "do not fit" (expected).
+- **Pre-flight:** battery 100 %; separate labelled restore SD card with `dist/v0.5.0-rc4/restore/E1409999.BIN` in `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report.
+
+Checklist, most important first (`analysis/guess` until reported):
+- [ ] 1. Cold boot x5 in **P with a film sim set** (state that looped in rc3; suspected timing race, one good boot proves little), then x2 each in A, S, M, ART, Movie.
+- [ ] 2. Same exposure, Movie + Muted vs Movie + Natural: is Muted clearly flatter in live view and in the file? "Picture mode 3 = Muted" is unproven on E140: if Muted looks normal, try the other picture modes and note which turns flat. Stills in Muted must look stock.
+- [ ] 3. 4K 30p smoothness.
+- [ ] 4. Two film-sim stills plus one grain/halation still.
+
+## 30. v0.5.0-test-v2 (flash second) — NOT BUILT
+
+`--xpan --movie-4k-150 --rs-probe --layout v2` fails the builder's section-tail audit: edit at `0x6087bd4e..0x6087bd62` is not in a proven tail or allowlisted site (same for `--xpan` legacy, `test-xpan3`). Needs a source/allowlist change; no checklist until built.
+
+## 31. Fallback `v0.5.0-test-v2-min` (cold boots only) — `emulator-only`
+
+- `dist/v0.5.0-test-v2-min/`, `--movie-4k-150 --layout v2`, no xpan/rs-probe. `DCOLYMP/E1409999.BIN` SHA-256 `4728c60eb0c1d972a4fc958f9223c7c5acdabfa97ad4379773b931a41911472d`; restore `9de6891f...bdbb579`. Same pre-flight as section 29.
+- [ ] Cold boots as section 29 step 1. Boots = layout v2 is fine; loops = layout itself at fault.
