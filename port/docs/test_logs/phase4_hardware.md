@@ -967,11 +967,25 @@ Checklist, most important first (`analysis/guess` until reported):
 - [ ] 3. 4K 30p smoothness.
 - [ ] 4. Two film-sim stills plus one grain/halation still.
 
-## 30. v0.5.0-test-v2 (flash second) — NOT BUILT
+## 30. v0.5.0-test-v2 (flash second): layout v2 + XPan live view + 4K 150M + rs probe — `emulator-only`
 
-`--xpan --movie-4k-150 --rs-probe --layout v2` fails the builder's section-tail audit: edit at `0x6087bd4e..0x6087bd62` is not in a proven tail or allowlisted site (same for `--xpan` legacy, `test-xpan3`). Needs a source/allowlist change; no checklist until built.
+- **Build:** `dist/v0.5.0-test-v2/`, recipe `port/releases/v0.5.0-test-v2/edits.json` (`--film-entry full-ux --sharp-off --xpan --movie-4k-150 --rs-probe --layout v2 --fw-version 0.5`, video rotation default, no IR swap, no movie log: `0x6031c64e` stock). `DCOLYMP/E1409999.BIN` SHA-256 `f4162f0d9e8d82ad9a97572eaf09ca20579fa753d431cf8533eeb3653e8b2324`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- Layout v2 boot-looped in rc2 (cause suspected to be the movie log, not the layout: rc3-nolog booted). This build tests v2 without the log. Includes the XPan live-view edits (`docs/xpan_liveview.md`) and the label hook `0x60d0c509`.
+- **Pre-flight:** as section 29 (battery 100 %, separate labelled restore SD with `dist/v0.5.0-test-v2/restore/E1409999.BIN` in `DCOLYMP/`, never power off or pull the card while the LED is solid, delete `DCOLYMP/*.BIN` from the shooting card after flashing). Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped, then flash `v0.5.0-test-xpan3` (section 31).
+
+Checklist, most important first (`analysis/guess` until reported):
+- [ ] 1. Cold boot x5 in **P with a film sim set**, then x2 each in A, S, M, ART and Movie.
+- [ ] 2. Menu labels: XPan and 21:9 are filled boxes with the text fitting inside (rc3-test-xpan had inverted labels and a span label a few pixels too wide).
+- [ ] 3. Live view with XPan and with 21:9: at boot and after the first half second it stays a natural-looking wide band (not squished into 4:3), top and bottom match the saved JPEG. Try Natural and a film sim.
+- [ ] 4. AF frame and touch AF position in XPan and 21:9 land where you touch.
+- [ ] 5. JPEG sizes of XPan and 21:9 stills (expected 5184x1920 / 5184x2224), 4:3 and 16:9 unchanged.
+- [ ] 6. 4K 30p smoothness (rc2 lagged at about 6 fps).
+- [ ] 7. M mode 1/4000 single frame: silent (electronic readout probe), everything else stock.
+- [ ] 8. One grain/halation still.
 
 ## 31. Fallback `v0.5.0-test-v2-min` (cold boots only) — `emulator-only`
 
 - `dist/v0.5.0-test-v2-min/`, `--movie-4k-150 --layout v2`, no xpan/rs-probe. `DCOLYMP/E1409999.BIN` SHA-256 `4728c60eb0c1d972a4fc958f9223c7c5acdabfa97ad4379773b931a41911472d`; restore `9de6891f...bdbb579`. Same pre-flight as section 29.
 - [ ] Cold boots as section 29 step 1. Boots = layout v2 is fine; loops = layout itself at fault.
+- [ ] **`v0.5.0-test-xpan3`** (only if test-v2 loops): `dist/v0.5.0-test-xpan3/`, recipe `port/releases/v0.5.0-test-xpan3/edits.json`, `--film-entry full-ux --sharp-off --xpan --fw-version 0.5`, legacy layout, no movie log. `DCOLYMP/E1409999.BIN` SHA-256 `2db62cc2ddce25ac854e7636c65db60aa25fd8544af16c2139e2ae742b21fc94`; restore `9de6891f...bdbb579`. Same pre-flight as section 29. Run items 1-5 of section 30 (cold boots, menu labels, XPan/21:9 live view, AF/touch AF, JPEG sizes); `emulator-only` until reported. Boots with the right live view = layout v2 is the problem; loops = the XPan live-view edits are.
