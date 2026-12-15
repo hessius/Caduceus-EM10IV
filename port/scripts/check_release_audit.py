@@ -40,6 +40,14 @@ def main() -> int:
         ("v2 movie_rate + every flag", "v2", "full-ux",
          ["sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "rs_probe", "movie_rate",
           "movie_still_fx"], "feature_movie_rate"),
+        # #142 crash logger: the rc5 release flag set plus --crash-log (v2: cl_nmi fixed at 0x60210080 in the Sec 1 tail,
+        # gates packed around it), alone and with every flag; legacy keeps cl_nmi in the Sec 6 ext
+        ("v2 rc5 flags + crash_log", "v2", "full-ux",
+         ["sharp_off", "video_rot", "movie_log", "movie_rate", "movie_still_fx", "crash_log"], "feature_crash_log"),
+        ("v2 every flag + crash_log", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "rs_probe", "movie_rate",
+          "movie_still_fx", "crash_log"], "feature_crash_log"),
+        ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
     for label, layout, entry, flags, need in cases:
@@ -47,7 +55,7 @@ def main() -> int:
         try:
             spec, rows, _ = B.build_release_spec(cfg, by_kind, "audit-check", "art_filter", "0.5", entry, extra, layout)
             sec6 = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
-            B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg), sec6_ext_end=sec6)
+            B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6)
             assert need in spec["modules"]
             if need == "feature_movie_rate":
                 import section_gate as SG
@@ -55,10 +63,28 @@ def main() -> int:
                 assert len(gates) == 2, f"expected 2 movie_rate gates, got {len(gates)}"
                 for g in gates:
                     assert SG.section_of(int(g["addr"], 16)) in (1, 2), f"gate {g['addr']} not in the Sec 1/2 tail"
+            if need == "feature_crash_log":
+                import section_gate as SG
+                assert any("crash" in e.get("why", "").lower() for e in spec["edits"] if e["addr"] == "0x60059aab"), \
+                    "nmi_handler gate edit missing"
+                if layout == "v2":
+                    cl = [e for e in spec["edits"] if int(e["addr"], 16) == 0x60210080]
+                    assert len(cl) == 1 and "cl_nmi" in cl[0]["why"], "cl_nmi not at 0x60210080"
+                    hi = 0x60210080 + len(cl[0]["new"]) // 2
+                    for e in spec["edits"]:
+                        a = int(e["addr"], 16)
+                        if a != 0x60210080 and a < hi and a + len(e["new"]) // 2 > 0x60210080:
+                            raise AssertionError(f"edit {e['addr']} overlaps cl_nmi")
+                # the NMI span is allowed only with feature_crash_log: the audit must refuse it without the module
+                try:
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, ()), sec6_ext_end=sec6)
+                    raise SystemExit(f"FAIL {label}: nmi span accepted without feature_crash_log")
+                except RuntimeError as exc:
+                    assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
             print(f"PASS {label}: {len(spec['edits'])} edits pass both audits")
             # every SCP tile / LV icon / AF-frame site must be covered by its own registration: drop exactly those
             # entries from the config allowlist and the audit has to refuse the build
-            allow = B.cfg_allow_sites(cfg)
+            allow = B.cfg_allow_sites(cfg, spec["modules"])
             for a in (SCP_SITES if "xpan" in flags else {}):
                 lo, hi = a, a + SCP_SITES[a]
                 assert any(x <= lo and hi <= y for x, y in allow), f"{label}: site {a:#x} not in the config allowlist"
