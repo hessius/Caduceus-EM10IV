@@ -15,7 +15,7 @@ The hidden stock aspect ids **6** (7:6) and **7** (6:5) become **Panorama = XPan
 | Selectable | new values | validator sid 270 (record `0x604d1134`) list -> `[1,3,2,4,9,6,7]` (7 new bytes at the end of the Sec 1 tail, `0x602107f8`), count 7; main-menu descriptor `0x6115faf0` -> 8-entry list; SCP / Live Control record `0x6115bbfc` -> 7-entry lists A'/B' (6/7 = type-4 text) | emulator-only (om-emu SET 270=6/7 accepted, 5 refused; base refuses 6) |
 | JPEG / ORF size | XPan / 21:9 | 43 per-aspect size tables + split capture W/H rows + rec-view rows (`tables.json`, upstream values, byte-identical stock rows on both bodies), ORF AspectFrame JT `0x6053b664` ids 6/7 -> width-limited case `0x603f8d11` | W/H getters emulator-only; files analysis/guess |
 | UI 640-class sizes S1-S4, playback frame S10 | 640x240 / 640x272 | dead 5:4/7:6/6:5 case blocks rewritten in place (15 B each); JT id 5 -> default (4:3), 6/7 -> new blocks; id 8 untouched | emulator-only |
-| SCP aspect pop-up strip (`Lv_Control` row 16 `0x61150084`) | icons for the five stock aspects, then inline text "XPan" / "21:9" | 7-entry A'/B' lists in Sec 6 ext: stock icon entries (cond `0x61148f04`) + kind-5 `{value, 5, 0, ASCII ptr}` (stock form in row 9) | emulator-only (real SCP walk) |
+| SCP aspect pop-up strip (`Lv_Control` row 16 `0x61150084`) | icons for the five stock aspects, then filled-box tiles "XPan" / "21:9" (stock size and style, normal and selected) | 7-entry A'/B' lists in Sec 6 ext: stock icon entries + kind-3 entries `{6/7, 3, 0x7e00..0x7e03, cond 0x61148f04}`; the new RIDs resolve through a 29-B stub on `osd_bitmap_get` (site `0x60d0c509`) to fmt-10 PackBits records in Sec 6 ext (full spec: [xpan_labels.md](xpan_labels.md)) | emulator-only (real SCP walk); camera: the earlier plain-text cells were too wide / unboxed |
 | Pop-up pixel-size title (`0x60e9f01d`, table `0x611d11e4`/`0x611d11ee`) | 5184x1920 / 5184x2224 (and the other 9 size keys) | 7-column copy of the readout table in Sec 6 ext; 5 literals + 5 imm8 retargeted; 6/7 taken from `tables.json`, stock columns build-asserted against the capture tables | emulator-only |
 | UI ratio S5 / fit group S6 | 65:24, 21:9 / wide group | immediates of the dead 7:6/6:5 cases; S6 JT `0x60af2c6c` | emulator-only |
 | **Live view** (ratio pair u8 `0x60245f70` + u16 `0x604e2006`, 320x240 bounds `0x604db692`, CapThr S7-S9 JT entries) | **16:9** | data only | emulator-only (S7-S9 = 640x360) |
@@ -30,13 +30,19 @@ dispatches.
 
 ## Hooks (all Section 6 sites -> Sec 6 ext, no section gate needed)
 
-Stubs at `0x6122b600` (108 B), data at `0x6122b700..` (menu/SCP lists, row-16 lists + strings, size ids + rows; 756 B); window `0x6122b600..0x6122bc00`.
+Stubs at `0x6122b600` (108 B), data at `0x6122b700..` (menu/SCP lists, row-16 lists + the now unused strings, size ids + rows; 756 B); window `0x6122b600..0x6122bc00`.
+The XPan / 21:9 label tiles add (2,177 B, `patch.py` + `tiles.txt`): resolver stub `0x6122b9f4` (29 B), pointers/headers `0x6122ba14..0x6122ba84`, row
+bodies `0x6122ba84..0x6122bbfd`, row tables + bodies `0x61227c00..0x61227ffd` and `0x6122bcb0..0x6122bf2e`. These
+windows are reserved in `module_layout.SEC6_EXT_WINDOWS` and `fw.py space`: **`--xpan` cannot be combined with the space
+probes** (their code starts at `0x6122bc40`; the builder refuses it); `--rs-probe` (`0x6122bc40..0x6122bcb0`) and
+`--movie-log` (`0x6122bc00..0x6122bc40`) fit. Hook (6 stock bytes `fca0580efc61` -> `jmp stub; nop`) in `osd_bitmap_get`:
 
 | Hook | Site (displaced) | Resume | What |
 |---|---|---|---|
 | `af_sel` | `0x60dcf86d` `2c0e01f0f2` | `0x60dcf872` | AF target selector GetValue(270) out `(24,sp)`: 6/7 -> 3 (else mask pointer/style unwritten -> upstream crash) |
 | `ag1` / `ag2` | `0x60df0298` / `0x60df0463` `0cfa23e400` | `+5` | AF frame display geometry lookup key `(228,a3)` -> local `a0` |
 | `mt` | `0x60e276e9` `9500085834` | `0x60e276ee` | metering marks lookup `(52,sp)` -> local `d0` |
+| `bitmap_get` | `0x60d0c509` `fca0580efc61` | `0x60d0c50f` | RIDs `0x7e00..0x7e03` -> the label records (stub writes only a0; everything else returns the stock pointer) |
 | `sv` | `0x60e3075f` `5d0804f80904` | `0x60e30765` | selected-point validity `(4,a1)` -> local `d2` (else stack garbage -> 48-way jump table) |
 
 Each stub replays the displaced instructions; only registers the displaced code already wrote are touched.
@@ -46,7 +52,9 @@ Each stub replays the displaced instructions; only registers the displaced code 
 - **XPan live-view frame / frame lines**: see above (no Sec <= 5 code space); grid lines need new OSD bitmaps.
 - **SCP value cell** (aspect tile in the SCP grid, the small current-value icon) shows nothing/4:3 for 6/7, and
   the info-display icon is blank: separate OSD widgets needing new bitmaps; not traced on E140.
-- "XPan" in the 50x38 strip cell is clipped by about a pixel on the last stroke of the "n" (om-emu screenshot).
+- The XPan / 21:9 tiles have no anti-aliasing (the stock ones have light AA; ~280 B more, no room). Camera-only unknowns: the real
+  panel's CLUT for indices `0x16`, `0x5c..0x70`, and the OSD engine reading fmt 10 records from Sec 6 ext (art_ux already uses
+  fmt 10 / 8 bpp, but from a stack buffer). The Live Control list, the SCP current-value tile and the info icon still show text / nothing.
 - **Live view distortion** (camera, rc2): unchanged. om-emu traces of S1-S5, S7-S10 across boot, aspect change,
   S1/S2, playback and menu gave **zero hits**, so which switch sizes the live-view display window cannot be
   proven in the emulator; no change was made (rc3_xpan.md §2 option L1 not applied).
@@ -61,5 +69,7 @@ Each stub replays the displaced instructions; only registers the displaced code 
 `port/scripts/emu_harness/verify_xpan_emu.mjs` (wired into `test_em10iv_emu.mjs`, on `caduceus_both_full_ux_xpan`
 and `caduceus_both_full_ux_xpan_log`): runs every consumer natively on the patched build and on the same build
 without the module and compares (183 stock-id results identical), plus the size-title readout (all 10 keys)
-and the real SCP pop-up strip (cell order, cell contents, highlighted cell for all seven values). `fw.py --ep7 dis|read|find` reads the
+and the real SCP pop-up strip (cell order, cell contents, highlighted cell for all seven values), plus the `osd_bitmap_get`
+resolver: RIDs `0x7e00..0x7e03` -> the records, 20 other RIDs return the stock `a0` with every other register unchanged (psw excepted),
+record headers and every PackBits row terminator. `fw.py --ep7 dis|read|find` reads the
 upstream E-P7 image for side-by-side porting (reference only, rule 6).
