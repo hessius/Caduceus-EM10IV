@@ -352,6 +352,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
         audit_forbidden_ext_forms=_audit_forbidden_ext_forms,
+        objdump=OBJDUMP,
         ROOT=ROOT,
         version=version,
         film_entry=film_entry,
@@ -416,6 +417,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     }
     if layout == "v2":
         spec["layout"] = layout
+    for res in built.values():
+        for mk, mv in (res.get("metadata") or {}).items():
+            spec[mk] = mv
     return spec, rows, component_patches
 
 
@@ -697,11 +701,17 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe"] = "both"
 TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_space_probe_early"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
+# #142 crash record dump (EM10MOD/CRASH.BIN): audited in both v2 (early-boot Sec 1 tail C1) and legacy (Sec 6 ext C1).
+TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_crash_log"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
+TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
+TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
 # Targets whose module set does not fit the legacy layout (--rs-probe next to --movie-log: 26 B gate, 24 B free):
 # --package-all builds them in the experimental v2 layout for the gate-pool audit only. Every other target uses
 # the default layout.
-TARGET_LAYOUT = {"caduceus_both_full_ux_max": "v2"}
+TARGET_LAYOUT = {"caduceus_both_full_ux_max": "v2", "caduceus_both_full_ux_crash_log": "v2"}
 
 # DIAGNOSTIC camera probes kept out of port/config/modules.json: their own requirements here, and the probed
 # ranges they alone may write (marker blocks, never product code/data; the audit adds these ranges only when the
@@ -735,7 +745,11 @@ def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
 
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
-RELEASE_FLAG_MODULES.update({"space_probe": "feature_space_probe", "space_probe_early": "feature_space_probe_early"})
+RELEASE_FLAG_MODULES.update({
+    "crash_log": "feature_crash_log",
+    "space_probe": "feature_space_probe",
+    "space_probe_early": "feature_space_probe_early",
+})
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -1228,6 +1242,8 @@ def main():
     ap.add_argument("--rs-probe", action="store_true",
                     help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
                          "only at M 1/4000 single frame, no flash; everything else stock)")
+    ap.add_argument("--crash-log", action="store_true",
+                    help="With --release: add feature_crash_log (crash record dump to EM10MOD/CRASH.BIN on NMI/WDT, #142)")
     ap.add_argument("--space-probe", action="store_true",
                     help="With --release: add feature_space_probe (DIAGNOSTIC camera probe: loads the Sec 1 / Sec 7 "
                          "extensions and the rest of the Sec 6 gap, checks marker blocks there and in the reset-head "

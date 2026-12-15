@@ -18,7 +18,8 @@
     "mod_dir": "EM10MOD",
     "looks_path": "C:\\EM10MOD\\LOOKS.BIN",
     "debug_trigger": "C:\\EM10MOD\\DEBUG.TXT",
-    "debug_log": "C:\\EM10MOD\\CADLOG.TXT"
+    "debug_log": "C:\\EM10MOD\\CADLOG.TXT",
+    "crash_log": "C:\\EM10MOD\\CRASH.BIN"
   },
   "forbidden_gaps_policy": "0 bytes permitted in inter-section gaps",
   "proven_section_tails": {
@@ -1279,6 +1280,20 @@
       "length": 7,
       "stock_hex": "dd1debfcfff018",
       "callee": "0x60d480fe"
+    },
+    "crash_log_nmi": {
+      "site": "0x60059aab",
+      "resume": "0x60059ab1",
+      "length": 6,
+      "stock_hex": "fcdcfc740760",
+      "hook_imm": "0x600774fc",
+      "extra_sites": [
+        {
+          "site": "0x600cb320",
+          "length": 32,
+          "role": "cl_gate in resident Section 0 pure-0xFF hole (0x600c8010..0x600d0000)"
+        }
+      ]
     }
   },
   "ui": {

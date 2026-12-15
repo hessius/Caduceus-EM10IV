@@ -1,0 +1,21 @@
+/* cl_gate (feature_crash_log, E140 v1.1). Resident Section 0 FF hole 0x600cb320..0x600cb340.
+ * Entered via `jmp cl_gate; nop` at 0x60059aab in nmi_handler (0x60059a9d), right after wdt_hw_set(1).
+ *
+ * Tests COPIED (0xa272e474) bit 0 (0x01, Sec 1 copied, layout v2) or bit 5 (0x20, Sec 6 copied, layout legacy).
+ * Clear -> replay wdt_hw_set's `cmp 0,d0` flags + displaced `mov 0x600774fc,a0` + `jmp 0x60059ab1`.
+ * Set   -> `jmp e140_cl_nmi`.
+ * Zero stack, zero stores, zero calls, clobbers PSW only (restored on closed path).
+ */
+ .am33_2
+ .text
+ .global _start
+ .global cl_gate
+_start:
+cl_gate:
+ btst {sect_mask},({sect})
+ bne 1f
+ cmp 0,d0
+ mov {hook_imm},a0
+ jmp e140_nmi_back
+1:
+ jmp e140_cl_nmi

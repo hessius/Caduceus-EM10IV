@@ -1,0 +1,128 @@
+/* cl_first (C2, feature_crash_log, E140 v1.1; port/docs/crash_log.md).
+ * Placed in Sec 6 ext at 0x61228c00 (both layouts). Reached via `jmp E140_CL_FIRST` from
+ * feature_sd_loader's sd_gate (`do_debug`, after looks_load, with a0 = P and sd_gate's -16 local frame).
+ *
+ * Contract:
+ *  - Runs behind appevent_any's section gate (all 9 sections copied) and sd_gate's HLS_TID + SD mount checks.
+ *  - Requires P != 0, P_SD_STATE == 1 (LOOKS.BIN loaded from C:\EM10MOD\), and P+30 (crash_done) == 0.
+ *  - No record in RAM: 3 uncached reads, marks P+30 = 1, zero malloc/fopen.
+ *  - Record found (BRSH or CRSH in any slot): Class-2 malloc(9396), copies marked slots & zeroes others,
+ *    CLEARS RAM MARKS BEFORE fopen (so a write failure can never loop on the next boot), marks P+30 = 1,
+ *    writes C:\EM10MOD\CRASH.BIN ("wb"), closes, frees.
+ *  - Always tail-calls debug_log(P) and jumps to sd_gate's gate_exit.
+ */
+ .am33_2
+ .text
+ .global _start
+ .global cl_first
+ .global cl_code_end
+ .global cl_path
+ .global cl_mode
+ .global cl_first_end
+_start:
+ .set R, {r}
+ .set SLOT, {slot}
+ .set MAGIC_BUSY_NEG, {magic_busy_neg}
+
+ .macro COPYZ words
+ mov \words,d1
+8:
+ clr d0
+ cmp 0,a0
+ beq 9f
+ mov (a0),d0
+ inc4 a0
+9:
+ mov d0,(a1)
+ inc4 a1
+ add -1,d1
+ bne 8b
+ .endm
+
+cl_first:
+ mov a0,(4,sp)                    /* save P in sd_gate's dead tid local slot */
+ cmp 0,a0
+ beq cl_done
+ movbu (6,a0),d0                  /* P_SD_STATE: 1 = LOOKS.BIN loaded (proves C:\EM10MOD\ exists) */
+ cmp 1,d0
+ bne cl_done
+ movbu (30,a0),d0                 /* P_CRASH_DONE: run at most once per power-on */
+ cmp 0,d0
+ bne cl_done
+ mov R,a2                         /* check 3 uncached RAM slots for BRSH or CRSH */
+ clr d2
+ mov {ncpu},d3
+1:
+ mov (a2),d0
+ add MAGIC_BUSY_NEG,d0            /* BRSH -> 0, CRSH -> 1 */
+ cmp 2,d0
+ bcc 2f
+ inc d2
+2:
+ add SLOT,a2
+ add -1,d3
+ bne 1b
+ cmp 0,d2
+ beq cl_mark_checked              /* fast path: 3 reads, zero allocations/I/O */
+ mov {file_len},d0
+ call e140_malloc,[],4
+ mov a0,a3                        /* a3 = heap copy buffer */
+ cmp 0,a3
+ beq cl_done                      /* OOM: leave RAM marks & P+30=0 so record waits */
+ mov R,a2
+ mov a3,a1
+ mov {ncpu},d3
+3:
+ mov 0,a0                         /* marked slot -> copy + clear RAM mark; unmarked -> zeros, RAM untouched */
+ mov (a2),d0
+ add MAGIC_BUSY_NEG,d0
+ cmp 2,d0
+ bcc 4f
+ mov a2,a0
+4:
+ COPYZ {slot_words}
+ cmp 0,a0
+ beq 5f
+ clr d0
+ mov d0,(a2)                      /* clear RAM mark BEFORE fopen */
+5:
+ add SLOT,a2
+ add -1,d3
+ bne 3b
+ mov (4,sp),a0
+ mov 1,d0
+ movbu d0,(30,a0)                 /* mark checked before file I/O */
+ mov cl_path,a0
+ mov cl_mode,a1
+ call e140_fopen,[],4
+ mov a0,a2                        /* a2 = FILE* */
+ cmp 0,a2
+ beq 6f
+ mov a3,a0
+ mov 1,d0
+ mov {file_len},d1
+ mov a2,a1
+ call e140_fwrite,[d2,d3,a2,a3],24
+ mov a2,a0
+ call e140_fclose,[d2,a2,a3],16
+6:
+ mov a3,a0
+ call e140_free,[],4
+ bra cl_done
+cl_mark_checked:
+ mov (4,sp),a0
+ mov 1,d0
+ movbu d0,(30,a0)
+cl_done:
+ mov (4,sp),a0
+ call e140_debug_log,[d2,d3,a2,a3],36
+ jmp e140_gate_exit
+cl_code_end:
+
+ .balign 4
+cl_path:
+ .asciz "C:\\EM10MOD\\CRASH.BIN"
+cl_mode:
+ .asciz "wb"
+ .balign 4
+cl_first_end:
