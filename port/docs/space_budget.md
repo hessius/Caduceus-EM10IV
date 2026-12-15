@@ -145,3 +145,15 @@ gate** for Sec 2 sites, and the range becomes a gate pool. The v2 Sec 6 extensio
 Layout v2 with safe gate placement boots on camera (`v0.5.0-test-v2`, and `v0.5.0-probe-space` with the extensions). Number of cold boots was not reported, and the Body row of probe-space (`1?7?6?`) has not been reported, so the extension memory areas themselves are not yet confirmed. See `test_logs/phase4_hardware.md` sections 26 and 30.
 
 The three probe ranges (Sec 1 ext, Sec 7 ext, Sec 6 rest) are confirmed loaded and executable on camera (Body row `1Y7Y6Y : 002`, 2026-12-15) with the limits in `space_sources.md`. Sec 1 is the valuable early one. Not used by any feature yet.
+
+## 7. `--border` (#144, `emulator-only` build numbers)
+
+| Item | Pool | Bytes | Note |
+|---|---|---|---|
+| `feature_border` (bd_run, cr_bdc, lv_bdr_*, tables, 21-entry LV rect table) | v2 reloc window `0x61225000..0x61227000` at `0x612258a8` | 2404 | code + data; no early-pool use, no gates |
+| Reloc window total (8192 B), full-ux + movie_rate base | | 3467 used / 4725 free | rc5 release default |
+| Reloc window, + `--border` | | 5817 used / 2375 free | `caduceus_both_full_ux_border` |
+| Reloc window, max stack (+ xpan, movie_log, rs_probe, ...) | | 5908 used / 2284 free | `caduceus_both_full_ux_max` |
+| `feature_art_ux` sidebar scroll + Border row | Sec 6 ext | included in `feature_art_ux` | 5 + 1 hooks in Sec 6 sites, 0 gates |
+| Hook sites | Sec 6 | 8 + 7 + 8 B displaced (LV) | `0x60e2755c`, `0x60d9a1b6`, `0x60d058a0` |
+

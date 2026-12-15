@@ -115,3 +115,12 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - LV/AF ratio pair u8 `.data` `0x60245f64 + 2*id`, u16 copy `0x604e1ff2 + 4*(id-1)`; 320x240 bounds `0x604db662 + 8*id`; AF window rows `0x60716f5c` / `0x60716f88` (u16 pairs by id); AF rows/cols chains `0x6066333a` / `0x606633ac` -> `0x6066341a`.
 - Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. `df` `0x60baacef` (AF frame, ids 6/7 -> 16:9, docs/xpan_af.md). Sec 6 ext `0x6122b600..0x6122b680` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
 - om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings do not survive `restart`.
+
+## Photo borders (#144, `--border`; `emulator-only`, detail in `photo_borders.md`, `photo_borders_lv.md`, `art_sidebar_scroll.md`, review in `photo_borders_review.md`)
+- Needs layout v2 and `feature_movie_still_fx` (the build refuses `--border` with `--no-movie-still-fx`). Code/data 2404 B at `0x612258a8` (v2 reloc window `0x61225000..0x61227000`).
+- Setting: sid 878 -> prop `0xF5F1` idx 11 (`0x6250cc1e`), validator record 550 `0x604d19cc` -> stock list `0x604cdf07` [0..10]; 0 = Off, 10..6 = White +1..+5, 1..5 = Black -1..-5. Menu: Picture Mode -> ART -> Border, plus a 6th Border row in the ART quick-menu sidebar (5 Sec 6 hooks in `feature_art_ux`, scrolling 5-slot view).
+- JPEG pass: `bd_run` / `cr_bdc`, called from `hlc_sf_final` after the still-job gate: paints only job types `0x0000` and `0x1000`, only buffers with fmt `0x0302`, 4-byte aligned phys, even pitch (R2); lock budget `BD_BUDGET` 6000 pairs (R3). Bit-exact vs `port/scripts/border_model.py` (including 5184 x 3888).
+- Live-view preview: hooks (all Sec 6, no gate) `0x60e2755c` `lv_bdr_build` (Topic 39 +260 builder, 8 B stub), `0x60d9a1b6` `lv_bdr_bind` (Widget 29 updater, call to `gui_set_icon`), `0x60d058a0` `lv_bdr_draw` (`osd_icon_draw`, after `osd_icon_hook`; `a1` is untouched on the stock path). Tag cached at `P+250` (u16; `feature_art_ux` uses `P+40..248`). Stock displayed grids keep working.
+- Everything does nothing (stock behaviour) with Border Off, Color Creator (pm 9), no LOOKS.BIN, movie.
+- Camera: nothing is `camera-tested`. Checklist in `photo_borders.md` section "Camera checklist".
+

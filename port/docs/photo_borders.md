@@ -383,3 +383,20 @@ Measured with `SectionTailAllocator(0x61225000, 0x61227000, align=4)` on the ful
   3. Update `port/patches/feature_halation_cpu/halation_cpu.s` & `patch.py` (`ENABLE_BORDER` call to `ux_border_level` + `bd_run`).
   4. Wire `feature_border` into `port/config/modules.json`, `port/config/e140.json`, and `port/scripts/build_em10iv.py` (`--border`, build-order placement before `feature_halation_cpu`).
   5. Add `port/scripts/emu_harness/verify_border_emu.mjs` and run `build_em10iv.py --package-all` + `node port/scripts/test_em10iv_emu.mjs`.
+
+## 7. Camera checklist (#144; nothing here is `camera-tested` yet)
+
+Pre-flight as in `AGENTS.md` (battery 100%, labelled restore SD with `restore/E1409999.BIN`, wait for steady LED blinking). Build with `--border` on top of rc5 (still-only job gate is required). Record results in a new section of `phase4_hardware.md` when the section number is chosen. Report each line as pass/fail plus a remark.
+
+1. **Setting and menu:** Picture Mode -> ART -> Border shows Off / White +1..+5 / Black -1..-5; the 6th Border row appears in the ART quick-menu sidebar (buttons, dial and touch); scrolling top / middle / bottom of the sidebar is stable.
+2. **Aspects:** take a JPEG at 4:3, 3:2, 16:9, 1:1, 3:4 and, with `--xpan`, XPan 65:24 and 21:9. The border hugs the crop edge, is the same width on all sides, thickness grows with level, White is white and Black is black.
+3. **RAW+JPEG:** RAW is untouched (opens normally, no border), JPEG has the border.
+4. **Bursts:** sequential high / low burst with Border on: no crash, no skipped or corrupt frames; note burst rate against Border Off.
+5. **Stacking:** Border together with Grain, Halation and Glow in one ART slot: border drawn over the effects, no crash, no stripes; also with Art Bracketing off.
+6. **Persistence:** set a Border, power off and on: the setting is kept (and what Custom Mode does with it).
+7. **Color Creator stays stock:** with Color Creator selected no border is added to captures and no Border row shows in its menu.
+8. **No LOOKS.BIN / non-ART picture mode:** no border, no preview.
+9. **Video unaffected:** record 4K 30p and FHD movies with Border set: no border in video frames, movie live view has no border preview, frame rate and smoothness unchanged (job types 0x2002..0x2005 and 0x32..0x3f are not painted).
+10. **Live-view preview:** White and Black bands match the captured JPEG edge in 4:3 and XPan; displayed grids (thirds, golden, scale, diagonal) draw together with the preview; LCD <-> EVF eye-sensor switching updates without flicker or ghosting; Menu, SCP, Info and Playback hide it and live view restores it.
+11. **What only a camera can show (review):** photo time and burst rate with Border on and everything else off; border edges in M and S and with the digital teleconverter, in the preview and in rec-view; sidebar row 6 by buttons, dial and touch; live-view draw order.
+12. **Safety:** S1/S2 and the OK + Power recovery path behave as stock.
