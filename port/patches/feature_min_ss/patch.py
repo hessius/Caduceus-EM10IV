@@ -34,7 +34,7 @@ from __future__ import annotations
 import struct
 
 DATA_AT = 0x61229000
-DATA_LIMIT = 0x6122A000
+DATA_LIMIT = 0x61229600   # 0x61229600..0x61229e00 is feature_aspect_pano's (SCP aspect tile, docs/xpan_scp_tile.md)
 
 SID_TV = 1147
 STR_LABEL, STR_HELP, STR_AUTO = 3067, 3068, 71
