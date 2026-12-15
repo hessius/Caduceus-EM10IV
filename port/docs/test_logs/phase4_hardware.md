@@ -1091,3 +1091,19 @@ Checklist (`emulator-only` until reported). Video part first:
 
 **Fault 2:** in the quick menu (OK in ART mode) the XPan icon is missing; large cut-off text is shown instead.
 Both fixed in section 36. Not reported separately: the single points of section 34 items 3-6 (each aspect, RAW, burst, viewfinder), the restore card.
+
+## 36. v0.5.0-rc7: rc6-test2 plus the two menu icon fixes — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc7/`, recipe `port/releases/v0.5.0-rc7/edits.json` (515 spans), from `feat/v050-rc6` (head `6d4f76a`) with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2; no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `d79df99cf856159cf9b05e3c621d286a18d231219a8910c1ad5fbda3d290930c`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Difference from rc6-test2 (recipe diff):** `feature_art_atlas` (9 Border tiles), `feature_art_ux` (9 icon ids, so 5 hook jumps move) and the option list data of `feature_aspect_pano` (4 entries). Same 515 addresses. No new hooks, no change in boot, capture or movie code.
+- **Pre-flight:** as section 35, with `dist/v0.5.0-rc7/restore/E1409999.BIN` on the restore card.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc6-test2`.
+
+Checklist (`emulator-only` until reported):
+- [ ] 1. A few cold boots in P with a film sim, and one in ART.
+- [ ] 2. ART sidebar -> Border: the sidebar icon and the option tiles read BORDER with OFF, WHITE or BLACK (the level is in the text line). Grain, Halation and Halo Color tiles unchanged.
+- [ ] 3. Quick menu (OK) in ART and P with XPan, 21:9 and 4:3: icons, no cut-off text, both when the aspect row is selected and when it is not. om-emu cannot draw this menu.
+- [ ] 4. Section 34 points not reported yet: borders at 16:9, 1:1 and XPan, RAW without a border, a burst of about 10 shots, viewfinder preview.
+- [ ] 5. Last: flash the restore card once to confirm recovery, then flash rc7 again.
+
+**Result:** pending.

@@ -57,11 +57,9 @@
 ## 3b. Left-over stock Add Effect in a film sim slot (found with Split Glow, rc5 camera test 2026-12-15)
 - **Symptom (`camera-tested` for the rate; cause `analysis/guess`, very likely):** 4K 30p with "Split Glow" (Grainy Film I) records a steady 10 fps
   (1 new frame in 3). The slot holds a stock Add Effect (3) that nothing shows or clears while `LOOKS.BIN` is active (same situation as #137).
-- **4K rate:** rc5 kept the stock rate divider whenever the stock Add Effect was not Off. **Fixed in the next build** (the test is removed; emulator-only,
-  not yet camera-tested). Details: `movie_glow_stutter.md`.
+- **4K rate:** rc5 kept the stock rate divider whenever the stock Add Effect was not Off. **Fixed in `v0.5.0-rc6-test2`** (the test is removed; camera result below). Details: `movie_glow_stutter.md`.
 - **Stills (not fixed, `analysis/guess`):** the same left-over sets job+16 = 0x8000 (`0x603f799e`), and then the glow (`hl_wl`) and grain (`gr_wl`) of that slot do nothing.
 - **Workaround (as #137):** take `EM10MOD/LOOKS.BIN` off the card, boot in ART on the affected filter, set Art Effect to Off in the sidebar, put the file back.
-
 - **Fixed, `camera-tested` 2026-12-15 (`v0.5.0-rc6-test2`):** Split Glow, Gold 200 and HP5 Plus record smooth 4K 30p.
 
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
