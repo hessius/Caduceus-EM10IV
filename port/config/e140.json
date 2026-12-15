@@ -309,10 +309,14 @@
       "stock_hex": "8022df2008"
     },
     "movie_log_hook": {
-      "note": "#124 movie Log (feature_movie_log, --movie-log): sole writer of record +929 (rec68+13; E-P7 +925 at 0x6030df3d), called once from 0x6033471f as call [a2],4 with a0 = settings message A, a1 = rec68+13. +929 = 1/2 -> effect_key_map b6 -> id 2000/2001 -> gamma 0x604f57a8/0x604f59a8 (emulator-only). Picture mode = rec68+32 (prop 0x9481 via 0xa2735508, written at 0x603346c2). trigger_pm 3 = Muted (analysis/guess), mode 2 = OM-Log.",
+      "note": "#124 movie Log (feature_movie_log, --movie-log): sole writer of record +929 (rec68+13; E-P7 +925 at 0x6030df3d), called once from 0x6033471f as call [a2],4 with a0 = settings message A, a1 = rec68+13. +929 = 1/2 -> effect_key_map b6 -> id 2000/2001 -> gamma 0x604f57a8/0x604f59a8 (emulator-only). Picture mode = rec68+32 (prop 0x9481 via 0xa2735508, written at 0x603346c2). Current patch = in-place 19 B rewrite of 0x6031c64e..0x6031c661 (port/docs/movie_log_bootloop.md section 6); the 5 B hook+gate+ml_e (stock_hex/resume/store) is kept only for the legacy-frozen layout (rc3 recipe reproduction). trigger_pm 3 = Muted (analysis/guess), mode 2 = OM-Log.",
       "site": "0x6031c64e",
-      "length": 5,
+      "length": 19,
       "stock_hex": "266001f172",
+      "inplace_stock_hex": "266001f172f042a001c92049f042fac8fe00c9",
+      "inplace_expected_hex": "fa004c01a001c923f84113a003c91c8002ca19",
+      "inplace_clr": "0x6031c677",
+      "inplace_store": "0x6031c678",
       "resume": "0x6031c653",
       "store": "0x6031c678",
       "trigger_pm": 3,

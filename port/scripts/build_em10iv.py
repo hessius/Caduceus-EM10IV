@@ -318,6 +318,10 @@ def load_patch_module(name: str):
 # (v0.5.0-rc2) boot-looped in P/A/S/M (cause unproven, port/docs/rc3_bootloop.md). Opt in with --layout v2 only.
 LAYOUTS = ("legacy", "v2")
 DEFAULT_LAYOUT = "legacy"
+# "legacy-frozen" = the pre-load-order-fix gate placement (Sec 7 tail gates for Sec 2 sites, old E-P7 order rule).
+# Reproducibility ONLY: check_frozen_layout.py rebuilds committed recipes with it. Not an argparse choice, and
+# build_release()/--release refuse it, so no new release can use the unsound placement.
+FROZEN_LAYOUT = section_gate.LAYOUT_FROZEN
 V2_WARNING = ("WARNING: layout v2 is EXPERIMENTAL: the v0.5.0-rc2 camera build with it boot-looped in P/A/S/M "
               "(port/docs/rc3_bootloop.md). Do not flash it unless that is what you are testing.")
 # v2: Sec 6 extension window for code relocated out of the early tails (#51), placed by the allocator in
@@ -334,7 +338,7 @@ RELOC_WINDOW = RELOC_WINDOWS[0][:2]
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
                   film_entry: str | None = None, layout: str | None = None):
     layout = layout or DEFAULT_LAYOUT
-    if layout not in LAYOUTS:
+    if layout not in LAYOUTS + (FROZEN_LAYOUT,):
         raise RuntimeError(f"unknown layout {layout!r}; expected one of {LAYOUTS}")
     all_edits = []
     allow_sites = set()
@@ -355,7 +359,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         layout=layout,
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
-                    if need in mod_names), None) if layout != "legacy" else None,
+                    if need in mod_names), None) if layout == "v2" else None,
     )
     for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
@@ -388,7 +392,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     )
     allow_sites.update(gate_allow)
     # #51: everything an UNGATED hook can reach must be copied no later than its site (transitive #114 check).
-    reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report])
+    reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report],
+                                     frozen=layout == FROZEN_LAYOUT)
     if reach:
         raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
                            + "\n  ".join(reach))
@@ -408,9 +413,23 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         "edits": all_edits,
         "allowlisted_sites": [[lo, hi] for lo, hi in sorted(allow_sites)],
     }
-    if layout != "legacy":
+    if layout == "v2":
         spec["layout"] = layout
     return spec, rows, component_patches
+
+
+def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
+    """Emulator/audit builds ONLY (never a release): build_modules in the default layout; a stack that no longer fits
+    it (the Sec 7 tail is no gate pool for Sec 2..6 sites after the load-order fix) is built in the experimental v2
+    layout instead, printed on stderr. Never frozen. Releases use build_release_spec and fail instead."""
+    try:
+        return build_modules(cfg, main_dec, mod_names, **kw)
+    except RuntimeError as exc:
+        if kw.get("layout") or not is_fit_error(exc):
+            raise
+        print(f"[dev build] does not fit layout legacy ({str(exc)[:90]}); building in v2 (EMULATOR/AUDIT ONLY)",
+              file=sys.stderr)
+        return build_modules(cfg, main_dec, mod_names, **{**kw, "layout": "v2"})
 
 
 def _check_reloc(alloc, edits: list[dict]) -> None:
@@ -748,11 +767,32 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         "",
     ]
 
+    not_fitting: list[tuple[str, str]] = []
     for target, mods in TARGETS.items():
-        spec, rows, comp_patches = build_modules(
-            cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target),
-            layout=TARGET_LAYOUT.get(target)
-        )
+        try:
+            spec, rows, comp_patches = build_modules(
+                cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target),
+                layout=TARGET_LAYOUT.get(target)
+            )
+        except RuntimeError as exc:
+            # The load-order fix removed the Sec 7 tail as a gate pool for Sec 2..6 sites: stacks that no longer fit the
+            # legacy layout (ir_swap, rs_probe, ...) are audited in the experimental v2 layout instead (audit only).
+            if TARGET_LAYOUT.get(target) or not is_fit_error(exc):
+                raise
+            print(f"[package-all] {target}: does not fit legacy ({str(exc)[:80]}); auditing in v2", file=sys.stderr)
+            try:
+                spec, rows, comp_patches = build_modules(
+                    cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target), layout="v2"
+                )
+            except RuntimeError as exc2:   # fits neither safe layout: reported, never placed unsoundly
+                if not is_fit_error(exc2):
+                    raise
+                print(f"[package-all] {target}: DOES NOT FIT legacy or v2; not built ({str(exc2)[:100]})",
+                      file=sys.stderr)
+                not_fitting.append((target, str(exc2)[:160]))
+                audit_lines += [f"### Target `{target}` ({', '.join(mods)})",
+                                f"- **DOES NOT FIT** in legacy or v2 after the load-order fix; not built. {str(exc2)[:160]}", ""]
+                continue
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
@@ -982,6 +1022,7 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
     "variants": {key: {changed top-level keys, "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
     apply_release(variant=...) rebuilds the full spec. Combinations that do not fit are listed (with the
     reason) under "unavailable" (key present only when non-empty) and printed."""
+    _refuse_frozen(layout)
     fixed = [f for f in base_flags if f not in OPTIONAL_RELEASE_FLAGS]
     index = {json.dumps(e, sort_keys=True): i for i, e in enumerate(base_spec["edits"])}
     pool: list[dict] = []
@@ -1043,11 +1084,18 @@ def resolve_variant(spec: dict, stored: dict, key: str) -> dict:
     return out
 
 
+def _refuse_frozen(layout: str | None) -> None:
+    if layout == FROZEN_LAYOUT:
+        raise RuntimeError(f"layout {FROZEN_LAYOUT!r} (unsound pre-fix gate placement) is for recipe "
+                           "reproducibility only (check_frozen_layout.py) and cannot be used for a release or variants")
+
+
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
                   with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
                   extra_modules: list[str] | None = None, layout: str | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
+    _refuse_frozen(layout)
     if with_thumbnails:
         raise RuntimeError(
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
@@ -1246,7 +1294,8 @@ def main():
                 raise
             sys.exit(f"{args.release}: this option combination DOES NOT FIT in layout "
                      f"{args.layout or DEFAULT_LAYOUT}; nothing built. ({exc})\n"
-                     "Known legacy limit: --rs-probe does not fit next to --movie-log (port/docs/space_budget.md).")
+                     "Known legacy limit: after the load-order fix (Sec 7 tail is no gate pool for Sec 2..6 sites) --ir-swap and "
+                     "--rs-probe do not fit (port/docs/movie_log.md, space_budget.md).")
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
@@ -1289,7 +1338,7 @@ def main():
     else:
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
-    spec, rows, comp_patches = build_modules(
+    spec, rows, comp_patches = build_dev_modules(
         cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
     )
     if args.emit_edits:
