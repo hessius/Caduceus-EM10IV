@@ -948,3 +948,6 @@ both the look and the aspect ratio of the preview to be squished into 4:3." Othe
 Extra detail (user, 2026-12-15): the live-view change from correct to squished also happens in Natural, so no Caduceus
 look is needed. "Span label" means the XPan label; the stock icons are filled boxes with inset text, while XPan / 21:9
 are plain text.
+Live view vs JPEG in XPan (user, 2026-12-15): the top and bottom edges of live view match the saved JPEG (no extra
+height), but the picture is squished. This is the outcome predicted in `xpan_liveview.md` (source crop already 65:24,
+output box wrong). Not reported: 21:9, the measured squeeze ratio, and whether the picture area is 16:9 or 4:3.
