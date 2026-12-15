@@ -7,6 +7,8 @@ Camera facts (`camera-tested`, `v0.5.0-test-xpan2`): after booting in XPan the f
 then look and geometry change together and the view is squished ("into 4:3"). The same happens in Natural, so no
 active Caduceus look is needed.
 
+**Camera update:** camera-tested (user, 2026-12-15, `v0.5.0-test-xpan2`, XPan): the top and bottom edges of the squished live view match the saved JPEG, i.e. the source crop is already 65:24 and only the output box is wrong (check C of section 5, predicted outcome). This supports fix B but does not prove that `0x6087bd4e` / `0x6087c054` / `0x6087c54a` set that box. Not reported: 21:9, the measured squeeze ratio, and whether the picture area is 16:9 or 4:3 (the user describes it as squished into 4:3).
+
 ## 1. Most likely cause: the module feeds a 65:24 crop into a 16:9 box
 
 Two independent per-aspect geometries must agree in live view. This module set them differently for ids 6/7:

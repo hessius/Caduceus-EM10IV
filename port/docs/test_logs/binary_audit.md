@@ -3719,8 +3719,8 @@
 | `0x61378e30..0x61378e49` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
 
 ### Target `caduceus_both_full_ux_xpan` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `e834d9d2649bfe4fe28faafaa33ac6d93249dc6229280b849315974f630b81d2`)
-- **Edits:** `471` spans, `39842` bytes modified in `0x100` (`37854` B in proven section tails, `9258` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `ebd3d4ab216ca00eac0b4cb2ea17f6d8b3dfaf1d964ccfd65340a295217455a7`)
+- **Edits:** `479` spans, `42087` bytes modified in `0x100` (`40031` B in proven section tails, `9348` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -4166,9 +4166,12 @@
 | `0x60245f70..0x60245f74` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: LV/AF u8 ratio pair ids 6/7 (7:6, 6:5) -> 16:9 (.data, RAM copy) |
 | `0x604e2006..0x604e200e` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16 ratio pair ids 6/7 -> 16:9 |
 | `0x604db692..0x604db6a2` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: 320x240 per-aspect bounds ids 6/7 -> the 16:9 row |
-| `0x60af3584..0x60af358c` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087bd3b |
-| `0x60af35b0..0x60af35b8` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087c049 |
-| `0x60af35dc..0x60af35e4` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087c537 |
+| `0x6087bd4e..0x6087bd62` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af3580..0x60af3590` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c054..0x6087c068` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35ac..0x60af35bc` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c54a..0x6087c55e` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35d8..0x60af35e8` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
 | `0x60716f74..0x60716f7c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f5c ids 6/7 (0,0) -> 16:9 row |
 | `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
 | `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
@@ -4179,6 +4182,11 @@
 | `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
 | `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
 | `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x61227c00..0x61227ffd` | 1021 | 1021 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1021 B) |
+| `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
+| `0x6122ba14..0x6122bbfd` | 489 | 489 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (489 B) |
+| `0x6122bcb0..0x6122bf2e` | 638 | 638 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (638 B) |
+| `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
@@ -4543,8 +4551,8 @@
 | `0x60210078..0x60210090` | 24 | 24 | `section_1_tail` | section gate (+929 writer -> movie_log ml_e (#124)): wait for all sections before 0x6122bc00 |
 
 ### Target `caduceus_both_full_ux_xpan_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `3904d7a1a5c2a4c20b3e3fffc8e678170b5722854720aa118f5999e9d5374043`)
-- **Edits:** `474` spans, `39909` bytes modified in `0x100` (`37918` B in proven section tails, `9263` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `3022385d65466865ffab12f8ddbcf6433961db3f7b96ed888d58ba82107c3788`)
+- **Edits:** `482` spans, `42154` bytes modified in `0x100` (`40095` B in proven section tails, `9353` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -4992,9 +5000,12 @@
 | `0x60245f70..0x60245f74` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: LV/AF u8 ratio pair ids 6/7 (7:6, 6:5) -> 16:9 (.data, RAM copy) |
 | `0x604e2006..0x604e200e` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16 ratio pair ids 6/7 -> 16:9 |
 | `0x604db692..0x604db6a2` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: 320x240 per-aspect bounds ids 6/7 -> the 16:9 row |
-| `0x60af3584..0x60af358c` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087bd3b |
-| `0x60af35b0..0x60af35b8` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087c049 |
-| `0x60af35dc..0x60af35e4` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087c537 |
+| `0x6087bd4e..0x6087bd62` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af3580..0x60af3590` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c054..0x6087c068` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35ac..0x60af35bc` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c54a..0x6087c55e` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35d8..0x60af35e8` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
 | `0x60716f74..0x60716f7c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f5c ids 6/7 (0,0) -> 16:9 row |
 | `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
 | `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
@@ -5005,6 +5016,11 @@
 | `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
 | `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
 | `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x61227c00..0x61227ffd` | 1021 | 1021 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1021 B) |
+| `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
+| `0x6122ba14..0x6122bbfd` | 489 | 489 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (489 B) |
+| `0x6122bcb0..0x6122bf2e` | 638 | 638 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (638 B) |
+| `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
@@ -5364,8 +5380,8 @@
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_rs_probe)
 - **Layout:** v2, EXPERIMENTAL (does not fit legacy; boot loop on camera in rc2). Audit only.
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `4d61cdf286f5888dd35a25660e81f9cd273fe9eb3f19efd3ad6a2fe72a64bcb3`)
-- **Edits:** `482` spans, `40150` bytes modified in `0x100` (`38191` B in proven section tails, `9270` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `b1db5d46f3f151d4e3e053f08a45f8d26b9089159828a13d05ad69814274e9d0`)
+- **Edits:** `490` spans, `42395` bytes modified in `0x100` (`40368` B in proven section tails, `9360` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5811,9 +5827,12 @@
 | `0x60245f70..0x60245f74` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: LV/AF u8 ratio pair ids 6/7 (7:6, 6:5) -> 16:9 (.data, RAM copy) |
 | `0x604e2006..0x604e200e` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16 ratio pair ids 6/7 -> 16:9 |
 | `0x604db692..0x604db6a2` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: 320x240 per-aspect bounds ids 6/7 -> the 16:9 row |
-| `0x60af3584..0x60af358c` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087bd3b |
-| `0x60af35b0..0x60af35b8` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087c049 |
-| `0x60af35dc..0x60af35e4` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output switch ids 6/7 -> 16:9 case 0x6087c537 |
+| `0x6087bd4e..0x6087bd62` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af3580..0x60af3590` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c054..0x6087c068` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35ac..0x60af35bc` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c54a..0x6087c55e` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35d8..0x60af35e8` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
 | `0x60716f74..0x60716f7c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f5c ids 6/7 (0,0) -> 16:9 row |
 | `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
 | `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
@@ -5824,6 +5843,11 @@
 | `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
 | `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
 | `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x61227c00..0x61227ffd` | 1021 | 1021 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1021 B) |
+| `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
+| `0x6122ba14..0x6122bbfd` | 489 | 489 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (489 B) |
+| `0x6122bcb0..0x6122bf2e` | 638 | 638 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (638 B) |
+| `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
 | `0x6122bc00..0x6122bc28` | 40 | 38 | `section_6_tail` | feature_movie_log ml_e in Sec 6 ext (40 B, ml_e=0x6122bc00, movie pm 3 -> +929 = 2) |
 | `0x6031c64e..0x6031c653` | 5 | 5 | `allowlisted_hook_or_data` | Hook +929 writer @ 0x6031c64e -> feature_movie_log ml_e [via section gate 0x61378d2c] |
 | `0x6122bc40..0x6122bcaa` | 106 | 104 | `section_6_tail` | feature_rs_probe rs_e in Sec 6 ext (106 B): rs_flg = 1 only at M 1/4000 single, no strobe, not silent (#123 camera probe) |

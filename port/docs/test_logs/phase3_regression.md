@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T00:02:07.961Z
+**Date:** 2026-12-15T08:29:12.794Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: f6c9caa2480cd262406a467eae7ea4d2a2ff618be477e131730124592ef790e7
-- Build 2 SHA256SUMS hash: f6c9caa2480cd262406a467eae7ea4d2a2ff618be477e131730124592ef790e7
+- Build 1 SHA256SUMS hash: 982268b82184169f44c96308a728ca6a30cfe97a024a1079ec72f0d8425d3aa8
+- Build 2 SHA256SUMS hash: 982268b82184169f44c96308a728ca6a30cfe97a024a1079ec72f0d8425d3aa8
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -191,19 +191,21 @@ Generating canonical LOOKS.BIN fixtures...
 - **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)
-  [PASS] static: 139 feature_aspect_pano edits, none in the base build; Sec 6 ext 864 B inside 0x6122b600..0x6122bc00
+  [PASS] static: 147 feature_aspect_pano edits, none in the base build; Sec 6 ext 3041 B inside the three reserved windows
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS 0x6122ba14 + 4*i (d1 kept); 20 other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated
   [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
-  [PASS] W/S/D: 183 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 16:9 640x360, AF rows/cols = 16:9 9/11 | 3/5
+  [PASS] W/S/D: 229 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 640x240 / 640x272 (state + stack identical to base for stock ids), AF rows/cols = 16:9 9/11 | 3/5
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
   [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
   [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
-  [PASS] static: 139 feature_aspect_pano edits, none in the base build; Sec 6 ext 864 B inside 0x6122b600..0x6122bc00
+  [PASS] static: 147 feature_aspect_pano edits, none in the base build; Sec 6 ext 3041 B inside the three reserved windows
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS 0x6122ba14 + 4*i (d1 kept); 20 other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated
   [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
-  [PASS] W/S/D: 183 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 16:9 640x360, AF rows/cols = 16:9 9/11 | 3/5
+  [PASS] W/S/D: 229 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 640x240 / 640x272 (state + stack identical to base for stock ids), AF rows/cols = 16:9 9/11 | 3/5
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
   [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
   [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
