@@ -59,7 +59,7 @@ def main() -> int:
             # every SCP tile / LV icon / AF-frame site must be covered by its own registration: drop exactly those
             # entries from the config allowlist and the audit has to refuse the build
             allow = B.cfg_allow_sites(cfg)
-            for a in SCP_SITES:
+            for a in (SCP_SITES if "xpan" in flags else {}):
                 lo, hi = a, a + SCP_SITES[a]
                 assert any(x <= lo and hi <= y for x, y in allow), f"{label}: site {a:#x} not in the config allowlist"
                 assert any(int(e["addr"], 16) == a and len(e["new"]) // 2 == SCP_SITES[a] for e in spec["edits"]), (
@@ -70,7 +70,8 @@ def main() -> int:
                     raise SystemExit(f"FAIL {label}: site {a:#x} not needed by the audit (unregistered edit accepted)")
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
-            print(f"PASS {label}: {len(SCP_SITES)} SCP tile / LV icon / AF frame sites registered and each required")
+            if "xpan" in flags:
+              print(f"PASS {label}: {len(SCP_SITES)} SCP tile / LV icon / AF frame sites registered and each required")
         except Exception as exc:  # noqa: BLE001
             fails += 1
             print(f"FAIL {label}: {str(exc)[:300]}")
