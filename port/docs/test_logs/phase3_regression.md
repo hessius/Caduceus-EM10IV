@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T13:23:00.060Z
+**Date:** 2026-12-15T17:56:10.737Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 51a0760619018ede393a8b9c9f7a3491dfb998234e8efad308052c99722f02df
-- Build 2 SHA256SUMS hash: 51a0760619018ede393a8b9c9f7a3491dfb998234e8efad308052c99722f02df
+- Build 1 SHA256SUMS hash: c6f689c945655171f7e6ab549e79eb41db210bb852a153212f13b3b67f068c9a
+- Build 2 SHA256SUMS hash: c6f689c945655171f7e6ab549e79eb41db210bb852a153212f13b3b67f068c9a
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -197,22 +197,28 @@ Generating canonical LOOKS.BIN fixtures...
 - **#124 movie Log (`caduceus_both_full_ux_movie_log` = v0.4.1 stack + all Tier 1 flags + --movie-log): +929 writer matrix vs stock (only movie + Muted changes, gate-closed = stock), stock 2001 -> log-curve chain, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)
-  [PASS] static: 147 feature_aspect_pano edits, none in the base build; Sec 6 ext 3213 B inside the three reserved windows
+  [PASS] static: 160 feature_aspect_pano edits, none in the base build; Sec 6 ext 5149 B inside the four reserved windows
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
-  [PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS 0x6122ba14 + 4*i (d1 kept); 20 other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated
+  [PASS] L osd_bitmap_get: 0x7e00..0x7e05 -> PTRS' 0x61229600 + 4*i (d1 kept; 0x7e06/0x7e07 stock); 20 other RIDs: a0 and every other register equal to stock; 6 records fmt 10 / 8 bpp, all rows 0x00-terminated
   [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
   [PASS] W/S/D: 229 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 640x240 / 640x272 (state + stack identical to base for stock ids), AF rows/cols = 16:9 9/11 | 3/5
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
+  [PASS] SCP / LV state tables: both SCP writers map 1,3,2,4,9,6,7 -> states 2,6,3,5,4,7,8 (images 0,4,1,3,2,5,6), stock values identical to base, value 10 dropped; LV icon tables 6/7 -> states 7/9, case 2 still starts at entry 1; image-index chain: stock states 2-6 identical to base in every register, 7 -> 5, 9 -> 6; widgets 7 images, 14+ zero style bytes
+  [PASS] AF frame hook 0x60baacef: 88 id/kind/point runs, ids 6/7 == id 3 (16:9), the other ids 0-10 identical to base incl. registers and stack; tap 540,240: centre 520 -> 539 px
+  [PASS] SCP / LV screens: 1,3,2,9,4 pixel-identical to the build without the module (720x480 frames); XPan / 21:9 change only the tile (455..520 x 274..300) / icon (654..699 x 261..290) area and differ from each other and from 4:3 (orders 1,7,6 after 6,7)
   [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
   [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
-  [PASS] static: 147 feature_aspect_pano edits, none in the base build; Sec 6 ext 3213 B inside the three reserved windows
+  [PASS] static: 160 feature_aspect_pano edits, none in the base build; Sec 6 ext 5149 B inside the four reserved windows
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
-  [PASS] L osd_bitmap_get: 0x7e00..0x7e03 -> PTRS 0x6122ba14 + 4*i (d1 kept); 20 other RIDs: a0 and every other register equal to stock; 4 records fmt 10 / 8 bpp, all rows 0x00-terminated
+  [PASS] L osd_bitmap_get: 0x7e00..0x7e05 -> PTRS' 0x61229600 + 4*i (d1 kept; 0x7e06/0x7e07 stock); 20 other RIDs: a0 and every other register equal to stock; 6 records fmt 10 / 8 bpp, all rows 0x00-terminated
   [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
   [PASS] W/S/D: 229 stock-id results identical to base; 6/7: L 5184x1920 / 5184x2224, S1-S4/S10 640x240 / 640x272, S5 65:24 / 21:9, S7-S9 = 640x240 / 640x272 (state + stack identical to base for stock ids), AF rows/cols = 16:9 9/11 | 3/5
   [PASS] H ag1/ag2/mt/sv: 6/7 -> 3, 30 other id runs identical to base, replayed registers set
+  [PASS] SCP / LV state tables: both SCP writers map 1,3,2,4,9,6,7 -> states 2,6,3,5,4,7,8 (images 0,4,1,3,2,5,6), stock values identical to base, value 10 dropped; LV icon tables 6/7 -> states 7/9, case 2 still starts at entry 1; image-index chain: stock states 2-6 identical to base in every register, 7 -> 5, 9 -> 6; widgets 7 images, 14+ zero style bytes
+  [PASS] AF frame hook 0x60baacef: 88 id/kind/point runs, ids 6/7 == id 3 (16:9), the other ids 0-10 identical to base incl. registers and stack; tap 540,240: centre 520 -> 539 px
+  [PASS] SCP / LV screens: 1,3,2,9,4 pixel-identical to the build without the module (720x480 frames); XPan / 21:9 change only the tile (455..520 x 274..300) / icon (654..699 x 261..290) area and differ from each other and from 4:3 (orders 1,7,6 after 6,7)
   [PASS] B Panorama set: menu round trip + S1/S2 accepted, setting kept; V 5 still refused, list [1, 3, 2, 4, 9, 6, 7]
   [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
 - **#38 XPan (`--xpan`): validator, capture W/H, S1-S10 switches, AF chains, 5 Sec 6 lookup hooks vs the same build without the module; stacked with --movie-log: PASS** (emulator-only)
@@ -229,12 +235,16 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
-  release audit: PASS legacy xpan: 472 edits pass both audits
-  release audit: PASS v2 xpan: 477 edits pass both audits
-  release audit: PASS v2 xpan test-v2 stack: 484 edits pass both audits
+  release audit: PASS legacy xpan: 485 edits pass both audits
+  release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan: 490 edits pass both audits
+  release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
+  release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 movie_rate full-ux: 335 edits pass both audits
   release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 493 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 506 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
