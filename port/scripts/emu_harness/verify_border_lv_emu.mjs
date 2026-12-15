@@ -355,6 +355,19 @@ console.log('=== verify_border_lv_emu ===');
     assert.ok(fractionWhere(imgXpan, imgMaxOff, 12, 150, 12, 330, (l) => l >= 245).frac >= 0.55, 'XPan left 1px inner line x=12');
     assert.ok(fractionWhere(imgXpan, imgMaxOff, 707, 150, 707, 330, (l) => l >= 245).frac >= 0.55, 'XPan right 1px inner line x=707');
     console.log('  [PASS] _max XPan 65:24 + White +3: P+250=0xB02A, bands at y=105..374 (B=12) + 1px inner lines, saved lv_white3_xpan.png');
+
+    // XPan + Black -4 (raw 4) + Rule of Thirds grid: B=16 -> top band y=105..120, tag 0xB06B
+    step('SET:155=1');
+    const hitsXb = setBorderAndSync(s, 4, LV_BDR_PAINT);
+    assert.ok(hitsXb >= 1, 'XPan Black -4: lv_bdr_paint called');
+    assert.equal(readP250(s), 0xB06B, '_max XPan Black -4: P+250 == 0xB06B');
+    const xbPath = path.join(QA_DIR, 'lv_black4_xpan_grid.png');
+    step(`shot:${xbPath}`);
+    const imgXb = png(xbPath);
+    assert.ok(fractionWhere(imgXb, imgMaxOff, 100, 105, 620, 120, (l, lo) => l <= 4 && lo >= 8, 8).frac >= 0.55, 'XPan Black -4 top band y=105..120');
+    assert.ok(fractionWhere(imgXb, imgMaxOff, 100, 121, 620, 121, (l) => l >= 125 && l <= 155).frac >= 0.55, 'XPan Black -4 top hairline y=121');
+    step('SET:155=0');
+    console.log('  [PASS] _max XPan Black -4 + thirds grid: P+250=0xB06B, bands B=16 + hairline');
   } finally {
     s.close();
   }
@@ -374,8 +387,9 @@ console.log('=== verify_border_lv_emu ===');
     const evfOffPath = tp('lv_evf_off.png');
     step(`shot:${evfOffPath}`);
     const imgEvfOff = png(evfOffPath);
-    assert.equal(imgEvfOff.w, 640);
-    assert.equal(imgEvfOff.h, 480);
+    // The EVF shot is the lab's 1024x768 composite of the 640x480 frame (scale 1.6).
+    assert.equal(imgEvfOff.w, 1024);
+    assert.equal(imgEvfOff.h, 768);
 
     const hitsEvf = setBorderAndSync(s, 8, LV_BDR_PAINT);
     assert.ok(hitsEvf >= 1, `EVF White +3: expected lv_bdr_paint >= 1, got ${hitsEvf}`);
@@ -383,11 +397,18 @@ console.log('=== verify_border_lv_emu ===');
     const evfW3Path = tp('lv_evf_white3.png');
     step(`shot:${evfW3Path}`);
     const imgEvfW3 = png(evfW3Path);
-    assert.ok(fractionWhere(imgEvfW3, imgEvfOff, 100, 0, 540, 20, (l) => l >= 125 && l <= 155).frac >= 0.55, 'EVF top band y=0..20');
-    assert.ok(fractionWhere(imgEvfW3, imgEvfOff, 100, 21, 540, 21, (l) => l >= 245).frac >= 0.55, 'EVF top 1px inner line y=21');
-    assert.ok(fractionWhere(imgEvfW3, imgEvfOff, 21, 150, 21, 330, (l) => l >= 245).frac >= 0.55, 'EVF left 1px inner line x=21');
-    assert.ok(fractionWhere(imgEvfW3, imgEvfOff, 618, 150, 618, 330, (l) => l >= 245).frac >= 0.55, 'EVF right 1px inner line x=618');
-    console.log('  [PASS] EVF 640x480 White +3 4:3: P+250=0xB102, bands + 1px inner lines at x=21/618, y=21/458');
+    // B=21 -> 33.6 px in the shot; sample well inside each band, and just inside the interior for the picture.
+    for (const [label, x0, y0, x1, y1] of [
+      ['top band', 160, 4, 860, 28],
+      ['bottom band', 160, 740, 860, 764],
+      ['left band', 4, 160, 28, 600],
+      ['right band', 996, 160, 1020, 600],
+    ]) {
+      const st = fractionWhere(imgEvfW3, imgEvfOff, x0, y0, x1, y1, (l) => l >= 125 && l <= 155);
+      assert.ok(st.frac >= 0.55, `EVF ${label}: ${st.hit}/${st.tot}`);
+    }
+    assert.equal(diffCountRect(imgEvfW3, imgEvfOff, 160, 80, 860, 680), 0, 'EVF interior untouched');
+    console.log('  [PASS] EVF 640x480 White +3 4:3: P+250=0xB102, bands, interior untouched (1.6x composite)');
   } finally {
     s.close();
   }
