@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T17:56:10.737Z
+**Date:** 2026-12-15T18:46:30.810Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: c6f689c945655171f7e6ab549e79eb41db210bb852a153212f13b3b67f068c9a
-- Build 2 SHA256SUMS hash: c6f689c945655171f7e6ab549e79eb41db210bb852a153212f13b3b67f068c9a
+- Build 1 SHA256SUMS hash: 5c9903b3580bdb75eb440fc963557945eb0a2533f5e8092405c5cae1c795c7ba
+- Build 2 SHA256SUMS hash: 5c9903b3580bdb75eb440fc963557945eb0a2533f5e8092405c5cae1c795c7ba
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 38 targets (PASS)
-- clr aN instructions: 0 (PASS across 38 targets)
-- OE re-parse & checksum: PASS across 38 targets
+- Inter-section gap bytes: 0 across all 40 targets (PASS)
+- clr aN instructions: 0 (PASS across 40 targets)
+- OE re-parse & checksum: PASS across 40 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -245,11 +245,29 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 506 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 rc5 flags + crash_log: 339 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 509 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS legacy crash_log: 328 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
   early pools (Sec 1/7/2): 650 B used of 3216 B, gates only (plus the 7 B xpan value list)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
+
+## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
+  [PASS] 9. config scope: NMI span allowed only with feature_crash_log; edit refused without it; Sec 0 padding 0x600cb320 refused in every build
+  [PASS] 1. RAM write-probe: 9400 B (record 9396 B + guard word) at 0xa2ae8100 filled before boot; uncached and cached alias 0x62ae8100 untouched after each of 28 steps (58 reads; boot, S1/S2, 3-shot back-to-back burst approximation, menu, playback). NOT covered: 4K video, real burst buffers, Wi-Fi, USB, camera-only DMA
+  [PASS] C0+C1 (v2 (Sec 1 tail C1)): gate closed/open, CPU0/1/2 full, 6 fault causes, 16 pointer/SP guards, re-entry, BRSH anti-loop, bad CPU (mmio: nmi=true, sys=true, xc=true, ad=true)
+  [PASS] C0+C1 (legacy (Sec 6 ext C1)): gate closed/open, CPU0/1/2 full, 6 fault causes, 16 pointer/SP guards, re-entry, BRSH anti-loop, bad CPU (mmio: nmi=true, sys=true, xc=true, ad=true)
+  [PASS] C2-1 no record: 0 CRASH.BIN written, P+30=1, R untouched, LOOKS.BIN + debug_log intact
+  [PASS] C2-2 flush: EM10MOD/CRASH.BIN written (9396 B, slots 0+2 valid, slot 1 zeroed), RAM marks cleared, CADLOG intact
+  [PASS] C2-3 BRSH incomplete record: flushed to CRASH.BIN and RAM mark cleared
+  [PASS] C2-4 no EM10MOD/LOOKS.BIN: no write, RAM marks preserved
+  [PASS] C2-5 boot-loop guard: guard set -> marks + guard cleared, no CRASH.BIN, CADLOG still ran
+  [PASS] C2-6 decoder: planned watchdog reboots labelled (not crashes); later non-planned entry warned; other PCs/causes stay crashes
+  [PASS] 8. Decoder e140_crash.py: full C1+C2 dump, --spec symbolization, damaged/busy, TASKS verified: CPU0=142, CPU1=67, CPU2=28
+- **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)
 
 ## Summary
 - Deterministic build: **PASS**
@@ -265,5 +283,6 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 - #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
+- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
