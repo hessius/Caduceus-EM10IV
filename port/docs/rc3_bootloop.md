@@ -27,7 +27,7 @@ session scratchpad (not committed). Camera facts: phase4_hardware.md §25 (`came
 - No branch targets inside any hooked span (all 50 jmp-hook sites; rel8 window scan + d16/d32 xref; the only hits are
   mid-instruction false positives `0x602e711b`, `0x603ad9b3`, `0x60deb115`).
 - COPIED is written only by `load_section` (`0x6004586f`, read-modify-write of `0xa272e474`, after the copy returns).
-  Loader order in E140 (`0x60044ef0` / `0x60044f76`, one task): 1, 7, 2, 3, 4, 5, 6, 8, 9; with handshake waits on
+  Loader order in E140 (`0x60044ef0` / `0x60044f76`, one task): 1, 7, 2, 3, 4, 5, 6, 8, 9 [CORRECTION 2026-12-15: actual order is 1,2,3,4,5,6,7,8,9; see `load_order_check.md`]; with handshake waits on
   `0xa272e43c` bits 0x40, 0x4000, 0x10000, 0x80 (other boot tasks release them). So bit 8 set => Sec 6 incl. the +64 KiB
   extension (one `prm_flash_op` over `[0x60ba7000, 0x6122c000)`) has been copied.
 

@@ -23,10 +23,10 @@ until §25 of `test_logs/phase4_hardware.md` passes. Regenerate the tables with
 
 ## 1. Why the early tails are the scarce resource
 
-Sections are copied **1,7,2,3,4,5,6,8,9** at boot. A hook at a stock site in section S may only jump into code that is
+Sections are copied **1,2,3,4,5,6,7,8,9** at boot (corrected 2026-12-15, `analysis/guess` from disassembly; see `load_order_check.md`; older text said 1,7,2,...). A hook at a stock site in section S may only jump into code that is
 copied no later than S, otherwise it needs a **section gate** (`port/scripts/section_gate.py`) in a pool copied no later
-than S. Almost every image-pipeline hook site is in **Sec 2**, so its gate must live in the **Sec 1, Sec 7 or Sec 2
-tail** (3,216 B together). Sec 3/4/5/9 tails cannot host a gate for a Sec 2 site; the Sec 6 extension (64 KiB, copied
+than S. Almost every image-pipeline hook site is in **Sec 2**, so its gate must live in the **Sec 1 or Sec 2
+tail** (Sec 7 is copied after Sec 2 and does NOT count; correction 2026-12-15; the Sec 7 tail only serves Sec 7-9 sites or code reached through a gate, plus the proven-safe `0x603e0f40` gate). Sec 3/4/5/9 tails cannot host a gate for a Sec 2 site; the Sec 6 extension (64 KiB, copied
 with Sec 6) serves only Sec 6+ sites, but is a fine home for any code reached *through* a gate.
 
 Before #51 these three pools also held module code (the shared core 1,860 B in Sec 1, halation 400 B + halation_cpu
@@ -125,7 +125,7 @@ v2 recipes (`v0.5.0-rc2`) stay rebuildable with `--from-edits` (the builder warn
 ## 7. Adding early pools later (table-driven)
 
 Gate pools (`section_gate.POOLS_V2`), section extensions (`section_gate.SECTION_EXTS`) and relocation windows
-(`build_em10iv.RELOC_WINDOWS`) are tables. Once a Sec 1 / Sec 7 `section_end` extension is camera-proven
+(`build_em10iv.RELOC_WINDOWS`) are tables. Once a Sec 1 / Sec 7 `section_end` extension (note 2026-12-15: a Sec 7 extension is usable only for code reached through a gate or from Sec 7-9 sites; the Sec 1 extension stays the valuable early one) is camera-proven
 (research/v050-space-sources: Sec 1 → `0x6023f800`, Sec 7 → `0x613bd000`, `emulator-only`, NOT used here), adding it is
 one row in each: the load-order and reach audits then treat the range as that section, so code moved there needs **no
 gate** for Sec 2 sites, and the range becomes a gate pool. The v2 Sec 6 extension gate pool stops at `0x6122bc00`

@@ -9,7 +9,7 @@ camera-tested yet except where it cites an earlier camera result.
 
 | # | Source | Range | Bytes | Loads | Risk | Verdict | Label |
 |---|---|---|---:|---|---|---|---|
-| 1 | **Sec 7 extension** (`section_end(7)` word `0x600457d4`) | `0x61379000..0x613bd000` | 278,528 | 2nd (right after Sec 1) | low–medium | **probe, then use** | `analysis/guess` + `emulator-only` |
+| 1 | **Sec 7 extension** (2026-12-15 note: copied after Sec 2, so usable only for code reached through a gate or from Sec 7-9 sites; Sec 1 ext is the valuable early one) (`section_end(7)` word `0x600457d4`) | `0x61379000..0x613bd000` | 278,528 | 2nd (right after Sec 1) | low–medium | **probe, then use** | `analysis/guess` + `emulator-only` |
 | 2 | **Sec 1 extension** (`section_end(1)` word `0x600457ac`) | `0x60210800..0x6023f800` | 192,512 | 1st | low–medium | **probe, then use** | `analysis/guess` + `emulator-only` |
 | 3 | Sec 6 extension, rest of its gap | `0x6122c000..0x612c7000` | 634,880 | 7th (late, as today) | low | probe (same mechanism as the camera-tested +64 KiB; OM-3 proved its full gap) | `analysis/guess` + `emulator-only` |
 | 4 | Reset-head copy tail (no loader change) | `0x600d00a0..0x600d0800` | 1,888 | before every section | shares the page with the exception stubs, copied by the reset head | **REJECTED (AGENTS.md rule 4)**: not probed, no writes in `0x600d0000..0x600d0800` | `analysis/guess` |
@@ -27,7 +27,7 @@ rest passes, late features stop competing for the 64 KiB window.
 ### 1.1 How the Sec 6 extension works (and why it is the only mechanism we need)
 
 - The boot loader task (`0x60044ef0..`, Sec 0 / base code) calls `load_section(n)` (`0x600457f5`) in the order
-  **1, 7, 2, 3, 4, 5, 6, 8, 9**, waiting on flags in `0xa272e43c` between some of them (after 1: bit `0x40`;
+  **1, 2, 3, 4, 5, 6, 7, 8, 9** (corrected 2026-12-15; earlier text said 1, 7, 2, ...), waiting on flags in `0xa272e43c` between some of them (after 1: bit `0x40`;
   after 2: bit `0x4000`, then the 32-B image trailer copy `0x41f9ffe0 -> 0x6191ffe0`; after 4: `0x10000`;
   after 6: `0x80`). `analysis/guess` (disassembly).
 - `load_section(n)`: `end = section_end(n)` (`0x60045794`, a 9-way switch of `mov imm32,d0`), `start/src` from the
@@ -142,7 +142,7 @@ reached. Findings (`analysis/guess`):
 - **Uncached alias**: `0xa…` = `0x6…` + `0x40000000` is the same DRAM (om-emu `mem.mjs`, upstream OM-3 DMA notes):
   no extra space, only a different cache view.
 - **Section gates** (the other agent's work): each early-hook → Sec 6 target costs a ≥ 26-B gate in a Sec 1/2/7
-  tail. With code in the Sec 1 / Sec 7 extensions, hooks in Sec 2–6 can call it directly (target loads earlier
+  tail. With code in the Sec 1 / Sec 7 extensions, hooks in Sec 2–6 can call it directly (target loads earlier; CORRECTION 2026-12-15: true for the Sec 1 extension only, Sec 7 loads after Sec 2..6 so needs a gate
   than the site): the gate pools stop being the bottleneck.
 
 ## 4. Camera probe: `v0.5.0-probe-space` (+ fallback `v0.5.0-probe-space-early`)
@@ -197,7 +197,6 @@ Both recipes rebuild byte-identically with `--from-edits`; `node port/scripts/te
 ### 4.2 After the camera result
 
 - `1`/`7` = `Y` after use → add `sec1_ext` / `sec7_ext` placement ranges to the audit (like `SEC6_EXT`) and to
-  `section_gate.py` (`CADUCEUS_REGIONS`, `section_of`: code there counts as Sec 1 / Sec 7, so hooks in Sec 2–6 need
-  no gate to reach it). Start with the gate targets and the early-hook code now squeezed into the Sec 1/2/7 tails.
+  `section_gate.py` (`CADUCEUS_REGIONS`, `section_of`: code there counts as Sec 1 / Sec 7; CORRECTION 2026-12-15: only Sec 1 code is reachable from Sec 2–6 hooks without a gate, Sec 7 is copied later). Start with the gate targets and the early-hook code now squeezed into the Sec 1/2/7 tails.
 - `6` = `Y` → raise `feature_sec6_ext`'s word to `0x612c7000` (or as far as needed) for late features.
 - Any `X`/`N`/`C` or a boot failure → that range stays forbidden; record it in FACTS / space_audit.md.

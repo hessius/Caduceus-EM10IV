@@ -15,7 +15,7 @@
 
 | Component | E142 Addr (Ref) | E140 Addr (v1.1) | Match Method | Disassembly Verified (Y/N) | Risk Level | Status | Notes |
 |---|---|---|---|---|---|---|---|
-| `load_section` | `0x600457e7` | `0x600457f5` | `xmatch` + objdump + `om-emu` | **Y** | Critical | `emulator-only` | Copies flash section `d0` using `desc_table`, sets bit in `COPIED`; called in order `1,7,2,3,4,5,6,8,9`. |
+| `load_section` | `0x600457e7` | `0x600457f5` | `xmatch` + objdump + `om-emu` | **Y** | Critical | `emulator-only` | Copies flash section `d0` using `desc_table`, sets bit in `COPIED`; called in order `1,2,3,4,5,6,7,8,9` (corrected 2026-12-15). |
 | `section_end` | `0x60045794` | `0x60045794` | `sectionLoader` + objdump | **Y** | Low | `emulator-only` | Section end switch (`0x60045794..0x600457f4`). |
 | `desc_table` | `0x60027068` | `0x600269d8` | `sectionLoader` + objdump | **Y** | Critical | `emulator-only` | 12-byte `{dst, src, end}` descriptors (`port/docs/space_audit.md`). |
 | `COPIED` (section bitmask) | `0xa272e420` | `0xa272e474` | objdump (`load_section` tail) | **Y** | Low | `emulator-only` | Bit `n-1` set when section `n` finish-copied (`sec3=0x04`, `sec6=0x20`). |

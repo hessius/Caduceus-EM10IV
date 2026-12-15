@@ -71,7 +71,7 @@
   forces `sd_state=0` and asserts a0 is the settings object for rows/icons and that the
   label hook still reaches `SB_VIEWER_INIT`.
 - **#114 root cause found (2026-12-12):** hooks jumping into sections the camera has not copied
-  yet at boot (load order 1,7,2,3,4,5,6,8,9). Fixed by `port/scripts/section_gate.py`; see
+  yet at boot (load order 1,2,3,4,5,6,7,8,9; the original text said 1,7,2,..., wrong, corrected 2026-12-15). Fixed by `port/scripts/section_gate.py`; see
   `v0.3.0_bootloop_analysis.md`. **`camera-tested` fixed 2026-12-12.**
 - **Status:** `emulator-only`; the reverted behavior is camera-tested only in the
   pre-guard build `c3cf266` (PASS), not at HEAD.

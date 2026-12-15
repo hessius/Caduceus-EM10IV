@@ -6,7 +6,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 ## Firmware
 - Stock: `OLY_E_140_1100_0000_0000.BIN`, 111,017,984 B, SHA-256 `73b42ea5…d212cd`.
 - Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
-- Section load order `1,7,2,3,4,5,6,8,9`; `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
+- Section load order `1,2,3,4,5,6,7,8,9` (corrected 2026-12-15, `analysis/guess` from disassembly; see `load_order_check.md`; older text said 1,7,2,...); `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
@@ -15,7 +15,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - 9 inter-section gaps (7,080,832 B): **FORBIDDEN**.
 
 ## Section load order (#114 root cause)
-- Camera copies sections **1,7,2,3,4,5,6,8,9** one at a time during boot (`load_section` ORs bit n-1 into COPIED `0xa272e474`; stock waits via `0x6004587a`). Code in an early section can run before a later one is in DRAM. **om-emu pre-loads everything (COPIED = `0x1ff`) and cannot show this.**
+- Camera copies sections **1,2,3,4,5,6,7,8,9** one at a time during boot (`load_section` ORs bit n-1 into COPIED `0xa272e474`; stock waits via `0x6004587a`). Consequence: the Sec 7 tail is NOT early space for Sec 2..6 hook sites (gates belong in the Sec 1 or Sec 2 tail); the one proven-safe Sec 7 gate is video-rotation site `0x603e0f40`, whose task starts only after waits for sections 7, 8 and 9. Code in an early section can run before a later one is in DRAM. **om-emu pre-loads everything (COPIED = `0x1ff`) and cannot show this.**
 - So a hook may only jump to code in a section copied no later than the hook site's section. Every build also runs `section_gate.reach_audit`: code behind an *ungated* hook may not reach (branch/call/address) a later-loaded section (#51). `port/scripts/section_gate.py` gates every far hook on COPIED bit 8 (`btst 1,(0xa272e475)`) and the build fails on any ungated violation. New hook site → add a template there.
 
 ## Core APIs (`analysis/guess` unless noted)

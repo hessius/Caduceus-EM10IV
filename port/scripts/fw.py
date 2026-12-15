@@ -643,7 +643,7 @@ def cmd_space(a, ctx: Context) -> None:
     tails = cfg["proven_section_tails"]["sections"]
     total = cfg["proven_section_tails"]["total_bytes"]
     print("== Proven Section Tails (stock loaded; inter-section gaps FORBIDDEN) ==")
-    print("Load order: 1,7,2,3,4,5,6,8,9   COPIED bitmask: 0xa272e474 (bit n-1 = section n)")
+    print("Load order: 1,2,3,4,5,6,7,8,9   COPIED bitmask: 0xa272e474 (bit n-1 = section n)")
     print(f"{'Sec':>3}  {'Mask':<6}  {'Range':<23}  {'Bytes':>6}  Role")
     for s in tails:
         rng = f"{s['tail_start']}..{s['loaded_end']}"
