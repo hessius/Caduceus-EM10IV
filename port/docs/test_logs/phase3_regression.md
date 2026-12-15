@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T20:15:11.165Z
+**Date:** 2026-12-15T22:32:54.472Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 8353e430cf9e98f085003e7e63319e285d399c285d4c0a8691d2816b2ccd4110
-- Build 2 SHA256SUMS hash: 8353e430cf9e98f085003e7e63319e285d399c285d4c0a8691d2816b2ccd4110
+- Build 1 SHA256SUMS hash: 980bcea8772e324a1f9f94a1bbe3e5f734ab9d431db246117cfea1e858b527e1
+- Build 2 SHA256SUMS hash: 980bcea8772e324a1f9f94a1bbe3e5f734ab9d431db246117cfea1e858b527e1
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -199,6 +199,7 @@ Generating canonical LOOKS.BIN fixtures...
 ## #38 XPan 65:24 / 21:9 (`caduceus_both_full_ux_xpan`, `caduceus_both_full_ux_xpan_log`)
   [PASS] static: 160 feature_aspect_pano edits, none in the base build; Sec 6 ext 5149 B inside the four reserved windows
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] Live Control (quick menu) aspect cell: icon cells for all seven values, normal and selected (XPan 0x7e00/0x7e02, 21:9 0x7e01/0x7e03), stock RIDs kept
   [PASS] L osd_bitmap_get: 0x7e00..0x7e05 -> PTRS' 0x61229600 + 4*i (d1 kept; 0x7e06/0x7e07 stock); 20 other RIDs: a0 and every other register equal to stock; 6 records fmt 10 / 8 bpp, all rows 0x00-terminated
   [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
@@ -211,6 +212,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] U SCP strip: cells 4:3 16:9 3:2 1:1 3:4 XPan 21:9, values stepped 1,3,2,4,9,6,7,1, selected cell highlighted each step
   [PASS] static: 160 feature_aspect_pano edits, none in the base build; Sec 6 ext 5149 B inside the four reserved windows
   [PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]
+  [PASS] Live Control (quick menu) aspect cell: icon cells for all seven values, normal and selected (XPan 0x7e00/0x7e02, 21:9 0x7e01/0x7e03), stock RIDs kept
   [PASS] L osd_bitmap_get: 0x7e00..0x7e05 -> PTRS' 0x61229600 + 4*i (d1 kept; 0x7e06/0x7e07 stock); 20 other RIDs: a0 and every other register equal to stock; 6 records fmt 10 / 8 bpp, all rows 0x00-terminated
   [PASS] T size title: 55 stock-id results identical to base; 6/7 all 10 keys, L 5184x1920 / 5184x2224
   [PASS] V patched: SET 270=6 / 7 accepted and stored; H af_sel: (24,sp) 6/7 -> 3, 3 -> 3, 9 -> 9
@@ -262,6 +264,7 @@ Generating canonical LOOKS.BIN fixtures...
   #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
   #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
   #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
+  #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)

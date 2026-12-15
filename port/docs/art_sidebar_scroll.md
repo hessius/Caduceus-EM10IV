@@ -102,6 +102,19 @@ Static disassembly now explains **all four** reasons setting `row_count = 9` in 
 
 ### 3.1 Stock ART Sidebar Icon Bank (`0x60fbb218`, 20 B/entry `{val, h_sel, h_unsel, v_sel, v_unsel}`)
 
+> **Corrected 2026-12-15 (`camera-tested` fault in `v0.5.0-rc6-test2`):** the icon ids in the table below showed "GRAIN" tiles.
+> They belong to stock effects 0, 3 and 4, and `feature_art_atlas` paints exactly those tiles as Grain LOOK / MED / HIGH once
+> `LOOKS.BIN` is loaded. The row now uses the icons of stock effects 5..7, which no row shows while `LOOKS.BIN` is loaded, and the
+> atlas paints them as BORDER OFF / WHITE / BLACK (`--border` builds only, `emulator-only`):
+>
+> | Border state | `v_sel` | `h_unsel` | `h_sel` | Atlas tiles |
+> |---|---|---|---|---|
+> | Off | `0x56` | `0x6a` | `0x7e` | A2[57], A3[2], A3[22] |
+> | White | `0x57` | `0x6b` | `0x7f` | A2[58], A3[3], A3[23] |
+> | Black | `0x58` | `0x6c` | `0x80` | A2[59], A3[4], A3[24] |
+>
+> The code listings further down still show the old ids. Still free: effects 8 and 9 (`0x59/0x5a`, `0x6d/0x6e`, `0x81/0x82`).
+
 The firmware's stock Art Effect icon table `0x60fbb218` **already contains** built-in icons for Off, White Edge (white border), and Frame (black border)!
 
 | Border State | Stored `u8` (`0xF5F1[11]`) | Vertical Icon (`v_sel`) | Horizontal Selected (`h_sel`) | Horizontal Unselected (`h_unsel`) | Stock Art Effect Icon |

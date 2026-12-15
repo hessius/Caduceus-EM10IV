@@ -12,6 +12,8 @@
  *     - Atlas #3 (id=3, 1024x512, rshift=15): Film Sim tiles A3[37..79],
  *         Grain A3[0..1,17..21], Halation A3[7..11,27..31],
  *         Halo Color A3[12..16,32..36]
+ *     - With --border (#144): A2[57..59], A3[2..4], A3[22..24] = BORDER OFF / WHITE / BLACK
+ *       (stock effects 5..7, icon ids 0x56..58 / 0x6a..6c / 0x7e..80, unused while LOOKS.BIN is loaded)
  *
  * Cold boot (LOOKS.BIN absent):
  *   - Atlas #1 & #2: 0 writes (100% stock).
@@ -26,6 +28,9 @@
     .global art_atlas_hook
     .global art_atlas_draw
     .global data_start
+
+    .equ N_A2_FIXED, (33 + 3 * ENABLE_BORDER)   /* a2_fixed_tbl entries */
+    .equ N_A3_FIXED, (27 + 6 * ENABLE_BORDER)   /* a3_fixed_tbl entries */
 
     .equ COL_TRANS,  0x00000000
     .equ COL_BG,     0x1C1F26FF
@@ -243,7 +248,7 @@ art_atlas_draw:
 
     mov     E140_A2_RECTS, a0
     mov     a2_fixed_tbl, a1
-    mov     33, d0                   /* 33 entries */
+    mov     N_A2_FIXED, d0
     call    paint_fixed_table, [], 4
     bra     .Ldone
 
@@ -264,7 +269,7 @@ art_atlas_draw:
 
     mov     E140_A3_RECTS, a0
     mov     a3_fixed_tbl, a1
-    mov     27, d0                   /* 27 entries */
+    mov     N_A3_FIXED, d0
     call    paint_fixed_table, [], 4
 
 .Ldone:
@@ -1392,6 +1397,18 @@ lbl_pool:
     .asciz "BLU"
     .equ L_BLUE,  (.-lbl_pool)
     .asciz "BLUE"
+.if ENABLE_BORDER
+    .equ L_BORDER, (.-lbl_pool)
+    .asciz "BORDER"
+    .equ L_WHITE, (.-lbl_pool)
+    .asciz "WHITE"
+    .equ L_WHT,   (.-lbl_pool)
+    .asciz "WHT"
+    .equ L_BLACK, (.-lbl_pool)
+    .asciz "BLACK"
+    .equ L_BLK,   (.-lbl_pool)
+    .asciz "BLK"
+.endif
 
 /* Fixed-label entries: {u8 rect_idx, u8 flags, u8 swatch_idx, u8 hdr_off, u8 val_off, u8 0} */
 a2_fixed_tbl:
@@ -1435,6 +1452,12 @@ a2_fixed_tbl:
     .byte 73, 0, 0, L_GRAIN, L_LOOK, 0
     .byte 74, 0, 0, L_GRAIN, L_OFF,  0
     .byte 75, 0, 0, L_GRAIN, L_LOW,  0
+.if ENABLE_BORDER
+    /* Row 5 Border foc 56x48 (the row is always selected when visible: no unfoc tiles) */
+    .byte 57, 1, 0, L_BORDER, L_OFF, 0
+    .byte 58, 1, 0, L_BORDER, L_WHT, 0
+    .byte 59, 1, 0, L_BORDER, L_BLK, 0
+.endif
 
 a3_fixed_tbl:
     /* Row 2 Grain unsel 80x64 (A3[0]=HIGH val4, A3[1]=MED val3) */
@@ -1470,3 +1493,12 @@ a3_fixed_tbl:
     .byte 34, 1, 3, 0xFF,    L_AMBER, 0
     .byte 35, 1, 4, 0xFF,    L_WARM, 0
     .byte 36, 1, 5, 0xFF,    L_BLUE, 0
+.if ENABLE_BORDER
+    /* Row 5 Border unsel / sel 80x64 */
+    .byte  2, 0, 0, L_BORDER, L_OFF,   0
+    .byte  3, 0, 0, L_BORDER, L_WHITE, 0
+    .byte  4, 0, 0, L_BORDER, L_BLACK, 0
+    .byte 22, 1, 0, L_BORDER, L_OFF,   0
+    .byte 23, 1, 0, L_BORDER, L_WHITE, 0
+    .byte 24, 1, 0, L_BORDER, L_BLACK, 0
+.endif

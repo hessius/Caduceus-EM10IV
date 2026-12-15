@@ -242,7 +242,11 @@ offsets through the same blitter is camera-tested by art_ux, but from a stack bu
 
 - **Live Control list** (record `0x6115bbfc`, lists A'/B' in the module data) uses the same stock RIDs
   (`0x1dd..` / `0x1d8..`, stock lists `0x6115a9b4` / `0x6115a9f0`). Our type-4 text entries there could become kind 3
-  with RIDs `0x7e00..0x7e03` and cond `0x61159150` at 0 extra bytes. Not tested.
+  with RIDs `0x7e00..0x7e03` and cond `0x61159150` at 0 extra bytes.
+  **Done 2026-12-15.** The text entries were the cut-off large text in the quick menu on camera (`camera-tested` fault, `v0.5.0-rc6-test2`).
+  Path (`analysis/guess`, disassembly): viewer `0x60e02e08` -> `label_by_value` with list B for the selected cell (`0x60e0304a`) and A for the
+  others (`0x60e030be`) -> 74-B cells, as in the strip. `emulator-only`: the cells are now kind 3 with the right RIDs. om-emu cannot draw this
+  menu (it stops in `ID_ST_ANIMATION`), so how it looks needs the camera.
 - **Current-value tile in the LV SCP column** and the **info-display icon**: smaller icons, need their own records
   (a 44x32 tile would be roughly 400-450 B each, an estimate) and their value->RID site, which was not found.
   The resolver stub only needs a higher upper bound. Leads: RIDs `0x1da` and `0x977` are 44x32 records;
@@ -252,7 +256,7 @@ offsets through the same blitter is camera-tested by art_ux, but from a stack bu
 
 1. Add `tiles.txt`, encoder, stub, hook and lists to `feature_aspect_pano`; reserve the two windows.
 2. Update `verify_xpan_emu.mjs`; take strip screenshots for values 1, 6, 7.
-3. Optional: Live Control entries (section 5). Then a camera-test tag.
+3. Live Control entries (section 5): done 2026-12-15, awaiting camera.
 
 ## Symbols to add
 

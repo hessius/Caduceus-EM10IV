@@ -62,6 +62,8 @@
 - **Stills (not fixed, `analysis/guess`):** the same left-over sets job+16 = 0x8000 (`0x603f799e`), and then the glow (`hl_wl`) and grain (`gr_wl`) of that slot do nothing.
 - **Workaround (as #137):** take `EM10MOD/LOOKS.BIN` off the card, boot in ART on the affected filter, set Art Effect to Off in the sidebar, put the file back.
 
+- **Fixed, `camera-tested` 2026-12-15 (`v0.5.0-rc6-test2`):** Split Glow, Gold 200 and HP5 Plus record smooth 4K 30p.
+
 ## 4. ART-sidebar `sd_state` guards reverted (a0 corruption / emulator fault)
 - **Finding (`emulator-only`, 2026-12-10):** the #114 defensive guards added in `e34b0ad`
   (and narrowed in the PR #112 review commit) skipped the stock `E140_SETTINGS_MGR` /

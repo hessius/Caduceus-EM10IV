@@ -169,6 +169,24 @@ function afSel(E) {
   return E.rd(R(r, 'sp') + 24, 4).readUInt32LE(0);
 }
 
+// ---- Live Control (quick menu) aspect cell -------------------------------------------------------------
+// Record 14 of lv_vertical_select (0x6115bbfc {u16 270, u16 n, A, B}) -> label_by_value 0x60deaeca, as the viewer calls it
+// (0x60e0304a list B = selected cell, 0x60e030be list A = other cells). Every aspect must give an icon cell (kind 3): a
+// kind-4 string id draws "Panorama" / "Wide" as large text that is cut off (camera-tested fault in v0.5.0-rc6-test2).
+function liveControlCells(E, ids) {
+  const rec = E.rd(0x6115bbfc, 12);
+  assert.equal(rec.readUInt16LE(0), 270);
+  const n = rec.readUInt16LE(2), out = {}, cell = SP + 512;
+  for (const [name, off] of [['A', 4], ['B', 8]]) for (const v of ids) {
+    E.wr(cell, Buffer.alloc(74));
+    const r = E.s.input({ type: 'debug', op: 'call', fn: 0x60deaeca, frame: [0xf0, 24], regs: { a0: 0, a1: rec.readUInt32LE(off), d0: v, d1: n }, stack: [cell] }).debug;
+    assert.equal(r?.end, 'return', `label_by_value ${name} ${v}: ${JSON.stringify(r).slice(0, 300)}`);
+    const b = E.rd(cell, 8);
+    out[`${name}${v}`] = [b.readUInt16LE(0), b.readUInt16LE(2)];
+  }
+  return out;
+}
+
 // ---- pixel-size title readout -------------------------------------------------------------------------
 // 0x60e9f01d takes a size *setting id* in d1 and reads its value (the table key) into (28,sp); run it from
 // there (0x60e9f063) with the frame it would have built, for every table key.
@@ -308,6 +326,13 @@ console.log('[PASS] V base: SET 270=6 refused, descriptor [1, 3, 2, 4, 9]');
 // ---- patched build --------------------------------------------------------------------------------------
 let E = await open(EDITS);
 const pp = probes(E);
+{
+  const got = liveControlCells(E, [1, 3, 2, 4, 9, 6, 7]), want = {};
+  for (const v of [1, 3, 2, 4, 9]) { want[`A${v}`] = [3, ICON_A[v]]; want[`B${v}`] = [3, ICON_B[v]]; }
+  Object.assign(want, { A6: [3, 0x7e00], A7: [3, 0x7e01], B6: [3, 0x7e02], B7: [3, 0x7e03] });
+  assert.deepEqual(got, want, 'Live Control aspect cells [kind, RID]');
+  console.log('[PASS] Live Control (quick menu) aspect cell: icon cells for all seven values, normal and selected (XPan 0x7e00/0x7e02, 21:9 0x7e01/0x7e03), stock RIDs kept');
+}
 {
   const rd32 = (a) => E.rd(a, 4).readUInt32LE(0);
   let same = 0;

@@ -1068,7 +1068,7 @@ Known limits: no border for Color Creator, stock ART filters or in-camera RAW ed
 
 **Result:** pending.
 
-## 35. v0.5.0-rc6-test2: rc6-test plus the movie-rate fix (flash this one first) — `emulator-only` until reported
+## 35. v0.5.0-rc6-test2: rc6-test plus the movie-rate fix — `camera-tested` 2026-12-15: PASS except two menu icon faults
 
 - **Build:** `dist/v0.5.0-rc6-test2/`, recipe `port/releases/v0.5.0-rc6-test2/edits.json` (515 spans), from `feat/v050-rc6` (head `30c8e1d`) with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2; no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `0936b0e218ce51786850e7d2c57638a8daf75e14abff59216d286f2e8d7d766d`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
 - **Difference from rc6-test (`emulator-only`, recipe diff):** only `feature_movie_rate` (91 B -> 76 B, two Add Effect tests removed) and the gate of reader B that points to it. Nothing else differs.
@@ -1080,4 +1080,14 @@ Checklist (`emulator-only` until reported). Video part first:
 - [ ] V2. Dial on ART, aspect 4:3: the same look in 4K, then FHD; then dial on P with Natural in 4K. On rc5, a recording with the dial on ART aborted right after it started, without a message; the cause is not known. Note which ones abort and whether a `CRASH.BIN` appears.
 - [ ] Then the list from section 34 (items 1-9, decode with `--spec port/releases/v0.5.0-rc6-test2/edits.json`).
 
-**Result:** pending.
+**Result (`camera-tested`, user, 2026-12-15; no files sent, reported as passing):**
+1. Cold boots (5x P with a film sim, 2x each A, S, M, ART, Movie): PASS.
+2. Movie rate, 4K 30p with Split Glow, Gold 200 and HP5 Plus: PASS. The rate fix works.
+3. Recording with the dial on ART: PASS in 4K, with XPan and with 4:3 set, and in P; the view changes smoothly to the video aspect. The abort
+   seen on rc5 did not happen again. Its cause was never found, so it is not known what fixed it.
+4. Photo borders: the menu opens, the options show and the effect is applied. **Fault 1:** the Border icon in the sidebar and the option
+   tiles read "Grain" with different levels.
+5. Crash logger: PASS.
+
+**Fault 2:** in the quick menu (OK in ART mode) the XPan icon is missing; large cut-off text is shown instead.
+Both fixed in section 36. Not reported separately: the single points of section 34 items 3-6 (each aspect, RAW, burst, viewfinder), the restore card.

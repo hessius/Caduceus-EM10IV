@@ -822,16 +822,18 @@ ux_art_sb_vscroll:
     mov     d0, (8, a0)              /* slot 2 <- Halation (unsel) */
     mov     (16, a0), d0
     mov     d0, (12, a0)             /* slot 3 <- Halo Color (unsel) */
+    /* Border uses the icons of stock effects 5..7, not 1..4: the atlas paints those as the Grain tiles.
+       feature_art_atlas paints these as BORDER OFF / WHITE / BLACK. */
     PROP_GET 0xF5F1, 11              /* raw border u8: 0=Off, 1..5=Black, 6..10=White */
-    mov     0x51, d1                 /* Off selected vertical icon */
+    mov     0x56, d1                 /* Off selected vertical icon */
     cmp     0, d0
     beq     1f
     cmp     10, d0
     bhi     1f
-    mov     0x55, d1                 /* Black Frame selected vertical icon */
+    mov     0x58, d1                 /* Black selected vertical icon */
     cmp     5, d0
     bls     1f
-    mov     0x54, d1                 /* White Edge selected vertical icon */
+    mov     0x57, d1                 /* White selected vertical icon */
 1:
     mov     (20, sp), a0
     mov     d1, (16, a0)             /* slot 4 <- Border (selected) */
@@ -988,26 +990,26 @@ ux_sb_update_border:
     call    E140_DISP_PUBLISH, [d2, a2], 16   /* 0x60cfa607 (saves [d2,a2] only; clobbers d3/a3!) */
     mov     (28, sp), a3             /* reload disp_info */
     mov     (20, sp), d3             /* reload cur_val (idx == cur_idx => val == cur_val) */
-    mov     0x79, d0                 /* Off h_sel */
+    mov     0x7e, d0                 /* Off h_sel */
     cmp     0, d3
     beq     .Lsb_b_put
     cmp     10, d3
     bhi     .Lsb_b_put
-    mov     0x7d, d0                 /* Black Frame h_sel */
+    mov     0x80, d0                 /* Black h_sel */
     cmp     5, d3
     bls     .Lsb_b_put
-    mov     0x7c, d0                 /* White Edge h_sel */
+    mov     0x7f, d0                 /* White h_sel */
     bra     .Lsb_b_put
 .Lsb_b_unsel:
-    mov     0x65, d1                 /* Off h_unsel */
+    mov     0x6a, d1                 /* Off h_unsel */
     cmp     0, d0
     beq     4f
     cmp     10, d0
     bhi     4f
-    mov     0x69, d1                 /* Black Frame h_unsel */
+    mov     0x6c, d1                 /* Black h_unsel */
     cmp     5, d0
     bls     4f
-    mov     0x68, d1                 /* White Edge h_unsel */
+    mov     0x6b, d1                 /* White h_unsel */
 4:
     mov     d1, d0
 .Lsb_b_put:

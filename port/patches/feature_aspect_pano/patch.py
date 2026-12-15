@@ -6,7 +6,7 @@ ids 6 (7:6) and 7 (6:5) are repurposed as Panorama 65:24 and Wide 21:9:
 
 * selectable: validator sid 270 list -> [1,3,2,4,9,6,7] (7 new bytes at the end of the Sec 1 tail, loaded
   first, so before the Sec 2 record that points at it), main-menu option list (8 entries, text
-  "Panorama"/"Wide", strings 241/2661), Live Control / SCP option strip record (7 entries, text);
+  "Panorama"/"Wide", strings 241/2661), Live Control / SCP option strip record (7 entries, icons);
 * SCP pop-up strip (Lv_Control row 16): 7-entry lists in Sec 6 ext: the five stock icon entries plus two
   kind-3 icon entries for XPan / 21:9: new RIDs 0x7e00..0x7e03 resolved by a stub on osd_bitmap_get to filled-box
   PackBits records in Sec 6 ext (docs/xpan_labels.md; tiles.txt + encoder below); pixel-size title readout 0x60e9f01d gets a 7-column table
@@ -409,7 +409,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         rows = stock_list(addr, 5, 3, SCP_COND)
         if [struct.unpack_from("<I", r)[0] for r in rows] != [1, 3, 2, 4, 9]:
             raise RuntimeError(f"feature_aspect_pano: SCP list {name} values not stock")
-        scp[name] = rows + [_ent(6, 4, STR_PANORAMA, SCP_COND), _ent(7, 4, STR_WIDE, SCP_COND)]
+        scp[name] = rows + [_ent(v, 3, ROW16_NEW_RID[name][v], SCP_COND) for v in (6, 7)]   # icons: text is cut off
     data = b"".join(menu_new)
     a_new = DATA_AT + len(data)
     data += b"".join(scp["A"])
@@ -467,7 +467,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if DATA_AT + len(data) > STUB_AT or at(DATA_AT, len(data)) != b"\xff" * len(data):
         raise RuntimeError("feature_aspect_pano: data window not free")
     edit(DATA_AT, data, f"option lists in Sec 6 ext: main menu 8 @{DATA_AT:#x}, SCP A' 7 @{a_new:#x}, "
-                        f"B' 7 @{b_new:#x} (+6 Panorama, +7 Wide, text), row-16 A' @{r16_a:#x} B' @{r16_b:#x}, "
+                        f"B' 7 @{b_new:#x} (+6 XPan, +7 21:9, icons), row-16 A' @{r16_a:#x} B' @{r16_b:#x}, "
                         f"size readout ids @{ids_new:#x} rows @{rows_at:#x}", expect=b"\xff" * len(data))
     edit(MENU_DESC + 2, struct.pack("<HI", 8, DATA_AT), "main-menu Image Aspect descriptor: count 6 -> 8, list -> ext")
     edit(SCP_REC + 2, struct.pack("<HII", 7, a_new, b_new), "SCP/Live Control 270 record: count 5 -> 7, lists -> ext")

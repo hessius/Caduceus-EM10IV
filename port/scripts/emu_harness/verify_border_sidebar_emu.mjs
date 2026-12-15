@@ -78,8 +78,8 @@ function readDispInfo(s, addr) {
 }
 
 function expectedStripIcons(curIdx) {
-  const hSel = (v) => (v === 0 ? 0x79 : v <= 5 ? 0x7d : 0x7c);
-  const hUnsel = (v) => (v === 0 ? 0x65 : v <= 5 ? 0x69 : 0x68);
+  const hSel = (v) => (v === 0 ? 0x7e : v <= 5 ? 0x80 : 0x7f);
+  const hUnsel = (v) => (v === 0 ? 0x6a : v <= 5 ? 0x6c : 0x6b);
   const winStart = Math.max(0, Math.min(4, curIdx - 3));
   const out = new Array(9).fill(0);
   let selSlot = 1;
@@ -195,7 +195,7 @@ console.log('=== verify_border_sidebar_emu ===');
       assert.deepEqual(d.vertIcons, initIcons);
 
       // Row 5 with Border Off (0), Black -3 (3), White +3 (8)
-      for (const [rawBorder, wantIcon4] of [[0, 0x51], [3, 0x55], [8, 0x54]]) {
+      for (const [rawBorder, wantIcon4] of [[0, 0x56], [3, 0x58], [8, 0x57]]) {
         writeBuf(s, F5F1 + 11, Buffer.from([rawBorder]));
         seedDisp.writeUInt8(6, 49);
         writeBuf(s, scratchBase, seedDisp);
@@ -213,7 +213,7 @@ console.log('=== verify_border_sidebar_emu ===');
       }
       writeBuf(s, F5F1 + 11, Buffer.from([0]));
     }
-    console.log('  [PASS] 0x60d5a5ef vscroll: row4 preserves [0..4], row5 shifts [1..4]->[0..3] + 0x51/0x55/0x54');
+    console.log('  [PASS] 0x60d5a5ef vscroll: row4 preserves [0..4], row5 shifts [1..4]->[0..3] + 0x56/0x58/0x57');
 
     // 4. Row 2 count clamp (0x60d5a30c) & Touch vrow remap (0x60d5e740)
     {
@@ -336,7 +336,7 @@ console.log('=== verify_border_sidebar_emu ===');
     assert.equal(d5.horizAlign, 1, 'Row 5 disp_info+8 == 1');
     assert.equal(d5.showBanner, 1, 'Row 5 disp_info+2 == 1');
     assert.equal(d5.horizVisCount, 7, 'Row 5 disp_info+160 == 7');
-    assert.equal(d5.vertIcons[4], 0x51, 'Row 5 Off vertical icon == 0x51');
+    assert.equal(d5.vertIcons[4], 0x56, 'Row 5 Off vertical icon == 0x56');
     assert.equal(d5.vertIcons[0], row4Icons[1], 'Row 5 slot 0 == ART unsel');
     assert.equal(d5.vertIcons[1], row4Icons[2], 'Row 5 slot 1 == Grain unsel');
     assert.equal(d5.vertIcons[2], row4Icons[3], 'Row 5 slot 2 == Halation unsel');
@@ -357,7 +357,7 @@ console.log('=== verify_border_sidebar_emu ===');
       assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `LEFT -> 0xF5F1[11]==${wantRaw}`);
       assert.equal(dl.modeSlot, 4);
       assert.equal(dl.vertCount, 5);
-      assert.equal(dl.vertIcons[4], 0x54, `White vertical icon == 0x54 (raw=${wantRaw})`);
+      assert.equal(dl.vertIcons[4], 0x57, `White vertical icon == 0x57 (raw=${wantRaw})`);
       const exp = expectedStripIcons(curIdx);
       assert.deepEqual(dl.horizIcons, exp.out, `White horizontal strip (idx=${curIdx})`);
       assert.equal(dl.horizSelSlot, exp.selSlot, `White disp_info+156 (idx=${curIdx})`);
@@ -365,15 +365,15 @@ console.log('=== verify_border_sidebar_emu ===');
     }
     step('wait:200');
     step(`shot:${path.join(QA_DIR, 'row5_white3.png')}`);
-    console.log('  [PASS] Row 5 LEFT x3: Off -> White +1 -> +2 -> +3 (0xF5F1[11]=8, vicon=0x54, saved row5_white3.png)');
+    console.log('  [PASS] Row 5 LEFT x3: Off -> White +1 -> +2 -> +3 (0xF5F1[11]=8, vicon=0x57, saved row5_white3.png)');
 
     // Step RIGHT x5: White +3(8) -> +2(9) -> +1(10) -> Off(0) -> Black -1(1) -> Black -2(2)
     for (const [wantRaw, wantIcon, wantStr, curIdx] of [
-      [9,  0x54, 0x7f2d, 9],
-      [10, 0x54, 0x7f2c, 10],
-      [0,  0x51, 0x7f36, 0],
-      [1,  0x55, 0x7f31, 1],
-      [2,  0x55, 0x7f32, 2],
+      [9,  0x57, 0x7f2d, 9],
+      [10, 0x57, 0x7f2c, 10],
+      [0,  0x56, 0x7f36, 0],
+      [1,  0x58, 0x7f31, 1],
+      [2,  0x58, 0x7f32, 2],
     ]) {
       const dr = actRight();
       assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `RIGHT -> 0xF5F1[11]==${wantRaw}`);
@@ -387,7 +387,7 @@ console.log('=== verify_border_sidebar_emu ===');
     }
     step('wait:200');
     step(`shot:${path.join(QA_DIR, 'row5_black2.png')}`);
-    console.log('  [PASS] Row 5 RIGHT x5: -> Off -> Black -1 -> Black -2 (0xF5F1[11]=2, vicon=0x55, saved row5_black2.png)');
+    console.log('  [PASS] Row 5 RIGHT x5: -> Off -> Black -1 -> Black -2 (0xF5F1[11]=2, vicon=0x58, saved row5_black2.png)');
 
     // Step UP back from Row 5 -> Row 4 -> Row 3 -> Row 2 -> Row 1 -> Row 0 (EV)
     for (const [wantSlot, name] of [[4, 'Row 4'], [3, 'Row 3'], [2, 'Row 2'], [1, 'Row 1'], [5, 'Row 0 (EV)']]) {
@@ -399,7 +399,7 @@ console.log('=== verify_border_sidebar_emu ===');
     // Wrap test: Row 0 + UP -> Row 5; Row 5 + DOWN -> Row 0
     const dWrapUp = actUp();
     assert.equal(dWrapUp.modeSlot, 4);
-    assert.equal(dWrapUp.vertIcons[4], 0x55, 'Wrap Row 0 -> Row 5 shows Black icon 0x55');
+    assert.equal(dWrapUp.vertIcons[4], 0x58, 'Wrap Row 0 -> Row 5 shows Black icon 0x58');
     const dWrapDn = actDown();
     assert.equal(dWrapDn.modeSlot, 5);
     assert.equal(dWrapDn.vertIcons[0], 0x149, 'Wrap Row 5 -> Row 0 restores EV selected icon 0x149');

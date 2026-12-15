@@ -211,6 +211,20 @@ if (!fs.existsSync(EDITS)) throw new Error(`Missing ${EDITS}`);
 const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
 const drawEdit = spec.edits.find((e) => (e.why || '').includes('Dynamic ART Atlas'));
 assert.ok(drawEdit, 'missing feature_art_atlas edit in edits.json');
+// --border (#144): the Border row owns the tiles of stock effects 5..7 (icon ids 0x56..58 / 0x6a..6c / 0x7e..80):
+// A2[57..59] vertical selected, A3[2..4] strip normal, A3[22..24] strip selected; order Off, White, Black.
+const BORDER = spec.edits.some((e) => /ux_art_sb_row5\b|6 rows w\/ Border/.test(e.why || ''));
+if (process.env.EXPECT_BORDER) assert.ok(BORDER, 'EXPECT_BORDER set, but this is not a --border build');
+const BORDER_A2 = BORDER ? [57, 58, 59] : [];
+const BORDER_A3 = BORDER ? [2, 3, 4, 22, 23, 24] : [];
+function assertDistinct(px, label) {
+  const seen = new Map();
+  for (const [name, buf] of px) {
+    const k = buf.toString('hex');
+    assert.ok(!seen.has(k), `${label}: ${name} is pixel-identical to ${seen.get(k)}`);
+    seen.set(k, name);
+  }
+}
 
 ensureStockAtlasesAndRects();
 ensureCardAndLooks();
@@ -236,7 +250,7 @@ console.log('=== verify_art_atlas_emu ===');
       const c = countPixelColors(extractSpritePixels(res3.outBuf, rects.a3[i], 15));
       assert.ok(c.white >= 40 && c.amber > 200 && c.bg > 4000, `A3[${i}] bad pixel stats ${JSON.stringify(c)}`);
     }
-    const a3SubModified = new Set([0, 1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
+    const a3SubModified = new Set([...BORDER_A3, 0, 1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
     for (const i of a3SubModified) {
       const c = countPixelColors(extractSpritePixels(res3.outBuf, rects.a3[i], 15));
       assert.ok(c.bg > 1500 && (c.white + c.lime) >= 60, `A3[${i}] sub-tile missing card/text: ${JSON.stringify(c)}`);
@@ -249,11 +263,18 @@ console.log('=== verify_art_atlas_emu ===');
       if (!rw || !rh || rx + rw > 1024 || ry + rh > 512) continue;
       assert.equal(Buffer.compare(extractSpritePixels(res3.outBuf, rects.a3[i], 15), extractSpritePixels(stock3, rects.a3[i], 15)), 0, `A3[${i}] must remain stock!`);
     }
+    if (BORDER) {
+      for (const set of [[0, 1, 2, 3, 4, 7, 8, 9, 10, 11], [17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31]]) {
+        assertDistinct(set.map((i) => [`A3[${i}]`, extractSpritePixels(res3.outBuf, rects.a3[i], 15)]), 'A3 Grain/Border/Halation tiles');
+      }
+      console.log('  [PASS] Atlas #3 Border tiles A3[2..4,22..24] painted, all different from Grain and Halation tiles');
+    }
     console.log('  [PASS] 6-look Atlas #3: A3[37..42] + A3[0..1,7..21,27..36] painted; unassigned/stock sprites 100% stock');
 
     // Atlas #2
     const res2 = runAtlasCall(s, { id: 2, w: 512, h: 512, stockBuf: stock2, canaryPre, canaryPost, checkAbi: true });
     const a2Painted = new Set([
+      ...BORDER_A2,
       0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
       21, 22, 23, 24, 25, 26,
       52, 53, 54, 55, 56, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 73, 74, 75,
@@ -267,6 +288,10 @@ console.log('=== verify_art_atlas_emu ===');
       const [rx, ry, rw, rh] = rects.a2[i];
       if (!rw || !rh || rx + rw > 512 || ry + rh > 512) continue;
       assert.equal(Buffer.compare(extractSpritePixels(res2.outBuf, rects.a2[i], 14), extractSpritePixels(stock2, rects.a2[i], 14)), 0, `A2[${i}] must remain stock!`);
+    }
+    if (BORDER) {
+      assertDistinct([52, 53, 54, 55, 56, 57, 58, 59, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 Grain/Border/Halation tiles');
+      console.log('  [PASS] Atlas #2 Border tiles A2[57..59] painted, all different from Grain and Halation tiles');
     }
     console.log('  [PASS] 6-look Atlas #2: A2[21..26] + Grain/Halation/HaloColor icons/tiles painted; A2[20,27..51,...] 100% stock');
 

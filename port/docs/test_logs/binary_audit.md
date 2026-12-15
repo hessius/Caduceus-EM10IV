@@ -3788,7 +3788,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `e57addd640579494b3a1b16b81d4eeeb74de04d620a5d89281d21e001c71e360`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `e55ece7ff51d8c8ec28a907ce4ac197d9ab0efe03f7ec7177eecefb04c8c3739`)
 - **Edits:** `497` spans, `44353` bytes modified in `0x100` (`42280` B in proven section tails, `9438` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4112,7 +4112,7 @@
 | `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
 | `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
 | `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
-| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 XPan, +7 21:9, icons), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
 | `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
 | `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
 | `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
@@ -4641,7 +4641,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `50e421a06404288af4a7ecd228617718c10181a1493489c39f318bb5d3e9253e`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `3b82ca9fc5b20af61ef55eb0da670e8216039702686685b87eb8de6010294c38`)
 - **Edits:** `498` spans, `44372` bytes modified in `0x100` (`42280` B in proven section tails, `9457` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4966,7 +4966,7 @@
 | `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
 | `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
 | `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
-| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 XPan, +7 21:9, icons), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
 | `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
 | `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
 | `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
@@ -5490,8 +5490,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_border` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_border, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `67a86e9c8ff60c06a08837f3257d7e33a3922c1bc6d97b023a098a84bce91921`)
-- **Edits:** `331` spans, `41588` bytes modified in `0x100` (`40250` B in proven section tails, `8017` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `2868060e7b8f7f65addd7e4ff211a6ad99536010550ab538532a3b8c48d21c12`)
+- **Edits:** `331` spans, `41668` bytes modified in `0x100` (`40330` B in proven section tails, `8017` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5526,7 +5526,7 @@
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x6121c040..0x6121cc88` | 3144 | 3073 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3144 B, data @ 0x6121c964) |
+| `0x6121c040..0x6121ccd8` | 3224 | 3153 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3224 B, data @ 0x6121c964) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e874` | 6260 | 6172 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (6260 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
@@ -5830,8 +5830,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `3931d62246a649c9f6ffe3fabe5b6c90d4d94ab9ef19ac35b515c17b1d8abc13`)
-- **Edits:** `518` spans, `49784` bytes modified in `0x100` (`47679` B in proven section tails, `9571` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `d670cd9290a6a4b7971d844893a74ae29478dacd4de7dec660fb87702f4c0a4b`)
+- **Edits:** `518` spans, `49864` bytes modified in `0x100` (`47759` B in proven section tails, `9571` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5866,7 +5866,7 @@
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x6121c040..0x6121cc88` | 3144 | 3073 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3144 B, data @ 0x6121c964) |
+| `0x6121c040..0x6121ccd8` | 3224 | 3153 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3224 B, data @ 0x6121c964) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e874` | 6260 | 6172 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (6260 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
@@ -6166,7 +6166,7 @@
 | `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
 | `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
 | `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
-| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 Panorama, +7 Wide, text), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 XPan, +7 21:9, icons), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
 | `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
 | `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
 | `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
