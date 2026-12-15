@@ -1016,3 +1016,21 @@ Checklist, most important first (`emulator-only` until reported):
 Not expected to be fixed: the AF grid outline in the control panel stays 4:3 in XPan and 21:9; the small badge is empty while the aspect strip is open.
 
 **Result:** pending.
+
+## 33. v0.5.0-rc5-crashlog: rc5 plus the crash logger, nothing else (fallback to the photo-borders build) — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc5-crashlog/`, recipe `port/releases/v0.5.0-rc5-crashlog/edits.json` (503 spans), built from `feat/v050-next` `11ccba0` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --fw-version 0.5`; layout v2 (default), video rotation, movie rate and still-only effects at their defaults (on); no `--ir-swap`, no `--rs-probe`. Differences against `v0.5.0-rc5`: only the crash logger (`0x60059aab`, `0x60210080`, `cl_first` in `0x61228c00`, jump in the SD loader `0x605b1900`) and the early gates moved to `0x602102d0` and up, with the hooks that point to them. `DCOLYMP/E1409999.BIN` SHA-256 `2342fc63c205c04664b2ee1249dfbe63c4bedeff4c285f33998cc6944c6de6f3`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Purpose:** this is the fallback to the combined build with photo borders (`v0.5.0-rc6-test`, built later). Flash it if that one misbehaves, to see whether the crash logger itself is safe and to get a `CRASH.BIN` if something crashes. The logger only writes `EM10MOD/CRASH.BIN` when `EM10MOD/LOOKS.BIN` is on the card.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc5-crashlog/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc5`.
+
+Checklist, most important first (`emulator-only` until reported):
+- [ ] 1. Cold boots as in section 32: 5x in P with a film sim set, then 2x each in A, S, M, ART and Movie (also once with no card).
+- [ ] 2. Normal use: 20+ stills incl. half-press and full press, menus, playback, a Setup page; 4K 30p clips of 1 min or more and play one back; one long sequential-H burst until the buffer fills.
+- [ ] 3. Power off and on several times, also right after a burst and right after video.
+- [ ] 4. Pull the card and look for `EM10MOD/CRASH.BIN` without any crash. A file appearing is a finding, not a success (may be a planned watchdog reboot, stale RAM, or a write by 4K/burst). If it appears, send it and note the step before.
+- [ ] 5. If the camera crashes or reboots by itself: restart with the shooting card in, wait about 10 s, then copy `EM10MOD/CRASH.BIN` and send it.
+- [ ] 6. Decode: `python3 port/scripts/e140_crash.py CRASH.BIN --spec port/releases/v0.5.0-rc5-crashlog/edits.json`
+- [ ] 7. Last: flash the restore card from this build once (`restore/E1409999.BIN`), to confirm that recovery works and stock comes back; then flash what you want to keep.
+
+**Result:** pending.
