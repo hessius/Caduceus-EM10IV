@@ -492,6 +492,34 @@
         "0x60e3075f"
       ],
       "description": "XPan 65:24 (Panorama) and 21:9 (Wide) still aspects (build flag --xpan, #38): hidden ids 6/7 repurposed. Validator sid 270 -> new list [1,3,2,4,9,6,7] (7 B, Sec 1 tail 0x602107f8); menu/SCP option lists (text), SCP strip row-16 lists (icons + inline 'XPan'/'21:9') and the 7-column size readout table in Sec 6 ext 0x6122b700 (readout 0x60e9f01d retargeted); capture size tables, ORF frame, UI 640-class switches S1-S6/S10 (in place); live view/AF/AE treat 6/7 as 16:9 (ratio pairs, CapThr S7-S9, AF chains/window rows in place; AF selector/frame/metering/selected-point lookups via 5 Sec 6 hooks -> stubs 0x6122b600). See port/docs/xpan_aspect.md."
+    },
+    "feature_movie_rate": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 120,
+      "hooks": [
+        "0x60315de6",
+        "0x6031671f"
+      ],
+      "description": "Movie frame rate for film sims (build option --movie-rate, default on in layout v2 full releases; docs/movie_4k_stutter.md): the stock per-ART-filter rate table (reader A 0x60315de6, reader B 0x6031671f, both gated Sec 2 sites) is skipped for an active Caduceus look in movie mode. Code in the v2 Sec 6 extension window. emulator-only."
+    },
+    "feature_movie_still_fx": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "Marker (build option --movie-still-fx, default on): grain, halation and glow job-type gates accept only still jobs 0x1000/0x0000 (and the glow live-view preview 0x0030), so they stay out of video. No edits of its own."
     }
   }
 }

@@ -636,6 +636,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
     "video_rot": "feature_video_rot", "xpan": "feature_aspect_pano", "movie_log": "feature_movie_log",
     "rs_probe": "feature_rs_probe",
+    # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
+    "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -677,8 +679,15 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
 # --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
-                                            "movie_log", "rs_probe")]
+                                            "movie_log", "rs_probe", "movie_rate", "movie_still_fx")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
+# movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
+# built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
+TARGETS["caduceus_both_full_ux_movie_rate"] = TARGETS["caduceus_both_full_ux"] + [
+    "feature_movie_rate", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_rate"] = "both"
+TARGETS["caduceus_art_ux_movie_rate"] = TARGETS["caduceus_art_ux"] + ["feature_movie_rate", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_art_ux_movie_rate"] = "art-mode"
 # Patch-space camera probes (--space-probe / --space-probe-early, port/docs/space_sources.md): DIAGNOSTIC, on the
 # same base as the rs probe (full-ux --sharp-off + video_rot). Built by --package-all for the audit.
 TARGETS["caduceus_both_full_ux_space_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
@@ -826,13 +835,14 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str) -> str:
+def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str, notes: list[str] | None = None) -> str:
+    extra = "".join(f"NOTE            : {n}\n" for n in notes or [])
     return f"""Caduceus for the Olympus OM-D E-M10 Mark IV (E140) - {tag}
 =====================================================================
 
 Firmware screen : Caduceus {fw_version}
 Film-look UX    : {ux}
-STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
+{extra}STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
                   camera-tested status of this tag before flashing.
 Stock base      : {cfg['stock']['filename']}
 Stock SHA-256   : {cfg['stock']['sha256']}
@@ -893,7 +903,7 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)
 
-    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux))
+    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux, (spec.get("release") or {}).get("notes")))
     sums = (
         f"{pkg_sha}  DCOLYMP/E1409999.BIN\n"
         f"{rest_sha}  restore/E1409999.BIN\n"
@@ -917,6 +927,7 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
             f"film_entry: {film_entry}\n"
             f"modules: {', '.join(spec.get('modules', []))}\n"
             + (f"variant: {spec['release']['variant']}\n" if spec["release"].get("variant") else "")
+            + "".join(f"note: {n}\n" for n in spec["release"].get("notes", []))
             + f"git_commit: {git_commit}\n"
             f"stock_sha256: {cfg['stock']['sha256']}\n"
             f"DCOLYMP/E1409999.BIN: {pkg_sha}\n"
@@ -958,7 +969,7 @@ def release_modules(ux: str, film_entry: str | None = None,
 
 def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
                        film_entry: str | None = None, extra_modules: list[str] | None = None,
-                       layout: str | None = None):
+                       layout: str | None = None, notes: list[str] | None = None):
     """Assemble a release edit set from the patch sources (needs the MN10300 toolchain).
     Writes nothing; returns (spec, rows, ux)."""
     mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
@@ -970,6 +981,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
     spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
     if film_entry:
         spec["release"]["film_entry"] = film_entry
+    if notes:
+        spec["release"]["notes"] = list(notes)
     return spec, rows, ux
 
 
@@ -1029,7 +1042,8 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
                 continue
             try:
                 spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
-                                                      [RELEASE_FLAG_MODULES[f] for f in flags], layout)
+                                                      [RELEASE_FLAG_MODULES[f] for f in flags], layout,
+                                                      base_spec["release"].get("notes"))
             except RuntimeError as exc:
                 if not is_fit_error(exc):
                     raise
@@ -1070,7 +1084,8 @@ def _refuse_frozen(layout: str | None) -> None:
 
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
                   with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
-                  extra_modules: list[str] | None = None, layout: str | None = None):
+                  extra_modules: list[str] | None = None, layout: str | None = None,
+                  notes: list[str] | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
     _refuse_frozen(layout)
@@ -1079,7 +1094,7 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
-    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules, layout)
+    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules, layout, notes)
     # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
     # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
     sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
@@ -1217,6 +1232,19 @@ def main():
                     help="With --release: leave out feature_video_rot (vertical clips get a rotation matrix in the "
                          "MOV video tkhd, #125). On by default from v0.4.1 for targets with the Sec 6 extension "
                          "(full-art, full-ux); camera-tested in v0.4.1-test-all")
+    ap.add_argument("--movie-rate", action="store_true",
+                    help="With --release: add feature_movie_rate (film sims in ART slots skip the stock per-ART-filter "
+                         "movie frame-rate divider; docs/movie_4k_stutter.md fix 1). On by default for full-art / "
+                         "full-ux in layout v2 (needs the v2 Sec 6 extension window; does not fit legacy)")
+    ap.add_argument("--no-movie-rate", action="store_true",
+                    help="With --release: leave out feature_movie_rate (film sims in ART slots then record at the "
+                         "stock rate of their ART filter, e.g. 10 fps at 4K 30p in the Soft Focus slot)")
+    ap.add_argument("--movie-still-fx", action="store_true",
+                    help="With --release: grain, halation and glow only for still jobs (fix 2); on by default for "
+                         "full-art / full-ux, kept so commands are explicit")
+    ap.add_argument("--no-movie-still-fx", action="store_true",
+                    help="With --release: leave out feature_movie_still_fx (grain, halation and glow stay allowed "
+                         "in video; docs/movie_4k_stutter.md fix 2)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1233,6 +1261,25 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
+    for opt in ("movie_rate", "movie_still_fx"):
+        if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
+            ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
+    # docs/movie_4k_stutter.md: both fixes are part of every release build whose target carries the Sec 6 extension
+    # (full-art, full-ux). Fix 1 needs the v2 relocation window; in layout legacy it is left out and the release says so.
+    release_notes: list[str] = []
+    if args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
+            args.ux or "art_filter", args.film_entry)[0]:
+        if not args.no_movie_still_fx:
+            args.movie_still_fx = True
+        if not args.no_movie_rate and not args.movie_rate:
+            if (args.layout or DEFAULT_LAYOUT) == "v2":
+                args.movie_rate = True
+            else:
+                msg = ("movie frame rate (feature_movie_rate) is NOT included: it does not fit layout legacy "
+                       "(Sec 1/Sec 2 tails are full). Film sims in ART slots keep the stock movie frame rate of "
+                       "their ART filter (e.g. 10 fps at 4K 30p in the Soft Focus slot). Use --layout v2.")
+                release_notes.append(msg)
+                print(f"WARNING: {msg}", file=sys.stderr)
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
@@ -1262,7 +1309,7 @@ def main():
                                 args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
                                 args.force_release, film_entry=args.film_entry,
                                 extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None,
-                                layout=args.layout)
+                                layout=args.layout, notes=release_notes or None)
         except RuntimeError as exc:
             if not is_fit_error(exc):
                 raise

@@ -62,6 +62,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_C11_RET": hex(C11_RET),
         "E140_C11_EXIT": hk_c11["exit"],
         "ENABLE_GRAIN": has_grain,
+        # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
+        "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "ENABLE_HALATION_CPU": has_halation_cpu,
     }
     # #51 v2 layout: all three hooks are gated (Sec 2 sites), so the code moves out of the Sec 7 tail into
