@@ -698,6 +698,8 @@ No build; the user's current build. Cause and mechanism: `known_issues.md` §3.
 - Verdict: a stored stock Add Effect for Pop Art I, applied at boot before the looks load. Not a firmware bug in
   v0.4.x; no v0.4.1 blocker. #137 closed with the documented fix.
 
+> **Do not flash** `v0.5.0-rc1`, `v0.5.0-rc2`, `v0.5.0-rc3`, `v0.5.0-test-flat`, `v0.4.1-test-all-cc` and `v0.4.1-test-all-cc2` (early code in Sec 7; see `port/docs/load_order_check.md`).
+
 ## 22. v0.5.0-test-flat: movie Log (#124, `--movie-log`) — not yet camera-tested
 
 - **Build:** `dist/v0.5.0-test-flat/`, recipe `port/releases/v0.5.0-test-flat/edits.json`
@@ -954,7 +956,6 @@ output box wrong). Not reported: 21:9, the measured squeeze ratio, and whether t
 
 ## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `emulator-only`
 
-- **Do not flash** `v0.5.0-rc1`, `rc2`, `rc3`, `test-flat`, `v0.4.1-test-all-cc`, `v0.4.1-test-all-cc2` (early code in Sec 7; see `port/docs/load_order_check.md`).
 - **Build:** `dist/v0.5.0-rc4/`, recipe `port/releases/v0.5.0-rc4/edits.json` (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5`, legacy layout). `DCOLYMP/E1409999.BIN` SHA-256 `547813475bbcd394de239ec93bcf284e2d9d4225be0d9116ed8e19da3551bc8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
 - Movie Log is the 19 B in-place edit at `0x6031c64e` (no `ml_e` code at `0x6122bc00`). IR swap variants "do not fit" (expected).
 - **Pre-flight:** battery 100 %; separate labelled restore SD card with `dist/v0.5.0-rc4/restore/E1409999.BIN` in `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
