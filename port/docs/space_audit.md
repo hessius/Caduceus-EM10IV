@@ -127,6 +127,6 @@ To host `feature_art_atlas` (`1,408 B`) and `feature_art_ux` (`~4 KiB` code + `~
   - `feature_gamma` code (`emulator-only`; merged per-look base curve + split tone via the gamma-stage R/G/B pointer rewrite @ `0x603bbdd0`): `0x61228000 .. <0x61229000` (`4,096 B` budget; `732 B` used).
   - `feature_gamma` split-tone RAM (`emulator-only`; runtime 2×3×512 B bend buffers + 16 B header, `gapprobe`-verified writable & untouched): `0x61227000 .. <0x61227600`.
   - Remaining extended Section 6 headroom: `0x61225c00 .. 0x61227000` + `0x61227600 .. 0x61228000` + `0x61228300 .. 0x6122c000` (`~20 KiB`).
-  - **#51 (layout v2):** `0x61225000 .. 0x61227000` is now the allocator-placed relocation window for code moved out of the early tails; art_ux menu data is capped at `0x61225000`. Current budget: [space_budget.md](space_budget.md).
+  - **#51 (layout v2, experimental: boot loop on camera in rc2; not the default):** `0x61225000 .. 0x61227000` is now the allocator-placed relocation window for code moved out of the early tails; art_ux menu data is capped at `0x61225000`. Current budget: [space_budget.md](space_budget.md).
 - **Remaining uncopied gaps stay strictly FORBIDDEN:** `0x6122c000 .. 0x612c7000` (`634,880 B`) and all other inter-section gaps remain `0` permitted bytes.
 - **Why Section 9 is NOT extended:** Static disassembly revealed boot staging code/data immediately above Section 9 (`0x6143ca00 .. 0x6143d4db`), so Section 9's `loaded_end` (`0x6143a800`) is left untouched.

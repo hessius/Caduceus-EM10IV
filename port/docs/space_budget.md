@@ -1,8 +1,23 @@
 # E140 early-tail space budget (#51, layout v2)
 
+**Layout v2 is EXPERIMENTAL and not the default:** its only camera build (`v0.5.0-rc2`) boot-looped in P/A/S/M
+(`camera-tested`, phase4_hardware.md §25; cause unproven, [rc3_bootloop.md](rc3_bootloop.md)). The builder defaults to
+`--layout legacy`. Known legacy limit: `--rs-probe` does not fit next to `--movie-log` (26 B gate, 24 B free:
+2 B short).
+
+**Legacy fit of all release-flag combinations** (`emulator-only`, build-time check 2026-12-15; flags `sharp_off`,
+`ir_swap`, `movie_4k_150`, `video_rot`, `xpan`, `movie_log`, `rs_probe`, 128 per film entry): every combination
+**without `rs_probe` fits** (`full-ux` and `full-art`). Only `rs_probe` combinations fail: `full-ux` 16/128 (minimal
+sets, each with `rs_probe`: `ir_swap`+`sharp_off`+`video_rot`; `movie_log`+`sharp_off`+`video_rot`;
+`ir_swap`+`movie_log`+`video_rot`), `full-art` 4/128 (`ir_swap`+`movie_log`+`sharp_off`+`video_rot`). Among
+`--package-all` targets only `caduceus_both_full_ux_max` does not fit; it is built in v2 (`TARGET_LAYOUT`, audit
+only). A release variant that does not fit is listed under `unavailable` in `variants.json` and reported by the
+builder and the installer; a `--release` whose own combination does not fit exits with a message and writes nothing.
+
 Labels: everything here is `analysis/guess` (static) or `emulator-only` (builds + om-emu); **nothing is camera-tested**
 until §25 of `test_logs/phase4_hardware.md` passes. Regenerate the tables with
-`python3 port/scripts/space_budget.py [--frozen-layout] --flags <release flags>`.
+`python3 port/scripts/space_budget.py [--frozen-layout] --flags <release flags>` (this script budgets v2 unless
+`--frozen-layout` is given).
 
 ## 1. Why the early tails are the scarce resource
 
@@ -47,7 +62,7 @@ no free register to pass a return address through a `jmp`; `btst` has no shorter
 has no conditional branch longer than d8. A runtime "install hooks after boot" scheme (no gates at all) was rejected:
 it needs icache/dcache maintenance on code another task may be executing (unprovable without a camera test).
 
-What v2 changes (`layout="v2"`, default):
+What v2 changes (`layout="v2"`, experimental opt-in):
 - **Byte packing:** gates are not 4-byte aligned and have no 4 B guard between each other (AM33 code needs no
   alignment; a gate is entered only at its first byte). Saves ~1.5 B/gate (the legacy max stack needed a 24 B gate in
   Sec 1 that now packs into Sec 2).
@@ -102,7 +117,8 @@ Relocation only happens with `feature_sec6_ext` (all full-ux / full-art builds).
 
 `--layout legacy` reproduces the pre-#51 placement exactly: `port/scripts/check_frozen_layout.py` rebuilds 13 committed
 recipes from source byte-identically (v0.4.0 … v0.5.0-rc1; older recipes were already built from older sources and
-rebuild only via `--from-edits`, unchanged). New recipes record `"layout": "v2"`.
+rebuild only via `--from-edits`, unchanged). Legacy is the default; only `--layout v2` recipes record `"layout": "v2"`.
+v2 recipes (`v0.5.0-rc2`) stay rebuildable with `--from-edits` (the builder warns).
 
 ## 7. Adding early pools later (table-driven)
 

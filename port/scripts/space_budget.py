@@ -15,6 +15,7 @@ pool with the class of each item:
 Usage:
   python3 port/scripts/space_budget.py --film-entry full-ux --flags sharp_off ir_swap movie_4k_150 \
       video_rot xpan movie_log rs_probe [--frozen-layout]
+Defaults to the experimental v2 placement it was written to budget; --frozen-layout = legacy (builder default).
 Writes nothing; prints Markdown. port/docs/space_budget.md is generated from its output.
 """
 from __future__ import annotations
@@ -63,7 +64,7 @@ def build(film_entry: str, flags: list[str], frozen: bool):
     B.load_patch_module = load
     try:
         spec, _rows, _ = B.build_modules(cfg, by_kind[0x100]["dec"], mods, film_entry=entry_mode,
-                                         layout="legacy" if frozen else None)
+                                         layout="legacy" if frozen else "v2")
     finally:
         B.load_patch_module = orig
     return spec, owner, mods

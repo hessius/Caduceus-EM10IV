@@ -1,5 +1,7 @@
 # v0.5.0-rc2 PASM cold-boot loop: root-cause investigation (for rc3)
 
+**Builder status (2026-12-15):** `build_em10iv.py` defaults to `--layout legacy`; v2 is opt-in and labelled experimental.
+
 Status: **root cause not proven by static analysis** (2026-12-14). Many hypotheses refuted (section 1), ranked
 open leads (section 2), and a camera bisection that settles it (section 3). Labels per AGENTS.md rule 9.
 Input: `port/releases/v0.5.0-rc2/edits.json` applied to the cached stock `0x100` blob (all 470 `expect` fields

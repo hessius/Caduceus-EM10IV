@@ -173,6 +173,16 @@ def main(argv: list[str] | None = None) -> int:
     flags = [f for f in b.RELEASE_FLAG_MODULES if f in fixed or choice.get(f)]
     key = b.variant_key(want_entry, flags)
     base_key = b.variant_key(entry, base_flags)
+
+    def cannot_build(reason: str) -> int:
+        print(f"\nThis combination of options can't be built for {rel['tag']}: it does not fit in the camera's",
+              file=sys.stderr)
+        print(f"free patch space. ({reason})", file=sys.stderr)
+        print("Nothing was built. Change one option, or run without options for the published release.", file=sys.stderr)
+        return 2
+
+    if key != base_key and key in stored.get("unavailable", {}):
+        return cannot_build(stored["unavailable"][key])
     if key != base_key and key not in stored["variants"] and not b.AS.exists():
         print(f"{args.recipe.parent.name} has no stored build for {key} and the MN10300 toolchain is missing,",
               file=sys.stderr)
@@ -210,6 +220,17 @@ def main(argv: list[str] | None = None) -> int:
             print("Nothing built.")
             return 1
     by_kind = load_stock(stock_path, cfg)
+    custom = None
+    if key != base_key and key not in stored["variants"]:  # no stored combination: build from source first
+        tag = f"{rel['tag']}-custom"
+        try:
+            custom = b.build_release_spec(cfg, by_kind, tag, rel["ux"], rel["fw_version"], want_entry,
+                                          [b.RELEASE_FLAG_MODULES[f] for f in flags],
+                                          recipe.get("layout", "legacy"))
+        except RuntimeError as exc:
+            if not b.is_fit_error(exc):
+                raise
+            return cannot_build(str(exc))
     if args.out.exists():
         shutil.rmtree(args.out)
 
@@ -217,10 +238,8 @@ def main(argv: list[str] | None = None) -> int:
         out = b.apply_release(cfg, by_kind, args.recipe, args.out)
     elif key in stored["variants"]:
         out = b.apply_release(cfg, by_kind, args.recipe, args.out, variant=key)
-    else:  # an older recipe without this stored combination: build from source
-        tag = f"{rel['tag']}-custom"
-        spec, _rows, ux = b.build_release_spec(cfg, by_kind, tag, rel["ux"], rel["fw_version"], want_entry,
-                                               [b.RELEASE_FLAG_MODULES[f] for f in flags])
+    else:  # an older recipe without this stored combination: built from source above
+        spec, _rows, ux = custom
         spec["release"]["variant"] = key
         out = b._write_release_tree(cfg, by_kind, spec, args.out, tag=tag, fw_version=rel["fw_version"], ux=ux)
 

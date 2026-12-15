@@ -313,10 +313,13 @@ def load_patch_module(name: str):
     return mod
 
 
-# #51 layouts. "legacy" = the frozen pre-#51 placement (every release recipe up to v0.5.0-rc1 rebuilds
-# byte-identically from source with it); "v2" = allocator-placed relocation window + packed section gates.
+# #51 layouts. "legacy" (default) = the pre-#51 placement, the only one that has booted on a camera. "v2" =
+# allocator-placed relocation window + packed section gates: EXPERIMENTAL, the one camera build with it
+# (v0.5.0-rc2) boot-looped in P/A/S/M (cause unproven, port/docs/rc3_bootloop.md). Opt in with --layout v2 only.
 LAYOUTS = ("legacy", "v2")
-DEFAULT_LAYOUT = "v2"
+DEFAULT_LAYOUT = "legacy"
+V2_WARNING = ("WARNING: layout v2 is EXPERIMENTAL: the v0.5.0-rc2 camera build with it boot-looped in P/A/S/M "
+              "(port/docs/rc3_bootloop.md). Do not flash it unless that is what you are testing.")
 # v2: Sec 6 extension window for code relocated out of the early tails (#51), placed by the allocator in
 # module build order. Taken from the top of the old art_ux menu-data budget (art_ux tables now end below it).
 # Table-driven: (lo, hi, module that must be selected); the first selected window is used. Code placed in an
@@ -675,6 +678,11 @@ TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full
     "feature_video_rot", "feature_space_probe_early"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
 
+# Targets whose module set does not fit the legacy layout (--rs-probe next to --movie-log: 26 B gate, 24 B free):
+# --package-all builds them in the experimental v2 layout for the gate-pool audit only. Every other target uses
+# the default layout.
+TARGET_LAYOUT = {"caduceus_both_full_ux_max": "v2"}
+
 # DIAGNOSTIC camera probes kept out of port/config/modules.json: their own requirements here, and the probed
 # ranges they alone may write (marker blocks, never product code/data; the audit adds these ranges only when the
 # probe module is in the build / recipe).
@@ -742,7 +750,8 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
 
     for target, mods in TARGETS.items():
         spec, rows, comp_patches = build_modules(
-            cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target)
+            cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target),
+            layout=TARGET_LAYOUT.get(target)
         )
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
@@ -758,6 +767,8 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         hook_bytes = sum(r["size"] for r in rows if r["placement"] == "allowlisted_hook_or_data")
         audit_lines += [
             f"### Target `{target}` ({', '.join(mods)})",
+            *(["- **Layout:** v2, EXPERIMENTAL (does not fit legacy; boot loop on camera in rc2). Audit only."]
+              if spec.get("layout") == "v2" else []),
             f"- **Package:** `firmware/builds/{target}/E140_{target}.pkg.bin` (`{pkg_len:,}` B, SHA-256 `{pkg_sha}`)",
             f"- **Edits:** `{len(rows)}` spans, `{diff_bytes}` bytes modified in `0x100` (`{tail_bytes}` B in proven section tails, `{hook_bytes}` B in allowlisted stock hook/data sites, **`{gap_bytes}` B in inter-section gaps**).",
             "- **`clr aN` Check:** PASS (`0` instances).",
@@ -947,9 +958,16 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
 OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot")
-# Diagnostic camera-probe flags: their releases keep only the optional variants that fit the gate pools.
-DIAGNOSTIC_RELEASE_FLAGS = ("rs_probe", "space_probe", "space_probe_early")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
+
+
+# Messages of "this module combination does not fit" build failures (gate pools / fixed windows / section tails),
+# as opposed to real bugs: such an option variant is left out of a release and reported, never a hard failure.
+FIT_ERRORS = ("no free gate space", "Overlapping edits", "overflow", "not free", "too small")
+
+
+def is_fit_error(exc: Exception) -> bool:
+    return any(m in str(exc) for m in FIT_ERRORS)
 
 
 def variant_key(film_entry: str, flags) -> str:
@@ -962,7 +980,8 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
                            layout: str | None = None) -> dict:
     """Every optional-flag combination as a delta against base_spec: {"pool": [edits not in the base],
     "variants": {key: {changed top-level keys, "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
-    apply_release(variant=...) rebuilds the full spec."""
+    apply_release(variant=...) rebuilds the full spec. Combinations that do not fit are listed (with the
+    reason) under "unavailable" (key present only when non-empty) and printed."""
     fixed = [f for f in base_flags if f not in OPTIONAL_RELEASE_FLAGS]
     index = {json.dumps(e, sort_keys=True): i for i, e in enumerate(base_spec["edits"])}
     pool: list[dict] = []
@@ -979,6 +998,7 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
 
     base_key = variant_key(film_entry, base_flags)
     out = {}
+    unavailable = {}
     for entry in [film_entry] + ALT_FILM_ENTRIES.get(film_entry, []):
         if "feature_sec6_ext" not in release_modules(ux, entry)[0]:
             continue
@@ -992,22 +1012,26 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
                 spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
                                                       [RELEASE_FLAG_MODULES[f] for f in flags], layout)
             except RuntimeError as exc:
-                # Diagnostic probe builds (#123 --rs-probe) only promise their own combination: a variant whose
-                # gates do not fit is left out (and reported) instead of failing the probe release.
-                if not any(f in DIAGNOSTIC_RELEASE_FLAGS for f in fixed) or "no free gate space" not in str(exc):
+                if not is_fit_error(exc):
                     raise
-                print(f"[variants] {key}: left out ({exc})")
+                unavailable[key] = str(exc)
+                print(f"[variants] {key}: DOES NOT FIT, left out ({exc})")
                 continue
             # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
             delta = {k: v for k, v in spec.items()
                      if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
             delta["edits"] = [ref(e) for e in spec["edits"]]
             out[key] = delta
-    return {"pool": pool, "variants": out}
+    stored = {"pool": pool, "variants": out}
+    if unavailable:
+        stored["unavailable"] = unavailable
+    return stored
 
 
 def resolve_variant(spec: dict, stored: dict, key: str) -> dict:
     variants = stored.get("variants", {})
+    if key in stored.get("unavailable", {}):
+        raise RuntimeError(f"release variant {key!r} does not fit and was not built: {stored['unavailable'][key]}")
     if key not in variants:
         raise RuntimeError(f"no release variant {key!r}; known: {', '.join(sorted(variants)) or 'none'}")
     delta = variants[key]
@@ -1168,8 +1192,8 @@ def main():
                          "MOV video tkhd, #125). On by default from v0.4.1 for targets with the Sec 6 extension "
                          "(full-art, full-ux); camera-tested in v0.4.1-test-all")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
-                    help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
-                         "(frozen pre-#51 placement; rebuilds recipes up to v0.5.0-rc1 byte-identically)")
+                    help="Placement layout (#51): legacy (default, pre-#51 placement) or v2 (EXPERIMENTAL, "
+                         "relocation window + packed gates: BOOT LOOP on camera in v0.5.0-rc2)")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
@@ -1196,6 +1220,8 @@ def main():
             ap.error("--from-edits cannot be combined with build/edit flags")
         out = apply_release(cfg, by_kind, args.from_edits, args.dist or (ROOT / "dist"), args.variant)
         print(f"Built release tree {out['dist']} from {args.from_edits}")
+        if json.loads(args.from_edits.read_text()).get("layout") == "v2":
+            print(V2_WARNING, file=sys.stderr)
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
         print(f"  EM10MOD/LOOKS.BIN     {out['looks_sha']}")
@@ -1207,11 +1233,20 @@ def main():
         if args.ux and args.film_entry:
             ap.error("--ux and --film-entry are mutually exclusive")
         ux = args.ux or "art_filter"
-        out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
-                            args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
-                            args.force_release, film_entry=args.film_entry,
-                            extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None,
-                            layout=args.layout)
+        if args.layout == "v2":
+            print(V2_WARNING, file=sys.stderr)
+        try:
+            out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
+                                args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
+                                args.force_release, film_entry=args.film_entry,
+                                extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None,
+                                layout=args.layout)
+        except RuntimeError as exc:
+            if not is_fit_error(exc):
+                raise
+            sys.exit(f"{args.release}: this option combination DOES NOT FIT in layout "
+                     f"{args.layout or DEFAULT_LAYOUT}; nothing built. ({exc})\n"
+                     "Known legacy limit: --rs-probe does not fit next to --movie-log (port/docs/space_budget.md).")
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
