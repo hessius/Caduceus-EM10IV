@@ -2,7 +2,7 @@
 
 Research reference for porting `caduceus-ep7`'s crash record dump (`CRASH.BIN`, issue #142) to the Olympus OM-D E-M10 Mark IV (`E140`, firmware v1.1, MN10300/AM33-2).
 
-**Evidence labels (`AGENTS.md` Rule 9):** Static addresses, byte sequences, and call graphs below are **`analysis/guess`** (verified by disassembly and full-image scans on stock E140 `0x100`, SHA-256 `5f2bfb36…ade1fa5`). Runtime execution of `cl_gate`, `cl_nmi`, `cl_first`, the `R = 0xa2ae8100..0xa2aea5b4` RAM write-probe, SD card `EM10MOD/CRASH.BIN` flush, and `e140_crash.py` decoding are **`emulator-only`** (`om-emu`, `port/scripts/emu_harness/verify_crash_log_emu.mjs`). **Nothing here is `camera-tested` yet** (including whether DRAM retains `0xa2ae8100` across a physical WDT reset).
+**Evidence labels (`AGENTS.md` Rule 9):** Static addresses, byte sequences, and call graphs below are **`analysis/guess`** (verified by disassembly and full-image scans on stock E140 `0x100`, SHA-256 `5f2bfb36…ade1fa5`). Runtime execution of the in-place gate `hk` (was `cl_gate`), `cl_nmi`, `cl_first`, the `R = 0xa2ae8100..0xa2aea5b4` RAM write-probe, SD card `EM10MOD/CRASH.BIN` flush, and `e140_crash.py` decoding are **`emulator-only`** (`om-emu`, `port/scripts/emu_harness/verify_crash_log_emu.mjs`). **Nothing here is `camera-tested` yet** (including whether DRAM retains `0xa2ae8100` across a physical WDT reset).
 
 ---
 
@@ -12,9 +12,9 @@ Never copy raw E-P7 addresses (`AGENTS.md` Rule 6). Independent E140 verificatio
 
 | Item | E-P7 (`E142`) | E140 v1.1 (verified, `analysis/guess`) | Impact |
 |---|---|---|---|
-| C1 displaced string imm (`HOOK_IMM`) | `0x600774ec` | **`0x600774fc`** (`"[SYS WANA] NMI_INT Hassei!\n"`) | Must replay `mov 0x600774fc,a0` in `cl_gate` & `cl_nmi` |
+| C1 displaced string imm (`HOOK_IMM`) | `0x600774ec` | **`0x600774fc`** (`"[SYS WANA] NMI_INT Hassei!\n"`) | Only a stock string pointer for the two debug prints, which the in-place gate now replaces (no replay needed) |
 | CPU1 current-TCB pointer | `0x626616c4` | **`0x62661684`** | CPU0 (`0x621a630c`) and CPU2 (`0x6267c09c`) match; CPU1 shifted `-0x40` |
-| `COPIED` section bitmask | `0xa272e420` | **`0xa272e474`** | `cl_gate` tests `btst 1,(0xa272e474)` (Sec 1) or `btst 0x20,(0xa272e474)` (Sec 6) |
+| `COPIED` section bitmask | `0xa272e420` | **`0xa272e474`** | the in-place gate `hk` tests `btst 1,(0xa272e474)` (Sec 1) or `btst 0x20,(0xa272e474)` (Sec 6) |
 | Capture history ring (`RING`) + ring count | `0xa26a0aa0` (3 rings assumed) | **`0xa26a089c`**, **2 rings only** (CPU0 = idx 0, CPU2 = idx 1 via `0x603f2183`) | `RING + 2*0x448` (`0xa26a112c`) is NOT a ring on E140 (it is the 2-byte busy lock + temp buffer). Copy `RING + 0x448` (`0xa26a0ce4`) for CPU2, zeros for CPU1! |
 | REC abort / REC working block | `0xa26a0a94` / `0xa26a1ca8` | **`0xa26a0890`** (`RING - 12`) / **`0xa26a1aa4`** (`RING + 0x1208`) | Same relative displacements (`-12` fits d8, `+0x1208` fits d16) |
 | Bus-window mode array (`WMODE`) | `0xa2716034` | **`0xa2715ff0`** (`bus_modeget` `0x600668c1`) | 3 words (`0xa2715ff0`, `0xa2715ff4`, `0xa2715ff8`) |
@@ -39,18 +39,16 @@ Full linear decode of `nmi_handler` (`0x60059a9d..0x60059cee`, 593 B, 159 instru
   60059ab8: mov  (0x8050),d2              ; CPU ID
   60059abb: exthu d2
   ```
-- **C1 hook site (`0x60059aab`, 6 B):**
-  - Stock bytes: `fc dc fc 74 07 60` (`mov 0x600774fc,a0`; string `"[SYS WANA] NMI_INT Hassei!\n"`).
-  - Patch bytes: `jmp cl_gate; nop` (5 B `dc <d32>` + 1 B `cb` = 6 B).
-  - Resume address (`BACK`): `0x60059ab1`.
-  - Branch & xref audit: **0** internal branches in `0x60059a9d..0x60059cee` land inside `0x60059aab..0x60059ab0`, and **0** external xrefs (abs32 or rel) hit `0x60059aac..0x60059ab0`.
-- **ABI, stack, and clobber contract at `0x60059aab`:**
-  - `wdt_hw_set` (`0x600219ab..0x600219e3`, 56 B) ends at `0x600219d5`:
-    `mov d0,(a0); mov (a0),d0; cmp 0,d0; beq 0x600219e0; setlb; mov (a0),d0; cmp 0,d0; lne; retf [],0`.
-    Thus on return to `0x60059aab`, **`d0 == 0`** and PSW flags are the result of **`cmp 0,d0`** (`Z=1, N=0, C=0, V=0`).
-  - `cl_gate` and `cl_nmi` must NOT execute `call`, `ret`, `mul`, `div`, `setlb`, etc. (never touch `MDR`, `LIR`, `LAR`).
-  - `cl_gate` uses 0 stack and clobbers only PSW; on the closed (stock) path it replays `cmp 0,d0; mov 0x600774fc,a0; jmp 0x60059ab1`.
-  - `cl_nmi` saves `[d2,d3,a2,a3]` + 12 B (`d0`, `d1`, `a1`) = 28 B below the handler's `sp` (safe: the handler's very next instruction at `0x60059ab1` is `call dbg_printf,[d2,d3,a2,a3],28`, which writes 32 B below `sp`), restores all saved registers, and exits with `cmp 0,d0; mov 0x600774fc,a0; jmp 0x60059ab1`.
+- **In-place gate (`0x60059aab..0x60059acd`, 34 B; replaces the Sec 0 padding gate of the first version, `analysis/guess` + `emulator-only`):**
+  - Stock bytes (34 B): `fcdcfc740760 dd4e8afcfff01c 3250801e aa00 c927 fcdc187507 60dd398afcfff01c` = `mov 0x600774fc,a0; call dbg_printf,[d2,d3,a2,a3],28; mov (0x8050),d2; exthu d2; cmp 0,d2; bne 0x60059ae5; mov 0x60077518,a0; call dbg_printf,[d2,d3,a2,a3],28`.
+  - New bytes (22 B live + 12 B unreachable `nop`): `btst 1|0x20,(0xa272e474); beq 0x60059ac5; jmp cl_nmi; nop*12; 0x60059ac5: mov (0x8050),d2; exthu d2; cmp 0,d2; bne 0x60059ae5`. The stock CPU dispatch is moved to `0x60059ac5` so its fall-through lands exactly on `0x60059acd`.
+  - Confirmed from the disassembly (the builder re-checks it on every build): the span holds exactly the two prints, their `mov imm,a0` set-up and the CPU dispatch; no branch, call or 32-bit literal (any alias) enters `0x60059aac..0x60059acc`; the code after it (`0x60059acd`, `0x60059ae5`) reads only `d2` (CPU id) and the saved `d2,d3,a2,a3`: `a0`, `d0`, `d3` are reloaded before use on every path, `d1`, `a1` and MDR are never read before being written, and flags are re-created by `cmp`. The prints preserve `d2,d3,a2,a3` and the stack, so removing them changes no live state.
+  - **Lost with a closed gate (the only stock behaviour lost): the two debug-console lines (`"[SYS WANA] NMI_INT Hassei!"` and the per-CPU line). They go to the debug port only; the watchdog is already armed, so the reset happens a little sooner.** The open gate loses the same two lines.
+  - `cl_nmi` restores `d0,d1,d2,d3,a1,a2,a3,sp` and leaves `a0` as scratch (dead), then `jmp 0x60059ac5`. MDR/LIR/LAR are never touched.
+- **ABI, stack, and clobber contract (`wdt_hw_set`):**
+  - `wdt_hw_set` (`0x600219ab..0x600219e3`, 56 B) returns to `0x60059aab` with `d0 == 0` and flags from `cmp 0,d0`; neither is needed after the span.
+  - `hk` uses 0 stack, no store, no call. `cl_nmi` and `hk` never execute `call`, `ret`, `mul`, `div`, `setlb`.
+  - `cl_nmi` uses 28 B below the handler's `sp` (the stock calls that follow later use at least as much).
 - **Hardware status registers read by `nmi_handler`:**
   - CPU ID: `mov (0x8050),d2; exthu d2` (`0x60059ab8`: `3250801e`).
   - `NMIINTREG`: `mov (0x8900),d0` (`0x60059c18`: `300089`). Bits verified at `0x60059c4e..0x60059c78`: `0x01` = `EXT_NMI_INT`, `0x02` = `WATCHDOG_TIMEROVER`, `0x04` = `FATAL_SYSTEM_ERROR`.
@@ -81,7 +79,9 @@ Exact frame layout verified across all three stubs:
 
 ---
 
-## 3. Resident Section-0 FF Hole for `cl_gate` (`analysis/guess`)
+## 3. Resident Section-0 FF Hole for `cl_gate` (SUPERSEDED, not used)
+
+**Superseded (2026-12-15): the gate no longer uses the Sec 0 padding `0x600cb320..0x600cb340`.** The hole is not a section tail (AGENTS.md rule 5) and the owner decided on no exception; the gate sits in place in `nmi_handler` (section 2.1). The notes below stay as boot-load background only. `0x600cb320` is removed from the config, patch and audit lists and the build refuses an edit there (tested).
 
 ### 3.1 Stage-0 Boot Load & `.bss` Zero Proof
 Disassembly of CPU0 reset entry (`0x60020020..0x6002039c`):
@@ -210,11 +210,11 @@ Need: `3 × 3,132 = 9,396 B` (`0x24b4` B), uncached, 4-byte aligned, untouched b
 - `0xa2a78000..0xa2ab8000` & `0xa2ab8000..0xa2ac8000`: Flash parameter banks (`0x6005dbca`, `0x6005dc38`).
 - `0xa2ac8000..0xa2ae8000` (128 KiB): Flash block scratch (`0x600209eb..0x60020a21`). Ends **exactly at `0xa2ae8000`**.
 - `0x62ae8000..0x62ae80c0` (192 B): CPU0/1/2 NMI register frames.
-- **`0x62ae80c0..0x63000000` (`0xa2ae80c0..0xa3000000`, ~5.2 MB): COMPLETELY UNREFERENCED.**
-  - Full-image scan of all `fc <op> <imm32>` instructions across `0x100` (26.2 MB) found **0** genuine references in `[0x62ae80c0, 0x63000000)` or `[0xa2ae80c0, 0xa3000000)` (two false-positive byte hits `0x6076dfe6` and `0x60ad76cd` were verified by disassembly to be mid-instruction and jump-table data, respectively).
-  - Neither `0x62ae80c0` nor `0x62de0000` appears anywhere in `0x100`; E140 has **no `ICTLOG` task** (unlike E-P7).
-  - Boot zero-clear proof: `hw_fill_zero` (`0x6002046d`) has only 2 callers (`0x60020059` sensor `.bss`, `0x60020074` main `.bss` ending at `0x62794b88`). CPU1 (`0x60026a44..`) and CPU2 (`0x60026ea5..`) boot entries perform **no** DRAM zero-clear (`0x60026ae3` has 0 callers).
-  - Next real RAM region starts at `0xa3000000` (`0x6011992b`).
+- **`0x62ae80c0..0x63000000`: no code literal points into `0x62ae8100..0x62aea5b4` (`analysis/guess`), but the range is NOT "completely unreferenced".** A buffer is described in `.data` words `0x6002e040..0x6002e050`: **`0x62fe0000` (physical `0x22fe0000`), size `0x20000` (128 KB), in use** (reached through `0x61b21000` by Sec 7 code `0x6136a4c1`, `0x6136bf07`). It lies 5 MB above the record, so no overlap, but it shows that a scan of code literals alone misses data-described buffers. Corrected claim: nothing found that overlaps `R`; evidence is weaker than first stated.
+  - Full-image scan of `fc <op> <imm32>` literals found 0 references in `[0x62ae80c0, 0x62fe0000)` through the cached, uncached or physical alias (two false hits verified as mid-instruction / jump-table data).
+  - Buffers whose address is computed at run time or set by DMA hardware (4K video, bursts, Wi-Fi) are NOT excluded; ARM Linux (Wi-Fi) is loaded at `0xc0000000` with its own memory window (`analysis/guess`).
+  - Boot zero-clear: `hw_fill_zero` has only 2 callers (sensor `.bss`, main `.bss` ending at `0x62794b88`); CPU1/CPU2 boot do no DRAM clear. Whether the boot program clears DRAM, and whether it survives a watchdog reset, is unknown until a camera test.
+  - Guard word (boot-loop guard): `0xa2aea5b4` (4 B right after the 3 slots; 'WRIT' while a CRASH.BIN write is in progress).
 
 **Recommendation:** **`R = 0xa2ae8100`** (`0xa2ae8100..0xa2aea5b4`, 9,396 B; 64 B guard after NMI frames, >5.1 MB headroom before `0xa3000000`). **Must be write-probed in `om-emu` during implementation (`AGENTS.md` Rule 7)**; whether DRAM retains contents across a hardware WDT reset on real hardware remains unknown until `camera-tested`.
 
@@ -224,11 +224,11 @@ Need: `3 × 3,132 = 9,396 B` (`0x24b4` B), uncached, 4-byte aligned, untouched b
 
 | Component | Exact Size | `--layout v2` placement | `--layout legacy` placement |
 |---|---:|---|---|
-| `cl_gate` (C0) | **27 B** | Resident Sec 0 `0x600cb320..0x600cb340` (`btst 0x01,(0xa272e474)` = Sec 1 bit 0) | Same slot `0x600cb320..0x600cb340` (`btst 0x20,(0xa272e474)` = Sec 6 bit 5) |
+| `hk` in-place gate (C0) | **34 B span** (22 B live) | In place at `nmi_handler` `0x60059aab..0x60059acd` (`btst 0x01,(0xa272e474)` = Sec 1 bit 0) | Same span (`btst 0x20,(0xa272e474)` = Sec 6 bit 5) |
 | `cl_nmi` (C1) | **594 B** | **Sec 1 tail `0x60210080..0x602102d2`** (8 B head guard; >1,250 B still free in Sec 1 tail for gates and `#38` XPan's 7-B list at `0x602107f8`) — captures faults from Sec 1 onward | **Sec 6 ext `0x61228800..0x61228a52`** (window `0x61228800..0x61229000` reserved in `SEC6_EXT_WINDOWS`) — captures all post-Sec-6 faults without touching legacy Sec 1 tail |
 | `cl_first` + strings (C2) | **244 B** | **Sec 6 ext `0x61228c00..0x61228cf4`** (called via 5-B `jmp E140_CL_FIRST` replacing `sd_gate`'s 5-B `call debug_log` when `ENABLE_CRASH_LOG=1` → 0 B size change to `feature_sd_loader`, 0 B diff when disabled) | Same fixed address `0x61228c00..0x61228cf4` |
 
-- `e140.json` allowlists both `0x60059aab` (6 B NMI site) and `0x600cb320` (32 B `cl_gate` slot via `extra_sites`), so both `--release` and toolchain-free `--from-edits` audits pass with 0 inter-section gap bytes.
+- `e140.json` allows the 34 B NMI span `0x60059aab` only for builds that include `feature_crash_log` (`only_with`; `cfg_allow_sites(cfg, modules)`), so every other build still refuses an edit there (negative test in `verify_crash_log_emu.mjs`). There is no Sec 0 padding edit. `cl_nmi` in v2 keeps its fixed address `0x60210080` (reserved: the edit audit refuses any overlapping edit, tested; the gate allocator packs the other gates around it).
 - `feature_crash_log/patch.py` enforces every stock-byte check (§9), linear `nmi_handler` decode, zero `call`/`ret`/`mul`/`div`/`setlb`/`clr aN`/`0xfb` in C0/C1, strict store audit, and exact exit replay.
 
 ---
@@ -281,13 +281,29 @@ Every byte string below was read directly from stock E140 v1.1 `0x100` (`base 0x
 
 ## 10. Verification & Status (`emulator-only`)
 
-- **Done (`emulator-only`):**
-  1. Implemented `port/patches/feature_crash_log/` (`cg.s.in`, `cl_nmi.s.in`, `cl_first.s.in`, `patch.py`) and wired `--crash-log` into `port/scripts/build_em10iv.py`, `port/patches/feature_sd_loader/`, `port/config/e140.json`, `port/config/modules.json`, and `port/scripts/module_layout.py`.
-  2. Implemented `port/scripts/e140_crash.py` decoder symbolizing PC/SP/registers/stack/rings/E140 `P` block against `port/config/e140_atlas.json` and `--spec edits.json`.
-  3. Dedicated verifier `node port/scripts/emu_harness/verify_crash_log_emu.mjs`: **ALL PASS** (`emulator-only`):
-     - RAM write-probe: 0 of 9,396 B modified at `0xa2ae8100..0xa2aea5b4` across boot, S1/S2, menu, playback.
-     - C0 + C1 (`v2` Sec 1 tail AND `legacy` Sec 6 ext): gate closed/open, CPU0/1/2 full records (2-ring E140 layout), all 6 fault causes, 16 pointer/alignment/SP guards + uncached SP, re-entry counting (`O_LATER`), `BRSH` anti-loop, unknown CPU no-op, 100% register/MDR/LIR/LAR/PSW transparency.
-     - C2 on real `om-emu` FAT32 SD card: no-record 3-read no-op, CPU0+CPU2 flush to exact 9,396-B `EM10MOD/CRASH.BIN` with RAM marks cleared before `fopen` and `CADLOG.TXT` intact, `BRSH` flush, and no-`LOOKS.BIN` mark preservation.
-     - Decoder `e140_crash.py`: full decode + `--spec` symbolization + damaged/busy handling + 100% entry-for-entry match against stock `0x100` task tables (CPU0=142, CPU1=67, CPU2=28).
-  4. Camera-test build: `dist/v0.5.0-crashlog/` (`port/releases/v0.5.0-crashlog/edits.json`, `--film-entry full-ux --sharp-off --crash-log --layout v2 --fw-version 0.5`).
-- **Pending (`camera-tested`):** Physical E140 v1.1 smoke test (normal shooting unaffected, plus verifying whether `0xa2ae8100` retains contents across a real hardware WDT reset).
+- **Done (`emulator-only`)**, `node port/scripts/emu_harness/verify_crash_log_emu.mjs` (ALL PASS):
+  1. RAM write-probe: the 9,396 B record plus the 4 B guard word at `0xa2ae8100` are filled **before the first emulated step (before boot)** and read back through the uncached alias and the cached alias `0x62ae8100` after every step: boot, S1/S2, menu, playback, a back-to-back 3-shot burst approximation and the record button (`rec`). 0 bytes modified.
+     **What this cannot cover:** 4K video, real burst buffers, Wi-Fi, USB, hardware DMA and anything the emulator does not model; all of these stay open until a camera test. It also says nothing about whether DRAM keeps its contents across a real watchdog reset.
+  2. Gate (`hk`) and `cl_nmi`, v2 and legacy: the closed gate leaves `d2,d3,a2,a3,sp,lir,lar` equal to a stock run (stock run executes both debug prints) and leaves `d0,d1,a1`, MDR and the record RAM untouched, for CPU0/1/2 and unknown CPUs; the open gate gives exact slots for CPU0/1/2, 6 fault causes, 16 pointer/SP guards, re-entry counting, BRSH anti-loop. The gate reads bit 0 (v2) or bit 5 (legacy) of `COPIED`: closed masks `0x000/0x1fe` (v2) and `0x000/0x01f/0x1df` (legacy), open at the minimum bit.
+  3. `cl_first` on a real om-emu FAT32 card: no record, flush of CPU0+CPU2, BRSH flush, no `LOOKS.BIN`; **boot-loop guard (C2-5)**: guard word set at boot together with fresh marks: guard and marks are cleared and no `CRASH.BIN` is written. The crash inside `fwrite` itself is simulated by that state; it was not forced in the emulator.
+  4. Decoder `e140_crash.py`: full decode, `--spec` symbolisation, damaged/busy, task tables; **planned watchdog reboots** (cause `WATCHDOG_TIMEROVER` with the PC at one of the stock spins listed in `crash_log_review.md` section 6) are labelled "PLANNED WATCHDOG REBOOT, NOT a crash". Limit: the logger keeps the first record per CPU, so a planned reboot record can still hide a later real crash until it is written to the card. The decoder prints a WARNING when the record's "later entries" counter holds a non-planned NMI; it cannot recover the lost record. The spin addresses are `analysis/guess`.
+  5. Config scope: the NMI span is allowed only in builds with `feature_crash_log`; an edit there is refused otherwise; the Sec 0 padding is refused in every build; an edit overlapping the fixed v2 `cl_nmi` is refused.
+- **Pending (`camera-tested`):** everything in section 11. No camera build exists yet: the earlier recipe `v0.5.0-crashlog` was never flashed and is deleted.
+
+---
+
+## 11. Camera checklist for a future crash-log test build (to be recorded in `phase4_hardware.md` by whoever flashes)
+
+Build with `build_em10iv.py --release <tag> ... --crash-log` (v2). Pre-flight as in `AGENTS.md` (100% battery, labelled restore SD with `restore/E1409999.BIN`, never power off while the LED is solid). The card needs `EM10MOD/LOOKS.BIN` or no `CRASH.BIN` is ever written.
+
+1. **Restore first:** with the build flashed, do an `OK + Power` restore from the restore card and confirm the stock firmware comes back; then re-flash the test build.
+2. **Cold boot in every mode:** power on from off in P, A, S, M, Auto/scene, video and playback-only start; each must reach live view / the menu normally. Repeat with a card without `EM10MOD` and with no card.
+3. **Normal use, no crash:** 20+ stills incl. S1/S2, menus, playback, a Setup page, Wi-Fi off. Power off, remove the card and look for `EM10MOD/CRASH.BIN`.
+4. **4K video:** record 1+ min of 4K, play it back; no `CRASH.BIN` expected.
+5. **Burst:** a long sequential-H burst until the buffer fills.
+6. **Power off and on** several times, incl. right after a burst and right after video, then check the card again.
+7. **Wi-Fi/Bluetooth** connect once (this is where the record area could be written by something unknown).
+8. **A `CRASH.BIN` without a crash is a finding, not a success:** it may be a planned watchdog reboot (decoder says so), or stale/random RAM, or a write by 4K/burst/Wi-Fi to `0xa2ae8100`. Report which step preceded it. If the first boot after a mode change always creates one, treat it as the planned-reboot case.
+9. **If the camera crashes/reboots on its own:** boot again, wait ~10 s with the shooting card in, then read `EM10MOD/CRASH.BIN`. If none: RAM did not survive the reset (harmless, the logger is then useless on this body).
+10. **Decode:** `python3 port/scripts/e140_crash.py CRASH.BIN --spec port/releases/<tag>/edits.json` (the spec verifies the build tag and names Caduceus code). Check `cause`, the PLANNED label, `PC`, `task`, the `later` line and the stack.
+11. **Record in `port/docs/test_logs/phase4_hardware.md`:** build tag, per step PASS/FAIL, any `CRASH.BIN` (attach), and whether a boot ever looped (a loop with the card removed ending = guard/record problem; report at once).
