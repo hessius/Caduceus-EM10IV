@@ -831,7 +831,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -1152,7 +1152,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e4ea` | 5354 | 5281 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5354 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -1472,7 +1472,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e4ea` | 5354 | 5281 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5354 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -1801,7 +1801,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e4ea` | 5354 | 5281 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5354 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -2141,7 +2141,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -2469,7 +2469,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e4ea` | 5354 | 5281 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5354 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -2803,7 +2803,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e4ea` | 5354 | 5281 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5354 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -3148,7 +3148,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -3482,7 +3482,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -3828,7 +3828,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -4334,7 +4334,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -4681,7 +4681,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -5188,7 +5188,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -6397,7 +6397,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -6723,7 +6723,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e4ea` | 5354 | 5281 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5354 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -7052,7 +7052,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
@@ -7665,7 +7665,7 @@
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
 | `0x6121d000..0x6121e538` | 5432 | 5360 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (5432 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
-| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (5 rows) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count 3->5 -> ux_art_sb_rows |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
 | `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
 | `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |

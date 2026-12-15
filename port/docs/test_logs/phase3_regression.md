@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T17:56:10.737Z
+**Date:** 2026-12-15T18:54:53.429Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: c6f689c945655171f7e6ab549e79eb41db210bb852a153212f13b3b67f068c9a
-- Build 2 SHA256SUMS hash: c6f689c945655171f7e6ab549e79eb41db210bb852a153212f13b3b67f068c9a
+- Build 1 SHA256SUMS hash: 1912b185f7d460c86d81ea0c155def5f9ec6ba4db0f148899f52260b510c13a7
+- Build 2 SHA256SUMS hash: 1912b185f7d460c86d81ea0c155def5f9ec6ba4db0f148899f52260b510c13a7
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 38 targets (PASS)
-- clr aN instructions: 0 (PASS across 38 targets)
-- OE re-parse & checksum: PASS across 38 targets
+- Inter-section gap bytes: 0 across all 39 targets (PASS)
+- clr aN instructions: 0 (PASS across 39 targets)
+- OE re-parse & checksum: PASS across 39 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -241,6 +241,8 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan+border: 507 edits pass both audits
+  release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 movie_rate full-ux: 335 edits pass both audits
   release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 506 edits pass both audits
@@ -249,6 +251,9 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
   early pools (Sec 1/7/2): 650 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
+  #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## Summary
