@@ -386,9 +386,9 @@ for (const n of ['S1', 'S2', 'S3', 'S4', 'S10']) {
   assert.equal(pp[`${n}.6`], '640x240', `${n} id 6`); assert.equal(pp[`${n}.7`], '640x272', `${n} id 7`);
 }
 assert.equal(pp['S5.6'], '65x24'); assert.equal(pp['S5.7'], '21x9');
-const LVBOX = { S7: [44, 48, 'd1'], S8: [40, 44, 'a1'], S9: [48, 52, 'd1'] };
+const LVBOX = { S7: [44, 48, 'd1', 'd3'], S8: [40, 44, 'a1', 'd0'], S9: [48, 52, 'd1', 'd0'] };  // W, H slots, H scratch reg, input id reg
 for (const n of ['S7', 'S8', 'S9']) {
-  const [wo, ho, hreg] = LVBOX[n];
+  const [wo, ho, hreg, idreg] = LVBOX[n];
   assert.equal(pp[`${n}.6`], '640x240', `${n} id 6 must be the 640x240 XPan box`);
   assert.equal(pp[`${n}.7`], '640x272', `${n} id 7 must be the 640x272 21:9 box`);
   // ids 5/8 (never selectable) now fall to the 4:3 default
@@ -402,7 +402,8 @@ for (const n of ['S7', 'S8', 'S9']) {
     assert.ok(a.equals(b), `${n} id ${id}: stack differs from the stock 16:9 case beyond the height slot`);
     const ra = JSON.parse(pp[`${n}.${id}.state`].slice(0, pp[`${n}.${id}.state`].length - 512));
     const rb = JSON.parse(pp[`${n}.3.state`].slice(0, pp[`${n}.3.state`].length - 512));
-    for (const k of Object.keys(rb)) if (![hreg, 'd0'].includes(k)) assert.equal(ra[k], rb[k], `${n} id ${id}: register ${k} differs from the 16:9 case`);
+    for (const k of Object.keys(rb)) if (![hreg, 'd0', idreg, 'a0'].includes(k))   // a0 = jump-table target (a1 for S8, = hreg)
+      assert.equal(ra[k], rb[k], `${n} id ${id}: register ${k} differs from the 16:9 case`);
   }
 }
 for (const n of ['D1', 'D2']) for (const id of [6, 7]) assert.equal(pp[`${n}.${id}`], pp[`${n}.3`], `${n} id ${id} must be 16:9`);

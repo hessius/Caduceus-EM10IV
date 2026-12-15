@@ -460,9 +460,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if ent[5:9] != [blk_at, blk_at + 5, blk_at + 10, blk_at + 15] or ent[3] == ent[4]:
             raise RuntimeError(f"feature_aspect_pano: {name} jump table {jt:#x} entries 5..8 not stock")
         dflt = ent[0]
-        src = (f" .am33_2\n .text\n .global _start\n_start:\n"
-               f" mov {XPAN_H},{reg}\n bra L7\n mov {WIDE_H},{reg}\nL7:\n mov {W640},d0\n"
-               f" mov d0,({ws},sp)\n mov {reg},({hs},sp)\n bra Join_\n nop\n nop\n nop\n"
+        def movh(v):    # the assembler picks a 2-byte imm8 form for a1; keep the 3-byte imm16 form of the stock cases
+            return f" .byte 0x25,{v & 255},{v >> 8}\n" if reg == "a1" else f" mov {v},{reg}\n"
+        src = (" .am33_2\n .text\n .global _start\n_start:\n" + movh(XPAN_H) + " bra L7\n" + movh(WIDE_H)
+               + f"L7:\n mov {W640},d0\n mov d0,({ws},sp)\n mov {reg},({hs},sp)\n bra Join_\n nop\n nop\n nop\n"
                f" .space {join - (blk_at + 20)}\nJoin_:\n nop\n")      # label at the real join address
         blob, _ = assemble_asm(src, blk_at, {}, audit=True)
         blob = blob[:20]
