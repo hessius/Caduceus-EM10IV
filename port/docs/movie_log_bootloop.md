@@ -145,3 +145,25 @@ E140: after booting, check movie + Muted live view and a short clip with the res
 1. Fix `LOAD_ORDER` and the pools; rebuild and let the audit list every unsound gate.
 2. Implement the in-place edit; build `rc3-gate1` and `rc4` (section 7).
 3. Add section 9 symbols to the atlas; correct the documents listed in section 6.
+
+## 10. Implementation (branch `feat/v050-load-order`; `analysis/guess`, nothing here is camera-tested)
+Load order 1..9 is also confirmed in `load_order_check.md`. The rule is therefore **both orders**: a gate or an ungated jump
+may only target a section loaded no later than the site's section in 1..9 AND in the old E-P7 order 1,7,2,3,4,5,6,8,9
+(kept as margin). In practice Sec 2..6 sites may use gates only in Sec 1 .. their own section; Sec 7 is never allowed for them.
+- `section_gate.loads_later(target, site, frozen=False)` implements it; the pools, `audit` and `reach_audit` use it.
+- Layout names: `legacy` (default, new placement), `v2` (experimental), **`legacy-frozen`** (old pools and old order rule,
+  reachable only from `check_frozen_layout.py` and `--package-all` as an audit-only last resort for stacks without a Sec 6
+  extension; not an argparse choice, `build_release()` raises on it). It exists solely so the committed recipes (rc3
+  included, which still uses the hooked movie-log form under it) rebuild byte-identically.
+- Video rotation: `0x603e0f40` was not a bug at v0.4.1 (its task starts only after waits for 7, 8 and 9); its gate now sits in
+  the Sec 1 tail (`0x60210078`, 24 B free in legacy) for rule consistency only. The second rotation gate
+  (`0x61378e14`, site `0x61308ad0`) is in Sec 7 itself and stays in the Sec 7 tail.
+- Placement (`python3 port/scripts/gate_placement.py [--layout ..] --film-entry full-ux --sharp-off <flags>`): for
+  `--movie-log --movie-4k-150` (legacy) and `--xpan` (legacy) all 15 gates are in the Sec 2 tail (Sec 2 sites) or the Sec 6
+  extension (Sec 6 sites); no Sec 7 gate; movie-log has no gate. With `--video-rot` added, the `0x603e0f40` gate goes to
+  `0x60210078` (Sec 1) and `0x61308ad0` -> `0x61378e14` (Sec 7 -> Sec 7). For v2 `--xpan --movie-4k-150 --rs-probe`: 21 gates,
+  Sec 2 sites in the Sec 2 tail up to `0x6055b7e2`, the remaining seven Sec 2 sites (hl_*, SF final, sharp getter, rs probe) in
+  Sec 1 (`0x60210078..0x602100f6+`), the two Sec 6 sites in the Sec 6 extension.
+- No longer fit in legacy (full-ux, --sharp-off): **every combination containing `--ir-swap` or `--rs-probe`** (48 of the 64
+  combinations of ir-swap, movie-4k-150, video-rot, xpan, movie-log, rs-probe); the other 16 fit. `--package-all` builds
+  such stacks in v2 (or legacy-frozen when no Sec 6 extension) for the audit only.

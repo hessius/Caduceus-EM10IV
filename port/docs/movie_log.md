@@ -1,6 +1,6 @@
 # Movie Log profile (#124, `feature_movie_log`, `--movie-log`)
 
-**WARNING: `--movie-log` boot-loops on camera in rc3 (`camera-tested` 2026-12-15, phase4_hardware.md §27). Do not ship.**
+**WARNING: the rc3 form of `--movie-log` (hook + Sec 7 gate) boot-looped on camera (`camera-tested` 2026-12-15, phase4_hardware.md §27). The in-place form below has never been on a camera. Movie-log has never worked on camera. Do not ship until a camera boots it.**
 
 Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Nothing here is `camera-tested` yet.
 Upstream background (E-P7, re-derived below for E140, no address copied): `refs/caduceus-ep7/docs/VIDEO_LOG.md`,
@@ -11,7 +11,7 @@ Upstream background (E-P7, re-derived below for E140, no address copied): `refs/
 E140 v1.1 still carries the OM-Log400 bodies' hidden movie picture modes: **Flat (effect id 2000) and OM-Log
 (id 2001)**, each with its own gamma curve, an identity tone curve and the picture parameters zeroed. No E140 menu
 sets them. `feature_movie_log` makes **movie mode + picture mode Muted** record with id 2001 (OM-Log). Stills Muted
-and every other movie picture mode stay stock. One 5-byte hook (gated) and 40 B of code; no RAM, no new menu, no
+and every other movie picture mode stay stock. One in-place 19 B rewrite of the +929 writer (no hook, no gate, no tail code); no RAM, no new menu, no
 LOOKS.BIN change. Without `--movie-log` the image is stock at every site.
 
 Rejected route: a flat curve through the per-look base curve (`feature_gamma`, `0x603bbdd0`). It would only swap the
@@ -35,17 +35,35 @@ Curve shapes (output at 0..−8 EV below clip) are byte-identical in shape to th
 standard `0x604ef3a8` 1.00 .883 .673 .461 .274 .159 .087 .045 .022; Flat `0x604f57a8` 1.00 .876 .737 .599 .461 .325
 .215 .135 .078; **Log `0x604f59a8` 1.00 .888 .760 .634 .510 .382 .273 .184 .106** (about 12.4 % output per stop).
 
-## Hook
+## Patch: in-place rewrite (no hook, no gate)
 
-`0x6031c64e` `266001f172` (`mov 352,a2; add a0,a2`) → section gate (Sec 2 site, code in the Sec 6 extension) → `ml_e`
-at `0x6122bc00` (window `0x6122bc00..0x6122c000`, 40 B used). `ml_e`: A+352 == 0 (no stock request) and A+332 == 1
-(movie) and rec68+32 == 3 (Muted) → d0 = 2, join `0x6031c678`. Otherwise the displaced pair, resume `0x6031c653`.
-Clobbers d0/a2 (a2 restored by the stock `retf [a2],4`) and flags, like the stock body. Config: `e140.json`
-`hooks.movie_log_hook` (`trigger_pm` 3, `mode` 2; mode 1 would select Flat, id 2000).
+The rc3 form (5 B hook at `0x6031c64e` -> gate in the Sec 7 tail `0x61378e30` -> `ml_e` in the Sec 6 extension) boot-looped
+on camera: Sec 2 code reached Sec 7 before Sec 7 was copied (E140 loads 1..9; `movie_log_bootloop.md`,
+`load_order_check.md`, `analysis/guess`). The current patch has no jump out of Sec 2 at all (`analysis/guess` until a
+camera boots it):
 
-Gate pool: in the full stack (`caduceus_both_full_ux_movie_log`: v0.4.1 + ir_swap + movie_4k_150 + movie_log) the
-Sec 2 and Sec 7 gate pools are full; `section_gate.POOLS` gained the Sec 1 tail (copied first) as a last resort,
-and the 24 B gate lands at `0x60210078`. Existing builds place their gates as before (the new pool is last).
+`0x6031c64e..0x6031c661` (19 B, Sec 2, the first part of the +929 writer) is rewritten in place; source
+`port/patches/feature_movie_log/movie_log_inplace.s`, assembled by `patch.py`, which asserts the stock bytes
+`266001f172f042a001c92049f042fac8fe00c9` and that the assembled result equals the analysed
+`fa004c01a001c923f84113a003c91c8002ca19`:
+
+    mov (332,a0),d0; cmp 1,d0; bne 0x6031c677      ; A+332 == 1 (movie)
+    movbu (19,a1),d0; cmp 3,d0; bne 0x6031c677     ; rec68+32 == 3 (Muted)
+    mov 2,d0; bra 0x6031c678                       ; -> store d0, retf [a2],4
+
+Exits join the stock `clr d0` (`0x6031c677`) and `movbu d0,(a1); retf [a2],4` (`0x6031c678`). Clobbers d0 and flags
+only; no MDR, stack or RAM. `0x6031c661..0x6031c676` become unreachable stock bytes (sole caller `0x6033471f`, no outside
+branch into the span; independently decoded in `load_order_check.md`). Config: `e140.json` `hooks.movie_log_hook`
+(`trigger_pm` 3, `mode` 2; mode 1 would select Flat, id 2000; `inplace_*` fields).
+
+**Behaviour change vs stock:** a stock type-1 request (hidden Flat/Log MovPicModeType, `A+352`/`A+353`) is now ignored.
+No E140 menu can create one. **"3 = Muted" is still unproven on E140** (inferred from the E-P7 camera log).
+
+The old hooked form is kept only for layout `legacy-frozen` so the `v0.5.0-rc3` recipe still rebuilds byte-identically
+(`check_frozen_layout.py`); it cannot be used for a new `--release`.
+
+No gate pool is used any more, so the stack `full-ux --sharp-off --movie-log --movie-4k-150` places all its gates in the
+Sec 2 tail and Sec 6 extension (see the gate table in `movie_log_bootloop.md` section 10).
 
 ## Behaviour and limits (`analysis/guess` until camera-tested)
 
@@ -64,7 +82,7 @@ and the 24 B gate lands at `0x60210078`. Existing builds place their gates as be
 
 ## Verification
 
-`port/scripts/emu_harness/verify_movie_log_emu.mjs` (wired into `test_em10iv_emu.mjs`, `emulator-only`): bytes and gate;
+`port/scripts/emu_harness/verify_movie_log_emu.mjs` (wired into `test_em10iv_emu.mjs`, `emulator-only`): bytes (in-place 19 B, no gate);
 stock chain mapper/gamma for 2000/2001; real `0x6031c64e` patched vs unpatched over 19 cases (only movie + Muted
-differs, gate closed = stock, registers equal). om-emu cannot record a movie, so the clip itself is camera-only.
+changes the +929 byte, to 2; everything else 0, registers equal). om-emu cannot record a movie, so the clip itself is camera-only.
 Camera checklist: `test_logs/phase4_hardware.md` §22.
