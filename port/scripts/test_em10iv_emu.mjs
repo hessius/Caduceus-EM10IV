@@ -962,6 +962,9 @@ spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both
 json.dump(spec, open('${mlJson}', 'w'))
 `], { timeout: 600000 });
   if (mlBuild.status !== 0) throw new Error(`caduceus_both_full_ux_movie_log build failed:\n${mlBuild.stdout}\n${mlBuild.stderr}`);
+  const mr = runCmd('node', ['port/scripts/emu_harness/verify_movie_rate_emu.mjs'], { timeout: 1800000 });
+  if (mr.status !== 0) throw new Error(`verify_movie_rate_emu failed:\n${mr.stdout}\n${mr.stderr}`);
+  for (const line of mr.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  movie rate: ${line.trim()}`);
   const ml = runCmd('node', ['port/scripts/emu_harness/verify_movie_log_emu.mjs'], { env: { ...process.env, E140_EDITS: mlJson }, timeout: 900000 });
   if (ml.status !== 0) throw new Error(`verify_movie_log_emu failed:\n${ml.stdout}\n${ml.stderr}`);
   for (const line of ml.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);

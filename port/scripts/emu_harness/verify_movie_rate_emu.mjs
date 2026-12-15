@@ -83,6 +83,9 @@ import sys
 sys.path.insert(0, 'port/scripts/emu_harness')
 from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
 looks = [dict(DIAGNOSTIC_LOOKS[0]) for _ in range(${n})]
+# slot 1 = Bloom 4, slot 4 = Halation + grain 2 (as verify_halation_emu): the fix 2 matrix needs looks that run effects
+looks[1].update(effect_id=1, effect_strength=4, bloom_tint=0, grain=0)
+if len(looks) > 4: looks[4].update(effect_id=2, effect_strength=4, bloom_tint=1, grain=2)
 open(${JSON.stringify(lf)}, 'wb').write(build_looks_bin(looks, force_v4=True))`;
     const p = spawnSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(p.status, 0, p.stderr);
@@ -139,6 +142,7 @@ async function matrix(patch, card) {
     const nav = makeNav(s);
     const run = (slot) => {
       for (const pm of PMS) for (const gate of [0, 1]) {
+        if (slot < 0 && pm >= 100) continue;   // Color Creator live with an ART record cannot happen (CC is picture mode 9)
         const closed = gate === 1;
         for (const movie of [1, 0]) for (const eff of [0, 1]) {
           if (closed && (eff || movie === 0)) continue;
@@ -169,7 +173,7 @@ for (const [label, card, nLooks] of [['16 looks', CARDS[16], 16], ['4 looks', CA
     const norm = (r) => ({ d0: r.d0, saved: r.saved.join(), out: r.out });
     const g = norm(got), w = norm(want);
     if (active) { assert.equal(got.d0, want.d0, `${label} ${key}: result differs from Natural (no divider)`); nActive++; } else { assert.deepEqual(g, w, `${label} ${key}: differs from stock`); nSame++; }
-    assert.deepEqual(got.saved, ['0x22222222', '0x33333333', '0x44444444', '0x55555555'].map((v) => got.saved[['0x22222222', '0x33333333', '0x44444444', '0x55555555'].indexOf(v)]), 'regs');
+    assert.deepEqual(got.saved.map((v) => (typeof v === 'string' ? parseInt(v, 16) : v) >>> 0), [0x22222222, 0x33333333, 0x44444444, 0x55555555], `${label} ${key}: d2/d3/a2/a3 changed`);
   }
   assert.ok(label === 'no LOOKS.BIN' ? nActive === 0 : nActive > 0, `${label}: expected ${label === 'no LOOKS.BIN' ? 'no' : 'some'} active-look cases, got ${nActive}`);
   console.log(`[PASS] fix 1 ${label}: ${nSame} cases equal stock, ${nActive} active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved`);
@@ -205,5 +209,8 @@ for (const [k, v] of Object.entries(fx)) {
   if (jt === 0x1000 || jt === 0x0000 || jt === 0x30) assert.deepEqual(v, nofx[k], `job type 0x${jt.toString(16)} must be unchanged by fix 2 (stills / glow preview)`);
   else assert.deepEqual(v, { flags: 0, ents: fx[`${k.split('|')[0]}|40`].ents }, `job type 0x${jt.toString(16)}: effects must stay out of video`);
 }
+const ran = Object.entries(fx).filter(([k, v]) => /\|(1000|0)$/.test(k) && v.flags !== 0).length;
+assert.ok(ran > 0, 'fix 2: no still job ran an effect, the matrix proves nothing');
+console.log(`       still jobs that ran an effect: ${ran}`);
 console.log('[PASS] fix 2: 0x1000 / 0x0000 / 0x0030 identical to the build without fix 2; 0x32..0x35, 0x2002..0x2005, 0x40 run no grain/halation work');
 console.log('verify_movie_rate_emu: PASS (emulator-only)');
