@@ -1,5 +1,7 @@
 # v0.5.0-rc2 PASM cold-boot loop: root-cause investigation (for rc3)
 
+**Camera update (2026-12-15, `camera-tested`):** movie-log is the proven cause of the rc3 loop (`v0.5.0-rc3` looped, `v0.5.0-rc3-nolog` booted) and the prime suspect for rc2. Layout v2 without movie-log is untested on camera, so v2 is neither cleared nor blamed.
+
 **Builder status (2026-12-15):** `build_em10iv.py` defaults to `--layout legacy`; v2 is opt-in and labelled experimental.
 
 Status: **root cause not proven by static analysis** (2026-12-14). Many hypotheses refuted (section 1), ranked

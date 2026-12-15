@@ -1,5 +1,7 @@
 # E140 early-tail space budget (#51, layout v2)
 
+**Camera update (2026-12-15, `camera-tested`):** movie-log is the proven cause of the rc3 loop (`v0.5.0-rc3` looped, `v0.5.0-rc3-nolog` booted) and the prime suspect for rc2. Layout v2 without movie-log is untested on camera, so v2 is neither cleared nor blamed.
+
 **Layout v2 is EXPERIMENTAL and not the default:** its only camera build (`v0.5.0-rc2`) boot-looped in P/A/S/M
 (`camera-tested`, phase4_hardware.md §25; cause unproven, [rc3_bootloop.md](rc3_bootloop.md)). The builder defaults to
 `--layout legacy`. Known legacy limit: `--rs-probe` does not fit next to `--movie-log` (26 B gate, 24 B free:

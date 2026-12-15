@@ -866,7 +866,7 @@ Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 exten
 
 **Result:** _pending (user flashes and reports)._
 
-## 27. v0.5.0-rc3: legacy layout, movie Log + 4K 150M (fallback `rc3-nolog`) — not yet camera-tested
+## 27. v0.5.0-rc3: legacy layout, movie Log + 4K 150M (fallback `rc3-nolog`) — `camera-tested` 2026-12-15: rc3 FAIL (boot loop), rc3-nolog boots
 
 - **Build:** `dist/v0.5.0-rc3/`, recipe `port/releases/v0.5.0-rc3/edits.json`
   (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5 --layout legacy`; video rotation on by
@@ -903,7 +903,12 @@ Checklist, most important first:
       still (RAW+JPEG) completes; CC look with grain set does not freeze. Report anything different from v0.4.1.
 - [ ] 6. Portrait clip plays rotated; power off/on once; playback and menu work. Report pass/fail.
 
-## 28. v0.5.0-test-xpan2: XPan / 21:9 strip and size title fixes (#38, `--xpan`) — not yet camera-tested
+**Result (`camera-tested` 2026-12-15, user report):** `v0.5.0-rc3`: **FAIL, boot loop** (dial positions and picture
+mode not reported). `v0.5.0-rc3-nolog`: **no boot loop**. Other checklist items, including 4K/FHD fps, not reported.
+The only intended difference between the two is `--movie-log`, so movie-log causes the rc3 loop (the mechanism is
+unknown; see `port/docs/movie_log_bootloop.md` when committed).
+
+## 28. v0.5.0-test-xpan2: XPan / 21:9 strip and size title fixes (#38, `--xpan`) — `camera-tested` 2026-12-15: boots, menu fixed, label/preview issues remain
 
 - **Build:** `v0.5.0-test-xpan2` (`--film-entry full-ux --sharp-off --xpan --fw-version 0.5`; video rotation on by
   default, no IR swap), **legacy layout** (not v2, which boot-looped in rc2), recipe
@@ -933,4 +938,7 @@ Checklist, most important first:
 - [ ] 7. Power off/on with XPan set: still XPan?
 - [ ] 8. Set aspect back to 4:3; normal stills, playback and a short movie behave as before?
 
-**Result:** _pending (user flashes and reports)._
+**Result (`camera-tested` 2026-12-15, user report):** boots; the aspect menu is fixed. Remaining, quoting the user:
+"The span label is a few pixels too wide and the other labels are inverted I.e. filled square with inset text." and
+"when booting into e.g. xpan the preview for half a second looks correct, before applying the film recipe and changing
+both the look and the aspect ratio of the preview to be squished into 4:3." Other items not reported.

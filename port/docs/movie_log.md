@@ -1,5 +1,7 @@
 # Movie Log profile (#124, `feature_movie_log`, `--movie-log`)
 
+**WARNING: `--movie-log` boot-loops on camera in rc3 (`camera-tested` 2026-12-15, phase4_hardware.md §27). Do not ship.**
+
 Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Nothing here is `camera-tested` yet.
 Upstream background (E-P7, re-derived below for E140, no address copied): `refs/caduceus-ep7/docs/VIDEO_LOG.md`,
 `MOVIE_COLOUR.md`, `LOG_VIEW_ASSIST.md`.
