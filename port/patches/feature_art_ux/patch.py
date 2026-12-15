@@ -339,7 +339,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     hook_list = [
         (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"],
-         "ART sidebar row count -> ux_art_sb_rows" + (" (6 rows w/ Border)" if border_row else " (5 rows)")),
+         ("ART sidebar row count -> ux_art_sb_rows (6 rows w/ Border)" if border_row else "ART sidebar row count 3->5 -> ux_art_sb_rows")),
         (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
         (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
         (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
