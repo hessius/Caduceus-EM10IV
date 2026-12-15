@@ -351,6 +351,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
         audit_forbidden_ext_forms=_audit_forbidden_ext_forms,
+        objdump=OBJDUMP,
         ROOT=ROOT,
         version=version,
         film_entry=film_entry,
@@ -415,6 +416,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     }
     if layout == "v2":
         spec["layout"] = layout
+    for res in built.values():
+        for mk, mv in (res.get("metadata") or {}).items():
+            spec[mk] = mv
     return spec, rows, component_patches
 
 
@@ -696,10 +700,16 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe"] = "both"
 TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_space_probe_early"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
+# #142 crash record dump (EM10MOD/CRASH.BIN): audited in both v2 (early-boot Sec 1 tail C1) and legacy (Sec 6 ext C1).
+TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_crash_log"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
+TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
+TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
-# Per-target layout override for --package-all (none needed now that v2 is the default; the old fallback to v2 for
-# stacks that do not fit legacy is gone: DEFAULT_LAYOUT is v2).
-TARGET_LAYOUT: dict[str, str] = {}
+# Per-target layout override for --package-all. v2 is the default layout; the crash logger's legacy test target is
+# pinned to the legacy layout explicitly so both layouts stay covered (the automatic legacy->v2 fallback is gone).
+TARGET_LAYOUT: dict[str, str] = {"caduceus_both_full_ux_crash_log_legacy": "legacy"}
 
 # DIAGNOSTIC camera probes kept out of port/config/modules.json: their own requirements here, and the probed
 # ranges they alone may write (marker blocks, never product code/data; the audit adds these ranges only when the
@@ -733,7 +743,11 @@ def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
 
 # Release flag -> extra module (order = build order after the film-entry target).
 RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
-RELEASE_FLAG_MODULES.update({"space_probe": "feature_space_probe", "space_probe_early": "feature_space_probe_early"})
+RELEASE_FLAG_MODULES.update({
+    "crash_log": "feature_crash_log",
+    "space_probe": "feature_space_probe",
+    "space_probe_early": "feature_space_probe_early",
+})
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -1098,7 +1112,7 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
     # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
     sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
-    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg), sec6_ext_end=sec6_end)
+    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6_end)
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -1127,11 +1141,13 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     return out
 
 
-def cfg_allow_sites(cfg: dict) -> set[tuple[int, int]]:
+def cfg_allow_sites(cfg: dict, modules=()) -> set[tuple[int, int]]:
     """Known stock hook/data ranges from the config. Used by --from-edits so a
     committed edits.json cannot widen its own allowlist to arbitrary addresses."""
     out: set[tuple[int, int]] = set()
     for hk in cfg.get("hooks", {}).values():
+        if hk.get("only_with") and hk["only_with"] not in modules:
+            continue   # e.g. the crash-log NMI span: allowed only in builds that include feature_crash_log
         site, length = hk.get("site"), hk.get("length")
         if site and length:
             a = int(site, 16)
@@ -1163,7 +1179,7 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
     # ranges may sit outside a proven section tail.
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec.get("modules", []) else None
     rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"],
-                                     cfg_allow_sites(cfg) | probe_allow_ranges(spec.get("modules", [])),
+                                     cfg_allow_sites(cfg, spec.get("modules", [])) | probe_allow_ranges(spec.get("modules", [])),
                                      sec6_ext_end=sec6_ext_end)
     rel = spec.get("release", {})
     out = _write_release_tree(
@@ -1220,6 +1236,8 @@ def main():
     ap.add_argument("--rs-probe", action="store_true",
                     help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
                          "only at M 1/4000 single frame, no flash; everything else stock)")
+    ap.add_argument("--crash-log", action="store_true",
+                    help="With --release: add feature_crash_log (crash record dump to EM10MOD/CRASH.BIN on NMI/WDT, #142)")
     ap.add_argument("--space-probe", action="store_true",
                     help="With --release: add feature_space_probe (DIAGNOSTIC camera probe: loads the Sec 1 / Sec 7 "
                          "extensions and the rest of the Sec 6 gap, checks marker blocks there and in the reset-head "

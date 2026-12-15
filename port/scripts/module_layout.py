@@ -111,6 +111,7 @@ SEC6_EXT_WINDOWS = {
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],
     "feature_space_probe_early": [(0x6122BC40, 0x6122C000)],
+    "feature_crash_log": [(0x61228800, 0x61229000)],
 }
 
 

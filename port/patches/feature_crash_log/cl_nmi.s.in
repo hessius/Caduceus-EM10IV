@@ -1,0 +1,249 @@
+/* cl_nmi (C1, feature_crash_log, E140 v1.1; port/docs/crash_log.md).
+ * Reached from the in-place hook `hk` (nmi_handler 0x60059aab) once the target section (Sec 1 in v2, Sec 6 in legacy) is copied.
+ *
+ * Strict transparency contract:
+ *  - No call, ret, mul, div, setlb (never touches MDR, LIR, LAR).
+ *  - Never emits `clr aN` (uses `mov 0,a0`).
+ *  - Uses 28 B below handler's sp (the handler's own later calls use at least as much).
+ *  - Restores every register (d0-d3, a0-a3, sp) before `jmp 0x60059ac5` (the hook's displaced CPU dispatch; flags, d0/d1/a0/a1/MDR are dead there).
+ *  - Per-CPU 3,132-B slot at uncached R = 0xa2ae8100 (first fault wins; BRSH -> CRSH anti-loop).
+ *  - Every pointer dereference is alignment- and bounds-checked first.
+ *  - E140 has 2 capture rings (CPU0 at RING, CPU2 at RING+0x448; CPU1 has none -> zeros).
+ *  - E140 heap block P (256 B at 0xa1b00000 + (h<<7), 'E14P' + handle echo) is copied into O_PSTATE (128 B).
+ */
+ .am33_2
+ .text
+ .global _start
+ .global cl_nmi
+ .global cl_nmi_end
+_start:
+ .set R, {r}
+ .set SLOT, {slot}
+ .set FRAMES, {frames}
+ .set RING, {ring}
+ .set RING_LEN, {ring_len}
+ .set MAGIC_OK, {magic_ok}
+ .set MAGIC_BUSY, {magic_busy}
+ .set RAM0_NEG, {ram0_neg}
+
+/* Copy \words u32 words from (a0) to (a1). Clobbers d0, d1; advances a0, a1. */
+ .macro COPYW words
+ mov \words,d1
+8:
+ mov (a0),d0
+ inc4 a0
+ mov d0,(a1)
+ inc4 a1
+ add -1,d1
+ bne 8b
+ .endm
+
+/* Copy \words u32 words from (a0) to (a1), or zeros when a0 == 0 (a0 stays 0). */
+ .macro COPYZ words
+ mov \words,d1
+8:
+ clr d0
+ cmp 0,a0
+ beq 9f
+ mov (a0),d0
+ inc4 a0
+9:
+ mov d0,(a1)
+ inc4 a1
+ add -1,d1
+ bne 8b
+ .endm
+
+/* d1 = \reg folded onto cached RAM offset; branches to \miss unless inside [0, \lim) on cached/uncached alias. */
+ .macro INRAM reg, lim, miss
+ mov \reg,d1
+ add RAM0_NEG,d1
+ and 0xbfffffff,d1
+ cmp \lim,d1
+ bcc \miss
+ .endm
+
+cl_nmi:
+ movm [d2,d3,a2,a3],(sp)
+ add -12,sp
+ mov d0,(0,sp)
+ mov d1,(4,sp)
+ mov a1,(8,sp)
+ mov (0x8050),d3                  /* CPU ID (0..2), as nmi_handler reads it */
+ exthu d3
+ cmp 3,d3
+ bcc cl_out
+ mov R,a2                         /* a2 = this CPU's slot (uncached), a3 = its NMI frame (cached) */
+ mov FRAMES,a3
+ mov d3,d1
+1:
+ cmp 0,d1
+ beq 2f
+ add SLOT,a2
+ add 0x40,a3
+ add -1,d1
+ bra 1b
+2:
+ mov (a2),d0
+ cmp MAGIC_OK,d0
+ bne 3f
+ mov ({o_later},a2),d0            /* first fault wins: count later entries and record last cause + PC */
+ inc d0
+ mov d0,({o_later},a2)
+ mov (0x8900),d0
+ mov d0,({o_l_nmi},a2)
+ mov (0x8044),d0
+ mov d0,({o_l_sys},a2)
+ mov (12,a3),d0
+ mov d0,({o_l_pc},a2)
+ bra cl_out
+3:
+ cmp MAGIC_BUSY,d0
+ beq cl_out                       /* already entered and unfinished on this CPU -> anti-loop exit */
+ mov MAGIC_BUSY,d0
+ mov d0,(a2)                      /* mark BRSH before touching anything else */
+ clr d0
+ mov d0,({o_later},a2)
+ mov d0,({o_l_nmi},a2)
+ mov d0,({o_l_sys},a2)
+ mov d0,({o_l_pc},a2)
+ clr d2                           /* d2 = flags */
+ mov (0x8900),d0
+ mov d0,({o_nmi},a2)
+ mov (0x8044),d0
+ mov d0,({o_sys},a2)
+ mov {tcb0},a0                    /* current TCB pointer per CPU (E140: CPU1 = 0x62661684) */
+ cmp 0,d3
+ beq 4f
+ mov {tcb1},a0
+ cmp 1,d3
+ beq 4f
+ mov {tcb2},a0
+4:
+ mov (a0),d0
+ mov d0,({o_tcb},a2)
+ mov d0,a0
+ mov -1,d0
+ INRAM a0, {tcb_lim}, 5f
+ btst 1,d1
+ bne 5f
+ movhu (16,a0),d0
+ exth d0
+ or {f_tid},d2
+5:
+ mov d0,({o_tid},a2)
+ mov ({state_lo}),d0              /* E140 0x622ca680: low16 = HLS_TID, high16 = p_handle_u16 */
+ mov d0,({o_state},a2)
+ lsr 16,d0
+ clr d1
+ mov d1,({o_p},a2)
+ mov d1,({o_gptr},a2)
+ cmp 0,d0
+ beq 7f
+ mov d0,d1                        /* d1 = h (for handle-echo check) */
+ asl 7,d0
+ add {p_base},d0                  /* P = 0xa1b00000 + (h << 7), 128-B aligned */
+ mov d0,a0
+ add {p_pool1_neg},d0             /* check P in [p_pool1_lo, p_pool1_hi) */
+ cmp {p_pool1_span},d0
+ bcc 7f
+ mov a0,d0
+ mov d0,({o_p},a2)
+ or {f_ph},d2
+ mov (a0),d0
+ cmp {p_magic},d0                 /* 'E14P' */
+ bne 7f
+ movhu (4,a0),d0                  /* P_HCOPY */
+ cmp d1,d0
+ bne 7f
+ or {f_pm_pstate},d2              /* F_PM | F_PSTATE */
+ mov (8,a0),d0                    /* P_LOOKS_PTR */
+ mov d0,({o_gptr},a2)
+7:
+ mov ({xcode}),d0
+ mov d0,({o_xcode},a2)
+ mov ({sect}),d0
+ mov d0,({o_sect},a2)
+ mov {wmode},a0
+ mov (a0),d0
+ mov d0,({o_wmode},a2)
+ mov (4,a0),d0
+ mov d0,({o_wmode4},a2)
+ mov (8,a0),d0
+ mov d0,({o_wmode8},a2)
+ mov d3,d0                        /* this CPU's ADDEC registers: 0x9a000000 + (cpu << 8) */
+ asl 8,d0
+ add {addec},d0
+ mov d0,a0
+ mov (8,a0),d0
+ mov d0,({o_addec},a2)
+ mov (12,a0),d0
+ mov d0,({o_addec4},a2)
+ mov (16,a0),d0
+ mov d0,({o_addec8},a2)
+ mov (20,a0),d0
+ mov d0,({o_addec12},a2)
+ mov SLOT,d0
+ mov d0,({o_size},a2)
+ mov {build_tag},d0
+ mov d0,({o_build},a2)
+ mov a2,a1                        /* contiguous bulk copies starting at +{o_frames} */
+ add {o_frames},a1
+ mov FRAMES,a0
+ COPYW {frames_words}
+ mov RING,a0
+ mov ({abort_d},a0),d0            /* REC abort word (RING - 12) and working block (RING + 0x1208) */
+ mov d0,({o_abort},a2)
+ mov ({recblk_d},a0),d0
+ mov d0,({o_recblk},a2)
+ COPYW {ring_words}
+ mov 0,a0                         /* E140 has 2 rings only: CPU2 -> RING + RING_LEN; CPU0/CPU1 -> zeros */
+ cmp 2,d3
+ bne 2f
+ mov RING+RING_LEN,a0
+ or {f_rn},d2
+2:
+ COPYZ {ring_words}
+ mov 0,a0                         /* E140 heap block P[0..128] if validated ('E14P' + handle echo) */
+ btst {f_pstate},d2
+ beq 1f
+ mov ({o_p},a2),a0
+1:
+ COPYZ {pstate_words}
+ mov 0,a0                         /* interrupted stack from frame's SP (4-aligned, inside RAM) */
+ mov (4,a3),d0
+ btst 3,d0
+ bne 1f
+ INRAM d0, {sp_lim}, 1f
+ mov d0,a0
+ or {f_stk},d2
+1:
+ COPYZ {stack_words}
+ mov d2,d0                        /* version | (cpu << 8) | (flags << 16) */
+ asl 16,d0
+ mov d3,d1
+ asl 8,d1
+ or d1,d0
+ or {version},d0
+ mov d0,({o_info},a2)
+ mov a2,a0                        /* u32 sum of BODY..SLOT, read back from the uncached slot */
+ add {body},a0
+ mov {body_words},d1
+ clr d2
+1:
+ mov (a0),d0
+ add d0,d2
+ inc4 a0
+ add -1,d1
+ bne 1b
+ mov d2,({o_sum},a2)
+ mov MAGIC_OK,d0
+ mov d0,(a2)                      /* CRSH written last */
+cl_out:
+ mov (8,sp),a1
+ mov (4,sp),d1
+ mov (0,sp),d0
+ add 12,sp
+ movm (sp),[d2,d3,a2,a3]
+ jmp e140_nmi_back
+cl_nmi_end:

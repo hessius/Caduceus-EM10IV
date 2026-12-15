@@ -520,6 +520,23 @@
       "estimated_bytes": 0,
       "hooks": [],
       "description": "Marker (build option --movie-still-fx, default on): grain, halation and glow job-type gates accept only still jobs 0x1000/0x0000 (and the glow live-view preview 0x0030), so they stay out of video. No edits of its own."
+    },
+    "feature_crash_log": {
+      "kind": "infra",
+      "depends_on": [
+        "feature_sd_loader",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        6
+      ],
+      "estimated_bytes": 900,
+      "hooks": [
+        "0x60059aab"
+      ],
+      "description": "Crash record dump (EM10MOD/CRASH.BIN, build flag --crash-log, #142): in-place gate over the two debug prints in nmi_handler (0x60059aab..0x60059acd) + C1 cl_nmi (Sec 1 tail 0x60210080 in v2, Sec 6 ext 0x61228800 in legacy) + C2 cl_first in Sec 6 ext (0x61228c00). See port/docs/crash_log.md."
     }
   }
 }
