@@ -919,7 +919,8 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
     rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
 
     looks_path = mod / "LOOKS.BIN"
-    starter = tag in RELEASE_STARTER_LOOKS_TAGS or tag.lstrip("v").startswith("0.4")
+    ver = re.match(r"v?(\d+)\.(\d+)", tag)
+    starter = tag in RELEASE_STARTER_LOOKS_TAGS or bool(ver and (int(ver[1]), int(ver[2])) >= (0, 4))
     looks_gen = RELEASE_STARTER_LOOKS_GENERATOR if starter else RELEASE_LOOKS_GENERATOR
     subprocess.run([sys.executable, str(looks_gen), "--out", str(looks_path)],
                    check=True, capture_output=True, text=True)
