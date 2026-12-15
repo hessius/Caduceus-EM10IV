@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T11:15:56.373Z
+**Date:** 2026-12-15T13:23:00.060Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 0b50e90d895442a4e686aa6e5e24ed2eb7dd85d5f8149ffa95161db0244d4d2e
-- Build 2 SHA256SUMS hash: 0b50e90d895442a4e686aa6e5e24ed2eb7dd85d5f8149ffa95161db0244d4d2e
+- Build 1 SHA256SUMS hash: 51a0760619018ede393a8b9c9f7a3491dfb998234e8efad308052c99722f02df
+- Build 2 SHA256SUMS hash: 51a0760619018ede393a8b9c9f7a3491dfb998234e8efad308052c99722f02df
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 36 targets (PASS)
-- clr aN instructions: 0 (PASS across 36 targets)
-- OE re-parse & checksum: PASS across 36 targets
+- Inter-section gap bytes: 0 across all 38 targets (PASS)
+- clr aN instructions: 0 (PASS across 38 targets)
+- OE re-parse & checksum: PASS across 38 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -185,6 +185,11 @@ Generating canonical LOOKS.BIN fixtures...
 - **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #124 movie Log (`caduceus_both_full_ux_movie_log`)
+  movie rate: [PASS] fix 1 bytes: both 5 B jmps -> gates in the Sec 1/2 tail (not Sec 7)
+  movie rate: [PASS] fix 1 16 looks: 1216 cases equal stock, 224 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
+  movie rate: [PASS] fix 1 4 looks: 1384 cases equal stock, 56 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
+  movie rate: [PASS] fix 1 no LOOKS.BIN: 1440 cases equal stock, 0 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
+  movie rate: [PASS] fix 2: 0x1000 / 0x0000 / 0x0030 identical to the build without fix 2; 0x32..0x35, 0x2002..0x2005, 0x40 run no grain/halation work
   [PASS] bytes: in-place 19 B rewrite at 0x6031c64e (no hook/gate/ml_e), new = fa004c01a001c923f84113a003c91c8002ca19
   [PASS] stock chain: mapper b6=1/2 -> 2000/2001 (b6 wins over ART); gamma_select 2000/2001 -> 0x604f57a8/0x604f59a8, Muted -> 0x604ef3a8
   [PASS] +929 writer matrix (stock/patched): movie Muted=0/2, stills Muted=0/0, A+332=2 Muted=0/0, movie Vivid=0/0, movie Natural=0/0, movie Portrait=0/0, movie Monotone=0/0, movie Custom=0/0, movie i-Enhance=0/0, movie e-Portrait=0/0, movie Color Creator=0/0, movie ART 100=0/0, movie ART 103=0/0, movie Muted, A+8=1=0/2, stock type 1/254 Muted=1/2, stock type 1/255 Natural=2/0, stock type 1/255 A+8=1 Muted=0/2, stock type 1/7 Muted=0/2, stock type 2 Muted=0/2
@@ -219,16 +224,21 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] gate closed (boot window): every case stock; d2/d3/a2/a3/sp equal stock, a0 = 0x6223d2dc in all runs
 - **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
-## #51 layout v2, EXPERIMENTAL opt-in (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 27 gate templates: stock bytes match firmware, closed path == stock control flow
+## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
+  [PASS] 29 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
   release audit: PASS legacy xpan: 472 edits pass both audits
   release audit: PASS v2 xpan: 477 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 484 edits pass both audits
+  release audit: PASS v2 movie_rate full-ux: 335 edits pass both audits
+  release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 493 edits pass both audits
+  release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
-  early pools (Sec 1/7/2): 592 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  release audit: PASS negative: movie_rate window is exactly 5 B
+  early pools (Sec 1/7/2): 650 B used of 3216 B, gates only (plus the 7 B xpan value list)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## Summary
