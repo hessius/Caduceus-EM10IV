@@ -45,6 +45,7 @@ Separate widget, and it can reuse the strip records `0x7e00` / `0x7e01` (50x38) 
 
 - Lookup `0x60e24eec..0x60e24f89` with `0x60deaeb0` (u8 out), table `0x6116efbc`: 1:2, 2:4, 9:6, 4:5, 3:3. A second case starts at entry 1
   (`0x6116efc4`, count 4). 6/7 miss, so the state is 0 and the icon is hidden.
+- Stock shows the icon at 4:3 too (state 2, image 0): the 4:3 live-view icon area is pixel-identical in unpatched stock, the `v0.5.0-test-v2` recipe and the xpan-tile build [emu]. Only a miss (state 0) hides it.
 - Draw `0x60d994e1`: state byte (a0 + 1945), 0 = hidden, else a compare chain gives the image index. List `0x610744b0`
   (`0x1dd 0x1de 0x1df 0x1dc 0x976`), widget record `0x610779c4`.
 - The same two counts also serve a second table, `0x6116efe4`. With the larger counts it reads up to two more entries

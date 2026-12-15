@@ -3788,8 +3788,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `535b66174b56e2c087513b11c43c6a3f25c798e0f4a4d601fb39bfa985f0531e`)
-- **Edits:** `484` spans, `42375` bytes modified in `0x100` (`40344` B in proven section tails, `9348` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `e57addd640579494b3a1b16b81d4eeeb74de04d620a5d89281d21e001c71e360`)
+- **Edits:** `497` spans, `44353` bytes modified in `0x100` (`42280` B in proven section tails, `9438` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -4245,17 +4245,30 @@
 | `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
 | `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
 | `0x606633ae..0x606633c8` | 26 | 12 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x606633ae: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
-| `0x6122b600..0x6122b66c` | 108 | 103 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (108 B) |
+| `0x6122b600..0x6122b680` | 128 | 122 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (128 B) |
 | `0x60dcf86d..0x60dcf872` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook af_sel @0x60dcf86d -> 0x6122b600 |
 | `0x60df0298..0x60df029d` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag1 @0x60df0298 -> 0x6122b618 |
 | `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
 | `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
 | `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x60baacef..0x60baacf5` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook df @0x60baacef -> 0x6122b669 |
 | `0x61227c00..0x61227ffe` | 1022 | 1022 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1022 B) |
 | `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
 | `0x6122ba14..0x6122bbff` | 491 | 491 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (491 B) |
 | `0x6122bcb0..0x6122bfd7` | 807 | 807 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (807 B) |
 | `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
+| `0x61229600..0x61229d7c` | 1916 | 1888 | `section_6_tail` | feature_aspect_pano: SCP aspect tile + LV info icon data (1916 B): PTRS' @0x61229600, 106x31 records RID 0x7e04/0x7e05, 7-entry state tables and image lists, style zeros |
+| `0x60df93f8..0x60df93fc` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60df93f8 -> 7 entries |
+| `0x60df93fc..0x60df93fe` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x60dff75a..0x60dff75e` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60dff75a -> 7 entries |
+| `0x60dff75e..0x60dff760` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x6108b2c0..0x6108b2cc` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect tile widget: 7 images |
+| `0x60e24eee..0x60e24ef2` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24eee |
+| `0x60e24ef4..0x60e24ef6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 5 -> 7 |
+| `0x60e24f1f..0x60e24f23` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24f1f |
+| `0x60e24f25..0x60e24f27` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 4 -> 6 |
+| `0x610779c4..0x610779d0` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon widget: 7 images |
+| `0x60d994f4..0x60d99518` | 36 | 35 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon draw: state -> image index (2,4,6,5,3 -> 0,1,2,4,3; 7 -> 5, 9 -> 6) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
@@ -4628,8 +4641,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `fef63aaf8908f0eeca919ab83335ff4a46ccbcaf4ae7d207787fc998c0137297`)
-- **Edits:** `485` spans, `42394` bytes modified in `0x100` (`40344` B in proven section tails, `9367` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `50e421a06404288af4a7ecd228617718c10181a1493489c39f318bb5d3e9253e`)
+- **Edits:** `498` spans, `44372` bytes modified in `0x100` (`42280` B in proven section tails, `9457` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5086,17 +5099,30 @@
 | `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
 | `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
 | `0x606633ae..0x606633c8` | 26 | 12 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x606633ae: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
-| `0x6122b600..0x6122b66c` | 108 | 103 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (108 B) |
+| `0x6122b600..0x6122b680` | 128 | 122 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (128 B) |
 | `0x60dcf86d..0x60dcf872` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook af_sel @0x60dcf86d -> 0x6122b600 |
 | `0x60df0298..0x60df029d` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag1 @0x60df0298 -> 0x6122b618 |
 | `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
 | `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
 | `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x60baacef..0x60baacf5` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook df @0x60baacef -> 0x6122b669 |
 | `0x61227c00..0x61227ffe` | 1022 | 1022 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1022 B) |
 | `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
 | `0x6122ba14..0x6122bbff` | 491 | 491 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (491 B) |
 | `0x6122bcb0..0x6122bfd7` | 807 | 807 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (807 B) |
 | `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
+| `0x61229600..0x61229d7c` | 1916 | 1888 | `section_6_tail` | feature_aspect_pano: SCP aspect tile + LV info icon data (1916 B): PTRS' @0x61229600, 106x31 records RID 0x7e04/0x7e05, 7-entry state tables and image lists, style zeros |
+| `0x60df93f8..0x60df93fc` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60df93f8 -> 7 entries |
+| `0x60df93fc..0x60df93fe` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x60dff75a..0x60dff75e` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60dff75a -> 7 entries |
+| `0x60dff75e..0x60dff760` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x6108b2c0..0x6108b2cc` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect tile widget: 7 images |
+| `0x60e24eee..0x60e24ef2` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24eee |
+| `0x60e24ef4..0x60e24ef6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 5 -> 7 |
+| `0x60e24f1f..0x60e24f23` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24f1f |
+| `0x60e24f25..0x60e24f27` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 4 -> 6 |
+| `0x610779c4..0x610779d0` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon widget: 7 images |
+| `0x60d994f4..0x60d99518` | 36 | 35 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon draw: state -> image index (2,4,6,5,3 -> 0,1,2,4,3; 7 -> 5, 9 -> 6) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
@@ -5464,8 +5490,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_rs_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `c2900742136aa2e479e2c24b15abe14f0df7c7da4a0cba157593b522e2e58682`)
-- **Edits:** `488` spans, `42531` bytes modified in `0x100` (`40476` B in proven section tails, `9374` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `c1c89e725fa46badf207453acbf1f28a38e3607059f346767d915a168c85a63e`)
+- **Edits:** `501` spans, `44509` bytes modified in `0x100` (`42412` B in proven section tails, `9464` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5921,17 +5947,30 @@
 | `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
 | `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
 | `0x606633ae..0x606633c8` | 26 | 12 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x606633ae: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
-| `0x6122b600..0x6122b66c` | 108 | 103 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (108 B) |
+| `0x6122b600..0x6122b680` | 128 | 122 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (128 B) |
 | `0x60dcf86d..0x60dcf872` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook af_sel @0x60dcf86d -> 0x6122b600 |
 | `0x60df0298..0x60df029d` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag1 @0x60df0298 -> 0x6122b618 |
 | `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
 | `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
 | `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x60baacef..0x60baacf5` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook df @0x60baacef -> 0x6122b669 |
 | `0x61227c00..0x61227ffe` | 1022 | 1022 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1022 B) |
 | `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
 | `0x6122ba14..0x6122bbff` | 491 | 491 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (491 B) |
 | `0x6122bcb0..0x6122bfd7` | 807 | 807 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (807 B) |
 | `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
+| `0x61229600..0x61229d7c` | 1916 | 1888 | `section_6_tail` | feature_aspect_pano: SCP aspect tile + LV info icon data (1916 B): PTRS' @0x61229600, 106x31 records RID 0x7e04/0x7e05, 7-entry state tables and image lists, style zeros |
+| `0x60df93f8..0x60df93fc` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60df93f8 -> 7 entries |
+| `0x60df93fc..0x60df93fe` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x60dff75a..0x60dff75e` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60dff75a -> 7 entries |
+| `0x60dff75e..0x60dff760` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x6108b2c0..0x6108b2cc` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect tile widget: 7 images |
+| `0x60e24eee..0x60e24ef2` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24eee |
+| `0x60e24ef4..0x60e24ef6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 5 -> 7 |
+| `0x60e24f1f..0x60e24f23` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24f1f |
+| `0x60e24f25..0x60e24f27` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 4 -> 6 |
+| `0x610779c4..0x610779d0` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon widget: 7 images |
+| `0x60d994f4..0x60d99518` | 36 | 35 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon draw: state -> image index (2,4,6,5,3 -> 0,1,2,4,3; 7 -> 5, 9 -> 6) |
 | `0x6031c64e..0x6031c661` | 19 | 19 | `allowlisted_hook_or_data` | feature_movie_log in-place +929 writer rewrite @ 0x6031c64e (19 B, no hook/gate): movie pm 3 -> +929 = 2 |
 | `0x6122bc40..0x6122bcaa` | 106 | 104 | `section_6_tail` | feature_rs_probe rs_e in Sec 6 ext (106 B): rs_flg = 1 only at M 1/4000 single, no strobe, not silent (#123 camera probe) |
 | `0x602ac1c2..0x602ac1c9` | 7 | 7 | `allowlisted_hook_or_data` | rs decider call 0x602ac1c2 -> feature_rs_probe rs_e [via section gate 0x60210123] |
