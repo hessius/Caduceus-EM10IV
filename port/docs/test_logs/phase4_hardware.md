@@ -907,6 +907,9 @@ Checklist, most important first:
 mode not reported). `v0.5.0-rc3-nolog`: **no boot loop**. Other checklist items, including 4K/FHD fps, not reported.
 The only intended difference between the two is `--movie-log`, so movie-log causes the rc3 loop (the mechanism is
 unknown; see `port/docs/movie_log_bootloop.md` when committed).
+Extra detail (user, 2026-12-15): the rc3 loop was in **P with the picture mode set to a film sim** (not Muted); other
+dial positions not reported. On rc3-nolog **4K 30p was smooth** (no measured fps; whether a look was active was not
+stated), so `--movie-4k-150` in the legacy layout did not reproduce the rc2 4K lag; the rc2 lag cause is still unknown.
 
 ## 28. v0.5.0-test-xpan2: XPan / 21:9 strip and size title fixes (#38, `--xpan`) — `camera-tested` 2026-12-15: boots, menu fixed, label/preview issues remain
 
@@ -942,3 +945,6 @@ unknown; see `port/docs/movie_log_bootloop.md` when committed).
 "The span label is a few pixels too wide and the other labels are inverted I.e. filled square with inset text." and
 "when booting into e.g. xpan the preview for half a second looks correct, before applying the film recipe and changing
 both the look and the aspect ratio of the preview to be squished into 4:3." Other items not reported.
+Extra detail (user, 2026-12-15): the live-view change from correct to squished also happens in Natural, so no Caduceus
+look is needed. "Span label" means the XPan label; the stock icons are filled boxes with inset text, while XPan / 21:9
+are plain text.
