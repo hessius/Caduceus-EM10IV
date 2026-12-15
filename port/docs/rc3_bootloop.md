@@ -165,3 +165,6 @@ mode test. So the leads in §2 (ml_e, XPan, v2 move) and the camera bisection in
   application start on some bodies, `refs/om-emu/emu/src/lab/camapp.mjs`). **Before adopting, read `0xa272e470` after
   an E140 om-emu boot**: if bit 8 is clear there, every gate stays shut in the emulator and the regression must poke
   `0xa272e471 = 01` after boot (camera unaffected).
+
+## Camera status (2026-12-15, `camera-tested`)
+Layout v2 with the safe gate placement (`v0.5.0-test-v2`) boots on camera with no loop, and so does the in-place movie Log (`v0.5.0-rc4`). Number of cold boots was not reported. See `test_logs/phase4_hardware.md` sections 29-30.

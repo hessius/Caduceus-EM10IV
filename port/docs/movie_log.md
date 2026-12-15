@@ -86,3 +86,6 @@ Sec 2 tail and Sec 6 extension (see the gate table in `movie_log_bootloop.md` se
 stock chain mapper/gamma for 2000/2001; real `0x6031c64e` patched vs unpatched over 19 cases (only movie + Muted
 changes the +929 byte, to 2; everything else 0, registers equal). om-emu cannot record a movie, so the clip itself is camera-only.
 Camera checklist: `test_logs/phase4_hardware.md` §22.
+
+## Camera status (2026-12-15, `camera-tested`)
+The in-place version (`v0.5.0-rc4`) boots on camera with no loop. Recording in Muted is much smoother than with a film sim but still drops frames at 4K 30p. Whether the Log look actually works (Muted looking flat, FHD, stills in Muted) is NOT yet confirmed. See `test_logs/phase4_hardware.md` section 29.

@@ -178,3 +178,6 @@ All from disassembly only. `T` row 0 is empty; a row is `{u16 w, u16 h, u8 ratio
 | `0x6032e3f8` | display_update_diup | func | analysis/guess | aspect code +68, 255 for ids 5..8 |
 | `0x602e430c` | remote_lv_size_by_aspect | func | analysis/guess | sid 620 x aspect -> `0x604da98c` rows; unknown id -> 4:3 |
 | `0x60884d4b` | rec_request_aspect_code | func | analysis/guess | unknown id -> 0, the 4:3 code |
+
+## Camera status (2026-12-15, `camera-tested`)
+Fix B is confirmed on camera (`v0.5.0-test-v2`): XPan live view no longer squishes, top and bottom match the saved JPEG, menu labels fixed. Remaining faults: the Super Control Panel shows 4:3 as the current aspect while XPan is active; tap-to-focus misses while half-press focus hits. Not reported: 21:9 separately, JPEG sizes, other aspects. See `xpan_scp_tile.md` and `xpan_af.md` (research in progress).

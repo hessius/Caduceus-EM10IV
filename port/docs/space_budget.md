@@ -140,3 +140,6 @@ gate** for Sec 2 sites, and the range becomes a gate pool. The v2 Sec 6 extensio
   with the legacy addresses kept only under `--layout legacy`.
 - Optional: ART labels Sec 9 → Sec 6 extension (drops 2 gates / 60 B in the 6x gate pool; frees Sec 9).
 - Legacy pre-gate recipes (v0.1.0 … v0.3.x) rebuild only via `--from-edits` (unchanged), not from source.
+
+## Camera status (2026-12-15, `camera-tested`)
+Layout v2 with safe gate placement boots on camera (`v0.5.0-test-v2`, and `v0.5.0-probe-space` with the extensions). Number of cold boots was not reported, and the Body row of probe-space (`1?7?6?`) has not been reported, so the extension memory areas themselves are not yet confirmed. See `test_logs/phase4_hardware.md` sections 26 and 30.

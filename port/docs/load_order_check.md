@@ -97,3 +97,6 @@ No boot result recorded: v0.4.1-test-all-cc, -test-all-cc2, v0.5.0-rc1, -test-fl
    A gate in the Sec 1 or Sec 2 tail is safe for a Sec 2 site.
 2. Correct AGENTS.md rule 5 and the other documents listed in `movie_log_bootloop.md` 6.
 3. Camera proof of the cause: rc3 with only the movie-log gate moved to Sec 1, several cold boots in P (race).
+
+## Camera status (2026-12-15, `camera-tested`)
+Both fixed builds boot (`v0.5.0-rc4`, in-place movie Log; `v0.5.0-test-v2`, layout v2 without a late-section gate). This is consistent with the load-order explanation but does not prove it: no gate-only build isolated the cause. Number of cold boots was not reported.

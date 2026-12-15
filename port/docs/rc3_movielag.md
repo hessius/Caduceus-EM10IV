@@ -154,3 +154,5 @@ with: **`t = job+20 (u16); run only if t == 0x1000 || t == 0x0000`**. Keep the s
   grain+halation slot. Log the job+20 value seen at `0x60362471` and `0x60365d97` to confirm 0x1000/0x0000 on real
   paths (`emulator-only`). Camera: 4K and FHD clips with a grain+halation ART slot, file fps via ffprobe.
 - 2026-12-15 camera: rc3-nolog 4K 30p smooth in legacy layout (no fps measured); --movie-4k-150 did not reproduce the rc2 lag, cause still unknown.
+
+- 2026-12-15 camera: rc4 and test-v2 (150M) in Muted are much smoother but still drop frames at 4K 30p; with a film sim 4K is very laggy (test-v2) or stutters slightly less (probe-space, no 150M). See `movie_4k_stutter.md` (research in progress).

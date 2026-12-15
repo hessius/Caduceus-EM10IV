@@ -77,3 +77,6 @@ and the real SCP pop-up strip (cell order, cell contents, highlighted cell for a
 resolver: RIDs `0x7e00..0x7e03` -> the records, 20 other RIDs return the stock `a0` with every other register unchanged (psw excepted),
 record headers and every PackBits row terminator. `fw.py --ep7 dis|read|find` reads the
 upstream E-P7 image for side-by-side porting (reference only, rule 6).
+
+## Camera status (2026-12-15, `camera-tested`)
+Fix B (live view) confirmed on camera in `v0.5.0-test-v2`; menu labels fixed. Remaining faults: Super Control Panel shows 4:3 while XPan is active; tap-to-focus misses (half-press AF hits). Not reported: 21:9 separately, JPEG sizes, other aspects.

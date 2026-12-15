@@ -834,7 +834,7 @@ Stop at the first surprise.
    makes flatness impossible to judge. rs-probe: see §24.
 8, 9: not reported.
 
-## 26. v0.5.0-probe-space: patch-space probe (Sec 1 / Sec 7 extensions, Sec 6 rest) — not yet camera-tested
+## 26. v0.5.0-probe-space: patch-space probe (Sec 1 / Sec 7 extensions, Sec 6 rest) — `camera-tested` 2026-12-15: boots, partial testing only
 
 - **Build:** `v0.5.0-probe-space` (full-ux `--sharp-off` + video_rot default + `--space-probe`, fw label 0.5),
   recipe `port/releases/v0.5.0-probe-space/edits.json`, tree `dist/v0.5.0-probe-space/`
@@ -867,6 +867,8 @@ Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 exten
 (do not use; note when it first appeared). Same for `6` (Sec 6 beyond 0x6122c000). (The reset-head tail is not probed: rejected, AGENTS.md rule 4.)
 
 **Result:** _pending (user flashes and reports)._
+
+**Camera result 2026-12-15 (`camera-tested`, user report):** boots without issue. Photos with looks, grain and halation work. 4K 30p stutters with a film sim (slightly less than test-v2) and does not stutter in Muted; this build has no 150M option. The user said no full testing was done. NOT reported: the Body row result (`1?7?6?`), so the memory areas themselves are not yet confirmed.
 
 ## 27. v0.5.0-rc3: legacy layout, movie Log + 4K 150M (fallback `rc3-nolog`) — `camera-tested` 2026-12-15: rc3 FAIL (boot loop), rc3-nolog boots
 
@@ -954,7 +956,7 @@ Live view vs JPEG in XPan (user, 2026-12-15): the top and bottom edges of live v
 height), but the picture is squished. This is the outcome predicted in `xpan_liveview.md` (source crop already 65:24,
 output box wrong). Not reported: 21:9, the measured squeeze ratio, and whether the picture area is 16:9 or 4:3.
 
-## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `emulator-only`
+## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `camera-tested` 2026-12-15: boots; Muted smoother but 4K 30p drops frames
 
 - **Build:** `dist/v0.5.0-rc4/`, recipe `port/releases/v0.5.0-rc4/edits.json` (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5`, legacy layout). `DCOLYMP/E1409999.BIN` SHA-256 `547813475bbcd394de239ec93bcf284e2d9d4225be0d9116ed8e19da3551bc8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
 - Movie Log is the 19 B in-place edit at `0x6031c64e` (no `ml_e` code at `0x6122bc00`). IR swap variants "do not fit" (expected).
@@ -967,7 +969,9 @@ Checklist, most important first (`analysis/guess` until reported):
 - [ ] 3. 4K 30p smoothness.
 - [ ] 4. Two film-sim stills plus one grain/halation still.
 
-## 30. v0.5.0-test-v2 (flash second): layout v2 + XPan live view + 4K 150M + rs probe — `emulator-only`
+**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots and dial positions not reported). Recording in Muted is much smoother than with a film sim but still drops frames at 4K 30p. NOT reported: whether Muted looks flat (the Log curve), FHD, stills in Muted.
+
+## 30. v0.5.0-test-v2 (flash second): layout v2 + XPan live view + 4K 150M + rs probe — `camera-tested` 2026-12-15: boots, XPan live view and labels fixed, SCP shows 4:3, touch AF misses, 4K film-sim laggy
 
 - **Build:** `dist/v0.5.0-test-v2/`, recipe `port/releases/v0.5.0-test-v2/edits.json` (`--film-entry full-ux --sharp-off --xpan --movie-4k-150 --rs-probe --layout v2 --fw-version 0.5`, video rotation default, no IR swap, no movie log: `0x6031c64e` stock). `DCOLYMP/E1409999.BIN` SHA-256 `f4162f0d9e8d82ad9a97572eaf09ca20579fa753d431cf8533eeb3653e8b2324`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
 - Layout v2 boot-looped in rc2. Suspected cause (`analysis/guess`, `port/docs/load_order_check.md`): gates for Sec 2 sites in the Sec 7 tail, which loads later. This v2 build has no such gate and no movie log. Includes the XPan live-view edits (`docs/xpan_liveview.md`) and the label hook `0x60d0c509`.
@@ -984,8 +988,12 @@ Checklist, most important first (`analysis/guess` until reported):
 - [ ] 7. M mode 1/4000 single frame: silent (electronic readout probe), everything else stock.
 - [ ] 8. One grain/halation still.
 
-## 31. Fallback `v0.5.0-test-v2-min` (cold boots only) — `emulator-only`
+**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots not reported). XPan live view fixed (top and bottom match the saved JPEG, no squish), menu labels fixed. Remaining faults: the Super Control Panel shows 4:3 as the current aspect while XPan is active; tap-to-focus misses, half-press focus hits. Looks work. 4K video with a film sim is very laggy; in Muted much less so but with some dropped frames, very similar to rc4. M 1/4000 is silent. Grain and halation work. NOT reported: 21:9 separately, JPEG sizes, the other aspects.
+
+## 31. Fallback `v0.5.0-test-v2-min` (cold boots only) — not needed (test-v2 booted)
 
 - `dist/v0.5.0-test-v2-min/`, `--movie-4k-150 --layout v2`, no xpan/rs-probe. `DCOLYMP/E1409999.BIN` SHA-256 `4728c60eb0c1d972a4fc958f9223c7c5acdabfa97ad4379773b931a41911472d`; restore `9de6891f...bdbb579`. Same pre-flight as section 29.
 - [ ] Cold boots as section 29 step 1. Boots = layout v2 is fine; loops = layout itself at fault.
 - [ ] **`v0.5.0-test-xpan3`** (only if test-v2 loops): `dist/v0.5.0-test-xpan3/`, recipe `port/releases/v0.5.0-test-xpan3/edits.json`, `--film-entry full-ux --sharp-off --xpan --fw-version 0.5`, legacy layout, no movie log. `DCOLYMP/E1409999.BIN` SHA-256 `2db62cc2ddce25ac854e7636c65db60aa25fd8544af16c2139e2ae742b21fc94`; restore `9de6891f...bdbb579`. Same pre-flight as section 29. Run items 1-5 of section 30 (cold boots, menu labels, XPan/21:9 live view, AF/touch AF, JPEG sizes); `emulator-only` until reported. Boots with the right live view = layout v2 is the problem; loops = the XPan live-view edits are.
+
+**Result 2026-12-15:** the fallbacks were not needed (test-v2 booted); `v0.5.0-test-v2-min` and `v0.5.0-test-xpan3` were not flashed.
