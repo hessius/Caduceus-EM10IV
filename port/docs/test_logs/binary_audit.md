@@ -5464,8 +5464,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_border` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_border)
-- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `cee40647df77123644fd49d4ccb180a8a6d8c6f7c42638e85c5c5293630d83b7`)
-- **Edits:** `328` spans, `40376` bytes modified in `0x100` (`39038` B in proven section tails, `7994` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `257485eb83171934739bfa57336ace1a024959e4f5014b54a9aa9b0e144b3e31`)
+- **Edits:** `331` spans, `41671` bytes modified in `0x100` (`40334` B in proven section tails, `8017` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5751,20 +5751,23 @@
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x60210078] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x60210097] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x602100b0] |
-| `0x612258d4..0x61225d18` | 1092 | 1074 | `section_6_tail` | feature_border bd_run + cr_bdc in v2 reloc (1092 B) |
+| `0x612258d4..0x61226228` | 2388 | 2347 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2388 B) |
 | `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
 | `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
-| `0x61225d18..0x61225e7f` | 359 | 346 | `section_6_tail` | feature_halation_cpu .hlc_entry (359/408 B) |
+| `0x60e2755c..0x60e27564` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 LV Topic 39 +260 builder -> lv_bdr_build |
+| `0x60d9a1b6..0x60d9a1bd` | 7 | 6 | `allowlisted_hook_or_data` | #144 Phase 2 LV Widget 29 updater -> lv_bdr_bind |
+| `0x60d058a0..0x60d058a8` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 osd_icon_draw -> lv_bdr_draw |
+| `0x61226228..0x6122638f` | 359 | 346 | `section_6_tail` | feature_halation_cpu .hlc_entry (359/408 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 352 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
-| `0x61225eb0..0x6122601e` | 366 | 352 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
-| `0x61226024..0x612261c1` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
+| `0x612263c0..0x6122652e` | 366 | 352 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
+| `0x61226534..0x612266d1` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
 | `0x6122a000..0x6122a0a8` | 168 | 158 | `section_6_tail` | feature_halation_cpu .hlc_pc (168/172 B) |
 | `0x6121bf18..0x6121bf9e` | 134 | 130 | `section_6_tail` | feature_halation_cpu .hlc_open (134/144 B) |
-| `0x612261cc..0x61226202` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
+| `0x612266dc..0x61226712` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
 | `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
-| `0x61226208..0x61226229` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
+| `0x61226718..0x61226739` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
 | `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
-| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61225d18 [via section gate 0x602100c9] |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61226228 [via section gate 0x602100c9] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 | `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
@@ -5796,13 +5799,13 @@
 | `0x60210078..0x60210097` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
 | `0x60210097..0x602100b0` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257ff |
 | `0x602100b0..0x602100c9` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225839 |
-| `0x602100c9..0x602100dc` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61225d18 |
+| `0x602100c9..0x602100dc` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61226228 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `baf28140f7ced0228952c6edf35da340ca640dfd729b01ca734ecdddac058188`)
-- **Edits:** `497` spans, `46462` bytes modified in `0x100` (`44397` B in proven section tails, `9448` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `f411daca5405f3d6c198b3a042c569f28421e8a77038be124cd85fe6c15f7c3f`)
+- **Edits:** `500` spans, `47757` bytes modified in `0x100` (`45693` B in proven section tails, `9471` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6089,20 +6092,23 @@
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x60210078] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x60210097] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x602100b0] |
-| `0x612258d4..0x61225d18` | 1092 | 1074 | `section_6_tail` | feature_border bd_run + cr_bdc in v2 reloc (1092 B) |
+| `0x612258d4..0x61226228` | 2388 | 2347 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2388 B) |
 | `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
 | `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
-| `0x61225d18..0x61225e7f` | 359 | 346 | `section_6_tail` | feature_halation_cpu .hlc_entry (359/408 B) |
+| `0x60e2755c..0x60e27564` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 LV Topic 39 +260 builder -> lv_bdr_build |
+| `0x60d9a1b6..0x60d9a1bd` | 7 | 6 | `allowlisted_hook_or_data` | #144 Phase 2 LV Widget 29 updater -> lv_bdr_bind |
+| `0x60d058a0..0x60d058a8` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 osd_icon_draw -> lv_bdr_draw |
+| `0x61226228..0x6122638f` | 359 | 346 | `section_6_tail` | feature_halation_cpu .hlc_entry (359/408 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 352 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
-| `0x61225eb0..0x6122601e` | 366 | 352 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
-| `0x61226024..0x612261c1` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
+| `0x612263c0..0x6122652e` | 366 | 352 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
+| `0x61226534..0x612266d1` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
 | `0x6122a000..0x6122a0a8` | 168 | 158 | `section_6_tail` | feature_halation_cpu .hlc_pc (168/172 B) |
 | `0x6121bf18..0x6121bf9e` | 134 | 130 | `section_6_tail` | feature_halation_cpu .hlc_open (134/144 B) |
-| `0x612261cc..0x61226202` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
+| `0x612266dc..0x61226712` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
 | `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
-| `0x61226208..0x61226229` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
+| `0x61226718..0x61226739` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
 | `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
-| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61225d18 [via section gate 0x602100c9] |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61226228 [via section gate 0x602100c9] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 | `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
@@ -6297,7 +6303,7 @@
 | `0x60210078..0x60210097` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
 | `0x60210097..0x602100b0` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257ff |
 | `0x602100b0..0x602100c9` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225839 |
-| `0x602100c9..0x602100dc` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61225d18 |
+| `0x602100c9..0x602100dc` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61226228 |
 | `0x602100dc..0x602100f6` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
 | `0x602100f6..0x60210110` | 26 | 26 | `section_1_tail` | section gate (swap stage -> ir_swap (experimental)): wait for all sections before 0x6122ad80 |
 | `0x60210110..0x60210123` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |

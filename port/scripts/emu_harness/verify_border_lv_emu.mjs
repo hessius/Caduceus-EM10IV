@@ -304,11 +304,11 @@ console.log('=== verify_border_lv_emu ===');
     // 7. Movie mode (SET:44=1) suppression back in ART 1
     for (const t of ['menu', 'ok', 'down', 'ok', 'menu']) step(t);
     assert.equal(step('setting:111').setting.value, 8, 'Back in ART 1');
-    step('SET:44=1');
+    step('call:0x6005ea20:d0=0x8551,d1=0,a0=0,a1=1');
     const hitsMov = setBorderAndSync(s, 8, LV_BDR_PAINT);
     assert.equal(hitsMov, 0, 'Movie mode: lv_bdr_paint must not be called');
     assert.equal(readP250(s), 0, 'Movie mode: P+250 == 0');
-    step('SET:44=0');
+    step('call:0x6005ea20:d0=0x8551,d1=0,a0=0,a1=0');
 
     // Verify S1/S2 clean after LV border preview
     setBorderAndSync(s, 8, LV_BDR_PAINT);
