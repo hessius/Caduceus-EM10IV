@@ -334,22 +334,48 @@ function assertRegsEqual(got, stock, label, cid) {
 // 1. RAM write-probe: 0xa2ae8100..0xa2aea5b4 untouched during normal camera use
 // =========================================================================
 async function testRamWriteProbe() {
+  // Record area R..R+FILE_LEN plus the guard word (FILE_LEN + 4 B), filled BEFORE the first emulated step (before boot),
+  // written through the uncached alias and verified through the uncached AND the cached alias (0x62ae8100) after every step.
+  // om-emu has no 4K video, burst buffer or Wi-Fi: those stay camera-only (docs/crash_log.md section 10).
+  const LEN = FILE_LEN + 4;
+  const RC = (R - 0x40000000) >>> 0;   // cached alias 0x62ae8100
   const s = await openSession({ model: 'E140', patch: [], say: () => {} });
   try {
-    assert.equal(s.step('wait:600').ok, true);
-    const sentinel = Buffer.alloc(FILE_LEN, 0xa5);
-    assert.equal(s.input({ type: 'debug', op: 'write', addr: R, hex: sentinel.toString('hex') }).debug?.ok, true);
-    for (const step of ['s1', 'wait:200', 's2', 'wait:800', 'menu', 'down', 'ok', 'menu', 'play', 'play', 's1', 's2', 'wait:400']) {
-      assert.equal(s.step(step).ok, true, `probe step ${step}`);
+    const sentinel = Buffer.alloc(LEN, 0xa5);
+    assert.equal(s.input({ type: 'debug', op: 'write', addr: R, hex: sentinel.toString('hex') }).debug?.ok, true, 'pre-boot write');
+    let checks = 0;
+    const verify = (what) => {
+      for (const [name, addr] of [['uncached', R], ['cached', RC]]) {
+        const q = s.input({ type: 'debug', op: 'read', addr, size: LEN });
+        assert.equal(q.debug?.ok, true);
+        const after = Buffer.from(q.debug.hex, 'hex');
+        let changed = 0, first = -1;
+        for (let i = 0; i < LEN; i++) if (after[i] !== 0xa5) { changed++; if (first < 0) first = i; }
+        assert.equal(changed, 0, `RAM scratch ${name} ${hex(addr)} had ${changed} bytes modified (first at +${first}) after ${what}`);
+        checks++;
+      }
+    };
+    verify('pre-boot write');
+    const done = [], skipped = [];
+    let probeWhy = '';
+    const steps = ['wait:50', 'wait:200', 'wait:600', 's1', 'wait:200', 's2', 'wait:800', 'menu', 'down', 'ok', 'menu',
+      'play', 'play', 's1', 's2', 'wait:400',
+      // burst approximation: repeated full presses without waiting for the buffer to drain
+      's1', 's2', 's1', 's2', 's1', 's2', 'wait:600',
+      // movie record button (names differ per om-emu version: unsupported ones are listed, not failed)
+      'rec', 'wait:800', 'rec', 'wait:400',
+      'wait:1500'];
+    for (const step of steps) {
+      let r;
+      try { r = s.step(step); } catch (e) { r = { ok: false, why: String(e.message).slice(0, 200) }; if (!probeWhy) probeWhy = r.why; }
+      if (!r.ok) { skipped.push(step); continue; }
+      done.push(step);
+      verify(`step ${step}`);
     }
-    const q = s.input({ type: 'debug', op: 'read', addr: R, size: FILE_LEN });
-    assert.equal(q.debug?.ok, true);
-    const after = Buffer.from(q.debug.hex, 'hex');
-    let changed = 0;
-    for (let i = 0; i < FILE_LEN; i++) if (after[i] !== 0xa5) changed++;
-    assert.equal(changed, 0, `RAM scratch ${hex(R)}..${hex(R + FILE_LEN)} had ${changed} bytes modified by stock firmware!`);
+    if (probeWhy) console.log(`   (probe: unsupported step: ${probeWhy})`);
+    assert.ok(done.length >= 15, `probe ran only ${done.length} steps`);
     assert.equal(s.close().ok, true);
-    console.log(`[PASS] 1. RAM write-probe: ${FILE_LEN} B at ${hex(R)}..${hex(R + FILE_LEN)} untouched (0 bytes modified across boot/S1/S2/menu/play)`);
+    console.log(`[PASS] 1. RAM write-probe: ${LEN} B (record ${FILE_LEN} B + guard word) at ${hex(R)} filled before boot; uncached and cached alias ${hex(RC)} untouched after each of ${done.length} steps (${checks} reads; boot, S1/S2, 3-shot back-to-back burst approximation, menu, playback${skipped.length ? '; unsupported in om-emu: ' + [...new Set(skipped)].join(',') : ''}). NOT covered: 4K video, real burst buffers, Wi-Fi, USB, camera-only DMA`);
   } finally {
     try { s.close(); } catch {}
   }
