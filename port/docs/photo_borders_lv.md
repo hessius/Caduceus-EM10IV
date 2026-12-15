@@ -227,8 +227,8 @@ Copied directly from stock `GD_DrawRect` (`0x60d07b85..0x60d07c08`, Sec 6):
   - Tag range `0xB000..0xB27C` is **100% disjoint** from stock RIDs (`< 0x1E00`) and `--xpan` synthetic RIDs (`0x7E00..0x7E03`).
   - `0x0000` = border preview OFF.
 - **Safe RAM cache — `P + 250` (`u16 P_LV_BDR_TAG`):**
-  - Audited all patches (`feature_sd_loader/sd_loader.s`, `feature_caduceus/core.s`, and all `p_get` callers): `P` is a 256-byte zero-initialized Pool 1 heap block (`P_SIZE = 256`), currently using only offsets `+0..+39` (`P_MAGIC_OFF`..`P_LG_LAST_AP`).
-  - `P + 250` (`0xFA`, 2-byte aligned) is 100% unused, validated via `p_get` (`a0 != 0`), never writes into `.text`, and never touches unsafe RAM (`0x622caa00..08`).
+  - Audited all patches (`feature_sd_loader/sd_loader.s`, `feature_caduceus/core.s`, and all `p_get` callers): `P` is a 256-byte zero-initialized Pool 1 heap block (`P_SIZE = 256`), currently used up to `+248`: `feature_sd_loader` `+0..+39`, `feature_art_ux` `+40..+248` (ring buffer `P+40..`, SCP badge `P+240..248`). Review R5 corrected the earlier claim that only `+0..+39` was in use.
+  - `P + 250` (`0xFA`, 2-byte aligned) is unused by every patch (the last `feature_art_ux` byte is `P+248`; confirmed with `Grep` over `port/patches`; write-probed in `verify_border_lv_emu.mjs`), validated via `p_get` (`a0 != 0`), never writes into `.text`, and never touches unsafe RAM (`0x622caa00..08`).
 
 ### 5.2 Section-Order Proof (`AGENTS.md` Rule 5)
 E140 copies sections sequentially `1, 2, 3, 4, 5, 6, 7, 8, 9` (`port/docs/load_order_check.md`, `analysis/guess`).

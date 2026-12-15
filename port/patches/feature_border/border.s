@@ -27,7 +27,7 @@
 
     .equ BD_WORD,    0x80ff80ff
     .equ BD_BLACK,   0x80008000
-    .equ BD_BUDGET,  24000
+    .equ BD_BUDGET,  6000
     .equ CR_MR,      32
     .equ CR_MP,      16
 
@@ -94,6 +94,8 @@ bd_run:
     movhu (10, a0), d1               /* pitch_px >= W */
     cmp   a2, d1
     bcs   .Lbd_ret
+    btst  1, d1                      /* R2: pitch in pixels must be even (32-bit word writes) */
+    bne   .Lbd_ret
     add   d1, d1
     mov   d1, (16, sp)               /* pitch_bytes */
     movhu (14, a0), d1               /* H: 64..8192 */
@@ -112,6 +114,8 @@ bd_run:
     bcs   .Lbd_ret
 
     mov   (0, a0), d1                /* phys */
+    btst  3, d1                      /* R2: phys must be 4-byte aligned (32-bit word writes) */
+    bne   .Lbd_ret
     mov   d1, (20, sp)
     add   d1, d0                     /* end = phys + total_bytes */
     cmp   d1, d0

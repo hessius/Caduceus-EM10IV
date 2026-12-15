@@ -270,6 +270,10 @@ try {
     ['size < pitch*H',  { bus: picBus, pitchPx: gW, w: gW, h: gH, size: gW * gH * 2 - 4 }],
     ['bus < 0xa0000000',{ bus: 0x50000000, pitchPx: gW, w: gW, h: gH, size: gW * gH * 2 }],
     ['bus 0xc0..0xc3',  { bus: 0xc1000000, pitchPx: gW, w: gW, h: gH, size: gW * gH * 2 }],
+    // R2 (review): 32-bit word writes need a 4-byte aligned phys and an even pitch in pixels
+    ['phys misaligned (+2)', { bus: picBus + 2, pitchPx: gW, w: gW, h: gH, size: gW * gH * 2 }],
+    ['phys misaligned (+1)', { bus: picBus + 1, pitchPx: gW, w: gW, h: gH, size: gW * gH * 2 }],
+    ['odd pitch (257 px)',   { bus: picBus, pitchPx: 257, w: gW, h: gH, size: 257 * gH * 2 }],
   ];
   for (const [label, opts] of guardCases) {
     const rec = makeRec(opts);
@@ -285,6 +289,7 @@ try {
     assert.equal(Buffer.compare(got, gScene), 0, `guard ${label} modified buffer`);
   }
   console.log(`[PASS] bd_run record/DRAM guards (${guardCases.length} cases, 0 malloc)`);
+
 
   // ---- 3. ux_border_level + ux_hl_should_run / ux_hl_weight / ux_glow_lv + hlc_sf_final + CC safety ----
   // Navigate to ART 1 (slot 0 = Neutral look)
@@ -361,6 +366,38 @@ try {
     }
   }
   console.log('[PASS] ux_hl_should_run (0/1/2), ux_hl_weight (1024), ux_glow_lv (0), hlc_sf_final dispatch');
+
+  // R4: movie / non-still job types with Border on must bail to the stock SF final (no border, no Soft Focus passes)
+  {
+    s.input({ type: 'debug', op: 'write', addr: F5F1 + 11, hex: '08' });
+    const movieTypes = [0x2002, 0x2003, 0x2004, 0x2005];
+    for (let t = 0x32; t <= 0x3f; t++) movieTypes.push(t);
+    movieTypes.push(0x0030, 0x0100, 0x0200, 0x2000);
+    for (const jt of movieTypes) {
+      const job = makeJobBuf({ key: 2, jobType: jt, aspect: 3 });
+      const r = s.input({
+        type: 'debug', op: 'call', fn: HLC_SF_FINAL, frame: [0xf0, 32],
+        stops: [SF_FINAL_STOCK, SF_INTERMEDIATE],
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', job.toString('hex')]], scratch: 16384,
+      });
+      assert.equal(r.debug?.end, 'stop');
+      assert.equal(parseInt(r.debug.regs.pc, 16) >>> 0, SF_FINAL_STOCK, `jobType 0x${jt.toString(16)} with Border on must reach stock SF final`);
+    }
+    for (const jt of [0x0000, 0x1000]) {
+      const job = makeJobBuf({ key: 2, jobType: jt, aspect: 3 });
+      const r = s.input({
+        type: 'debug', op: 'call', fn: HLC_SF_FINAL, frame: [0xf0, 32],
+        stops: [SF_FINAL_STOCK, SF_INTERMEDIATE],
+        regs: { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 },
+        mem: [['scratch', job.toString('hex')]], scratch: 16384,
+      });
+      assert.equal(parseInt(r.debug.regs.pc, 16) >>> 0, SF_INTERMEDIATE, `still jobType 0x${jt.toString(16)} must take the border path`);
+    }
+    s.input({ type: 'debug', op: 'write', addr: F5F1 + 11, hex: '00' });
+    console.log(`[PASS] job-type gate: ${movieTypes.length} movie/non-still types bail with Border on; 0x0000/0x1000 paint`);
+  }
+
 
   // Color Creator (pm == 9) safety with Border != 0 (1 row UP from ART 1)
   s.input({ type: 'debug', op: 'write', addr: F5F1 + 11, hex: '06' }); // White +5
@@ -473,4 +510,51 @@ try {
   s.close();
 }
 
+
+// ---- R4: full-size buffer in its own session (a 40 MB write would disturb the menu session) ----
+{
+  const s2 = await openSession({ model: 'E140', patch: [EDITS], card: CARD, say: () => {} });
+  try {
+    s2.step('wait:1500');
+    const picBus = 0xa3000000, picCached = 0x63000000;
+    const s = s2;
+
+    // R4: full 5184 x 3888 buffer (40 MB): bit-exact vs border_model.py, sentinel after the buffer untouched
+    {
+      const FW = 5184, FH = 3888, FP = 5184;
+      const full = Buffer.alloc(FW * FH * 2 + 64);
+      let seed = 0x2468ace1;
+      for (let i = 0; i < full.length; i += 4) { seed = (seed * 1664525 + 1013904223) >>> 0; full.writeUInt32LE(seed, i); }
+      const img = full.subarray(0, FW * FH * 2);
+      const sentinel = Buffer.from(full.subarray(FW * FH * 2));
+      const fm = spawnSync('python3', ['-c', `
+import sys, numpy as np
+sys.path.insert(0, 'port/scripts')
+import border_model as bm
+raw = sys.stdin.buffer.read()
+buf = np.frombuffer(raw, dtype=np.uint8).copy()
+n = ${FW * FH * 2}
+st = bm.border(buf[:n], ${FW}, ${FH}, ${FP * 2}, 5, 1)
+sys.stdout.buffer.write(buf.tobytes())
+`], { cwd: ROOT, input: full, maxBuffer: 256 * 1024 * 1024 });
+      assert.equal(fm.status, 0, String(fm.stderr));
+      const fexp = fm.stdout;
+      const rec = makeRec({ bus: picBus, pitchPx: FP, w: FW, h: FH, size: FW * FH * 2 });
+      const r = s.input({
+        type: 'debug', op: 'call', fn: BD_RUN, frame: [0xf0, 96], limit: 200000000,
+        regs: { a0: 'scratch', d0: 5, d1: 1 },
+        mem: [['scratch', rec.toString('hex')], [picCached, full.toString('hex')]],
+        scratch: 256,
+      });
+      assert.equal(r.debug?.end, 'return', `full-size bd_run: ${JSON.stringify(r.debug).slice(0, 200)}`);
+      const gotF = readMemBuf(s, picCached, full.length);
+      assert.equal(Buffer.compare(gotF.subarray(FW * FH * 2), sentinel), 0, 'full-size: sentinel after buffer untouched');
+      assert.equal(Buffer.compare(gotF.subarray(0, FW * FH * 2), fexp.subarray(0, FW * FH * 2)), 0, 'full-size: bytes match border_model.py');
+      assert.notEqual(Buffer.compare(img, gotF.subarray(0, FW * FH * 2)), 0, 'full-size: border painted');
+      console.log('[PASS] full 5184x3888 buffer: bit-exact vs model, no write past the buffer');
+    }
+  } finally {
+    s2.close();
+  }
+}
 console.log('verify_border_emu: PASS (emulator-only)');
