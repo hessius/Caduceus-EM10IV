@@ -49,6 +49,13 @@ def main() -> int:
         ("v2 every flag + crash_log", "v2", "full-ux",
          ["sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "rs_probe", "movie_rate",
           "movie_still_fx", "crash_log"], "feature_crash_log"),
+        # rc6: rc5 flags + --crash-log + --border (movie_still_fx is border's prerequisite), then with ir_swap + rs_probe too
+        ("v2 rc5 flags + crash_log + border", "v2", "full-ux",
+         ["sharp_off", "xpan", "video_rot", "movie_log", "movie_4k_150", "movie_rate", "movie_still_fx", "crash_log",
+          "border"], "feature_crash_log"),
+        ("v2 full set + border + ir_swap + rs_probe", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "xpan", "video_rot", "movie_log", "movie_4k_150", "rs_probe", "movie_rate",
+          "movie_still_fx", "crash_log", "border"], "feature_crash_log"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
