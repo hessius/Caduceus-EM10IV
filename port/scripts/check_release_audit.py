@@ -17,6 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_em10iv as B  # noqa: E402
 
 
+# docs/xpan_scp_tile.md section 3.3 + docs/xpan_af.md section 4: exact site -> length
+SCP_SITES = {0x60df93f8: 4, 0x60df93fc: 2, 0x60dff75a: 4, 0x60dff75e: 2, 0x6108b2c0: 12, 0x60e24eee: 4, 0x60e24ef4: 2,
+             0x60e24f1f: 4, 0x60e24f25: 2, 0x610779c4: 12, 0x60d994f4: 36, 0x60baacef: 6}
+
+
 def main() -> int:
     cfg = B.load_cfg()
     _, _, by_kind = B.check_stock_and_decode(cfg)
@@ -35,6 +40,21 @@ def main() -> int:
             B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg), sec6_ext_end=sec6)
             assert "feature_aspect_pano" in spec["modules"]
             print(f"PASS {label}: {len(spec['edits'])} edits pass both audits")
+            # every SCP tile / LV icon / AF-frame site must be covered by its own registration: drop exactly those
+            # entries from the config allowlist and the audit has to refuse the build
+            allow = B.cfg_allow_sites(cfg)
+            for a in SCP_SITES:
+                lo, hi = a, a + SCP_SITES[a]
+                assert any(x <= lo and hi <= y for x, y in allow), f"{label}: site {a:#x} not in the config allowlist"
+                assert any(int(e["addr"], 16) == a and len(e["new"]) // 2 == SCP_SITES[a] for e in spec["edits"]), (
+                    f"{label}: no edit of exactly {SCP_SITES[a]} B at {a:#x}")
+                reduced = {r for r in allow if not (r[0] <= lo and hi <= r[1])}
+                try:
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"], reduced, sec6_ext_end=sec6)
+                    raise SystemExit(f"FAIL {label}: site {a:#x} not needed by the audit (unregistered edit accepted)")
+                except RuntimeError as exc:
+                    assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
+            print(f"PASS {label}: {len(SCP_SITES)} SCP tile / LV icon / AF frame sites registered and each required")
         except Exception as exc:  # noqa: BLE001
             fails += 1
             print(f"FAIL {label}: {str(exc)[:300]}")

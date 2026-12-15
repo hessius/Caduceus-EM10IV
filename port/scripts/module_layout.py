@@ -102,7 +102,11 @@ class SectionTailAllocator:
 # 0x61225000..0x61227000 and the gate pools are separate and checked by the builder). Two selected modules whose
 # windows overlap are refused up front with a clear message; the edit audit would also catch it, less readably.
 SEC6_EXT_WINDOWS = {
-    "feature_aspect_pano": [(0x6122B600, 0x6122BC00), (0x61227C00, 0x61228000), (0x6122BCB0, 0x6122C000)],
+    # feature_min_ss data (0x61229000..0x612295c4 used) is reserved to 0x61229600; 0x61229600..0x61229e00 is the aspect module's
+    # SCP tile block (docs/xpan_scp_tile.md). Neither touches the v2 relocation window 0x61225000..0x61227000.
+    "feature_min_ss": [(0x61229000, 0x61229600)],
+    "feature_aspect_pano": [(0x6122B600, 0x6122BC00), (0x61227C00, 0x61228000), (0x6122BCB0, 0x6122C000),
+                            (0x61229600, 0x61229E00)],
     "feature_movie_log": [(0x6122BC00, 0x6122BC40)],
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],

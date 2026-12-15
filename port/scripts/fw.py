@@ -67,7 +67,9 @@ SEC6_EXT_SLOTS = [
     (0x61227BC0, 0x61227C00, "cc_rec scratch RAM (#115/#117)"),
     (0x61227C00, 0x61228000, "feature_aspect_pano XPan/21:9 label row tables + bodies (docs/xpan_labels.md)"),
     (0x61228000, 0x61229000, "feature_gamma code"),
-    (0x61229000, 0x6122A000, "feature_min_ss data (#101)"),
+    (0x61229000, 0x61229600, "feature_min_ss data (#101, used to 0x612295c4)"),
+    (0x61229600, 0x61229E00, "feature_aspect_pano SCP aspect tile + LV info icon data (1,916 B, to 0x61229d7c)"),
+    (0x61229E00, 0x6122A000, "free (min_ss reservation remainder; 512 B)"),
     (0x6122A000, 0x6122A100, "feature_halation_cpu entry"),
     (0x6122A100, 0x6122AD80, "relocated #119 popup descriptor table"),
     (0x6122AD80, 0x6122AE00, "feature_ir_swap (#39)"),
@@ -77,7 +79,7 @@ SEC6_EXT_SLOTS = [
     (0x6122B600, 0x6122BC00, "feature_aspect_pano stubs, option lists, label stub/headers/rows (#38, to 0x6122bbfd)"),
     (0x6122BC00, 0x6122BC40, "feature_movie_log ml_e (#124)"),
     (0x6122BC40, 0x6122BCB0, "feature_rs_probe rs_e (#123 diagnostic)"),
-    (0x6122BCB0, 0x6122BF2E, "feature_aspect_pano XPan/21:9 label rows part 3 (638 B); space_probe code also starts at 0x6122bc40 (conflict)"),
+    (0x6122BCB0, 0x6122BFD8, "feature_aspect_pano XPan/21:9 label rows part 3 (807 B, to 0x6122bfd7); space_probe code also starts at 0x6122bc40 (conflict)"),
 ]
 
 
