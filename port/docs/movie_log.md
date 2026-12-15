@@ -88,4 +88,4 @@ changes the +929 byte, to 2; everything else 0, registers equal). om-emu cannot 
 Camera checklist: `test_logs/phase4_hardware.md` §22.
 
 ## Camera status (2026-12-15, `camera-tested`)
-The in-place version (`v0.5.0-rc4`) boots on camera with no loop. Recording in Muted is much smoother than with a film sim but still drops frames at 4K 30p. Whether the Log look actually works (Muted looking flat, FHD, stills in Muted) is NOT yet confirmed. See `test_logs/phase4_hardware.md` section 29.
+The in-place version (`v0.5.0-rc4`) boots on camera with no loop, and Muted in movie mode is clearly flatter than Natural: the Log look works on camera and picture mode value 3 = Muted is confirmed on E140 for movie. 4K 150M playback stutters in camera only; the file is complete (`known_issues.md`). Still NOT reported: stills in Muted, and FHD. See `test_logs/phase4_hardware.md` section 29.
