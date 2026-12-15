@@ -111,9 +111,13 @@ function toCC(s) {
   assert.equal(s.step('setting:111').setting.value, 21);
 }
 
+const EFFS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];   // stock Add Effect 0..9 (left-over values in slots, Split Glow = 3)
 const PMS = [2, 3, 9, 12, 100, 101, 104, 105, 119, 120, 124];   // stock modes, CC(9), Monotone(12), ART filters
-function callA(s, pm, movie, eff, closed, saved) {
-  const rec = Buffer.alloc(1024); rec.writeUInt32LE(movie, 176); rec[294] = pm; rec[296] = eff;
+// Movie size codes (rec+882 / struct+7) run by the matrix with fps 30: 8 = 4K UHD, 3/4/6/9 = the other sizes incl. FHD (art_rate_pick / 0x603167xx switch).
+// Without a size code the table lookup never reaches the divider of reader A (rec+882 = 0 -> 'no value'): the old records tested only the gates.
+const SIZES = [8, 4, 3, 6, 9];
+function callA(s, pm, movie, eff, closed, saved, size = 8) {
+  const rec = Buffer.alloc(1024); rec.writeUInt32LE(movie, 176); rec[294] = pm; rec[296] = eff; rec[882] = size; rec[826] = 30;
   const mem = [['scratch', rec.toString('hex')], ['scratch+0x800', '00'.repeat(64)], ['scratch+0x840', '00'.repeat(64)]];
   if (closed) mem.push([hex(COPIED_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
   const r = s.input({ type: 'debug', op: 'call', fn: READ_A, frame: [0xf0, 64], restore: true, scratch: 0x1000,
@@ -122,8 +126,8 @@ function callA(s, pm, movie, eff, closed, saved) {
   assert.equal(r.debug?.ok, true, `A pm=${pm}: ${JSON.stringify(r.debug)}`);
   return { d0: r.debug.regs.d0 >>> 0, out: r.debug.reads.map((x) => x.hex).join('|'), saved: ['d2', 'd3', 'a2', 'a3'].map((k) => r.debug.regs[k]) };
 }
-function callB(s, pm, eff, closed, saved) {
-  const st = Buffer.alloc(64); st[5] = pm; st[6] = eff;
+function callB(s, pm, eff, closed, saved, size = 8) {
+  const st = Buffer.alloc(64); st[5] = pm; st[6] = eff; st[7] = size; st[8] = 30;
   const mem = [['scratch', st.toString('hex')]];
   if (closed) mem.push([hex(COPIED_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
   const r = s.input({ type: 'debug', op: 'call', fn: READ_B, frame: [0xe0, 72], restore: true, scratch: 0x400,
@@ -144,11 +148,15 @@ async function matrix(patch, card) {
       for (const pm of PMS) for (const gate of [0, 1]) {
         if (slot < 0 && pm >= 100) continue;   // Color Creator live with an ART record cannot happen (CC is picture mode 9)
         const closed = gate === 1;
-        for (const movie of [1, 0]) for (const eff of [0, 1]) {
+        for (const movie of [1, 0]) for (const eff of EFFS) {
           if (closed && (eff || movie === 0)) continue;
           res[`A|${slot}|${pm}|${movie}|${eff}|${gate}`] = callA(s, pm, movie, eff, closed, saved);
         }
-        for (const eff of [0, 1]) { if (closed && eff) continue; res[`B|${slot}|${pm}|-|${eff}|${gate}`] = callB(s, pm, eff, closed, saved); }
+        for (const eff of EFFS) { if (closed && eff) continue; res[`B|${slot}|${pm}|-|${eff}|${gate}`] = callB(s, pm, eff, closed, saved); }
+        if (!closed) for (const size of SIZES.slice(1)) for (const eff of [0, 3]) {   // other sizes (FHD 30p etc.), Add Effect 0 and 3
+          res[`A|${slot}|${pm}|1|${eff}|${gate}|s${size}`] = callA(s, pm, 1, eff, false, saved, size);
+          res[`B|${slot}|${pm}|-|${eff}|${gate}|s${size}`] = callB(s, pm, eff, false, saved, size);
+        }
       }
     };
     run(-1);
@@ -160,19 +168,31 @@ async function matrix(patch, card) {
 }
 
 const stock = await matrix([], CARDS.none);
+// Reachability: the stock reader A record must really hit the rate table. Its output (fps at *a1) must depend on the Add Effect and differ from Natural.
+{
+  const fpsA = (k) => stock[k].out.split('|')[0].slice(0, 4);
+  const hit = Object.keys(stock).filter((k) => /^A\|-?\d+\|1[0-2]\d\|1\|0\|0$/.test(k.split('|s')[0]) && k.split('|').length === 6 && /\|(?:119|120|101)\|/.test(k))
+    .filter((k) => fpsA(k) !== fpsA(k.replace(/\|\d+\|1\|0\|0$/, '|2|1|0|0')) || fpsA(k) !== fpsA(k.replace(/\|1\|0\|0$/, '|1|3|0')));
+  assert.ok(hit.length > 0, 'reader A: stock output never depends on picture mode / Add Effect: record does not reach the divider');
+  console.log(`       reader A reaches the divider: ${hit.length} stock records differ by picture mode / Add Effect (e.g. ${hit[0]})`);
+}
 for (const [label, card, nLooks] of [['16 looks', CARDS[16], 16], ['4 looks', CARDS[4], 4], ['no LOOKS.BIN', CARDS.none, 0]]) {
   const mine = await matrix([EDITS], card);
   let nActive = 0, nSame = 0;
   for (const [key, got] of Object.entries(mine)) {
-    const [rd, slot, pm, movie, eff, gate] = key.split('|');
+    const [rd, slot, pm, movie, eff, gate, sz] = key.split('|');
+    const refKey = (k) => (sz ? `${k}|${sz}` : k);
     const hasLook = Number(slot) >= 0 && Number(slot) < nLooks;   // CC (slot -1) is picture mode 9: never reaches the hook
-    const active = hasLook && Number(pm) >= 100 && eff === '0' && gate === '0' && (rd === 'B' || movie === '1');
-    const want = active ? stock[`${rd}|${slot}|2|${movie}|${eff}|0`] : stock[key];
+    const active = hasLook && Number(pm) >= 100 && gate === '0' && (rd === 'B' || movie === '1');
+    const want = active ? stock[refKey(`${rd}|${slot}|2|${movie}|0|0`)] : stock[key];
     assert.ok(want, `no stock reference for ${key}`);
     // output buffers hold the picture mode itself (rec/struct copy): compare everything except that byte
     const norm = (r) => ({ d0: r.d0, saved: r.saved.join(), out: r.out });
     const g = norm(got), w = norm(want);
-    if (active) { assert.equal(got.d0, want.d0, `${label} ${key}: result differs from Natural (no divider)`); nActive++; } else { assert.deepEqual(g, w, `${label} ${key}: differs from stock`); nSame++; }
+    if (active) {
+      assert.equal(got.d0, want.d0, `${label} ${key}: result differs from Natural (no divider)`);
+      if (rd === 'A') assert.equal(got.out.split('|').slice(0, 2).join('|'), want.out.split('|').slice(0, 2).join('|'), `${label} ${key}: reader A rate outputs differ from Natural`);
+      nActive++; } else { assert.deepEqual(g, w, `${label} ${key}: differs from stock`); nSame++; }
     assert.deepEqual(got.saved.map((v) => (typeof v === 'string' ? parseInt(v, 16) : v) >>> 0), [0x22222222, 0x33333333, 0x44444444, 0x55555555], `${label} ${key}: d2/d3/a2/a3 changed`);
   }
   assert.ok(label === 'no LOOKS.BIN' ? nActive === 0 : nActive > 0, `${label}: expected ${label === 'no LOOKS.BIN' ? 'no' : 'some'} active-look cases, got ${nActive}`);
