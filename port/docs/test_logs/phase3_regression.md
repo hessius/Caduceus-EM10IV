@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T12:57:42.849Z
+**Date:** 2026-12-15T13:41:05.512Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 6ca9a20bb39a5d4472ad89a5222dd474438cd2482dc0d376d04f275d154f19a2
-- Build 2 SHA256SUMS hash: 6ca9a20bb39a5d4472ad89a5222dd474438cd2482dc0d376d04f275d154f19a2
+- Build 1 SHA256SUMS hash: ed29b73f3342f978a0b77bd0e5bf52696b29a7d33a15f31e667ccfdad983f054
+- Build 2 SHA256SUMS hash: ed29b73f3342f978a0b77bd0e5bf52696b29a7d33a15f31e667ccfdad983f054
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -232,13 +232,16 @@ Generating canonical LOOKS.BIN fixtures...
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
-  [PASS] 1. RAM write-probe: 9396 B at 0xa2ae8100..0xa2aea5b4 untouched (0 bytes modified across boot/S1/S2/menu/play)
+  [PASS] 9. config scope: NMI span allowed only with feature_crash_log; edit refused without it; Sec 0 padding 0x600cb320 refused in every build
+  [PASS] 1. RAM write-probe: 9400 B (record 9396 B + guard word) at 0xa2ae8100 filled before boot; uncached and cached alias 0x62ae8100 untouched after each of 28 steps (58 reads; boot, S1/S2, 3-shot back-to-back burst approximation, menu, playback). NOT covered: 4K video, real burst buffers, Wi-Fi, USB, camera-only DMA
   [PASS] C0+C1 (v2 (Sec 1 tail C1)): gate closed/open, CPU0/1/2 full, 6 fault causes, 16 pointer/SP guards, re-entry, BRSH anti-loop, bad CPU (mmio: nmi=true, sys=true, xc=true, ad=true)
   [PASS] C0+C1 (legacy (Sec 6 ext C1)): gate closed/open, CPU0/1/2 full, 6 fault causes, 16 pointer/SP guards, re-entry, BRSH anti-loop, bad CPU (mmio: nmi=true, sys=true, xc=true, ad=true)
   [PASS] C2-1 no record: 0 CRASH.BIN written, P+30=1, R untouched, LOOKS.BIN + debug_log intact
   [PASS] C2-2 flush: EM10MOD/CRASH.BIN written (9396 B, slots 0+2 valid, slot 1 zeroed), RAM marks cleared, CADLOG intact
   [PASS] C2-3 BRSH incomplete record: flushed to CRASH.BIN and RAM mark cleared
   [PASS] C2-4 no EM10MOD/LOOKS.BIN: no write, RAM marks preserved
+  [PASS] C2-5 boot-loop guard: guard set -> marks + guard cleared, no CRASH.BIN, CADLOG still ran
+  [PASS] C2-6 decoder: planned watchdog reboots labelled (not crashes); later non-planned entry warned; other PCs/causes stay crashes
   [PASS] 8. Decoder e140_crash.py: full C1+C2 dump, --spec symbolization, damaged/busy, TASKS verified: CPU0=142, CPU1=67, CPU2=28
 - **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)
 

@@ -6967,8 +6967,8 @@
 
 ### Target `caduceus_both_full_ux_crash_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log)
 - **Layout:** v2, EXPERIMENTAL (does not fit legacy; boot loop on camera in rc2). Audit only.
-- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log/E140_caduceus_both_full_ux_crash_log.pkg.bin` (`26,214,400` B, SHA-256 `80c6e6ff69d2cc61f0ba22531a9efef330ed07cf66ced6b3789379d47237ae64`)
-- **Edits:** `334` spans, `39234` bytes modified in `0x100` (`37890` B in proven section tails, `8009` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log/E140_caduceus_both_full_ux_crash_log.pkg.bin` (`26,214,400` B, SHA-256 `3873349cedd7436eee477cfe6f23fe81b53d738b13b0d3af52fcb197b4922926`)
+- **Edits:** `333` spans, `39295` bytes modified in `0x100` (`37950` B in proven section tails, `8010` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7246,9 +7246,9 @@
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7c6] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7e2] |
 | `0x61225744..0x612258d4` | 400 | 388 | `section_6_tail` | feature_halation code (400 B, hl_wl=0x61225744 hl_w=0x612257ff hl_c11=0x61225839) |
-| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x602102d8] |
-| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x602102f7] |
-| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x60210310] |
+| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x602102d0] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x602102ef] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x60210308] |
 | `0x612258d4..0x61225a16` | 322 | 313 | `section_6_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
 | `0x6121bd8c..0x6121bef2` | 358 | 352 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
 | `0x61225a44..0x61225bb2` | 366 | 352 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
@@ -7259,7 +7259,7 @@
 | `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
 | `0x61225d9c..0x61225dbd` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
 | `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
-| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x612258d4 [via section gate 0x60210329] |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x612258d4 [via section gate 0x60210321] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 | `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
@@ -7278,14 +7278,13 @@
 | `0x604d95c8..0x604d95cc` | 4 | 1 | `allowlisted_hook_or_data` | #119 sid 877 (dropped Pin Hole III Add Effect) -> key 0xF5F1 idx 10 (no E140 ART): Sharpness row storage |
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
-| `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x6021033c] |
+| `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x60210334] |
 | `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
-| `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x60210356] |
+| `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x6021034e] |
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
-| `0x60210080..0x602102d2` | 594 | 576 | `section_1_tail` | feature_crash_log C1 cl_nmi (594 B, Sec 1 tail (v2, early-boot coverage), cl_nmi=0x60210080) |
-| `0x61228c00..0x61228cf4` | 244 | 236 | `section_6_tail` | feature_crash_log C2 cl_first (244 B, Sec 6 ext, cl_first=0x61228c00) |
-| `0x600cb320..0x600cb33b` | 27 | 26 | `allowlisted_hook_or_data` | feature_crash_log C0 cl_gate (27 B, resident Sec 0 hole, btst 0x1,(0xa272e474), cl_gate=0x600cb320) |
-| `0x60059aab..0x60059ab1` | 6 | 6 | `allowlisted_hook_or_data` | feature_crash_log NMI handler hook (0x60059aab -> cl_gate 0x600cb320) |
+| `0x60210080..0x602102ca` | 586 | 568 | `section_1_tail` | feature_crash_log C1 cl_nmi (586 B, Sec 1 tail (v2, early-boot coverage), cl_nmi=0x60210080) |
+| `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
+| `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
@@ -7299,19 +7298,19 @@
 | `0x6055b7a7..0x6055b7c6` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
 | `0x6055b7c6..0x6055b7e2` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
 | `0x6055b7e2..0x6055b7fb` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
-| `0x602102d8..0x602102f7` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
-| `0x602102f7..0x60210310` | 25 | 24 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257ff |
-| `0x60210310..0x60210329` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225839 |
-| `0x60210329..0x6021033c` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x612258d4 |
-| `0x6021033c..0x60210356` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
-| `0x60210356..0x60210369` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
+| `0x602102d0..0x602102ef` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
+| `0x602102ef..0x60210308` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257ff |
+| `0x60210308..0x60210321` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225839 |
+| `0x60210321..0x60210334` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x612258d4 |
+| `0x60210334..0x6021034e` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
+| `0x6021034e..0x60210361` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
 | `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_crash_log_legacy` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log)
-- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log_legacy/E140_caduceus_both_full_ux_crash_log_legacy.pkg.bin` (`26,214,400` B, SHA-256 `c843a77539343217b4009b8f99924037690fd46dfed64d23ddc3db71041a05d4`)
-- **Edits:** `329` spans, `39124` bytes modified in `0x100` (`37749` B in proven section tails, `8009` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log_legacy/E140_caduceus_both_full_ux_crash_log_legacy.pkg.bin` (`26,214,400` B, SHA-256 `aee4eaa3663c72afcfa24ebf2a82930767833de490dddc798c826416040c114d`)
+- **Edits:** `328` spans, `39183` bytes modified in `0x100` (`37809` B in proven section tails, `8010` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7625,10 +7624,9 @@
 | `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
 | `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x60210078] |
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378e14] |
-| `0x61228800..0x61228a52` | 594 | 577 | `section_6_tail` | feature_crash_log C1 cl_nmi (594 B, Sec 6 ext (legacy, post-Sec-6 coverage), cl_nmi=0x61228800) |
-| `0x61228c00..0x61228cf4` | 244 | 236 | `section_6_tail` | feature_crash_log C2 cl_first (244 B, Sec 6 ext, cl_first=0x61228c00) |
-| `0x600cb320..0x600cb33b` | 27 | 26 | `allowlisted_hook_or_data` | feature_crash_log C0 cl_gate (27 B, resident Sec 0 hole, btst 0x20,(0xa272e474), cl_gate=0x600cb320) |
-| `0x60059aab..0x60059ab1` | 6 | 6 | `allowlisted_hook_or_data` | feature_crash_log NMI handler hook (0x60059aab -> cl_gate 0x600cb320) |
+| `0x61228800..0x61228a4a` | 586 | 569 | `section_6_tail` | feature_crash_log C1 cl_nmi (586 B, Sec 6 ext (legacy, post-Sec-6 coverage), cl_nmi=0x61228800) |
+| `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
+| `0x60059aab..0x60059acd` | 34 | 33 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x20,(0xa272e474); replaces 2 debug prints) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ac..0x6055b6ca` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
