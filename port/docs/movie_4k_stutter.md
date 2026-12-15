@@ -1,6 +1,6 @@
 # 4K 30p film-sim stutter: cause and fix spec (E140 v1.1)
 
-Status: analysis finished 2026-12-15. Nothing built or flashed. Labels: `camera-tested` / `emulator-only` / `analysis/guess`
+Status: **implemented 2026-12-15, `emulator-only`** (branch `feat/v050-movie-rate`: modules `feature_movie_rate` = fix 1, `feature_movie_still_fx` = fix 2; both on by default for full-ux/full-art releases in layout v2; fix 1 is not included in layout legacy and the release says so; `verify_movie_rate_emu.mjs`). Not built as a release, not flashed. Labels: `camera-tested` / `emulator-only` / `analysis/guess`
 (static reading of E140 stock bytes unless stated). Groundwork: `rc3_movielag.md`; this doc corrects it in three places (marked).
 
 ## Answer
@@ -222,3 +222,10 @@ closed, slot inside and beyond the file, and still jobs 0x1000/0x0000 against mo
 | 0x6060d99c | raw_edit_job_ctor_call | site | analysis/guess | Type 0x0000, key 1 |
 | 0x604e3714 | art_code_table | table | analysis/guess | 3 B per ART row (variants I/II/III); Soft Focus = 1 |
 | 0x604e0844 | mov_pixel_size_names | table | analysis/guess | 9 C4K, 8 4K, 5/6 FHD, 3 HD |
+
+## Implementation notes (2026-12-15, `emulator-only`)
+
+- Fix 1: `port/patches/feature_movie_rate/` (91 B in the v2 Sec 6 extension window + two 29 B gates in the Sec 1 tail, found by `section_gate.py` through the two new `JMP_TEMPLATES`; never Sec 7). Calls the real core `resolve_look` (`call ...,[d2,d3,a2,a3],32`: returns a0/a1/d0/d1, restores d2/d3/a2/a3; MDR is overwritten by the call but dead on every path). Adds the recommended stock-Art-Effect check (rec+296 / struct+6 != 0 keeps stock). Reader A is also movie-only (rec+176 == 1).
+- Fix 2: marker module `feature_movie_still_fx` switches `gr_wl`, `hl_wl` and `hlc_sf_final` to "job type 0x1000 / 0x0000 only" (hl_wl keeps 0x0030 for the live-view glow preview). Without the marker the three modules assemble byte-identically to before. `hlc_sf_final` is covered by the build/audit only; om-emu has no movie CPU-halation harness.
+- Build options: `--no-movie-rate`, `--no-movie-still-fx` (and explicit `--movie-rate`, `--movie-still-fx`). Legacy layout: `--release` leaves fix 1 out, prints a warning and writes it as a NOTE in README.txt / BUILD_INFO.txt; explicit `--movie-rate` there fails as a fit error.
+- Camera test still open (the list above).
