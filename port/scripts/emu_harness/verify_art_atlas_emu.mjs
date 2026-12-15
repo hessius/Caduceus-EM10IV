@@ -28,6 +28,10 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || tp('test_art_atlas.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_art_atlas_card.bin');

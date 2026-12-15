@@ -599,8 +599,8 @@ TARGETS.update({
     ],
     "caduceus_both_halation": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation",
-        "feature_sec6_ext",  # #115
+        "feature_lcd_tint", "feature_grain", "feature_halation",
+        "feature_sec6_ext",  # #115; base_curve dropped (as in halation_cpu): with it the gates fit neither layout
     ],
     "caduceus_both_halation_cpu": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",

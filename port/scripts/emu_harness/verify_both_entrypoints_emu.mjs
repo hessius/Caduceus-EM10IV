@@ -17,6 +17,10 @@ const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/sessi
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 const EDITS = process.env.E140_EDITS || tp('e140_both.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_both_entry_card.bin');
 const STOCK_LOOKS = tp('e140_looks_fixtures/valid_v4_12.bin');

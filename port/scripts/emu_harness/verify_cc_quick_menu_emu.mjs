@@ -23,6 +23,10 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_cc_quick_card.bin');
 const LOOKS = tp('e140_cc_quick_looks.bin');
