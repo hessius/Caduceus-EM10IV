@@ -1034,3 +1034,25 @@ Checklist, most important first (`emulator-only` until reported):
 - [ ] 7. Last: flash the restore card from this build once (`restore/E1409999.BIN`), to confirm that recovery works and stock comes back; then flash what you want to keep.
 
 **Result:** pending.
+
+## 34. v0.5.0-rc6-test: rc5 + crash logger + photo borders (flash this one first) — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc6-test/`, recipe `port/releases/v0.5.0-rc6-test/edits.json` (515 spans), built from `feat/v050-rc6` (merge of `feat/144-photo-borders` `2c8c1f1` into `feat/v050-next` `7b0cec1`) with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2 (default), video rotation, movie rate and still-only effects at their defaults (on); no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `59b5b031f482de063984a2f3682d75741aa84cc401824c1b2a64b8b9a1285f0a`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Differences against `v0.5.0-rc5` (`emulator-only`):** two new modules, `feature_border` (JPEG border in `hlc_sf_final`, ART Border row and sid 878, live-view preview) and `feature_crash_log` (as section 33). Spans shared with other modules move or change because of them: `feature_art_ux` (sidebar row count 6, row labels, `osd_icon` hook), the ART picture-mode item lists, the SD loader (`0x605b1900`), halation / movie-rate code (repacked), early gates and their hooks, SCP tile. 242 of the rc5 spans are byte-identical.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc6-test/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`; the logger only writes `EM10MOD/CRASH.BIN` when a `LOOKS.BIN` is on the card. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallbacks: `v0.5.0-rc5-crashlog` (section 33), then `v0.5.0-rc5` (section 32).
+
+Checklist, most important first (`emulator-only` until reported):
+- [ ] 1. Cold boots as in section 32: 5x in P with a film sim set, then 2x each in A, S, M, ART and Movie.
+- [ ] 2. Border row: in the ART quick menu (row 6) and in Picture Mode -> ART -> Border, with buttons, dial and touch. Readable, scrolls properly, value kept after power off and on.
+- [ ] 3. Photos with White +1, White +5 and Black -3 at 4:3, and one each at 16:9, 1:1 and XPan: even border on all sides, RAW unchanged, rec view and playback fine.
+- [ ] 4. Border with a film sim that has grain, halation and glow; a burst of about 10 shots with a border (speed, no freeze); Color Creator photos have no border.
+- [ ] 5. Live-view preview: matches the photo, icons readable, switching between rear screen and viewfinder, no flicker; off in movie mode.
+- [ ] 6. 4K 30p with a film sim and the border on: smooth, no border in the video.
+- [ ] 7. Crash logger: is there an `EM10MOD/CRASH.BIN` on the card after normal use? A file appearing is a finding, not a success; send it and note the step before. After any crash: restart with the shooting card in, wait about 10 s, then copy `EM10MOD/CRASH.BIN`. Decode: `python3 port/scripts/e140_crash.py CRASH.BIN --spec port/releases/v0.5.0-rc6-test/edits.json`
+- [ ] 8. Anything from section 32 not tested yet.
+- [ ] 9. Last: flash the restore card from this build once (`restore/E1409999.BIN`) to confirm recovery works and stock comes back; then flash what you want to keep.
+
+Known limits: no border for Color Creator, stock ART filters or in-camera RAW edits; the preview white is dimmer than in the photo; no grid lines in XPan live view. The Border row in the ART quick menu has not been seen in a screenshot (`emulator-only` byte checks only).
+
+**Result:** pending.
