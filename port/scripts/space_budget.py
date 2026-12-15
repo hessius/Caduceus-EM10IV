@@ -15,7 +15,7 @@ pool with the class of each item:
 Usage:
   python3 port/scripts/space_budget.py --film-entry full-ux --flags sharp_off ir_swap movie_4k_150 \
       video_rot xpan movie_log rs_probe [--frozen-layout]
-Defaults to the experimental v2 placement it was written to budget; --frozen-layout = legacy (builder default).
+Defaults to the v2 placement (builder default); --frozen-layout = legacy.
 Writes nothing; prints Markdown. port/docs/space_budget.md is generated from its output.
 """
 from __future__ import annotations

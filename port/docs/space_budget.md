@@ -2,10 +2,10 @@
 
 **Camera update (2026-12-15, `camera-tested`):** movie-log is the proven cause of the rc3 loop (`v0.5.0-rc3` looped, `v0.5.0-rc3-nolog` booted) and the prime suspect for rc2. Layout v2 without movie-log is untested on camera, so v2 is neither cleared nor blamed.
 
-**Layout v2 is EXPERIMENTAL and not the default:** its only camera build (`v0.5.0-rc2`) boot-looped in P/A/S/M
-(`camera-tested`, phase4_hardware.md §25; cause unproven, [rc3_bootloop.md](rc3_bootloop.md)). The builder defaults to
-`--layout legacy`. Known legacy limit: `--rs-probe` does not fit next to `--movie-log` (26 B gate, 24 B free:
-2 B short).
+**Layout v2 is the builder default.** Its first camera build (`v0.5.0-rc2`) boot-looped (gate placement, see
+[load_order_check.md](load_order_check.md)); with the safe gate placement `v0.5.0-test-v2` boots on camera (2026-12-15).
+`--layout legacy` stays available explicitly (same safe gate placement). Known legacy limit: `--rs-probe` does not fit
+next to `--movie-log` (26 B gate, 24 B free: 2 B short).
 
 **Legacy fit of all release-flag combinations** (`emulator-only`, build-time check 2026-12-15; flags `sharp_off`,
 `ir_swap`, `movie_4k_150`, `video_rot`, `xpan`, `movie_log`, `rs_probe`, 128 per film entry): every combination
@@ -64,7 +64,7 @@ no free register to pass a return address through a `jmp`; `btst` has no shorter
 has no conditional branch longer than d8. A runtime "install hooks after boot" scheme (no gates at all) was rejected:
 it needs icache/dcache maintenance on code another task may be executing (unprovable without a camera test).
 
-What v2 changes (`layout="v2"`, experimental opt-in):
+What v2 changes (`layout="v2"`, the default):
 - **Byte packing:** gates are not 4-byte aligned and have no 4 B guard between each other (AM33 code needs no
   alignment; a gate is entered only at its first byte). Saves ~1.5 B/gate (the legacy max stack needed a 24 B gate in
   Sec 1 that now packs into Sec 2).
@@ -119,7 +119,7 @@ Relocation only happens with `feature_sec6_ext` (all full-ux / full-art builds).
 
 `--layout legacy` reproduces the pre-#51 placement exactly: `port/scripts/check_frozen_layout.py` rebuilds 13 committed
 recipes from source byte-identically (v0.4.0 … v0.5.0-rc1; older recipes were already built from older sources and
-rebuild only via `--from-edits`, unchanged). Legacy is the default; only `--layout v2` recipes record `"layout": "v2"`.
+rebuild only via `--from-edits`, unchanged). v2 is the default; only v2 recipes record `"layout": "v2"`, a recipe with no layout key means legacy.
 v2 recipes (`v0.5.0-rc2`) stay rebuildable with `--from-edits` (the builder warns).
 
 ## 7. Adding early pools later (table-driven)
