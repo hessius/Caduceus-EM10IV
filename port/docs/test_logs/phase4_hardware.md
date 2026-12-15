@@ -868,7 +868,7 @@ Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 exten
 
 **Result:** _pending (user flashes and reports)._
 
-**Camera result 2026-12-15 (`camera-tested`, user report):** boots without issue. Photos with looks, grain and halation work. 4K 30p stutters with a film sim (slightly less than test-v2) and does not stutter in Muted; this build has no 150M option. The user said no full testing was done. NOT reported: the Body row result (`1?7?6?`), so the memory areas themselves are not yet confirmed.
+**Camera result 2026-12-15 (`camera-tested`, user report):** boots without issue. Photos with looks, grain and halation work. 4K 30p stutters with a film sim (slightly less than test-v2) and does not stutter in Muted; this build has no 150M option. The user said no full testing was done. Body row (user, `camera-tested`): `1Y7Y6Y : 002`, so the Sec 1 extension, the Sec 7 extension and the Sec 6 rest were loaded intact and their code ran. Limits: count 002 means few checks, and it was not stated whether this was before or after the use steps (burst, 4K, playback); a later check after heavy use and after a power cycle is still open. No feature uses these ranges yet. OPEN FAULT: the film-sim 4K clip from this build really records at about 10 fps (each picture stored three times; 30 of 90 frames unique); Muted (no 150M) has 120 of 120 unique at 92.9 Mbit/s. Details in `movie_4k_stutter.md`.
 
 ## 27. v0.5.0-rc3: legacy layout, movie Log + 4K 150M (fallback `rc3-nolog`) — `camera-tested` 2026-12-15: rc3 FAIL (boot loop), rc3-nolog boots
 
@@ -956,7 +956,7 @@ Live view vs JPEG in XPan (user, 2026-12-15): the top and bottom edges of live v
 height), but the picture is squished. This is the outcome predicted in `xpan_liveview.md` (source crop already 65:24,
 output box wrong). Not reported: 21:9, the measured squeeze ratio, and whether the picture area is 16:9 or 4:3.
 
-## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `camera-tested` 2026-12-15: boots; Muted smoother but 4K 30p drops frames
+## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `camera-tested` 2026-12-15: boots; Log (Muted) works; 4K 150M stutters in in-camera playback only
 
 - **Build:** `dist/v0.5.0-rc4/`, recipe `port/releases/v0.5.0-rc4/edits.json` (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5`, legacy layout). `DCOLYMP/E1409999.BIN` SHA-256 `547813475bbcd394de239ec93bcf284e2d9d4225be0d9116ed8e19da3551bc8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
 - Movie Log is the 19 B in-place edit at `0x6031c64e` (no `ml_e` code at `0x6122bc00`). IR swap variants "do not fit" (expected).
@@ -969,7 +969,7 @@ Checklist, most important first (`analysis/guess` until reported):
 - [ ] 3. 4K 30p smoothness.
 - [ ] 4. Two film-sim stills plus one grain/halation still.
 
-**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots and dial positions not reported). Recording in Muted is much smoother than with a film sim but still drops frames at 4K 30p. NOT reported: whether Muted looks flat (the Log curve), FHD, stills in Muted.
+**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots and dial positions not reported). Recording in Muted is much smoother than with a film sim; in-camera playback of the 4K 150M clip stutters, but the recorded file is complete (measured on the computer: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s, and it plays perfectly there; see `known_issues.md`). Muted in movie mode is clearly flatter than Natural, so the Log look works on camera and picture mode value 3 = Muted is confirmed on E140 for movie. Still NOT reported: stills in Muted, and FHD.
 
 ## 30. v0.5.0-test-v2 (flash second): layout v2 + XPan live view + 4K 150M + rs probe — `camera-tested` 2026-12-15: boots, XPan live view and labels fixed, SCP shows 4:3, touch AF misses, 4K film-sim laggy
 
@@ -988,7 +988,7 @@ Checklist, most important first (`analysis/guess` until reported):
 - [ ] 7. M mode 1/4000 single frame: silent (electronic readout probe), everything else stock.
 - [ ] 8. One grain/halation still.
 
-**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots not reported). XPan live view fixed (top and bottom match the saved JPEG, no squish), menu labels fixed. Remaining faults: the Super Control Panel shows 4:3 as the current aspect while XPan is active; tap-to-focus misses, half-press focus hits. Looks work. 4K video with a film sim is very laggy; in Muted much less so but with some dropped frames, very similar to rc4. M 1/4000 is silent. Grain and halation work. NOT reported: 21:9 separately, JPEG sizes, the other aspects.
+**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots not reported). XPan live view fixed (top and bottom match the saved JPEG, no squish), menu labels fixed. Remaining faults: the Super Control Panel shows 4:3 as the current aspect while XPan is active; tap-to-focus misses, half-press focus hits. Looks work. 4K video with a film sim is very laggy; in Muted much less so, with in-camera playback stutter very similar to rc4 (the file is complete: test-v2 Muted 90 of 90 frames unique at 135.7 Mbit/s). M 1/4000 is silent. Grain and halation work. NOT reported: 21:9 separately, JPEG sizes, the other aspects.
 
 ## 31. Fallback `v0.5.0-test-v2-min` (cold boots only) — not needed (test-v2 booted)
 

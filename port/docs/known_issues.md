@@ -155,3 +155,6 @@
   to (sid 890 read).
 - **Status:** tracking only. Details and the A/B plan are in `test_logs/phase4_hardware.md` §10.
 
+
+## 4K 150M clips stutter in in-camera playback (2026-12-15, `camera-tested`)
+The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s, test-v2 Muted 90 of 90 at 135.7, and they play perfectly on a computer. Only in-camera playback stutters. Separate, open: the 4K film-sim clip of `v0.5.0-probe-space` records at about 10 fps (each picture stored three times); see `movie_4k_stutter.md`.

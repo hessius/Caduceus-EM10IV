@@ -143,3 +143,5 @@ gate** for Sec 2 sites, and the range becomes a gate pool. The v2 Sec 6 extensio
 
 ## Camera status (2026-12-15, `camera-tested`)
 Layout v2 with safe gate placement boots on camera (`v0.5.0-test-v2`, and `v0.5.0-probe-space` with the extensions). Number of cold boots was not reported, and the Body row of probe-space (`1?7?6?`) has not been reported, so the extension memory areas themselves are not yet confirmed. See `test_logs/phase4_hardware.md` sections 26 and 30.
+
+The three probe ranges (Sec 1 ext, Sec 7 ext, Sec 6 rest) are confirmed loaded and executable on camera (Body row `1Y7Y6Y : 002`, 2026-12-15) with the limits in `space_sources.md`. Sec 1 is the valuable early one. Not used by any feature yet.
