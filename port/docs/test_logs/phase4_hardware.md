@@ -970,9 +970,9 @@ Checklist, most important first (`analysis/guess` until reported):
 ## 30. v0.5.0-test-v2 (flash second): layout v2 + XPan live view + 4K 150M + rs probe — `emulator-only`
 
 - **Build:** `dist/v0.5.0-test-v2/`, recipe `port/releases/v0.5.0-test-v2/edits.json` (`--film-entry full-ux --sharp-off --xpan --movie-4k-150 --rs-probe --layout v2 --fw-version 0.5`, video rotation default, no IR swap, no movie log: `0x6031c64e` stock). `DCOLYMP/E1409999.BIN` SHA-256 `f4162f0d9e8d82ad9a97572eaf09ca20579fa753d431cf8533eeb3653e8b2324`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
-- Layout v2 boot-looped in rc2 (cause suspected to be the movie log, not the layout: rc3-nolog booted). This build tests v2 without the log. Includes the XPan live-view edits (`docs/xpan_liveview.md`) and the label hook `0x60d0c509`.
+- Layout v2 boot-looped in rc2. Suspected cause (`analysis/guess`, `port/docs/load_order_check.md`): gates for Sec 2 sites in the Sec 7 tail, which loads later. This v2 build has no such gate and no movie log. Includes the XPan live-view edits (`docs/xpan_liveview.md`) and the label hook `0x60d0c509`.
 - **Pre-flight:** as section 29 (battery 100 %, separate labelled restore SD with `dist/v0.5.0-test-v2/restore/E1409999.BIN` in `DCOLYMP/`, never power off or pull the card while the LED is solid, delete `DCOLYMP/*.BIN` from the shooting card after flashing). Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
-- **Stop on any loop:** battery out, flash the restore card, report which mode looped, then flash `v0.5.0-test-xpan3` (section 31).
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped, then use the fallbacks in section 31: `v0.5.0-test-v2-min` first, then `v0.5.0-test-xpan3`.
 
 Checklist, most important first (`analysis/guess` until reported):
 - [ ] 1. Cold boot x5 in **P with a film sim set**, then x2 each in A, S, M, ART and Movie.
