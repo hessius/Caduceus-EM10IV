@@ -235,7 +235,15 @@ XPAN_H, WIDE_H, W640 = 240, 272, 640
 PAIR_U8 = 0x60245F70          # .data (RAM copy) u8 (W,H) by id; id 3 = 16:9 at 0x60245f6a
 PAIR_U16 = 0x604E2006         # u16 (W,H) by id-1
 GRID320 = 0x604DB692          # u16 (x0,x1,y0,y1) by id; id 3 row 0x604db67a
-LV_SWITCHES = [("S7", 0x60AF356C), ("S8", 0x60AF3598), ("S9", 0x60AF35C4)]   # CapThr, index id
+# CapThr output-size switches (index base 0 = id; entry 0 = default). name, dead block, jump table, scratch reg for
+# the height (the register the stock 1:1 case uses), stack offsets of width/height, join address.
+LV_BOXES = [("S7", 0x6087BD4E, 0x60AF356C, "d1", 44, 48, 0x6087BD80),
+            ("S8", 0x6087C054, 0x60AF3598, "a1", 40, 44, 0x6087C086),
+            ("S9", 0x6087C54A, 0x60AF35C4, "d1", 48, 52, 0x6087C57C)]
+LV_STOCK_BLOCK = bytes.fromhex("2c8002ca142c3002ca232c4002ca1e2ca002ca19")
+LV_NEW_BLOCK = {"S7": "2df000ca052d10012c8002422c4630ca23cbcbcb",
+                "S8": "25f000ca052510012c80024228472cca23cbcbcb",
+                "S9": "2df000ca052d10012c800242304634ca23cbcbcb"}
 AFWIN = (0x60716F5C, 0x60716F88)   # u16 (w,h) by id; ids 6/7 stock (0,0)
 AFDIM = [  # compare chains on the aspect id (movbu (a2),d0); default case = log + the 1/2 (resp. 1/4) result
     # (start, {target: ids}, fallthrough)
@@ -442,11 +450,27 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if row169.hex() != "000040011e00d200":
         raise RuntimeError("feature_aspect_pano: 320x240 bounds id 3 row not stock")
     edit(GRID320, row169 * 2, "320x240 per-aspect bounds ids 6/7 -> the 16:9 row")
-    for name, jt in LV_SWITCHES:
-        v = [u32(jt + 4 * i) for i in range(11)]
-        if len({v[3], v[6], v[7]}) != 3 or not all(0x60870000 <= x < 0x60880000 for x in v):
-            raise RuntimeError(f"feature_aspect_pano: {name} CapThr jump table {jt:#x} not stock")
-        edit(jt + 24, struct.pack("<II", v[3], v[3]), f"{name} CapThr LV output switch ids 6/7 -> 16:9 case {v[3]:#x}")
+    # CapThr output box: ids 6/7 -> the true XPan / 21:9 band (640x240 / 640x272), matching the image-job crop.
+    # Assembled from source; the dead 5:4 / 7:6 / 6:5 / 7:5 case blocks (ids 5..8) are rewritten in place.
+    for name, blk_at, jt, reg, ws, hs, join in LV_BOXES:
+        stock = at(blk_at, 20)
+        if stock != LV_STOCK_BLOCK:
+            raise RuntimeError(f"feature_aspect_pano: {name} dead case blocks at {blk_at:#x} not stock")
+        ent = [u32(jt + 4 * i) for i in range(9)]
+        if ent[5:9] != [blk_at, blk_at + 5, blk_at + 10, blk_at + 15] or ent[3] == ent[4]:
+            raise RuntimeError(f"feature_aspect_pano: {name} jump table {jt:#x} entries 5..8 not stock")
+        dflt = ent[0]
+        src = (f" .am33_2\n .text\n .global _start\n_start:\n"
+               f" mov {XPAN_H},{reg}\n bra L7\n mov {WIDE_H},{reg}\nL7:\n mov {W640},d0\n"
+               f" mov d0,({ws},sp)\n mov {reg},({hs},sp)\n bra Join_\n nop\n nop\n nop\n"
+               f" .space {join - (blk_at + 20)}\nJoin_:\n nop\n")      # label at the real join address
+        blob, _ = assemble_asm(src, blk_at, {}, audit=True)
+        blob = blob[:20]
+        if len(blob) != 20 or blob.hex() != LV_NEW_BLOCK[name]:
+            raise RuntimeError(f"feature_aspect_pano: {name} assembled block {blob.hex()} != spec")
+        edit(blk_at, blob, f"{name} CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x{XPAN_H} / id 7 640x{WIDE_H}")
+        edit(jt + 20, struct.pack("<IIII", dflt, blk_at, blk_at + 5, dflt),
+             f"{name} CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks")
     for tb in AFWIN:
         rows = [at(tb + 4 * i, 4) for i in range(11)]
         if rows[6] != b"\0" * 4 or rows[7] != b"\0" * 4 or rows[3] == b"\0" * 4:
