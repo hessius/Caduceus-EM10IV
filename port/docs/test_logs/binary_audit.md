@@ -5830,8 +5830,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `09d8a7de7a7658909fbae9dda677f80523b58b94c4d50703a4399ce5ef549530`)
-- **Edits:** `518` spans, `49799` bytes modified in `0x100` (`47694` B in proven section tails, `9571` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `3931d62246a649c9f6ffe3fabe5b6c90d4d94ab9ef19ac35b515c17b1d8abc13`)
+- **Edits:** `518` spans, `49784` bytes modified in `0x100` (`47679` B in proven section tails, `9571` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6326,7 +6326,7 @@
 | `0x6031c64e..0x6031c661` | 19 | 19 | `allowlisted_hook_or_data` | feature_movie_log in-place +929 writer rewrite @ 0x6031c64e (19 B, no hook/gate): movie pm 3 -> +929 = 2 |
 | `0x6122bc40..0x6122bcaa` | 106 | 104 | `section_6_tail` | feature_rs_probe rs_e in Sec 6 ext (106 B): rs_flg = 1 only at M 1/4000 single, no strobe, not silent (#123 camera probe) |
 | `0x602ac1c2..0x602ac1c9` | 7 | 7 | `allowlisted_hook_or_data` | rs decider call 0x602ac1c2 -> feature_rs_probe rs_e [via section gate 0x60210123] |
-| `0x61226724..0x6122677f` | 91 | 79 | `section_6_tail` | feature_movie_rate code (91 B, mr_a=0x61226724 mr_b=0x61226756) |
+| `0x61226724..0x61226770` | 76 | 64 | `section_6_tail` | feature_movie_rate code (76 B, mr_a=0x61226724 mr_b=0x6122674e) |
 | `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks) [via section gate 0x6021013d] |
 | `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks) [via section gate 0x6021015a] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
@@ -6352,13 +6352,13 @@
 | `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
 | `0x60210123..0x6021013d` | 26 | 26 | `section_1_tail` | section gate (rs decider call -> rs_probe rs_e (#123)): wait for all sections before 0x6122bc40 |
 | `0x6021013d..0x6021015a` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61226724 |
-| `0x6021015a..0x60210177` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x61226756 |
+| `0x6021015a..0x60210177` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x6122674e |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `277f828fbda8b551d988406ebd52b607a991f5de5b8e5756ff5e4b10dc853a97`)
-- **Edits:** `321` spans, `33723` bytes modified in `0x100` (`32402` B in proven section tails, `7925` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `283432302f3a355625eb147fa008a7ea714cf564f036b3155f34020ecee6b8cf`)
+- **Edits:** `321` spans, `33708` bytes modified in `0x100` (`32387` B in proven section tails, `7925` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6661,7 +6661,7 @@
 | `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
 | `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
 | `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
-| `0x61225d98..0x61225df3` | 91 | 81 | `section_6_tail` | feature_movie_rate code (91 B, mr_a=0x61225d98 mr_b=0x61225dca) |
+| `0x61225d98..0x61225de4` | 76 | 66 | `section_6_tail` | feature_movie_rate code (76 B, mr_a=0x61225d98 mr_b=0x61225dc2) |
 | `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks) [via section gate 0x602100dc] |
 | `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks) [via section gate 0x602100f9] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
@@ -6682,13 +6682,13 @@
 | `0x602100b0..0x602100c9` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x6122580e |
 | `0x602100c9..0x602100dc` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x612258a8 |
 | `0x602100dc..0x602100f9` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61225d98 |
-| `0x602100f9..0x60210116` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x61225dca |
+| `0x602100f9..0x60210116` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x61225dc2 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `1b4a10f87a3c8a6603a81cacb9d014265e07504ed5ce8c5b9292779c462cb686`)
-- **Edits:** `316` spans, `33001` bytes modified in `0x100` (`31690` B in proven section tails, `7916` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `f0021b66c6fe94bde062132db04fd04edc4e52fa5e0f5a7bae93c0f147d5faec`)
+- **Edits:** `316` spans, `32986` bytes modified in `0x100` (`31675` B in proven section tails, `7916` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6987,7 +6987,7 @@
 | `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
 | `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
 | `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
-| `0x61225d8c..0x61225de7` | 91 | 81 | `section_6_tail` | feature_movie_rate code (91 B, mr_a=0x61225d8c mr_b=0x61225dbe) |
+| `0x61225d8c..0x61225dd8` | 76 | 66 | `section_6_tail` | feature_movie_rate code (76 B, mr_a=0x61225d8c mr_b=0x61225db6) |
 | `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks) [via section gate 0x602100bd] |
 | `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks) [via section gate 0x602100da] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
@@ -7007,7 +7007,7 @@
 | `0x60210091..0x602100aa` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225802 |
 | `0x602100aa..0x602100bd` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6122589c |
 | `0x602100bd..0x602100da` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61225d8c |
-| `0x602100da..0x602100f7` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x61225dbe |
+| `0x602100da..0x602100f7` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x61225db6 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 

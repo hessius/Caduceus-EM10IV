@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T19:23:32.391Z
+**Date:** 2026-12-15T20:15:11.165Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 281fb4f464e7a8eab3cb864ba4a732a8b5259f7e8d62a3f73ab9ae397114af60
-- Build 2 SHA256SUMS hash: 281fb4f464e7a8eab3cb864ba4a732a8b5259f7e8d62a3f73ab9ae397114af60
+- Build 1 SHA256SUMS hash: 8353e430cf9e98f085003e7e63319e285d399c285d4c0a8691d2816b2ccd4110
+- Build 2 SHA256SUMS hash: 8353e430cf9e98f085003e7e63319e285d399c285d4c0a8691d2816b2ccd4110
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -186,9 +186,9 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## #124 movie Log (`caduceus_both_full_ux_movie_log`)
   movie rate: [PASS] fix 1 bytes: both 5 B jmps -> gates in the Sec 1/2 tail (not Sec 7)
-  movie rate: [PASS] fix 1 16 looks: 1216 cases equal stock, 224 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
-  movie rate: [PASS] fix 1 4 looks: 1384 cases equal stock, 56 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
-  movie rate: [PASS] fix 1 no LOOKS.BIN: 1440 cases equal stock, 0 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
+  movie rate: [PASS] fix 1 16 looks: 4608 cases equal stock, 4032 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
+  movie rate: [PASS] fix 1 4 looks: 7632 cases equal stock, 1008 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
+  movie rate: [PASS] fix 1 no LOOKS.BIN: 8640 cases equal stock, 0 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
   movie rate: [PASS] fix 2: 0x1000 / 0x0000 / 0x0030 identical to the build without fix 2; 0x32..0x35, 0x2002..0x2005, 0x40 run no grain/halation work
   [PASS] bytes: in-place 19 B rewrite at 0x6031c64e (no hook/gate/ml_e), new = fa004c01a001c923f84113a003c91c8002ca19
   [PASS] stock chain: mapper b6=1/2 -> 2000/2001 (b6 wins over ART); gamma_select 2000/2001 -> 0x604f57a8/0x604f59a8, Muted -> 0x604ef3a8
