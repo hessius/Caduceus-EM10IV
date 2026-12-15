@@ -19,12 +19,17 @@
  */
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const OSD_STR_GET = 0x60d0c550;
 const BLD = 0x60433f64;
 const BLD_END = 0x60433f90;
