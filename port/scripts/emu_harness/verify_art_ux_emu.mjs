@@ -25,6 +25,7 @@
  *        - 0x04a9 (unassigned), 0x047b (P mode), 0x0970 stay stock (fmt != 10)
  *        - Missing LOOKS.BIN -> all badge RIDs stay stock (fmt != 10)
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,11 +34,11 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const EDITS = process.env.E140_EDITS || '/tmp/caduceus_both_full_ux.json';
+const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_art_ux_card.bin';
-const LOOKS = '/tmp/e140_art_ux_looks.bin';
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_art_ux_card.bin');
+const LOOKS = tp('e140_art_ux_looks.bin');
 
 const OSD_STR_GET = 0x60d0c550;
 const GF_DEV_ENTRY = 0x60368bb8;

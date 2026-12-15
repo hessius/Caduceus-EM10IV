@@ -17,13 +17,14 @@
  *
  * E140_EDITS = edits.json of a build with feature_min_ss.
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const EDITS = process.env.E140_EDITS || '/tmp/caduceus_both_full_ux.json';
+const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
 const OSD_STR_GET = 0x60d0c550;
 const BLD = 0x60433f64;
 const BLD_END = 0x60433f90;

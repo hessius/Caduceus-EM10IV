@@ -37,6 +37,7 @@
  *        - Stock Grainy Film (0x01010068) -> stock monochrome (+92=1024, +96=0, +136=1024)
  *        - Stock plain (key=2, stage=0) -> Combiner 0 default (+4=0x00200000, +8=0)
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,9 +49,9 @@ const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/sessi
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_grain/edits.json');
 const GRAIN_MODE = process.env.E140_GRAIN_MODE || 'both';
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_grain_card.bin';
-const LOOKS = '/tmp/e140_grain_looks.bin';
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_grain_card.bin');
+const LOOKS = tp('e140_grain_looks.bin');
 
 const GF_II_KEY = 0x01020068;
 const GF_I_KEY = 0x01010068;
