@@ -38,6 +38,15 @@
     .global ux_hl_weight
     .global ux_hl_stage
     .global ux_glow_lv
+.if ENABLE_BORDER
+    .global ux_border_level
+    .global ux_art_sb_row5
+    .global ux_art_sb_vscroll
+    .global ux_art_sb_row2_cnt
+    .global ux_art_sb_row5_upd
+    .global ux_sb_update_border
+    .global ux_art_sb_touch_vrow
+.endif
     .global data_start
 
     .equ P_SD_STATE,   6
@@ -455,7 +464,15 @@ ux_hl_should_run:
     mov     a2, a1
     call    ux_halo_read, [d2, d3, a2, a3], 24
     cmp     0, d0
+.if ENABLE_BORDER
+    bne     .Lsr_on
+    mov     a2, a1
+    call    ux_border_level, [d2, d3, a2, a3], 24
+    cmp     0, d0
     beq     .Lsr_skip
+.else
+    beq     .Lsr_skip
+.endif
 .Lsr_on:
 .if ENABLE_GRAIN
     mov     a2, a1
@@ -577,6 +594,36 @@ ux_glow_lv:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
+.if ENABLE_BORDER
+/* ============================================================================
+ * 6c. ux_border_level(a1 = look_rec) -> d0 = signed -5..+5 (0 if Off/invalid)
+ *     Reads sid 878 (0xF5F1 idx 11): 0=Off, 1..5=Black -1..-5, 6..10=White +5..+1.
+ *     Preserves a1.
+ * ============================================================================ */
+ux_border_level:
+    mov     a1, a2
+    PROP_GET  0xF5F1, 11
+    mov     a2, a1
+    cmp     10, d0
+    bhi     .Lbd_off
+    cmp     0, d0
+    beq     .Lbd_done                /* 0 -> 0 (Off) */
+    cmp     5, d0
+    bhi     .Lbd_white               /* 6..10 -> +(11 - raw) = +5..+1 */
+    not     d0                       /* 1..5  -> -raw        = -1..-5 */
+    inc     d0
+    ret     [d2, d3, a2, a3], 24
+.Lbd_white:
+    mov     11, d1
+    sub     d0, d1
+    mov     d1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lbd_off:
+    clr     d0
+.Lbd_done:
+    ret     [d2, d3, a2, a3], 24
+.endif
+
 /* ============================================================================
  * 7. ART Left-Hand Sidebar Hooks (0x13c3: row2..4 + icon2..4)
  *    Enable Grain (461), Halation (463), Halo Color (889) on all ART slots when
@@ -608,10 +655,21 @@ ux_art_sb_rows:
     mov     d0, d1
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
+.if ENABLE_BORDER
+    bne     .Lsb_six                 /* LOOKS.BIN + Border -> 6 logical rows (5-slot virtual scroll) */
+.else
     bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
+.endif
     cmp     74, d0                   /* stock Grainy Film -> 5 rows */
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
+.if ENABLE_BORDER
+.Lsb_six:
+    mov     (8, sp), a2
+    mov     6, d1
+    add     88, a2
+    jmp     E140_SB_ROWS_STORE       /* 0x60de29c6 (stores 6; sid280==3 still clamps to 2 at 0x60de29c8!) */
+.endif
 .Lsb_five:
     jmp     E140_SB_ROWS_FIVE        /* 0x60de29b8 (5 rows; d0==3 clamps to 2 at 0x60de29c8) */
 
@@ -719,6 +777,281 @@ ux_art_sb_lbls:
     mov     d2, a0
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
     jmp     E140_SB_LBLS_RESUME
+
+.if ENABLE_BORDER
+/* ============================================================================
+ * 7a. ART Quick Menu Sidebar (0x13c3) — 6th Border Item (Row 5) Virtual Scroll
+ *     Stateless virtual viewport: scroll_top = (row == 5) ? 1 : 0.
+ *     Keeps all 5 physical slots, disp_info (201, 176B), 65515 & TruePic VIII stock.
+ * ============================================================================ */
+
+/* Hook 2: SB_ROW5_SITE @ 0x60d5e891 (10B) -> sid 878 for Row 5 when LOOKS.BIN active */
+ux_art_sb_row5:
+    cmp     0, d2
+    beq     .Lsr5_done               /* Row 0 (EV) -> keep (12,sp)=2 */
+    cmp     5, d2
+    bne     .Lsr5_art                /* Row 1 (ART) -> stock 0x60d5ea1e */
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lsr5_art
+    mov     878, d0                  /* SID_BORDER = 878 */
+    mov     d0, (12, sp)
+.Lsr5_done:
+    jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
+.Lsr5_art:
+    jmp     E140_SB_ROW_FALLBACK     /* 0x60d5ea1e */
+
+/* Hook 3: SB_VSCROLL_SITE @ 0x60d5a5ef (5B) -> clamp disp_info+49=5; shift [1..4]->[0..3] + Border at 4 */
+ux_art_sb_vscroll:
+    exthu   d0
+    cmp     6, d0
+    bne     .Lvs_stock
+    mov     (40, sp), a0
+    mov     5, d0
+    movbu   d0, (49, a0)             /* clamp disp_info+49 to 5 visible physical rows */
+    mov     (28, sp), d0             /* row_id 0..5 */
+    cmp     5, d0
+    bne     .Lvs_five                /* rows 0..4: viewport [0..4] already populated */
+    /* scroll_top = 1: shift unsel icons [1..4] -> [0..3], place selected Border icon in slot 4 */
+    mov     (20, sp), a0
+    mov     (4, a0), d0
+    mov     d0, (0, a0)              /* slot 0 <- ART (unsel) */
+    mov     (8, a0), d0
+    mov     d0, (4, a0)              /* slot 1 <- Grain (unsel) */
+    mov     (12, a0), d0
+    mov     d0, (8, a0)              /* slot 2 <- Halation (unsel) */
+    mov     (16, a0), d0
+    mov     d0, (12, a0)             /* slot 3 <- Halo Color (unsel) */
+    PROP_GET 0xF5F1, 11              /* raw border u8: 0=Off, 1..5=Black, 6..10=White */
+    mov     0x51, d1                 /* Off selected vertical icon */
+    cmp     0, d0
+    beq     1f
+    cmp     10, d0
+    bhi     1f
+    mov     0x55, d1                 /* Black Frame selected vertical icon */
+    cmp     5, d0
+    bls     1f
+    mov     0x54, d1                 /* White Edge selected vertical icon */
+1:
+    mov     (20, sp), a0
+    mov     d1, (16, a0)             /* slot 4 <- Border (selected) */
+.Lvs_five:
+    mov     0, a2
+    mov     0, a3
+    mov     5, d0
+    jmp     E140_SB_VSCROLL_FIVE     /* 0x60d5a613 (copies 5-row usSettingIconBaseID + touch highlight) */
+.Lvs_stock:
+    cmp     3, d0
+    bne     .Lvs_chk5
+    jmp     E140_SB_VSCROLL_THREE    /* 0x60d5a5f4 */
+.Lvs_chk5:
+    jmp     E140_SB_VSCROLL_FIVE     /* 0x60d5a613 */
+
+/* Hook 4: SB_ROW2_CNT_SITE @ 0x60d5a30c (6B) -> clamp Row 2's overwrite of disp_info+49 to <= 5 */
+ux_art_sb_row2_cnt:
+    mov     (52, sp), d0
+    cmp     5, d0
+    ble     1f
+    mov     5, d0
+1:
+    mov     (20, sp), a0
+    movbu   d0, (a0)
+    jmp     E140_SB_ROW2_CNT_RESUME  /* 0x60d5a312 */
+
+/* Hook 5: SB_ROW5_UPD_SITE @ 0x60d5a0bf (10B) -> dispatch Row 5 to ux_sb_update_border */
+ux_art_sb_row5_upd:
+    cmp     4, d0
+    beq     .Lr5u_row4
+    cmp     5, d0
+    bne     .Lr5u_def
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lr5u_def
+    mov     (24, sp), a0             /* a0 = this (Art_Select_Menu_Viewer*) */
+    call    ux_sb_update_border, [d2, d3, a2, a3], 48
+    mov     4, d0                    /* disp_info+48 = 4 (option strip, physical slot 4) */
+    mov     (16, sp), a0
+    movbu   d0, (48, a0)
+    jmp     E140_SB_UPD_DONE         /* 0x60d5a332 */
+.Lr5u_row4:
+    jmp     E140_SB_UPD_ROW4         /* 0x60d5a320 */
+.Lr5u_def:
+    jmp     E140_SB_UPD_DEF          /* 0x60d5a32c */
+
+/* ux_sb_update_border(a0 = this): populate 7-slot sliding horizontal strip + label for sid 878 (11 vals)
+ * Frame: [d2, d3, a2, a3], 48 -> locals at (4..28, sp):
+ *   (4,sp)  = call arg slot
+ *   (8,sp)  = this
+ *   (12,sp) = horiz_model
+ *   (16,sp) = cur_idx
+ *   (20,sp) = cur_val
+ *   (24,sp) = win_end
+ *   (28,sp) = disp_info (this + 1560)
+ */
+ux_sb_update_border:
+    mov     a0, (8, sp)
+    mov     a0, a3
+    add     1560, a3
+    mov     a3, (28, sp)             /* a3 = disp_info */
+
+    /* Fetch horiz_model = actuator->vtable[7](1), cur_idx, cur_val, count */
+    mov     (1792, a0), a0           /* actuator */
+    mov     1, d0
+    mov     (a0), a1
+    mov     (28, a1), a1
+    calls   (a1)
+    mov     a0, (12, sp)             /* horiz_model */
+    mov     (a0), a1
+    mov     (4, a1), a1
+    calls   (a1)                     /* d0 = cur_idx */
+    exthu   d0
+    mov     d0, (16, sp)
+    mov     (12, sp), a0
+    mov     (a0), a1
+    mov     (16, a1), a1
+    calls   (a1)                     /* d0 = cur_idx -> returns cur_val */
+    mov     d0, (20, sp)
+    mov     (12, sp), a0
+    mov     (a0), a1
+    mov     (8, a1), a1
+    calls   (a1)                     /* d0 = count (11) */
+    exthu   d0
+    mov     d0, d3                   /* d3 = count */
+
+    /* Set stock redraw flag 0x61fb3ad6 = 1 (matches 0x60d5cfe8) */
+    mov     1, d0
+    movhu   d0, (E140_SB_HORIZ_FLAG) /* 0x61fb3ad6 */
+
+    /* Zero disp_info+12[0..8] (9 x u32) */
+    mov     a3, a0
+    add     12, a0
+    clr     d0
+    clr     d1
+1:
+    mov     d0, (a0)
+    add     4, a0
+    inc     d1
+    cmp     9, d1
+    blt     1b
+
+    /* Compute sliding 7-slot window [d2 .. (24,sp)] and starting physical slot in a2 (1..4) */
+    cmp     0, d3
+    ble     .Lsb_b_lbl
+    cmp     7, d3
+    bgt     .Lsb_b_slide
+    clr     d2                       /* win_start = 0 */
+    mov     d3, d0
+    add     -1, d0
+    mov     d0, (24, sp)             /* win_end = count - 1 */
+    mov     9, d0
+    sub     d3, d0
+    lsr     1, d0
+    mov     d0, a2                   /* slot = (9 - count) >> 1 */
+    bra     .Lsb_b_loop
+.Lsb_b_slide:
+    mov     (16, sp), d2             /* cur_idx */
+    add     -3, d2                   /* cur_idx - 3 */
+    cmp     0, d2
+    bge     2f
+    clr     d2                       /* clamp >= 0 */
+2:
+    mov     d3, d0
+    add     -7, d0                   /* max_start = count - 7 (= 4) */
+    cmp     d0, d2
+    ble     3f
+    mov     d0, d2                   /* clamp <= count - 7 */
+3:
+    mov     d2, d0
+    add     6, d0
+    mov     d0, (24, sp)             /* win_end = win_start + 6 */
+    mov     1, a2                    /* centered slots 1..7 */
+
+.Lsb_b_loop:
+    mov     (24, sp), d0
+    cmp     d0, d2
+    bgt     .Lsb_b_lbl
+    mov     (12, sp), a0             /* horiz_model */
+    mov     d2, d0
+    mov     (a0), a1
+    mov     (16, a1), a1
+    calls   (a1)                     /* d0 = val (0..10) */
+    mov     (16, sp), d1             /* cur_idx */
+    cmp     d1, d2
+    bne     .Lsb_b_unsel
+    /* Selected item: store disp_info+156 = slot, publish 201, choose h_sel */
+    mov     a2, d1
+    mov     d1, (156, a3)
+    mov     a3, a0
+    mov     201, d0
+    mov     176, d1
+    mov     1, a1
+    call    E140_DISP_PUBLISH, [d2, a2], 16   /* 0x60cfa607 (saves [d2,a2] only; clobbers d3/a3!) */
+    mov     (28, sp), a3             /* reload disp_info */
+    mov     (20, sp), d3             /* reload cur_val (idx == cur_idx => val == cur_val) */
+    mov     0x79, d0                 /* Off h_sel */
+    cmp     0, d3
+    beq     .Lsb_b_put
+    cmp     10, d3
+    bhi     .Lsb_b_put
+    mov     0x7d, d0                 /* Black Frame h_sel */
+    cmp     5, d3
+    bls     .Lsb_b_put
+    mov     0x7c, d0                 /* White Edge h_sel */
+    bra     .Lsb_b_put
+.Lsb_b_unsel:
+    mov     0x65, d1                 /* Off h_unsel */
+    cmp     0, d0
+    beq     4f
+    cmp     10, d0
+    bhi     4f
+    mov     0x69, d1                 /* Black Frame h_unsel */
+    cmp     5, d0
+    bls     4f
+    mov     0x68, d1                 /* White Edge h_unsel */
+4:
+    mov     d1, d0
+.Lsb_b_put:
+    mov     a2, d1
+    asl2    d1
+    mov     a3, a0
+    add     12, a0
+    add     d1, a0
+    mov     d0, (a0)                 /* disp_info+12[slot] = icon_id */
+    inc     a2
+    inc     d2
+    bra     .Lsb_b_loop
+
+.Lsb_b_lbl:
+    mov     1, d0
+    movbu   d0, (8, a3)              /* disp_info+8 = 1 (odd centered 7-slot layout) */
+    mov     a3, a2
+    add     72, a2                   /* a2 = disp_info + 72 (label output struct) */
+    mov     a2, (4, sp)
+    mov     (8, sp), a0              /* this */
+    mov     (20, sp), d0             /* cur_val */
+    mov     E140_SB_LBL_ROW5_ARR, a1 /* 11-entry label table in UX_MENU_DATA */
+    mov     11, d1
+    call    E140_LABEL_BY_VALUE, [d2, d3, a2, a3], 24  /* 0x60deaeca */
+    mov     2, d0
+    movhu   d0, (6, a2)
+    mov     1, d0
+    movbu   d0, (2, a3)
+    ret     [d2, d3, a2, a3], 48
+
+/* Hook 6: SB_TOUCH_VROW_SITE @ 0x60d5e740 (5B) -> map touched slot k -> k+1 when cur_row == 5 */
+ux_art_sb_touch_vrow:
+    exthu   d0
+    exthu   d1
+    cmp     5, d0
+    bne     1f
+    inc     d1                       /* scroll_top==1: physical slot k -> logical row k+1 (1..5) */
+1:
+    cmp     d1, d0
+    bge     2f
+    jmp     E140_SB_TOUCH_DOWN       /* 0x60d5e745 */
+2:
+    jmp     E140_SB_TOUCH_UP_OR_EQ   /* 0x60d5e750 */
+.endif
 
 /* ============================================================================
  * 7b. LV Super Control Panel Picture Mode tile (P/A/S/M with Control Settings = LV-SCP)
@@ -1984,6 +2317,20 @@ ux_custom_str_tbl:
     .hword 0x7f28, (.Ls_clarity - ux_str_pool)
     .hword 0x7f29, (.Ls_sharpness - ux_str_pool)
     .hword 0x7f2a, (.Ls_camera - ux_str_pool)
+.if ENABLE_BORDER
+    .hword 0x7f2b, (.Ls_border - ux_str_pool)
+    .hword 0x7f2c, (.Ls_white_1 - ux_str_pool)
+    .hword 0x7f2d, (.Ls_white_2 - ux_str_pool)
+    .hword 0x7f2e, (.Ls_white_3 - ux_str_pool)
+    .hword 0x7f2f, (.Ls_white_4 - ux_str_pool)
+    .hword 0x7f30, (.Ls_white_5 - ux_str_pool)
+    .hword 0x7f31, (.Ls_black_1 - ux_str_pool)
+    .hword 0x7f32, (.Ls_black_2 - ux_str_pool)
+    .hword 0x7f33, (.Ls_black_3 - ux_str_pool)
+    .hword 0x7f34, (.Ls_black_4 - ux_str_pool)
+    .hword 0x7f35, (.Ls_black_5 - ux_str_pool)
+    .hword 0x7f36, (.Ls_border_off - ux_str_pool)
+.endif
     .hword 0, 0
 
 ux_str_tbl:
@@ -2097,6 +2444,32 @@ ux_str_pool:
     .hword 'H','i','g','h','l','i','g','h','t',' ','T','i','n','t',0
 .Ls_highlight_amt:
     .hword 'H','i','g','h','l','i','g','h','t',' ','A','m','o','u','n','t',0
+.if ENABLE_BORDER
+.Ls_border:
+    .hword 'B','o','r','d','e','r',0
+.Ls_white_1:
+    .hword 'W','h','i','t','e',' ','+','1',0
+.Ls_white_2:
+    .hword 'W','h','i','t','e',' ','+','2',0
+.Ls_white_3:
+    .hword 'W','h','i','t','e',' ','+','3',0
+.Ls_white_4:
+    .hword 'W','h','i','t','e',' ','+','4',0
+.Ls_white_5:
+    .hword 'W','h','i','t','e',' ','+','5',0
+.Ls_black_1:
+    .hword 'B','l','a','c','k',' ','-','1',0
+.Ls_black_2:
+    .hword 'B','l','a','c','k',' ','-','2',0
+.Ls_black_3:
+    .hword 'B','l','a','c','k',' ','-','3',0
+.Ls_black_4:
+    .hword 'B','l','a','c','k',' ','-','4',0
+.Ls_black_5:
+    .hword 'B','l','a','c','k',' ','-','5',0
+.Ls_border_off:
+    .hword 'B','o','r','d','e','r',':',' ','O','f','f',0
+.endif
 
     .balign 2
 art_var62_ids:

@@ -100,3 +100,7 @@ upstream E-P7 image for side-by-side porting (reference only, rule 6).
 
 ## Camera status (2026-12-15, `camera-tested`)
 Fix B (live view) confirmed on camera in `v0.5.0-test-v2`; menu labels fixed. Remaining faults: Super Control Panel shows 4:3 while XPan is active; tap-to-focus misses (half-press AF hits). Not reported: 21:9 separately, JPEG sizes, other aspects.
+
+## Known limit: displayed grid in XPan / 21:9 live view (`emulator-only`, found while checking #144)
+
+With Displayed Grid = Rule of Thirds (sid 155 = 1) the live view shows no grid lines at aspect 6 (XPan) in `om-emu`. Same capture with 4:3 shows them (4200 changed pixels vs grid off); with XPan there are 0 changed pixels, in the rc5 recipe (no `--border` code), in a `--border` build with Border Off, and with Black -4. So it does not come from photo borders; the grid bitmaps are probably keyed on the stock aspect ids and have no entry for 6/7. Not fixed; camera behaviour unknown. Captures: `border/final/xpan_cmp_*` in the #144 QA folder.

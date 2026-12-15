@@ -31,6 +31,8 @@ def main() -> int:
         ("v2 xpan", "v2", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
         ("v2 xpan test-v2 stack", "v2", "full-ux", ["sharp_off", "movie_4k_150", "rs_probe", "xpan", "video_rot"],
          "feature_aspect_pano"),
+        ("v2 xpan+border", "v2", "full-ux", ["sharp_off", "xpan", "video_rot", "border", "movie_rate", "movie_still_fx"],
+         "feature_border"),
         # docs/movie_4k_stutter.md: the release default (movie_rate + movie_still_fx) on both release bases, alone and
         # stacked with the other flags (gate pools: the two Sec 2 gates must land in the Sec 2 / Sec 1 tail, never Sec 7)
         ("v2 movie_rate full-ux", "v2", "full-ux", ["sharp_off", "video_rot", "movie_rate", "movie_still_fx"],

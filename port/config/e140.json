@@ -1353,6 +1353,55 @@
       "stock_hex": "dd1debfcfff018",
       "callee": "0x60d480fe"
     },
+    "border_data_sites": {
+      "note": "#144 Photo Borders (feature_border + feature_art_ux): sid 878 -> 0xF5F1 idx 11, validator record 550 -> stock [0..10] (0x604cdf07) x11, group-8 state 0x18c -> popup on sid 878 / label 0x77. Popup base/count immediates (0x60e89904, 0x60e89919) are in v040_sharp_row_sites. Plus 5 Sec 6 ART sidebar 6-row virtual scroll hooks and 3 Sec 6 LV border preview hooks.",
+      "extra_sites": [
+        {
+          "site": "0x604d95cc",
+          "length": 4
+        },
+        {
+          "site": "0x604d19d0",
+          "length": 10
+        },
+        {
+          "site": "0x6117df9c",
+          "length": 24
+        },
+        {
+          "site": "0x60d5e891",
+          "length": 10
+        },
+        {
+          "site": "0x60d5a5ef",
+          "length": 5
+        },
+        {
+          "site": "0x60d5a30c",
+          "length": 6
+        },
+        {
+          "site": "0x60d5a0bf",
+          "length": 10
+        },
+        {
+          "site": "0x60d5e740",
+          "length": 5
+        },
+        {
+          "site": "0x60e2755c",
+          "length": 8
+        },
+        {
+          "site": "0x60d9a1b6",
+          "length": 7
+        },
+        {
+          "site": "0x60d058a0",
+          "length": 8
+        }
+      ]
+    },
     "movie_rate_a": {
       "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader A imgpro_rate_calc 0x60315d8b, `cmp 100,d3; blt; mov d3,d0` before the per-ART-filter rate table call; active look -> 0x60315e88 (the no-divider path of picture modes < 100). emulator-only",
       "site": "0x60315de6",

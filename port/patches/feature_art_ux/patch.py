@@ -53,6 +53,21 @@ SB_VIEWER_INIT = 0x60D59EA5
 SB_LBL_EMPTY_STR = 0x60FBB3BC
 SETTINGS_MGR = 0x607F2719
 
+# ART sidebar 6-row virtual scroll hook sites (installed only when feature_border is enabled)
+SB_ROW5_SITE = 0x60D5E891        # 10 B: cmp 0,d2; bne +5; jmp 0x60d5ea26; jmp 0x60d5ea1e
+SB_ROW5_EXPECT = "aa00c905cc9101cc8601"
+SB_VSCROLL_SITE = 0x60D5A5EF     # 5 B: exthu d0; cmp 3,d0; bne 0x60d5a613
+SB_VSCROLL_EXPECT = "1ca003c921"
+SB_ROW2_CNT_SITE = 0x60D5A30C    # 6 B: mov (52,sp),d0; mov (20,sp),a0; movbu d0,(a0)
+SB_ROW2_CNT_EXPECT = "58345c14f050"
+SB_ROW5_UPD_SITE = 0x60D5A0BF    # 10 B: cmp 4,d0; bne +5; jmp 0x60d5a320; jmp 0x60d5a32c
+SB_ROW5_UPD_EXPECT = "a004c905cc5d02cc6602"
+SB_TOUCH_VROW_SITE = 0x60D5E740  # 5 B: exthu d0; exthu d1; cmp d1,d0; bge 0x60d5e750
+SB_TOUCH_VROW_EXPECT = "1c1da4c20d"
+SB_HORIZ_FLAG = 0x61FB3AD6
+DISP_PUBLISH = 0x60CFA607
+LABEL_BY_VALUE = 0x60DEAECA
+
 # Global osd_icon_draw hook (0x60d05896) -> dynamic Film Sim badges (LV bottom-left & Quick Menu)
 OSD_ICON_DRAW_SITE = 0x60D05896
 OSD_ICON_DRAW_EXPECT = "938683b500c905"   # mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne 0x60d058a0
@@ -143,7 +158,7 @@ POPUP_TBL = 0x611BD50C
 POPUP_N = 115
 POPUP_ENT = 24
 POPUP_TBL_AT = 0x6122A100            # Sec 6 ext, free between halation_cpu (..0x6122a0cc) and sharp_off code
-POPUP_TBL_LIMIT = 0x6122AE00
+POPUP_TBL_LIMIT = 0x6122AD80         # tightened below feature_ir_swap (0x6122ad80)
 POPUP_BASE_IMM = 0x60E89904          # `add 0x611bd50c,a2` (fc d2 + imm32 @ +2 of 0x60e89902)
 POPUP_CNT_IMM = 0x60E89919           # `cmp 115,d2` (aa 73 @ 0x60e89918)
 G8_TBL = 0x6117D24C                  # group 8 states (24 B), group table entry 0x611822d4
@@ -159,6 +174,22 @@ SHARP_LABEL = 0x76                   # unused popup id
 SHARP_STR = 0x7F290004
 SHARP_CAMERA = 0x7F2A0004
 SHARP_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, SPLIT_LOW, SPLIT_MED, SHARP_CAMERA)
+# Border row (#144, only with feature_border): Diorama II's dropped Add-Effect state 0x18c
+# (stock {0x18c, 4, 0xaa, 54, 0x2a, 0}) becomes an 11-value popup on sid 878 (0=Off, 1..5=-1..-5, 6..10=+5..+1).
+SID_BORDER = 878
+BORDER_STATE = 0x18C
+BORDER_LABEL = 0x77                  # unused popup id
+BORDER_STR = 0x7F2B0004
+BORDER_VAL_ENTRIES = (
+    (0, SPLIT_OFF),
+    (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
+    (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
+)
+SB_BORDER_VAL_ENTRIES = (
+    (0, 0x7F360004),
+    (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
+    (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
+)
 MAX_ART_ITEMS = 12                  # largest stock ART page item count the build has seen; fail loudly past it
 
 
@@ -190,7 +221,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     SH_TINT_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF) + tuple((0x7F15 + h) << 16 | 0x0004 for h in presets)
     HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
     sharp_row = "feature_sharp_off" in selected       # #119
-    appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ())
+    border_row = "feature_border" in selected         # #144
+    appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ()) + ((SID_BORDER,) if border_row else ())
 
     # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
     # so asm_syms can reference sb_row2..4_desc directly in ux_art_sb_lbls.
@@ -204,6 +236,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         menu_blob += struct.pack("<2I", vals_ptr, len(strs))
         sb_row_descs.append(desc_ptr)
     sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
+    sb_row5_vals_ptr = 0
+    if border_row:
+        sb_row5_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_stored, strw in SB_BORDER_VAL_ENTRIES:
+            menu_blob += struct.pack("<3I", val_stored, strw, SB_LBL_EMPTY_STR)
 
     asm_syms = {
         "E140_P_GET": syms["p_get"],
@@ -222,7 +259,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SETTINGS_MGR": SETTINGS_MGR,
         "E140_SB_ROWS_CHK_DT": 0x60DE29B4,
         "E140_SB_ROWS_FIVE": 0x60DE29B8,
+        "E140_SB_ROWS_STORE": 0x60DE29C6,
         "E140_SB_ROW_DONE": 0x60D5EA26,
+        "E140_SB_ROW_FALLBACK": 0x60D5EA1E,
         "E140_SB_ROW2_RESUME": 0x60D5E8A2,
         "E140_SB_ROW3_RESUME": 0x60D5E92A,
         "E140_SB_ROW4_RESUME": 0x60D5E99D,
@@ -232,8 +271,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_LBL_ROW2": sb_row2_desc,
         "E140_SB_LBL_ROW3": sb_row3_desc,
         "E140_SB_LBL_ROW4": sb_row4_desc,
+        "E140_SB_LBL_ROW5_ARR": sb_row5_vals_ptr,
         "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
         "E140_SB_LBLS_RESUME": 0x60D59D9E,
+        "E140_SB_VSCROLL_THREE": 0x60D5A5F4,
+        "E140_SB_VSCROLL_FIVE": 0x60D5A613,
+        "E140_SB_ROW2_CNT_RESUME": 0x60D5A312,
+        "E140_SB_UPD_ROW4": 0x60D5A320,
+        "E140_SB_UPD_DEF": 0x60D5A32C,
+        "E140_SB_UPD_DONE": 0x60D5A332,
+        "E140_SB_TOUCH_DOWN": 0x60D5E745,
+        "E140_SB_TOUCH_UP_OR_EQ": 0x60D5E750,
+        "E140_SB_HORIZ_FLAG": SB_HORIZ_FLAG,
+        "E140_DISP_PUBLISH": DISP_PUBLISH,
+        "E140_LABEL_BY_VALUE": LABEL_BY_VALUE,
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
         "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
         "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
@@ -245,6 +296,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SCP_RECT_RESUME": SCP_PM_RECT_SITE + 7,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
+        "ENABLE_BORDER": int(border_row),
     }
 
     src = (Path(__file__).resolve().parent / "art_ux.s").read_text()
@@ -285,8 +337,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     ]
     allowlisted = [(site, site + length)]
 
-    for h_site, h_len, h_exp, h_tgt, h_why in (
-        (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"], "ART sidebar row count 3->5 -> ux_art_sb_rows"),
+    hook_list = [
+        (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"],
+         ("ART sidebar row count -> ux_art_sb_rows (6 rows w/ Border)" if border_row else "ART sidebar row count 3->5 -> ux_art_sb_rows")),
         (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
         (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
         (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
@@ -298,7 +351,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SCP_PM_TAG_SITE, 7, SCP_PM_TAG_EXPECT, out["scp_pm_tag_hook"], "LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook)"),
         (SCP_PM_SHOW_SITE, 7, SCP_PM_SHOW_EXPECT, out["scp_pm_show_hook"], "LV SCP Picture Mode tile: show slot badge in icon widget 202 (scp_pm_show_hook)"),
         (SCP_PM_RECT_SITE, 7, SCP_PM_RECT_EXPECT, out["scp_pm_rect_hook"], "LV SCP Picture Mode tile: restore widget 202 stock rect (scp_pm_rect_hook)"),
-    ):
+    ]
+    if border_row:
+        hook_list.extend([
+            (SB_ROW5_SITE, 10, SB_ROW5_EXPECT, out["ux_art_sb_row5"], "ART sidebar row 5 -> sid 878 Border (ux_art_sb_row5)"),
+            (SB_VSCROLL_SITE, 5, SB_VSCROLL_EXPECT, out["ux_art_sb_vscroll"], "ART sidebar virtual scroll viewport [1..5] (ux_art_sb_vscroll)"),
+            (SB_ROW2_CNT_SITE, 6, SB_ROW2_CNT_EXPECT, out["ux_art_sb_row2_cnt"], "ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt)"),
+            (SB_ROW5_UPD_SITE, 10, SB_ROW5_UPD_EXPECT, out["ux_art_sb_row5_upd"], "ART sidebar row 5 Border strip & banner (ux_art_sb_row5_upd)"),
+            (SB_TOUCH_VROW_SITE, 5, SB_TOUCH_VROW_EXPECT, out["ux_art_sb_touch_vrow"], "ART sidebar touch slot remap when row==5 (ux_art_sb_touch_vrow)"),
+        ])
+    for h_site, h_len, h_exp, h_tgt, h_why in hook_list:
         edits.append({
             "kind": "0x100",
             "addr": f"0x{h_site:08x}",
@@ -342,6 +404,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             for val_idx, strw in enumerate(SHARP_VAL_STRS):
                 menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
             sharp_item = struct.pack("<9I", SID_SHARP, SHARP_STR, empty_str_ptr, sharp_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+        border_item = b""
+        if border_row:
+            border_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            for val_stored, strw in BORDER_VAL_ENTRIES:
+                menu_blob += struct.pack("<3I", val_stored, strw, empty_str_ptr)
+            border_item = struct.pack("<9I", SID_BORDER, BORDER_STR, empty_str_ptr, border_vals_ptr, 11, 0, empty_str_ptr, 0, 0)
 
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
@@ -351,7 +419,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         hl_tint_item = struct.pack("<9I", SID_HL_TINT, HL_TINT_STR, empty_str_ptr, hl_tint_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hl_amt_item = struct.pack("<9I", SID_HL_AMT, HL_AMT_STR, empty_str_ptr, hl_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         glow_item = struct.pack("<9I", SID_GLOW, GLOW_STR, empty_str_ptr, glow_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
-        appended_items = grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item + glow_item + sharp_item
+        appended_items = grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item + glow_item + sharp_item + border_item
         n_appended = len(appended_items) // 36
 
         for idx in PM_ART_INDICES:
@@ -462,6 +530,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     hl_amt_act = struct.pack("<6I", 1, SID_HL_AMT, 0, 8, SPLIT_PAGES[3], 0)
     glow_act = struct.pack("<6I", 1, SID_GLOW, 0, 8, GLOW_PAGE, 0)
     sharp_act = struct.pack("<6I", 1, SID_SHARP, 0, 8, SHARP_STATE, 0) if sharp_row else b""
+    border_act = struct.pack("<6I", 1, SID_BORDER, 0, 8, BORDER_STATE, 0) if border_row else b""
     valid_art_pgs = set(range(0x09, 0x19)) | set(range(0x90, 0xAB))
     for k in range(43):
         ent_addr = 0x611326E0 + k * 36
@@ -477,8 +546,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             act_sid = struct.unpack_from("<I", chunk, 4)[0]
             if act_sid not in DROP_SIDS:
                 kept_acts.append(chunk)
-        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act + glow_act + sharp_act
-        new_cnt = len(kept_acts) + 8 + int(sharp_row)
+        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act + glow_act + sharp_act + border_act
+        new_cnt = len(kept_acts) + 8 + int(sharp_row) + int(border_row)
         cached_act = act_list_cache.get(new_act_bytes)
         if cached_act is None:
             new_ptr = UX_MENU_DATA_AT + len(menu_blob)
@@ -624,6 +693,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         glow_w5 = struct.unpack_from("<I", main_dec, GLOW_POPUP_DESC + 20 - E140_MAIN_BASE)[0]
         extra_descs.append(struct.pack("<6I", SHARP_LABEL, popup_sharp_hdr, 5, popup_sharp_vals, popup_empty_help, glow_w5))
         extra_states.append((SHARP_STATE, SID_SHARP, SHARP_LABEL))
+    if border_row:
+        while len(menu_blob) & 3:
+            menu_blob.append(0xFF)
+        popup_border_vals = UX_MENU_DATA_AT + len(menu_blob)
+        for val_stored, strw in BORDER_VAL_ENTRIES:
+            menu_blob += struct.pack("<3I", val_stored, strw, POPUP_EMPTY_STR)
+        popup_border_help = UX_MENU_DATA_AT + len(menu_blob)
+        for i in range(11):
+            menu_blob += struct.pack("<3I", i, 0, POPUP_EMPTY_STR)
+        popup_border_hdr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob += struct.pack("<2I", BORDER_STR, POPUP_EMPTY_STR)
+        glow_w5 = struct.unpack_from("<I", main_dec, GLOW_POPUP_DESC + 20 - E140_MAIN_BASE)[0]
+        extra_descs.append(struct.pack("<6I", BORDER_LABEL, popup_border_hdr, 11, popup_border_vals, popup_border_help, glow_w5))
+        extra_states.append((BORDER_STATE, SID_BORDER, BORDER_LABEL))
 
     if extra_states:
         g8 = {struct.unpack_from("<I", main_dec, G8_TBL + i * 24 - E140_MAIN_BASE)[0]: G8_TBL + i * 24
@@ -714,5 +797,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_hl_weight": hex(out["ux_hl_weight"]),
             "ux_hl_stage": hex(out["ux_hl_stage"]),
             "ux_glow_lv": hex(out["ux_glow_lv"]),
+            **({"ux_border_level": hex(out["ux_border_level"])} if "ux_border_level" in out else {}),
+            **({k: hex(out[k]) for k in ("ux_art_sb_row5", "ux_art_sb_vscroll", "ux_art_sb_row2_cnt",
+                                          "ux_art_sb_row5_upd", "ux_sb_update_border", "ux_art_sb_touch_vrow")
+                if k in out}),
         },
     }

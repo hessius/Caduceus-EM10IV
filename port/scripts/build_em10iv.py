@@ -366,7 +366,12 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
             helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
-    for mname in mod_names:
+    build_order = list(mod_names)
+    if "feature_border" in build_order and "feature_halation_cpu" in build_order:
+        if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
+            build_order.remove("feature_border")
+            build_order.insert(build_order.index("feature_halation_cpu"), "feature_border")
+    for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
@@ -639,7 +644,7 @@ TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
     "video_rot": "feature_video_rot", "xpan": "feature_aspect_pano", "movie_log": "feature_movie_log",
-    "rs_probe": "feature_rs_probe",
+    "border": "feature_border", "rs_probe": "feature_rs_probe",
     # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
     "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
 }
@@ -679,11 +684,14 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan_log"] = "both"
 TARGETS["caduceus_both_full_ux_rs_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_video_rot",
                                                                                          "feature_rs_probe"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
+# #144 Phase 1: Photo Borders (--border) on full-ux, built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + ["feature_border", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 # #51: EVERY opt-in release flag stacked (--sharp-off --ir-swap --movie-4k-150 --video-rot --xpan --movie-log
-# --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
+# --border --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
-                                            "movie_log", "rs_probe", "movie_rate", "movie_still_fx")]
+                                            "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
@@ -978,6 +986,10 @@ def release_modules(ux: str, film_entry: str | None = None,
     for extra in extra_modules or []:
         if extra not in mods:
             mods.append(extra)
+    if "feature_border" in mods and "feature_halation_cpu" in mods:
+        if mods.index("feature_border") > mods.index("feature_halation_cpu"):
+            mods.remove("feature_border")
+            mods.insert(mods.index("feature_halation_cpu"), "feature_border")
     return mods, ux, entry_mode
 
 
@@ -1008,7 +1020,7 @@ ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 # Messages of "this module combination does not fit" build failures (gate pools / fixed windows / section tails),
 # as opposed to real bugs: such an option variant is left out of a release and reported, never a hard failure.
-FIT_ERRORS = ("no free gate space", "Overlapping edits", "overflow", "not free", "too small")
+FIT_ERRORS = ("no free gate space", "Overlapping edits", "overflow", "not free", "too small", "requires layout v2")
 
 
 def is_fit_error(exc: Exception) -> bool:
@@ -1233,6 +1245,8 @@ def main():
     ap.add_argument("--movie-log", action="store_true",
                     help="With --release: add feature_movie_log (movie mode + Muted records the firmware's hidden "
                          "OM-Log curve, effect id 2001, #124)")
+    ap.add_argument("--border", action="store_true",
+                    help="With --release: add feature_border (White +1..+5 / Black -1..-5 JPEG borders + ART Border row, #144)")
     ap.add_argument("--rs-probe", action="store_true",
                     help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
                          "only at M 1/4000 single frame, no flash; everything else stock)")
@@ -1282,6 +1296,9 @@ def main():
     for opt in ("movie_rate", "movie_still_fx"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
+    if args.border and args.no_movie_still_fx:
+        ap.error("--border needs the still-only job gate (feature_movie_still_fx): it cannot be combined with "
+                 "--no-movie-still-fx, or the border would be painted into video frames")
     # docs/movie_4k_stutter.md: both fixes are part of every release build whose target carries the Sec 6 extension
     # (full-art, full-ux). Fix 1 needs the v2 relocation window; in layout legacy it is left out and the release says so.
     release_notes: list[str] = []
