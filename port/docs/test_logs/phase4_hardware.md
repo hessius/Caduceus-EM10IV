@@ -998,7 +998,7 @@ Checklist, most important first (`analysis/guess` until reported):
 
 **Result 2026-12-15:** the fallbacks were not needed (test-v2 booted); `v0.5.0-test-v2-min` and `v0.5.0-test-xpan3` were not flashed.
 
-## 32. v0.5.0-rc5: layout v2 + movie rate + still-only effects + XPan AF/tile + in-place movie Log + 4K 150M (flash this one) — `emulator-only` until reported
+## 32. v0.5.0-rc5: layout v2 + movie rate + still-only effects + XPan AF/tile + in-place movie Log + 4K 150M — `camera-tested` 2026-12-15: PASS except Split Glow in 4K and recording in ART mode
 
 - **Build:** `dist/v0.5.0-rc5/`, recipe `port/releases/v0.5.0-rc5/edits.json` (500 spans), built from `release/v0.5.0` merge `ca282cd` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --fw-version 0.5`; layout v2 (default), video rotation, movie rate (`feature_movie_rate`, hooks `0x60315de6` / `0x6031671f`) and still-only effects (`feature_movie_still_fx`) at their defaults (on); no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `1d12260b81351dedb392ca127261b92039981d8b52bea23b541f950251bc3336`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
 - **Contents (`emulator-only`):** movie-rate bypass for the ART rate dividers (4K 30p with a film sim in an ART slot at full frame rate), grain / halation / glow / clarity only for still jobs (video keeps colour, tone, curve, split tone), XPan / 21:9 AF frame hook `0x60baacef` and touch AF mapping, SCP aspect tile and live-view icon for XPan / 21:9 (data block `0x61229600`), XPan live-view blocks, label hook `0x60d0c509`, in-place movie Log edit `0x6031c64e`. Docs: `movie_4k_stutter.md`, `xpan_af.md`, `xpan_scp_tile.md`.
@@ -1015,7 +1015,12 @@ Checklist, most important first (`emulator-only` until reported):
 
 Not expected to be fixed: the AF grid outline in the control panel stays 4:3 in XPan and 21:9; the small badge is empty while the aspect strip is open.
 
-**Result:** pending.
+**Result (`camera-tested` 2026-12-15, user report; clips measured with ffprobe and frame comparison):**
+1. Cold boots PASS. 3. Photo effects PASS. 4. XPan / 21:9 control panel, icon and tap-to-focus PASS. 5. Other aspects PASS.
+2. 4K 30p in Movie mode (slots not noted): "Ektar 100" 255/255 unique frames, "Faded film" 135/135, Muted 165/165, Natural 180/180: full
+   rate, so the movie-rate fix works. **FAIL: "Split Glow" 101/270**, a steady 1 new frame in 3 (10 fps); see `movie_glow_stutter.md`.
+   **Open:** with the mode dial on ART, recording appeared to start, then aborted at once without a message. Cause not known.
+6. Not reported (Muted stills, FHD 30p).
 
 ## 33. v0.5.0-rc5-crashlog: rc5 plus the crash logger, nothing else (fallback to the photo-borders build) — `emulator-only` until reported
 
