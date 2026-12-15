@@ -805,6 +805,35 @@ async function testC2AndDecoder() {
     console.log('[PASS] C2-5 boot-loop guard: guard set -> marks + guard cleared, no CRASH.BIN, CADLOG still ran');
   }
 
+  // C2-6 decoder: planned watchdog reboot labelling (item 4), on the real CRASH.BIN from C2-2 with patched cause/PC.
+  {
+    const r = spawnSync('python3', ['-c', `
+import sys, struct
+sys.path.insert(0, 'port/scripts')
+import e140_crash as c
+data = bytearray(open(${JSON.stringify(crashOut)}, 'rb').read())
+def patch(nmi, pc, later=0, lnmi=0, lpc=0):
+    d = bytearray(data); s = d[0:c.SLOT]
+    struct.pack_into('<I', s, c.O_NMI, nmi)
+    struct.pack_into('<I', s, c.O_FRAMES + 12, pc)
+    struct.pack_into('<III', s, c.O_LATER, later, lnmi, 0); struct.pack_into('<I', s, c.O_L_PC, lpc)
+    struct.pack_into('<I', s, c.O_SUM, c.checksum(bytes(s)))
+    d[0:c.SLOT] = s
+    return '\\n'.join(c.decode(bytes(d), c.Where(c.ROOT / 'port/config/e140_atlas.json', None)))
+t = patch(2, 0x601e7046)
+assert 'PLANNED WATCHDOG REBOOT' in t and 'NOT a crash' in t and 'WARNING' not in t
+t = patch(2, 0x601e7046, 1, 4, 0x60200000)
+assert 'PLANNED WATCHDOG REBOOT' in t and 'WARNING: a LATER NMI entry' in t
+t = patch(2, 0x60200000)
+assert 'PLANNED' not in t, 'watchdog at a non-listed PC is a real crash'
+t = patch(4, 0x601e7046)
+assert 'PLANNED' not in t, 'a fatal error at a spin PC is not planned'
+print('ok')
+`], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    console.log('[PASS] C2-6 decoder: planned watchdog reboots labelled (not crashes); later non-planned entry warned; other PCs/causes stay crashes');
+  }
+
   // 8. Decoder verification (e140_crash.py)
   {
     const dec = spawnSync('python3', ['port/scripts/e140_crash.py', crashOut, '--spec', EDITS_V2], {

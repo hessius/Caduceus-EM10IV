@@ -324,6 +324,29 @@ def pstate_lines(p: bytes, flags: int) -> list[str]:
     ]
 
 
+# Stock "watchdog = 1, then spin" reboots (planned: update finished, mode switches). From port/docs/crash_log_review.md
+# section 6 (analysis/guess, own disassembly; not camera-confirmed). Each entry is (first PC, last PC) of the spin.
+PLANNED_SPINS = (
+    (0x601E703D, 0x601E7046, "after a firmware update"),
+    (0x6018C99E, 0x6018C99E + 8, "stock reboot at 0x6018c99e"),
+    (0x6018C9E4, 0x6018C9E4 + 8, "stock reboot at 0x6018c9e4"),
+    (0x60630016, 0x60630016 + 8, "stock reboot at 0x60630016"),
+    (0x60767D15, 0x60767D15 + 8, "stock reboot at 0x60767d15"),
+    (0x60020887, 0x60020887 + 8, "stock reboot at 0x60020887"),
+    (0x60020985, 0x60020985 + 8, "stock reboot at 0x60020985"),
+)
+
+
+def planned_reboot(nmi: int, pc: int) -> str | None:
+    """Name of the planned reboot when the cause is exactly WATCHDOG_TIMEROVER at one of the stock spins, else None."""
+    if nmi != 2:
+        return None
+    for lo, hi, name in PLANNED_SPINS:
+        if lo <= pc <= hi:
+            return name
+    return None
+
+
 def record(slot: bytes, i: int, w: Where, last: int = 40) -> list[str]:
     st = state(slot)
     out: list[str] = []
@@ -345,7 +368,14 @@ def record(slot: bytes, i: int, w: Where, last: int = 40) -> list[str]:
         out.append(f"   CPU field {cpu} differs from the slot number")
     nmi, sy = u32(slot, O_NMI), u32(slot, O_SYS)
     cause = bits(nmi, NMI_BITS) + (": " + bits(sy, SYS_BITS) if nmi & 4 else "")
+    f0 = slot[O_FRAMES + 0x40 * min(cpu, 2) :][:0x40]
+    plan = planned_reboot(nmi, u32(f0, 12))
     out.append(f"cause     {cause}   (NMIINTREG {nmi:#010x}, SYSERRREG {sy:#010x})")
+    if plan:
+        out.append(
+            f"          PLANNED WATCHDOG REBOOT ({plan}), NOT a crash: the stock code sets the watchdog and spins here on purpose. "
+            "The PC matches a spin listed in crash_log_review.md section 6 (analysis/guess, not camera-confirmed)."
+        )
     hls = u32(slot, O_STATE) & 0xFFFF
     out.append(f"CPU       {cpu}")
     tag = u32(slot, O_BUILD)
@@ -373,6 +403,15 @@ def record(slot: bytes, i: int, w: Where, last: int = 40) -> list[str]:
         if IMAGE[0] <= v < IMAGE[1]:
             out.append(f"          {n} -> {w.describe(v)}")
     lt = u32(slot, O_LATER)
+    if lt and plan:
+        lpc = u32(slot, O_L_PC)
+        if planned_reboot(u32(slot, O_L_NMI), lpc):
+            out.append("          (the later entries below are planned reboots too)")
+        else:
+            out.append(
+                "          WARNING: a LATER NMI entry that is not a listed planned reboot was counted after this planned one; "
+                "it may be a REAL crash whose own record was not saved because the first record wins (see 'later' below)."
+            )
     if lt:
         ln = u32(slot, O_L_NMI)
         out.append(
