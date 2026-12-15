@@ -1059,6 +1059,16 @@ json.dump(spec, open('${maxJson}', 'w'))
   log('- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)');
 }
 
+async function testCrashLog() {
+  log('\n## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_crash_log_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_crash_log_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) {
+    if (line.startsWith('[PASS]')) log(`  ${line}`);
+  }
+  log('- **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1086,6 +1096,7 @@ async function main() {
     await testXpan();
     await testRsProbe();
     await testLayout51();
+    await testCrashLog();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -1101,6 +1112,7 @@ async function main() {
     log('- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)');
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
+    log('- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

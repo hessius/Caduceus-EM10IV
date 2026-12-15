@@ -2,7 +2,7 @@
 
 Research reference for porting `caduceus-ep7`'s crash record dump (`CRASH.BIN`, issue #142) to the Olympus OM-D E-M10 Mark IV (`E140`, firmware v1.1, MN10300/AM33-2).
 
-**Evidence labels (`AGENTS.md` Rule 9):** Every address, byte sequence, and call graph below is **`analysis/guess`** (verified by static disassembly and full-image scans on stock E140 `0x100`, SHA-256 `5f2bfb36…ade1fa5`), except where an already-existing symbol carries `emulator-only` in `port/docs/FACTS.md`. **Nothing here is `camera-tested` yet.**
+**Evidence labels (`AGENTS.md` Rule 9):** Static addresses, byte sequences, and call graphs below are **`analysis/guess`** (verified by disassembly and full-image scans on stock E140 `0x100`, SHA-256 `5f2bfb36…ade1fa5`). Runtime execution of `cl_gate`, `cl_nmi`, `cl_first`, the `R = 0xa2ae8100..0xa2aea5b4` RAM write-probe, SD card `EM10MOD/CRASH.BIN` flush, and `e140_crash.py` decoding are **`emulator-only`** (`om-emu`, `port/scripts/emu_harness/verify_crash_log_emu.mjs`). **Nothing here is `camera-tested` yet** (including whether DRAM retains `0xa2ae8100` across a physical WDT reset).
 
 ---
 
@@ -220,16 +220,16 @@ Need: `3 × 3,132 = 9,396 B` (`0x24b4` B), uncached, 4-byte aligned, untouched b
 
 ---
 
-## 8. Code Placement Recommendation (`--layout v2` vs `--layout legacy`)
+## 8. As-Built Placement (`--layout v2` vs `--layout legacy`)
 
-| Component | Est. size | `--layout v2` placement | `--layout legacy` placement |
+| Component | Exact Size | `--layout v2` placement | `--layout legacy` placement |
 |---|---:|---|---|
-| `cl_gate` | ~27 B | Resident Sec 0 `0x600cb320..0x600cb340` (`btst 1,(0xa272e474)` = Sec 1 bit 0) | Same slot `0x600cb320..0x600cb340` (`btst 0x20,(0xa272e474)` = Sec 6 bit 5) |
-| `cl_nmi` (C1) | ~610 B | **Sec 1 tail `0x60210078..0x60210800`** (1,928 B completely free in v2; 0 B used by gates in rc1/max v2) — captures crashes from Sec 1 onward | **Sec 6 ext** (`0x61226800..0x61227000`, inside `0x61225000..0x61227000` 8 KiB free window above `UX_MENU_DATA_LIMIT`) — captures all post-Sec-6 crashes (Sec 1 tail has only 11–35 B free in legacy) |
-| `cl_first` + strings (C2) | ~250 B | Sec 1 tail right after `cl_nmi` (still >1,050 B free in Sec 1 tail) **or** Sec 6 ext `reloc` (`0x61225dc4..0x61227000`, 4,668 B free) | Sec 6 ext right after `cl_nmi` (`0x61226800..0x61227000`) |
+| `cl_gate` (C0) | **27 B** | Resident Sec 0 `0x600cb320..0x600cb340` (`btst 0x01,(0xa272e474)` = Sec 1 bit 0) | Same slot `0x600cb320..0x600cb340` (`btst 0x20,(0xa272e474)` = Sec 6 bit 5) |
+| `cl_nmi` (C1) | **594 B** | **Sec 1 tail `0x60210080..0x602102d2`** (8 B head guard; >1,250 B still free in Sec 1 tail for gates and `#38` XPan's 7-B list at `0x602107f8`) — captures faults from Sec 1 onward | **Sec 6 ext `0x61228800..0x61228a52`** (window `0x61228800..0x61229000` reserved in `SEC6_EXT_WINDOWS`) — captures all post-Sec-6 faults without touching legacy Sec 1 tail |
+| `cl_first` + strings (C2) | **244 B** | **Sec 6 ext `0x61228c00..0x61228cf4`** (called via 5-B `jmp E140_CL_FIRST` replacing `sd_gate`'s 5-B `call debug_log` when `ENABLE_CRASH_LOG=1` → 0 B size change to `feature_sd_loader`, 0 B diff when disabled) | Same fixed address `0x61228c00..0x61228cf4` |
 
-**Audit integration note (`port/scripts/section_gate.py` & `build_em10iv.py`):**
-- Add `(0x600cb320, 0x600cb340)` (or `0x600c8010..0x600d0000` claim) to the allowed injection regions when `feature_crash_log` is enabled, and teach `section_gate.reach_audit` that `cl_gate` at `0x600cb320` is a valid Sec-0 gate (`btst 1,(0xa272e474)` → Sec 1, or `btst 0x20,(0xa272e474)` → Sec 6).
+- `e140.json` allowlists both `0x60059aab` (6 B NMI site) and `0x600cb320` (32 B `cl_gate` slot via `extra_sites`), so both `--release` and toolchain-free `--from-edits` audits pass with 0 inter-section gap bytes.
+- `feature_crash_log/patch.py` enforces every stock-byte check (§9), linear `nmi_handler` decode, zero `call`/`ret`/`mul`/`div`/`setlb`/`clr aN`/`0xfb` in C0/C1, strict store audit, and exact exit replay.
 
 ---
 
@@ -279,11 +279,15 @@ Every byte string below was read directly from stock E140 v1.1 `0x100` (`base 0x
 
 ---
 
-## 10. Done / Next Steps (Handoff)
+## 10. Verification & Status (`emulator-only`)
 
-- **Done:** All 7 research areas verified independently on E140 v1.1 (`analysis/guess`), complete `NEED` table recorded above, and verified E140 symbols promoted in `port/config/e140_atlas.json`.
-- **Next steps (implementation phase):**
-  1. Write `port/patches/feature_crash_log/` (`cg.s.in`, `cl.s.in`, `patch.py`) using the exact E140 addresses and `NEED` table above, adapting `O_RINGN` (2 rings: CPU2 → `RING+0x448`, CPU0/1 → zeros) and `O_GRAIN` (`P[0..128]` via `E14P`).
-  2. Wire `feature_crash_log` into `port/config/modules.json`, `port/scripts/build_em10iv.py`, and `port/scripts/section_gate.py` (register Sec 0 gate slot `0x600cb320..0x600cb340`, Sec 1 tail in v2 / Sec 6 ext in legacy).
-  3. Write `port/scripts/e140_crash.py` decoder with the E140 static task tables (§5.4) and E140 `P` block decoder.
-  4. Verify in `om-emu` (write-probe `0xa2ae8100..0xa2aea5b4` untouched during normal boot/capture, test C1 on CPU0/1/2 + early-boot gate closed/open + C2 write to `C:\EM10MOD\CRASH.BIN` + regression `node port/scripts/test_em10iv_emu.mjs` + `build_em10iv.py --package-all`).
+- **Done (`emulator-only`):**
+  1. Implemented `port/patches/feature_crash_log/` (`cg.s.in`, `cl_nmi.s.in`, `cl_first.s.in`, `patch.py`) and wired `--crash-log` into `port/scripts/build_em10iv.py`, `port/patches/feature_sd_loader/`, `port/config/e140.json`, `port/config/modules.json`, and `port/scripts/module_layout.py`.
+  2. Implemented `port/scripts/e140_crash.py` decoder symbolizing PC/SP/registers/stack/rings/E140 `P` block against `port/config/e140_atlas.json` and `--spec edits.json`.
+  3. Dedicated verifier `node port/scripts/emu_harness/verify_crash_log_emu.mjs`: **ALL PASS** (`emulator-only`):
+     - RAM write-probe: 0 of 9,396 B modified at `0xa2ae8100..0xa2aea5b4` across boot, S1/S2, menu, playback.
+     - C0 + C1 (`v2` Sec 1 tail AND `legacy` Sec 6 ext): gate closed/open, CPU0/1/2 full records (2-ring E140 layout), all 6 fault causes, 16 pointer/alignment/SP guards + uncached SP, re-entry counting (`O_LATER`), `BRSH` anti-loop, unknown CPU no-op, 100% register/MDR/LIR/LAR/PSW transparency.
+     - C2 on real `om-emu` FAT32 SD card: no-record 3-read no-op, CPU0+CPU2 flush to exact 9,396-B `EM10MOD/CRASH.BIN` with RAM marks cleared before `fopen` and `CADLOG.TXT` intact, `BRSH` flush, and no-`LOOKS.BIN` mark preservation.
+     - Decoder `e140_crash.py`: full decode + `--spec` symbolization + damaged/busy handling + 100% entry-for-entry match against stock `0x100` task tables (CPU0=142, CPU1=67, CPU2=28).
+  4. Camera-test build: `dist/v0.5.0-crashlog/` (`port/releases/v0.5.0-crashlog/edits.json`, `--film-entry full-ux --sharp-off --crash-log --layout v2 --fw-version 0.5`).
+- **Pending (`camera-tested`):** Physical E140 v1.1 smoke test (normal shooting unaffected, plus verifying whether `0xa2ae8100` retains contents across a real hardware WDT reset).

@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T09:38:23.708Z
+**Date:** 2026-12-15T12:57:42.849Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: d67953f0fe32c011b76cf36677ad2790fc6cd61d68f14ecebd69bc2181e409eb
-- Build 2 SHA256SUMS hash: d67953f0fe32c011b76cf36677ad2790fc6cd61d68f14ecebd69bc2181e409eb
+- Build 1 SHA256SUMS hash: 6ca9a20bb39a5d4472ad89a5222dd474438cd2482dc0d376d04f275d154f19a2
+- Build 2 SHA256SUMS hash: 6ca9a20bb39a5d4472ad89a5222dd474438cd2482dc0d376d04f275d154f19a2
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 36 targets (PASS)
-- clr aN instructions: 0 (PASS across 36 targets)
-- OE re-parse & checksum: PASS across 36 targets
+- Inter-section gap bytes: 0 across all 38 targets (PASS)
+- clr aN instructions: 0 (PASS across 38 targets)
+- OE re-parse & checksum: PASS across 38 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -231,6 +231,17 @@ Generating canonical LOOKS.BIN fixtures...
   early pools (Sec 1/7/2): 592 B used of 3216 B, gates only (plus the 7 B xpan value list)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
+## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
+  [PASS] 1. RAM write-probe: 9396 B at 0xa2ae8100..0xa2aea5b4 untouched (0 bytes modified across boot/S1/S2/menu/play)
+  [PASS] C0+C1 (v2 (Sec 1 tail C1)): gate closed/open, CPU0/1/2 full, 6 fault causes, 16 pointer/SP guards, re-entry, BRSH anti-loop, bad CPU (mmio: nmi=true, sys=true, xc=true, ad=true)
+  [PASS] C0+C1 (legacy (Sec 6 ext C1)): gate closed/open, CPU0/1/2 full, 6 fault causes, 16 pointer/SP guards, re-entry, BRSH anti-loop, bad CPU (mmio: nmi=true, sys=true, xc=true, ad=true)
+  [PASS] C2-1 no record: 0 CRASH.BIN written, P+30=1, R untouched, LOOKS.BIN + debug_log intact
+  [PASS] C2-2 flush: EM10MOD/CRASH.BIN written (9396 B, slots 0+2 valid, slot 1 zeroed), RAM marks cleared, CADLOG intact
+  [PASS] C2-3 BRSH incomplete record: flushed to CRASH.BIN and RAM mark cleared
+  [PASS] C2-4 no EM10MOD/LOOKS.BIN: no write, RAM marks preserved
+  [PASS] 8. Decoder e140_crash.py: full C1+C2 dump, --spec symbolization, damaged/busy, TASKS verified: CPU0=142, CPU1=67, CPU2=28
+- **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)
+
 ## Summary
 - Deterministic build: **PASS**
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
@@ -245,5 +256,6 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 - #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
+- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
