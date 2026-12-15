@@ -956,6 +956,20 @@ for mods in ([], ['feature_crash_log']):
         raise SystemExit('FAIL: Sec 0 padding edit accepted with ' + repr(mods))
     except RuntimeError as e:
         assert 'SECTION-TAIL POLICY VIOLATION' in str(e), e
+# v2 cl_nmi stays at its fixed, reserved Sec 1 tail address: any overlapping edit is refused at build time
+import json
+spec = json.load(open(${JSON.stringify(EDITS_V2)}))
+c1 = int(spec['crash_log']['c1']['addr'], 16)
+assert c1 == 0x60210080, hex(c1)
+sec6 = int(cfg['hooks']['sec6_end_imm']['ext_end'], 16)
+allow = b.cfg_allow_sites(cfg, spec['modules']) | b.probe_allow_ranges(spec['modules'])
+ee = list(spec['edits'])
+ov = {'kind': '0x100', 'addr': hex(c1 + 0x10), 'expect': 'ff' * 4, 'new': '00' * 4, 'why': 'negative overlap with cl_nmi'}
+try:
+    b.audit_edits_against_tails(cfg, dec, ee + [ov], allow | {(c1 + 0x10, c1 + 0x14)}, sec6_ext_end=sec6)
+    raise SystemExit('FAIL: edit overlapping cl_nmi accepted')
+except RuntimeError as e:
+    assert 'overlap' in str(e).lower() or 'expect' in str(e).lower(), e
 print('ok')
 `], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
