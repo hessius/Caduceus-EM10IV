@@ -14,6 +14,7 @@ When acting as a coordinator managing subagents on auto:
 2. **Keep the coordinator thin:**
    - Do **not** run raw `fw.py dis` chains, read `.png` screenshots, or dump verbose build/emulator logs in the coordinator session.
    - Require subagents to write durable state to files (`port/docs/`, `port/config/e140_atlas.json`, worktree commits) and return **≤20-line summaries**.
+   - Put the round cap and its save points in every brief (`AGENTS.md`, "Save progress before the round cap"). If an agent is cut off, check its doc, commits and progress file, then resume it with `SendMessage`.
    - Give concurrent write subagents separate worktrees under `.worktrees/<topic>` (gitignored).
 3. **Hard context ceiling:**
    - Project `.claude/settings.json` sets `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=55`.

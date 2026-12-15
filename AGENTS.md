@@ -13,7 +13,7 @@ as `~name [ep7-lead]` (leads only, never proof — Rules 6–7). Promote newly v
 3. **Stock input is immutable.** `firmware/stock/OLY_E_140_1100_0000_0000.BIN`, 111,017,984 B, SHA-256 `73b42ea52db8d7cd59b4450e93175529438b0bce6baa793ce009d5bc73d212cd`. The builder refuses on mismatch; keep it that way.
 4. **Never touch** the bootloader, flash-update routines, or early reset vectors. The `OK + Power` SD recovery path must stay 100% stock.
 5. **Section tails only.** Injected code/data must lie inside proven loaded section tails (or the verified Sec 6 extension) — **never in inter-section gaps**. Gaps look writable in `om-emu` but the camera loader doesn't copy them → crash on hardware.
-   **Section load order:** sections are copied 1,7,2,3,4,5,6,8,9 while boot code already runs; a hook must never reach code in a section copied after its site's section unless it goes through `port/scripts/section_gate.py` (the build enforces this; om-emu cannot detect it).
+   **Section load order:** E140 copies sections in sequence, 1,2,3,4,5,6,7,8,9, while boot code already runs (`analysis/guess`, two independent disassembly passes: `port/docs/load_order_check.md`). The order 1,7,2,… in older docs is wrong. A hook must never reach code in a section copied after its site's section unless it goes through `port/scripts/section_gate.py`, **and the gate itself must sit in a section copied no later than the site's**: gates for Sec 2 sites go in the Sec 1 or Sec 2 tail, never Sec 7. In P/A/S/M, live view can start before Sec 7 is copied. om-emu cannot detect a violation.
 6. **E140 addresses only.** Never copy raw addresses from E-P7 (`E142`), OM-3 (`E147`), E-M1 II (`E125`), OM-5 (`E144`) or any other body.
 7. **A signature/shape match is a lead, not proof.** Confirm disassembly, xrefs, stack frame and clobbered registers on E140 before hooking. Verify any RAM workspace is untouched by write-probing in `om-emu`.
 8. **SD loader must fail safe:** validate existence, magic, version, bounds, checksum; anything missing/corrupt → silent 100% stock behaviour.
@@ -57,6 +57,16 @@ Battery 100%. A separate, labelled restore SD card with `dist/<tag>/restore/E140
 ## Shared look format
 
 `LOOKS.BIN` (and `BUNDLES.BIN`) stay byte-compatible with the Caduceus Control Panel (`refs/caduceus-ep7/webapp/`: `CONTROL_PANEL.md`, `LOOK_FORMAT_V4.md`). One panel, one format, one set of share codes (`pk1_`): E-M10 IV is a profile + export target, not a fork. Body differences go in the export translation; new look fields get proposed upstream.
+
+## Save progress before the round cap
+
+Subagents are cut off without warning at `maxTurns` (set per agent in `.claude/agents/`). Anything not in a file or a commit by then is lost.
+
+- **Start early:** create the target doc (research) or make the first commit (implementation) within the first ~6 turns.
+- **Save often:** update the doc at least every ~6 turns, including refuted ideas; commit after each finished step, on a feature branch.
+- **Leave a handoff:** keep a current "Done / Next steps / commands" list that a fresh agent can continue from, in the doc or in a progress file named in the brief.
+- **Stop in time:** start no new line of work in the last ~20% of the turns. Finish the doc or commit, then report, and say whether the work is complete or cut short.
+- **Whoever dispatches** states the cap, the file or branch to save to, and these checkpoints in the brief. If an agent is cut off, read its saved state and resume it instead of starting over.
 
 ## Token & context hygiene
 
