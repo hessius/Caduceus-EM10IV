@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T08:43:52.548Z
+**Date:** 2026-12-15T08:58:30.025Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: a70cea5a02cc83db22f98e1185978cccb73b796fec584b7782fb9c36fdeebacc
-- Build 2 SHA256SUMS hash: a70cea5a02cc83db22f98e1185978cccb73b796fec584b7782fb9c36fdeebacc
+- Build 1 SHA256SUMS hash: bd77010be5750042fd90a4a346a0c7fe39242919a42849c747aac3f0b4b0aaba
+- Build 2 SHA256SUMS hash: bd77010be5750042fd90a4a346a0c7fe39242919a42849c747aac3f0b4b0aaba
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -129,15 +129,23 @@ Generating canonical LOOKS.BIN fixtures...
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
 - 11 variants, 0 mismatched (each == a direct source build)
+- **installer: default == recipe; --art-only --no-video-rot and --movie-4k-150 == stored variants, no toolchain: PASS**
+  [PASS] bytes: site 0x603be3fb -> gate 0x6055b6cc -> ir_e 0x6122ad80
+  [PASS] ir_swap_matrix: columns 0/2 swapped per row
+  [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
+  IR swap verify PASS (emulator-only)
+- **IR R/B swap: build + matrix verify + boot/S1/S2 PASS** (Tier 1, emulator-only)
+- **experimental bundle (base curve + LCD tint + grain + IR swap): build + boot/S1/S2 PASS**
+- **feature_grain (0x8001 texture + Combiner 1): verify + boot/S1/S2 PASS** (emulator-only)
 
-**REGRESSION FAILED: installer --ir-swap --movie-4k-150 failed:
-Caduceus v0.4.1 for the Olympus OM-D E-M10 Mark IV (E140, firmware 1.1)
-This builds a firmware update on your computer. It does NOT flash the camera.
-Unofficial and experimental: flashing can brick the camera or lose data.
+**REGRESSION FAILED: verify_halation_emu failed:
 
+file:///Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/v050-int/port/scripts/emu_harness/verify_halation_emu.mjs:192
+if (!fs.existsSync(EDITS)) throw new Error(`missing ${EDITS}; run build_em10iv.py --package-all first`);
+                                 ^
 
+Error: missing /Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/v050-int/firmware/builds/caduceus_both_halation/edits.json; run build_em10iv.py --package-all first
+    at file:///Users/jesperhessius/Dev/Caduceus-EM10IV/.worktrees/v050-int/port/scripts/emu_harness/verify_halation_emu.mjs:192:34
 
-This combination of options can't be built for v0.0.0-instregress: it does not fit in the camera's
-free patch space. (section gate swap stage -> ir_swap (experimental): no free gate space for site 0x603be3fb)
-Nothing was built. Change one option, or run without options for the published release.
+Node.js v26.14.0
 **
