@@ -30,6 +30,8 @@ import struct
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+SCP_AT = 0x61229600           # 2,048 B window 0x61229600..0x61229e00 (the unused rest of feature_min_ss's block)
+SCP_LIMIT = 0x61229E00
 CODE_AT = 0x6122B600          # reserved window 0x6122b600..0x6122bc00 (Sec 6 extension)
 DATA_AT = 0x6122B700
 LIMIT = 0x6122BC00
@@ -63,7 +65,21 @@ RID0 = 0x7E00
 # pool windows for the unique row bodies, first fit in this order
 POOL_WINDOWS = ((TABLES_AT + 344, 0x61228000), (HDRS_AT + 96, 0x6122BC00), (0x6122BCB0, 0x6122C000))
 # ranges (beyond CODE_AT..LIMIT) this module writes in the Sec 6 extension; module_layout/fw.py reserve them
-EXT_WINDOWS = ((0x6122B600, 0x6122BC00), (TABLES_AT, 0x61228000), (0x6122BCB0, 0x6122C000))
+EXT_WINDOWS = ((0x6122B600, 0x6122BC00), (TABLES_AT, 0x61228000), (0x6122BCB0, 0x6122C000), (SCP_AT, SCP_LIMIT))
+# ---- SCP aspect tile + live-view info icon (docs/xpan_scp_tile.md) -------------------------------------------
+SCP_RIDS = (0x7E04, 0x7E05)   # SCP tile records, 106x31; the info icon reuses the strip records 0x7e00 / 0x7e01
+SCP_W, SCP_H, SCP_BX, SCP_BY, SCP_BW, SCP_BH, SCP_TY = 106, 31, 20, 2, 66, 27, 3
+SCP_PIX = {".": 0x16, "+": 0x17, "=": 0x18, "#": 0}
+SCP_STATES = ((1, 2), (3, 6), (2, 3), (4, 5), (9, 4), (6, 7), (7, 8))
+LV_STATES = ((1, 2), (2, 4), (9, 6), (4, 5), (3, 3), (6, 7), (7, 9))
+SCP_IMAGES_STOCK, SCP_WIDGET = 0x61087EF4, 0x6108B2C0
+LV_IMAGES_STOCK, LV_WIDGET = 0x610744B0, 0x610779C4
+SCP_STATE_STOCK = ((0x60DF93F8, 0x61152FC8, 0x60DF93FC), (0x60DFF75A, 0x61156018, 0x60DFF75E))
+LV_TABLE_SITES = ((0x60E24EEE, 0x6116EFBC, 0x60E24EF4, 5, 7), (0x60E24F1F, 0x6116EFC4, 0x60E24F25, 4, 6))
+LV_SELECT_SITE = 0x60D994F4
+LV_SELECT_STOCK = bytes.fromhex("a002c822a004c810a006c810a005c810a003c810ca108a01ca0c8a02ca088a04ca048a03")
+LV_SELECT_NEW = bytes.fromhex("82f8ec01c8042a052afef8c601ca17") + b"\xcb" * 21
+SCP_DATA_SHA256 = "34f07438edaf814ac2b7a6f4dc5f64f98d896e905e8234ac68f0cfaa99fd845d"
 # box geometry: record WxH, box x, y, w, h, text band start row inside the box
 GEO = {"A": (50, 38, 4, 6, 42, 26, 5), "B": (64, 48, 5, 8, 54, 33, 7)}
 A_BOX, B_GRAD = 0x16, ((3, 0x70), (5, 0x6F), (8, 0x6E), (12, 0x6D), (16, 0x66), (22, 0x5C), (27, 0x5D), (29, 0x65), (33, 0x67))
@@ -147,7 +163,7 @@ def label_icons() -> dict[int, bytes]:
     """{address: bytes} of everything the filled-box records need (stub excluded), all asserted."""
     bands = load_tiles()
     keys = ("A6", "A7", "B6", "B7")
-    assert list(bands) == list(keys), f"tiles.txt bands {list(bands)}"
+    assert list(bands) == list(keys) + ["S6", "S7"], f"tiles.txt bands {list(bands)}"
     rows = {k: icon_rows(k, bands[k]) for k in keys}
     wins = [list(w) for w in POOL_WINDOWS]
     mem: dict[int, int] = {}
@@ -194,11 +210,70 @@ def label_icons() -> dict[int, bytes]:
     return mem
 
 
+SCP_STYLE_OFF = 0x6C4          # 1,732 B into the block: 16 zero bytes (style array shared by both widgets)
+
+
+def scp_tile_data(at) -> bytes:
+    """The 1,916 B window block of docs/xpan_scp_tile.md section 3.2 (layout fixed, SHA-256 asserted)."""
+    bands = load_tiles()
+    assert "S6" in bands and "S7" in bands
+    recs = []
+    for k in ("S6", "S7"):
+        band = bands[k]
+        assert len(band) == 21 and all(len(r) == SCP_BW for r in band), f"[{k}] band must be {SCP_BW}x21"
+        rows = []
+        for y in range(SCP_H):
+            r = y - SCP_BY
+            px = [0] * SCP_W
+            if 0 <= r < SCP_BH:
+                px[SCP_BX:SCP_BX + SCP_BW] = [0x16] * SCP_BW
+                if r in (0, SCP_BH - 1):
+                    px[SCP_BX] = px[SCP_BX + SCP_BW - 1] = 0x18
+                if 0 <= r - SCP_TY < len(band):
+                    for x, ch in enumerate(band[r - SCP_TY]):
+                        px[SCP_BX + x] = SCP_PIX[ch]
+            rows.append(packbits_row(px))
+        recs.append(rows)
+    ptrs_at = SCP_AT
+    hd = ptrs_at + 24
+    vt = hd + 48
+    il = vt + 56
+    of = il + 112
+    ptrs = struct.pack("<6I", *(HDRS_AT + 24 * i for i in range(4)), hd, hd + 24)
+    vtab = b"".join(struct.pack("<II", *p) for p in SCP_STATES)
+    stock_il = at(SCP_IMAGES_STOCK, 80)
+    assert all(stock_il[16 * i:16 * i + 12] == stock_il[:12] for i in range(5))
+    ent = lambda rid: stock_il[:12] + struct.pack("<I", rid)
+    ilist = stock_il + ent(SCP_RIDS[0]) + ent(SCP_RIDS[1])
+    n = sum(2 * len(r) for r in recs)
+    bo = of + n
+    body, blob = {}, b""
+    for b in sorted({x for r in recs for x in r}, key=lambda x: (-len(x), x)):
+        body[b] = bo + len(blob)
+        blob += b
+    hdr, offs, t = b"", b"", of
+    for rows in recs:
+        hdr += struct.pack("<6H3I", 10, SCP_W, len(rows), 8, 1, 0, 2 * len(rows) + sum(map(len, set(rows))), t, 0)
+        offs += b"".join(struct.pack("<H", body[x] - t) for x in rows)
+        t += 2 * len(rows)
+    data = ptrs + hdr + vtab + ilist + offs + blob
+    data += b"\0" * (-len(data) % 4)
+    assert SCP_AT + len(data) == SCP_AT + SCP_STYLE_OFF, (len(data), hex(SCP_STYLE_OFF))
+    data += b"\0" * 16
+    data += b"".join(struct.pack("<II", *p) for p in LV_STATES)
+    data += at(LV_IMAGES_STOCK, 80) + ent(0x7E00) + ent(0x7E01)
+    assert SCP_AT + len(data) <= SCP_LIMIT and len(data) == 1916, len(data)
+    import hashlib
+    assert hashlib.sha256(data).hexdigest() == SCP_DATA_SHA256, "SCP tile data block differs from the spec"
+    return data
+
+
 def resolver_stub() -> bytes:
-    stub = (bytes.fromhex("fca0580efc61" "fac9007e" "c40e" "fac9037e" "c508") + b"\xfc\xdc"
-            + struct.pack("<I", (PTRS_AT - RID0 * 4) & 0xFFFFFFFF) + b"\xdc"
+    stub = (bytes.fromhex("fca0580efc61" "fac9007e" "c40e" "fac9057e" "c508") + b"\xfc\xdc"
+            + struct.pack("<I", (SCP_AT - RID0 * 4) & 0xFFFFFFFF) + b"\xdc"
             + struct.pack("<i", BITMAP_GET_RESUME - (STUB_AT + 24)))
     assert len(stub) == 29
+    assert stub.hex() == "fca0580efc61fac9007ec40efac9057ec508fcdc009e2061dc030baeff"
     return stub
 
 # ---- pixel-size title readout 0x60e9f01d (d0 aspect, d1 size key, a0 &w, a1 &h) --------------------------
@@ -261,6 +336,7 @@ HOOKS = [  # name, site, stock bytes, resume
     ("ag2", 0x60DF0463, "0cfa23e400", 0x60DF0468),
     ("mt", 0x60E276E9, "9500085834", 0x60E276EE),
     ("sv", 0x60E3075F, "5d0804f80904", 0x60E30765),
+    ("df", 0x60BAACEF, "f89614f89215", 0x60BAACF5),   # AF frame drawing: ids 6/7 -> 16:9 enlargement (docs/xpan_af.md)
 ]
 HOOK_CONTEXT = {  # bytes right after each resume (the loop body the stub feeds), checked stock
     "af_sel": "5808a064c84e",
@@ -268,6 +344,7 @@ HOOK_CONTEXT = {  # bytes right after each resume (the loop body the stub feeds)
     "ag2": "db1ef9160c99f16975f191",
     "mt": "db9cf16874a4c91b",
     "sv": "db70a2c909f800",
+    "df": "f8bd349319f1d6",
 }
 
 
@@ -543,6 +620,30 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     jmp = b"\xdc" + struct.pack("<i", STUB_AT - BITMAP_GET_SITE) + b"\xcb"
     edit(BITMAP_GET_SITE, jmp, f"osd_bitmap_get hook @{BITMAP_GET_SITE:#x} -> RID 0x7e00..0x7e03 resolver {STUB_AT:#x}",
          expect=BITMAP_GET_STOCK)
+
+    # -- SCP aspect tile + live-view info icon for XPan / 21:9 (docs/xpan_scp_tile.md) ---------------------------
+    scp_data = scp_tile_data(at)
+    edit(SCP_AT, scp_data, f"SCP aspect tile + LV info icon data ({len(scp_data)} B): PTRS' @{SCP_AT:#x}, 106x31 records "
+                           f"RID {SCP_RIDS[0]:#x}/{SCP_RIDS[1]:#x}, 7-entry state tables and image lists, style zeros",
+         expect=b"\xff" * len(scp_data))
+    scp_vt = SCP_AT + 24 + 48
+    scp_il = scp_vt + 56
+    scp_style = SCP_AT + SCP_STYLE_OFF
+    lv_vt = scp_style + 16
+    lv_il = lv_vt + 56
+    for lit, old, cnt in SCP_STATE_STOCK:
+        edit(lit, struct.pack("<I", scp_vt), f"SCP aspect state table literal @{lit:#x} -> 7 entries",
+             expect=struct.pack("<I", old))
+        edit(cnt, b"\x85\x07", "SCP aspect state table count 6 -> 7", expect=b"\x85\x06")
+    edit(SCP_WIDGET, struct.pack("<BBHII", 2, 7, 0, scp_il, scp_style), "SCP aspect tile widget: 7 images",
+         expect=bytes.fromhex("02050000f47e0861447f0861"))
+    for (lit, old, cnt, n0, n1), new_vt in zip(LV_TABLE_SITES, (lv_vt, lv_vt + 8)):
+        edit(lit, struct.pack("<I", new_vt), f"LV aspect icon state table literal @{lit:#x}", expect=struct.pack("<I", old))
+        edit(cnt, bytes([0x8A, n1]), f"LV aspect icon state table count {n0} -> {n1}", expect=bytes([0x8A, n0]))
+    edit(LV_WIDGET, struct.pack("<BBHII", 2, 7, 0, lv_il, scp_style), "LV aspect icon widget: 7 images",
+         expect=bytes.fromhex("02050000b044076100450761"))
+    edit(LV_SELECT_SITE, LV_SELECT_NEW, "LV aspect icon draw: state -> image index (2,4,6,5,3 -> 0,1,2,4,3; 7 -> 5, 9 -> 6)",
+         expect=LV_SELECT_STOCK)
 
     return {"name": "feature_aspect_pano", "edits": edits, "allowlisted_sites": allow,
             "symbols": {k: hex(v) for k, v in out.items()},
