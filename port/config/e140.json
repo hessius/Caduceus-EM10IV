@@ -1281,7 +1281,7 @@
       "callee": "0x60d480fe"
     },
     "border_data_sites": {
-      "note": "#144 Photo Borders (feature_border + feature_art_ux): sid 878 -> 0xF5F1 idx 11, validator record 550 -> stock [0..10] (0x604cdf07) x11, group-8 state 0x18c -> popup on sid 878 / label 0x77. Popup base/count immediates (0x60e89904, 0x60e89919) are in v040_sharp_row_sites. Plus 5 Sec 6 ART sidebar 6-row virtual scroll hooks.",
+      "note": "#144 Photo Borders (feature_border + feature_art_ux): sid 878 -> 0xF5F1 idx 11, validator record 550 -> stock [0..10] (0x604cdf07) x11, group-8 state 0x18c -> popup on sid 878 / label 0x77. Popup base/count immediates (0x60e89904, 0x60e89919) are in v040_sharp_row_sites. Plus 5 Sec 6 ART sidebar 6-row virtual scroll hooks and 3 Sec 6 LV border preview hooks.",
       "extra_sites": [
         {
           "site": "0x604d95cc",
@@ -1314,6 +1314,18 @@
         {
           "site": "0x60d5e740",
           "length": 5
+        },
+        {
+          "site": "0x60e2755c",
+          "length": 8
+        },
+        {
+          "site": "0x60d9a1b6",
+          "length": 7
+        },
+        {
+          "site": "0x60d058a0",
+          "length": 8
         }
       ]
     }

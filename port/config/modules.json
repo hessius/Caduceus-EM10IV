@@ -506,9 +506,13 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 900,
-      "hooks": [],
-      "description": "Photo Borders (build flag --border, #144 Phase 1): White +1..+5 / Black -1..-5 JPEG frame pass on buffer 0x1000 via bd_run/cr_bdc in v2 reloc window + global ART Image Menu Border row (sid 878 -> 0xF5F1 idx 11, state 0x18c, popup 0x77).",
+      "estimated_bytes": 2400,
+      "hooks": [
+        "0x60e2755c",
+        "0x60d9a1b6",
+        "0x60d058a0"
+      ],
+      "description": "Photo Borders (build flag --border, #144 Phase 1 & 2): White +1..+5 / Black -1..-5 JPEG frame pass on buffer 0x1000 via bd_run/cr_bdc in v2 reloc window + global ART Image Menu & Quick Menu Sidebar Border row (sid 878 -> 0xF5F1 idx 11, state 0x18c, popup 0x77) + Live-View border band preview (0x60e2755c, 0x60d9a1b6, 0x60d058a0).",
       "reloc_v2": "code + tables -> Sec 6 ext #51 window (allocator)"
     }
   }

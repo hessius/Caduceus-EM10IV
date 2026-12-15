@@ -1,10 +1,13 @@
 /* ============================================================================
- * Caduceus OM-D E-M10 Mark IV (E140 v1.1) — Photo Borders (#144 Phase 1)
+ * Caduceus OM-D E-M10 Mark IV (E140 v1.1) — Photo Borders (#144 Phase 1 & 2)
  *
  * Placement: layout v2 relocation window (helpers["reloc"], Sec 6 ext).
  * Exports:
  *   - bd_run(a0 = rec, d0 = level -5..+5, d1 = aspect_id 1..9)
  *   - cr_bdc(d0 = W, d1 = aspect_id 1..9, a0 = frame) -> d0 = W_eff, a0 = frame
+ *   - lv_bdr_build @ 0x60e2755c (Topic 39 +260 LV border tag builder)
+ *   - lv_bdr_bind  @ 0x60d9a1b6 (Widget 29 image ptr binder)
+ *   - lv_bdr_draw  @ 0x60d058a0 (osd_icon_draw translucent band + 1px inner line painter)
  *
  * Rules: zero clr aN; zero 0xf9/0xfb forms; zero writes into .text (mr/mp
  * stored strictly on bd_run's stack frame); zero malloc.
@@ -14,6 +17,12 @@
     .global _start
     .global bd_run
     .global cr_bdc
+    .global lv_bdr_build
+    .global lv_bdr_bind
+    .global lv_bdr_draw
+    .global lv_bdr_paint
+    .global lv_bdr_ptr_ptr
+    .global lv_rect_tbl
     .global data_start
 
     .equ BD_WORD,    0x80ff80ff
@@ -21,6 +30,14 @@
     .equ BD_BUDGET,  24000
     .equ CR_MR,      32
     .equ CR_MP,      16
+
+    .equ P_LV_BDR_TAG,       250     /* u16 in P block (bytes 48..248 used by ring/scp) */
+    .equ LV_BDR_TAG_PREFIX,  0xB000
+    .equ LV_BDR_TAG_HI6,     0x2C    /* (0xB000 >> 10) */
+    .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
+    .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */
+    .equ LV_PAL_BAND_BLACK,  0x2B    /* 80% translucent black */
+    .equ LV_PAL_EDGE_BLACK,  0x17    /* 51% translucent white hairline */
 
 _start:
 
@@ -515,6 +532,536 @@ bd_open:
     ret   [d2, d3, a2, a3], 32
 
 /* ============================================================================
+ * Phase 2: Live-View Border Band / Frame Guide Preview (#144)
+ * ============================================================================ */
+
+/* Hook 1 @ 0x60e2755c (8 B): Topic 39 +260 (obj+1820) builder, invoked via `calls (a1)` with a0 = model_obj.
+ * Gates on stills-only, stock LV screen states, active ART look, and ux_border_level != 0. */
+lv_bdr_build:
+    movm  [d2, d3, a2, a3], (sp)
+    add   -24, sp
+    mov   a0, a3                     /* a3 = model_obj */
+    clr   d0
+    movhu d0, (1820, a3)             /* default Topic 39 +260 = 0 (Off) */
+    mov   d0, (4, sp)
+
+    /* 1. Stills / Photo mode ONLY (reject Movie & S&Q) */
+    mov   (1400, a3), d0             /* *(obj + 1392 + 8) == 0 */
+    cmp   0, d0
+    bne   .Llv_bail
+    mov   0x8551, d0                 /* sid 44 movie flag */
+    clr   d1
+    mov   0, a0
+    call  E140_PROP_GETTER, [d2, d3], 12
+    cmp   0, d0
+    bne   .Llv_bail
+    mov   (E140_LV_MOVIE_STAT), d0   /* *(u32*)(0x61fa74fc) NOT in 15..19 */
+    add   -15, d0
+    cmp   5, d0
+    bcs   .Llv_bail
+
+    /* 2. Stock Live View screen-state gates (matching 0x60e271df..0x60e27247) */
+    mov   (1460, a3), d0             /* *(obj + 1392 + 68) != 1 */
+    cmp   1, d0
+    beq   .Llv_bail
+    mov   (1404, a3), d0             /* *(obj + 1392 + 12) == 3 */
+    cmp   3, d0
+    bne   .Llv_chk_scr
+    mov   (2620, a3), d0
+    cmp   0, d0
+    beq   .Llv_bail
+    mov   (1396, a3), d0             /* *(obj + 1392 + 4) != 1 */
+    cmp   1, d0
+    beq   .Llv_bail
+    call  E140_SETTINGS_MGR, [], 4
+    mov   (a0), a2
+    mov   (8, a2), a2
+    mov   sp, a1
+    add   4, a1
+    mov   3281, d0
+    calls (a2)
+    mov   (4, sp), d0
+    cmp   38, d0
+    beq   .Llv_bail
+    cmp   39, d0
+    beq   .Llv_bail
+
+.Llv_chk_scr:
+    mov   (2624, a3), d1
+    mov   E140_LV_SCR_TBL, a0        /* 13 valid LV screen state IDs */
+    clr   d2
+1:
+    mov   (a0), d0
+    cmp   d1, d0
+    beq   .Llv_scr_ok
+    add   4, a0
+    inc   d2
+    cmp   13, d2
+    blt   1b
+    bra   .Llv_bail
+
+.Llv_scr_ok:
+    /* 3. LOOKS.BIN loaded + active ART look ONLY (excludes CC pm==9 & unassigned) */
+    call  E140_RESOLVE_LOOK, [d2, d3, a2, a3], 32
+    cmp   0, a0
+    beq   .Llv_bail
+    mov   a0, a2                     /* a2 = P */
+
+    /* 4. Border level active (ux_border_level != 0) */
+    call  E140_UX_BORDER_LEVEL, [d2, d3, a2, a3], 24
+    cmp   0, d0
+    beq   .Llv_bail_p
+    clr   d2                         /* is_black = 0 */
+    cmp   0, d0
+    bge   2f
+    not   d0
+    inc   d0
+    mov   1, d2                      /* is_black = 1 */
+2:
+    cmp   1, d0
+    blt   .Llv_bail_p
+    cmp   5, d0
+    bgt   .Llv_bail_p
+    add   -1, d0                     /* lvl_idx = |L| - 1 (0..4) */
+    asl   6, d2
+    or    d0, d2                     /* d2 = (is_black << 6) | lvl_idx */
+
+    /* 5. Aspect ratio (prop 0x3081 idx 0 -> asp_idx 0..6, default 0) */
+    mov   0x3081, d0
+    clr   d1
+    mov   0, a0
+    call  E140_PROP_GETTER, [d2, d3], 12
+    clr   d1
+    cmp   1, d0
+    beq   .Llv_asp_ok
+    mov   1, d1
+    cmp   2, d0
+    beq   .Llv_asp_ok
+    mov   2, d1
+    cmp   3, d0
+    beq   .Llv_asp_ok
+    mov   3, d1
+    cmp   4, d0
+    beq   .Llv_asp_ok
+    mov   4, d1
+    cmp   9, d0
+    beq   .Llv_asp_ok
+    mov   5, d1
+    cmp   6, d0
+    beq   .Llv_asp_ok
+    mov   6, d1
+    cmp   7, d0
+    beq   .Llv_asp_ok
+    clr   d1
+.Llv_asp_ok:
+    asl   3, d1
+    or    d1, d2
+
+    /* 6. Display mode disp (0=LCD, 1=EVF, 2=HDMI 16:9) */
+    mov   (2692, a3), d1
+    clr   d0                         /* disp = 0 (LCD) */
+    cmp   1, d1
+    beq   .Llv_disp_ok
+    mov   (1020, a3), d0
+    cmp   1, d0
+    bne   3f
+    mov   2, d0                      /* disp = 2 (HDMI 16:9) */
+    bra   .Llv_disp_ok
+3:
+    cmp   5, d1
+    bne   4f
+    mov   (1448, a3), d0             /* *(obj + 1392 + 56) */
+    cmp   1, d0
+    beq   .Llv_disp_zero
+    cmp   2, d0
+    beq   .Llv_disp_zero
+4:
+    mov   1, d0                      /* disp = 1 (EVF) */
+    bra   .Llv_disp_ok
+.Llv_disp_zero:
+    clr   d0
+.Llv_disp_ok:
+    asl   8, d0
+    or    d0, d2
+    mov   LV_BDR_TAG_HI6, d0
+    asl   10, d0
+    or    d0, d2
+    movhu d2, (1820, a3)
+    movhu d2, (P_LV_BDR_TAG, a2)
+    ret   [d2, d3, a2, a3], 40
+
+.Llv_bail:
+    call  E140_P_GET, [d2], 8
+    cmp   0, a0
+    beq   9f
+    mov   a0, a2
+.Llv_bail_p:
+    clr   d0
+    movhu d0, (P_LV_BDR_TAG, a2)
+9:
+    ret   [d2, d3, a2, a3], 40
+
+/* Hook 2 @ 0x60d9a1b6 (7 B): Widget 29 updater. Caller saves [d2, a2, a3] ONLY (NOT d3!).
+ * On (tag & 0xFC00) == 0xB000, caches tag -> P+250 and binds &lv_bdr_ptr_ptr. */
+lv_bdr_bind:
+    mov   d1, d0
+    lsr   10, d0
+    cmp   LV_BDR_TAG_HI6, d0
+    bne   .Lbind_stock
+    call  lv_bdr_bind_do, [d2, d3, a2, a3], 24
+    jmp   E140_LV_BDR_BIND_RESUME
+.Lbind_stock:
+    clr   d0
+    call  E140_GUI_SET_ICON, [d2, a2], 12
+    jmp   E140_LV_BDR_BIND_RESUME
+
+lv_bdr_bind_do:
+    mov   a0, a3                     /* widget_29 */
+    mov   d1, d3                     /* tag */
+    call  E140_P_GET, [d2], 8
+    cmp   0, a0
+    beq   1f
+    movhu d3, (P_LV_BDR_TAG, a0)
+1:
+    mov   a3, a0
+    clr   d0
+    mov   lv_bdr_ptr_ptr, a1
+    call  E140_WIDGET_SET_IMAGE_PTR, [d2, d3, a2, a3], 24
+    ret   [d2, d3, a2, a3], 24
+
+/* Hook 3 @ 0x60d058a0 (8 B): osd_icon_draw after art_ux osd_icon_hook (a1 preserved). */
+lv_bdr_draw:
+    mov   lv_bdr_ptr_ptr, d0
+    cmp   d0, a1
+    bne   .Ldraw_stock
+    mov   a3, a0                     /* a0 = gc */
+    call  lv_bdr_paint, [d2, d3, a2, a3], 48
+    ret   [d2, d3, a2, a3], 40
+.Ldraw_stock:
+    mov   (a1), d0
+    cmp   0, d0
+    beq   1f
+    jmp   E140_LV_BDR_DRAW_RESUME
+1:
+    ret   [d2, d3, a2, a3], 40
+
+/* lv_bdr_paint(a0 = gc): decode P+250 tag and draw 4 bands + 4 1px inner lines via GD_FillRect.
+ * Frame [d2,d3,a2,a3],48 -> locals (4..31,sp):
+ *   (4,sp)=band_col, (8,sp)=edge_col, (12..19,sp)=r{x0,y0,x1,y1},
+ *   (20..27,sp)=pic{x0,y0,x1,y1} */
+lv_bdr_paint:
+    mov   a0, a3                     /* a3 = gc */
+    call  E140_P_GET, [d2], 8
+    cmp   0, a0
+    beq   .Lpaint_done
+    movhu (P_LV_BDR_TAG, a0), d2     /* d2 = tag */
+    mov   d2, d0
+    lsr   10, d0
+    cmp   LV_BDR_TAG_HI6, d0
+    bne   .Lpaint_done
+
+    mov   d2, d0
+    lsr   8, d0
+    and   3, d0
+    cmp   3, d0
+    bcc   .Lpaint_done               /* disp >= 3 */
+    mov   d0, (4, sp)                /* temp disp */
+
+    mov   d2, d1
+    lsr   3, d1
+    and   7, d1
+    cmp   7, d1
+    bcc   .Lpaint_done               /* asp_idx >= 7 */
+    mov   d1, (8, sp)                /* temp asp_idx */
+
+    mov   d2, d3
+    and   7, d3
+    cmp   5, d3
+    bcc   .Lpaint_done               /* lvl_idx >= 5 */
+
+    /* Lookup {x0, y0, x1, y1} at lv_rect_tbl + (disp * 7 + asp_idx) * 8 */
+    mov   d0, a0
+    asl   3, d0
+    sub   a0, d0                     /* disp * 7 */
+    add   d1, d0
+    asl   3, d0
+    mov   lv_rect_tbl, a1
+    add   d0, a1
+    mov   (0, a1), d0
+    mov   d0, (20, sp)
+    mov   (4, a1), d0
+    mov   d0, (24, sp)
+
+    /* Compute short side S = (disp==2) ? ((asp_idx==4)?360:h) : min(w, h) */
+    movhu (26, sp), d1
+    movhu (22, sp), d0
+    sub   d0, d1
+    inc   d1                         /* h */
+    mov   d1, a0
+    movhu (24, sp), d0
+    movhu (20, sp), d1
+    sub   d1, d0
+    inc   d0                         /* w */
+    mov   a0, d1                     /* h */
+    mov   (4, sp), a1                /* disp */
+    cmp   2, a1
+    bne   1f
+    mov   (8, sp), d0                /* asp_idx */
+    cmp   4, d0
+    bne   2f
+    mov   360, d0
+    bra   3f
+2:
+    mov   d1, d0
+    bra   3f
+1:
+    cmp   d1, d0
+    bls   3f
+    mov   d1, d0
+3:
+    asl2  d3
+    mov   bd_tab, a0
+    add   d3, a0
+    mov   (a0), d1
+    mul   d1, d0
+    lsr   16, d0
+    cmp   0, d0
+    bne   4f
+    mov   1, d0
+4:
+    mov   d0, d3                     /* d3 = By */
+    cmp   2, a1
+    bne   5f
+    mov   54, d1
+    mul   d1, d0
+    lsr   6, d0
+    cmp   0, d0
+    bne   5f
+    mov   1, d0
+5:
+    btst  0x40, d2                   /* is_black */
+    bne   6f
+    mov   LV_PAL_BAND_WHITE, d1
+    mov   LV_PAL_EDGE_WHITE, a0
+    bra   7f
+6:
+    mov   LV_PAL_BAND_BLACK, d1
+    mov   LV_PAL_EDGE_BLACK, a0
+7:
+    mov   d1, (4, sp)                /* band_col */
+    mov   a0, (8, sp)                /* edge_col */
+    mov   d0, d2                     /* d2 = Bx */
+    mov   sp, a2
+    add   12, a2                     /* a2 = &r */
+
+    /* 1. Top band: {x0, y0, x1, y0 + By - 1} */
+    movhu (20, sp), d0
+    movhu d0, (0, a2)
+    movhu (22, sp), d1
+    movhu d1, (2, a2)
+    movhu (24, sp), d0
+    movhu d0, (4, a2)
+    add   d3, d1
+    add   -1, d1
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (4, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* 2. Bottom band: {x0, y1 - By + 1, x1, y1} */
+    movhu (20, sp), d0
+    movhu d0, (0, a2)
+    movhu (26, sp), d1
+    movhu d1, (6, a2)
+    sub   d3, d1
+    inc   d1
+    movhu d1, (2, a2)
+    movhu (24, sp), d0
+    movhu d0, (4, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (4, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* 3. Left band: {x0, y0 + By, x0 + Bx - 1, y1 - By} */
+    movhu (20, sp), d0
+    movhu d0, (0, a2)
+    add   d2, d0
+    add   -1, d0
+    movhu d0, (4, a2)
+    movhu (22, sp), d1
+    add   d3, d1
+    movhu d1, (2, a2)
+    movhu (26, sp), d1
+    sub   d3, d1
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (4, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* 4. Right band: {x1 - Bx + 1, y0 + By, x1, y1 - By} */
+    movhu (24, sp), d0
+    movhu d0, (4, a2)
+    sub   d2, d0
+    inc   d0
+    movhu d0, (0, a2)
+    movhu (22, sp), d1
+    add   d3, d1
+    movhu d1, (2, a2)
+    movhu (26, sp), d1
+    sub   d3, d1
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (4, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* Guard interior before 1 px inner-edge lines */
+    movhu (20, sp), d0
+    add   d2, d0
+    movhu (24, sp), d1
+    sub   d2, d1
+    cmp   d1, d0
+    bgt   .Lpaint_done
+    movhu (22, sp), d0
+    add   d3, d0
+    movhu (26, sp), d1
+    sub   d3, d1
+    cmp   d1, d0
+    bgt   .Lpaint_done
+
+    /* 5. Top inner: {x0 + Bx, y0 + By, x1 - Bx, y0 + By} */
+    movhu (20, sp), d0
+    add   d2, d0
+    movhu d0, (0, a2)
+    movhu (24, sp), d0
+    sub   d2, d0
+    movhu d0, (4, a2)
+    movhu (22, sp), d1
+    add   d3, d1
+    movhu d1, (2, a2)
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (8, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* 6. Bottom inner: {x0 + Bx, y1 - By, x1 - Bx, y1 - By} */
+    movhu (20, sp), d0
+    add   d2, d0
+    movhu d0, (0, a2)
+    movhu (24, sp), d0
+    sub   d2, d0
+    movhu d0, (4, a2)
+    movhu (26, sp), d1
+    sub   d3, d1
+    movhu d1, (2, a2)
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (8, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* 7. Left inner: {x0 + Bx, y0 + By + 1, x0 + Bx, y1 - By - 1} */
+    movhu (20, sp), d0
+    add   d2, d0
+    movhu d0, (0, a2)
+    movhu d0, (4, a2)
+    movhu (22, sp), d1
+    add   d3, d1
+    inc   d1
+    movhu d1, (2, a2)
+    movhu (26, sp), d1
+    sub   d3, d1
+    add   -1, d1
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (8, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+    /* 8. Right inner: {x1 - Bx, y0 + By + 1, x1 - Bx, y1 - By - 1} */
+    movhu (24, sp), d0
+    sub   d2, d0
+    movhu d0, (0, a2)
+    movhu d0, (4, a2)
+    movhu (22, sp), d1
+    add   d3, d1
+    inc   d1
+    movhu d1, (2, a2)
+    movhu (26, sp), d1
+    sub   d3, d1
+    add   -1, d1
+    movhu d1, (6, a2)
+    mov   a3, a0
+    mov   a2, a1
+    mov   (8, sp), d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+
+.Lpaint_done:
+    ret   [d2, d3, a2, a3], 48
+
+/* lv_bdr_fill_rect(a0 = gc, a1 = &rect_src, d0 = color_idx)
+ * Frame [d2,d3,a2,a3],48 -> (4..12,sp) GD_FillRect args, (16..23,sp) r, (24..31,sp) c. */
+lv_bdr_fill_rect:
+    mov   a0, a3                     /* a3 = gc */
+    mov   d0, d3                     /* d3 = color_idx */
+    mov   (0, a1), d0
+    mov   d0, (16, sp)
+    mov   (4, a1), d1
+    mov   d1, (20, sp)
+    movhu (16, sp), d0
+    exth  d0
+    movhu (20, sp), d1
+    exth  d1
+    cmp   d1, d0
+    bgt   .Lfr_done
+    movhu (18, sp), d0
+    exth  d0
+    movhu (22, sp), d1
+    exth  d1
+    cmp   d1, d0
+    bgt   .Lfr_done
+
+    mov   a3, a0
+    mov   sp, a1
+    add   16, a1
+    call  E140_GD_OFFSET_RECT, [], 4
+
+    mov   sp, a0
+    add   16, a0
+    mov   a3, a1
+    add   24, a1
+    mov   sp, a2
+    mov   a2, d0
+    add   24, d0
+    call  E140_GD_INTERSECT_RECT, [d2, d3, a2, a3], 32
+    exth  d0
+    cmp   0, d0
+    beq   .Lfr_done
+
+    movhu (24, sp), d0
+    exth  d0
+    movhu (26, sp), d1
+    exth  d1
+    movhu (28, sp), d2
+    exth  d2
+    mov   d2, a1
+    movhu (30, sp), d2
+    exth  d2
+    mov   d2, (4, sp)
+    mov   d3, (8, sp)
+    movhu (66, a3), d2
+    exth  d2
+    mov   d2, (12, sp)
+    mov   a3, a0
+    call  E140_GD_FILL_RECT, [d2, d3, a2, a3], 60
+.Lfr_done:
+    ret   [d2, d3, a2, a3], 48
+
+/* ============================================================================
  * Read-only Data Tables (never executed)
  * ============================================================================ */
     .balign 4
@@ -547,3 +1094,45 @@ bd_btab:
     .byte 0xb0, 0xb8, 0xb0, 0xb0, 0xb0, 0xb8
 bd_mtab:
     .byte 0, 0, 2, 3, 4, 4
+
+    .balign 4
+lv_bdr_ptr_ptr:
+    .long lv_bdr_fake_hdr
+lv_bdr_fake_hdr:
+    .hword 10                        /* +0  fmt = 10 -> 0x60d4453c returns 1 (transparent) */
+    .hword 640                       /* +2  w   = 640 */
+    .hword 480                       /* +4  h   = 480 */
+    .hword 8                         /* +6  bpp = 8 */
+    .hword 1                         /* +8  flags = 1 */
+    .hword 0                         /* +10 pad */
+    .long  0                         /* +12 size = 0 */
+    .long  0                         /* +16 data = 0 */
+    .long  0                         /* +20 trans = 0 */
+
+    .balign 4
+lv_rect_tbl:
+    /* 21 x {u16 x0, u16 y0, u16 x1, u16 y1} = 168 B (3 display modes x 7 aspects) */
+    /* Mode 0: Rear LCD (720x480, square px) */
+    .hword  40,   0, 679, 479        /* 0 -> id 1 (4:3,  640x480) */
+    .hword   0,   0, 719, 479        /* 1 -> id 2 (3:2,  720x480) */
+    .hword   0,  37, 719, 441        /* 2 -> id 3 (16:9, 720x405) */
+    .hword 120,   0, 599, 479        /* 3 -> id 4 (1:1,  480x480) */
+    .hword 180,   0, 539, 479        /* 4 -> id 9 (3:4,  360x480) */
+    .hword   0, 105, 719, 374        /* 5 -> id 6 (XPan, 720x270) */
+    .hword   0,  87, 719, 392        /* 6 -> id 7 (21:9, 720x306) */
+    /* Mode 1: EVF (640x480, square px) */
+    .hword   0,   0, 639, 479        /* 0 -> id 1 (4:3,  640x480) */
+    .hword   0,  27, 639, 452        /* 1 -> id 2 (3:2,  640x426) */
+    .hword   0,  60, 639, 419        /* 2 -> id 3 (16:9, 640x360) */
+    .hword  80,   0, 559, 479        /* 3 -> id 4 (1:1,  480x480) */
+    .hword 140,   0, 499, 479        /* 4 -> id 9 (3:4,  360x480) */
+    .hword   0, 120, 639, 359        /* 5 -> id 6 (XPan, 640x240) */
+    .hword   0, 104, 639, 375        /* 6 -> id 7 (21:9, 640x272) */
+    /* Mode 2: HDMI 16:9 TV (720x480, anamorphic DAR ~54/64) */
+    .hword  90,   0, 629, 479        /* 0 -> id 1 (4:3,  540x480) */
+    .hword  56,   0, 663, 479        /* 1 -> id 2 (3:2,  608x480) */
+    .hword   0,   0, 719, 479        /* 2 -> id 3 (16:9, 720x480) */
+    .hword 157,   0, 562, 479        /* 3 -> id 4 (1:1,  406x480) */
+    .hword 208,   0, 511, 479        /* 4 -> id 9 (3:4,  304x480) */
+    .hword   0,  80, 719, 399        /* 5 -> id 6 (XPan, 720x320) */
+    .hword   0,  59, 719, 420        /* 6 -> id 7 (21:9, 720x362) */
