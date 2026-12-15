@@ -1049,6 +1049,24 @@ json.dump(spec, open('${maxJson}', 'w'))
   if (ml.status !== 0) throw new Error(`verify_movie_log_emu (max stack) failed:\n${ml.stdout}\n${ml.stderr}`);
   const gv = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
   if (gv.status !== 0) throw new Error(`verify_section_gate_emu (max stack) failed:\n${gv.stdout}\n${gv.stderr}`);
+  // #144 photo borders: the three border verifiers on the border target (full-ux + --border + still-only gate) and the
+  // max stack (--xpan + every flag). Own recipes, so this runs without a prior --package-all.
+  const borderJson = tp('e140_both_full_ux_border.json');
+  const bb = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_border'], version='0.5', film_entry='both', layout='v2')
+json.dump(spec, open('${borderJson}', 'w'))
+`], { timeout: 600000 });
+  if (bb.status !== 0) throw new Error(`caduceus_both_full_ux_border build failed:\n${bb.stdout}\n${bb.stderr}`);
+  for (const v of ['verify_border_emu.mjs', 'verify_border_sidebar_emu.mjs', 'verify_border_lv_emu.mjs']) {
+    const r = runCmd('node', [`port/scripts/emu_harness/${v}`],
+      { env: { ...process.env, E140_EDITS: borderJson, E140_EDITS_MAX: maxJson }, timeout: 1500000 });
+    if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
+    log(`  #144 ${v}: ${r.stdout.trim().split('\n').pop()}`);
+  }
   await withEmuSession(
     'caduceus_both_full_ux_max_boot',
     [maxJson],
