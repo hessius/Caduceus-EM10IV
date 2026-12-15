@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T18:46:30.810Z
+**Date:** 2026-12-15T19:23:32.391Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 5c9903b3580bdb75eb440fc963557945eb0a2533f5e8092405c5cae1c795c7ba
-- Build 2 SHA256SUMS hash: 5c9903b3580bdb75eb440fc963557945eb0a2533f5e8092405c5cae1c795c7ba
+- Build 1 SHA256SUMS hash: 281fb4f464e7a8eab3cb864ba4a732a8b5259f7e8d62a3f73ab9ae397114af60
+- Build 2 SHA256SUMS hash: 281fb4f464e7a8eab3cb864ba4a732a8b5259f7e8d62a3f73ab9ae397114af60
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 40 targets (PASS)
-- clr aN instructions: 0 (PASS across 40 targets)
-- OE re-parse & checksum: PASS across 40 targets
+- Inter-section gap bytes: 0 across all 41 targets (PASS)
+- clr aN instructions: 0 (PASS across 41 targets)
+- OE re-parse & checksum: PASS across 41 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -241,6 +241,8 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan+border: 507 edits pass both audits
+  release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 movie_rate full-ux: 335 edits pass both audits
   release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 506 edits pass both audits
@@ -248,11 +250,18 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 rc5 flags + crash_log: 339 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 509 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 rc5 flags + crash_log + border: 515 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 521 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 328 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
   early pools (Sec 1/7/2): 650 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
+  #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
