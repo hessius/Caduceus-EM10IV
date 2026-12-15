@@ -65,9 +65,12 @@ POOL_WINDOWS = ((TABLES_AT + 344, 0x61228000), (HDRS_AT + 96, 0x6122BC00), (0x61
 # ranges (beyond CODE_AT..LIMIT) this module writes in the Sec 6 extension; module_layout/fw.py reserve them
 EXT_WINDOWS = ((0x6122B600, 0x6122BC00), (TABLES_AT, 0x61228000), (0x6122BCB0, 0x6122C000))
 # box geometry: record WxH, box x, y, w, h, text band start row inside the box
-GEO = {"A": (50, 38, 4, 6, 42, 26, 5), "B": (64, 48, 5, 8, 54, 33, 6)}
+GEO = {"A": (50, 38, 4, 6, 42, 26, 5), "B": (64, 48, 5, 8, 54, 33, 7)}
 A_BOX, B_GRAD = 0x16, ((3, 0x70), (5, 0x6F), (8, 0x6E), (12, 0x6D), (16, 0x66), (22, 0x5C), (27, 0x5D), (29, 0x65), (33, 0x67))
 DIGIT = 0x10
+# tile characters -> palette index; '.' = box colour. '=' / '+' are anti-aliased edge pixels (A: 0x18 dark / 0x17 mid,
+# B: 0x5a mid only; B has no dark edge colour, so '=' is the digit colour there).
+TILE_PIX = {"A": {"#": DIGIT, "=": 0x18, "+": 0x17}, "B": {"#": DIGIT, "=": DIGIT, "+": 0x5A}}
 
 
 def load_tiles() -> dict[str, list[str]]:
@@ -132,9 +135,9 @@ def icon_rows(key: str, band: list[str]) -> list[bytes]:
             px[bx] = px[bx + bw - 1] = 0                       # box corners
         if 0 <= r - ty < len(band):
             for x, ch in enumerate(band[r - ty]):
-                assert ch in "#.", f"[{key}] bad tile char {ch!r}"
-                if ch == "#":
-                    px[bx + x] = DIGIT
+                assert ch == "." or ch in TILE_PIX[key[0]], f"[{key}] bad tile char {ch!r}"
+                if ch != ".":
+                    px[bx + x] = TILE_PIX[key[0]][ch]
         assert len(px) == W
         out.append(packbits_row(px))
     return out
