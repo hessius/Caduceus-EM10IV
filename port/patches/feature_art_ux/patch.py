@@ -53,6 +53,21 @@ SB_VIEWER_INIT = 0x60D59EA5
 SB_LBL_EMPTY_STR = 0x60FBB3BC
 SETTINGS_MGR = 0x607F2719
 
+# ART sidebar 6-row virtual scroll hook sites (installed only when feature_border is enabled)
+SB_ROW5_SITE = 0x60D5E891        # 10 B: cmp 0,d2; bne +5; jmp 0x60d5ea26; jmp 0x60d5ea1e
+SB_ROW5_EXPECT = "aa00c905cc9101cc8601"
+SB_VSCROLL_SITE = 0x60D5A5EF     # 5 B: exthu d0; cmp 3,d0; bne 0x60d5a613
+SB_VSCROLL_EXPECT = "1ca003c921"
+SB_ROW2_CNT_SITE = 0x60D5A30C    # 6 B: mov (52,sp),d0; mov (20,sp),a0; movbu d0,(a0)
+SB_ROW2_CNT_EXPECT = "58345c14f050"
+SB_ROW5_UPD_SITE = 0x60D5A0BF    # 10 B: cmp 4,d0; bne +5; jmp 0x60d5a320; jmp 0x60d5a32c
+SB_ROW5_UPD_EXPECT = "a004c905cc5d02cc6602"
+SB_TOUCH_VROW_SITE = 0x60D5E740  # 5 B: exthu d0; exthu d1; cmp d1,d0; bge 0x60d5e750
+SB_TOUCH_VROW_EXPECT = "1c1da4c20d"
+SB_HORIZ_FLAG = 0x61FB3AD6
+DISP_PUBLISH = 0x60CFA607
+LABEL_BY_VALUE = 0x60DEAECA
+
 # Global osd_icon_draw hook (0x60d05896) -> dynamic Film Sim badges (LV bottom-left & Quick Menu)
 OSD_ICON_DRAW_SITE = 0x60D05896
 OSD_ICON_DRAW_EXPECT = "938683b500c905"   # mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne 0x60d058a0
@@ -170,6 +185,11 @@ BORDER_VAL_ENTRIES = (
     (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
     (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
 )
+SB_BORDER_VAL_ENTRIES = (
+    (0, 0x7F360004),
+    (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
+    (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
+)
 MAX_ART_ITEMS = 12                  # largest stock ART page item count the build has seen; fail loudly past it
 
 
@@ -216,6 +236,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         menu_blob += struct.pack("<2I", vals_ptr, len(strs))
         sb_row_descs.append(desc_ptr)
     sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
+    sb_row5_vals_ptr = 0
+    if border_row:
+        sb_row5_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        for val_stored, strw in SB_BORDER_VAL_ENTRIES:
+            menu_blob += struct.pack("<3I", val_stored, strw, SB_LBL_EMPTY_STR)
 
     asm_syms = {
         "E140_P_GET": syms["p_get"],
@@ -234,7 +259,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SETTINGS_MGR": SETTINGS_MGR,
         "E140_SB_ROWS_CHK_DT": 0x60DE29B4,
         "E140_SB_ROWS_FIVE": 0x60DE29B8,
+        "E140_SB_ROWS_STORE": 0x60DE29C6,
         "E140_SB_ROW_DONE": 0x60D5EA26,
+        "E140_SB_ROW_FALLBACK": 0x60D5EA1E,
         "E140_SB_ROW2_RESUME": 0x60D5E8A2,
         "E140_SB_ROW3_RESUME": 0x60D5E92A,
         "E140_SB_ROW4_RESUME": 0x60D5E99D,
@@ -244,8 +271,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_LBL_ROW2": sb_row2_desc,
         "E140_SB_LBL_ROW3": sb_row3_desc,
         "E140_SB_LBL_ROW4": sb_row4_desc,
+        "E140_SB_LBL_ROW5_ARR": sb_row5_vals_ptr,
         "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
         "E140_SB_LBLS_RESUME": 0x60D59D9E,
+        "E140_SB_VSCROLL_THREE": 0x60D5A5F4,
+        "E140_SB_VSCROLL_FIVE": 0x60D5A613,
+        "E140_SB_ROW2_CNT_RESUME": 0x60D5A312,
+        "E140_SB_UPD_ROW4": 0x60D5A320,
+        "E140_SB_UPD_DEF": 0x60D5A32C,
+        "E140_SB_UPD_DONE": 0x60D5A332,
+        "E140_SB_TOUCH_DOWN": 0x60D5E745,
+        "E140_SB_TOUCH_UP_OR_EQ": 0x60D5E750,
+        "E140_SB_HORIZ_FLAG": SB_HORIZ_FLAG,
+        "E140_DISP_PUBLISH": DISP_PUBLISH,
+        "E140_LABEL_BY_VALUE": LABEL_BY_VALUE,
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
         "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
         "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
@@ -298,8 +337,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     ]
     allowlisted = [(site, site + length)]
 
-    for h_site, h_len, h_exp, h_tgt, h_why in (
-        (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"], "ART sidebar row count 3->5 -> ux_art_sb_rows"),
+    hook_list = [
+        (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"],
+         "ART sidebar row count -> ux_art_sb_rows" + (" (6 rows w/ Border)" if border_row else " (5 rows)")),
         (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
         (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
         (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
@@ -311,7 +351,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SCP_PM_TAG_SITE, 7, SCP_PM_TAG_EXPECT, out["scp_pm_tag_hook"], "LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook)"),
         (SCP_PM_SHOW_SITE, 7, SCP_PM_SHOW_EXPECT, out["scp_pm_show_hook"], "LV SCP Picture Mode tile: show slot badge in icon widget 202 (scp_pm_show_hook)"),
         (SCP_PM_RECT_SITE, 7, SCP_PM_RECT_EXPECT, out["scp_pm_rect_hook"], "LV SCP Picture Mode tile: restore widget 202 stock rect (scp_pm_rect_hook)"),
-    ):
+    ]
+    if border_row:
+        hook_list.extend([
+            (SB_ROW5_SITE, 10, SB_ROW5_EXPECT, out["ux_art_sb_row5"], "ART sidebar row 5 -> sid 878 Border (ux_art_sb_row5)"),
+            (SB_VSCROLL_SITE, 5, SB_VSCROLL_EXPECT, out["ux_art_sb_vscroll"], "ART sidebar virtual scroll viewport [1..5] (ux_art_sb_vscroll)"),
+            (SB_ROW2_CNT_SITE, 6, SB_ROW2_CNT_EXPECT, out["ux_art_sb_row2_cnt"], "ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt)"),
+            (SB_ROW5_UPD_SITE, 10, SB_ROW5_UPD_EXPECT, out["ux_art_sb_row5_upd"], "ART sidebar row 5 Border strip & banner (ux_art_sb_row5_upd)"),
+            (SB_TOUCH_VROW_SITE, 5, SB_TOUCH_VROW_EXPECT, out["ux_art_sb_touch_vrow"], "ART sidebar touch slot remap when row==5 (ux_art_sb_touch_vrow)"),
+        ])
+    for h_site, h_len, h_exp, h_tgt, h_why in hook_list:
         edits.append({
             "kind": "0x100",
             "addr": f"0x{h_site:08x}",
@@ -749,5 +798,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_hl_stage": hex(out["ux_hl_stage"]),
             "ux_glow_lv": hex(out["ux_glow_lv"]),
             **({"ux_border_level": hex(out["ux_border_level"])} if "ux_border_level" in out else {}),
+            **({k: hex(out[k]) for k in ("ux_art_sb_row5", "ux_art_sb_vscroll", "ux_art_sb_row2_cnt",
+                                          "ux_art_sb_row5_upd", "ux_sb_update_border", "ux_art_sb_touch_vrow")
+                if k in out}),
         },
     }
