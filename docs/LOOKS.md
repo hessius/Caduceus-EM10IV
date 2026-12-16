@@ -18,8 +18,8 @@ OM-3 and E-M1 II ports. Looks and `pk1_` share codes stay portable.
    is byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
 5. Reboot the camera (looks auto-load on boot).
 
-The sample pack in `dist/<version>/EM10MOD/LOOKS.BIN` contains four diagnostic looks:
-`Portra Warm`, `Velvia Pop`, `Classic Chrome`, `Diag Shift`. Replace it with your own pack.
+The build includes a 32-look starter pack (`Portra 400`, `Ektar 100`, `Gold 200` and more) in
+`dist/<version>/EM10MOD/LOOKS.BIN`. Replace it with your own pack whenever you like.
 
 A pack can contain **1–32** looks. A **31-look pack** has been camera-tested on the ART implementation and
 on the latest Color Creator build (the pack loads and its looks apply); the 32-look pack remains
@@ -32,11 +32,12 @@ emulator-verified. Color Creator exposes up to 30 look positions via its Hue whe
 | 12-sector Hue / Lightness / Saturation | ✅ | full `color_selector` → `color_builder` path |
 | Blacks / Whites tone | ✅ | 256-entry u16 tone LUT remap |
 | v4 colour matrix (6 values) | ✅ | `N = L * M` on the stock CCM |
-| Base curve (`v4` +0) | ❌ | ignored; the stock tone curve is used |
-| Highlights / Midtones / Shadows | ❌ | camera-native H/S still works |
-| Glow / halation / clarity / vignette | ❌ | not implemented on this port |
-| Grain / art effect | ❌ | not implemented on this port |
-| Monochrome class/tint | ❌ | colour looks only in `v0.1.0` |
+| Base curve (`v4` +0) | ✅ | since v0.3.0 |
+| Highlights / Midtones / Shadows | ✅ | since v0.3.0 |
+| Split tone (shadow and highlight tint) | ✅ | since v0.3.0 |
+| Grain, halation, glow, clarity | ✅ | Art menu only, photos only |
+| Vignette, stock art effect | ❌ | not implemented on this port |
+| Monochrome class/tint | ❌ | black-and-white looks use the saturation settings instead |
 | WB shift (A–B / G–M) | ⚠️ | the camera's own WB shift still applies; Color Creator's stock wheel tint is bypassed for active looks |
 
 Unsupported fields are ignored, not corrupted. They stay in the file so the same look can be exported to
@@ -89,9 +90,6 @@ small badge.
 
 ## 4. Color Creator slot map (up to 30)
 
-> Color Creator is a **separate build** (`--ux color_creator`); the `v0.1.0` ART artifact does not include
-> `feature_film_sims` and leaves Color Creator stock.
-
 Select *Picture Mode → Color Creator*. The **Hue** value selects the look:
 
 | Color Creator Hue | Look |
@@ -101,18 +99,15 @@ Select *Picture Mode → Color Creator*. The **Hue** value selects the look:
 | … | … |
 | 29 | look 29 |
 
-Hue values at or above the number of looks in the file keep **stock** Color Creator behaviour. Vividness
-and Highlight/Shadow remain camera controls.
+Hue values at or above the number of looks in the file keep **stock** Color Creator behaviour.
 
-> **Coming with the ART + Color Creator build (not yet released):** Color Creator becomes the *colour mode*.
-> It applies the look's colour and tone (HSL, matrix, Blacks/Whites, base curve, split tone), and Vividness,
+> Color Creator is the *colour mode* (since v0.4.1; builds made with `--art-only` leave it stock). It applies the look's colour and tone (HSL, matrix, Blacks/Whites, base curve, split tone), and Vividness,
 > Highlight and Shadow trim the selected look. Grain, halation, glow and Sharpness Off are applied in the ART
 > rows only, so pick a look in Color Creator for the colour alone and in ART for the full film sim. Sharpness
 > in Color Creator is the camera's own control.
 
-The stock Color Creator wheel tint is bypassed when a Caduceus look is active **in the `--ux color_creator`
-build** (the `cc_wb` hook lives in `feature_film_sims`, not in the ART release), so the look's own colour
-matrix is not contaminated. Manual WB shift (A–B / G–M) is still applied.
+The stock Color Creator wheel tint is bypassed when a Caduceus look is active, so it does not change the look's own
+colours. Manual WB shift (A–B / G–M) is still applied.
 
 ## 5. Diagnostics
 

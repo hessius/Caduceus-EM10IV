@@ -157,3 +157,20 @@ The three probe ranges (Sec 1 ext, Sec 7 ext, Sec 6 rest) are confirmed loaded a
 | `feature_art_ux` sidebar scroll + Border row | Sec 6 ext | included in `feature_art_ux` | 5 + 1 hooks in Sec 6 sites, 0 gates |
 | Hook sites | Sec 6 | 8 + 7 + 8 B displaced (LV) | `0x60e2755c`, `0x60d9a1b6`, `0x60d058a0` |
 
+## 10. Free space at v0.5.0 (counted from built recipes, 2026-12-16)
+
+| Area | Size | v0.5.0 defaults, free | rc7 + IR swap, free |
+|---|---:|---:|---:|
+| Sec 1 tail (early) | 1928 | 1139 | 1106 |
+| Sec 2 tail (early) | 368 | **5** | **5** |
+| Sec 3 tail | 1856 | 456 | 456 |
+| Sec 5 tail | 448 | 88 | 88 |
+| Sec 6 tail | 632 | 50 | 50 |
+| Sec 7 tail | 920 | 895 | 895 |
+| Sec 9 tail | 1580 | 404 | 404 |
+| Movable window `0x61225000..0x61227000` | 8192 | 2299 | 2299 |
+| `art_ux` code / tables | 8192 / 24576 | 1932 / 7932 | 1932 / 7932 |
+
+Borders and the crash logger together use 586 B of the Sec 1 tail, 2441 B of the movable window and none of the Sec 2 tail.
+All 256 installer combinations fit. The three ranges from the space probe (192,512 B after Sec 1, 278,528 B after Sec 7,
+634,880 B after Sec 6) are still unused; check them once more on camera after heavy use before building on them.

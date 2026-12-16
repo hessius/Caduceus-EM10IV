@@ -4,6 +4,7 @@ palette levels the encoder in patch.py knows: '.' box, '+' mid edge, '=' dark ed
 
     python3 port/patches/feature_aspect_pano/gen_tiles.py
 """
+from __future__ import annotations
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CFG = {'A6': ('XPan', 42, 17, (9, 7, 6, 6), 2, 2.4), 'A7': ('21:9', 42, 17, (8, 5, 3, 8), 3, 2.4),

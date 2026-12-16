@@ -13,16 +13,20 @@ Read [`AGENTS.md`](../AGENTS.md) first: it holds the hard safety rules. Verified
 ## Building and testing
 
 - Rebuild the current release without a toolchain:
-  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0`
+  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0`
 - Release build from source (needs MN10300 binutils, `bash port/scripts/setup_toolchain.sh`):
-  `python3 port/scripts/build_em10iv.py --release v0.4.0 --film-entry full-art --sharp-off --fw-version 0.4`
+  `python3 port/scripts/build_em10iv.py --release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5`
 - Full emulator regression (needs `refs/om-emu`): `node port/scripts/test_em10iv_emu.mjs`
 - All development targets and the binary audit: `python3 port/scripts/build_em10iv.py --package-all`
-- Boot the exact release artifact: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.4.0 --ux art`
+- Boot the exact release artifact: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.5.0 --ux art`
 - README screenshots: `node port/scripts/emu_harness/capture_readme_shots.mjs`
 
-The `Build Caduceus` launchers drive `port/scripts/caduceus_install.py`, which builds development feature sets,
-not the published release.
+The `Build Caduceus` launchers drive `port/scripts/caduceus_install.py`, which applies the published release recipe and
+the stored option combinations in its `variants.json`. For a new release, build the recipe, then update `RELEASE_TAG` there.
+
+**Diagnostic builds.** `--rs-probe`, `--space-probe` and `--space-probe-early` are test tools for developers. They are
+never part of a release and the installer doesn't offer them. The shutter probe is the starting point for #123; the
+space probe is needed once more before anything uses the extra memory areas it found (`port/docs/space_sources.md`).
 
 ## Repository layout
 

@@ -11,7 +11,7 @@ no phone app.
   <img src="docs/images/v0.3.0/01-picture-mode-looks.png" width="400" alt="Camera menu listing film looks by name: Portra 400, Portra 160, Ektar 100">
   <img src="docs/images/v0.3.0/02-art-submenu-split-tone.png" width="400" alt="Camera menu with Grain, Halation and colour tint settings for one look">
 </p>
-<p align="center"><sub>The camera's own menus, captured in an emulator from version 0.3. Look names and rows differ slightly in 0.4.</sub></p>
+<p align="center"><sub>The camera's own menus, captured in an emulator from version 0.3. Look names and rows differ slightly in newer versions.</sub></p>
 
 > [!WARNING]
 > **You are modifying your camera's firmware, at your own risk.** A failed or wrong update can leave the
@@ -38,7 +38,12 @@ you make your own.
 - **Softer, less "digital" JPEGs:** in-camera sharpening is off by default for photos taken with a look.
 - **Lowest shutter speed for Auto ISO:** stop P and A modes from dropping to a blurry shutter speed.
 - **A truer screen:** corrects a slight magenta cast on the rear display.
+- **Photo borders:** add a white or black frame to your JPEGs, in five widths. Off until you choose one.
+- **Smooth video with looks:** film looks work in 4K and Full HD at the full frame rate. Video gets the look's
+  colours; grain, halation and glow are for photos only.
 - **Upright vertical videos:** clips filmed with the camera on its side play the right way up on computers and phones.
+- **Extra options you can switch on:** XPan (65:24) and 21:9 photo formats, flat "log" video for colour grading,
+  and 4K at 150 Mbit/s.
 - **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
 - **You can go back.** Every build includes a file that restores the official firmware.
 
@@ -78,30 +83,31 @@ the file rather than build something untested.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install numpy
-.venv/bin/python port/scripts/build_em10iv.py --from-edits port/releases/v0.4.1/edits.json --dist dist/v0.4.1
+.venv/bin/python port/scripts/build_em10iv.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0
 ```
 
 On Windows, use `python` instead of `python3`, and `.venv/Scripts/` instead of `.venv/bin/`.
 
-Your files are now in `dist/v0.4.1/`.
+Your files are now in `dist/v0.5.0/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
 
-**Options:** Color Creator looks and upright vertical videos are on. 4K at 150 Mbit/s (needs a V30 card) and IR
-swap (infrared-converted cameras only) are off. Every feature, and how to turn it on or off:
-[Features and options](docs/INSTALL.md#features-and-options).
+**Options:** these are on unless you turn them off: Color Creator looks, upright vertical videos, photo borders and
+the crash logger. These are off unless you turn them on: XPan and 21:9, log video, 4K at 150 Mbit/s (needs a V30
+card) and IR swap (infrared-converted cameras only). The commands above build the standard set; the double-click
+installer asks. Every feature, and how to turn it on or off: [Features and options](docs/INSTALL.md#features-and-options).
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.1/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.0/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
 4. **Hold OK while switching the camera on**, until the status light comes on.
 5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
 6. When the light **blinks steadily**, it is finished. Switch off and on again.
-7. *Setup → Firmware* should read **Caduceus 0.4**.
+7. *Setup → Firmware* should read **Caduceus 0.5**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
@@ -115,7 +121,8 @@ Every look can be used in two ways. Both use the same looks, in the same order.
 | Colours, contrast, shadow/highlight tints | ✅ | ✅ |
 | Grain, halation, glow, clarity | ✅ | — |
 | Sharpening | off by default | the camera's normal Sharpness setting |
-| Quick adjustments | grain, halation, glow, sharpness, tints | Vividness, Highlight, Shadow |
+| Photo borders | ✅ | — |
+| Quick adjustments | grain, halation, glow, sharpness, tints, border | Vividness, Highlight, Shadow |
 
 Use the Art menu when you want the finished film photo. Use Color Creator when you only want the look's
 colours, for a cleaner JPEG.
@@ -124,6 +131,8 @@ colours, for a cleaner JPEG.
 - **Pick a look:** turn the mode dial to **ART**, or choose one under **Picture Mode**.
 - **Adjust it:** in Picture Mode, highlight a look and press **right** for grain, halation, glow, sharpness
   and tint settings. Leave a setting on **Look** to use what the look was designed with.
+- **Add a border:** choose **Border** in the same menu: White +1 to +5 or Black -1 to -5, where 5 is the widest. It
+  applies to every look and is added to the JPEG only.
 
 **Color Creator (colour only)**
 - **Pick a look:** choose **Picture Mode → Color Creator** and turn the **Hue** wheel. Each step is the next
@@ -144,10 +153,13 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 
 ## Good to know
 
-- **Tested on a real camera:** version 0.4.1 passed its checks on an E-M10 IV, and restoring the official
-  firmware was tested earlier in the project. It is a hobby project, so expect rough edges.
+- **Tested on a real camera:** the features in version 0.5 were tested on an E-M10 IV in the builds leading up to
+  it ([test log](port/docs/test_logs/phase4_hardware.md)), and restoring the official firmware was tested earlier in the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
   Removing the battery recovered the camera.
+- **If the camera ever crashes,** start it again with the card in and wait 10 seconds. It may then save a file
+  called `EM10MOD/CRASH.BIN`, which helps find the cause. Please attach it when you report the problem.
+- **4K at 150 Mbit/s can stutter when played in the camera.** The files play normally on a computer.
 - **Color Creator has no grain or glow, by design.** It is the colour-only way to use a look. Pick the same
   look in the Art menu for the full effect.
 - **It cannot add hardware features** such as phase-detect autofocus, subject tracking or charging while in use.

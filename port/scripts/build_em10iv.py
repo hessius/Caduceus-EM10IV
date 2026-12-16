@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 import module_layout as ml
@@ -1015,7 +1016,7 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot")
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1033,11 +1034,53 @@ def variant_key(film_entry: str, flags) -> str:
     return f"{film_entry}:" + ",".join(f for f in OPTIONAL_RELEASE_FLAGS if f in flags)
 
 
+_VARIANT_ARGS: tuple | None = None
+
+
+def _variant_init(*shared) -> None:
+    global _VARIANT_ARGS
+    _VARIANT_ARGS = shared
+
+
+def _variant_worker(job: tuple):
+    """One option combination in a worker process -> (spec, None), or (None, reason) when it does not fit."""
+    entry, flags = job
+    cfg, by_kind, tag, ux, fw_version, layout, notes = _VARIANT_ARGS
+    try:
+        spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
+                                              [RELEASE_FLAG_MODULES[f] for f in flags], layout, notes)
+    except RuntimeError as exc:
+        if not is_fit_error(exc):
+            raise
+        return None, str(exc)
+    return spec, None
+
+
+def build_specs_parallel(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, layout: str | None,
+                         notes: list[str] | None, jobs: list[tuple]):
+    """Yield (spec, reason) per (film_entry, flags) job, in job order (256 combinations at about 5 s each)."""
+    main_only = {0x100: {"dec": by_kind[0x100]["dec"]}}
+    with ProcessPoolExecutor(initializer=_variant_init,
+                             initargs=(cfg, main_only, tag, ux, fw_version, layout, notes)) as pool:
+        yield from pool.map(_variant_worker, jobs)
+
+
+def dump_variants(stored: dict) -> str:
+    """variants.json text: one line per pool edit and per variant (the index lists would fill 100k lines)."""
+    def block(d: dict) -> str:
+        return "{\n" + ",\n".join(f"  {json.dumps(k)}: " + json.dumps(d[k], sort_keys=True, separators=(",", ":"))
+                                  for k in sorted(d)) + "\n }"
+    parts = [' "pool": [\n' + ",\n".join("  " + json.dumps(e, sort_keys=True, separators=(",", ":"))
+                                         for e in stored["pool"]) + "\n ]"]
+    parts += [f' "{k}": ' + block(stored[k]) for k in ("unavailable", "variants") if k in stored]
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
 def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
                            film_entry: str, base_flags: list[str], base_spec: dict,
                            layout: str | None = None) -> dict:
     """Every optional-flag combination as a delta against base_spec: {"pool": [edits not in the base],
-    "variants": {key: {changed top-level keys, "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
+    "variants": {key: {changed top-level keys, "drop": [removed ones], "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
     apply_release(variant=...) rebuilds the full spec. Combinations that do not fit are listed (with the
     reason) under "unavailable" (key present only when non-empty) and printed."""
     _refuse_frozen(layout)
@@ -1058,6 +1101,7 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
     base_key = variant_key(film_entry, base_flags)
     out = {}
     unavailable = {}
+    jobs, keys = [], []
     for entry in [film_entry] + ALT_FILM_ENTRIES.get(film_entry, []):
         if "feature_sec6_ext" not in release_modules(ux, entry)[0]:
             continue
@@ -1067,21 +1111,22 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
             key = variant_key(entry, flags)
             if key == base_key:
                 continue
-            try:
-                spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
-                                                      [RELEASE_FLAG_MODULES[f] for f in flags], layout,
-                                                      base_spec["release"].get("notes"))
-            except RuntimeError as exc:
-                if not is_fit_error(exc):
-                    raise
-                unavailable[key] = str(exc)
-                print(f"[variants] {key}: DOES NOT FIT, left out ({exc})")
-                continue
-            # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
-            delta = {k: v for k, v in spec.items()
-                     if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
-            delta["edits"] = [ref(e) for e in spec["edits"]]
-            out[key] = delta
+            jobs.append((entry, flags))
+            keys.append(key)
+    specs = build_specs_parallel(cfg, by_kind, tag, ux, fw_version, layout, base_spec["release"].get("notes"), jobs)
+    for key, (spec, reason) in zip(keys, specs):
+        if spec is None:
+            unavailable[key] = reason
+            print(f"[variants] {key}: DOES NOT FIT, left out ({reason})")
+            continue
+        # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
+        delta = {k: v for k, v in spec.items()
+                 if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
+        drop = sorted(k for k in base_spec if k not in spec and k != "allowlisted_sites")
+        if drop:
+            delta["drop"] = drop   # top-level blocks of a module this combination leaves out (crash_log)
+        delta["edits"] = [ref(e) for e in spec["edits"]]
+        out[key] = delta
     stored = {"pool": pool, "variants": out}
     if unavailable:
         stored["unavailable"] = unavailable
@@ -1096,8 +1141,8 @@ def resolve_variant(spec: dict, stored: dict, key: str) -> dict:
         raise RuntimeError(f"no release variant {key!r}; known: {', '.join(sorted(variants)) or 'none'}")
     delta = variants[key]
     base, pool = spec["edits"], stored["pool"]
-    out = {**{k: v for k, v in spec.items() if k != "allowlisted_sites"},
-           **{k: v for k, v in delta.items() if k != "edits"}}
+    out = {**{k: v for k, v in spec.items() if k != "allowlisted_sites" and k not in delta.get("drop", ())},
+           **{k: v for k, v in delta.items() if k not in ("edits", "drop")}}
     out["edits"] = [base[i] if i >= 0 else pool[-i - 1] for i in delta["edits"]]
     out["release"] = {**out["release"], "variant": key}
     return out
@@ -1141,7 +1186,7 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     if film_entry and "feature_sec6_ext" in spec["modules"]:
         base_flags = [f for f, m in RELEASE_FLAG_MODULES.items() if m in spec["modules"]]
         variants = build_release_variants(cfg, by_kind, tag, ux, fw_version, film_entry, base_flags, spec, layout)
-        new_var = json.dumps(variants, indent=1, sort_keys=True) + "\n"
+        new_var = dump_variants(variants)
         if variants_path.exists() and variants_path.read_text() != new_var and not force:
             raise RuntimeError(f"{variants_path} already exists and differs from this build; "
                                "bump the tag or pass --force-release")
@@ -1247,12 +1292,16 @@ def main():
                     help="With --release: add feature_movie_log (movie mode + Muted records the firmware's hidden "
                          "OM-Log curve, effect id 2001, #124)")
     ap.add_argument("--border", action="store_true",
-                    help="With --release: add feature_border (White +1..+5 / Black -1..-5 JPEG borders + ART Border row, #144)")
+                    help="With --release: add feature_border (White +1..+5 / Black -1..-5 JPEG borders + ART Border row, #144). "
+                         "On by default for full-art / full-ux in layout v2; the camera setting starts at Off")
+    ap.add_argument("--no-border", action="store_true", help="With --release: leave out feature_border")
     ap.add_argument("--rs-probe", action="store_true",
                     help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
                          "only at M 1/4000 single frame, no flash; everything else stock)")
     ap.add_argument("--crash-log", action="store_true",
-                    help="With --release: add feature_crash_log (crash record dump to EM10MOD/CRASH.BIN on NMI/WDT, #142)")
+                    help="With --release: add feature_crash_log (crash record dump to EM10MOD/CRASH.BIN on NMI/WDT, #142). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-crash-log", action="store_true", help="With --release: leave out feature_crash_log")
     ap.add_argument("--space-probe", action="store_true",
                     help="With --release: add feature_space_probe (DIAGNOSTIC camera probe: loads the Sec 1 / Sec 7 "
                          "extensions and the rest of the Sec 6 gap, checks marker blocks there and in the reset-head "
@@ -1294,7 +1343,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx"):
+    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1316,6 +1365,13 @@ def main():
                        "their ART filter (e.g. 10 fps at 4K 30p in the Soft Focus slot). Use --layout v2.")
                 release_notes.append(msg)
                 print(f"WARNING: {msg}", file=sys.stderr)
+        # #144 / #142: borders and the crash logger are on by default from v0.5.0 (layout v2). Diagnostic space probes
+        # stay minimal, and a border needs the still-only job gate, so --no-movie-still-fx also leaves it out.
+        if (args.layout or DEFAULT_LAYOUT) == "v2" and not (args.space_probe or args.space_probe_early):
+            if not args.no_border and args.movie_still_fx:
+                args.border = True
+            if not args.no_crash_log:
+                args.crash_log = True
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "

@@ -1,5 +1,41 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.5.0 — Photo borders, smooth video with looks, crash logger, XPan and log options (release candidate)
+
+> **Status:** release candidate. The features below passed on camera in `v0.5.0-rc6-test2` (2026-12-15,
+> `port/docs/test_logs/phase4_hardware.md` §35), except where noted. `v0.5.0-rc7` fixes two menu icon faults and the
+> v0.5.0 image uses the default options; both are `emulator-only` until their camera tests (§36, §37).
+> Build: `--release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5`. Firmware screen: Caduceus 0.5.
+
+### New, on by default
+- **Photo borders (#144):** a **Border** row in the Art menu adds a white (+1 to +5) or black (-1 to -5) frame to the JPEG,
+  with a live view preview. It starts at Off. RAW, video and Color Creator are unchanged. `--no-border` leaves it out.
+- **Full frame rate for video with looks:** some looks inherited a stock limit of 10 frames per second or less at
+  4K 30p. 4K 30p with Split Glow, Gold 200 and HP5 Plus is now smooth.
+- **Grain, halation and glow are for photos only:** videos keep the look's colours, tone, base curve and split tone.
+- **Crash logger (#142):** saves `EM10MOD/CRASH.BIN` at the first start after a crash. `--no-crash-log` leaves it out.
+  Normal use is camera-tested; saving a real crash is `emulator-only`, because none has happened on camera yet.
+
+### New, off by default
+- **XPan (65:24) and 21:9 photo formats (#38):** `--xpan`. Live view, focus point, menus and the info display follow the
+  format.
+- **Log video (#124):** `--movie-log`. Movie mode with Picture Mode **Muted** records the firmware's hidden log curve.
+
+### Changed
+- **Installer:** builds v0.5.0 and asks about photo borders, XPan and log video as well. New flags: `--xpan`, `--movie-log`,
+  `--no-border`, `--no-crash-log`. All option combinations still build without extra tools.
+- **Start-up:** code is placed in a new layout (#51) that waits for the part of the firmware it needs. This fixes the
+  start-up loops seen in early 0.5 test builds.
+- The docs now match what the current version does; several pages still described v0.1.
+
+### Known issues
+- 4K clips at 150 Mbit/s stutter when played in the camera. The files are fine.
+- XPan and 21:9: no grid lines in live view, and the focus area outline in the Super Control Panel keeps its 4:3 shape.
+- Recording with the mode dial on ART stopped by itself in one test build (rc5). It has worked since, but the cause was
+  not found.
+- A stock Art Effect left over in a filter slot can switch off grain and glow in photos with that look
+  (`port/docs/known_issues.md` §3b).
+
 ## v0.4.1 — Color Creator looks, upright vertical videos, installer options (`camera-tested`)
 
 > **Status:** `camera-tested` 2026-12-14: the release image passed the smoke test

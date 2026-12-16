@@ -56,6 +56,11 @@ def main() -> int:
         ("v2 full set + border + ir_swap + rs_probe", "v2", "full-ux",
          ["sharp_off", "ir_swap", "xpan", "video_rot", "movie_log", "movie_4k_150", "rs_probe", "movie_rate",
           "movie_still_fx", "crash_log", "border"], "feature_crash_log"),
+        # v0.5.0 release defaults (--sharp-off plus the flags the builder turns on itself), on both release bases
+        ("v2 v0.5.0 defaults full-ux", "v2", "full-ux",
+         ["sharp_off", "video_rot", "border", "movie_rate", "movie_still_fx", "crash_log"], "feature_border"),
+        ("v2 v0.5.0 defaults full-art", "v2", "full-art",
+         ["sharp_off", "video_rot", "border", "movie_rate", "movie_still_fx", "crash_log"], "feature_border"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0

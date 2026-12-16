@@ -541,20 +541,27 @@ async function testEntrypointMatrix() {
   try {
     const rel = runCmd('python3', [
       'port/scripts/build_em10iv.py', '--release', instTag, '--film-entry', 'full-ux', '--sharp-off',
-      '--fw-version', '0.4', '--dist', instRef,
-    ]);
+      '--fw-version', '0.5', '--dist', instRef,
+    ], { timeout: 1800000 });   // builds all 255 stored option combinations (about 4 min on 8 cores)
     if (rel.status !== 0) throw new Error(`installer test release failed:\n${rel.stdout}\n${rel.stderr}`);
     const relSpec = JSON.parse(fs.readFileSync(instRecipe, 'utf8'));
     assert.ok(relSpec.modules.includes('feature_video_rot'), '--release must include feature_video_rot by default');
-    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe]);
+    for (const m of ['feature_border', 'feature_crash_log', 'feature_movie_rate', 'feature_movie_still_fx']) {
+      assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.0)`);
+    }
+    for (const m of ['feature_aspect_pano', 'feature_movie_log', 'feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
+      assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
+    }
+    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe], { timeout: 1800000 });
     if (vcheck.status !== 0) throw new Error(`variants.json check failed:\n${vcheck.stdout}\n${vcheck.stderr}`);
     log(`- ${vcheck.stdout.trim().split('\n').pop()} (each == a direct source build)`);
     const same = (a, b) => ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN']
       .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
     const cases = [
       [[], null],
-      [['--art-only', '--no-video-rot'], 'full-art:'],
-      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot'],   // ir_swap no longer fits the legacy gate pools
+      [['--art-only', '--no-video-rot', '--no-border', '--no-crash-log'], 'full-art:'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,border,crash_log'],
+      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log'],
     ];
     for (const [opts, variant] of cases) {
       // HOME without the toolchain: options must not need it.
@@ -577,7 +584,7 @@ async function testEntrypointMatrix() {
   } finally {
     fs.rmSync(instRel, { recursive: true, force: true });
   }
-  log('- **installer: default == recipe; --art-only --no-video-rot and --movie-4k-150 == stored variants, no toolchain: PASS**');
+  log('- **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, and --xpan --movie-log --no-border == stored variants, no toolchain: PASS**');
 
   const irJson = tp('e140_both_ir.json');
   const irBuild = runCmd('python3', [

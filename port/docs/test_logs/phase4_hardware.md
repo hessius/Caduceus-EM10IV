@@ -1107,3 +1107,18 @@ Checklist (`emulator-only` until reported):
 - [ ] 5. Last: flash the restore card once to confirm recovery, then flash rc7 again.
 
 **Result:** pending.
+
+## 37. v0.5.0 release image: default options — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0/`, recipe `port/releases/v0.5.0/edits.json`, with `--film-entry full-ux --sharp-off --fw-version 0.5`. Borders (#144) and the crash logger (#142) are on by default from this release; video rotation, movie rate and still-only effects as before. Not included: XPan, movie log, 4K 150M, IR swap, probes. `DCOLYMP/E1409999.BIN` SHA-256 `641742a432ac8df89da80f825754d5c6e1e70e12f4d0ef53d9c732b924b27194`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Why a separate test:** same code as rc7 with three options fewer, so some code sits at other addresses. Start-up has failed for that reason before (section 25, 27).
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc7` if it passed, else `v0.5.0-rc6-test2`.
+
+Checklist (do section 36 on rc7 first):
+- [ ] 1. Cold boots: 5x in P with a film sim, 2x each in A, S, M, ART and Movie.
+- [ ] 2. JPEG+RAW photo with a look that has grain and glow; one with White +3; one in Color Creator.
+- [ ] 3. 4K 30p with Split Glow: smooth. Aspect list shows only the stock formats; Muted video looks stock.
+- [ ] 4. Setup -> Firmware reads 0.5. No `CRASH.BIN` after normal use.
+
+**Result:** pending.
