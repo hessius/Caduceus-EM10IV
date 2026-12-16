@@ -262,7 +262,7 @@ await runWithSession(true, async (s) => {
 
   // 1b. Work-list negative controls (note 0x80 Soft Focus flag is allowed for Halation composition)
   for (const [label, opts] of [
-    ['flags!=0 (0x40)', { key: 2, flags: 0x40 }],
+    ['flags!=0 (0x4000)', { key: 2, flags: 0x4000 }],
     ['split==2', { key: 2, split: 2 }],
     ['job12==2', { key: 2, job12: 2 }],
     ['type 0x10', { key: 2, jobType: 0x10 }],

@@ -100,7 +100,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     }
 
     src = (Path(__file__).resolve().parent / "border.s").read_text()
-    sized, _ = assemble_asm(src, reloc.cursor, syms, audit=False)
+    # size at the aligned base: the .balign padding before the data depends on it
+    sized, _ = assemble_asm(src, (reloc.cursor + reloc.align - 1) & ~(reloc.align - 1), syms, audit=False)
     code_at = reloc.allocate("feature_border", len(sized))
 
     _, pre = assemble_asm(src, code_at, syms, audit=False)

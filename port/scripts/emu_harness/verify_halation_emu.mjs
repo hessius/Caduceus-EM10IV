@@ -279,7 +279,7 @@ await runWithSession(true, async (s) => {
 
   // 1c. Negative controls
   for (const [label, opts] of [
-    ['flags=0x40', { key: 2, flags: 0x40 }],
+    ['flags=0x40', { key: 2, flags: 0x4000 }],
     ['split=2', { key: 2, split: 2 }],
     ['job12=2', { key: 2, job12: 2 }],
     ['type 0x10', { key: 2, jobType: 0x10 }],

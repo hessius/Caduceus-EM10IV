@@ -9,6 +9,15 @@
  */
     .am33_2
     .text
+
+/* job+16 bits that the stock firmware sets from settings of the ART filter under the look (converter 0x603f799e):
+ * Add Effect 1..9 (+24777): 0x80 0x400 0x8000 0x2000 0x40 0x100 0x200 0x800 0x1000, and 0x200000 when +24046/+24047
+ * != 0. On Grainy Film and Dramatic Tone stock fills +24046/+24047 from 0xDD61[i]/0xDD71[i], which are our Grain /
+ * Halation / Halo Color / Glow / split-tone rows. The look replaces the filter, so none of them may reach the job:
+ * any of them used to send the photo down the stock path without glow, grain, halation and border.
+ * ENABLE_FX_CLEAR = 0 only for the frozen-layout rebuild of old recipes (check_frozen_layout.py). */
+    .equ ART_FX_FLAGS, 0x20bfc0
+
     .global _start
     .global hl_wl
     .global hl_w
@@ -30,7 +39,10 @@ hl_wl:
     cmp   0,d1
     bne   hl_wl_stock_keep_d1
 
-    mov   (16,a2),d1                 /* job+16: require 0 (no prior ART effect flag) */
+    mov   (16,a2),d1                 /* job+16: only stock per-filter effect bits may be set (see ART_FX_FLAGS) */
+.if ENABLE_FX_CLEAR
+    and   ~ART_FX_FLAGS,d1
+.endif
     cmp   0,d1
     bne   hl_wl_stock_zero_d1
     movbu (21,a3),d1                 /* job+25: reject split mode == 2 */
@@ -84,15 +96,23 @@ hl_wl_lv:
     call  E140_UX_GLOW_LV,[d2,d3,a2,a3],24   /* ART-UX builds only (patch.py) */
     cmp   0,d0
     beq   hl_wl_stock_zero_d1
+.if ENABLE_FX_CLEAR
+    mov   0x80,d0                    /* drops ART_FX_FLAGS left by the stock filter */
+.else
     mov   (16,a2),d0
     or    0x80,d0
-    mov   d0,(16,a2)                 /* LV job+16 |= 0x80 -> stock LV Soft Focus entry (C12) */
+.endif
+    mov   d0,(16,a2)                 /* LV job+16 = 0x80 -> stock LV Soft Focus entry (C12) */
     bra   hl_wl_go_art               /* no grain handoff in live view */
 .endif
 2:
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
     beq   hl_wl_stock_zero_d1
+.if ENABLE_FX_CLEAR
+    clr   d0
+    mov   d0,(16,a2)                 /* active look: drop the stock filter's effect bits (gr_wl needs this too) */
+.endif
 .if ENABLE_ART_UX_SLIDERS
     call  E140_UX_HL_SHOULD_RUN,[d2,d3,a2,a3],24
     cmp   0,d0

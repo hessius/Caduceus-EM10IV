@@ -65,6 +65,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
         "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "ENABLE_HALATION_CPU": has_halation_cpu,
+        # rc7 camera report (border gone on Split Glow with Halation High): see ART_FX_FLAGS in halation.s
+        "ENABLE_FX_CLEAR": int(helpers.get("layout") != "legacy-frozen"),
     }
     # #51 v2 layout: all three hooks are gated (Sec 2 sites), so the code moves out of the Sec 7 tail into
     # the allocator's Sec 6 extension window.
