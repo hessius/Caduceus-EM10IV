@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-16T11:40:43.993Z
+**Date:** 2026-12-16T16:17:55.612Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: d1e05255e9cb16691041edf02f9178f42a61586e7be21c6d4d6e4be8ce1ad80a
-- Build 2 SHA256SUMS hash: d1e05255e9cb16691041edf02f9178f42a61586e7be21c6d4d6e4be8ce1ad80a
+- Build 1 SHA256SUMS hash: 48039a167f1358b459d4417323d6fc33ea7c8e7aab107b6df05dddc6516bb048
+- Build 2 SHA256SUMS hash: 48039a167f1358b459d4417323d6fc33ea7c8e7aab107b6df05dddc6516bb048
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -238,28 +238,28 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
-  release audit: PASS legacy xpan: 485 edits pass both audits
+  release audit: PASS legacy xpan: 488 edits pass both audits
   release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan: 490 edits pass both audits
+  release audit: PASS v2 xpan: 493 edits pass both audits
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
+  release audit: PASS v2 xpan test-v2 stack: 500 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan+border: 516 edits pass both audits
+  release audit: PASS v2 xpan+border: 519 edits pass both audits
   release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 movie_rate full-ux: 337 edits pass both audits
-  release audit: PASS v2 movie_rate full-art: 332 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 508 edits pass both audits
+  release audit: PASS v2 movie_rate full-ux: 340 edits pass both audits
+  release audit: PASS v2 movie_rate full-art: 335 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 511 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log: 341 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 511 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log: 344 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 514 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log + border: 524 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
   release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 530 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 533 edits pass both audits
   release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 359 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 354 edits pass both audits
-  release audit: PASS legacy crash_log: 328 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 362 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 357 edits pass both audits
+  release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B

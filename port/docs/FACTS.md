@@ -80,7 +80,8 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - om-emu defaults P/A/S/M to LV-C (Live Control), which hangs in `ID_ST_ANIMATION`; set LV-SCP first, then OK opens `SS_MENU_LV/ID_ST_MENU_DTL_SCP` (navigation in `verify_scp_pm_emu.mjs`).
 - Picture Mode tile: header = str `0x0a75..` (31-slot picker names); ART tag = str `0x0b10..0x0b28`, `0x06c5/7`, `0x06df`, `0x0d5a/b`, `0x0da7` ("ART3 II", slot order), record `{u16 id, u8 type, u8 style}` at panel+2040 (builder `0x60df9494`, value table `0x61152ff8`). Renderer `0x60da4xxx`: text widget 180 (tag), icon widget 202 (same column, bottom line; rect = widget 181's).
 - GUI helpers: set_visible `0x60e775d5` (a0 w, d0), set_icon `0x60e77623` (a0 w, d0 idx, d1 RID), select_icon `0x60e775f9`, icon style `0x60da65d3`; widget rect x,y,w,h u16 at +8; vtable slot 11 (+44) = set_rect(a1 = {x0,y0,x1,y1}).
-- P+240..+248 = saved widget-202 rect + moved flag (feature_art_ux).
+- P+240..+248 = saved widget-202 rect + moved flag (feature_art_ux); `P+249` = borrowed widget-179 moved flag (restores stock `430,96,244,40` on non-Film-Sim slots, `emulator-only`).
+- Film Sim tiles 17..20 (Glow, Border/Halo Color, Grain, Halation; `emulator-only`, [scp_art_tiles.md](scp_art_tiles.md)): Sec 6 hooks `0x60dea24f` (`scp_sids_hook`), `0x60df896e` (`scp_hdr_hook`), `0x60e4d303` (`scp_picker_hook`, `viewer=0x19` popup), plus `scp_pm_show_hook`/`scp_pm_rect_hook` full-tile labels on wid 199/179/200/201.
 
 ## Custom Menu tables / Lowest S/S (#101, `emulator-only`; detail in `tier0_lowest_ss.md` §8)
 - D1 column (mode 93) record `0x61137a10`; column table `0x61137a48`; `.data` RAM = flash init + `0x1d58d40`.
