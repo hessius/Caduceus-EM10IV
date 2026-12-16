@@ -93,6 +93,20 @@ GUI_SET_VISIBLE = 0x60E775D5   # (a0 = widget, d0 = 0/1), call [d2,d3,a2],16
 GUI_SET_ICON = 0x60E77623      # (a0 = icon widget, d0 = image idx, d1 = RID), call [d2,a2],12
 GUI_SEL_ICON = 0x60E775F9      # (a0 = icon widget, d0 = image idx), call [d2,a2],12
 SCP_ICON_STYLE = 0x60DA65D3    # (a0 = renderer obj, a1 = icon widget, d0 = style), call [d2,a2,a3],16
+FW_TEXT_SETTER = 0x60D480FE    # (a0 = text widget, a1 = UTF-16LE str*), call [d2,d3,a2,a3],24
+GUI_SET_TEXT_STYLE = 0x60DA66B9  # (a0 = view, a1 = text widget, d0 = style 1/2), call [d2,a2,a3],16
+SCP_RENDER_RET = 0x60DA5918    # ret [d2,d3,a2,a3], 140
+# LV SCP Film Sim tiles 17..20 (Glow, Border/Halo Color, Grain, Halation)
+SCP_SIDS_SITE = 0x60DEA24F     # 7 B: call 0x607f2719,[],4 (obj+92 at (8,sp))
+SCP_SIDS_EXPECT = "ddca84a0ff0004"
+SCP_HDR_SITE = 0x60DF896E      # 7 B: mov (28,sp),a3; clr d0; add 3,a3; movbu d0,(a3)
+SCP_HDR_EXPECT = "5f1c002303f053"
+SCP_PICKER_SITE = 0x60E4D303   # 7 B: call 0x60e413de,[d2,d3,a2,a3],52
+SCP_PICKER_EXPECT = "dddb40fffff034"
+GROUP_STATE_LOOKUP = 0x60E413DE
+SCREEN_BUILD = 0x60E41090
+UI_MALLOC = 0x60A47C4B
+PROP_PICMODE_KEY = 0x9481
 
 # Picture Mode -> right ART submenu page descriptors (24 B each; indices 1..41 & 46..47)
 PM_ART_TABLES = (
@@ -289,10 +303,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         sb_row_descs.append(desc_ptr)
     sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
     sb_xrows_ptr, sb_nrows = 0, 5
-    xstr_tbl, xstr_pool = [], []
+    sb_xstr_ptrs_addr, sb_xstr_cnt = 0, 0
     if border_row:
         recs = b""
         next_id = SB_XSTR_FIRST
+        sb_xstr_addrs = []
         for sid, name, values, icons, v_sel, v_unsel, strips in extra_sidebar_rows(presets, sharp_row):
             if values is None:
                 labels = SB_BORDER_VAL_ENTRIES
@@ -300,11 +315,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 labels = []
                 for val, vname in enumerate(values):
                     text = f"{name}: {vname}"
-                    xstr_tbl.append(f"    .hword {next_id:#x}, (.Lsx_{next_id:x} - ux_str_pool)")
-                    xstr_pool.append(f".Lsx_{next_id:x}:\n    .hword " + ",".join(str(ord(c)) for c in text) + ",0")
+                    if len(menu_blob) & 1:
+                        menu_blob.append(0xFF)
+                    sb_xstr_addrs.append(UX_MENU_DATA_AT + len(menu_blob))
+                    menu_blob += text.encode("utf-16le") + b"\x00\x00"
                     labels.append((val, next_id << 16 | 0x0004))
                     next_id += 1
             assert len(labels) == len(icons)
+            while len(menu_blob) & 3:
+                menu_blob.append(0xFF)
             lbl_ptr = UX_MENU_DATA_AT + len(menu_blob)
             for val_stored, strw in labels:
                 menu_blob += struct.pack("<3I", val_stored, strw, SB_LBL_EMPTY_STR)
@@ -315,9 +334,47 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 # Border is the last row: always selected while visible, v_unsel is never read
                 menu_blob += struct.pack("<4H", sel, h_sel, h_unsel, sb_icon(v_unsel, st) if v_unsel else sel)
             recs += struct.pack("<2H3I", sid, len(icons), lbl_ptr, ico_ptr, 0)
+        while len(menu_blob) & 3:
+            menu_blob.append(0xFF)
+        sb_xstr_ptrs_addr = UX_MENU_DATA_AT + len(menu_blob)
+        sb_xstr_cnt = len(sb_xstr_addrs)
+        menu_blob += struct.pack(f"<{sb_xstr_cnt}I", *sb_xstr_addrs)
         sb_xrows_ptr = UX_MENU_DATA_AT + len(menu_blob)
         sb_nrows = 5 + len(recs) // 16
         menu_blob += recs
+
+    # LV SCP Film Sim full-tile UTF-16LE value labels + 4-entry descriptor table (in UX_MENU_DATA_AT)
+    scp_tile_specs = [
+        (28, 17, PROP_HAL_KEY, 3, ("GLW:Look", "GLW:Off", "GLW:Blm", "GLW:Blm+", "GLW:Clr")),
+        (
+            (20, 18, 0xF5F1, 11, (
+                "BDR:Off", "BDR:-1", "BDR:-2", "BDR:-3", "BDR:-4", "BDR:-5",
+                "BDR:+5", "BDR:+4", "BDR:+3", "BDR:+2", "BDR:+1",
+            ))
+            if border_row else
+            (20, 18, PROP_HAL_KEY, 2, ("HC:Look", "HC:Red", "HC:Amb", "HC:Wrm", "HC:Blu"))
+        ),
+        (92, 19, PROP_GRAIN_KEY, 0, ("GRN:Look", "GRN:Off", "GRN:Low", "GRN:Med", "GRN:High")),
+        (88, 20, PROP_HAL_KEY, 0, ("HAL:Look", "HAL:Off", "HAL:Low", "HAL:Med", "HAL:High")),
+    ]
+    scp_tile_descs = []
+    for sp_off, cursor, pkey, pidx, labels in scp_tile_specs:
+        ptrs = []
+        for text in labels:
+            if len(menu_blob) & 1:
+                menu_blob.append(0xFF)
+            ptrs.append(UX_MENU_DATA_AT + len(menu_blob))
+            menu_blob += text.encode("utf-16le") + b"\x00\x00"
+        while len(menu_blob) & 3:
+            menu_blob.append(0xFF)
+        tbl_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob += struct.pack(f"<{len(ptrs)}I", *ptrs)
+        scp_tile_descs.append((sp_off, cursor, pkey, pidx, len(labels) - 1, tbl_ptr))
+    while len(menu_blob) & 3:
+        menu_blob.append(0xFF)
+    scp_tile_desc_ptr = UX_MENU_DATA_AT + len(menu_blob)
+    for sp_off, cursor, pkey, pidx, max_val, tbl_ptr in scp_tile_descs:
+        menu_blob += struct.pack("<BBHBBHI", sp_off, cursor, pkey, pidx, max_val, 0, tbl_ptr)
 
     asm_syms = {
         "E140_P_GET": syms["p_get"],
@@ -350,6 +407,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_LBL_ROW4": sb_row4_desc,
         "E140_SB_XROWS": sb_xrows_ptr,
         "SB_NROWS": sb_nrows,
+        "SB_XSTR_FIRST": SB_XSTR_FIRST,
+        "SB_XSTR_CNT": sb_xstr_cnt,
+        "E140_SB_XSTR_PTRS": sb_xstr_ptrs_addr,
         "E140_SID_TBL": SID_TBL,
         "E140_C3D_DRAW_SPRITE": C3D_DRAW_SPRITE,
         "E140_SB_DRAW_FIRST_RESUME": SB_DRAW_FIRST_SITE + 5,
@@ -375,15 +435,25 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_GUI_SET_ICON": GUI_SET_ICON,
         "E140_GUI_SEL_ICON": GUI_SEL_ICON,
         "E140_SCP_ICON_STYLE": SCP_ICON_STYLE,
+        "E140_FW_TEXT_SETTER": FW_TEXT_SETTER,
+        "E140_GUI_SET_TEXT_STYLE": GUI_SET_TEXT_STYLE,
+        "E140_SCP_RENDER_RET": SCP_RENDER_RET,
+        "E140_SCP_TILE_DESC": scp_tile_desc_ptr,
         "E140_SCP_SHOW_RESUME": SCP_PM_SHOW_SITE + 7,
         "E140_SCP_RECT_RESUME": SCP_PM_RECT_SITE + 7,
+        "E140_SCP_SIDS_RESUME": SCP_SIDS_SITE + 7,
+        "E140_SCP_HDR_RESUME": SCP_HDR_SITE + 7,
+        "E140_SCP_PICKER_RESUME": SCP_PICKER_SITE + 7,
+        "E140_GROUP_STATE_LOOKUP": GROUP_STATE_LOOKUP,
+        "E140_SCREEN_BUILD": SCREEN_BUILD,
+        "E140_UI_MALLOC": UI_MALLOC,
+        "E140_PROP_PICMODE_KEY": PROP_PICMODE_KEY,
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
         "ENABLE_BORDER": int(border_row),
     }
 
     src = (Path(__file__).resolve().parent / "art_ux.s").read_text()
-    src = src.replace("@SB_XSTR_TBL@", "\n".join(xstr_tbl)).replace("@SB_XSTR_POOL@", "\n".join(xstr_pool))
     _, pre = assemble_asm(src, UX_CODE_AT, asm_syms, audit=False)
     data_start = pre.get("data_start", UX_CODE_AT + len(pre))
     blob, out = assemble_asm(
@@ -433,8 +503,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SB_LBLS_SITE, 5, SB_LBLS_EXPECT, out["ux_art_sb_lbls"], "ART viewer row2/3/4 option labels -> ux_art_sb_lbls"),
         (OSD_ICON_DRAW_SITE, 7, OSD_ICON_DRAW_EXPECT, out["osd_icon_hook"], "Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook"),
         (SCP_PM_TAG_SITE, 7, SCP_PM_TAG_EXPECT, out["scp_pm_tag_hook"], "LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook)"),
-        (SCP_PM_SHOW_SITE, 7, SCP_PM_SHOW_EXPECT, out["scp_pm_show_hook"], "LV SCP Picture Mode tile: show slot badge in icon widget 202 (scp_pm_show_hook)"),
-        (SCP_PM_RECT_SITE, 7, SCP_PM_RECT_EXPECT, out["scp_pm_rect_hook"], "LV SCP Picture Mode tile: restore widget 202 stock rect (scp_pm_rect_hook)"),
+        (SCP_PM_SHOW_SITE, 7, SCP_PM_SHOW_EXPECT, out["scp_pm_show_hook"], "LV SCP Picture Mode tile + Film Sim tiles 17..20 full-tile text (scp_pm_show_hook)"),
+        (SCP_PM_RECT_SITE, 7, SCP_PM_RECT_EXPECT, out["scp_pm_rect_hook"], "LV SCP Picture Mode tile: restore widgets 202 & 179 stock rects (scp_pm_rect_hook)"),
+        (SCP_SIDS_SITE, 7, SCP_SIDS_EXPECT, out["scp_sids_hook"], "LV SCP dynamic SIDs 17..20 -> Film Sim Glow/Border|HaloColor/Grain/Halation (scp_sids_hook)"),
+        (SCP_HDR_SITE, 7, SCP_HDR_EXPECT, out["scp_hdr_hook"], "LV SCP top header bar titles for Film Sim tiles 17..20 (scp_hdr_hook)"),
+        (SCP_PICKER_SITE, 7, SCP_PICKER_EXPECT, out["scp_picker_hook"], "LV SCP OK picker for Film Sim tiles 17..20 -> viewer=0x19 popup (scp_picker_hook)"),
     ]
     if border_row:
         hook_list.extend([

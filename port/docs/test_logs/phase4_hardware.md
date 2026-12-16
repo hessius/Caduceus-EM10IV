@@ -1169,4 +1169,6 @@ Checklist (`emulator-only` until reported), most important first:
 - [ ] 5. One photo with a border and changed sidebar values.
 - [ ] 6. What is still open from section 38: items 2 to 7 of its checklist were not individually reported.
 
-**Result:** pending.
+**Result (`camera-tested` 2026-12-16, as reported by the user):**
+- **Full PASS** on camera (cold boots, Diorama/Neon Night recording without crash, ART sidebar value icons & Border numbers, photo with border & changed sidebar values).
+- Three LV Super Control Panel (SCP) UI quirks noted in ART mode — (a) stock ART Add-Effect tile on cursor 18, (b) unused `"--"` tile on cursor 17 for 28/31 slots, and (c) stock `"F"`/`"T"` icons and Filter/Mono Tone pickers on cursors 19/20 — tracked and analyzed in `port/docs/scp_art_tiles.md` for `v0.5.0-rc10`.
