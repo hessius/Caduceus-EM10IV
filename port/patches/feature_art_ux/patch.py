@@ -65,6 +65,12 @@ SB_ROW5_UPD_EXPECT = "a004c905cc5d02cc6602"
 SB_TOUCH_VROW_SITE = 0x60D5E740  # 5 B: exthu d0; exthu d1; cmp d1,d0; bge 0x60d5e750
 SB_TOUCH_VROW_EXPECT = "1c1da4c20d"
 SB_HORIZ_FLAG = 0x61FB3AD6
+SB_DRAW_FIRST_SITE = 0x60C50425  # 5 B: call 0x60c50eba,[d2,d3,a2],32 (icon of slot 0)
+SB_DRAW_FIRST_EXPECT = "cd950ae020"
+SB_DRAW_NEXT_SITE = 0x60C50476   # 5 B: call 0x60c50eba,[d2,d3,a2],32 (icons of slots 1..4)
+SB_DRAW_NEXT_EXPECT = "cd440ae020"
+C3D_DRAW_SPRITE = 0x60C50EBA
+SB_STRIP_ID_BASE = 0xC0          # = STRIP_ID_BASE in feature_art_atlas/patch.py
 DISP_PUBLISH = 0x60CFA607
 LABEL_BY_VALUE = 0x60DEAECA
 
@@ -205,22 +211,34 @@ ICO_TINT = (ICO_LOOK, ICO_OFF, ICO_T1, ICO_T2, ICO_T3)
 AMT_NAMES = ("Look", "Off", "Low", "Med", "High")
 
 
+STRIP_SEL, STRIP_BORDER = 12, 23     # strip = value, value + 12 (selected), 23 + stored Border value
+V_LOOK, V_OFF, V_LOW, V_MED, V_HIGH, V_BLOOM, V_BLOOMP, V_CLAR, V_T1, V_T2, V_T3, V_CAMERA = range(12)
+
+
+def sb_icon(name_id: int, strip: int) -> int:
+    """Composite sidebar icon id, split again by ux_sb_draw_pair."""
+    assert 0 < name_id < 442 and 0 <= strip < 34
+    return 0x8000 | strip << 9 | name_id
+
+
 def extra_sidebar_rows(presets: list[int], sharp_row: bool) -> list[tuple]:
-    """(sid, name, value names or None for Border, (h_sel, h_unsel) per stored value, v_sel, v_unsel) per extra row."""
+    """(sid, name, value names or None for Border, (h_sel, h_unsel) per stored value, v_sel name id, v_unsel name id, value strips) per extra row."""
     tints = ("Look", "Off") + tuple(HUE_NAMES[h] for h in presets)
+    AMT_V = (V_LOOK, V_OFF, V_LOW, V_MED, V_HIGH)
+    TINT_V = (V_LOOK, V_OFF, V_T1, V_T2, V_T3)
     rows = [
         (SID_GLOW, "Glow", ("Look", "Off", "Bloom", "Bloom+", "Clarity"),
-         (ICO_LOOK, ICO_OFF, ICO_BLOOM, ICO_BLOOMP, ICO_CLAR), 0x59, 0x24),
-        (SID_SH_TINT, "Shadow Tint", tints, ICO_TINT, 0x5A, 0x25),
-        (SID_SH_AMT, "Shadow Amount", AMT_NAMES, ICO_AMT, 0x1A1, 0x26),
-        (SID_HL_TINT, "Highlight Tint", tints, ICO_TINT, 0x1A2, 0x27),
-        (SID_HL_AMT, "Highlight Amount", AMT_NAMES, ICO_AMT, 0x1A3, 0x28),
+         (ICO_LOOK, ICO_OFF, ICO_BLOOM, ICO_BLOOMP, ICO_CLAR), 0x59, 0x24, (V_LOOK, V_OFF, V_BLOOM, V_BLOOMP, V_CLAR)),
+        (SID_SH_TINT, "Shadow Tint", tints, ICO_TINT, 0x5A, 0x25, TINT_V),
+        (SID_SH_AMT, "Shadow Amount", AMT_NAMES, ICO_AMT, 0x1A1, 0x26, AMT_V),
+        (SID_HL_TINT, "Highlight Tint", tints, ICO_TINT, 0x1A2, 0x27, TINT_V),
+        (SID_HL_AMT, "Highlight Amount", AMT_NAMES, ICO_AMT, 0x1A3, 0x28, AMT_V),
     ]
     if sharp_row:
         rows.append((SID_SHARP, "Sharpness", ("Look", "Off", "Low", "Med", "Camera"),
-                     (ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_CAMERA), 0x1A4, 0x1A0))
+                     (ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_CAMERA), 0x1A4, 0x1A0, (V_LOOK, V_OFF, V_LOW, V_MED, V_CAMERA)))
     rows.append((SID_BORDER, "Border", None, (ICO_OFF,) + (ICO_BLACK,) * 5 + (ICO_WHITE,) * 5,
-                 (0x56,) + (0x58,) * 5 + (0x57,) * 5, 0x56))
+                 0x56, None, (V_OFF,) + tuple(range(1, 11))))
     return rows
 
 
@@ -275,7 +293,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if border_row:
         recs = b""
         next_id = SB_XSTR_FIRST
-        for sid, name, values, icons, v_sel, v_unsel in extra_sidebar_rows(presets, sharp_row):
+        for sid, name, values, icons, v_sel, v_unsel, strips in extra_sidebar_rows(presets, sharp_row):
             if values is None:
                 labels = SB_BORDER_VAL_ENTRIES
             else:
@@ -292,8 +310,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 menu_blob += struct.pack("<3I", val_stored, strw, SB_LBL_EMPTY_STR)
             ico_ptr = UX_MENU_DATA_AT + len(menu_blob)
             for val, (h_sel, h_unsel) in enumerate(icons):
-                menu_blob += struct.pack("<4H", v_sel[val] if isinstance(v_sel, tuple) else v_sel, h_sel, h_unsel, 0)
-            recs += struct.pack("<2H2I2H", sid, len(icons), lbl_ptr, ico_ptr, v_unsel, 0)
+                st = strips[val]
+                sel = sb_icon(v_sel, STRIP_BORDER + st if sid == SID_BORDER and val else STRIP_SEL + st)
+                # Border is the last row: always selected while visible, v_unsel is never read
+                menu_blob += struct.pack("<4H", sel, h_sel, h_unsel, sb_icon(v_unsel, st) if v_unsel else sel)
+            recs += struct.pack("<2H3I", sid, len(icons), lbl_ptr, ico_ptr, 0)
         sb_xrows_ptr = UX_MENU_DATA_AT + len(menu_blob)
         sb_nrows = 5 + len(recs) // 16
         menu_blob += recs
@@ -330,6 +351,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_XROWS": sb_xrows_ptr,
         "SB_NROWS": sb_nrows,
         "E140_SID_TBL": SID_TBL,
+        "E140_C3D_DRAW_SPRITE": C3D_DRAW_SPRITE,
+        "E140_SB_DRAW_FIRST_RESUME": SB_DRAW_FIRST_SITE + 5,
+        "E140_SB_DRAW_NEXT_RESUME": SB_DRAW_NEXT_SITE + 5,
+        "SB_STRIP_ID_BASE": SB_STRIP_ID_BASE,
         "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
         "E140_SB_LBLS_RESUME": 0x60D59D9E,
         "E140_SB_VSCROLL_THREE": 0x60D5A5F4,
@@ -417,6 +442,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             (SB_VSCROLL_SITE, 5, SB_VSCROLL_EXPECT, out["ux_art_sb_vscroll"], "ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll)"),
             (SB_ROW2_CNT_SITE, 6, SB_ROW2_CNT_EXPECT, out["ux_art_sb_row2_cnt"], "ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt)"),
             (SB_ROW5_UPD_SITE, 10, SB_ROW5_UPD_EXPECT, out["ux_art_sb_row5_upd"], "ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd)"),
+            (SB_DRAW_FIRST_SITE, 5, SB_DRAW_FIRST_EXPECT, out["ux_sb_draw_first"], "ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first)"),
+            (SB_DRAW_NEXT_SITE, 5, SB_DRAW_NEXT_EXPECT, out["ux_sb_draw_next"], "ART sidebar icon draw, slots 1..4: name card + value strip (ux_sb_draw_next)"),
             (SB_TOUCH_VROW_SITE, 5, SB_TOUCH_VROW_EXPECT, out["ux_art_sb_touch_vrow"], "ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow)"),
         ])
     for h_site, h_len, h_exp, h_tgt, h_why in hook_list:

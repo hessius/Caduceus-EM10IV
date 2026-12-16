@@ -46,6 +46,8 @@
     .global ux_art_sb_row5_upd
     .global ux_sb_update_row
     .global ux_art_sb_touch_vrow
+    .global ux_sb_draw_first
+    .global ux_sb_draw_next
 .endif
     .global data_start
 
@@ -782,8 +784,8 @@ ux_art_sb_lbls:
 /* ============================================================================
  * 7a. ART Quick Menu Sidebar (0x13c3) — rows 5..SB_NROWS-1 (docs/art_sidebar_rows.md)
  *     Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness (--sharp-off builds), Border.
- *     Data driven: E140_SB_XROWS = 16 B per row {u16 sid, u16 nvals, u32 labels, u32 icons, u16 v_unsel, u16 0},
- *     icons = 8 B per stored value {u16 v_sel, u16 h_sel, u16 h_unsel, u16 0}, labels = 12 B {val, str, empty}.
+ *     Data driven: E140_SB_XROWS = 16 B per row {u16 sid, u16 nvals, u32 labels, u32 icons, u32 0},
+ *     icons = 8 B per stored value {u16 v_sel, u16 h_sel, u16 h_unsel, u16 v_unsel}, labels = 12 B {val, str, empty}.
  *     Stateless virtual viewport: scroll_top = max(0, row - 4), the selected extra row always sits in slot 4.
  *     Keeps all 5 physical slots, disp_info (201, 176B), 65515 & TruePic VIII stock.
  * ============================================================================ */
@@ -845,7 +847,7 @@ ux_art_sb_vscroll:
     movbu   d0, (49, a0)             /* clamp disp_info+49 to 5 visible physical rows */
     mov     (28, sp), d0             /* row_id */
     mov     (20, sp), a0             /* &ucSettingIconID[0]; rows 0..4 are already populated (unsel if row_id >= 5) */
-    call    ux_sb_vfill, [d2, d3, a2, a3], 28
+    call    ux_sb_vfill, [d2, d3, a2, a3], 32
     mov     0, a2
     mov     0, a3
     mov     5, d0
@@ -881,7 +883,11 @@ ux_sb_vfill:
     mov     (a0), d0                 /* stock-populated row 1..4 */
     bra     3f
 2:
-    movhu   (12, a0), d0             /* extra row: name tile, unselected */
+    mov     a0, (12, sp)             /* extra row: name + stored value, unselected */
+    call    ux_sb_val, [], 8
+    mov     (12, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (6, a0), d0              /* v_unsel */
 3:
     mov     d0, (a3)
     add     4, a3
@@ -890,6 +896,16 @@ ux_sb_vfill:
     blt     1b
     /* slot 4: selected icon for the stored value (sid -> {key, idx} from the stock sid table) */
     mov     (8, sp), a0
+    call    ux_sb_val, [], 8
+    mov     (8, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (0, a0), d0              /* v_sel */
+    mov     d0, (a3)
+9:
+    ret     [d2, d3, a2, a3], 32
+
+/* ux_sb_val(a0 = row record) -> d0 = stored value (sid -> {key, idx} from the stock sid table). call [], 8 */
+ux_sb_val:
     movhu   (0, a0), d0
     asl2    d0
     mov     E140_SID_TBL, a0
@@ -899,12 +915,35 @@ ux_sb_vfill:
     mov     0, a0
     call    E140_PROP_GETTER, [d2, d3], 12
     extbu   d0
+    ret     [], 8
+
+/* Hooks 7/8: SB_DRAW_FIRST 0x60c50425 (slot 0) and SB_DRAW_NEXT 0x60c50476 (slots 1..4), both 5 B
+ * `call c3d_draw_sprite(d0 = set 5, d1 = icon id, a0 = x float, a1 = y float),[d2,d3,a2],32`.
+ * id 0x8000 | strip << 9 | name id: draw the 56x48 name card, then the 56x24 value strip at the same lower left corner. */
+ux_sb_draw_first:
+    call    ux_sb_draw_pair, [], 20
+    jmp     E140_SB_DRAW_FIRST_RESUME
+ux_sb_draw_next:
+    call    ux_sb_draw_pair, [], 20
+    jmp     E140_SB_DRAW_NEXT_RESUME
+ux_sb_draw_pair:
+    btst    0x8000, d1
+    beq     1f
+    mov     d1, (4, sp)
+    mov     a0, (8, sp)
+    mov     a1, (12, sp)
+    and     0x1FF, d1
+    call    E140_C3D_DRAW_SPRITE, [d2, d3, a2], 32
+    mov     (4, sp), d1
+    lsr     9, d1
+    and     63, d1
+    add     SB_STRIP_ID_BASE, d1
     mov     (8, sp), a0
-    call    ux_sb_ico, [], 4
-    movhu   (0, a0), d0              /* v_sel */
-    mov     d0, (a3)
-9:
-    ret     [d2, d3, a2, a3], 28
+    mov     (12, sp), a1
+    mov     5, d0
+1:
+    call    E140_C3D_DRAW_SPRITE, [d2, d3, a2], 32
+    ret     [], 20
 
 /* Hook 4: SB_ROW2_CNT_SITE @ 0x60d5a30c (6B) -> clamp Row 2's overwrite of disp_info+49 to <= 5 */
 ux_art_sb_row2_cnt:
