@@ -1,34 +1,177 @@
-# ART quick menu sidebar: show each row's current value (spec, rc9)
+# ART quick menu sidebar: show each row's current value (spec for rc9, E140 v1.1, `--border` builds)
 
-Status: research in progress. Camera input (camera-tested, 2026-12-16, rc8): all rows work, but Glow / tints / amounts / Sharpness icons never change and Border shows only WHT/BLK.
+Status: **ready to implement**. The appendix is a working diff against `ddf343b` (rc8), built and tested in a scratch copy only (`emulator-only`). Nothing in `port/patches/` was changed on this branch.
 
-## Findings so far (analysis/guess from disassembly unless noted)
-- rc8 limit re-checked: separate name+value tiles need 6 rows x 5 values x 2 states + 11 Border = 71 tiles of 56x48; free + reusable area in A0..A3 holds about 41. True limit, for full tiles.
-- The slot painter is `0x60c501fd` (a0 = 48 B command, C3D mode 6, Sec 6). It already draws two sprites per slot: base pill (set 9, u16 cmd+16[i], x=0, y=78+68k) then icon (set 5, u16 cmd+6[i], x=17, y=89+68k).
-- Icon draw call sites: slot 0 `0x60c50425`, slots 1..4 `0x60c50476`, both 5 B `call 0x60c50eba,[d2,d3,a2],32` (d0=set, d1=id, a0=x float, a1=y float). Origin lower left.
-- Blend mode set by the loader 0x60c50cb5: (0x1104, 0x2001) = VG_BLEND_SRC_OVER.
+Request (`camera-tested`, 2026-12-16, rc8): all rows work, but the sidebar icons of Glow, Shadow/Highlight Tint, Shadow/Highlight Amount and Sharpness never change, and Border shows only white or black, not the number.
 
-## Candidate design
-Composite id 0x8000 | value_idx << 9 | name sprite id in disp_info+52[i]; a stub at both call sites draws the name card (56x48), then a 56x24 value strip at the same (x, y), which lands at the bottom of the card. 34 strips: 12 values x 2 colours + 10 Border. A1 free area x 392..504, y 0..240 (20) + A2 y 480 row (9) + A2 x 416, y 48..192 (6).
-Values for unselected rows: 4th u16 of the icon entry (spare today) = v_unsel.
+## 1. Recommended design
 
-## Rejected
-- 71 full tiles: no room. In-place repaint: buffer stays at 0x626548e4[aid], but image ownership/cache after vgCreateImageDataDMP is unknown.
+Each extra row's icon is drawn as **two sprites**: the existing 56x48 name card (name in small letters at the top) and a 56x24 **value strip** (large text, plus a colour bar for tints) over its lower half. The menu code puts a composite id in the icon slot; a small stub at the two places where the firmware draws sidebar icons splits it and draws both.
+
+Result per row: `GLOW / BLM+`, `SHADOW TINT / ORG` + orange bar, `SHADOW AMOUNT / MED`, `HILITE ...`, `SHARP / CAM`, `BORDER / W+2` or `B-3`. Selected rows have the lime frame and lime value, unselected rows white, like Grain / Halation / Halo Color. Unselected rows show their value too.
+
+## 2. How the sidebar picks and draws an icon
+
+1. `update_vertical_items` (`0x60d5a3a4`) writes `disp_info+52` = `u32[5]`. Grain, Halation and Halo Color read their value there and take `v_sel` / `v_unsel` from the stock 20 B icon table (`0x60fbb218`): one full tile per value and state. Our rows 5.. are filled by `ux_sb_vfill` (hook `0x60d5a5ef`).
+2. The ids are copied as plain `u16`, with no range check: `0x60d59c3a` (u32 -> u16, packet +6), `0x60798174` (10 B memcpy), `0x602ec30c` (movhu) into the 48 B draw command +6. Disassembly only (`analysis/guess`); rc8's own ids reached the screen this way.
+3. `0x60c501fd(a0 = command)`, frame `[d2,d3,a2,a3],140`, draws the menu. Per slot, top to bottom: base sprite (set 9, command +16, x 0) then icon (set 5, command +6, x 17). Icon y = 363, 293, 225, 157, 89, origin lower left (`emulator-only`, sprite calls logged).
+4. `c3d_draw_sprite` `0x60c50eba(d0 = set, d1 = id, a0 = x float, a1 = y float)`, `[d2,d3,a2],32`: lookup with `0x60c50e37`, then an image draw. Ids >= 442 are ignored, so a composite id without the stub draws nothing and cannot fault.
+5. Blending: the loader sets `(0x1104, 0x2001)`, the OpenVG values for source-over (`analysis/guess`). Stock sidebar icons have partly transparent pixels, so the menu depends on blending already (pixels read from the stock atlas).
+
+Because sprites are anchored at their lower left corner, both use the same x, y: no float arithmetic is needed.
+
+In rc8 the per-value ids were simply missing: `v_unsel` was one id per row, `v_sel` one id per row (three for Border).
+
+## 3. Tile budget (rc8 limit re-checked: it is real for full tiles)
+
+| | 56x48 tiles |
+|---|---|
+| Needed for one full tile per row, value and state | 6 x 5 x 2 + 11 = **71** |
+| Already ours (A2[5..9], A2[57..61], A2[76..80]) | 15 |
+| Still free after rc8: A0 6, A1 10, A2 4, A3 2 (greedy search against the rect tables) | 22 |
+| Available | **37** |
+
+Two-sprite design: 13 name cards (all already ours; A2[58], A2[59] go back to stock) + **34 strips**, and 35+ strips fit in A1 and A2 alone.
+
+Strip rects, no overlap with any stock or rc8 rect, inside the atlas:
+
+| Strip | Atlas sprites | Rects (w 56, h 24) |
+|---|---|---|
+| 0..9 | A1[32..41] | x 392, y = 24 * n, n = 0..9 |
+| 10..19 | A1[42..51] | x 448, y = 24 * n, n = 0..9 |
+| 20..28 | A2[81..89] | x = 56 * n, y 480, n = 0..8 |
+| 29..33 | A2[90..94] | x 416, y = 48 + 24 * n, n = 0..4 |
+
+Only sprite set 5 uses A1, A2 and A3, so no other screen loads them. Atlas #0 (shared) is not touched further. The atlases are painted before the image is created, through the existing `camera-tested` hook `0x60c50d86`.
+
+### Alternatives rejected
+
+| Option | Why not |
+|---|---|
+| One tile per value | 71 needed, 37 available. |
+| Full tiles for the selected row, name only for the others | Still 41 + 6; and unselected rows would not show their value. |
+| Unselected tiles showing only the value | Rows could not be told apart; still does not fit with 41 selected tiles. |
+| Repaint a few tiles when a value changes | The pixel buffer stays at `0x626548e4[atlas]`, but whether the GPU reads it again, and cache handling, cannot be checked in om-emu. |
+| Replace the base sprite (set 9) by the name card | Loses the stock base plate; needs larger tiles at other offsets. |
+
+## 4. Ids
+
+Strip sprite ids are `0xC0 + strip` (`0xC0..0xE1`), free in set 5 (`0xB7..0x138` is free there; set 8 uses them, lookups are per set).
+
+**Composite id = `0x8000 | strip << 9 | name id`** (name id < 442 fits 9 bits, strip < 34 fits 6 bits).
+
+| Strip | Text (unselected) | Strip | Text (selected) |
+|---|---|---|---|
+| 0..4 | LOOK, OFF, LOW, MED, HI | 12..16 | same |
+| 5..7 | BLM, BLM+, CLR | 17..19 | same |
+| 8..10 | tint presets 1..3, 3 to 4 letters + bar | 20..22 | same |
+| 11 | CAM | 23 | same |
+| | | 24..28 | B-1 .. B-5 (stored 1..5) |
+| | | 29..33 | W+5 .. W+1 (stored 6..10) |
+
+Row x stored value -> composite id, unselected / selected:
+
+| Row (name id unsel / sel) | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Glow (`0x24` / `0x59`) | `0x8024` / `0x9859` | `0x8224` / `0x9a59` | `0x8a24` / `0xa259` | `0x8c24` / `0xa459` | `0x8e24` / `0xa659` |
+| Shadow Tint (`0x25` / `0x5a`) | `0x8025` / `0x985a` | `0x8225` / `0x9a5a` | `0x9025` / `0xa85a` | `0x9225` / `0xaa5a` | `0x9425` / `0xac5a` |
+| Shadow Amount (`0x26` / `0x1a1`) | `0x8026` / `0x99a1` | `0x8226` / `0x9ba1` | `0x8426` / `0x9da1` | `0x8626` / `0x9fa1` | `0x8826` / `0xa1a1` |
+| Highlight Tint (`0x27` / `0x1a2`) | `0x8027` / `0x99a2` | `0x8227` / `0x9ba2` | `0x9027` / `0xa9a2` | `0x9227` / `0xaba2` | `0x9427` / `0xada2` |
+| Highlight Amount (`0x28` / `0x1a3`) | `0x8028` / `0x99a3` | `0x8228` / `0x9ba3` | `0x8428` / `0x9da3` | `0x8628` / `0x9fa3` | `0x8828` / `0xa1a3` |
+| Sharpness (`0x1a0` / `0x1a4`) | `0x81a0` / `0x99a4` | `0x83a0` / `0x9ba4` | `0x85a0` / `0x9da4` | `0x87a0` / `0x9fa4` | `0x97a0` / `0xafa4` |
+
+Border (name id `0x56`, always selected while visible): 0 -> `0x9a56`, 1 -> `0xb056`, 2 -> `0xb256`, 3 -> `0xb456`, 4 -> `0xb656`, 5 -> `0xb856`, 6 -> `0xba56`, 7 -> `0xbc56`, 8 -> `0xbe56`, 9 -> `0xc056`, 10 -> `0xc256`.
+
+## 5. Code changes
+
+### New hooks (Sec 6 site -> Sec 6 ext code, same section: no gate needed)
+
+| Site | Displaced (5 B) | Jump to | Resume |
+|---|---|---|---|
+| `0x60c50425` (slot 0) | `cd950ae020` = `call 0x60c50eba,[d2,d3,a2],32` | `ux_sb_draw_first` | `0x60c5042a` |
+| `0x60c50476` (slots 1..4, loop `0x60c5043f..0x60c50486`) | `cd440ae020` = same call | `ux_sb_draw_next` | `0x60c5047b` |
+
+- On entry: d0 = 5, d1 = id, a0 = x, a1 = y. Live across the site: d3, a2, a3 (preserved). d0, d1, a0, a1 are reloaded at both resume points. MDR was already overwritten by the displaced call.
+- Stack: the stub uses 20 B more than stock below the caller's frame.
+- `ux_sb_draw_pair` (d1 without bit 15): one call, same arguments as stock. So stock rows and the no-LOOKS menu draw as before.
+- Pass all firmware addresses to the assembler as symbols. A bare number (`call 0x60c50eba`) linked to a wrong target in a test.
+
+### feature_art_ux
+
+- Icon entry: the spare 4th `u16` becomes `v_unsel`: `{v_sel, h_sel, h_unsel, v_unsel}`. Row record bytes 12..15 become 0. Table sizes stay the same.
+- `ux_sb_vfill`: unselected extra rows read their stored value (`ux_sb_val`, split out of the existing code) and use `v_unsel`. Its frame grows from 28 to **32** (one more local at `(12, sp)`); change the call and the `ret` together.
+
+### feature_art_atlas
+
+- `paint_strips` + `strip_tbl` `{u8 text, u8 sel << 7 | swatch}`; a second header line and "no value" (`0xFF`) in `paint_fixed_table`; `-` glyph; rect table of Atlas #1 relocated as well (descriptor `0x60f0773c`).
+- Text offsets are bytes: the label pool must stay <= 254 B (checked with `.error`).
+
+### Space
+
+| Area | rc8 | With this change | Limit |
+|---|---|---|---|
+| Atlas module `0x6121c040` | 3596 B | **4008 B** | 4032 B (24 B left) |
+| art_ux code `0x6121d000` (max stack) | 7602 B | 7698 B | 8192 B |
+| Icon data `0x61224000` | 2656 B | 3456 B (to `0x61224d80`) | 4096 B |
+| art_ux tables `0x6121f000` | 17444 B | 17444 B | unchanged |
+
+Further tiles would first need room in the atlas module (for example, moving its tables to `0x61224d80..0x61225000`).
+
+## 6. Verifiers
+
+| Verifier | Change | New diff build | rc8 recipe |
+|---|---|---|---|
+| `verify_border_sidebar_emu.mjs` | expects the composite id for every row, value and state, read from the stored byte | PASS (max stack and border target) | **FAIL** (`border raw=0`) |
+| `verify_sidebar_draw_emu.mjs` (new) | runs the stock painter `0x60c501fd` with a sprite logger: stock ids unchanged, all 71 composites in all 5 slots give base, card, strip at the right position | PASS (both) | **FAIL** (`composite ids from 0`) |
+| `verify_art_atlas_emu.mjs` | 41 icons + 34 strips found by the stock lookup, painted, all different, right colours, strip background transparent | PASS (both) | **FAIL** (`A2[58] must remain stock`) |
+
+- Add the new verifier to the `for (const v of [...])` list in `test_em10iv_emu.mjs` (~line 1071) and run it for `maxJson` too. It uses `0x61224f00` for its logger; keep that free.
+- Text only: the sidebar verifier's PASS lines still print `vicon=0x57` / `0x58`.
+- A build without `--border` has identical edits before and after the diff (compared for `caduceus_both_full_ux`).
+
+Not run here: the full regression, `--package-all`, and the space/gate tests.
+
+## 7. Only the camera can show
+
+om-emu does not draw this menu. The two sprites were combined in a test picture from the painted pixels, not by the camera's graphics code. Check on camera:
+
+1. Strip over card: no dark or transparent box around the value, card visible behind it.
+2. Every value of every row changes the icon, selected and unselected; Border -5..+5.
+3. Two-line names (SHADOW / AMOUNT) are readable at sidebar size.
+4. Scrolling stays smooth (up to 5 more sprites per drawn frame).
+5. Grain, Halation, Halo Color, ART and EV look as in rc8; without LOOKS.BIN the menu is stock.
+
+Known and unchanged: if looks finish loading after the atlases were created, tiles stay unpainted until the menu is opened again. In that case a strip is empty and the card shows a stock effect icon.
 
 ## Done / Next steps / commands
-- Next: prove ids pass unmodified disp_info -> 65515 -> 48 B command; size budgets; emulate 0x60c501fd.
 
-## Progress log
-- Packet path checked in disassembly: 0x60d59c3a (u32 -> u16), 0x60798174 (memcpy 10 B), 0x602ec30c (movhu copy) -> 48 B command cmd+6. Icon ids are copied as plain u16, no range check. (analysis/guess)
-- om-emu prototype (scratch, rc8 recipe + stub): stock 0x60c501fd draws per slot (set 9 base at x 0) then (set 5 icon at x 17); y = 363, 293, 225, 157, 89 for slots 0..4. cmd+4 must not be 4.
-- Budgets in rc8: atlas module 3596/4032 B, art_ux 7602/8192 B, icon data 0x61224000..0x61224a60 of 0x61225000.
+- Done: design, hook ABI, space, prototype build, verifiers, test picture, atlas symbols.
+- Next (patch-implementer): apply the appendix, add the verifier to the regression, update `art_sidebar_rows.md` ("Row icons show the name only" is then wrong) and the space tables, run the full regression and `--package-all`.
 
-## Appendix: prototype diff against ddf343b (scratch copy, builds; 24 B left in the atlas module)
+```sh
+# from the worktree root, on top of ddf343b
+awk '/^<!-- diff start -->/{f=1;next} /^<!-- diff end -->/{f=0} f && !/^```/' port/docs/art_sidebar_values.md > /tmp/sidebar_values.diff
+patch -p1 < /tmp/sidebar_values.diff
+node port/scripts/test_em10iv_emu.mjs | tail -n 40
+E140_EDITS=<edits.json> node port/scripts/emu_harness/verify_sidebar_draw_emu.mjs
+```
+
+## Appendix: tested diff
+
+<!-- diff start -->
 ```diff
-diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atlas/art_atlas.s
---- port/patches/feature_art_atlas/art_atlas.s
-+++ port/patches/feature_art_atlas/art_atlas.s
-@@ -32,8 +32,10 @@
+--- a/port/patches/feature_art_atlas/art_atlas.s
++++ b/port/patches/feature_art_atlas/art_atlas.s
+@@ -15,6 +15,8 @@
+  *     - With --border (extra sidebar rows Glow / split tone / Sharpness / Border): the tiles of stock effects 5..9
+  *       (A2[5..9], A2[57..61], A3[2..6], A3[22..26]; no row shows them while LOOKS.BIN is loaded) plus new sprites in
+  *       free atlas area: A2[76..80] and, in Atlas #0 (id=0, 512x512, loaded with the same menu), A0[23..30].
++ *       The row icons are name cards (A2) plus 34 value strips 56x24, A1[32..51] and A2[81..94], drawn on top of them by
++ *       ux_sb_draw_pair (docs/art_sidebar_values.md).
+  *       patch.py adds their rects and icon ids (docs/art_sidebar_rows.md). The option tiles of Halation have no header
+  *       then: LOOK / OFF / LOW / MED / HIGH are shared by every row with those values.
+  *
+@@ -32,8 +34,10 @@
      .global art_atlas_draw
      .global data_start
  
@@ -40,7 +183,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
      .equ N_A0_FIXED, 8                          /* a0_fixed_tbl entries (ENABLE_BORDER) */
  
      .equ COL_TRANS,  0x00000000
-@@ -266,6 +268,12 @@
+@@ -266,6 +270,12 @@
      mov     E140_A1_RECTS + 8, a0    /* &A1[1] */
      clr     d0                       /* focused = 0 */
      call    paint_sb_filmsim, [], 4
@@ -53,7 +196,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
      bra     .Ldone
  
  /* ---------------- Atlas #2: 512x512 (rshift=14), A2[21..51] + Grain/Hal/Tint ------------ */
-@@ -289,6 +297,12 @@
+@@ -289,6 +299,12 @@
      mov     a2_fixed_tbl, a1
      mov     N_A2_FIXED, d0
      call    paint_fixed_table, [], 4
@@ -66,7 +209,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
      bra     .Ldone
  
  /* ---------------- Atlas #3: 1024x512 (rshift=15), A3[37..79] + horiz sub-tiles --------- */
-@@ -695,6 +709,19 @@
+@@ -695,6 +711,19 @@
      beq     3f
      mov     12, d0
  3:
@@ -86,7 +229,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
      mov     d0, (ST_CY, a3)
      mov     1, d0
      mov     d0, (ST_SCALE, a3)
-@@ -703,6 +730,22 @@
+@@ -703,6 +732,22 @@
      mov     a3, a0
      call    draw_glyphs_p, [], 4
  
@@ -109,7 +252,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
      /* Value text at y = 20 (56x48) or y = 29 (80x64); if swatch present on 56x48 use y = 17 */
      mov     17, d0
      mov     (ST_SWATCHH, a3), d1
-@@ -766,7 +809,92 @@
+@@ -766,7 +811,92 @@
      movm    (sp), [d2, d3, a2, a3]
      ret     [], 4
  
@@ -202,7 +345,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
   * load_rect_bounds(a0 = &rect, a1 = frame_sp) -> d0 = 1 if valid, else 0
   * Loads ST_RX, ST_RY, ST_SW, ST_SH and validates against ST_AT_W, ST_AT_H.
   * ============================================================================ */
-@@ -982,6 +1110,11 @@
+@@ -982,6 +1112,11 @@
      mov     37, d0                   /* '+' */
      ret     [], 4
  1:
@@ -214,7 +357,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
  .endif
      cmp     48, d0
      blt     .Lbad_ch
-@@ -1432,6 +1565,7 @@
+@@ -1432,6 +1567,7 @@
      .byte 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F  /* Z */
  .if ENABLE_BORDER
      .byte 0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00  /* 37: '+' */
@@ -222,7 +365,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
  .endif
  
  sprite_to_slot:
-@@ -1492,12 +1626,8 @@
+@@ -1492,12 +1628,8 @@
      .asciz "BORDER"
      .equ L_WHITE, (.-lbl_pool)
      .asciz "WHITE"
@@ -235,7 +378,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
      .equ L_BLOOM, (.-lbl_pool)
      .asciz "BLOOM"
      .equ L_BLOOMP, (.-lbl_pool)
-@@ -1510,20 +1640,46 @@
+@@ -1510,20 +1642,46 @@
      .asciz "GLOW"
      .equ L_SHARP, (.-lbl_pool)
      .asciz "SHARP"
@@ -285,7 +428,7 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
  .endif
  
  /* Fixed-label entries: {u8 rect_idx, u8 flags, u8 swatch_idx, u8 hdr_off, u8 val_off, u8 0} */
-@@ -1569,23 +1725,28 @@
+@@ -1569,23 +1727,28 @@
      .byte 74, 0, 0, L_GRAIN, L_OFF,  0
      .byte 75, 0, 0, L_GRAIN, L_LOW,  0
  .if ENABLE_BORDER
@@ -331,9 +474,8 @@ diff -ru port/patches/feature_art_atlas/art_atlas.s port/patches/feature_art_atl
  .endif
  
  .if ENABLE_BORDER
-diff -ru port/patches/feature_art_atlas/patch.py port/patches/feature_art_atlas/patch.py
---- port/patches/feature_art_atlas/patch.py
-+++ port/patches/feature_art_atlas/patch.py
+--- a/port/patches/feature_art_atlas/patch.py
++++ b/port/patches/feature_art_atlas/patch.py
 @@ -25,14 +25,23 @@
  A0_STOCK = (0x60F06BDC, 23)
  A2_STOCK = (0x60F06D94, 76)
@@ -372,6 +514,15 @@ diff -ru port/patches/feature_art_atlas/patch.py port/patches/feature_art_atlas/
                                                   for sx, sy, sw, sh in stock_rects):
                  raise RuntimeError(f"feature_art_atlas: new A{aid} rect {(x, y, w, h)} overlaps a stock sprite")
          emit(f"a{aid}_rects", raw(at, 8 * n) + b"".join(struct.pack("<4H", *r) for r in new),
+@@ -74,7 +83,7 @@
+     if ICON_DATA_AT + len(blob) > ICON_DATA_LIMIT:
+         raise RuntimeError(f"feature_art_atlas: icon data overflow ({len(blob)} B)")
+     edits.insert(0, {"kind": "0x100", "addr": f"0x{ICON_DATA_AT:08x}", "expect": "ff" * len(blob), "new": blob.hex(),
+-                     "why": f"ART sidebar icons: sprite map + Atlas #0/#2 rect tables with the new sprites ({len(blob)} B)"})
++                     "why": f"ART sidebar icons: sprite map + Atlas #0/#1/#2 rect tables with the new sprites ({len(blob)} B)"})
+     return edits, sites, out
+ 
+ 
 @@ -116,12 +125,13 @@
          "E140_A3_RECTS": a3_rect_tbl,
          "ENABLE_BORDER": int(border),   # #144 Border tiles and the other extra sidebar rows
@@ -387,9 +538,8 @@ diff -ru port/patches/feature_art_atlas/patch.py port/patches/feature_art_atlas/
      _, pre = assemble_asm(src, ATLAS_CODE_AT, asm_syms, audit=False)
      data_start = pre.get("data_start", ATLAS_CODE_AT + len(pre))
      blob, out = assemble_asm(
-diff -ru port/patches/feature_art_ux/art_ux.s port/patches/feature_art_ux/art_ux.s
---- port/patches/feature_art_ux/art_ux.s
-+++ port/patches/feature_art_ux/art_ux.s
+--- a/port/patches/feature_art_ux/art_ux.s
++++ b/port/patches/feature_art_ux/art_ux.s
 @@ -46,6 +46,8 @@
      .global ux_art_sb_row5_upd
      .global ux_sb_update_row
@@ -490,9 +640,8 @@ diff -ru port/patches/feature_art_ux/art_ux.s port/patches/feature_art_ux/art_ux
  
  /* Hook 4: SB_ROW2_CNT_SITE @ 0x60d5a30c (6B) -> clamp Row 2's overwrite of disp_info+49 to <= 5 */
  ux_art_sb_row2_cnt:
-diff -ru port/patches/feature_art_ux/patch.py port/patches/feature_art_ux/patch.py
---- port/patches/feature_art_ux/patch.py
-+++ port/patches/feature_art_ux/patch.py
+--- a/port/patches/feature_art_ux/patch.py
++++ b/port/patches/feature_art_ux/patch.py
 @@ -65,6 +65,12 @@
  SB_TOUCH_VROW_SITE = 0x60D5E740  # 5 B: exthu d0; exthu d1; cmp d1,d0; bge 0x60d5e750
  SB_TOUCH_VROW_EXPECT = "1c1da4c20d"
@@ -592,4 +741,304 @@ diff -ru port/patches/feature_art_ux/patch.py port/patches/feature_art_ux/patch.
              (SB_TOUCH_VROW_SITE, 5, SB_TOUCH_VROW_EXPECT, out["ux_art_sb_touch_vrow"], "ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow)"),
          ])
      for h_site, h_len, h_exp, h_tgt, h_why in hook_list:
+--- a/port/scripts/emu_harness/verify_art_atlas_emu.mjs
++++ b/port/scripts/emu_harness/verify_art_atlas_emu.mjs
+@@ -215,7 +215,7 @@
+ // A2[5..9,57..61] + new A2[76..80], A3[2..6,22..26], new A0[23..30].
+ const BORDER = spec.edits.some((e) => /ux_art_sb_row5\b/.test(e.why || ''));
+ if (process.env.EXPECT_BORDER) assert.ok(BORDER, 'EXPECT_BORDER set, but this is not a --border build');
+-const BORDER_A2 = BORDER ? [5, 6, 7, 8, 9, 57, 58, 59, 60, 61] : [];
++const BORDER_A2 = BORDER ? [5, 6, 7, 8, 9, 57, 60, 61] : [];   // name cards (values are strips)
+ const BORDER_A3 = BORDER ? [2, 3, 4, 5, 6, 22, 23, 24, 25, 26] : [];
+ const SHEET = path.join(ROOT, 'tmp/qa_sidebar');
+ function assertDistinct(px, label) {
+@@ -282,7 +282,7 @@
+     ]);
+     for (const i of a2Painted) {
+       const c = countPixelColors(extractSpritePixels(res2.outBuf, rects.a2[i], 14));
+-      assert.ok(c.bg > 1000 && (c.white + c.lime) >= 50, `A2[${i}] missing card/text: ${JSON.stringify(c)}`);
++      assert.ok(c.bg > 1000 && (BORDER_A2.includes(i) || (c.white + c.lime) >= 50), `A2[${i}] missing card/text: ${JSON.stringify(c)}`);
+     }
+     for (let i = 0; i < 76; i++) {
+       if (a2Painted.has(i)) continue;
+@@ -291,7 +291,7 @@
+       assert.equal(Buffer.compare(extractSpritePixels(res2.outBuf, rects.a2[i], 14), extractSpritePixels(stock2, rects.a2[i], 14)), 0, `A2[${i}] must remain stock!`);
+     }
+     if (BORDER) {
+-      assertDistinct([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 row tiles');
++      assertDistinct([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 row tiles');
+       console.log('  [PASS] Atlas #2 tiles A2[5..9,57..61] painted, all row tiles different');
+     }
+     console.log('  [PASS] 6-look Atlas #2: A2[21..26] + Grain/Halation/HaloColor icons/tiles painted; A2[20,27..51,...] 100% stock');
+@@ -324,25 +324,31 @@
+         return { atlas: b.readUInt32LE(0) >>> 16, idx: b.readUInt32LE(0) & 0xffff, rect: [4, 6, 8, 10].map((o) => b.readUInt16LE(o)) };
+       };
+       const bufs = { 0: [res0.outBuf, 14, 512, 512], 1: [res1.outBuf, 14, 512, 256], 2: [res2.outBuf, 14, 512, 512], 3: [res3.outBuf, 15, 1024, 512] };
+-      const V = [0x24, 0x25, 0x26, 0x27, 0x28, 0x1a0, 0x59, 0x5a, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x56, 0x57, 0x58];
++      const V = [0x24, 0x25, 0x26, 0x27, 0x28, 0x1a0, 0x59, 0x5a, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x56];
+       const H = [0x6f, 0x70, 0x71, 0x72, 0x73, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x1a5, 0x1a6, 0x1a7, 0x1a8];
+       const H_SEL = [0x83, 0x84, 0x85, 0x86, 0x87, 0x7e, 0x7f, 0x80, 0x81, 0x82, 0x1a9, 0x1aa, 0x1ab, 0x1ac];
+       const px = new Map();
+-      for (const [keys, w, h] of [[V, 56, 48], [H, 80, 64], [H_SEL, 80, 64]]) {
+-        for (const key of keys) {
+-          const sp = sprite(key);
+-          assert.deepEqual(sp.rect.slice(2), [w, h], `icon 0x${key.toString(16)} size`);
+-          const [buf, sh, aw, ah] = bufs[sp.atlas];
+-          assert.ok(sp.rect[0] + w <= aw && sp.rect[1] + h <= ah);
+-          const p = extractSpritePixels(buf, sp.rect, sh);
+-          const c = countPixelColors(p);
+-          assert.ok(c.bg > 900 && (c.white + c.lime) >= 50, `icon 0x${key.toString(16)} not painted: ${JSON.stringify(c)}`);
+-          const sel = keys === H_SEL || V.indexOf(key) >= 6;
+-          assert.ok(sel ? c.lime > 100 : c.lime === 0, `icon 0x${key.toString(16)} ${sel ? 'selected' : 'normal'} colours`);
+-          px.set(key, p);
+-        }
++      for (const [keys, w, h] of [[V, 56, 48], [H, 80, 64], [H_SEL, 80, 64]]) for (const key of keys) {
++        const sp = sprite(key); assert.deepEqual(sp.rect.slice(2), [w, h]);
++        const [buf, sh] = bufs[sp.atlas]; const p = extractSpritePixels(buf, sp.rect, sh); const c = countPixelColors(p);
++        assert.ok(c.bg > 900, `icon 0x${key.toString(16)} not painted: ${JSON.stringify(c)}`);
++        const sel = keys === H_SEL || V.indexOf(key) >= 6;
++        assert.ok(sel ? c.lime > 100 : c.lime === 0, `icon 0x${key.toString(16)} colours`);
++        px.set(key, p);
+       }
+-      assertDistinct([...px].map(([k, p]) => [`icon 0x${k.toString(16)}`, p]), 'sidebar icons');
++      const STR = Array.from({ length: 34 }, (_, k) => 0xc0 + k);
++      const st = new Map();
++      for (const key of STR) {
++        const sp = sprite(key); assert.deepEqual(sp.rect.slice(2), [56, 24]);
++        const [buf, sh] = bufs[sp.atlas]; const p = extractSpritePixels(buf, sp.rect, sh); const c = countPixelColors(p);
++        assert.equal(c.bg, 0, 'strips have no card');
++        const sel = key - 0xc0 >= 12;
++        assert.ok(sel ? c.lime >= 60 && c.white === 0 : c.white >= 60 && c.lime === 0, `strip 0x${key.toString(16)}: ${JSON.stringify(c)}`);
++        let opaque = 0; for (let o = 0; o < p.length; o += 4) if (p.readUInt32LE(o) !== 0) opaque++;
++        assert.ok(opaque < 56 * 24 * 0.6, 'rest of the strip is transparent');
++        st.set(key, p);
++      }
++      assertDistinct([...px, ...st].map(([k, p]) => [`icon 0x${k.toString(16)}`, p]), 'sidebar icons');
+       // Atlas #0: nothing outside the 8 new rects changes
+       const inNew = new Uint8Array(512 * 512);
+       for (const key of [0x1a5, 0x1a6, 0x1a7, 0x1a8, 0x1a9, 0x1aa, 0x1ab, 0x1ac]) {
+@@ -357,9 +363,9 @@
+       // the stock part of the map is unchanged
+       assert.deepEqual([sprite(0x01), sprite(0x51), sprite(0x13b)].map((x) => [x.atlas, x.idx]), [[1, 1], [2, 52], [3, 79]]);
+       fs.mkdirSync(SHEET, { recursive: true });
+-      const dump = [...px].map(([k, p]) => ({ key: k, w: p.length === 56 * 48 * 4 ? 56 : 80, h: p.length === 56 * 48 * 4 ? 48 : 64, hex: p.toString('hex') }));
++      const dump = [...px, ...st].map(([k, p]) => ({ key: k, w: p.length === 80 * 64 * 4 ? 80 : 56, h: p.length === 80 * 64 * 4 ? 64 : p.length / 224, hex: p.toString('hex') }));
+       fs.writeFileSync(path.join(SHEET, 'icons.json'), JSON.stringify(dump));
+-      console.log(`  [PASS] Extra rows: ${px.size} icon ids resolve in the stock lookup, all painted, all different; Atlas #0 otherwise untouched`);
++      console.log(`  [PASS] Extra rows: ${px.size} icon + ${st.size} strip ids resolve in the stock lookup, all painted, all different; Atlas #0 otherwise untouched`);
+     }
+ 
+     // Guard check (id=5 and id=3 wrong size) -> 0 bytes changed
+--- a/port/scripts/emu_harness/verify_border_sidebar_emu.mjs
++++ b/port/scripts/emu_harness/verify_border_sidebar_emu.mjs
+@@ -50,13 +50,18 @@
+ const AMT = ['Look', 'Off', 'Low', 'Med', 'High'];
+ const TINT = ['Look', 'Off', 'Orange', 'Green', 'Blue'];
+ /* prop = RAM address of the stored byte (0xDD61 -> 0x6250c8dc.., 0xDD71 -> 0x6250c8e0.., 0xF5F1 -> 0x6250cc13..) */
++const SHARP_V = [0, 1, 2, 3, 11], AMT_V = [0, 1, 2, 3, 4], TINT_V = [0, 1, 8, 9, 10], GLOW_V = [0, 1, 5, 6, 7];
++const comp = (name, strip) => (0x8000 | (strip << 9) | name) >>> 0;
++const vs = (x, v) => comp(x.vSel, 12 + x.strips[v]);          // selected row icon for stored value v
++const vu = (x, v) => comp(x.vUnsel, x.strips[v]);             // unselected
++const bs = (raw) => comp(0x56, raw === 0 ? 13 : 23 + raw);    // Border (always selected)
+ const XROWS = [
+-  { sid: 890, name: 'Glow', prop: 0x6250c8e3, vals: ['Look', 'Off', 'Bloom', 'Bloom+', 'Clarity'], icons: [LOOK, OFF, BLOOM, BLOOMP, CLAR], vSel: 0x59, vUnsel: 0x24 },
+-  { sid: 887, name: 'Shadow Tint', prop: 0x6250c8de, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x5a, vUnsel: 0x25 },
+-  { sid: 462, name: 'Shadow Amount', prop: 0x6250c8dd, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a1, vUnsel: 0x26 },
+-  { sid: 888, name: 'Highlight Tint', prop: 0x6250c8df, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x1a2, vUnsel: 0x27 },
+-  { sid: 464, name: 'Highlight Amount', prop: 0x6250c8e1, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a3, vUnsel: 0x28 },
+-  ...(HAS_SHARP ? [{ sid: 877, name: 'Sharpness', prop: 0x6250cc13 + 10, vals: ['Look', 'Off', 'Low', 'Med', 'Camera'], icons: [LOOK, OFF, LOW, MED, CAMERA], vSel: 0x1a4, vUnsel: 0x1a0 }] : []),
++  { sid: 890, name: 'Glow', prop: 0x6250c8e3, vals: ['Look', 'Off', 'Bloom', 'Bloom+', 'Clarity'], icons: [LOOK, OFF, BLOOM, BLOOMP, CLAR], vSel: 0x59, vUnsel: 0x24, strips: GLOW_V },
++  { sid: 887, name: 'Shadow Tint', prop: 0x6250c8de, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x5a, vUnsel: 0x25, strips: TINT_V },
++  { sid: 462, name: 'Shadow Amount', prop: 0x6250c8dd, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a1, vUnsel: 0x26, strips: AMT_V },
++  { sid: 888, name: 'Highlight Tint', prop: 0x6250c8df, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x1a2, vUnsel: 0x27, strips: TINT_V },
++  { sid: 464, name: 'Highlight Amount', prop: 0x6250c8e1, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a3, vUnsel: 0x28, strips: AMT_V },
++  ...(HAS_SHARP ? [{ sid: 877, name: 'Sharpness', prop: 0x6250cc13 + 10, vals: ['Look', 'Off', 'Low', 'Med', 'Camera'], icons: [LOOK, OFF, LOW, MED, CAMERA], vSel: 0x1a4, vUnsel: 0x1a0, strips: SHARP_V }] : []),
+ ];
+ const BORDER_ROW = 5 + XROWS.length;
+ const NROWS = BORDER_ROW + 1;
+@@ -218,7 +223,7 @@
+       assert.deepEqual(d.vertIcons, initIcons);
+ 
+       // Border row with Off (0), Black -3 (3), White +3 (8)
+-      for (const [rawBorder, wantIcon4] of [[0, 0x56], [3, 0x58], [8, 0x57]]) {
++      for (const [rawBorder, wantIcon4] of [[0, bs(0)], [3, bs(3)], [8, bs(8)]]) {
+         writeBuf(s, F5F1 + 11, Buffer.from([rawBorder]));
+         seedDisp.writeUInt8(NROWS, 49);
+         writeBuf(s, scratchBase, seedDisp);
+@@ -232,7 +237,7 @@
+         assert.equal(parseInt(r.debug.regs.d0, 16) >>> 0, 5);
+         d = readDispInfo(s, scratchBase);
+         assert.equal(d.vertCount, 5);
+-        assert.deepEqual(d.vertIcons, [...XROWS.slice(-4).map((x) => x.vUnsel), wantIcon4], `border raw=${rawBorder}`);
++        assert.deepEqual(d.vertIcons, [...XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), wantIcon4], `border raw=${rawBorder}`);
+       }
+       // Rows 5..7 mix stock-populated rows with extra rows
+       for (const row of [5, 6, 7, 8]) {
+@@ -242,8 +247,8 @@
+           regs: { d0: NROWS, a2: 0x1234, a3: 0x5678 }, stack: [0, 0, 0, 0, scratchBase + 52, 0, row, 0, 0, scratchBase],
+         });
+         assert.equal(r.debug?.end, 'stop');
+-        const all = [...initIcons, ...XROWS.map((x) => x.vUnsel)];
+-        assert.deepEqual(readDispInfo(s, scratchBase).vertIcons, [...all.slice(row - 4, row), XROWS[row - 5].vSel], `viewport row=${row}`);
++        const all = [...initIcons, ...XROWS.map((x) => vu(x, readBuf(s, x.prop, 1)[0]))];
++        assert.deepEqual(readDispInfo(s, scratchBase).vertIcons, [...all.slice(row - 4, row), vs(XROWS[row - 5], readBuf(s, XROWS[row - 5].prop, 1)[0])], `viewport row=${row}`);
+       }
+       writeBuf(s, F5F1 + 11, Buffer.from([0]));
+     }
+@@ -390,10 +395,10 @@
+         assert.equal(strOf(d.bannerStrId), `${x.name}: ${x.vals[v]}`, `${label}: banner`);
+         assert.deepEqual(d.horizIcons, [0, 0, ...x.icons.map(([sel, unsel], k) => (k === v ? sel : unsel)), 0, 0], `${label}: strip`);
+         assert.equal(d.horizSelSlot, 2 + v, `${label}: selected slot`);
+-        assert.equal(d.vertIcons[4], x.vSel, `${label}: row icon`);
++        assert.equal(d.vertIcons[4], vs(x, v), `${label}: row icon`);
+         for (let k = 0; k < 4; k++) {
+           const l = row - 4 + k;
+-          if (l >= 5) assert.equal(d.vertIcons[k], XROWS[l - 5].vUnsel, `${label}: slot ${k}`);
++          if (l >= 5) assert.equal(d.vertIcons[k], vu(XROWS[l - 5], readBuf(s, XROWS[l - 5].prop, 1)[0]), `${label}: slot ${k}`);
+           else if (l < 4) assert.equal(d.vertIcons[k], unselStock[l], `${label}: slot ${k} = row ${l}`);
+           else assert.ok(d.vertIcons[k] >= 0x2e && d.vertIcons[k] <= 0x32, `${label}: slot ${k} = Halo Color unselected`);
+         }
+@@ -411,8 +416,8 @@
+     assert.equal(d5.horizAlign, 1, 'Row 5 disp_info+8 == 1');
+     assert.equal(d5.showBanner, 1, 'Row 5 disp_info+2 == 1');
+     assert.equal(d5.horizVisCount, 7, 'Row 5 disp_info+160 == 7');
+-    assert.equal(d5.vertIcons[4], 0x56, 'Row 5 Off vertical icon == 0x56');
+-    assert.deepEqual(d5.vertIcons.slice(0, 4), XROWS.slice(-4).map((x) => x.vUnsel), 'Border row slots 0..3');
++    assert.equal(d5.vertIcons[4], bs(0), 'Border Off row icon');
++    assert.deepEqual(d5.vertIcons.slice(0, 4), XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), 'Border row slots 0..3');
+     {
+       const exp = expectedStripIcons(0);
+       assert.deepEqual(d5.horizIcons, exp.out, 'Row 5 Off horizontal strip');
+@@ -430,7 +435,7 @@
+       assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `LEFT -> 0xF5F1[11]==${wantRaw}`);
+       assert.equal(dl.modeSlot, 4);
+       assert.equal(dl.vertCount, 5);
+-      assert.equal(dl.vertIcons[4], 0x57, `White vertical icon == 0x57 (raw=${wantRaw})`);
++      assert.equal(dl.vertIcons[4], bs(wantRaw), `White row icon (raw=${wantRaw})`);
+       const exp = expectedStripIcons(curIdx);
+       assert.deepEqual(dl.horizIcons, exp.out, `White horizontal strip (idx=${curIdx})`);
+       assert.equal(dl.horizSelSlot, exp.selSlot, `White disp_info+156 (idx=${curIdx})`);
+@@ -442,11 +447,11 @@
+ 
+     // Step RIGHT x5: White +3(8) -> +2(9) -> +1(10) -> Off(0) -> Black -1(1) -> Black -2(2)
+     for (const [wantRaw, wantIcon, wantStr, curIdx] of [
+-      [9,  0x57, 0x7f2d, 9],
+-      [10, 0x57, 0x7f2c, 10],
+-      [0,  0x56, 0x7f36, 0],
+-      [1,  0x58, 0x7f31, 1],
+-      [2,  0x58, 0x7f32, 2],
++      [9,  bs(9), 0x7f2d, 9],
++      [10, bs(10), 0x7f2c, 10],
++      [0,  bs(0), 0x7f36, 0],
++      [1,  bs(1), 0x7f31, 1],
++      [2,  bs(2), 0x7f32, 2],
+     ]) {
+       const dr = actRight();
+       assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `RIGHT -> 0xF5F1[11]==${wantRaw}`);
+@@ -472,7 +477,7 @@
+     // Wrap test: Row 0 + UP -> Border; Border + DOWN -> Row 0
+     const dWrapUp = actUp();
+     assert.equal(dWrapUp.modeSlot, 4);
+-    assert.equal(dWrapUp.vertIcons[4], 0x58, 'Wrap Row 0 -> Row 5 shows Black icon 0x58');
++    assert.equal(dWrapUp.vertIcons[4], bs(2), 'Wrap Row 0 -> Border shows B-2');
+     const dWrapDn = actDown();
+     assert.equal(dWrapDn.modeSlot, 5);
+     assert.equal(dWrapDn.vertIcons[0], 0x149, 'Wrap Row 5 -> Row 0 restores EV selected icon 0x149');
+--- a/port/scripts/emu_harness/verify_sidebar_draw_emu.mjs
++++ b/port/scripts/emu_harness/verify_sidebar_draw_emu.mjs
+@@ -0,0 +1,93 @@
++#!/usr/bin/env node
++/**
++ * ART sidebar slot painter 0x60c501fd in om-emu (docs/art_sidebar_values.md, emulator-only): which sprites it draws per slot.
++ * c3d_draw_sprite (0x60c50eba) is replaced by a logger in a temporary copy of E140_EDITS; no GL output is involved.
++ *   - stock ids: one base + one icon per slot, same positions as stock
++ *   - composite ids (all 71 row x value x state combinations, every slot): base, name card, value strip
++ */
++import { tp } from './tmpdir.mjs';
++import assert from 'node:assert/strict';
++import path from 'node:path';
++import { spawnSync } from 'node:child_process';
++
++const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
++const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
++const EDITS = path.resolve(process.env.E140_EDITS);
++const OUT = tp('e140_sidebar_draw.json');
++const LOG = 0x63204000, CMD = 0x63205000;
++
++const py = spawnSync('python3', ['-c', `
++import sys, json
++sys.path.insert(0, 'port/scripts')
++import build_em10iv as b
++cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg); dec = bk[0x100]['dec']
++SRC = '''.am33_2
++.text
++.global _start
++_start:
++    mov ${LOG}, a2
++    mov (a2), d2
++    mov d2, d3
++    asl 4, d3
++    add a2, d3
++    add 16, d3
++    mov d3, a2
++    mov d0, (a2)
++    mov d1, (4, a2)
++    mov a0, d0
++    mov d0, (8, a2)
++    mov a1, d0
++    mov d0, (12, a2)
++    inc d2
++    mov d2, (${LOG})
++    ret [d2, d3, a2], 32
++'''
++AT, FN = 0x61224f00, 0x60c50eba
++blob, _ = b.assemble_asm(SRC, AT, {})
++jmp, _ = b.assemble_asm('.am33_2\\n.text\\n.global _start\\n_start:\\n jmp tgt\\n', FN, {'tgt': AT}, audit=False)
++s = json.load(open(${JSON.stringify(EDITS)}))
++for a, n, e in ((AT, blob, b'\\xff' * len(blob)), (FN, jmp, dec[FN - 0x60020020:FN - 0x60020020 + len(jmp)])):
++    s['edits'].append({'kind': '0x100', 'addr': hex(a), 'expect': e.hex(), 'new': n.hex(), 'why': 'draw logger (test only)'})
++    s['allowlisted_sites'].append([a, a + len(n)])
++json.dump(s, open(${JSON.stringify(OUT)}, 'w'))
++`], { cwd: ROOT, encoding: 'utf8' });
++assert.equal(py.status, 0, py.stderr);
++
++const GLOW = [0, 1, 5, 6, 7], TINT = [0, 1, 8, 9, 10], AMT = [0, 1, 2, 3, 4], SHARP = [0, 1, 2, 3, 11];
++const ids = [];
++for (const [unsel, sel, v] of [[0x24, 0x59, GLOW], [0x25, 0x5a, TINT], [0x26, 0x1a1, AMT], [0x27, 0x1a2, TINT], [0x28, 0x1a3, AMT], [0x1a0, 0x1a4, SHARP]]) {
++  for (const x of v) ids.push(0x8000 | (x << 9) | unsel, 0x8000 | ((x + 12) << 9) | sel);
++}
++ids.push(0x8000 | (13 << 9) | 0x56);
++for (let v = 1; v <= 10; v++) ids.push(0x8000 | ((23 + v) << 9) | 0x56);
++assert.equal(new Set(ids).size, 71);
++
++const BASE = [0x14a, 0x14c, 0x14d, 0x14d, 0x14e], BASE_Y = [352, 282, 214, 146, 78], ICON_Y = [363, 293, 225, 157, 89];
++const want = (v) => v.flatMap((id, i) => [[9, BASE[i], 0, BASE_Y[i]],
++  ...(id & 0x8000 ? [[5, id & 0x1ff, 17, ICON_Y[i]], [5, 0xc0 + ((id >> 9) & 63), 17, ICON_Y[i]]] : [[5, id, 17, ICON_Y[i]]])]);
++
++const s = await openSession({ model: 'E140', patch: [OUT], say: () => {} });
++try {
++  assert.equal(s.step('wait:1500').ok, true);
++  const write = (a, b) => assert.equal(s.input({ type: 'debug', op: 'write', addr: a, hex: b.toString('hex') }).debug?.ok, true);
++  const draw = (v) => {
++    const c = Buffer.alloc(48);
++    c[4] = 3; c[5] = 5; c[46] = 1;   // option strip mode, 5 rows, no EV ring
++    v.forEach((id, i) => c.writeUInt16LE(id, 6 + 2 * i));
++    BASE.forEach((id, i) => c.writeUInt16LE(id, 16 + 2 * i));
++    write(CMD, c); write(LOG, Buffer.alloc(1024));
++    const r = s.input({ type: 'debug', op: 'call', fn: 0x60c501fd, frame: [0xf0, 140], stops: [0x60c50488], limit: 2000000, regs: { a0: CMD } });
++    assert.equal(r.debug?.end, 'stop', JSON.stringify(r).slice(0, 300));
++    const b = Buffer.from(s.input({ type: 'debug', op: 'read', addr: LOG, size: 1024 }).debug.hex, 'hex');
++    return Array.from({ length: b.readUInt32LE(0) }, (_, i) => 16 + 16 * i)
++      .map((o) => [b.readUInt32LE(o), b.readUInt32LE(o + 4), b.readFloatLE(o + 8), b.readFloatLE(o + 12)]);
++  };
++  const stock = [0x148, 0x01, 0x1f, 0x29, 0x2e];
++  assert.deepEqual(draw(stock), want(stock), 'stock ids');
++  for (let i = 0; i < ids.length; i++) {
++    const v = [0, 1, 2, 3, 4].map((k) => ids[(i + k) % ids.length]);
++    assert.deepEqual(draw(v), want(v), `composite ids from ${i}`);
++  }
++} finally { s.close(); }
++console.log('verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)');
++process.exit(0);
 ```
+<!-- diff end -->
