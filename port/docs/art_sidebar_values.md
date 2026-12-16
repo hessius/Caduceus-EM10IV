@@ -145,15 +145,30 @@ Known and unchanged: if looks finish loading after the atlases were created, til
 
 ## Done / Next steps / commands
 
-- Done: design, hook ABI, space, prototype build, verifiers, test picture, atlas symbols.
-- Next (patch-implementer): apply the appendix, add the verifier to the regression, update `art_sidebar_rows.md` ("Row icons show the name only" is then wrong) and the space tables, run the full regression and `--package-all`.
+Status: **implemented on `feat/v050-rc9-sidebar`** (commits: verifiers that fail on rc8, implementation, packer test and renderer). Not camera-tested.
+
+Done:
+- Appendix applied unchanged (checked: hook bytes `cd950ae020` / `cd440ae020`, resume points, d3/a2/a3 preserved by the stock callee's `[d2,d3,a2]` list, +20 B stack, `(0,sp)` of the stock frame is only the return slot).
+- Verifiers: on the rc8 build all three FAIL (`border raw=0`, `composite ids from 0`, `A2[58] must remain stock`); after the change PASS on the border target, the max stack, the rc8 flag set (rc8 recipe module list) and the v0.5.0 module list. Build without `--border` (full_ux target): edits byte-identical before and after.
+- `verify_sidebar_draw_emu.mjs` is in `test_em10iv_emu.mjs` (border target list and max stack). `art_sidebar_rows.md` corrected.
+- Contact sheet: `python3 port/scripts/render_sidebar_values.py` (needs `tmp/qa_sidebar/icons.json` from `verify_art_atlas_emu.mjs` with `EXPECT_BORDER=1`) -> `tmp/qa_sidebar_values/` (71 PNGs + `contact_sheet.png`). Composed from painted pixels, `emulator-only`.
+- Space (border/max/v0.5.0 builds): atlas module 4008 of 4032 B (**24 B free**, ends `0x6121cfe8`), art_ux code 7698 B (max) of 8192 B, icon data 3456 B (ends `0x61224d80`).
+
+Path of the composite id, menu to draw call (step 3):
+1. `update_vertical_items` / `ux_sb_vfill` -> `disp_info+52` u32[5].
+2. Packer `0x60d59c3a`: `movhu d0,(d1,a0)` stores the low 16 bits, no compare. **Run in om-emu** with composite ids (`verify_sidebar_draw_emu.mjs`): packet +6 holds them unchanged (`emulator-only`).
+3. `0x60e94dd5(65515)` -> `0x60d19a80` (46 B packet copied by `0x47001044`, posted via `0x60e95a76`) -> `0x60798098` (switch on the layout kind at +432; case 8 validates only +4 via `0x607999b1` and +44 via `0x607999ec`; icons copied by a 10 B memcpy at `0x60798191`) -> `0x602f0f24` -> `0x602ec167` (`movhu` loop at `0x602ec31a`, 5 icons, 5 bases, 9 horizontal, no compare). Static disassembly only, no compare/extend/consumer of the icon values found (`analysis/guess`).
+4. Painter `0x60c501fd` reads `movhu (cmd+6)` (zero-extended, bit 15 kept) and calls `0x60c50eba` at the two hooked sites. **Run in om-emu** with the stock painter and a sprite logger: all 71 ids x 5 slots draw base, card, strip (`emulator-only`).
+- Not run: `0x60798098`, `0x602ec167` and the command queue (`0x602cff58` / `0x602d03d3`) in om-emu; hence the middle of the path stays `analysis/guess`. Nothing found that breaks the id.
+
+Next:
+- Full regression and `--package-all` after both rc9 branches are merged; release recipe for the next rc.
+- Camera checks of section 7.
 
 ```sh
-# from the worktree root, on top of ddf343b
-awk '/^<!-- diff start -->/{f=1;next} /^<!-- diff end -->/{f=0} f && !/^```/' port/docs/art_sidebar_values.md > /tmp/sidebar_values.diff
-patch -p1 < /tmp/sidebar_values.diff
-node port/scripts/test_em10iv_emu.mjs | tail -n 40
-E140_EDITS=<edits.json> node port/scripts/emu_harness/verify_sidebar_draw_emu.mjs
+awk '/^<!-- diff start -->/{f=1;next} /^<!-- diff end -->/{f=0} f && !/^```/' port/docs/art_sidebar_values.md > /tmp/sidebar_values.diff   # already applied
+E140_EDITS=<edits.json> EXPECT_BORDER=1 node port/scripts/emu_harness/verify_sidebar_draw_emu.mjs
+python3 port/scripts/render_sidebar_values.py
 ```
 
 ## Appendix: tested diff
