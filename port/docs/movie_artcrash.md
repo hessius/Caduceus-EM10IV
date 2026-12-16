@@ -1,30 +1,92 @@
-# Movie recording crash in ART mode with Neon Night (rc8)
+# Movie recording crash in ART mode with Neon Night (rc8, E140 v1.1)
 
-Status: IN PROGRESS (2026-12-16). Research only, no patches changed. Labels: `camera-tested` / `emulator-only` / `analysis/guess`.
+Status: research complete 2026-12-16, no patches changed. Labels: `camera-tested` / `emulator-only` / `analysis/guess`.
+**The cause of the crash is not proven.** A real fault in our movie code was found that hits only the two Diorama slots, and Neon Night sits in one of them.
+That this fault is what crashes the camera is `analysis/guess` (strong candidate). om-emu cannot record a movie.
 
-## Report (`camera-tested`, rc8)
-Recording crashes in ART mode with Neon Night, Grain Low, Halation High, Halo Blue, Glow Bloom, Shadow Tint Blue/Med, Highlight Tint Orange/High, Sharpness Med, Border White +2.
-Not known: freeze/reboot/abort, when, movie size, other looks, CRASH.BIN.
+## Report (`camera-tested`, rc8, user)
+Recording crashes in ART mode with Neon Night, Grain Low, Halation High, Halo Blue, Glow Bloom, Shadow Tint Blue/Med, Highlight Tint Orange/High,
+Sharpness Med, Border White +2. Not known: freeze, reboot or abort; when; movie size; other looks or default settings; whether a `CRASH.BIN` exists.
 
-## Facts so far
-- Neon Night is look 13 = slot 12 (0-based) in the shipped starter `LOOKS.BIN` = **Diorama II** (pm 106, variation 2). If the user runs another file this does not hold.
-- Earlier camera-tested movie slots: Grainy Film I, Soft Focus, Pin Hole I, Pop Art II, Cross Process II. Diorama was never recorded.
-- Sid 878 was stock Diorama II Add Effect; `feature_border` redirects it to `0xF5F1[11]` (Border, White +2 = 9).
+## Finding: film sims in a Diorama slot record in stock time-lapse mode, at our full frame rate
+1. **Slot.** In the shipped `LOOKS.BIN` Neon Night is look 13 = slot 12 (0-based) = **Diorama II**; Teal & Orange is look 12 = slot 11 = Diorama I
+   (picture mode 106). With another file this does not hold. No film sim in a Diorama slot has a recorded movie result before this report
+   (named in the logs: Grainy Film I, Soft Focus, Pin Hole I, Pop Art II, Cross Process II; the looks used for the ART-dial tests were not noted).
+2. **Stock recorder mode.** At record start `0x60327f09` calls `0x60314c10`; pm 106 at speed 100 and without Log gives movie kind `0xa2730f5c` = **3**
+   (otherwise 1, or 2 when prop `0x8b91` != 1). It tests the picture mode, not the effect key, so an active look does not change it (`0x60314c3a`).
+3. **Repeat count.** For kind 3 and pm 106 `0x60327271` (branch `0x603272a7`) gives every captured frame a repeat count from `0x604e3458 + 28*fps_idx + 22`
+   (2 at 24/25/30p, 3 at 50p, 4 at 60p). It goes to frame struct +44 (`0x60338814`); output frame number and GOP position advance by it
+   (`0x6033f6c4`, `0x6033aa3b`, `0x6033aa79`). Stock pairs this with 2 captured fps (rate table), i.e. a fast-motion clip.
+4. **Our part.** `feature_movie_rate` (`mr_a` / `mr_b`) removes the 2 fps divider for every active look, also here. Nothing lowers the repeat count.
+
+| `emulator-only`, 4K 30p and FHD 30p alike | reader B fps | kind | repeat | output frames per captured second |
+|---|---|---|---|---|
+| stock, Diorama I/II | 2 | 3 | 2 | 4 |
+| **rc8, slots 11/12 (Teal & Orange, Neon Night)** | **30** | **3** | **2** | **60 in a 30p recording** |
+| rc8, the other 14 slots | 30 | 1 | 1 | 30 |
+| rc6-test2 | same as rc8 in all 16 slots | | | |
+| rc8 + kind test disabled for pm 106 (2 B experiment) | 30 | 2 | 1 | 30 |
+
+The last column is reader B fps x repeat, computed, not observed. Calls used the real stock functions, real hooks and the shipped `LOOKS.BIN`, but hand-made records.
+
+**Missing link (`analysis/guess`):** twice the frame rate the mode is meant for should overrun the encoder or its 9-entry stream ring (`0xa2734aa0`); a full ring
+returns error 40198 (`0x60326fd0`), which `0x6033f645` logs and passes on. Whether the camera then freezes, reboots or aborts was not traced.
+If the encoder keeps up (more likely in FHD), the clip should play at half speed and without sound.
+
+## Scope
+- Slots 11 and 12 only, with any look and **any** slider setting; the reported sliders and the border are not part of this mechanism.
+- **Not new in rc8.** Present in every build with `feature_movie_rate`: rc5 and later, also the `v0.5.0` release image. rc6-test2 gives the same values as rc8.
+- The unexplained rc5 abort on the ART dial would fit only if that look was in a Diorama slot; the look was not recorded.
 
 ## Leads
-- A. Stock movie code specific to pm 106 (Diorama) that does not look at the effect key: open.
-- B. A reader of sid 878 for Diorama II gets the Border value: open.
+| Lead | Verdict |
+|---|---|
+| 1. Our sliders reach a stock movie reader | No support. The known copies of `0xDD61`/`0xDD71` are for Grainy Film and Dramatic Tone, not pm 106. Not every reader was searched |
+| 1b. Border value read as Diorama II Add Effect (sid 878) | Refuted for the settings snapshot: it reads key `0xF5E1` idx 6 directly (`0x60c66317..0x60c66346`), not the redirected sid |
+| 2. Our effect passes run on movie frames | No support. `hl_wl` leaves at the still-only gate for movie types (source read). Grain, CPU halation and border gates: existing docs/verifiers, not rerun here. Time overrun cannot be tested in om-emu |
+| 3. Regression from 6a07b04 / fbe609a | No support. The new clear runs only for types 0x0000, 0x1000 and 0x0030. 0x0030 is also the live view before recording on the ART dial; not examined at the switch to movie |
 
-### Lead A, found so far (`analysis/guess`)
-- Stock movie recorder module `0x60325300..0x603285xx` special-cases pm 106: `0x60314c3a` sets movie kind `0xa2730f5c` = 3 (time-lapse
-  type, same as speed (+8 of `0xa2734e52`) != 100); `0x60327090` and `0x603272a7` (kind 3, pm 106) take their own branch; `0x603270fe` passes one frame
-  in rec+1484 (`rec+128 % rec+1484`), `0x6032723b` returns 2. None of them looks at the effect key, so a look in a Diorama slot still records in this mode
-  while `feature_movie_rate` removes the matching 2 fps divider in readers A and B.
+## Fix spec
+**Recommended: record a film sim in a Diorama slot as a normal movie** (new hook, e.g. `mr_k` in `feature_movie_rate`).
 
-- Meaning (static): `0x60314c10` (called from `0x60327f09` at record start) sets kind 3 for pm 106 at speed 100 without Log. `0x60327271` then gives every
-  captured frame a repeat count from table `0x604e3458 + 28*fps_idx + 22` (2 at 24/25/30p, 3 at 50p, 4 at 60p), stored in frame struct +44 (`0x60338814`),
-  and the output frame number advances by that count (`0x6033f6b2..0x6033f6c5`). Stock feeds this mode 2 fps (divider); rc5+ `feature_movie_rate` feeds it
-  the full rate, i.e. 30 captured x 2 = 60 encoded fps at 30p. Candidate cause: recorder overload. NOT shown on hardware.
+| Item | Value |
+|---|---|
+| Site | `0x60314c39` (Sec 2), 5 B `16 aa 6a c9 06` = `extbu d2; cmp 106,d2; bne 0x60314c42` -> `jmp` |
+| Not 106 | `jmp 0x60314c42` |
+| 106, no look (`a0 == 0`) | `jmp 0x60314c3e` (stock, kind 3) |
+| 106, active look | `jmp 0x60314c42` (kind 1 or 2) |
+| Registers | d0, d1, a0, a1 free; d3/a3 must survive (`ret [d2,a2],16`), `resolve_look` restores them; MDR is dead, `(0,sp)` is a call slot |
+| Gate | Yes: Sec 2 site, code in the Sec 6 extension. Gate in the Sec 1 or Sec 2 tail, template in `section_gate.py`; closed gate = stock bytes |
+
+```
+mr_k: extbu d2 ; cmp 106,d2 ; bne 1f
+      call E140_RESOLVE_LOOK,[d2,d3,a2,a3],32 ; cmp 0,a0 ; bne 1f
+      jmp 0x60314c3e
+1:    jmp 0x60314c42
+```
+
+- No branch into `0x60314c3a..0x60314c3d` was seen in the function; `0x60314c37` goes to `0x60314c42`, `0x60314c29`/`0x60314c30` to `0x60314c3e`.
+- **Expected limit: no sound in these two slots.** Stock sets prop `0x8b91` (sid 102) to 0 for pm 106 and 1 for the others (`emulator-only`, stock image), so the kind becomes 2.
+  That the prop is movie sound is `analysis/guess`. Do not force kind 1: other readers of the prop were not checked.
+- Not covered: speed (+8 of `0xa2734e52`) != 100 also gives kind 3, and then `0x603272a7` and `0x60327090` still take the pm 106 branch. Whether the camera offers that in ART
+  is unknown. Same look test there if so: `0x603272a4` `f84202a06ac92e` (106 -> `0x603272ab`, else `0x603272d7`), `0x6032708d` `f84302a06ac906` (-> `0x60327094` / `0x60327098`).
+- `0x603270fe` and `0x6032723b` also test pm 106 without the kind (wait loops at `0x6029b74d` / `0x6029b923`). By reading they end normally with kind 1/2; not run.
+- `0x60404cf5` (caller `0x60402eed`) also tests 106; purpose not traced.
+
+**Fallback without a new hook:** in `mr_a` add `cmp 106,d3; beq a_stock`, in `mr_b` `cmp 106,d0; beq b_stock`, after the `< 100` test. These slots then record as the stock
+Diorama mode does: 2 fps capture, fast motion, silent, in the film sim's colours. Covers every speed.
+
+**Test that must fail on rc8:** for all 16 slots with a look, reader B fps x repeat count must not exceed the movie fps. rc8 gives 60 for 30p in slots 11/12. Calls:
+kind `0x60314c10` `frame [0xa0,16]`, d0 = pm, reads `0xa2730f5c`; repeat `0x60327271` `frame [0xf0,44]`, d0 = 1, a0 = out (u32 mode, u8 count);
+config at `0xa2734e52` (+0 size, +2 pm, +5 fps, +8 u16 speed 100, +12 = 0) and `0xa2734ea2` = 0. Also run without `LOOKS.BIN` and with the gate closed: equal to stock.
+
+## Camera checks that separate the candidates
+1. On rc8, same movie size, ART dial: **Teal & Orange** (Diorama I) with all sliders on Look and Border Off, then **Nordic Cool** (next slot) with the reported sliders.
+   First crashes and second records = this finding. The reverse points to the sliders or our effect passes.
+2. Is there an `EM10MOD/CRASH.BIN`? And was it a freeze, a reboot or an abort, and in 4K or FHD?
+Until fixed: do not record video with Teal & Orange or Neon Night.
 
 ## Done / Next steps / commands
-- Next: find pm 106 compares in movie code; find sid 878 users; trace message A+356.
+- Done: slot, recorder mode, repeat count, emulator comparison stock / rc6-test2 / rc8 / 2 B experiment, fix spec.
+- Next: camera checks; implement the fix with the test above; then a Diorama slot clip on camera (speed, sound).
+- Reproduction (disposable, not committed): `LOOKS=<dist>/EM10MOD/LOOKS.BIN EDITS=$PWD/port/releases/v0.5.0-rc8/edits.json node tmp/repro_diorama_movie.mjs`; `node tmp/sound_probe.mjs`.
