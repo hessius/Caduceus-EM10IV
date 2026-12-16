@@ -972,6 +972,10 @@ json.dump(spec, open('${mlJson}', 'w'))
   const mr = runCmd('node', ['port/scripts/emu_harness/verify_movie_rate_emu.mjs'], { timeout: 1800000 });
   if (mr.status !== 0) throw new Error(`verify_movie_rate_emu failed:\n${mr.stdout}\n${mr.stderr}`);
   for (const line of mr.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  movie rate: ${line.trim()}`);
+  // Diorama slots record at the normal movie rate (movie_artcrash.md); builds its own caduceus_both_full_ux + feature_movie_rate target.
+  const md = runCmd('node', ['port/scripts/emu_harness/verify_movie_diorama_emu.mjs'], { timeout: 1800000 });
+  if (md.status !== 0) throw new Error(`verify_movie_diorama_emu failed:\n${md.stdout}\n${md.stderr}`);
+  log(`  verify_movie_diorama_emu: ${md.stdout.trim().split('\n').pop()}`);
   const ml = runCmd('node', ['port/scripts/emu_harness/verify_movie_log_emu.mjs'], { env: { ...process.env, E140_EDITS: mlJson }, timeout: 900000 });
   if (ml.status !== 0) throw new Error(`verify_movie_log_emu failed:\n${ml.stdout}\n${ml.stderr}`);
   for (const line of ml.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
