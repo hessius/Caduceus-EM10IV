@@ -1074,6 +1074,10 @@ json.dump(spec, open('${borderJson}', 'w'))
     if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
     log(`  #144 ${v}: ${r.stdout.trim().split('\n').pop()}`);
   }
+  // extra sidebar rows with Sharpness (max stack: 12 rows)
+  const sbMax = runCmd('node', ['port/scripts/emu_harness/verify_border_sidebar_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 1500000 });
+  if (sbMax.status !== 0) throw new Error(`verify_border_sidebar_emu (max stack) failed:\n${sbMax.stdout}\n${sbMax.stderr}`);
+  log(`  #144 verify_border_sidebar_emu (max stack): ${sbMax.stdout.trim().split('\n').pop()}`);
   await withEmuSession(
     'caduceus_both_full_ux_max_boot',
     [maxJson],

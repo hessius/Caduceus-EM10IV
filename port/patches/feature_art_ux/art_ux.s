@@ -44,7 +44,7 @@
     .global ux_art_sb_vscroll
     .global ux_art_sb_row2_cnt
     .global ux_art_sb_row5_upd
-    .global ux_sb_update_border
+    .global ux_sb_update_row
     .global ux_art_sb_touch_vrow
 .endif
     .global data_start
@@ -656,7 +656,7 @@ ux_art_sb_rows:
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
 .if ENABLE_BORDER
-    bne     .Lsb_six                 /* LOOKS.BIN + Border -> 6 logical rows (5-slot virtual scroll) */
+    bne     .Lsb_ext                 /* LOOKS.BIN + --border -> SB_NROWS logical rows (5-slot virtual scroll) */
 .else
     bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
 .endif
@@ -664,11 +664,11 @@ ux_art_sb_rows:
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
 .if ENABLE_BORDER
-.Lsb_six:
+.Lsb_ext:
     mov     (8, sp), a2
-    mov     6, d1
+    mov     SB_NROWS, d1
     add     88, a2
-    jmp     E140_SB_ROWS_STORE       /* 0x60de29c6 (stores 6; sid280==3 still clamps to 2 at 0x60de29c8!) */
+    jmp     E140_SB_ROWS_STORE       /* 0x60de29c6 (stores the count; sid280==3 still clamps to 2 at 0x60de29c8!) */
 .endif
 .Lsb_five:
     jmp     E140_SB_ROWS_FIVE        /* 0x60de29b8 (5 rows; d0==3 clamps to 2 at 0x60de29c8) */
@@ -780,64 +780,72 @@ ux_art_sb_lbls:
 
 .if ENABLE_BORDER
 /* ============================================================================
- * 7a. ART Quick Menu Sidebar (0x13c3) — 6th Border Item (Row 5) Virtual Scroll
- *     Stateless virtual viewport: scroll_top = (row == 5) ? 1 : 0.
+ * 7a. ART Quick Menu Sidebar (0x13c3) — rows 5..SB_NROWS-1 (docs/art_sidebar_rows.md)
+ *     Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness (--sharp-off builds), Border.
+ *     Data driven: E140_SB_XROWS = 16 B per row {u16 sid, u16 nvals, u32 labels, u32 icons, u16 v_unsel, u16 0},
+ *     icons = 8 B per stored value {u16 v_sel, u16 h_sel, u16 h_unsel, u16 0}, labels = 12 B {val, str, empty}.
+ *     Stateless virtual viewport: scroll_top = max(0, row - 4), the selected extra row always sits in slot 4.
  *     Keeps all 5 physical slots, disp_info (201, 176B), 65515 & TruePic VIII stock.
  * ============================================================================ */
+    .equ SB_FIRST_X, 5
 
-/* Hook 2: SB_ROW5_SITE @ 0x60d5e891 (10B) -> sid 878 for Row 5 when LOOKS.BIN active */
+/* ux_sb_rec(d0 = row) -> a0 = row record or 0 when row is not an extra row. Clobbers d0 only. */
+ux_sb_rec:
+    mov     0, a0
+    cmp     SB_FIRST_X, d0
+    blt     1f
+    cmp     SB_NROWS, d0
+    bge     1f
+    add     -SB_FIRST_X, d0
+    asl     4, d0
+    mov     E140_SB_XROWS, a0
+    add     d0, a0
+1:
+    ret     [], 4
+
+/* ux_sb_ico(a0 = row record, d0 = stored value) -> a0 = icon entry (an invalid value shows entry 0). Clobbers d0, d1. */
+ux_sb_ico:
+    movhu   (2, a0), d1              /* nvals */
+    cmp     d1, d0
+    bcs     1f
+    clr     d0
+1:
+    asl     3, d0
+    mov     (8, a0), a0
+    add     d0, a0
+    ret     [], 4
+
+/* Hook 2: SB_ROW5_SITE @ 0x60d5e891 (10B) -> sid of an extra row when LOOKS.BIN active */
 ux_art_sb_row5:
     cmp     0, d2
     beq     .Lsr5_done               /* Row 0 (EV) -> keep (12,sp)=2 */
-    cmp     5, d2
-    bne     .Lsr5_art                /* Row 1 (ART) -> stock 0x60d5ea1e */
+    mov     d2, d0
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     .Lsr5_art                /* Row 1 (ART) -> stock 0x60d5ea1e */
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     .Lsr5_art
-    mov     878, d0                  /* SID_BORDER = 878 */
+    mov     d2, d0
+    call    ux_sb_rec, [], 4
+    movhu   (0, a0), d0              /* sid */
     mov     d0, (12, sp)
 .Lsr5_done:
     jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
 .Lsr5_art:
     jmp     E140_SB_ROW_FALLBACK     /* 0x60d5ea1e */
 
-/* Hook 3: SB_VSCROLL_SITE @ 0x60d5a5ef (5B) -> clamp disp_info+49=5; shift [1..4]->[0..3] + Border at 4 */
+/* Hook 3: SB_VSCROLL_SITE @ 0x60d5a5ef (5B) -> clamp disp_info+49=5; fill the viewport for rows >= 5 */
 ux_art_sb_vscroll:
     exthu   d0
-    cmp     6, d0
+    cmp     SB_NROWS, d0
     bne     .Lvs_stock
     mov     (40, sp), a0
     mov     5, d0
     movbu   d0, (49, a0)             /* clamp disp_info+49 to 5 visible physical rows */
-    mov     (28, sp), d0             /* row_id 0..5 */
-    cmp     5, d0
-    bne     .Lvs_five                /* rows 0..4: viewport [0..4] already populated */
-    /* scroll_top = 1: shift unsel icons [1..4] -> [0..3], place selected Border icon in slot 4 */
-    mov     (20, sp), a0
-    mov     (4, a0), d0
-    mov     d0, (0, a0)              /* slot 0 <- ART (unsel) */
-    mov     (8, a0), d0
-    mov     d0, (4, a0)              /* slot 1 <- Grain (unsel) */
-    mov     (12, a0), d0
-    mov     d0, (8, a0)              /* slot 2 <- Halation (unsel) */
-    mov     (16, a0), d0
-    mov     d0, (12, a0)             /* slot 3 <- Halo Color (unsel) */
-    /* Border uses the icons of stock effects 5..7, not 1..4: the atlas paints those as the Grain tiles.
-       feature_art_atlas paints these as BORDER OFF / WHITE / BLACK. */
-    PROP_GET 0xF5F1, 11              /* raw border u8: 0=Off, 1..5=Black, 6..10=White */
-    mov     0x56, d1                 /* Off selected vertical icon */
-    cmp     0, d0
-    beq     1f
-    cmp     10, d0
-    bhi     1f
-    mov     0x58, d1                 /* Black selected vertical icon */
-    cmp     5, d0
-    bls     1f
-    mov     0x57, d1                 /* White selected vertical icon */
-1:
-    mov     (20, sp), a0
-    mov     d1, (16, a0)             /* slot 4 <- Border (selected) */
-.Lvs_five:
+    mov     (28, sp), d0             /* row_id */
+    mov     (20, sp), a0             /* &ucSettingIconID[0]; rows 0..4 are already populated (unsel if row_id >= 5) */
+    call    ux_sb_vfill, [d2, d3, a2, a3], 28
     mov     0, a2
     mov     0, a3
     mov     5, d0
@@ -848,6 +856,55 @@ ux_art_sb_vscroll:
     jmp     E140_SB_VSCROLL_THREE    /* 0x60d5a5f4 */
 .Lvs_chk5:
     jmp     E140_SB_VSCROLL_FIVE     /* 0x60d5a613 */
+
+/* ux_sb_vfill(d0 = row, a0 = u32 icons[5]): row >= 5: slots 0..3 = rows row-4..row-1 (unsel), slot 4 = row (sel).
+ * Reads icons[l] only for l > slot, so the copy up is safe in ascending order. */
+ux_sb_vfill:
+    mov     d0, d3                   /* row */
+    mov     a0, a3                   /* dst slot cursor */
+    mov     a0, (4, sp)
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     9f                       /* rows 0..4: viewport [0..4] already populated */
+    mov     a0, (8, sp)              /* selected row record */
+    mov     d3, d2
+    add     -4, d2                   /* l = first visible row (>= 1) */
+1:
+    mov     d2, d0
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    bne     2f
+    mov     d2, d0
+    asl2    d0
+    mov     (4, sp), a0
+    add     d0, a0
+    mov     (a0), d0                 /* stock-populated row 1..4 */
+    bra     3f
+2:
+    movhu   (12, a0), d0             /* extra row: name tile, unselected */
+3:
+    mov     d0, (a3)
+    add     4, a3
+    inc     d2
+    cmp     d3, d2
+    blt     1b
+    /* slot 4: selected icon for the stored value (sid -> {key, idx} from the stock sid table) */
+    mov     (8, sp), a0
+    movhu   (0, a0), d0
+    asl2    d0
+    mov     E140_SID_TBL, a0
+    add     d0, a0
+    movhu   (2, a0), d1              /* prop idx */
+    movhu   (0, a0), d0              /* prop key */
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    extbu   d0
+    mov     (8, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (0, a0), d0              /* v_sel */
+    mov     d0, (a3)
+9:
+    ret     [d2, d3, a2, a3], 28
 
 /* Hook 4: SB_ROW2_CNT_SITE @ 0x60d5a30c (6B) -> clamp Row 2's overwrite of disp_info+49 to <= 5 */
 ux_art_sb_row2_cnt:
@@ -860,17 +917,18 @@ ux_art_sb_row2_cnt:
     movbu   d0, (a0)
     jmp     E140_SB_ROW2_CNT_RESUME  /* 0x60d5a312 */
 
-/* Hook 5: SB_ROW5_UPD_SITE @ 0x60d5a0bf (10B) -> dispatch Row 5 to ux_sb_update_border */
+/* Hook 5: SB_ROW5_UPD_SITE @ 0x60d5a0bf (10B) -> dispatch the extra rows to ux_sb_update_row */
 ux_art_sb_row5_upd:
     cmp     4, d0
     beq     .Lr5u_row4
-    cmp     5, d0
-    bne     .Lr5u_def
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     .Lr5u_def
     call    ux_has_looks, [d2, d3, a2, a3], 24
     cmp     0, d0
     beq     .Lr5u_def
     mov     (24, sp), a0             /* a0 = this (Art_Select_Menu_Viewer*) */
-    call    ux_sb_update_border, [d2, d3, a2, a3], 48
+    call    ux_sb_update_row, [d2, d3, a2, a3], 52
     mov     4, d0                    /* disp_info+48 = 4 (option strip, physical slot 4) */
     mov     (16, sp), a0
     movbu   d0, (48, a0)
@@ -880,8 +938,9 @@ ux_art_sb_row5_upd:
 .Lr5u_def:
     jmp     E140_SB_UPD_DEF          /* 0x60d5a32c */
 
-/* ux_sb_update_border(a0 = this): populate 7-slot sliding horizontal strip + label for sid 878 (11 vals)
- * Frame: [d2, d3, a2, a3], 48 -> locals at (4..28, sp):
+/* ux_sb_update_row(a0 = this): horizontal option strip (sliding 7-slot window above 7 values) + label of the
+ * selected extra row. The row comes from the vertical model (actuator->vtable[7](0)), as in stock Update.
+ * Frame: [d2, d3, a2, a3], 52 -> locals at (4..32, sp):
  *   (4,sp)  = call arg slot
  *   (8,sp)  = this
  *   (12,sp) = horiz_model
@@ -889,14 +948,37 @@ ux_art_sb_row5_upd:
  *   (20,sp) = cur_val
  *   (24,sp) = win_end
  *   (28,sp) = disp_info (this + 1560)
+ *   (32,sp) = row record
  */
-ux_sb_update_border:
+ux_sb_update_row:
     mov     a0, (8, sp)
     mov     a0, a3
     add     1560, a3
     mov     a3, (28, sp)             /* a3 = disp_info */
 
+    /* row record: vert_model->get_val(vert_model->cur_idx()) */
+    mov     (1792, a0), a0           /* actuator */
+    clr     d0
+    mov     (a0), a1
+    mov     (28, a1), a1
+    calls   (a1)
+    mov     a0, a2                   /* vert_model */
+    mov     (a0), a1
+    mov     (4, a1), a1
+    calls   (a1)
+    exthu   d0
+    mov     a2, a0
+    mov     (a0), a1
+    mov     (16, a1), a1
+    calls   (a1)                     /* d0 = row id */
+    exthu   d0
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     .Lsb_b_ret               /* the caller saw an extra row, so this cannot happen */
+    mov     a0, (32, sp)
+
     /* Fetch horiz_model = actuator->vtable[7](1), cur_idx, cur_val, count */
+    mov     (8, sp), a0
     mov     (1792, a0), a0           /* actuator */
     mov     1, d0
     mov     (a0), a1
@@ -916,7 +998,7 @@ ux_sb_update_border:
     mov     (12, sp), a0
     mov     (a0), a1
     mov     (8, a1), a1
-    calls   (a1)                     /* d0 = count (11) */
+    calls   (a1)                     /* d0 = count */
     exthu   d0
     mov     d0, d3                   /* d3 = count */
 
@@ -958,7 +1040,7 @@ ux_sb_update_border:
     clr     d2                       /* clamp >= 0 */
 2:
     mov     d3, d0
-    add     -7, d0                   /* max_start = count - 7 (= 4) */
+    add     -7, d0                   /* max_start = count - 7 */
     cmp     d0, d2
     ble     3f
     mov     d0, d2                   /* clamp <= count - 7 */
@@ -976,7 +1058,7 @@ ux_sb_update_border:
     mov     d2, d0
     mov     (a0), a1
     mov     (16, a1), a1
-    calls   (a1)                     /* d0 = val (0..10) */
+    calls   (a1)                     /* d0 = stored value */
     mov     (16, sp), d1             /* cur_idx */
     cmp     d1, d2
     bne     .Lsb_b_unsel
@@ -989,29 +1071,15 @@ ux_sb_update_border:
     mov     1, a1
     call    E140_DISP_PUBLISH, [d2, a2], 16   /* 0x60cfa607 (saves [d2,a2] only; clobbers d3/a3!) */
     mov     (28, sp), a3             /* reload disp_info */
-    mov     (20, sp), d3             /* reload cur_val (idx == cur_idx => val == cur_val) */
-    mov     0x7e, d0                 /* Off h_sel */
-    cmp     0, d3
-    beq     .Lsb_b_put
-    cmp     10, d3
-    bhi     .Lsb_b_put
-    mov     0x80, d0                 /* Black h_sel */
-    cmp     5, d3
-    bls     .Lsb_b_put
-    mov     0x7f, d0                 /* White h_sel */
+    mov     (20, sp), d0             /* cur_val (idx == cur_idx => val == cur_val) */
+    mov     (32, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (2, a0), d0              /* h_sel */
     bra     .Lsb_b_put
 .Lsb_b_unsel:
-    mov     0x6a, d1                 /* Off h_unsel */
-    cmp     0, d0
-    beq     4f
-    cmp     10, d0
-    bhi     4f
-    mov     0x6c, d1                 /* Black h_unsel */
-    cmp     5, d0
-    bls     4f
-    mov     0x6b, d1                 /* White h_unsel */
-4:
-    mov     d1, d0
+    mov     (32, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (4, a0), d0              /* h_unsel */
 .Lsb_b_put:
     mov     a2, d1
     asl2    d1
@@ -1025,28 +1093,31 @@ ux_sb_update_border:
 
 .Lsb_b_lbl:
     mov     1, d0
-    movbu   d0, (8, a3)              /* disp_info+8 = 1 (odd centered 7-slot layout) */
+    movbu   d0, (8, a3)              /* disp_info+8 = 1 (odd centered layout: 5 or 7 slots) */
     mov     a3, a2
     add     72, a2                   /* a2 = disp_info + 72 (label output struct) */
     mov     a2, (4, sp)
+    mov     (32, sp), a0
+    mov     (4, a0), a1              /* label table of the row */
+    movhu   (2, a0), d1              /* its entry count */
     mov     (8, sp), a0              /* this */
     mov     (20, sp), d0             /* cur_val */
-    mov     E140_SB_LBL_ROW5_ARR, a1 /* 11-entry label table in UX_MENU_DATA */
-    mov     11, d1
     call    E140_LABEL_BY_VALUE, [d2, d3, a2, a3], 24  /* 0x60deaeca */
     mov     2, d0
     movhu   d0, (6, a2)
     mov     1, d0
     movbu   d0, (2, a3)
-    ret     [d2, d3, a2, a3], 48
+.Lsb_b_ret:
+    ret     [d2, d3, a2, a3], 52
 
-/* Hook 6: SB_TOUCH_VROW_SITE @ 0x60d5e740 (5B) -> map touched slot k -> k+1 when cur_row == 5 */
+/* Hook 6: SB_TOUCH_VROW_SITE @ 0x60d5e740 (5B) -> touched slot k -> logical row k + scroll_top (row - 4) for rows >= 5 */
 ux_art_sb_touch_vrow:
     exthu   d0
     exthu   d1
     cmp     5, d0
-    bne     1f
-    inc     d1                       /* scroll_top==1: physical slot k -> logical row k+1 (1..5) */
+    blt     1f
+    add     d0, d1
+    add     -4, d1
 1:
     cmp     d1, d0
     bge     2f
@@ -2332,6 +2403,8 @@ ux_custom_str_tbl:
     .hword 0x7f34, (.Ls_black_4 - ux_str_pool)
     .hword 0x7f35, (.Ls_black_5 - ux_str_pool)
     .hword 0x7f36, (.Ls_border_off - ux_str_pool)
+    /* 0x7f37..: banner labels of the extra sidebar rows (generated by patch.py) */
+@SB_XSTR_TBL@
 .endif
     .hword 0, 0
 
@@ -2471,6 +2544,7 @@ ux_str_pool:
     .hword 'B','l','a','c','k',' ','-','5',0
 .Ls_border_off:
     .hword 'B','o','r','d','e','r',':',' ','O','f','f',0
+@SB_XSTR_POOL@
 .endif
 
     .balign 2

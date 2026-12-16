@@ -9,9 +9,73 @@ cold boot. Lives in extended Section 6 (0x6121c040..0x6121d000, 0x100-only).
 from __future__ import annotations
 
 from pathlib import Path
+import struct
 
 ATLAS_CODE_AT = 0x6121C040
 ATLAS_CODE_LIMIT = 0x6121D000  # 4,032 B in Section 6 +64 KiB extension
+
+# Extra ART sidebar icons (--border builds, docs/art_sidebar_rows.md). Sprite lookup 0x60c50e37 walks the set's
+# {icon id, atlas << 16 | rect} pairs linearly (ids must be < 442); the rect comes from the atlas's {x, y, w, h} table.
+# Both tables are copied to the Sec 6 extension with entries appended; every stock entry keeps its place.
+ICON_DATA_AT = 0x61224000              # end of the feature_art_ux menu-data window (its limit is lowered to this)
+ICON_DATA_LIMIT = 0x61225000
+MAIN_BASE = 0x60020020
+SPRITE_SET5 = (0x60F0838C, 0x60F0782C, 207)     # {pairs ptr, count}: live-view ART sidebar set
+RECTS_DESC = 0x60F07734                # {rects ptr, count} per atlas id
+A0_STOCK = (0x60F06BDC, 23)
+A2_STOCK = (0x60F06D94, 76)
+A0_NEW = tuple((x, y, 80, 64) for y in (184, 248, 312, 376) for x in (320, 400))      # A0[23..30]
+A2_NEW = tuple((448, y, 56, 48) for y in (192, 240, 288, 336, 384))                   # A2[76..80]
+NEW_ICONS = tuple((0x1A0 + i, (2 << 16) | (A2_STOCK[1] + i)) for i in range(len(A2_NEW))) + \
+    tuple((0x1A5 + i, A0_STOCK[1] + i) for i in range(len(A0_NEW)))
+ICON_ID_LIMIT = 442
+# Split-tone preset hues (ui.split_tint_presets, 0..11): tile text (at most 6 letters) and swatch colour
+HUE_TILES = (("YELLOW", 0xF0D838FF), ("ORANGE", 0xF09020FF), ("ORRED", 0xE86028FF), ("RED", 0xE63939FF),
+             ("MAGENT", 0xE040B0FF), ("VIOLET", 0x9858E8FF), ("BLUE", 0x3888F0FF), ("AZURE", 0x30B0E8FF),
+             ("CYAN", 0x30D0D0FF), ("TEAL", 0x30C890FF), ("GREEN", 0x48C048FF), ("LIME", 0xA0D838FF))
+
+
+def icon_data_edits(main_dec: bytes) -> tuple[list[dict], list[tuple[int, int]], dict[str, int]]:
+    """Relocated sprite map + rect tables with the new sidebar sprites (data only, Sec 6 -> Sec 6 extension)."""
+    def raw(addr: int, n: int) -> bytes:
+        return main_dec[addr - MAIN_BASE:addr - MAIN_BASE + n]
+
+    set_desc, pairs_at, n_pairs = SPRITE_SET5
+    pairs = [struct.unpack_from("<2I", raw(pairs_at, 8 * n_pairs), 8 * i) for i in range(n_pairs)]
+    used = {k for k, _ in pairs}
+    for key, _ in NEW_ICONS:
+        if key in used or not 0 < key < ICON_ID_LIMIT:
+            raise RuntimeError(f"feature_art_atlas: icon id {key:#x} is in use or out of range")
+    blob = bytearray()
+    out: dict[str, int] = {}
+    edits, sites = [], []
+
+    def emit(name: str, data: bytes, desc_at: int, stock: tuple[int, int], count: int) -> None:
+        out[name] = ICON_DATA_AT + len(blob)
+        blob.extend(data)
+        exp = struct.pack("<2I", *stock)
+        if raw(desc_at, 8) != exp:
+            raise RuntimeError(f"feature_art_atlas: {name} descriptor {desc_at:#x} not stock")
+        edits.append({"kind": "0x100", "addr": f"0x{desc_at:08x}", "expect": exp.hex(),
+                      "new": struct.pack("<2I", out[name], count).hex(),
+                      "why": f"ART sidebar icons: {name} -> relocated copy ({stock[1]}->{count} entries)"})
+        sites.append((desc_at, desc_at + 8))
+
+    emit("sprite_map", raw(pairs_at, 8 * n_pairs) + b"".join(struct.pack("<2I", *p) for p in NEW_ICONS),
+         set_desc, (pairs_at, n_pairs), n_pairs + len(NEW_ICONS))
+    for aid, (at, n), new in ((0, A0_STOCK, A0_NEW), (2, A2_STOCK, A2_NEW)):
+        stock_rects = [struct.unpack_from("<4H", raw(at, 8 * n), 8 * i) for i in range(n)]
+        for x, y, w, h in new:
+            if x + w > 512 or y + h > 512 or any(x < sx + sw and sx < x + w and y < sy + sh and sy < y + h
+                                                 for sx, sy, sw, sh in stock_rects):
+                raise RuntimeError(f"feature_art_atlas: new A{aid} rect {(x, y, w, h)} overlaps a stock sprite")
+        emit(f"a{aid}_rects", raw(at, 8 * n) + b"".join(struct.pack("<4H", *r) for r in new),
+             RECTS_DESC + 8 * aid, (at, n), n + len(new))
+    if ICON_DATA_AT + len(blob) > ICON_DATA_LIMIT:
+        raise RuntimeError(f"feature_art_atlas: icon data overflow ({len(blob)} B)")
+    edits.insert(0, {"kind": "0x100", "addr": f"0x{ICON_DATA_AT:08x}", "expect": "ff" * len(blob), "new": blob.hex(),
+                     "why": f"ART sidebar icons: sprite map + Atlas #0/#2 rect tables with the new sprites ({len(blob)} B)"})
+    return edits, sites, out
 
 
 def _make_jmp_pad(assemble_asm, site: int, target: int, total_len: int) -> bytes:
@@ -36,6 +100,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     expect = hk["expect"]
     a3_rect_tbl = int(hk["rect_table"], 16)
 
+    border = "feature_border" in helpers.get("selected_modules", set())
+    icon_edits, icon_sites, icon_at = icon_data_edits(main_dec) if border else ([], [], {})
+    presets = [int(h) for h in cfg["ui"].get("split_tint_presets", [1, 10, 6])]
+
     asm_syms = {
         "E140_VG_CREATE_IMG": callee,
         "E140_ATLAS_RESUME": site + length,
@@ -46,9 +114,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_A1_RECTS": 0x60F06C94,
         "E140_A2_RECTS": 0x60F06D94,
         "E140_A3_RECTS": a3_rect_tbl,
-        "ENABLE_BORDER": int("feature_border" in helpers.get("selected_modules", set())),   # #144 Border tiles
+        "ENABLE_BORDER": int(border),   # #144 Border tiles and the other extra sidebar rows
+        "E140_A2_FIXED_RECTS": icon_at.get("a2_rects", 0x60F06D94),
+        "E140_A0_RECTS": icon_at.get("a0_rects", A0_STOCK[0]),
+        **{f"SW_TINT{i + 1}": HUE_TILES[h][1] for i, h in enumerate(presets)},
     }
     src = (Path(__file__).resolve().parent / "art_atlas.s").read_text()
+    for i, h in enumerate(presets):
+        src = src.replace(f"@TINT{i + 1}@", HUE_TILES[h][0])
     _, pre = assemble_asm(src, ATLAS_CODE_AT, asm_syms, audit=False)
     data_start = pre.get("data_start", ATLAS_CODE_AT + len(pre))
     blob, out = assemble_asm(
@@ -81,11 +154,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "new": jmp_blob.hex(),
             "why": "Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook",
         },
+        *icon_edits,
     ]
     return {
         "name": "feature_art_atlas",
         "edits": edits,
-        "allowlisted_sites": [(site, site + length)],
+        "allowlisted_sites": [(site, site + length), *icon_sites],
         "symbols": {
             "art_atlas_hook": out["art_atlas_hook"],
             "art_atlas_draw": out["art_atlas_draw"],

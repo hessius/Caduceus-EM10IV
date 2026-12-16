@@ -12,8 +12,11 @@
  *     - Atlas #3 (id=3, 1024x512, rshift=15): Film Sim tiles A3[37..79],
  *         Grain A3[0..1,17..21], Halation A3[7..11,27..31],
  *         Halo Color A3[12..16,32..36]
- *     - With --border (#144): A2[57..59], A3[2..4], A3[22..24] = BORDER OFF / WHITE / BLACK
- *       (stock effects 5..7, icon ids 0x56..58 / 0x6a..6c / 0x7e..80, unused while LOOKS.BIN is loaded)
+ *     - With --border (extra sidebar rows Glow / split tone / Sharpness / Border): the tiles of stock effects 5..9
+ *       (A2[5..9], A2[57..61], A3[2..6], A3[22..26]; no row shows them while LOOKS.BIN is loaded) plus new sprites in
+ *       free atlas area: A2[76..80] and, in Atlas #0 (id=0, 512x512, loaded with the same menu), A0[23..30].
+ *       patch.py adds their rects and icon ids (docs/art_sidebar_rows.md). The option tiles of Halation have no header
+ *       then: LOOK / OFF / LOW / MED / HIGH are shared by every row with those values.
  *
  * Cold boot (LOOKS.BIN absent):
  *   - Atlas #1 & #2: 0 writes (100% stock).
@@ -29,8 +32,9 @@
     .global art_atlas_draw
     .global data_start
 
-    .equ N_A2_FIXED, (33 + 3 * ENABLE_BORDER)   /* a2_fixed_tbl entries */
-    .equ N_A3_FIXED, (27 + 6 * ENABLE_BORDER)   /* a3_fixed_tbl entries */
+    .equ N_A2_FIXED, (33 + 15 * ENABLE_BORDER)  /* a2_fixed_tbl entries */
+    .equ N_A3_FIXED, (27 + 10 * ENABLE_BORDER)  /* a3_fixed_tbl entries */
+    .equ N_A0_FIXED, 8                          /* a0_fixed_tbl entries (ENABLE_BORDER) */
 
     .equ COL_TRANS,  0x00000000
     .equ COL_BG,     0x1C1F26FF
@@ -93,6 +97,10 @@ art_atlas_hook:
     mov     a1, (16, sp)
 
     movhu   (a3), d2
+.if ENABLE_BORDER
+    cmp     0, d2
+    beq     .Lchk_a2                 /* Atlas #0 has the size of Atlas #2 */
+.endif
     cmp     1, d2
     beq     .Lchk_a1
     cmp     2, d2
@@ -174,8 +182,15 @@ art_atlas_draw:
     mov     a0, (ST_BUF, sp)
     mov     d0, (ST_AID, sp)
 
+.if ENABLE_BORDER
+    cmp     0, d0                    /* Atlas #0 also belongs to other screens: never start an SD load from there */
+    beq     .Lad_probe
+.endif
     /* Synchronously (re)load LOOKS.BIN on the first-open race */
     call    ensure_looks_loaded, [d2, d3, a2, a3], 20
+.if ENABLE_BORDER
+.Lad_probe:
+.endif
 
     /* Probe heap P for LOOKS.BIN */
     call    E140_P_GET, [d2], 8
@@ -209,7 +224,31 @@ art_atlas_draw:
     beq     .Ldo_atlas2
     cmp     3, d0
     beq     .Ldo_atlas3
+.if ENABLE_BORDER
+    cmp     0, d0
+    beq     .Ldo_atlas0
+.endif
     ret     [d2, d3, a2, a3], 160
+
+.if ENABLE_BORDER
+/* ---------------- Atlas #0: 512x512 (rshift=14), A0[23..30] new option tiles only ------- */
+.Ldo_atlas0:
+    mov     (ST_NLOOKS, sp), d0
+    cmp     0, d0
+    beq     .Ldone                   /* no looks -> 100% stock */
+
+    mov     14, d0
+    mov     d0, (ST_RSHIFT, sp)
+    mov     512, d0
+    mov     d0, (ST_AT_W, sp)
+    mov     d0, (ST_AT_H, sp)
+
+    mov     E140_A0_RECTS, a0
+    mov     a0_fixed_tbl, a1
+    mov     N_A0_FIXED, d0
+    call    paint_fixed_table, [], 4
+    bra     .Ldone
+.endif
 
 /* ---------------- Atlas #1: 512x256 (rshift=14), A1[1..31] Film Sim unfoc ---------------- */
 .Ldo_atlas1:
@@ -246,7 +285,7 @@ art_atlas_draw:
     mov     1, d0                    /* focused = 1 (COL_LIME) */
     call    paint_sb_filmsim, [], 4
 
-    mov     E140_A2_RECTS, a0
+    mov     E140_A2_FIXED_RECTS, a0  /* relocated copy with A2[76..] when ENABLE_BORDER */
     mov     a2_fixed_tbl, a1
     mov     N_A2_FIXED, d0
     call    paint_fixed_table, [], 4
@@ -596,6 +635,12 @@ paint_fixed_table:
     mov     d0, (ST_ACCH, a3)
     mov     d0, (ST_COL_ACC, a3)
     mov     18, d1                   /* swatch height = 18 px if active */
+.if ENABLE_BORDER
+    btst    2, d2                    /* flags bit 1: wider card (6 letter values) */
+    beq     .Lpft_comm
+    mov     1, d0
+    mov     d0, (ST_PADX, a3)
+.endif
 
 .Lpft_comm:
     /* Swatch color (u8 swatch_idx: 0=none, 1..5 -> swatch_colors[0..4]) */
@@ -674,6 +719,14 @@ paint_fixed_table:
 .Lpft_val_only:
     /* 80x64 Halo Color value text above large swatch: y = 13 */
     mov     13, d0
+.if ENABLE_BORDER
+    mov     (ST_SWATCHH, a3), d1
+    cmp     0, d1
+    bne     .Lpft_draw_val
+    mov     (ST_SH, a3), d0          /* no header, no swatch: centre the 14 px text */
+    add     -14, d0
+    lsr     1, d0
+.endif
 
 .Lpft_draw_val:
     mov     d0, (ST_CY, a3)
@@ -923,6 +976,13 @@ ascii_to_glyph:
     mov     10, d0
     ret     [], 4
 1:
+.if ENABLE_BORDER
+    cmp     43, d0
+    bne     1f
+    mov     37, d0                   /* '+' */
+    ret     [], 4
+1:
+.endif
     cmp     48, d0
     blt     .Lbad_ch
     cmp     57, d0
@@ -1134,6 +1194,17 @@ calc_text_width_p:
     add     -1, d0
     mov     a1, d1
     mul     d1, d0
+.if ENABLE_BORDER
+    cmp     2, d1                    /* 6 glyphs at 2x on an 80 px tile: 1 px spacing (see draw_glyphs_p) */
+    bne     3f
+    cmp     6, d2
+    bne     3f
+    mov     (ST_SW-ST_GLYPHS, a0), d1
+    cmp     80, d1
+    bne     3f
+    add     -5, d0
+3:
+.endif
     movm    (sp), [d2, d3]
     ret     [], 4
 .Ltw_z:
@@ -1221,6 +1292,19 @@ draw_glyphs_p:
     mul     d1, d0
     mov     (ST_CX, a2), d1
     add     d0, d1
+.if ENABLE_BORDER
+    mov     (ST_SCALE, a2), d0
+    cmp     2, d0
+    bne     2f
+    mov     (ST_NCHARS, a2), d0
+    cmp     6, d0
+    bne     2f
+    mov     (ST_SW, a2), d0
+    cmp     80, d0
+    bne     2f
+    add     -1, d1                   /* tight spacing */
+2:
+.endif
     mov     d1, (ST_CX, a2)
 
     mov     (ST_CIDX, a2), d0
@@ -1295,6 +1379,9 @@ write_scale_block:
 data_start:
 swatch_colors:
     .long SW_LOOK, SW_RED, SW_AMBER, SW_WARM, SW_BLUE
+.if ENABLE_BORDER
+    .long SW_TINT1, SW_TINT2, SW_TINT3  /* 6..8: split-tone presets (patch.py) */
+.endif
 
 morton_x4:
     .byte 0, 4, 16, 20, 64, 68, 80, 84
@@ -1343,6 +1430,9 @@ font_5x7:
     .byte 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11  /* X */
     .byte 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04  /* Y */
     .byte 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F  /* Z */
+.if ENABLE_BORDER
+    .byte 0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00  /* 37: '+' */
+.endif
 
 sprite_to_slot:
     .byte 0, 1, 2, 3, 4, 5
@@ -1408,6 +1498,32 @@ lbl_pool:
     .asciz "BLACK"
     .equ L_BLK,   (.-lbl_pool)
     .asciz "BLK"
+    .equ L_BLOOM, (.-lbl_pool)
+    .asciz "BLOOM"
+    .equ L_BLOOMP, (.-lbl_pool)
+    .asciz "BLOOM+"
+    .equ L_CLAR,  (.-lbl_pool)
+    .asciz "CLAR."
+    .equ L_CAMERA, (.-lbl_pool)
+    .asciz "CAMERA"
+    .equ L_GLOW,  (.-lbl_pool)
+    .asciz "GLOW"
+    .equ L_SHARP, (.-lbl_pool)
+    .asciz "SHARP"
+    .equ L_NESS,  (.-lbl_pool)
+    .asciz "NESS"
+    .equ L_SHADOW, (.-lbl_pool)
+    .asciz "SHADOW"
+    .equ L_HILITE, (.-lbl_pool)
+    .asciz "HILITE"
+    .equ L_AMT,   (.-lbl_pool)
+    .asciz "AMT"
+    .equ L_T1,    (.-lbl_pool)
+    .asciz "@TINT1@"
+    .equ L_T2,    (.-lbl_pool)
+    .asciz "@TINT2@"
+    .equ L_T3,    (.-lbl_pool)
+    .asciz "@TINT3@"
 .endif
 
 /* Fixed-label entries: {u8 rect_idx, u8 flags, u8 swatch_idx, u8 hdr_off, u8 val_off, u8 0} */
@@ -1453,12 +1569,30 @@ a2_fixed_tbl:
     .byte 74, 0, 0, L_GRAIN, L_OFF,  0
     .byte 75, 0, 0, L_GRAIN, L_LOW,  0
 .if ENABLE_BORDER
-    /* Row 5 Border foc 56x48 (the row is always selected when visible: no unfoc tiles) */
+    /* Border foc 56x48 (last row, so always selected when visible: no unfoc tiles) */
     .byte 57, 1, 0, L_BORDER, L_OFF, 0
     .byte 58, 1, 0, L_BORDER, L_WHT, 0
     .byte 59, 1, 0, L_BORDER, L_BLK, 0
+    /* Row name tiles unfoc / foc 56x48: Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness */
+    .byte  5, 0, 0, 0xFF,     L_GLOW, 0
+    .byte  6, 0, 0, L_SHADOW, L_TINT, 0
+    .byte  7, 0, 0, L_SHADOW, L_AMT,  0
+    .byte  8, 0, 0, L_HILITE, L_TINT, 0
+    .byte  9, 0, 0, L_HILITE, L_AMT,  0
+    .byte 76, 0, 0, L_SHARP,  L_NESS, 0
+    .byte 60, 1, 0, 0xFF,     L_GLOW, 0
+    .byte 61, 1, 0, L_SHADOW, L_TINT, 0
+    .byte 77, 1, 0, L_SHADOW, L_AMT,  0
+    .byte 78, 1, 0, L_HILITE, L_TINT, 0
+    .byte 79, 1, 0, L_HILITE, L_AMT,  0
+    .byte 80, 1, 0, L_SHARP,  L_NESS, 0
 .endif
 
+.if ENABLE_BORDER
+    .equ L_H_HDR, 0xFF               /* shared value tiles */
+.else
+    .equ L_H_HDR, L_HALO
+.endif
 a3_fixed_tbl:
     /* Row 2 Grain unsel 80x64 (A3[0]=HIGH val4, A3[1]=MED val3) */
     .byte  0, 0, 0, L_GRAIN, L_HIGH, 0
@@ -1470,17 +1604,17 @@ a3_fixed_tbl:
     .byte 20, 1, 0, L_GRAIN, L_HIGH, 0
     .byte 21, 1, 0, L_GRAIN, L_MED,  0
     /* Row 3 Halation unsel 80x64 */
-    .byte  7, 0, 0, L_HALO,  L_LOOK, 0
-    .byte  8, 0, 0, L_HALO,  L_OFF,  0
-    .byte  9, 0, 0, L_HALO,  L_LOW,  0
-    .byte 10, 0, 0, L_HALO,  L_MED,  0
-    .byte 11, 0, 0, L_HALO,  L_HIGH, 0
+    .byte  7, 0, 0, L_H_HDR, L_LOOK, 0
+    .byte  8, 0, 0, L_H_HDR, L_OFF,  0
+    .byte  9, 0, 0, L_H_HDR, L_LOW,  0
+    .byte 10, 0, 0, L_H_HDR, L_MED,  0
+    .byte 11, 0, 0, L_H_HDR, L_HIGH, 0
     /* Row 3 Halation sel 80x64 */
-    .byte 27, 1, 0, L_HALO,  L_LOOK, 0
-    .byte 28, 1, 0, L_HALO,  L_OFF,  0
-    .byte 29, 1, 0, L_HALO,  L_LOW,  0
-    .byte 30, 1, 0, L_HALO,  L_MED,  0
-    .byte 31, 1, 0, L_HALO,  L_HIGH, 0
+    .byte 27, 1, 0, L_H_HDR, L_LOOK, 0
+    .byte 28, 1, 0, L_H_HDR, L_OFF,  0
+    .byte 29, 1, 0, L_H_HDR, L_LOW,  0
+    .byte 30, 1, 0, L_H_HDR, L_MED,  0
+    .byte 31, 1, 0, L_H_HDR, L_HIGH, 0
     /* Row 4 Halo Color unsel 80x64 */
     .byte 12, 0, 1, 0xFF,    L_LOOK, 0
     .byte 13, 0, 2, 0xFF,    L_RED,  0
@@ -1494,11 +1628,26 @@ a3_fixed_tbl:
     .byte 35, 1, 4, 0xFF,    L_WARM, 0
     .byte 36, 1, 5, 0xFF,    L_BLUE, 0
 .if ENABLE_BORDER
-    /* Row 5 Border unsel / sel 80x64 */
-    .byte  2, 0, 0, L_BORDER, L_OFF,   0
-    .byte  3, 0, 0, L_BORDER, L_WHITE, 0
-    .byte  4, 0, 0, L_BORDER, L_BLACK, 0
-    .byte 22, 1, 0, L_BORDER, L_OFF,   0
-    .byte 23, 1, 0, L_BORDER, L_WHITE, 0
-    .byte 24, 1, 0, L_BORDER, L_BLACK, 0
+    /* Glow / Border option tiles unsel / sel 80x64 (OFF comes from the shared Halation tiles) */
+    .byte  2, 0, 0, 0xFF,     L_BLOOM,  0
+    .byte  3, 0, 0, L_BORDER, L_WHITE,  0
+    .byte  4, 0, 0, L_BORDER, L_BLACK,  0
+    .byte  5, 2, 0, 0xFF,     L_BLOOMP, 0
+    .byte  6, 0, 0, 0xFF,     L_CLAR,   0
+    .byte 22, 1, 0, 0xFF,     L_BLOOM,  0
+    .byte 23, 1, 0, L_BORDER, L_WHITE,  0
+    .byte 24, 1, 0, L_BORDER, L_BLACK,  0
+    .byte 25, 3, 0, 0xFF,     L_BLOOMP, 0
+    .byte 26, 1, 0, 0xFF,     L_CLAR,   0
+
+a0_fixed_tbl:
+    /* Split-tone presets and Sharpness "Camera" unsel / sel 80x64 in free Atlas #0 area */
+    .byte 23, 2, 6, 0xFF,     L_T1,     0
+    .byte 24, 2, 7, 0xFF,     L_T2,     0
+    .byte 25, 2, 8, 0xFF,     L_T3,     0
+    .byte 26, 2, 0, 0xFF,     L_CAMERA, 0
+    .byte 27, 3, 6, 0xFF,     L_T1,     0
+    .byte 28, 3, 7, 0xFF,     L_T2,     0
+    .byte 29, 3, 8, 0xFF,     L_T3,     0
+    .byte 30, 3, 0, 0xFF,     L_CAMERA, 0
 .endif

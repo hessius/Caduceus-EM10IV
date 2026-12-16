@@ -211,12 +211,13 @@ if (!fs.existsSync(EDITS)) throw new Error(`Missing ${EDITS}`);
 const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
 const drawEdit = spec.edits.find((e) => (e.why || '').includes('Dynamic ART Atlas'));
 assert.ok(drawEdit, 'missing feature_art_atlas edit in edits.json');
-// --border (#144): the Border row owns the tiles of stock effects 5..7 (icon ids 0x56..58 / 0x6a..6c / 0x7e..80):
-// A2[57..59] vertical selected, A3[2..4] strip normal, A3[22..24] strip selected; order Off, White, Black.
-const BORDER = spec.edits.some((e) => /ux_art_sb_row5\b|6 rows w\/ Border/.test(e.why || ''));
+// --border: the extra sidebar rows own the tiles of stock effects 5..9 plus new sprites (docs/art_sidebar_rows.md):
+// A2[5..9,57..61] + new A2[76..80], A3[2..6,22..26], new A0[23..30].
+const BORDER = spec.edits.some((e) => /ux_art_sb_row5\b/.test(e.why || ''));
 if (process.env.EXPECT_BORDER) assert.ok(BORDER, 'EXPECT_BORDER set, but this is not a --border build');
-const BORDER_A2 = BORDER ? [57, 58, 59] : [];
-const BORDER_A3 = BORDER ? [2, 3, 4, 22, 23, 24] : [];
+const BORDER_A2 = BORDER ? [5, 6, 7, 8, 9, 57, 58, 59, 60, 61] : [];
+const BORDER_A3 = BORDER ? [2, 3, 4, 5, 6, 22, 23, 24, 25, 26] : [];
+const SHEET = path.join(ROOT, 'tmp/qa_sidebar');
 function assertDistinct(px, label) {
   const seen = new Map();
   for (const [name, buf] of px) {
@@ -264,10 +265,10 @@ console.log('=== verify_art_atlas_emu ===');
       assert.equal(Buffer.compare(extractSpritePixels(res3.outBuf, rects.a3[i], 15), extractSpritePixels(stock3, rects.a3[i], 15)), 0, `A3[${i}] must remain stock!`);
     }
     if (BORDER) {
-      for (const set of [[0, 1, 2, 3, 4, 7, 8, 9, 10, 11], [17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31]]) {
-        assertDistinct(set.map((i) => [`A3[${i}]`, extractSpritePixels(res3.outBuf, rects.a3[i], 15)]), 'A3 Grain/Border/Halation tiles');
+      for (const set of [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]]) {
+        assertDistinct(set.map((i) => [`A3[${i}]`, extractSpritePixels(res3.outBuf, rects.a3[i], 15)]), 'A3 option tiles');
       }
-      console.log('  [PASS] Atlas #3 Border tiles A3[2..4,22..24] painted, all different from Grain and Halation tiles');
+      console.log('  [PASS] Atlas #3 tiles A3[2..6,22..26] painted, all option tiles different');
     }
     console.log('  [PASS] 6-look Atlas #3: A3[37..42] + A3[0..1,7..21,27..36] painted; unassigned/stock sprites 100% stock');
 
@@ -290,8 +291,8 @@ console.log('=== verify_art_atlas_emu ===');
       assert.equal(Buffer.compare(extractSpritePixels(res2.outBuf, rects.a2[i], 14), extractSpritePixels(stock2, rects.a2[i], 14)), 0, `A2[${i}] must remain stock!`);
     }
     if (BORDER) {
-      assertDistinct([52, 53, 54, 55, 56, 57, 58, 59, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 Grain/Border/Halation tiles');
-      console.log('  [PASS] Atlas #2 Border tiles A2[57..59] painted, all different from Grain and Halation tiles');
+      assertDistinct([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 row tiles');
+      console.log('  [PASS] Atlas #2 tiles A2[5..9,57..61] painted, all row tiles different');
     }
     console.log('  [PASS] 6-look Atlas #2: A2[21..26] + Grain/Halation/HaloColor icons/tiles painted; A2[20,27..51,...] 100% stock');
 
@@ -308,6 +309,58 @@ console.log('=== verify_art_atlas_emu ===');
       assert.equal(Buffer.compare(extractSpritePixels(res1.outBuf, rects.a1[i], 14), extractSpritePixels(stock1, rects.a1[i], 14)), 0, `A1[${i}] must remain stock!`);
     }
     console.log('  [PASS] 6-look Atlas #1: A1[1..6] unfoc icons painted; A1[0,7..31] 100% stock');
+
+    if (BORDER) {
+      // Extra rows: icon id -> sprite with the firmware's own lookup (0x60c50e37, set 5), then the painted pixels
+      const stock0 = Buffer.alloc(512 * 512 * 4);
+      for (let i = 0; i < stock0.length; i += 4) stock0.writeUInt32LE((0x01000000 + i) >>> 0, i);
+      const res0 = runAtlasCall(s, { id: 0, w: 512, h: 512, stockBuf: stock0, canaryPre, canaryPost, checkAbi: true });
+      const sprite = (key) => {
+        const r = s.input({ type: 'debug', op: 'call', fn: 0x60c50e37, frame: [0xf0, 28], limit: 100000,
+          regs: { a0: 'scratch', d0: 5, d1: key, d2: 0, d3: 0, a2: 0, a3: 0 }, read: [['scratch', 12]], scratch: 64 });
+        assert.equal(r.debug?.end, 'return');
+        assert.equal(parseInt(r.debug.regs.d0, 16), 0, `icon id 0x${key.toString(16)} not in the sidebar sprite map`);
+        const b = Buffer.from(r.debug.reads[0].hex, 'hex');
+        return { atlas: b.readUInt32LE(0) >>> 16, idx: b.readUInt32LE(0) & 0xffff, rect: [4, 6, 8, 10].map((o) => b.readUInt16LE(o)) };
+      };
+      const bufs = { 0: [res0.outBuf, 14, 512, 512], 1: [res1.outBuf, 14, 512, 256], 2: [res2.outBuf, 14, 512, 512], 3: [res3.outBuf, 15, 1024, 512] };
+      const V = [0x24, 0x25, 0x26, 0x27, 0x28, 0x1a0, 0x59, 0x5a, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x56, 0x57, 0x58];
+      const H = [0x6f, 0x70, 0x71, 0x72, 0x73, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x1a5, 0x1a6, 0x1a7, 0x1a8];
+      const H_SEL = [0x83, 0x84, 0x85, 0x86, 0x87, 0x7e, 0x7f, 0x80, 0x81, 0x82, 0x1a9, 0x1aa, 0x1ab, 0x1ac];
+      const px = new Map();
+      for (const [keys, w, h] of [[V, 56, 48], [H, 80, 64], [H_SEL, 80, 64]]) {
+        for (const key of keys) {
+          const sp = sprite(key);
+          assert.deepEqual(sp.rect.slice(2), [w, h], `icon 0x${key.toString(16)} size`);
+          const [buf, sh, aw, ah] = bufs[sp.atlas];
+          assert.ok(sp.rect[0] + w <= aw && sp.rect[1] + h <= ah);
+          const p = extractSpritePixels(buf, sp.rect, sh);
+          const c = countPixelColors(p);
+          assert.ok(c.bg > 900 && (c.white + c.lime) >= 50, `icon 0x${key.toString(16)} not painted: ${JSON.stringify(c)}`);
+          const sel = keys === H_SEL || V.indexOf(key) >= 6;
+          assert.ok(sel ? c.lime > 100 : c.lime === 0, `icon 0x${key.toString(16)} ${sel ? 'selected' : 'normal'} colours`);
+          px.set(key, p);
+        }
+      }
+      assertDistinct([...px].map(([k, p]) => [`icon 0x${k.toString(16)}`, p]), 'sidebar icons');
+      // Atlas #0: nothing outside the 8 new rects changes
+      const inNew = new Uint8Array(512 * 512);
+      for (const key of [0x1a5, 0x1a6, 0x1a7, 0x1a8, 0x1a9, 0x1aa, 0x1ab, 0x1ac]) {
+        const sp = sprite(key); assert.equal(sp.atlas, 0);
+        for (let y = 0; y < 64; y++) inNew.fill(1, (sp.rect[1] + y) * 512 + sp.rect[0], (sp.rect[1] + y) * 512 + sp.rect[0] + 80);
+      }
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+        if (inNew[y * 512 + x]) continue;
+        const off = ((y >> 3) << 14) + MY[y & 7] + ((x & ~7) << 5) + MX[x & 7];
+        if (res0.outBuf.readUInt32LE(off) !== stock0.readUInt32LE(off)) assert.fail(`Atlas #0 pixel ${x},${y} changed`);
+      }
+      // the stock part of the map is unchanged
+      assert.deepEqual([sprite(0x01), sprite(0x51), sprite(0x13b)].map((x) => [x.atlas, x.idx]), [[1, 1], [2, 52], [3, 79]]);
+      fs.mkdirSync(SHEET, { recursive: true });
+      const dump = [...px].map(([k, p]) => ({ key: k, w: p.length === 56 * 48 * 4 ? 56 : 80, h: p.length === 56 * 48 * 4 ? 48 : 64, hex: p.toString('hex') }));
+      fs.writeFileSync(path.join(SHEET, 'icons.json'), JSON.stringify(dump));
+      console.log(`  [PASS] Extra rows: ${px.size} icon ids resolve in the stock lookup, all painted, all different; Atlas #0 otherwise untouched`);
+    }
 
     // Guard check (id=5 and id=3 wrong size) -> 0 bytes changed
     const res5 = runAtlasCall(s, { id: 5, w: 1024, h: 512, stockBuf: stock3, canaryPre, canaryPost });
@@ -327,6 +380,8 @@ console.log('=== verify_art_atlas_emu ===');
     s.step('wait:800');
     const c1 = runAtlasCall(s, { id: 1, w: 512, h: 256, stockBuf: stock1, canaryPre, canaryPost });
     assert.equal(Buffer.compare(c1.outBuf, stock1), 0, 'Cold boot Atlas #1 must remain 100% stock');
+    const c0 = runAtlasCall(s, { id: 0, w: 512, h: 512, stockBuf: stock2, canaryPre, canaryPost });
+    assert.equal(Buffer.compare(c0.outBuf, stock2), 0, 'Cold boot Atlas #0 must remain 100% stock');
     const c2 = runAtlasCall(s, { id: 2, w: 512, h: 512, stockBuf: stock2, canaryPre, canaryPost });
     assert.equal(Buffer.compare(c2.outBuf, stock2), 0, 'Cold boot Atlas #2 must remain 100% stock');
 

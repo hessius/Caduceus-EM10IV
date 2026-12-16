@@ -190,6 +190,40 @@ SB_BORDER_VAL_ENTRIES = (
     (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
     (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
 )
+# Extra ART sidebar rows (5..), --border builds (docs/art_sidebar_rows.md). Icon ids resolve through the sprite map that
+# feature_art_atlas extends; it also paints the tiles. Value tiles are shared between rows.
+SID_TBL = 0x604D8814
+SB_XSTR_FIRST = 0x7F37               # generated banner strings ("Glow: Bloom", ...)
+SB_XROW_LIMIT = 0x61224000           # feature_art_atlas icon data starts here in --border builds
+HUE_NAMES = ("Yellow", "Orange", "Orange-red", "Red", "Magenta", "Violet", "Blue", "Blue-cyan", "Cyan", "Green-cyan",
+             "Green", "Yellow-green")
+ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_HIGH = ((0x83 + i, 0x6F + i) for i in range(5))   # (h_sel, h_unsel), Halation
+ICO_BLOOM, ICO_WHITE, ICO_BLACK, ICO_BLOOMP, ICO_CLAR = ((0x7E + i, 0x6A + i) for i in range(5))
+ICO_T1, ICO_T2, ICO_T3, ICO_CAMERA = ((0x1A9 + i, 0x1A5 + i) for i in range(4))
+ICO_AMT = (ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_HIGH)
+ICO_TINT = (ICO_LOOK, ICO_OFF, ICO_T1, ICO_T2, ICO_T3)
+AMT_NAMES = ("Look", "Off", "Low", "Med", "High")
+
+
+def extra_sidebar_rows(presets: list[int], sharp_row: bool) -> list[tuple]:
+    """(sid, name, value names or None for Border, (h_sel, h_unsel) per stored value, v_sel, v_unsel) per extra row."""
+    tints = ("Look", "Off") + tuple(HUE_NAMES[h] for h in presets)
+    rows = [
+        (SID_GLOW, "Glow", ("Look", "Off", "Bloom", "Bloom+", "Clarity"),
+         (ICO_LOOK, ICO_OFF, ICO_BLOOM, ICO_BLOOMP, ICO_CLAR), 0x59, 0x24),
+        (SID_SH_TINT, "Shadow Tint", tints, ICO_TINT, 0x5A, 0x25),
+        (SID_SH_AMT, "Shadow Amount", AMT_NAMES, ICO_AMT, 0x1A1, 0x26),
+        (SID_HL_TINT, "Highlight Tint", tints, ICO_TINT, 0x1A2, 0x27),
+        (SID_HL_AMT, "Highlight Amount", AMT_NAMES, ICO_AMT, 0x1A3, 0x28),
+    ]
+    if sharp_row:
+        rows.append((SID_SHARP, "Sharpness", ("Look", "Off", "Low", "Med", "Camera"),
+                     (ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_CAMERA), 0x1A4, 0x1A0))
+    rows.append((SID_BORDER, "Border", None, (ICO_OFF,) + (ICO_BLACK,) * 5 + (ICO_WHITE,) * 5,
+                 (0x56,) + (0x58,) * 5 + (0x57,) * 5, 0x56))
+    return rows
+
+
 MAX_ART_ITEMS = 12                  # largest stock ART page item count the build has seen; fail loudly past it
 
 
@@ -236,11 +270,33 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         menu_blob += struct.pack("<2I", vals_ptr, len(strs))
         sb_row_descs.append(desc_ptr)
     sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
-    sb_row5_vals_ptr = 0
+    sb_xrows_ptr, sb_nrows = 0, 5
+    xstr_tbl, xstr_pool = [], []
     if border_row:
-        sb_row5_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
-        for val_stored, strw in SB_BORDER_VAL_ENTRIES:
-            menu_blob += struct.pack("<3I", val_stored, strw, SB_LBL_EMPTY_STR)
+        recs = b""
+        next_id = SB_XSTR_FIRST
+        for sid, name, values, icons, v_sel, v_unsel in extra_sidebar_rows(presets, sharp_row):
+            if values is None:
+                labels = SB_BORDER_VAL_ENTRIES
+            else:
+                labels = []
+                for val, vname in enumerate(values):
+                    text = f"{name}: {vname}"
+                    xstr_tbl.append(f"    .hword {next_id:#x}, (.Lsx_{next_id:x} - ux_str_pool)")
+                    xstr_pool.append(f".Lsx_{next_id:x}:\n    .hword " + ",".join(str(ord(c)) for c in text) + ",0")
+                    labels.append((val, next_id << 16 | 0x0004))
+                    next_id += 1
+            assert len(labels) == len(icons)
+            lbl_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            for val_stored, strw in labels:
+                menu_blob += struct.pack("<3I", val_stored, strw, SB_LBL_EMPTY_STR)
+            ico_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            for val, (h_sel, h_unsel) in enumerate(icons):
+                menu_blob += struct.pack("<4H", v_sel[val] if isinstance(v_sel, tuple) else v_sel, h_sel, h_unsel, 0)
+            recs += struct.pack("<2H2I2H", sid, len(icons), lbl_ptr, ico_ptr, v_unsel, 0)
+        sb_xrows_ptr = UX_MENU_DATA_AT + len(menu_blob)
+        sb_nrows = 5 + len(recs) // 16
+        menu_blob += recs
 
     asm_syms = {
         "E140_P_GET": syms["p_get"],
@@ -271,7 +327,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SB_LBL_ROW2": sb_row2_desc,
         "E140_SB_LBL_ROW3": sb_row3_desc,
         "E140_SB_LBL_ROW4": sb_row4_desc,
-        "E140_SB_LBL_ROW5_ARR": sb_row5_vals_ptr,
+        "E140_SB_XROWS": sb_xrows_ptr,
+        "SB_NROWS": sb_nrows,
+        "E140_SID_TBL": SID_TBL,
         "E140_SB_VIEWER_INIT": SB_VIEWER_INIT,
         "E140_SB_LBLS_RESUME": 0x60D59D9E,
         "E140_SB_VSCROLL_THREE": 0x60D5A5F4,
@@ -300,6 +358,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     }
 
     src = (Path(__file__).resolve().parent / "art_ux.s").read_text()
+    src = src.replace("@SB_XSTR_TBL@", "\n".join(xstr_tbl)).replace("@SB_XSTR_POOL@", "\n".join(xstr_pool))
     _, pre = assemble_asm(src, UX_CODE_AT, asm_syms, audit=False)
     data_start = pre.get("data_start", UX_CODE_AT + len(pre))
     blob, out = assemble_asm(
@@ -339,7 +398,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     hook_list = [
         (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"],
-         ("ART sidebar row count -> ux_art_sb_rows (6 rows w/ Border)" if border_row else "ART sidebar row count 3->5 -> ux_art_sb_rows")),
+         (f"ART sidebar row count -> ux_art_sb_rows ({sb_nrows} rows)" if border_row else "ART sidebar row count 3->5 -> ux_art_sb_rows")),
         (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
         (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
         (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
@@ -354,11 +413,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     ]
     if border_row:
         hook_list.extend([
-            (SB_ROW5_SITE, 10, SB_ROW5_EXPECT, out["ux_art_sb_row5"], "ART sidebar row 5 -> sid 878 Border (ux_art_sb_row5)"),
-            (SB_VSCROLL_SITE, 5, SB_VSCROLL_EXPECT, out["ux_art_sb_vscroll"], "ART sidebar virtual scroll viewport [1..5] (ux_art_sb_vscroll)"),
+            (SB_ROW5_SITE, 10, SB_ROW5_EXPECT, out["ux_art_sb_row5"], "ART sidebar rows 5.. -> sid from the row table (ux_art_sb_row5)"),
+            (SB_VSCROLL_SITE, 5, SB_VSCROLL_EXPECT, out["ux_art_sb_vscroll"], "ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll)"),
             (SB_ROW2_CNT_SITE, 6, SB_ROW2_CNT_EXPECT, out["ux_art_sb_row2_cnt"], "ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt)"),
-            (SB_ROW5_UPD_SITE, 10, SB_ROW5_UPD_EXPECT, out["ux_art_sb_row5_upd"], "ART sidebar row 5 Border strip & banner (ux_art_sb_row5_upd)"),
-            (SB_TOUCH_VROW_SITE, 5, SB_TOUCH_VROW_EXPECT, out["ux_art_sb_touch_vrow"], "ART sidebar touch slot remap when row==5 (ux_art_sb_touch_vrow)"),
+            (SB_ROW5_UPD_SITE, 10, SB_ROW5_UPD_EXPECT, out["ux_art_sb_row5_upd"], "ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd)"),
+            (SB_TOUCH_VROW_SITE, 5, SB_TOUCH_VROW_EXPECT, out["ux_art_sb_touch_vrow"], "ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow)"),
         ])
     for h_site, h_len, h_exp, h_tgt, h_why in hook_list:
         edits.append({
@@ -765,9 +824,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         ]
         allowlisted += [(POPUP_BASE_IMM, POPUP_BASE_IMM + 4), (POPUP_CNT_IMM, POPUP_CNT_IMM + 1)]
 
-    if UX_MENU_DATA_AT + len(menu_blob) > UX_MENU_DATA_LIMIT:
+    menu_limit = SB_XROW_LIMIT if border_row else UX_MENU_DATA_LIMIT
+    if UX_MENU_DATA_AT + len(menu_blob) > menu_limit:
         raise RuntimeError(
-            f"feature_art_ux menu data overflow: {len(menu_blob)} B > {UX_MENU_DATA_LIMIT - UX_MENU_DATA_AT} B"
+            f"feature_art_ux menu data overflow: {len(menu_blob)} B > {menu_limit - UX_MENU_DATA_AT} B"
         )
     edits.append({
         "kind": "0x100",
@@ -799,7 +859,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_glow_lv": hex(out["ux_glow_lv"]),
             **({"ux_border_level": hex(out["ux_border_level"])} if "ux_border_level" in out else {}),
             **({k: hex(out[k]) for k in ("ux_art_sb_row5", "ux_art_sb_vscroll", "ux_art_sb_row2_cnt",
-                                          "ux_art_sb_row5_upd", "ux_sb_update_border", "ux_art_sb_touch_vrow")
+                                          "ux_art_sb_row5_upd", "ux_sb_update_row", "ux_art_sb_touch_vrow")
                 if k in out}),
         },
     }
