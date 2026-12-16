@@ -17,3 +17,8 @@ Values for unselected rows: 4th u16 of the icon entry (spare today) = v_unsel.
 
 ## Done / Next steps / commands
 - Next: prove ids pass unmodified disp_info -> 65515 -> 48 B command; size budgets; emulate 0x60c501fd.
+
+## Progress log
+- Packet path checked in disassembly: 0x60d59c3a (u32 -> u16), 0x60798174 (memcpy 10 B), 0x602ec30c (movhu copy) -> 48 B command cmd+6. Icon ids are copied as plain u16, no range check. (analysis/guess)
+- om-emu prototype (scratch, rc8 recipe + stub): stock 0x60c501fd draws per slot (set 9 base at x 0) then (set 5 icon at x 17); y = 363, 293, 225, 157, 89 for slots 0..4. cmd+4 must not be 4.
+- Budgets in rc8: atlas module 3596/4032 B, art_ux 7602/8192 B, icon data 0x61224000..0x61224a60 of 0x61225000.
