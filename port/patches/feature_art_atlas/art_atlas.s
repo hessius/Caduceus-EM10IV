@@ -15,6 +15,8 @@
  *     - With --border (extra sidebar rows Glow / split tone / Sharpness / Border): the tiles of stock effects 5..9
  *       (A2[5..9], A2[57..61], A3[2..6], A3[22..26]; no row shows them while LOOKS.BIN is loaded) plus new sprites in
  *       free atlas area: A2[76..80] and, in Atlas #0 (id=0, 512x512, loaded with the same menu), A0[23..30].
+ *       The row icons are name cards (A2) plus 34 value strips 56x24, A1[32..51] and A2[81..94], drawn on top of them by
+ *       ux_sb_draw_pair (docs/art_sidebar_values.md).
  *       patch.py adds their rects and icon ids (docs/art_sidebar_rows.md). The option tiles of Halation have no header
  *       then: LOOK / OFF / LOW / MED / HIGH are shared by every row with those values.
  *
@@ -32,8 +34,10 @@
     .global art_atlas_draw
     .global data_start
 
-    .equ N_A2_FIXED, (33 + 15 * ENABLE_BORDER)  /* a2_fixed_tbl entries */
+    .equ N_A2_FIXED, (33 + 13 * ENABLE_BORDER)  /* a2_fixed_tbl entries */
     .equ N_A3_FIXED, (27 + 10 * ENABLE_BORDER)  /* a3_fixed_tbl entries */
+    .equ N_A1_STRIPS, 20                        /* strip_tbl entries in Atlas #1 (ENABLE_BORDER) */
+    .equ N_A2_STRIPS, 14                        /* ... and in Atlas #2 */
     .equ N_A0_FIXED, 8                          /* a0_fixed_tbl entries (ENABLE_BORDER) */
 
     .equ COL_TRANS,  0x00000000
@@ -266,6 +270,12 @@ art_atlas_draw:
     mov     E140_A1_RECTS + 8, a0    /* &A1[1] */
     clr     d0                       /* focused = 0 */
     call    paint_sb_filmsim, [], 4
+.if ENABLE_BORDER
+    mov     E140_A1_FIXED_RECTS + 8 * 32, a0   /* A1[32..51] value strips 0..19 */
+    mov     strip_tbl, a1
+    mov     N_A1_STRIPS, d0
+    call    paint_strips, [], 4
+.endif
     bra     .Ldone
 
 /* ---------------- Atlas #2: 512x512 (rshift=14), A2[21..51] + Grain/Hal/Tint ------------ */
@@ -289,6 +299,12 @@ art_atlas_draw:
     mov     a2_fixed_tbl, a1
     mov     N_A2_FIXED, d0
     call    paint_fixed_table, [], 4
+.if ENABLE_BORDER
+    mov     E140_A2_FIXED_RECTS + 8 * 81, a0   /* A2[81..94] value strips 20..33 */
+    mov     strip_tbl + 2 * N_A1_STRIPS, a1
+    mov     N_A2_STRIPS, d0
+    call    paint_strips, [], 4
+.endif
     bra     .Ldone
 
 /* ---------------- Atlas #3: 1024x512 (rshift=15), A3[37..79] + horiz sub-tiles --------- */
@@ -695,6 +711,19 @@ paint_fixed_table:
     beq     3f
     mov     12, d0
 3:
+.if ENABLE_BORDER
+    movbu   (5, a2), d1              /* two header lines: 5 and 14 */
+    cmp     0, d1
+    beq     7f
+    mov     5, d0
+    bra     8f
+7:
+    movbu   (4, a2), d1              /* one header line, value drawn as a strip */
+    cmp     0xFF, d1
+    bne     8f
+    mov     10, d0
+8:
+.endif
     mov     d0, (ST_CY, a3)
     mov     1, d0
     mov     d0, (ST_SCALE, a3)
@@ -702,6 +731,22 @@ paint_fixed_table:
     mov     d0, (ST_FGCOL, a3)
     mov     a3, a0
     call    draw_glyphs_p, [], 4
+
+.if ENABLE_BORDER
+    movbu   (5, a2), d0              /* second header line */
+    cmp     0, d0
+    beq     7f
+    mov     1, d1
+    call    prep_label_p, [], 8
+    mov     14, d0
+    mov     d0, (ST_CY, a3)
+    mov     a3, a0
+    call    draw_glyphs_p, [], 4
+7:
+    movbu   (4, a2), d0              /* 0xFF: name card, the value is a separate strip */
+    cmp     0xFF, d0
+    beq     .Lpft_next
+.endif
 
     /* Value text at y = 20 (56x48) or y = 29 (80x64); if swatch present on 56x48 use y = 17 */
     mov     17, d0
@@ -765,6 +810,91 @@ paint_fixed_table:
     add     16, sp
     movm    (sp), [d2, d3, a2, a3]
     ret     [], 4
+
+.if ENABLE_BORDER
+/* prep_label_p(d0 = lbl_pool offset, d1 = scale, a3 = frame_sp): glyphs, ST_SCALE and centred ST_CX. call [], 8 */
+prep_label_p:
+    mov     d1, (ST_SCALE, a3)
+    mov     lbl_pool, a0
+    add     d0, a0
+    mov     a3, a1
+    call    prep_cstr_glyphs_p, [], 4
+    mov     a3, a0
+    mov     (ST_SCALE, a3), d1
+    call    calc_text_width_p, [], 4
+    mov     (ST_SW, a3), d1
+    sub     d0, d1
+    lsr     1, d1
+    mov     d1, (ST_CX, a3)
+    ret     [], 8
+
+/* ============================================================================
+ * paint_strips(a0 = first rect, a1 = strip_tbl cursor, d0 = count)
+ * 56x24 transparent value strips, drawn over the lower half of a 56x48 name card: 2x text at y = 0 (card y 24),
+ * optional 50x5 swatch at y = 16 (card y 40). Entry: {u8 val_off, u8 sel << 7 | swatch_idx}; rects are consecutive.
+ * ============================================================================ */
+paint_strips:
+    movm    [d2, d3, a2, a3], (sp)
+    add     -16, sp
+    mov     a0, (4, sp)
+    mov     a1, a2
+    mov     d0, d3
+    mov     sp, a3
+    add     36, a3                   /* a3 = art_atlas_draw sp */
+.Lps_loop:
+    mov     (4, sp), a0
+    mov     a3, a1
+    call    load_rect_bounds, [], 4
+    cmp     0, d0
+    beq     .Lps_next
+    mov     (ST_SH, a3), d0
+    mov     d0, (ST_PADY, a3)        /* every row transparent */
+    mov     a3, a0
+    call    paint_card, [], 4
+    movbu   (0, a2), d0
+    mov     2, d1
+    call    prep_label_p, [], 8
+    clr     d0
+    mov     d0, (ST_CY, a3)
+    mov     COL_WHITE, d0
+    movbu   (1, a2), d1
+    btst    0x80, d1
+    beq     1f
+    mov     COL_LIME, d0
+1:
+    mov     d0, (ST_FGCOL, a3)
+    mov     a3, a0
+    call    draw_glyphs_p, [], 4
+    movbu   (1, a2), d0
+    and     0x7F, d0
+    beq     .Lps_next
+    add     -1, d0
+    asl     2, d0
+    mov     swatch_colors, a0
+    mov     (d0, a0), d0
+    mov     d0, (ST_FGCOL, a3)
+    mov     5, d0
+    mov     d0, (ST_SCALE, a3)
+    mov     3, d2
+2:
+    mov     d2, d0
+    mov     16, d1
+    mov     a3, a0
+    call    write_scale_block, [d2, d3, a2, a3], 36
+    add     5, d2
+    cmp     53, d2
+    blt     2b
+.Lps_next:
+    mov     (4, sp), d0
+    add     8, d0
+    mov     d0, (4, sp)
+    add     2, a2
+    add     -1, d3
+    bne     .Lps_loop
+    add     16, sp
+    movm    (sp), [d2, d3, a2, a3]
+    ret     [], 4
+.endif
 
 /* ============================================================================
  * load_rect_bounds(a0 = &rect, a1 = frame_sp) -> d0 = 1 if valid, else 0
@@ -980,6 +1110,11 @@ ascii_to_glyph:
     cmp     43, d0
     bne     1f
     mov     37, d0                   /* '+' */
+    ret     [], 4
+1:
+    cmp     45, d0
+    bne     1f
+    mov     38, d0                   /* '-' */
     ret     [], 4
 1:
 .endif
@@ -1432,6 +1567,7 @@ font_5x7:
     .byte 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F  /* Z */
 .if ENABLE_BORDER
     .byte 0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00  /* 37: '+' */
+    .byte 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00  /* 38: '-' */
 .endif
 
 sprite_to_slot:
@@ -1492,12 +1628,8 @@ lbl_pool:
     .asciz "BORDER"
     .equ L_WHITE, (.-lbl_pool)
     .asciz "WHITE"
-    .equ L_WHT,   (.-lbl_pool)
-    .asciz "WHT"
     .equ L_BLACK, (.-lbl_pool)
     .asciz "BLACK"
-    .equ L_BLK,   (.-lbl_pool)
-    .asciz "BLK"
     .equ L_BLOOM, (.-lbl_pool)
     .asciz "BLOOM"
     .equ L_BLOOMP, (.-lbl_pool)
@@ -1510,20 +1642,46 @@ lbl_pool:
     .asciz "GLOW"
     .equ L_SHARP, (.-lbl_pool)
     .asciz "SHARP"
-    .equ L_NESS,  (.-lbl_pool)
-    .asciz "NESS"
     .equ L_SHADOW, (.-lbl_pool)
     .asciz "SHADOW"
     .equ L_HILITE, (.-lbl_pool)
     .asciz "HILITE"
     .equ L_AMT,   (.-lbl_pool)
-    .asciz "AMT"
+    .asciz "AMOUNT"
     .equ L_T1,    (.-lbl_pool)
     .asciz "@TINT1@"
     .equ L_T2,    (.-lbl_pool)
     .asciz "@TINT2@"
     .equ L_T3,    (.-lbl_pool)
     .asciz "@TINT3@"
+    .equ L_S1,    (.-lbl_pool)
+    .asciz "@TSHORT1@"
+    .equ L_S2,    (.-lbl_pool)
+    .asciz "@TSHORT2@"
+    .equ L_S3,    (.-lbl_pool)
+    .asciz "@TSHORT3@"
+    .equ L_BLM,   (.-lbl_pool)
+    .asciz "BLM"
+    .equ L_BLMP,  (.-lbl_pool)
+    .asciz "BLM+"
+    .equ L_CLR,   (.-lbl_pool)
+    .asciz "CLR"
+    .equ L_CAM,   (.-lbl_pool)
+    .asciz "CAM"
+    .equ L_BDR,   (.-lbl_pool)       /* 10 x 4 B, stored Border value 1..10 */
+    .asciz "B-1"
+    .asciz "B-2"
+    .asciz "B-3"
+    .asciz "B-4"
+    .asciz "B-5"
+    .asciz "W+5"
+    .asciz "W+4"
+    .asciz "W+3"
+    .asciz "W+2"
+    .asciz "W+1"
+    .if (. - lbl_pool) > 254
+    .error "lbl_pool offsets must fit a byte (0xFF = none)"
+    .endif
 .endif
 
 /* Fixed-label entries: {u8 rect_idx, u8 flags, u8 swatch_idx, u8 hdr_off, u8 val_off, u8 0} */
@@ -1569,23 +1727,28 @@ a2_fixed_tbl:
     .byte 74, 0, 0, L_GRAIN, L_OFF,  0
     .byte 75, 0, 0, L_GRAIN, L_LOW,  0
 .if ENABLE_BORDER
-    /* Border foc 56x48 (last row, so always selected when visible: no unfoc tiles) */
-    .byte 57, 1, 0, L_BORDER, L_OFF, 0
-    .byte 58, 1, 0, L_BORDER, L_WHT, 0
-    .byte 59, 1, 0, L_BORDER, L_BLK, 0
-    /* Row name tiles unfoc / foc 56x48: Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness */
-    .byte  5, 0, 0, 0xFF,     L_GLOW, 0
-    .byte  6, 0, 0, L_SHADOW, L_TINT, 0
-    .byte  7, 0, 0, L_SHADOW, L_AMT,  0
-    .byte  8, 0, 0, L_HILITE, L_TINT, 0
-    .byte  9, 0, 0, L_HILITE, L_AMT,  0
-    .byte 76, 0, 0, L_SHARP,  L_NESS, 0
-    .byte 60, 1, 0, 0xFF,     L_GLOW, 0
-    .byte 61, 1, 0, L_SHADOW, L_TINT, 0
-    .byte 77, 1, 0, L_SHADOW, L_AMT,  0
-    .byte 78, 1, 0, L_HILITE, L_TINT, 0
-    .byte 79, 1, 0, L_HILITE, L_AMT,  0
-    .byte 80, 1, 0, L_SHARP,  L_NESS, 0
+    /* Name cards 56x48 {.., hdr, 0xFF, hdr2}; the value is a strip (strip_tbl) drawn over the lower half */
+    .byte  5, 0, 0, L_GLOW,   0xFF, 0
+    .byte  6, 0, 0, L_SHADOW, 0xFF, L_TINT
+    .byte  7, 0, 0, L_SHADOW, 0xFF, L_AMT
+    .byte  8, 0, 0, L_HILITE, 0xFF, L_TINT
+    .byte  9, 0, 0, L_HILITE, 0xFF, L_AMT
+    .byte 76, 0, 0, L_SHARP,  0xFF, 0
+    .byte 60, 1, 0, L_GLOW,   0xFF, 0
+    .byte 61, 1, 0, L_SHADOW, 0xFF, L_TINT
+    .byte 77, 1, 0, L_SHADOW, 0xFF, L_AMT
+    .byte 78, 1, 0, L_HILITE, 0xFF, L_TINT
+    .byte 79, 1, 0, L_HILITE, 0xFF, L_AMT
+    .byte 80, 1, 0, L_SHARP,  0xFF, 0
+    .byte 57, 1, 0, L_BORDER, 0xFF, 0
+    /* Value strips 0..33 = sprite ids 0xC0..0xE1 (order = STRIP_* in feature_art_ux/patch.py) */
+strip_tbl:
+    .byte L_LOOK, 0, L_OFF, 0, L_LOW, 0, L_MED, 0, L_HI, 0, L_BLM, 0, L_BLMP, 0, L_CLR, 0
+    .byte L_S1, 6, L_S2, 7, L_S3, 8, L_CAM, 0
+    .byte L_LOOK, 0x80, L_OFF, 0x80, L_LOW, 0x80, L_MED, 0x80, L_HI, 0x80, L_BLM, 0x80, L_BLMP, 0x80, L_CLR, 0x80
+    .byte L_S1, 0x86, L_S2, 0x87, L_S3, 0x88, L_CAM, 0x80
+    .byte L_BDR, 0x80, L_BDR + 4, 0x80, L_BDR + 8, 0x80, L_BDR + 12, 0x80, L_BDR + 16, 0x80
+    .byte L_BDR + 20, 0x80, L_BDR + 24, 0x80, L_BDR + 28, 0x80, L_BDR + 32, 0x80, L_BDR + 36, 0x80
 .endif
 
 .if ENABLE_BORDER

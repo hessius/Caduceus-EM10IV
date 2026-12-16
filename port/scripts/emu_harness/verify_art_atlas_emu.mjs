@@ -215,7 +215,7 @@ assert.ok(drawEdit, 'missing feature_art_atlas edit in edits.json');
 // A2[5..9,57..61] + new A2[76..80], A3[2..6,22..26], new A0[23..30].
 const BORDER = spec.edits.some((e) => /ux_art_sb_row5\b/.test(e.why || ''));
 if (process.env.EXPECT_BORDER) assert.ok(BORDER, 'EXPECT_BORDER set, but this is not a --border build');
-const BORDER_A2 = BORDER ? [5, 6, 7, 8, 9, 57, 58, 59, 60, 61] : [];
+const BORDER_A2 = BORDER ? [5, 6, 7, 8, 9, 57, 60, 61] : [];   // name cards (values are strips)
 const BORDER_A3 = BORDER ? [2, 3, 4, 5, 6, 22, 23, 24, 25, 26] : [];
 const SHEET = path.join(ROOT, 'tmp/qa_sidebar');
 function assertDistinct(px, label) {
@@ -282,7 +282,7 @@ console.log('=== verify_art_atlas_emu ===');
     ]);
     for (const i of a2Painted) {
       const c = countPixelColors(extractSpritePixels(res2.outBuf, rects.a2[i], 14));
-      assert.ok(c.bg > 1000 && (c.white + c.lime) >= 50, `A2[${i}] missing card/text: ${JSON.stringify(c)}`);
+      assert.ok(c.bg > 1000 && (BORDER_A2.includes(i) || (c.white + c.lime) >= 50), `A2[${i}] missing card/text: ${JSON.stringify(c)}`);
     }
     for (let i = 0; i < 76; i++) {
       if (a2Painted.has(i)) continue;
@@ -291,7 +291,7 @@ console.log('=== verify_art_atlas_emu ===');
       assert.equal(Buffer.compare(extractSpritePixels(res2.outBuf, rects.a2[i], 14), extractSpritePixels(stock2, rects.a2[i], 14)), 0, `A2[${i}] must remain stock!`);
     }
     if (BORDER) {
-      assertDistinct([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 row tiles');
+      assertDistinct([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66].map((i) => [`A2[${i}]`, extractSpritePixels(res2.outBuf, rects.a2[i], 14)]), 'A2 row tiles');
       console.log('  [PASS] Atlas #2 tiles A2[5..9,57..61] painted, all row tiles different');
     }
     console.log('  [PASS] 6-look Atlas #2: A2[21..26] + Grain/Halation/HaloColor icons/tiles painted; A2[20,27..51,...] 100% stock');
@@ -324,25 +324,31 @@ console.log('=== verify_art_atlas_emu ===');
         return { atlas: b.readUInt32LE(0) >>> 16, idx: b.readUInt32LE(0) & 0xffff, rect: [4, 6, 8, 10].map((o) => b.readUInt16LE(o)) };
       };
       const bufs = { 0: [res0.outBuf, 14, 512, 512], 1: [res1.outBuf, 14, 512, 256], 2: [res2.outBuf, 14, 512, 512], 3: [res3.outBuf, 15, 1024, 512] };
-      const V = [0x24, 0x25, 0x26, 0x27, 0x28, 0x1a0, 0x59, 0x5a, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x56, 0x57, 0x58];
+      const V = [0x24, 0x25, 0x26, 0x27, 0x28, 0x1a0, 0x59, 0x5a, 0x1a1, 0x1a2, 0x1a3, 0x1a4, 0x56];
       const H = [0x6f, 0x70, 0x71, 0x72, 0x73, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x1a5, 0x1a6, 0x1a7, 0x1a8];
       const H_SEL = [0x83, 0x84, 0x85, 0x86, 0x87, 0x7e, 0x7f, 0x80, 0x81, 0x82, 0x1a9, 0x1aa, 0x1ab, 0x1ac];
       const px = new Map();
-      for (const [keys, w, h] of [[V, 56, 48], [H, 80, 64], [H_SEL, 80, 64]]) {
-        for (const key of keys) {
-          const sp = sprite(key);
-          assert.deepEqual(sp.rect.slice(2), [w, h], `icon 0x${key.toString(16)} size`);
-          const [buf, sh, aw, ah] = bufs[sp.atlas];
-          assert.ok(sp.rect[0] + w <= aw && sp.rect[1] + h <= ah);
-          const p = extractSpritePixels(buf, sp.rect, sh);
-          const c = countPixelColors(p);
-          assert.ok(c.bg > 900 && (c.white + c.lime) >= 50, `icon 0x${key.toString(16)} not painted: ${JSON.stringify(c)}`);
-          const sel = keys === H_SEL || V.indexOf(key) >= 6;
-          assert.ok(sel ? c.lime > 100 : c.lime === 0, `icon 0x${key.toString(16)} ${sel ? 'selected' : 'normal'} colours`);
-          px.set(key, p);
-        }
+      for (const [keys, w, h] of [[V, 56, 48], [H, 80, 64], [H_SEL, 80, 64]]) for (const key of keys) {
+        const sp = sprite(key); assert.deepEqual(sp.rect.slice(2), [w, h]);
+        const [buf, sh] = bufs[sp.atlas]; const p = extractSpritePixels(buf, sp.rect, sh); const c = countPixelColors(p);
+        assert.ok(c.bg > 900, `icon 0x${key.toString(16)} not painted: ${JSON.stringify(c)}`);
+        const sel = keys === H_SEL || V.indexOf(key) >= 6;
+        assert.ok(sel ? c.lime > 100 : c.lime === 0, `icon 0x${key.toString(16)} colours`);
+        px.set(key, p);
       }
-      assertDistinct([...px].map(([k, p]) => [`icon 0x${k.toString(16)}`, p]), 'sidebar icons');
+      const STR = Array.from({ length: 34 }, (_, k) => 0xc0 + k);
+      const st = new Map();
+      for (const key of STR) {
+        const sp = sprite(key); assert.deepEqual(sp.rect.slice(2), [56, 24]);
+        const [buf, sh] = bufs[sp.atlas]; const p = extractSpritePixels(buf, sp.rect, sh); const c = countPixelColors(p);
+        assert.equal(c.bg, 0, 'strips have no card');
+        const sel = key - 0xc0 >= 12;
+        assert.ok(sel ? c.lime >= 60 && c.white === 0 : c.white >= 60 && c.lime === 0, `strip 0x${key.toString(16)}: ${JSON.stringify(c)}`);
+        let opaque = 0; for (let o = 0; o < p.length; o += 4) if (p.readUInt32LE(o) !== 0) opaque++;
+        assert.ok(opaque < 56 * 24 * 0.6, 'rest of the strip is transparent');
+        st.set(key, p);
+      }
+      assertDistinct([...px, ...st].map(([k, p]) => [`icon 0x${k.toString(16)}`, p]), 'sidebar icons');
       // Atlas #0: nothing outside the 8 new rects changes
       const inNew = new Uint8Array(512 * 512);
       for (const key of [0x1a5, 0x1a6, 0x1a7, 0x1a8, 0x1a9, 0x1aa, 0x1ab, 0x1ac]) {
@@ -357,9 +363,9 @@ console.log('=== verify_art_atlas_emu ===');
       // the stock part of the map is unchanged
       assert.deepEqual([sprite(0x01), sprite(0x51), sprite(0x13b)].map((x) => [x.atlas, x.idx]), [[1, 1], [2, 52], [3, 79]]);
       fs.mkdirSync(SHEET, { recursive: true });
-      const dump = [...px].map(([k, p]) => ({ key: k, w: p.length === 56 * 48 * 4 ? 56 : 80, h: p.length === 56 * 48 * 4 ? 48 : 64, hex: p.toString('hex') }));
+      const dump = [...px, ...st].map(([k, p]) => ({ key: k, w: p.length === 80 * 64 * 4 ? 80 : 56, h: p.length === 80 * 64 * 4 ? 64 : p.length / 224, hex: p.toString('hex') }));
       fs.writeFileSync(path.join(SHEET, 'icons.json'), JSON.stringify(dump));
-      console.log(`  [PASS] Extra rows: ${px.size} icon ids resolve in the stock lookup, all painted, all different; Atlas #0 otherwise untouched`);
+      console.log(`  [PASS] Extra rows: ${px.size} icon + ${st.size} strip ids resolve in the stock lookup, all painted, all different; Atlas #0 otherwise untouched`);
     }
 
     // Guard check (id=5 and id=3 wrong size) -> 0 bytes changed

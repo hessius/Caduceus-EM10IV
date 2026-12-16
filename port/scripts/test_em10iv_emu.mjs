@@ -1068,7 +1068,7 @@ spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both
 json.dump(spec, open('${borderJson}', 'w'))
 `], { timeout: 600000 });
   if (bb.status !== 0) throw new Error(`caduceus_both_full_ux_border build failed:\n${bb.stdout}\n${bb.stderr}`);
-  for (const v of ['verify_stock_effect_flags_emu.mjs', 'verify_border_emu.mjs', 'verify_border_sidebar_emu.mjs', 'verify_border_lv_emu.mjs', 'verify_art_atlas_emu.mjs']) {
+  for (const v of ['verify_stock_effect_flags_emu.mjs', 'verify_border_emu.mjs', 'verify_border_sidebar_emu.mjs', 'verify_sidebar_draw_emu.mjs', 'verify_border_lv_emu.mjs', 'verify_art_atlas_emu.mjs']) {
     const r = runCmd('node', [`port/scripts/emu_harness/${v}`],
       { env: { ...process.env, E140_EDITS: borderJson, E140_EDITS_MAX: maxJson, EXPECT_BORDER: '1' }, timeout: 1500000 });
     if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
@@ -1078,6 +1078,9 @@ json.dump(spec, open('${borderJson}', 'w'))
   const sbMax = runCmd('node', ['port/scripts/emu_harness/verify_border_sidebar_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 1500000 });
   if (sbMax.status !== 0) throw new Error(`verify_border_sidebar_emu (max stack) failed:\n${sbMax.stdout}\n${sbMax.stderr}`);
   log(`  #144 verify_border_sidebar_emu (max stack): ${sbMax.stdout.trim().split('\n').pop()}`);
+  const sdMax = runCmd('node', ['port/scripts/emu_harness/verify_sidebar_draw_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 1500000 });
+  if (sdMax.status !== 0) throw new Error(`verify_sidebar_draw_emu (max stack) failed:\n${sdMax.stdout}\n${sdMax.stderr}`);
+  log(`  value icons verify_sidebar_draw_emu (max stack): ${sdMax.stdout.trim().split('\n').pop()}`);
   await withEmuSession(
     'caduceus_both_full_ux_max_boot',
     [maxJson],
