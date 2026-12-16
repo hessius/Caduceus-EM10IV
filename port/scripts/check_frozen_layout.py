@@ -25,10 +25,16 @@ FROZEN_TAGS = ("v0.4.0", "v0.4.0-4k150", "v0.4.0-irswap", "v0.4.0-test-ir-4k", "
 # v0.5.0-rc5, -rc5-crashlog and -rc6-test (layout v2, with feature_movie_rate) are deliberately NOT listed: feature_movie_rate changed after them
 # (stock Add Effect test removed, docs/movie_glow_stutter.md). Their recipes stay as built and replay unchanged with --from-edits.
 # Built before feature_aspect_pano changed (rc3 XPan strip/title fixes, docs/rc3_xpan.md; filled-box XPan / 21:9
-# label tiles, docs/xpan_labels.md): that module's edits are left out of the comparison; every other module's edits must still be identical. The recipes themselves replay
-# unchanged with --from-edits.
-CHANGED_SINCE = {"v0.5.0-rc1": "feature_aspect_pano", "v0.5.0-test-xpan": "feature_aspect_pano",
-                 "v0.5.0-test-xpan2": "feature_aspect_pano"}
+# label tiles, docs/xpan_labels.md) and before feature_art_ux changed (rc10 LV SCP Film Sim tiles 17..20,
+# docs/scp_art_tiles.md): those modules' edits are left out of the comparison; every other module's edits must
+# still be identical. The recipes themselves replay unchanged with --from-edits.
+ART_UX_WHYS = ("feature_art_ux", "Hook global osd_", "ART ", "LV SCP ", "PM ", "#119 ")
+CHANGED_SINCE = {
+    **{t: ART_UX_WHYS for t in FROZEN_TAGS},
+    "v0.5.0-rc1": ART_UX_WHYS + ("feature_aspect_pano",),
+    "v0.5.0-test-xpan": ART_UX_WHYS + ("feature_aspect_pano",),
+    "v0.5.0-test-xpan2": ART_UX_WHYS + ("feature_aspect_pano",),
+}
 
 
 def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
@@ -41,12 +47,13 @@ def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
                                             rel["fw_version"], film_entry, extra or None, layout=B.FROZEN_LAYOUT)
     if spec["modules"] != rec["modules"]:
         return False, f"module list differs: {spec['modules']} != {rec['modules']}"
-    skip = CHANGED_SINCE.get(tag)
-    new, old = ([e for e in s["edits"] if not (skip and e.get("why", "").startswith(skip))] for s in (spec, rec))
+    skip = CHANGED_SINCE.get(tag, ())
+    new, old = ([e for e in s["edits"] if not e.get("why", "").startswith(skip)] for s in (spec, rec))
     if new != old:
         n = sum(a != b for a, b in zip(new, old)) + abs(len(new) - len(old))
         return False, f"{n} edit(s) differ"
-    return True, f"{len(new)} edits identical" + (f" ({skip} excluded)" if skip else "")
+    note = " (feature_art_ux" + ("+feature_aspect_pano" if "feature_aspect_pano" in skip else "") + " excluded)" if skip else ""
+    return True, f"{len(new)} edits identical{note}"
 
 
 def main() -> int:
