@@ -50,13 +50,18 @@ const T1 = [0x1a9, 0x1a5], T2 = [0x1aa, 0x1a6], T3 = [0x1ab, 0x1a7], CAMERA = [0
 const AMT = ['Look', 'Off', 'Low', 'Med', 'High'];
 const TINT = ['Look', 'Off', 'Orange', 'Green', 'Blue'];
 /* prop = RAM address of the stored byte (0xDD61 -> 0x6250c8dc.., 0xDD71 -> 0x6250c8e0.., 0xF5F1 -> 0x6250cc13..) */
+const SHARP_V = [0, 1, 2, 3, 11], AMT_V = [0, 1, 2, 3, 4], TINT_V = [0, 1, 8, 9, 10], GLOW_V = [0, 1, 5, 6, 7];
+const comp = (name, strip) => (0x8000 | (strip << 9) | name) >>> 0;
+const vs = (x, v) => comp(x.vSel, 12 + x.strips[v]);          // selected row icon for stored value v
+const vu = (x, v) => comp(x.vUnsel, x.strips[v]);             // unselected
+const bs = (raw) => comp(0x56, raw === 0 ? 13 : 23 + raw);    // Border (always selected)
 const XROWS = [
-  { sid: 890, name: 'Glow', prop: 0x6250c8e3, vals: ['Look', 'Off', 'Bloom', 'Bloom+', 'Clarity'], icons: [LOOK, OFF, BLOOM, BLOOMP, CLAR], vSel: 0x59, vUnsel: 0x24 },
-  { sid: 887, name: 'Shadow Tint', prop: 0x6250c8de, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x5a, vUnsel: 0x25 },
-  { sid: 462, name: 'Shadow Amount', prop: 0x6250c8dd, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a1, vUnsel: 0x26 },
-  { sid: 888, name: 'Highlight Tint', prop: 0x6250c8df, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x1a2, vUnsel: 0x27 },
-  { sid: 464, name: 'Highlight Amount', prop: 0x6250c8e1, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a3, vUnsel: 0x28 },
-  ...(HAS_SHARP ? [{ sid: 877, name: 'Sharpness', prop: 0x6250cc13 + 10, vals: ['Look', 'Off', 'Low', 'Med', 'Camera'], icons: [LOOK, OFF, LOW, MED, CAMERA], vSel: 0x1a4, vUnsel: 0x1a0 }] : []),
+  { sid: 890, name: 'Glow', prop: 0x6250c8e3, vals: ['Look', 'Off', 'Bloom', 'Bloom+', 'Clarity'], icons: [LOOK, OFF, BLOOM, BLOOMP, CLAR], vSel: 0x59, vUnsel: 0x24, strips: GLOW_V },
+  { sid: 887, name: 'Shadow Tint', prop: 0x6250c8de, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x5a, vUnsel: 0x25, strips: TINT_V },
+  { sid: 462, name: 'Shadow Amount', prop: 0x6250c8dd, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a1, vUnsel: 0x26, strips: AMT_V },
+  { sid: 888, name: 'Highlight Tint', prop: 0x6250c8df, vals: TINT, icons: [LOOK, OFF, T1, T2, T3], vSel: 0x1a2, vUnsel: 0x27, strips: TINT_V },
+  { sid: 464, name: 'Highlight Amount', prop: 0x6250c8e1, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a3, vUnsel: 0x28, strips: AMT_V },
+  ...(HAS_SHARP ? [{ sid: 877, name: 'Sharpness', prop: 0x6250cc13 + 10, vals: ['Look', 'Off', 'Low', 'Med', 'Camera'], icons: [LOOK, OFF, LOW, MED, CAMERA], vSel: 0x1a4, vUnsel: 0x1a0, strips: SHARP_V }] : []),
 ];
 const BORDER_ROW = 5 + XROWS.length;
 const NROWS = BORDER_ROW + 1;
@@ -218,7 +223,7 @@ console.log('=== verify_border_sidebar_emu ===');
       assert.deepEqual(d.vertIcons, initIcons);
 
       // Border row with Off (0), Black -3 (3), White +3 (8)
-      for (const [rawBorder, wantIcon4] of [[0, 0x56], [3, 0x58], [8, 0x57]]) {
+      for (const [rawBorder, wantIcon4] of [[0, bs(0)], [3, bs(3)], [8, bs(8)]]) {
         writeBuf(s, F5F1 + 11, Buffer.from([rawBorder]));
         seedDisp.writeUInt8(NROWS, 49);
         writeBuf(s, scratchBase, seedDisp);
@@ -232,7 +237,7 @@ console.log('=== verify_border_sidebar_emu ===');
         assert.equal(parseInt(r.debug.regs.d0, 16) >>> 0, 5);
         d = readDispInfo(s, scratchBase);
         assert.equal(d.vertCount, 5);
-        assert.deepEqual(d.vertIcons, [...XROWS.slice(-4).map((x) => x.vUnsel), wantIcon4], `border raw=${rawBorder}`);
+        assert.deepEqual(d.vertIcons, [...XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), wantIcon4], `border raw=${rawBorder}`);
       }
       // Rows 5..7 mix stock-populated rows with extra rows
       for (const row of [5, 6, 7, 8]) {
@@ -242,8 +247,8 @@ console.log('=== verify_border_sidebar_emu ===');
           regs: { d0: NROWS, a2: 0x1234, a3: 0x5678 }, stack: [0, 0, 0, 0, scratchBase + 52, 0, row, 0, 0, scratchBase],
         });
         assert.equal(r.debug?.end, 'stop');
-        const all = [...initIcons, ...XROWS.map((x) => x.vUnsel)];
-        assert.deepEqual(readDispInfo(s, scratchBase).vertIcons, [...all.slice(row - 4, row), XROWS[row - 5].vSel], `viewport row=${row}`);
+        const all = [...initIcons, ...XROWS.map((x) => vu(x, readBuf(s, x.prop, 1)[0]))];
+        assert.deepEqual(readDispInfo(s, scratchBase).vertIcons, [...all.slice(row - 4, row), vs(XROWS[row - 5], readBuf(s, XROWS[row - 5].prop, 1)[0])], `viewport row=${row}`);
       }
       writeBuf(s, F5F1 + 11, Buffer.from([0]));
     }
@@ -390,10 +395,10 @@ console.log('=== verify_border_sidebar_emu ===');
         assert.equal(strOf(d.bannerStrId), `${x.name}: ${x.vals[v]}`, `${label}: banner`);
         assert.deepEqual(d.horizIcons, [0, 0, ...x.icons.map(([sel, unsel], k) => (k === v ? sel : unsel)), 0, 0], `${label}: strip`);
         assert.equal(d.horizSelSlot, 2 + v, `${label}: selected slot`);
-        assert.equal(d.vertIcons[4], x.vSel, `${label}: row icon`);
+        assert.equal(d.vertIcons[4], vs(x, v), `${label}: row icon`);
         for (let k = 0; k < 4; k++) {
           const l = row - 4 + k;
-          if (l >= 5) assert.equal(d.vertIcons[k], XROWS[l - 5].vUnsel, `${label}: slot ${k}`);
+          if (l >= 5) assert.equal(d.vertIcons[k], vu(XROWS[l - 5], readBuf(s, XROWS[l - 5].prop, 1)[0]), `${label}: slot ${k}`);
           else if (l < 4) assert.equal(d.vertIcons[k], unselStock[l], `${label}: slot ${k} = row ${l}`);
           else assert.ok(d.vertIcons[k] >= 0x2e && d.vertIcons[k] <= 0x32, `${label}: slot ${k} = Halo Color unselected`);
         }
@@ -411,8 +416,8 @@ console.log('=== verify_border_sidebar_emu ===');
     assert.equal(d5.horizAlign, 1, 'Row 5 disp_info+8 == 1');
     assert.equal(d5.showBanner, 1, 'Row 5 disp_info+2 == 1');
     assert.equal(d5.horizVisCount, 7, 'Row 5 disp_info+160 == 7');
-    assert.equal(d5.vertIcons[4], 0x56, 'Row 5 Off vertical icon == 0x56');
-    assert.deepEqual(d5.vertIcons.slice(0, 4), XROWS.slice(-4).map((x) => x.vUnsel), 'Border row slots 0..3');
+    assert.equal(d5.vertIcons[4], bs(0), 'Border Off row icon');
+    assert.deepEqual(d5.vertIcons.slice(0, 4), XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), 'Border row slots 0..3');
     {
       const exp = expectedStripIcons(0);
       assert.deepEqual(d5.horizIcons, exp.out, 'Row 5 Off horizontal strip');
@@ -430,7 +435,7 @@ console.log('=== verify_border_sidebar_emu ===');
       assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `LEFT -> 0xF5F1[11]==${wantRaw}`);
       assert.equal(dl.modeSlot, 4);
       assert.equal(dl.vertCount, 5);
-      assert.equal(dl.vertIcons[4], 0x57, `White vertical icon == 0x57 (raw=${wantRaw})`);
+      assert.equal(dl.vertIcons[4], bs(wantRaw), `White row icon (raw=${wantRaw})`);
       const exp = expectedStripIcons(curIdx);
       assert.deepEqual(dl.horizIcons, exp.out, `White horizontal strip (idx=${curIdx})`);
       assert.equal(dl.horizSelSlot, exp.selSlot, `White disp_info+156 (idx=${curIdx})`);
@@ -442,11 +447,11 @@ console.log('=== verify_border_sidebar_emu ===');
 
     // Step RIGHT x5: White +3(8) -> +2(9) -> +1(10) -> Off(0) -> Black -1(1) -> Black -2(2)
     for (const [wantRaw, wantIcon, wantStr, curIdx] of [
-      [9,  0x57, 0x7f2d, 9],
-      [10, 0x57, 0x7f2c, 10],
-      [0,  0x56, 0x7f36, 0],
-      [1,  0x58, 0x7f31, 1],
-      [2,  0x58, 0x7f32, 2],
+      [9,  bs(9), 0x7f2d, 9],
+      [10, bs(10), 0x7f2c, 10],
+      [0,  bs(0), 0x7f36, 0],
+      [1,  bs(1), 0x7f31, 1],
+      [2,  bs(2), 0x7f32, 2],
     ]) {
       const dr = actRight();
       assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `RIGHT -> 0xF5F1[11]==${wantRaw}`);
@@ -472,7 +477,7 @@ console.log('=== verify_border_sidebar_emu ===');
     // Wrap test: Row 0 + UP -> Border; Border + DOWN -> Row 0
     const dWrapUp = actUp();
     assert.equal(dWrapUp.modeSlot, 4);
-    assert.equal(dWrapUp.vertIcons[4], 0x58, 'Wrap Row 0 -> Row 5 shows Black icon 0x58');
+    assert.equal(dWrapUp.vertIcons[4], bs(2), 'Wrap Row 0 -> Border shows B-2');
     const dWrapDn = actDown();
     assert.equal(dWrapDn.modeSlot, 5);
     assert.equal(dWrapDn.vertIcons[0], 0x149, 'Wrap Row 5 -> Row 0 restores EV selected icon 0x149');
