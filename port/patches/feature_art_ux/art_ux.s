@@ -1325,9 +1325,7 @@ scp_pm_show_hook:
     /* Render Film Sim tiles 17..20 (Glow, Border|HaloColor, Grain, Halation) in full-tile text */
     mov     sp, a0                   /* caller_sp of scp_pm_cluster_render */
     mov     (16, sp), a1             /* view */
-    mov     a1, a3
-    add     1632, a3                 /* model + 1584 = view + 1632 = active SCP cursor */
-    movhu   (a3), d0
+    mov     d3, d0                   /* d3_base = view + 1656 (stock tile records) */
     call    scp_draw_art_tiles, [d2, d3, a2, a3], 44
     jmp     E140_SCP_RENDER_RET      /* 0x60da5918: ret [d2,d3,a2,a3],140 */
 .Lsh_resume:
@@ -1448,13 +1446,12 @@ scp_badge_restore:
 .Lbr_out:
     ret     [d2, d3, a2, a3], 36
 
-/* scp_draw_art_tiles(a0 = caller_sp, a1 = view, d0 = active_cursor). Frame [d2,d3,a2,a3],44. */
+/* scp_draw_art_tiles(a0 = caller_sp, a1 = view, d0 = d3_base). Frame [d2,d3,a2,a3],44. */
 scp_draw_art_tiles:
     mov     a0, a2                   /* caller_sp */
     mov     a0, (4, sp)
     mov     a1, (16, sp)             /* view */
-    exthu   d0
-    mov     d0, (20, sp)             /* active_cursor */
+    mov     d0, (20, sp)             /* d3_base = view + 1656 */
     /* 1. Hide all 7 stock Tile 17..20 widgets: 147, 178, 173, 145, 187, 146, 176 */
     clr     d2
 .Lshd_loop:
@@ -1515,15 +1512,14 @@ scp_draw_art_tiles:
     mov     a0, (24, sp)
     call    E140_FW_TEXT_SETTER, [d2, d3, a2, a3], 24
     mov     (8, sp), a3
-    movbu   (1, a3), d0              /* tile cursor */
-    mov     (20, sp), d1             /* active cursor */
-    cmp     d1, d0
+    movhu   (6, a3), d0              /* style_off into d3_base (555/603/675/699) */
+    mov     (20, sp), a0             /* d3_base */
+    add     d0, a0
+    movbu   (a0), d0                 /* exact stock tile style (2 = focused black-on-yellow, 1 = white) */
+    cmp     2, d0
     beq     2f
-    mov     1, d0                    /* unselected white */
-    bra     3f
+    mov     1, d0
 2:
-    mov     2, d0                    /* selected orange */
-3:
     mov     (16, sp), a0             /* view */
     mov     (24, sp), a1             /* widget */
     call    E140_GUI_SET_TEXT_STYLE, [d2, a2, a3], 16

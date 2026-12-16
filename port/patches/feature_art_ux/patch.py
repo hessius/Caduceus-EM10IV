@@ -344,21 +344,22 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         menu_blob += recs
 
     # LV SCP Film Sim full-tile UTF-16LE value labels + 4-entry descriptor table (in UX_MENU_DATA_AT)
+    # (sp_off, cursor, style_off_from_d3, prop_key, prop_idx, labels)
     scp_tile_specs = [
-        (28, 17, PROP_HAL_KEY, 3, ("GLW:Look", "GLW:Off", "GLW:Blm", "GLW:Blm+", "GLW:Clr")),
+        (28, 17, 555, PROP_HAL_KEY, 3, ("Gl:Look", "Gl:Off", "Gl:Blm", "Gl:Blm+", "Gl:Clr")),
         (
-            (20, 18, 0xF5F1, 11, (
-                "BDR:Off", "BDR:-1", "BDR:-2", "BDR:-3", "BDR:-4", "BDR:-5",
-                "BDR:+5", "BDR:+4", "BDR:+3", "BDR:+2", "BDR:+1",
+            (20, 18, 603, 0xF5F1, 11, (
+                "Bd:Off", "Bd:-1", "Bd:-2", "Bd:-3", "Bd:-4", "Bd:-5",
+                "Bd:+5", "Bd:+4", "Bd:+3", "Bd:+2", "Bd:+1",
             ))
             if border_row else
-            (20, 18, PROP_HAL_KEY, 2, ("HC:Look", "HC:Red", "HC:Amb", "HC:Wrm", "HC:Blu"))
+            (20, 18, 603, PROP_HAL_KEY, 2, ("HC:Look", "HC:Red", "HC:Amb", "HC:Wrm", "HC:Blu"))
         ),
-        (92, 19, PROP_GRAIN_KEY, 0, ("GRN:Look", "GRN:Off", "GRN:Low", "GRN:Med", "GRN:High")),
-        (88, 20, PROP_HAL_KEY, 0, ("HAL:Look", "HAL:Off", "HAL:Low", "HAL:Med", "HAL:High")),
+        (92, 19, 675, PROP_GRAIN_KEY, 0, ("Gr:Look", "Gr:Off", "Gr:Low", "Gr:Med", "Gr:High")),
+        (88, 20, 699, PROP_HAL_KEY, 0, ("Ha:Look", "Ha:Off", "Ha:Low", "Ha:Med", "Ha:High")),
     ]
     scp_tile_descs = []
-    for sp_off, cursor, pkey, pidx, labels in scp_tile_specs:
+    for sp_off, cursor, style_off, pkey, pidx, labels in scp_tile_specs:
         ptrs = []
         for text in labels:
             if len(menu_blob) & 1:
@@ -369,12 +370,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             menu_blob.append(0xFF)
         tbl_ptr = UX_MENU_DATA_AT + len(menu_blob)
         menu_blob += struct.pack(f"<{len(ptrs)}I", *ptrs)
-        scp_tile_descs.append((sp_off, cursor, pkey, pidx, len(labels) - 1, tbl_ptr))
+        scp_tile_descs.append((sp_off, cursor, pkey, pidx, len(labels) - 1, style_off, tbl_ptr))
     while len(menu_blob) & 3:
         menu_blob.append(0xFF)
     scp_tile_desc_ptr = UX_MENU_DATA_AT + len(menu_blob)
-    for sp_off, cursor, pkey, pidx, max_val, tbl_ptr in scp_tile_descs:
-        menu_blob += struct.pack("<BBHBBHI", sp_off, cursor, pkey, pidx, max_val, 0, tbl_ptr)
+    for sp_off, cursor, pkey, pidx, max_val, style_off, tbl_ptr in scp_tile_descs:
+        menu_blob += struct.pack("<BBHBBHI", sp_off, cursor, pkey, pidx, max_val, style_off, tbl_ptr)
 
     asm_syms = {
         "E140_P_GET": syms["p_get"],

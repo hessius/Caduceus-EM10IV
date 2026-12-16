@@ -12,7 +12,7 @@
  *      - Tile 14 draws 50x38 badge RID 0x1110, never fetches tag 0x0b11, header fetches 0x0a76.
  *      - obj+92[17..20] = [890, 878 (border) | 889 (no-border), 461, 463].
  *      - Full-tile text widgets 199, 179 (moved to 522,186,105,30), 200, 201 draw
- *        GLW:*, BDR:*|HC:*, GRN:*, HAL:* (no "--", no stock "F"/"T" icons).
+ *        Gl:*, Bd:*|HC:*, Gr:*, Ha:* (no "--", no stock "F"/"T" icons).
  *      - Top headers fetch 0x7f25 ("Glow"), 0x7f2b ("Border") | 0x7f00 ("Halo Color"),
  *        0x0249 ("Grain"), 0x024a ("Halation").
  *      - Sub-dial live cycling updates each of the 4 settings & redraws tile text.
@@ -70,13 +70,13 @@ const SID_T18 = HAS_BORDER ? 878 : 889;
 const HDR_T18 = HAS_BORDER ? 0x7f2b : 0x7f00;
 const EXPECTED_SIDS = [890, SID_T18, 461, 463];
 
-const GLOW_LABELS = ['GLW:Look', 'GLW:Off', 'GLW:Blm', 'GLW:Blm+', 'GLW:Clr'];
+const GLOW_LABELS = ['Gl:Look', 'Gl:Off', 'Gl:Blm', 'Gl:Blm+', 'Gl:Clr'];
 const T18_LABELS = HAS_BORDER
-  ? ['BDR:Off', 'BDR:-1', 'BDR:-2', 'BDR:-3', 'BDR:-4', 'BDR:-5',
-     'BDR:+5', 'BDR:+4', 'BDR:+3', 'BDR:+2', 'BDR:+1']
+  ? ['Bd:Off', 'Bd:-1', 'Bd:-2', 'Bd:-3', 'Bd:-4', 'Bd:-5',
+     'Bd:+5', 'Bd:+4', 'Bd:+3', 'Bd:+2', 'Bd:+1']
   : ['HC:Look', 'HC:Red', 'HC:Amb', 'HC:Wrm', 'HC:Blu'];
-const GRN_LABELS = ['GRN:Look', 'GRN:Off', 'GRN:Low', 'GRN:Med', 'GRN:High'];
-const HAL_LABELS = ['HAL:Look', 'HAL:Off', 'HAL:Low', 'HAL:Med', 'HAL:High'];
+const GRN_LABELS = ['Gr:Look', 'Gr:Off', 'Gr:Low', 'Gr:Med', 'Gr:High'];
+const HAL_LABELS = ['Ha:Look', 'Ha:Off', 'Ha:Low', 'Ha:Med', 'Ha:High'];
 
 // Custom Menu C1 -> Control Settings -> P/A/S/M -> LV-SCP
 const TO_LV_SCP = ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down',
