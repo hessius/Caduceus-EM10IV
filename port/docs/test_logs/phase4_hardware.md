@@ -1106,19 +1106,44 @@ Checklist (`emulator-only` until reported):
 - [ ] 4. Section 34 points not reported yet: borders at 16:9, 1:1 and XPan, RAW without a border, a burst of about 10 shots, viewfinder preview.
 - [ ] 5. Last: flash the restore card once to confirm recovery, then flash rc7 again.
 
-**Result:** pending.
+**Result (`camera-tested`, user, 2026-12-16, partial):**
+1. **Fault:** a border was in the first photo, but not in the JPEGs after switching to Split Glow with Halation High and Halo Color Warm. Live view still showed it.
+   Cause found and fixed in section 38 (`known_issues.md` §3b).
+2. Adding items to the Art menu works. Request: all options of the image menu there as well (section 38).
+
+The rest of the checklist was not reported (the user had no time for it). **Replaced by `v0.5.0-rc8`.**
 
 ## 37. v0.5.0 release image: default options — `emulator-only` until reported
 
-- **Build:** `dist/v0.5.0/`, recipe `port/releases/v0.5.0/edits.json`, with `--film-entry full-ux --sharp-off --fw-version 0.5`. Borders (#144) and the crash logger (#142) are on by default from this release; video rotation, movie rate and still-only effects as before. Not included: XPan, movie log, 4K 150M, IR swap, probes. `DCOLYMP/E1409999.BIN` SHA-256 `641742a432ac8df89da80f825754d5c6e1e70e12f4d0ef53d9c732b924b27194`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
-- **Why a separate test:** same code as rc7 with three options fewer, so some code sits at other addresses. Start-up has failed for that reason before (section 25, 27).
+- **Build:** `dist/v0.5.0/`, recipe `port/releases/v0.5.0/edits.json`, with `--film-entry full-ux --sharp-off --fw-version 0.5`. Borders (#144) and the crash logger (#142) are on by default from this release; video rotation, movie rate and still-only effects as before. Not included: XPan, movie log, 4K 150M, IR swap, probes. `DCOLYMP/E1409999.BIN` SHA-256 `a0efaed10bbc6b46e1be8098d95f74c8f9c6b9b96cfcd8d3c8e1bb3ca6c8a12e`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Why a separate test:** same code as rc8 with three options fewer, so some code sits at other addresses. Start-up has failed for that reason before (section 25, 27).
 - **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
-- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc7` if it passed, else `v0.5.0-rc6-test2`.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc8` if it passed, else `v0.5.0-rc7`.
 
-Checklist (do section 36 on rc7 first):
+Rebuilt 2026-12-16 with the section 38 changes; the first build of this image (`641742a4...`) has the rc7 border fault, do not flash it.
+
+Checklist (do section 38 on rc8 first):
 - [ ] 1. Cold boots: 5x in P with a film sim, 2x each in A, S, M, ART and Movie.
 - [ ] 2. JPEG+RAW photo with a look that has grain and glow; one with White +3; one in Color Creator.
 - [ ] 3. 4K 30p with Split Glow: smooth. Aspect list shows only the stock formats; Muted video looks stock.
 - [ ] 4. Setup -> Firmware reads 0.5. No `CRASH.BIN` after normal use.
+
+**Result:** pending.
+
+## 38. v0.5.0-rc8: rc7 plus the photo fix and the full Art menu — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc8/`, recipe `port/releases/v0.5.0-rc8/edits.json` (519 spans), from `feat/v050-rc6` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2. `DCOLYMP/E1409999.BIN` SHA-256 `74e3db7e338c7fa64b1c9cf22631ff620d06975ffad40ebdb7b2663cc0a315f4`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc7 (recipe diff):** `feature_halation` (stock effect bits dropped for photos with a look, `known_issues.md` §3b), `feature_art_ux` and `feature_art_atlas` (rows and icons, `art_sidebar_rows.md`), 4 new data spans (icon tables). Border, CPU halation and movie-rate code is the same but moved by 12 bytes, so jumps to it change. No new code hooks, no change in boot code.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc8/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc7` (booted on camera).
+
+Checklist (`emulator-only` until reported), most important first:
+- [ ] 1. A few cold boots in P with a film sim, and one in ART.
+- [ ] 2. The rc7 fault: border on, one photo with another look, then Split Glow with Halation High and Halo Color Warm, two or three photos. Every JPEG has the border, and Split Glow shows halation and glow. The RAW has none, as intended.
+- [ ] 3. Split Glow with Grain High: grain, glow and border in the JPEG.
+- [ ] 4. ART menu: scroll down past Halo Color: Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness, Border. Icons readable and for the right row, the option strip centred, the long text lines (`Highlight Amount: High`) not cut off. Up from the top row goes to Border.
+- [ ] 5. Change Glow to Clarity and Shadow Tint to Orange there, then look in Picture Mode -> ART -> right: the same values. Take one photo.
+- [ ] 6. The menu opens as quickly as before, and other menus look normal (their shared icon image now has extra tiles).
+- [ ] 7. What was left of section 36: XPan icons in the quick menu, borders at 16:9, 1:1 and XPan, a burst of about 10 shots with a border, viewfinder preview.
 
 **Result:** pending.

@@ -15,6 +15,7 @@
 
 ## 2. ART sidebar limited to 5 rows
 - **Symptom:** the 9-row sidebar experiment rendered 5 visible rows + 4 invisible rows.
+- **Solved in v0.5.0** by scrolling: `art_sidebar_scroll.md`, `art_sidebar_rows.md` (12 rows, `emulator-only`).
 - **Root cause:** `Art_Select_Menu_Viewer` is a fixed 5-row layout (row descriptors at
   1820..1836). Reverted to 5 rows (commit 8552638). Revisit if a scrollable/9-row viewer
   layout is ever reverse-engineered.
@@ -58,7 +59,15 @@
 - **Symptom (`camera-tested` for the rate; cause `analysis/guess`, very likely):** 4K 30p with "Split Glow" (Grainy Film I) records a steady 10 fps
   (1 new frame in 3). The slot holds a stock Add Effect (3) that nothing shows or clears while `LOOKS.BIN` is active (same situation as #137).
 - **4K rate:** rc5 kept the stock rate divider whenever the stock Add Effect was not Off. **Fixed in `v0.5.0-rc6-test2`** (the test is removed; camera result below). Details: `movie_glow_stutter.md`.
-- **Stills (not fixed, `analysis/guess`):** the same left-over sets job+16 = 0x8000 (`0x603f799e`), and then the glow (`hl_wl`) and grain (`gr_wl`) of that slot do nothing.
+- **Stills (`camera-tested` symptom on `v0.5.0-rc7`, 2026-12-16; cause and fix `emulator-only`):** the border disappeared from the photos on Split Glow with
+  Halation High, while live view still showed it. Two ways to the same result, both end in job+16 != 0 (`0x603f799e`), and then `hl_wl` / `gr_wl` left the
+  photo to the stock path: no grain, glow, halation or border.
+  - **Our own sliders (matches the report):** on Grainy Film and Dramatic Tone stock copies `0xDD61[i]` / `0xDD71[i]` into capture `+24046/+24047`
+    (`0x60c6657b` run in om-emu, `0x60c665d8` only read), which sets bit 0x200000. Those are our rows: Grainy Film I = Grain, Halation; II = Shadow Tint, Halo Color; Dramatic Tone I = Shadow
+    Amount, Highlight Amount; II = Highlight Tint, Glow. Any value other than Look switched everything off.
+  - **The left-over Add Effect** of this section: 1..9 set 0x80, 0x400, 0x8000, 0x2000, 0x40, 0x100, 0x200, 0x800, 0x1000.
+  - **Fix (from `v0.5.0-rc8`):** `hl_wl` drops exactly these bits (`ART_FX_FLAGS`) for a still job with an active look; the live-view Bloom preview does the same.
+    Other bits still keep the job stock. Test: `verify_stock_effect_flags_emu.mjs` (fails on the rc7 recipe).
 - **Workaround (as #137):** take `EM10MOD/LOOKS.BIN` off the card, boot in ART on the affected filter, set Art Effect to Off in the sidebar, put the file back.
 - **Fixed, `camera-tested` 2026-12-15 (`v0.5.0-rc6-test2`):** Split Glow, Gold 200 and HP5 Plus record smooth 4K 30p.
 

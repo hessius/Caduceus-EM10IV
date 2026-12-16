@@ -1,5 +1,7 @@
 # ART Quick Menu Sidebar (`0x13c3`) — 6th Item Virtual Scroll for Photo Borders (`E140` v1.1)
 
+> **Superseded for rows 5..:** the code now has a row table with up to 12 rows, see `art_sidebar_rows.md`. Hook sites and layouts here are still right.
+
 **Status:** Reverse-engineering specification complete (`analysis/guess` static disassembly on E140 v1.1; existing 5-row sidebar hooks `camera-tested` / `emulator-only`, `sid 878` Border storage & validator `emulator-only` via `verify_border_emu.mjs`). Ready for implementation on `.worktrees/photo-borders` (`feat/144-photo-borders`).
 
 **Goal:** Expose **Border** (`sid 878`, `0xF5F1[11]`, 11 values `0..10` = `Off`, `White +1..+5`, `Black -1..-5`, per `port/docs/photo_borders.md` §3.3) as a **6th row (Row 5)** in E140's Live-View ART Quick Menu left-hand sidebar (`0x13c3`), while keeping all 5 physical UI widgets, `disp_info` ID `201` (176 B), the `65515` (`0xffeb`) graphics packet, and the TruePic VIII OSD draw command 100% stock.

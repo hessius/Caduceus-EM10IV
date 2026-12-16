@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-15T23:37:07.540Z
+**Date:** 2026-12-16T07:32:05.878Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 980bcea8772e324a1f9f94a1bbe3e5f734ab9d431db246117cfea1e858b527e1
-- Build 2 SHA256SUMS hash: 980bcea8772e324a1f9f94a1bbe3e5f734ab9d431db246117cfea1e858b527e1
+- Build 1 SHA256SUMS hash: a142cecb9080a01ce8d752db63da4a045b18c9f10572a8a2a8ba5b1d0262f44a
+- Build 2 SHA256SUMS hash: a142cecb9080a01ce8d752db63da4a045b18c9f10572a8a2a8ba5b1d0262f44a
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -243,7 +243,7 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan+border: 507 edits pass both audits
+  release audit: PASS v2 xpan+border: 511 edits pass both audits
   release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 movie_rate full-ux: 335 edits pass both audits
   release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
@@ -252,21 +252,23 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 rc5 flags + crash_log: 339 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 509 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log + border: 515 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 519 edits pass both audits
   release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 521 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 525 edits pass both audits
   release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 350 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 345 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 354 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 349 edits pass both audits
   release audit: PASS legacy crash_log: 328 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
   early pools (Sec 1/7/2): 650 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
   #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
   #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
   #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
   #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
+  #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)

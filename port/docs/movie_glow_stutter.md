@@ -65,7 +65,7 @@ that the rate fix works on camera. Good proof slots with the starter pack: Gold 
 - Glow: `hl_wl` leaves at the still-only gate for type 0x35, and already earlier when job+16 is not 0. No glow preview in 4K movie live view, as in the file.
 - So Split Glow gets the same work list as Ektar 100, which ran at full rate. Not tested on camera.
 - Side effect found: in stills the same left-over sets job+16 = 0x8000 (`0x603f799e`), and then `hl_wl` (glow) and `gr_wl` (grain) do nothing for that
-  slot. Not part of this fix.
+  slot. Not part of this fix. (Fixed in `v0.5.0-rc8`, `known_issues.md` §3b.)
 
 ## Fix spec
 

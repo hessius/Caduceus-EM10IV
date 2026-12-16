@@ -176,7 +176,7 @@ written. Rebuild, re-copy, and try again.
 - **Vertical video:** a clip started with the camera on its side is tagged with its rotation (±90°, or 180°
   upside down), so it plays upright on computers and phones. The orientation at the start of the clip is kept.
 - **Photo borders:** *Picture Mode → Art Filter → (a look) → right → Border*, or go down to **Border** in the menu on the
-  ART dial position. One setting for all looks.
+  ART dial position. One setting for all looks. That menu also has Glow, the shadow and highlight tints, and Sharpness.
 - **XPan and 21:9** (if built in): choose the format under *Image Aspect* in the Super Control Panel or the quick menu.
 - **Log video** (if built in): movie mode, *Picture Mode → Muted*. The screen shows the flat picture too. Clips may
   come out bright; if so, try -1 to -2 exposure compensation.
