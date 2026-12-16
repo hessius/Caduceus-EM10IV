@@ -88,6 +88,19 @@ try {
     const v = [0, 1, 2, 3, 4].map((k) => ids[(i + k) % ids.length]);
     assert.deepEqual(draw(v), want(v), `composite ids from ${i}`);
   }
+  // Stock packer 0x60d59c3a (disp_info+52 u32[5] -> packet +6 u16[5]) with composite ids: no range check, no truncation
+  const DI = 0x63206000, PKT = 0x63207000;
+  for (let i = 0; i < ids.length; i += 5) {
+    const v = [0, 1, 2, 3, 4].map((k) => ids[(i + k) % ids.length]);
+    const d = Buffer.alloc(176); v.forEach((id, k) => d.writeUInt32LE(id, 52 + 4 * k));
+    d[48] = 4; d[49] = 5;
+    write(DI, d); write(PKT, Buffer.alloc(64, 0xee));
+    const r = s.input({ type: 'debug', op: 'call', fn: 0x60d59c3a, frame: [0xf0, 24], limit: 100000, regs: { a0: DI - 856, a1: PKT } });
+    assert.equal(r.debug?.end, 'return', JSON.stringify(r).slice(0, 300));
+    const pk = Buffer.from(s.input({ type: 'debug', op: 'read', addr: PKT, size: 64 }).debug.hex, 'hex');
+    assert.deepEqual(v.map((_, k) => pk.readUInt16LE(6 + 2 * k)), v, `packer keeps composite ids (${i})`);
+  }
+  console.log('  [PASS] stock packer 0x60d59c3a copies composite ids u32 -> u16 unchanged (emulator-only)');
 } finally { s.close(); }
 console.log('verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)');
 process.exit(0);
