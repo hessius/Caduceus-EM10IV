@@ -20,6 +20,7 @@
 _start:
     .global mr_a
     .global mr_b
+    .global mr_k
 
 mr_a:
     cmp   100,d3
@@ -54,3 +55,20 @@ b_lt100:
     jmp   E140_RB_LT100
 b_active:
     jmp   E140_RB_ACTIVE
+
+/* mr_k  0x60314c39  movie recorder kind pick 0x60314c10: stock `extbu d2; cmp 106,d2; bne 0x60314c42` (d2 = picture mode).
+ * Stock pm 106 (Diorama I/II) -> kind 3 (time-lapse: every captured frame output twice). mr_a/mr_b lift the 2 fps capture
+ * limit but not that repeat, so an active look in these slots would output fps x 2. An active look therefore takes the
+ * normal-movie path 0x60314c42 (kind 1/2); pm 106 without a look = stock (0x60314c3e). Other pm -> 0x60314c42 as stock.
+ * extbu d2 is kept (stock clobbers d2 there). d0/d1/a0/a1 are overwritten at both targets; resolve_look restores
+ * d2,d3,a2,a3; MDR is dead. Expected side effect: no sound in these slots (analysis/guess). */
+mr_k:
+    extbu d2
+    cmp   106,d2
+    bne   k_normal
+    call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
+    cmp   0,a0
+    bne   k_normal
+    jmp   E140_RK_STOCK
+k_normal:
+    jmp   E140_RK_NORMAL
