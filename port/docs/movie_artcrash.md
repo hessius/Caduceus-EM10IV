@@ -86,7 +86,14 @@ config at `0xa2734e52` (+0 size, +2 pm, +5 fps, +8 u16 speed 100, +12 = 0) and `
 2. Is there an `EM10MOD/CRASH.BIN`? And was it a freeze, a reboot or an abort, and in 4K or FHD?
 Until fixed: do not record video with Teal & Orange or Neon Night.
 
+## Implemented (rc9 branch feat/v050-rc9-movie-crash, `emulator-only`)
+- `feature_movie_rate` gets a third hook `mr_k` at `0x60314c39` (5 B `16aa6ac906` -> jmp, config `hooks.movie_rate_k`), as in the fix spec: pm 106 without active look -> `0x60314c3e` (stock kind 3), active look or any other pm -> `0x60314c42`. Same look test as mr_a/mr_b (`resolve_look`, a0 != 0). `extbu d2` is kept in the hook; d3/a2/a3 survive (checked on the kind function); MDR dead. Optional speed sites and sound: not touched.
+- Gate: `section_gate.py` template for `0x60314c39`; the gate is placed in the Sec 1 tail (`0x60210116` in a dev build, `0x6021039b` in the rc8-flag build), code in the Sec 6 extension. Gate-closed = stock bytes.
+- Test `port/scripts/emu_harness/verify_movie_diorama_emu.mjs`: 16 slots x {4K, FHD} 30p with the shipped starter LOOKS.BIN, reader B fps x repeat <= 30; pm 106 / all pm without a look and gate closed equal stock; d3/a2/a3 preserved; hook bytes and gate section. On the rc8 recipe (`E140_EDITS=port/releases/v0.5.0-rc8/edits.json`): FAIL, slots 11/12 give 30 x 2 = 60 (no hook present). After the fix: PASS, kind 2, repeat 1, 30.
+- Still open: whether this fixes the camera crash (`analysis/guess`); sound in slots 11/12 expected to be off.
+
 ## Done / Next steps / commands
-- Done: slot, recorder mode, repeat count, emulator comparison stock / rc6-test2 / rc8 / 2 B experiment, fix spec.
-- Next: camera checks; implement the fix with the test above; then a Diorama slot clip on camera (speed, sound).
+- Done: slot, recorder mode, repeat count, emulator comparison stock / rc6-test2 / rc8 / 2 B experiment, fix spec, hook + test (above).
+- Next: merge with the sidebar branch, release rc9; camera checks (Teal & Orange / Neon Night clip: speed, sound, crash); optional speed sites if the camera offers them in ART.
+- Run: `node port/scripts/emu_harness/verify_movie_diorama_emu.mjs` (builds a dev spec; `E140_EDITS=<recipe>` to test a recipe).
 - Reproduction (disposable, not committed): `LOOKS=<dist>/EM10MOD/LOOKS.BIN EDITS=$PWD/port/releases/v0.5.0-rc8/edits.json node tmp/repro_diorama_movie.mjs`; `node tmp/sound_probe.mjs`.
