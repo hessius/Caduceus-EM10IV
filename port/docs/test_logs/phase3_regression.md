@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-16T07:32:05.878Z
+**Date:** 2026-12-16T10:48:11.267Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: a142cecb9080a01ce8d752db63da4a045b18c9f10572a8a2a8ba5b1d0262f44a
-- Build 2 SHA256SUMS hash: a142cecb9080a01ce8d752db63da4a045b18c9f10572a8a2a8ba5b1d0262f44a
+- Build 1 SHA256SUMS hash: 40548c8167a93b1e7d7c3afb63631779568d6a3242b78ce1efb1660475aca06a
+- Build 2 SHA256SUMS hash: 40548c8167a93b1e7d7c3afb63631779568d6a3242b78ce1efb1660475aca06a
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -233,7 +233,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 29 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 30 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
@@ -243,26 +243,26 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan+border: 511 edits pass both audits
+  release audit: PASS v2 xpan+border: 513 edits pass both audits
   release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 movie_rate full-ux: 335 edits pass both audits
-  release audit: PASS v2 movie_rate full-art: 330 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 506 edits pass both audits
+  release audit: PASS v2 movie_rate full-ux: 337 edits pass both audits
+  release audit: PASS v2 movie_rate full-art: 332 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 508 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log: 339 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 509 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log: 341 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 511 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log + border: 519 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 521 edits pass both audits
   release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 525 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 527 edits pass both audits
   release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 354 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 349 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 356 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 351 edits pass both audits
   release audit: PASS legacy crash_log: 328 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
-  early pools (Sec 1/7/2): 650 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  early pools (Sec 1/7/2): 679 B used of 3216 B, gates only (plus the 7 B xpan value list)
   #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
   #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
   #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)

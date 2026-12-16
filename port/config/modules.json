@@ -529,7 +529,8 @@
       "estimated_bytes": 120,
       "hooks": [
         "0x60315de6",
-        "0x6031671f"
+        "0x6031671f",
+        "0x60314c39"
       ],
       "description": "Movie frame rate for film sims (build option --movie-rate, default on in layout v2 full releases; docs/movie_4k_stutter.md): the stock per-ART-filter rate table (reader A 0x60315de6, reader B 0x6031671f, both gated Sec 2 sites) is skipped for an active Caduceus look in movie mode. Code in the v2 Sec 6 extension window. emulator-only."
     },
