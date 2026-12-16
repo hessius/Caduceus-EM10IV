@@ -7,3 +7,8 @@ BLOCKED: full regression fails at "installer test release" (build_em10iv.py --re
 Next: decide whether to add {"site":"0x60f0773c","length":8} to the allowlist in e140.json (config change, needs owner decision / sidebar author), then rerun:
   node port/scripts/test_em10iv_emu.mjs | tail -n 40 ; python3 port/scripts/build_em10iv.py --package-all | tail -n 30
   then build rc9 (flags in task), modules.json estimated_bytes, docs (phase4 sec 38/39, known_issues).
+
+## Second block (after 59c487b allowlist entry)
+Regression now fails at the same installer step: SECTION-TAIL POLICY VIOLATION: edit at 0x60c50425..0x60c5042a (5 B).
+Edit: "ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first)" (feature_art_ux, sidebar branch): a new 5 B hook site, not allowlisted.
+Per instruction: no further allowlist entries added by this agent. Needs owner decision.
