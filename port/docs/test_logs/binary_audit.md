@@ -5490,8 +5490,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_border` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_border, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `132cb74d90eed16cbaab387f9b9212e7adda0f0398d4cbf9e7c141682457a8dd`)
-- **Edits:** `335` spans, `46530` bytes modified in `0x100` (`45216` B in proven section tails, `8041` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `df43e544612f63a46bc239888a647efba755aecb5201744969bc00c51f3fbc84`)
+- **Edits:** `338` spans, `47828` bytes modified in `0x100` (`46524` B in proven section tails, `8059` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5526,13 +5526,14 @@
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x6121c040..0x6121ce4c` | 3596 | 3494 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3596 B, data @ 0x6121c9e8) |
+| `0x6121c040..0x6121cfe8` | 4008 | 3885 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (4008 B, data @ 0x6121cb08) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
-| `0x61224000..0x61224a60` | 2656 | 2656 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#2 rect tables with the new sprites (2656 B) |
-| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->220 entries) |
+| `0x61224000..0x61224d80` | 3456 | 3456 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#1/#2 rect tables with the new sprites (3456 B) |
+| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->254 entries) |
 | `0x60f07734..0x60f0773c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a0_rects -> relocated copy (23->31 entries) |
-| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->81 entries) |
-| `0x6121d000..0x6121ed00` | 7424 | 7330 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7424 B) |
+| `0x60f0773c..0x60f07744` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a1_rects -> relocated copy (32->52 entries) |
+| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->95 entries) |
+| `0x6121d000..0x6121ed60` | 7520 | 7422 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7520 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
 | `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (11 rows) |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
@@ -5550,6 +5551,8 @@
 | `0x60d5a5ef..0x60d5a5f4` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll) |
 | `0x60d5a30c..0x60d5a312` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt) |
 | `0x60d5a0bf..0x60d5a0c9` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd) |
+| `0x60c50425..0x60c5042a` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first) |
+| `0x60c50476..0x60c5047b` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slots 1..4: name card + value strip (ux_sb_draw_next) |
 | `0x60d5e740..0x60d5e745` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow) |
 | `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
 | `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
@@ -5834,8 +5837,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `8c643aa6902ebc5f9b06b7fc53cfbabcacf671f24c6c2906fad039d01de7d936`)
-- **Edits:** `524` spans, `55076` bytes modified in `0x100` (`52994` B in proven section tails, `9600` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `add18e749503938a40c383e574118a8ac6d30fd8e18db0b13d83a4f96a0fc8a8`)
+- **Edits:** `527` spans, `56374` bytes modified in `0x100` (`54302` B in proven section tails, `9618` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -5870,13 +5873,14 @@
 | `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x6121c040..0x6121ce4c` | 3596 | 3494 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3596 B, data @ 0x6121c9e8) |
+| `0x6121c040..0x6121cfe8` | 4008 | 3885 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (4008 B, data @ 0x6121cb08) |
 | `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
-| `0x61224000..0x61224a60` | 2656 | 2656 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#2 rect tables with the new sprites (2656 B) |
-| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->220 entries) |
+| `0x61224000..0x61224d80` | 3456 | 3456 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#1/#2 rect tables with the new sprites (3456 B) |
+| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->254 entries) |
 | `0x60f07734..0x60f0773c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a0_rects -> relocated copy (23->31 entries) |
-| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->81 entries) |
-| `0x6121d000..0x6121edb2` | 7602 | 7508 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7602 B) |
+| `0x60f0773c..0x60f07744` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a1_rects -> relocated copy (32->52 entries) |
+| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->95 entries) |
+| `0x6121d000..0x6121ee12` | 7698 | 7600 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7698 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
 | `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (12 rows) |
 | `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
@@ -5894,6 +5898,8 @@
 | `0x60d5a5ef..0x60d5a5f4` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll) |
 | `0x60d5a30c..0x60d5a312` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt) |
 | `0x60d5a0bf..0x60d5a0c9` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd) |
+| `0x60c50425..0x60c5042a` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first) |
+| `0x60c50476..0x60c5047b` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slots 1..4: name card + value strip (ux_sb_draw_next) |
 | `0x60d5e740..0x60d5e745` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow) |
 | `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
 | `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |

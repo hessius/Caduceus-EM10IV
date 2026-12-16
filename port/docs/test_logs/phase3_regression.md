@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-16T10:48:11.267Z
+**Date:** 2026-12-16T11:40:43.993Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 40548c8167a93b1e7d7c3afb63631779568d6a3242b78ce1efb1660475aca06a
-- Build 2 SHA256SUMS hash: 40548c8167a93b1e7d7c3afb63631779568d6a3242b78ce1efb1660475aca06a
+- Build 1 SHA256SUMS hash: d1e05255e9cb16691041edf02f9178f42a61586e7be21c6d4d6e4be8ce1ad80a
+- Build 2 SHA256SUMS hash: d1e05255e9cb16691041edf02f9178f42a61586e7be21c6d4d6e4be8ce1ad80a
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -190,6 +190,7 @@ Generating canonical LOOKS.BIN fixtures...
   movie rate: [PASS] fix 1 4 looks: 7632 cases equal stock, 1008 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
   movie rate: [PASS] fix 1 no LOOKS.BIN: 8640 cases equal stock, 0 active-look cases equal the no-divider (Natural) result; d2/d3/a2/a3 preserved
   movie rate: [PASS] fix 2: 0x1000 / 0x0000 / 0x0030 identical to the build without fix 2; 0x32..0x35, 0x2002..0x2005, 0x40 run no grain/halation work
+  verify_movie_diorama_emu: verify_movie_diorama_emu: PASS (emulator-only)
   [PASS] bytes: in-place 19 B rewrite at 0x6031c64e (no hook/gate/ml_e), new = fa004c01a001c923f84113a003c91c8002ca19
   [PASS] stock chain: mapper b6=1/2 -> 2000/2001 (b6 wins over ART); gamma_select 2000/2001 -> 0x604f57a8/0x604f59a8, Muted -> 0x604ef3a8
   [PASS] +929 writer matrix (stock/patched): movie Muted=0/2, stills Muted=0/0, A+332=2 Muted=0/0, movie Vivid=0/0, movie Natural=0/0, movie Portrait=0/0, movie Monotone=0/0, movie Custom=0/0, movie i-Enhance=0/0, movie e-Portrait=0/0, movie Color Creator=0/0, movie ART 100=0/0, movie ART 103=0/0, movie Muted, A+8=1=0/2, stock type 1/254 Muted=1/2, stock type 1/255 Natural=2/0, stock type 1/255 A+8=1 Muted=0/2, stock type 1/7 Muted=0/2, stock type 2 Muted=0/2
@@ -243,7 +244,7 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan test-v2 stack: 497 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan+border: 513 edits pass both audits
+  release audit: PASS v2 xpan+border: 516 edits pass both audits
   release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 movie_rate full-ux: 337 edits pass both audits
   release audit: PASS v2 movie_rate full-art: 332 edits pass both audits
@@ -252,12 +253,12 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 rc5 flags + crash_log: 341 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 511 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log + border: 521 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 524 edits pass both audits
   release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 527 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 530 edits pass both audits
   release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 356 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 351 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 359 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 354 edits pass both audits
   release audit: PASS legacy crash_log: 328 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
@@ -266,9 +267,11 @@ Generating canonical LOOKS.BIN fixtures...
   #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
   #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
   #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #144 verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
   #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
   #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
   #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
+  value icons verify_sidebar_draw_emu (max stack): verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
