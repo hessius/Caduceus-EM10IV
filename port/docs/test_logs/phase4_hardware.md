@@ -1146,4 +1146,27 @@ Checklist (`emulator-only` until reported), most important first:
 - [ ] 6. The menu opens as quickly as before, and other menus look normal (their shared icon image now has extra tiles).
 - [ ] 7. What was left of section 36: XPan icons in the quick menu, borders at 16:9, 1:1 and XPan, a burst of about 10 shots with a border, viewfinder preview.
 
+**Result (`camera-tested` 2026-12-16, as reported by the user):**
+- Startup works.
+- The border fault is gone.
+- ART menu: all rows work. The icons of Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount and Sharpness show only the name, not the value. Border shows white or black, without the number.
+- Extra: video recording crashes in ART mode with Neon Night (Grain Low, Halation High, Halo Color Blue, Glow Bloom, Shadow Tint Blue, Shadow Amount Med, Highlight Tint Orange, Highlight Amount High, Sharpness Med, Border White +2).
+- Not reported: the kind of crash (freeze, reboot, stop), the movie size, whether `EM10MOD/CRASH.BIN` exists. The checklist items above were not individually reported and stay unticked.
+- Follow-up: rc9 (section 39). Recording crash: `known_issues.md`.
+
+## 39. v0.5.0-rc9: rc8 plus value icons in the ART sidebar and a movie-rate hook for the Diorama slots — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc9/`, recipe `port/releases/v0.5.0-rc9/edits.json` (524 spans), from `feat/v050-rc9` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2. `DCOLYMP/E1409999.BIN` SHA-256 `a19730d773c126e3b3ed9e67f934064d40a5e4ae54c9813291b8e58729d40b8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc8 (recipe diff, 5 added and 15 changed spans):** `feature_art_ux` and `feature_art_atlas` (value icons drawn over the name cards, relocated rect and sprite tables, `art_sidebar_values.md`; three allowlisted sites 0x60f0773c, 0x60c50425, 0x60c50476), `feature_movie_rate` (new hook at 0x60314c39 so an active look in the two Diorama slots records at the normal rate, `movie_artcrash.md`; its gate at 0x6021039b in Sec 1, 0x60210078..0x60210800; code moved to 0x61226730, 102 B), plus retargeted callers of moved art_ux code (osd_icon hook, sidebar row/touch hooks, SCP Picture Mode tile hooks). Border, CPU halation and the rest are unchanged.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc9/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc8` (booted on camera).
+
+Checklist (`emulator-only` until reported), most important first:
+- [ ] 1. A few cold boots in P with a film sim, and one in ART.
+- [ ] 2. ART dial, the movie size that crashed: record Neon Night with the reported settings (Grain Low, Halation High, Halo Color Blue, Glow Bloom, Shadow Tint Blue, Shadow Amount Med, Highlight Tint Orange, Highlight Amount High, Sharpness Med, Border White +2), then Teal & Orange, then Nordic Cool with the same settings. Note sound (stock turns it off for Diorama, so it is expected to be missing on the first two) and normal speed. If recording crashes: note freeze, reboot or stop, and copy `EM10MOD/CRASH.BIN` before using the card again.
+- [ ] 3. Sidebar: every row's icon changes with its value, selected and unselected, Border with its number. Names and values readable (tightest: LOOK, BLM+, Shadow Amount, HILITE Amount). Strips blend cleanly over the cards.
+- [ ] 4. The menu opens and scrolls as fast as before, other menus look normal.
+- [ ] 5. One photo with a border and changed sidebar values.
+- [ ] 6. What is still open from section 38: items 2 to 7 of its checklist were not individually reported.
+
 **Result:** pending.
