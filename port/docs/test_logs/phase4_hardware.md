@@ -697,3 +697,502 @@ No build; the user's current build. Cause and mechanism: `known_issues.md` §3.
 - [x] Booting into slot 1.1 (Portra 400) no longer shows the frame. **PASS.**
 - Verdict: a stored stock Add Effect for Pop Art I, applied at boot before the looks load. Not a firmware bug in
   v0.4.x; no v0.4.1 blocker. #137 closed with the documented fix.
+
+> **Do not flash** `v0.5.0-rc1`, `v0.5.0-rc2`, `v0.5.0-rc3`, `v0.5.0-test-flat`, `v0.4.1-test-all-cc` and `v0.4.1-test-all-cc2` (early code in Sec 7; see `port/docs/load_order_check.md`).
+
+## 22. v0.5.0-test-flat: movie Log (#124, `--movie-log`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-test-flat/`, recipe `port/releases/v0.5.0-test-flat/edits.json`
+  (`--release v0.5.0-test-flat --film-entry full-ux --sharp-off --movie-log --fw-version 0.5`; video rotation on by default).
+  `DCOLYMP/E1409999.BIN` = `1db016604251aef27034e20bfaa2f6ecae32715eee0eccbef23d459cc271589a`, restore `9de6891f…`.
+- **What it is:** v0.4.1 (§20) plus 3 spans: hook `0x6031c64e` → section gate `0x61378e30` → `ml_e` `0x6122bc00`
+  (40 B). All other spans equal v0.4.1 except the firmware-version string (0.5). Detail: `port/docs/movie_log.md`.
+- **Expected:** movie mode + picture mode **Muted** records with the firmware's hidden OM-Log curve (id 2001): flat,
+  low-contrast, low-saturation image; live view in movie Muted is flat too (no View Assist). Everything else stock.
+- **`emulator-only`:** `verify_movie_log_emu` on this recipe (only movie + Muted changes the +929 byte; gate closed =
+  stock; E140 mapper/gamma give 2001 → log curve `0x604f59a8`); `verify_release_variants` 15 variants, 0 mismatched.
+- **Pre-flight:** battery 100%; separate labelled restore card with `restore/E1409999.BIN` in `DCOLYMP/`; never power off /
+  open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after.
+
+Checklist (same scene, tripod, fixed WB and exposure where noted):
+- [ ] Setup → Firmware reads Caduceus 0.5. Cold boot in P, ART and movie (no boot loop).
+- [ ] Movie, Natural, FHD 10 s clip. Then movie, **Muted**, same exposure, FHD 10 s. Muted clip is clearly flatter
+      (histogram bunched toward the middle, no deep blacks; waveform compressed) and less saturated than Natural.
+      Live view in Muted already looks flat before recording.
+- [ ] Movie Muted again with −1.7 EV: highlights hold, shadows lift in grading (note what the histogram shows).
+- [ ] Stock picture modes unchanged in movie: Natural, Vivid, i-Enhance, Monotone, one ART filter, Color Creator
+      clip each look as on v0.4.1.
+- [ ] Stills Muted (P mode, JPEG): looks like stock Muted, not flat. A still taken in movie mode with Muted: stock Muted.
+- [ ] Switch movie Muted → Natural → Muted without power-cycling: each clip follows the current mode (note any clip
+      that keeps the previous look; the settings message lags one update on E-P7).
+- [ ] 4K 30p Muted 10+ minutes continuous: no stop, no error, normal bitrate (file size ≈ v0.4.1), no unusual heat
+      warning. Playback in camera works.
+- [ ] HD 120p (High Speed) Muted short clip: records normally (flat or stock both acceptable; note which).
+- [ ] Photos and ART looks as v0.4.1 (one Portra 400 shot, grain visible).
+
+**Result:** _pending (user flashes and reports)._
+
+## 23. v0.5.0-test-xpan: XPan 65:24 / 21:9 still aspects (#38, `--xpan`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-test-xpan/`, recipe `port/releases/v0.5.0-test-xpan/edits.json`
+  (`--release v0.5.0-test-xpan --film-entry full-ux --sharp-off --xpan --fw-version 0.5`; video rotation on by default).
+  Design and limits: `port/docs/xpan_aspect.md`. Everything below is `emulator-only` until ticked.
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-test-xpan/restore/E1409999.BIN` in `DCOLYMP/`;
+  never power off / open the door while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+  If the camera hangs in Panorama/Wide: battery pull; if it then hangs at every boot (the aspect is kept), flash the restore card.
+
+Stop at the first surprise. P mode unless stated, JPEG+RAW.
+
+- [ ] 1. Boot, Setup -> Firmware shows `Caduceus: 0.5`. 4:3 live view, AF, a shot: unchanged.
+- [ ] 2. SCP (OK) -> Image Aspect: options 4:3, 16:9, 3:2, 1:1, 3:4 **plus Panorama and Wide** (expected: text, possibly clipped or blank in the icon cell; note which). Also try Live Control (LV-C) and the main menu if it has an Image Aspect row (expected: blank label for Panorama/Wide in Live Control).
+- [ ] 3. Select **Panorama**: live view shows the **16:9** view (expected, no XPan bars); the SCP value cell may still show 4:3 (known).
+- [ ] 4. Shoot JPEG+RAW in Panorama: JPEG must be **5184 x 1920**, centred band of the 16:9 view; ORF opens; note the rec view and playback (letterbox vs squish), and the size readout ("0x0" expected).
+- [ ] 5. Same in **Wide**: JPEG **5184 x 2224**.
+- [ ] 6. In Panorama: open the **AF target selector**, move to all four corners, OK, back (upstream crashed here without the fix): no crash, 16:9 grid.
+- [ ] 7. In Panorama: S-AF single point, C-AF+TR on a moving subject, face/eye priority on a face, spot metering marks, iAuto (half-press, shot, exposure sane), EVF and rear screen both.
+- [ ] 8. Smaller sizes (M / S, e.g. 1280 x 480 / 1280 x 544) and JPEG only.
+- [ ] 9. Power off/on in Panorama: comes back in Panorama; live view, AF and the selector work straight away.
+- [ ] 10. Switch back to 4:3, 3:2, 16:9, 1:1, 3:4: live view, AF selector and file sizes unchanged from v0.4.1.
+- [ ] 11. Movie mode with Panorama set as the still aspect: record a short clip (movie aspect is separate; expect stock).
+- [ ] 12. ART filter + a Caduceus look in Panorama: shot completes, look applied.
+
+**Result:** _pending (user flashes and reports)._
+
+## 24. v0.5.0-probe-rs: electronic readout at M 1/4000 (#123 hybrid shutter probe, `--rs-probe`) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-probe-rs/`, recipe `port/releases/v0.5.0-probe-rs/edits.json`
+  (`--release v0.5.0-probe-rs --film-entry full-ux --sharp-off --rs-probe --fw-version 0.5`; video rotation on by default).
+  **Diagnostic build, not for everyday use.** Research and design: `port/docs/hybrid_shutter_research.md` (H2).
+  Costs: 106 B code (Sec 6 ext `0x6122bc40`) + 26 B section gate (Sec 7 tail `0x61378e30`). The `ir_swap` variants
+  (`full-ux:ir_swap,video_rot`, `+movie_4k_150`) do not fit the gate pools and are left out of `variants.json`.
+- **What it changes:** only when **M mode, exactly 1/4000, single frame, flash off, not in a silent (♥) drive mode**,
+  the camera is told to use the electronic (silent-mode) readout instead of the mechanical shutter. Every other mode,
+  speed and drive is stock. No AE change. Emulator checks cover only the decision (`emulator-only`); om-emu cannot run a capture.
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-probe-rs/restore/E1409999.BIN` in `DCOLYMP/`;
+  never power off / open the door / pull the card while the LED is solid (wait for steady blinking); delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. If a probe shot hangs: battery pull, then go on with the
+  other steps only if it boots normally; if it hangs at every boot, flash the restore card.
+
+Bright daylight scene (sky or a sunlit wall), base ISO 200, flash closed, single-frame drive (□), JPEG+RAW.
+Stop at the first surprise.
+
+- [ ] 1. Boot, Setup -> Firmware shows `Caduceus: 0.5`. P mode: a shot is unchanged from v0.4.1 (mechanical click).
+- [ ] 2. **M, 1/4000, f/8, single drive:** 3 shots. **Listen:** mechanical shutter click, or silent? Live view comes back
+      normally after each shot (no freeze, no black screen, no error)? Image saved?
+- [ ] 3. **M, 1/3200, f/8 (control, must be mechanical):** 3 shots. Click heard?
+- [ ] 4. **Silent single (♥ □) at M 1/4000, f/8 (stock electronic reference):** 3 shots.
+- [ ] 5. Compare 2 vs 3 vs 4 on a computer: exposure of 2 matches 4 (not 1 stop off), no banding, no partial or
+      black frame, no double exposure, RAW opens.
+- [ ] 6. `exiftool -DriveMode -ShutterType -ExposureTime -ShutterSpeedValue -Olympus:all` on one file of each: report
+      DriveMode/shutter fields (expected for 2: "Electronic shutter" like 4; 3: mechanical / no electronic tag) and
+      ExposureTime 1/4000 for 2 and 4.
+- [ ] 7. M 1/4000 with the **flash up** (flash mode on): the camera should limit or refuse 1/4000 as stock; a shot
+      must be mechanical/flash as stock (no hang).
+- [ ] 8. M 1/4000 in **Sequential L** (2-3 frame burst): stock mechanical burst (the probe only acts in single drive).
+- [ ] 9. A mode in bright light reaching 1/4000: stock mechanical (the probe is M-only).
+- [ ] 10. After all steps: power off/on, a P shot, menu and playback work.
+
+**Result (`camera-tested` 2026-12-14, user report, run on `v0.5.0-rc2`, which includes `--rs-probe`): PASS.**
+1 PASS; 2 **silent** (electronic readout); 3 audible click; 4 PASS; 5 PASS; 6 files `PC140025/26` (1/4000) and
+`PC140027` (1/3200): EXIF DriveMode is `Single Shot` with no electronic-shutter tag on any of them, ShutterType absent;
+7 flash up: shutter limited to 1/250 (stock flash sync), so the probe does not act; 8, 9, 10 PASS.
+
+## 25. #51 layout v2 (packed gates, core/halation relocated to the Sec 6 extension) — not yet camera-tested
+
+- **Build:** `dist/v0.5.0-rc2/` (`--film-entry full-ux --sharp-off --xpan --movie-log --ir-swap --movie-4k-150 --rs-probe`,
+  fw 0.5, layout v2). Every v2 build moves the shared look core (1,860 B) from the Sec 1 tail and halation +
+  halation_cpu (1,664 B) from the Sec 7/3/4/9/1 tails into the Sec 6 extension (`0x61225000..`); the five core hooks
+  (`cc_sel`, `cc_hl`, `fs_hook`, `art_key_hook`, `lv_mono_hook`) are now behind section gates; all gates are byte-packed.
+  Emulator regression + max-stack boot/S1/S2 pass (`emulator-only`). The camera is the only test of the boot window.
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-rc2/restore/E1409999.BIN` in `DCOLYMP/`;
+  never power off / open the door / pull the card while the LED is solid (wait for steady blinking); delete
+  `DCOLYMP/*.BIN` from the shooting card after flashing. Stop at the first surprise; a boot loop = restore card.
+
+- [ ] 1. Boot in P, A, S, M, ART and Movie mode dial positions (cold boot each, ×2): no hang, no loop, live view up.
+      Setup → Firmware shows `Caduceus: 0.5`.
+- [ ] 2. All looks: step through every LOOKS.BIN ART slot and Color Creator look; live view tint/curve matches v0.5.0-rc1;
+      one JPEG each for 3 ART looks + 2 CC looks (compare with rc1 shots: identical colour).
+- [ ] 3. ART UX: sidebar rows, initials/atlas tiles, ART submenu pages (Grain, Halation, Glow, Sharpness), picker labels.
+- [ ] 4. Color Creator: Hue/Vividness/Highlight/Shadow trims change the image as in v0.4.1; LV SCP Picture Mode tile.
+- [ ] 5. Grain + Halation/Bloom/Glow look: still capture (RAW+JPEG) completes, effect visible; CC look with grain set
+      does NOT freeze (#115 regression).
+- [ ] 6. Opt-in smoke tests: `--sharp-off` (EXIF Sharpness −5 on an ART look), `--xpan` (Panorama/Wide aspects + frame),
+      `--movie-log` (record 5 s in Muted → flat clip), `--ir-swap` (IR look), `--movie-4k-150` (4K clip records, bitrate),
+      vertical video (portrait clip plays rotated), `--rs-probe` (§24 steps 2–3: M 1/4000 single = silent).
+- [ ] 7. Lowest S/S menu (Custom D1) and Auto ISO shot.
+- [ ] 8. Power off/on ×3, playback, menu, SD card swap with and without EM10MOD/LOOKS.BIN (stock looks without it).
+- [ ] 9. Restore: flash `restore/E1409999.BIN`, camera boots stock, then reflash rc2.
+
+**Result (`camera-tested` 2026-12-14, user report, build `dist/v0.5.0-rc2/`; rc1 never flashed):**
+1. **FAIL: boot loop** on cold boot in P, A, S and M. ART boots fine, and from ART the dial can then be turned to
+   PASM without a crash. Setup -> Firmware reports correctly. Movie-position cold boot not reported.
+2. PASS (hard to judge colour with IR swap on). 3. PASS (CC and ART). 4. PASS. 5. PASS. 7. PASS.
+6. Sharpness off PASS (`PC140019.JPG`: Sharpness −5 on Pale & Light Color). **XPan FAIL:** the SCP Image Aspect row
+   shows 5 slots, right-aligned (looks like two empty slots on the left); one step past the right end the marker
+   vanishes and the title reads `0x0`; one more step the same (`109x0` once). Both save very wide files. Live view is
+   squished into 4:3. **4K 30p recording very laggy (~6 fps).** Remaining video tests (movie Log) aborted: IR swap
+   makes flatness impossible to judge. rs-probe: see §24.
+8, 9: not reported.
+
+## 26. v0.5.0-probe-space: patch-space probe (Sec 1 / Sec 7 extensions, Sec 6 rest) — `camera-tested` 2026-12-15: boots, partial testing only
+
+- **Build:** `v0.5.0-probe-space` (full-ux `--sharp-off` + video_rot default + `--space-probe`, fw label 0.5),
+  recipe `port/releases/v0.5.0-probe-space/edits.json`, tree `dist/v0.5.0-probe-space/`
+  (`DCOLYMP/E1409999.BIN` SHA-256 `9c74db96…3d44126d`). Fallback `v0.5.0-probe-space-early` (same without the Sec 6 rest,
+  `--space-probe-early`): `dist/v0.5.0-probe-space-early/` (SHA-256 `4286bf44…92629100`). DIAGNOSTIC: research in
+  `port/docs/space_sources.md` §4; emulator checks `emulator-only`.
+- **What it changes:** the loader copies three more ranges at boot (Sec 1 +188 KiB, Sec 7 +272 KiB, Sec 6 +620 KiB),
+  filled with test markers. Each time **Setup -> Firmware** opens, the probe checks them and shows the result in the
+  Body row instead of `Caduceus: 0.5`: `1?7?6? : NNN`, where after each region number (1 = Sec 1, 7 = Sec 7, 6 = Sec 6 rest) **Y** = loaded, intact, its code ran; **N** = damaged/overwritten; **X** = not
+  loaded; **C** = intact but its code returned a wrong value; **-** = not probed; NNN = how many checks since power-on.
+  Everything else behaves as the v0.4.1-style full-ux build (Caduceus looks, sharpness off on looks).
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-probe-space/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the door / pull the card while the LED is solid (wait for steady blinking);
+  delete `DCOLYMP/*.BIN` from the shooting card after flashing. Write down every label you see (a photo of the screen
+  is ideal).
+
+- [ ] 1. Flash `v0.5.0-probe-space`. Does it boot normally to live view (no loop, no long black screen)? If it
+      loops/hangs: battery out, flash the restore card, then flash `v0.5.0-probe-space-early` and continue with it
+      (expect `6-`); note which build booted.
+- [ ] 2. Right after boot: Setup -> Firmware. Record the Body row (expected `1Y7Y6Y : 00n`).
+- [ ] 3. Use the camera ~5 min: P-mode stills, a RAW+JPEG burst (Sequential, ~20 frames), an ART filter shot with
+      a Caduceus look (grain/halation), playback + zoom, a 4K movie of ~30 s, menus (Picture Mode, Color Creator),
+      Wi-Fi/Bluetooth connect if handy.
+- [ ] 4. Setup -> Firmware again: Body row (expected all `Y`, count higher than in step 2).
+- [ ] 5. Power off/on, Setup -> Firmware once more (count restarts; letters must again be `Y`).
+- [ ] 6. Restore the normal release (v0.4.1 or current) and delete `DCOLYMP/*.BIN` from the card.
+
+Reading the result: `Y` for `1` / `7` in steps 2 and 4 = the Sec 1 / Sec 7 extensions are usable early space
+(`camera-tested`); `X` = that loader word does not work as expected (do not use); `N` = something writes that RAM
+(do not use; note when it first appeared). Same for `6` (Sec 6 beyond 0x6122c000). (The reset-head tail is not probed: rejected, AGENTS.md rule 4.)
+
+**Result:** _pending (user flashes and reports)._
+
+**Camera result 2026-12-15 (`camera-tested`, user report):** boots without issue. Photos with looks, grain and halation work. 4K 30p stutters with a film sim (slightly less than test-v2) and does not stutter in Muted; this build has no 150M option. The user said no full testing was done. Body row (user, `camera-tested`): `1Y7Y6Y : 002`, so the Sec 1 extension, the Sec 7 extension and the Sec 6 rest were loaded intact and their code ran. Limits: count 002 means few checks, and it was not stated whether this was before or after the use steps (burst, 4K, playback); a later check after heavy use and after a power cycle is still open. No feature uses these ranges yet. OPEN FAULT: the film-sim 4K clip from this build really records at about 10 fps (each picture stored three times; 30 of 90 frames unique); Muted (no 150M) has 120 of 120 unique at 92.9 Mbit/s. Details in `movie_4k_stutter.md`.
+
+## 27. v0.5.0-rc3: legacy layout, movie Log + 4K 150M (fallback `rc3-nolog`) — `camera-tested` 2026-12-15: rc3 FAIL (boot loop), rc3-nolog boots
+
+- **Build:** `dist/v0.5.0-rc3/`, recipe `port/releases/v0.5.0-rc3/edits.json`
+  (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5 --layout legacy`; video rotation on by
+  default). `DCOLYMP/E1409999.BIN` SHA-256 `be177ecae376e39fe66c5d31fcb1473f7695e1a5a89d1d872390e3c30056d847`.
+- **Fallback:** `dist/v0.5.0-rc3-nolog/` (same without `--movie-log`), `DCOLYMP/E1409999.BIN` SHA-256
+  `f4d0b86674d576acee14701edf9bdaef97fd0575c201421d6fedfc69d39181f4`. Restore (`restore/E1409999.BIN`, both trees): `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- **Against v0.4.1 (§20, camera-good):** same layout, same hooks and gates, plus 4K UHD 24/25/30p at 150 Mbit/s,
+  movie Log (rc3 only) and the version label 0.5 (`analysis/guess`, recipe diff).
+- **Not in this build:** IR swap (kept off), XPan (failed on rc2, fixed separately), layout v2, rs-probe. rs-probe
+  already passed on camera (§24) and does not fit next to movie Log in the legacy layout (26 B gate, 24 B free).
+- **Cause of the rc2 boot loop is not proven** (`port/docs/rc3_bootloop.md`); movie Log's hook is one of its leads, so
+  step 2 is the real test.
+- **Pre-flight:** battery 100 %; a separate, labelled restore SD card with `dist/v0.5.0-rc3/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid (wait for steady
+  blinking); delete `DCOLYMP/*.BIN` from the shooting card after flashing. Use a V30 card for 4K.
+- **Keep the `EM10MOD/LOOKS.BIN` already on your card:** the one in these two trees is the builder's test pack, not the
+  v0.4.1 starter pack, and comparisons with v0.4.1 need the same looks.
+- **`emulator-only`:** full regression, binary audit, `verify_release_artifact` (boot, menu, S1/S2) on both trees,
+  `verify_movie_log_emu` on the rc3 recipe, release variants 15/15 matched for both.
+
+Checklist, most important first:
+- [ ] 1. Flash rc3. Report: Setup → Firmware shows `Caduceus: 0.5` (yes/no).
+- [ ] 2. **Cold boot ×2** in each of P, A, S, M, ART and Movie (power off, set the dial, wait 10 s, power on). Report per
+      position: live view or loop/hang, and the **picture mode** and **Image Aspect** that were set.
+      **Stop on any loop:** battery out, flash the restore card, then flash `v0.5.0-rc3-nolog` and repeat step 2.
+      If rc3-nolog also loops: restore, stop, report.
+- [ ] 3. Movie Log (rc3 only): same scene and exposure, one FHD 10 s clip in **Natural**, one in **Muted**. Report:
+      Muted clearly flatter than Natural, in live view and in the file (yes/no). Then a still in Muted: looks stock
+      (yes/no). Report any stopped recording or odd colours.
+- [ ] 4. **4K 30p** and **FHD 30p**, 10 s each, picture mode Natural (no Caduceus look). Then both again with an ART slot
+      that has grain or halation set. Report per clip: file fps and bitrate (ffprobe / exiftool) and whether live view
+      or playback was laggy. If laggy, flash v0.4.1, shoot the same clip, and report its fps too.
+- [ ] 5. Looks and Color Creator quick regression: two ART slots and one CC look, one JPEG each; a grain + halation
+      still (RAW+JPEG) completes; CC look with grain set does not freeze. Report anything different from v0.4.1.
+- [ ] 6. Portrait clip plays rotated; power off/on once; playback and menu work. Report pass/fail.
+
+**Result (`camera-tested` 2026-12-15, user report):** `v0.5.0-rc3`: **FAIL, boot loop** (dial positions and picture
+mode not reported). `v0.5.0-rc3-nolog`: **no boot loop**. Other checklist items, including 4K/FHD fps, not reported.
+The only intended difference between the two is `--movie-log`, so movie-log causes the rc3 loop (the mechanism is
+unknown; see `port/docs/movie_log_bootloop.md` when committed).
+Extra detail (user, 2026-12-15): the rc3 loop was in **P with the picture mode set to a film sim** (not Muted); other
+dial positions not reported. On rc3-nolog **4K 30p was smooth** (no measured fps; whether a look was active was not
+stated), so `--movie-4k-150` in the legacy layout did not reproduce the rc2 4K lag; the rc2 lag cause is still unknown.
+
+## 28. v0.5.0-test-xpan2: XPan / 21:9 strip and size title fixes (#38, `--xpan`) — `camera-tested` 2026-12-15: boots, menu fixed, label/preview issues remain
+
+- **Build:** `v0.5.0-test-xpan2` (`--film-entry full-ux --sharp-off --xpan --fw-version 0.5`; video rotation on by
+  default, no IR swap), **legacy layout** (not v2, which boot-looped in rc2), recipe
+  `port/releases/v0.5.0-test-xpan2/edits.json`, tree `dist/v0.5.0-test-xpan2/`.
+  `DCOLYMP/E1409999.BIN` SHA-256 `323b717c14abd14091d809548bf64e237e55859241491c2a407eff3764eed7e2`; restore
+  `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- **Against v0.4.1 (§20, camera-good):** same layout; adds `feature_aspect_pano` (XPan / 21:9) and the version label
+  0.5; every other module's edits and all section gates are identical (`analysis/guess`, recipe diff).
+  Emulator checks `emulator-only` (`verify_xpan_emu.mjs`, port/docs/xpan_aspect.md).
+- **Changed since rc2 / test-xpan:** the SCP aspect strip order is 4:3, 16:9, 3:2, 1:1, 3:4, **XPan**, **21:9** (the
+  last two are plain text), and the size title has values for XPan and 21:9.
+- **Expected, not bugs:** **live view stays squished** for XPan / 21:9 (not changed). On the SCP strip the XPan and
+  21:9 cells have **no icon**, only the text "XPan" / "21:9". The SCP grid's current-value aspect tile (shows 4:3 or
+  nothing for XPan / 21:9) and the info-display aspect icon (**blank**) are not changed (no bitmaps for them).
+- **Keep the `EM10MOD/LOOKS.BIN` already on your card** (the one in this tree is the builder's test pack).
+- **Pre-flight:** battery 100 %; labelled restore card with `dist/v0.5.0-test-xpan2/restore/E1409999.BIN` in
+  `DCOLYMP/`; never power off / open the door / pull the card while the LED is solid (wait for steady blinking);
+  delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+
+- [ ] 1. Flash. Does it boot normally to live view (no loop, no long black screen)? If not, restore and stop.
+- [ ] 2. SCP (OK), highlight Image Aspect, OK: seven cells, stock icons first, then "XPan" and "21:9"?
+- [ ] 3. Step right through all seven: a highlighted cell at every step, and it wraps from 21:9 back to 4:3?
+- [ ] 4. Title above the strip at each step (note it): 4:3 5184x3888, XPan 5184x1920, 21:9 5184x2224 (at L). Repeat
+      for XPan with another image size (M or S) set.
+- [ ] 5. Shoot one RAW+JPEG each in XPan and 21:9; note JPEG pixel sizes and whether playback shows them unstretched.
+- [ ] 6. Photo of the live view in XPan and 21:9 with a round object centred (documents the distortion).
+- [ ] 7. Power off/on with XPan set: still XPan?
+- [ ] 8. Set aspect back to 4:3; normal stills, playback and a short movie behave as before?
+
+**Result (`camera-tested` 2026-12-15, user report):** boots; the aspect menu is fixed. Remaining, quoting the user:
+"The span label is a few pixels too wide and the other labels are inverted I.e. filled square with inset text." and
+"when booting into e.g. xpan the preview for half a second looks correct, before applying the film recipe and changing
+both the look and the aspect ratio of the preview to be squished into 4:3." Other items not reported.
+Extra detail (user, 2026-12-15): the live-view change from correct to squished also happens in Natural, so no Caduceus
+look is needed. "Span label" means the XPan label; the stock icons are filled boxes with inset text, while XPan / 21:9
+are plain text.
+Live view vs JPEG in XPan (user, 2026-12-15): the top and bottom edges of live view match the saved JPEG (no extra
+height), but the picture is squished. This is the outcome predicted in `xpan_liveview.md` (source crop already 65:24,
+output box wrong). Not reported: 21:9, the measured squeeze ratio, and whether the picture area is 16:9 or 4:3.
+
+## 29. v0.5.0-rc4: legacy layout, in-place movie Log + 4K 150M (flash first) — `camera-tested` 2026-12-15: boots; Log (Muted) works; 4K 150M stutters in in-camera playback only
+
+- **Build:** `dist/v0.5.0-rc4/`, recipe `port/releases/v0.5.0-rc4/edits.json` (`--film-entry full-ux --sharp-off --movie-log --movie-4k-150 --fw-version 0.5`, legacy layout). `DCOLYMP/E1409999.BIN` SHA-256 `547813475bbcd394de239ec93bcf284e2d9d4225be0d9116ed8e19da3551bc8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- Movie Log is the 19 B in-place edit at `0x6031c64e` (no `ml_e` code at `0x6122bc00`). IR swap variants "do not fit" (expected).
+- **Pre-flight:** battery 100 %; separate labelled restore SD card with `dist/v0.5.0-rc4/restore/E1409999.BIN` in `DCOLYMP/`; never power off / open the battery door / pull the card while the LED is solid; delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report.
+
+Checklist, most important first (`analysis/guess` until reported):
+- [ ] 1. Cold boot x5 in **P with a film sim set** (state that looped in rc3; suspected timing race, one good boot proves little), then x2 each in A, S, M, ART, Movie.
+- [ ] 2. Same exposure, Movie + Muted vs Movie + Natural: is Muted clearly flatter in live view and in the file? "Picture mode 3 = Muted" is unproven on E140: if Muted looks normal, try the other picture modes and note which turns flat. Stills in Muted must look stock.
+- [ ] 3. 4K 30p smoothness.
+- [ ] 4. Two film-sim stills plus one grain/halation still.
+
+**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots and dial positions not reported). Recording in Muted is much smoother than with a film sim; in-camera playback of the 4K 150M clip stutters, but the recorded file is complete (measured on the computer: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s, and it plays perfectly there; see `known_issues.md`). Muted in movie mode is clearly flatter than Natural, so the Log look works on camera and picture mode value 3 = Muted is confirmed on E140 for movie. Still NOT reported: stills in Muted, and FHD.
+
+## 30. v0.5.0-test-v2 (flash second): layout v2 + XPan live view + 4K 150M + rs probe — `camera-tested` 2026-12-15: boots, XPan live view and labels fixed, SCP shows 4:3, touch AF misses, 4K film-sim laggy
+
+- **Build:** `dist/v0.5.0-test-v2/`, recipe `port/releases/v0.5.0-test-v2/edits.json` (`--film-entry full-ux --sharp-off --xpan --movie-4k-150 --rs-probe --layout v2 --fw-version 0.5`, video rotation default, no IR swap, no movie log: `0x6031c64e` stock). `DCOLYMP/E1409999.BIN` SHA-256 `f4162f0d9e8d82ad9a97572eaf09ca20579fa753d431cf8533eeb3653e8b2324`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`.
+- Layout v2 boot-looped in rc2. Suspected cause (`analysis/guess`, `port/docs/load_order_check.md`): gates for Sec 2 sites in the Sec 7 tail, which loads later. This v2 build has no such gate and no movie log. Includes the XPan live-view edits (`docs/xpan_liveview.md`) and the label hook `0x60d0c509`.
+- **Pre-flight:** as section 29 (battery 100 %, separate labelled restore SD with `dist/v0.5.0-test-v2/restore/E1409999.BIN` in `DCOLYMP/`, never power off or pull the card while the LED is solid, delete `DCOLYMP/*.BIN` from the shooting card after flashing). Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped, then use the fallbacks in section 31: `v0.5.0-test-v2-min` first, then `v0.5.0-test-xpan3`.
+
+Checklist, most important first (`analysis/guess` until reported):
+- [ ] 1. Cold boot x5 in **P with a film sim set**, then x2 each in A, S, M, ART and Movie.
+- [ ] 2. Menu labels: XPan and 21:9 are filled boxes with the text fitting inside (rc3-test-xpan had inverted labels and a span label a few pixels too wide).
+- [ ] 3. Live view with XPan and with 21:9: at boot and after the first half second it stays a natural-looking wide band (not squished into 4:3), top and bottom match the saved JPEG. Try Natural and a film sim.
+- [ ] 4. AF frame and touch AF position in XPan and 21:9 land where you touch.
+- [ ] 5. JPEG sizes of XPan and 21:9 stills (expected 5184x1920 / 5184x2224), 4:3 and 16:9 unchanged.
+- [ ] 6. 4K 30p smoothness (rc2 lagged at about 6 fps).
+- [ ] 7. M mode 1/4000 single frame: silent (electronic readout probe), everything else stock.
+- [ ] 8. One grain/halation still.
+
+**Camera result 2026-12-15 (`camera-tested`, user report):** no boot loop (number of cold boots not reported). XPan live view fixed (top and bottom match the saved JPEG, no squish), menu labels fixed. Remaining faults: the Super Control Panel shows 4:3 as the current aspect while XPan is active; tap-to-focus misses, half-press focus hits. Looks work. 4K video with a film sim is very laggy; in Muted much less so, with in-camera playback stutter very similar to rc4 (the file is complete: test-v2 Muted 90 of 90 frames unique at 135.7 Mbit/s). M 1/4000 is silent. Grain and halation work. NOT reported: 21:9 separately, JPEG sizes, the other aspects.
+
+## 31. Fallback `v0.5.0-test-v2-min` (cold boots only) — not needed (test-v2 booted)
+
+- `dist/v0.5.0-test-v2-min/`, `--movie-4k-150 --layout v2`, no xpan/rs-probe. `DCOLYMP/E1409999.BIN` SHA-256 `4728c60eb0c1d972a4fc958f9223c7c5acdabfa97ad4379773b931a41911472d`; restore `9de6891f...bdbb579`. Same pre-flight as section 29.
+- [ ] Cold boots as section 29 step 1. Boots = layout v2 is fine; loops = layout itself at fault.
+- [ ] **`v0.5.0-test-xpan3`** (only if test-v2 loops): `dist/v0.5.0-test-xpan3/`, recipe `port/releases/v0.5.0-test-xpan3/edits.json`, `--film-entry full-ux --sharp-off --xpan --fw-version 0.5`, legacy layout, no movie log. `DCOLYMP/E1409999.BIN` SHA-256 `2db62cc2ddce25ac854e7636c65db60aa25fd8544af16c2139e2ae742b21fc94`; restore `9de6891f...bdbb579`. Same pre-flight as section 29. Run items 1-5 of section 30 (cold boots, menu labels, XPan/21:9 live view, AF/touch AF, JPEG sizes); `emulator-only` until reported. Boots with the right live view = layout v2 is the problem; loops = the XPan live-view edits are.
+
+**Result 2026-12-15:** the fallbacks were not needed (test-v2 booted); `v0.5.0-test-v2-min` and `v0.5.0-test-xpan3` were not flashed.
+
+## 32. v0.5.0-rc5: layout v2 + movie rate + still-only effects + XPan AF/tile + in-place movie Log + 4K 150M — `camera-tested` 2026-12-15: PASS except Split Glow in 4K and recording in ART mode
+
+- **Build:** `dist/v0.5.0-rc5/`, recipe `port/releases/v0.5.0-rc5/edits.json` (500 spans), built from `release/v0.5.0` merge `ca282cd` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --fw-version 0.5`; layout v2 (default), video rotation, movie rate (`feature_movie_rate`, hooks `0x60315de6` / `0x6031671f`) and still-only effects (`feature_movie_still_fx`) at their defaults (on); no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `1d12260b81351dedb392ca127261b92039981d8b52bea23b541f950251bc3336`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Contents (`emulator-only`):** movie-rate bypass for the ART rate dividers (4K 30p with a film sim in an ART slot at full frame rate), grain / halation / glow / clarity only for still jobs (video keeps colour, tone, curve, split tone), XPan / 21:9 AF frame hook `0x60baacef` and touch AF mapping, SCP aspect tile and live-view icon for XPan / 21:9 (data block `0x61229600`), XPan live-view blocks, label hook `0x60d0c509`, in-place movie Log edit `0x6031c64e`. Docs: `movie_4k_stutter.md`, `xpan_af.md`, `xpan_scp_tile.md`.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc5/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallbacks: `v0.5.0-test-v2` (booted on camera 2026-12-15), then `v0.5.0-rc4` (legacy layout).
+
+Checklist, most important first (`emulator-only` until reported):
+- [ ] 1. Cold boots: 5x in **P with a film sim set**, then 2x each in A, S, M, ART and Movie.
+- [ ] 2. 4K 30p of about 5 s with movement, one clip each: a film sim in an ART slot that was choppy before (Soft Focus position); one in a Key Line position if there is one; the Pop Art position; Muted (Log); Natural. Expected: all smooth in the file when played on a computer. In-camera playback of 150M files may still stutter (known, `camera-tested`). Film sim colours in video match the photo look, without grain, halation or glow (by design).
+- [ ] 3. Photos with the same film sims still have grain, halation and glow.
+- [ ] 4. XPan and 21:9: the control panel and the live-view icon show the active aspect; tap-to-focus on an object halfway to the right edge: is the frame on the object, and is the object sharp in the photo?
+- [ ] 5. 4:3, 3:2, 16:9, 1:1 and 3:4 behave as before (AF frame and icons).
+- [ ] 6. Stills in Muted look normal; FHD 30p with a film sim.
+
+Not expected to be fixed: the AF grid outline in the control panel stays 4:3 in XPan and 21:9; the small badge is empty while the aspect strip is open.
+
+**Result (`camera-tested` 2026-12-15, user report; clips measured with ffprobe and frame comparison):**
+1. Cold boots PASS. 3. Photo effects PASS. 4. XPan / 21:9 control panel, icon and tap-to-focus PASS. 5. Other aspects PASS.
+2. 4K 30p in Movie mode (slots not noted): "Ektar 100" 255/255 unique frames, "Faded film" 135/135, Muted 165/165, Natural 180/180: full
+   rate. **This does not show that the movie-rate fix works:** Ektar 100 (Pop Art II) and Faded film (Cross Process II) sit in slots whose stock rate is
+   30 fps, and Muted and Natural never had a limit. The fix is **not yet shown on camera** (proof slots: Gold 200 or HP5 Plus, `movie_glow_stutter.md`).
+   **FAIL: "Split Glow"**, a steady 1 new frame in 3 (10 fps); about 90 unique of 270 on recount (the 101 was a threshold effect). Very likely cause
+   (`analysis/guess`): a left-over stock Add Effect 3 in its slot (Grainy Film I), which `movie_rate.s` rc5 deliberately kept at the stock divider; the
+   test is removed in the next build. See `movie_glow_stutter.md`.
+   **Open:** with the mode dial on ART, recording appeared to start, then aborted at once without a message. Cause not known.
+6. Not reported (Muted stills, FHD 30p).
+
+## 33. v0.5.0-rc5-crashlog: rc5 plus the crash logger, nothing else (fallback to the photo-borders build) — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc5-crashlog/`, recipe `port/releases/v0.5.0-rc5-crashlog/edits.json` (503 spans), built from `feat/v050-next` `11ccba0` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --fw-version 0.5`; layout v2 (default), video rotation, movie rate and still-only effects at their defaults (on); no `--ir-swap`, no `--rs-probe`. Differences against `v0.5.0-rc5`: only the crash logger (`0x60059aab`, `0x60210080`, `cl_first` in `0x61228c00`, jump in the SD loader `0x605b1900`) and the early gates moved to `0x602102d0` and up, with the hooks that point to them. `DCOLYMP/E1409999.BIN` SHA-256 `2342fc63c205c04664b2ee1249dfbe63c4bedeff4c285f33998cc6944c6de6f3`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Purpose:** this is the fallback to the combined build with photo borders (`v0.5.0-rc6-test`, built later). Flash it if that one misbehaves, to see whether the crash logger itself is safe and to get a `CRASH.BIN` if something crashes. The logger only writes `EM10MOD/CRASH.BIN` when `EM10MOD/LOOKS.BIN` is on the card.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc5-crashlog/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc5`.
+
+Checklist, most important first (`emulator-only` until reported):
+- [ ] 1. Cold boots as in section 32: 5x in P with a film sim set, then 2x each in A, S, M, ART and Movie (also once with no card).
+- [ ] 2. Normal use: 20+ stills incl. half-press and full press, menus, playback, a Setup page; 4K 30p clips of 1 min or more and play one back; one long sequential-H burst until the buffer fills.
+- [ ] 3. Power off and on several times, also right after a burst and right after video.
+- [ ] 4. Pull the card and look for `EM10MOD/CRASH.BIN` without any crash. A file appearing is a finding, not a success (may be a planned watchdog reboot, stale RAM, or a write by 4K/burst). If it appears, send it and note the step before.
+- [ ] 5. If the camera crashes or reboots by itself: restart with the shooting card in, wait about 10 s, then copy `EM10MOD/CRASH.BIN` and send it.
+- [ ] 6. Decode: `python3 port/scripts/e140_crash.py CRASH.BIN --spec port/releases/v0.5.0-rc5-crashlog/edits.json`
+- [ ] 7. Last: flash the restore card from this build once (`restore/E1409999.BIN`), to confirm that recovery works and stock comes back; then flash what you want to keep.
+
+**Result:** pending.
+
+## 34. v0.5.0-rc6-test: rc5 + crash logger + photo borders (flash this one first) — `emulator-only` until reported
+
+> Replaced by `v0.5.0-rc6-test2` (section 35); this build is still valid if already flashed.
+
+- **Build:** `dist/v0.5.0-rc6-test/`, recipe `port/releases/v0.5.0-rc6-test/edits.json` (515 spans), built from `feat/v050-rc6` (merge of `feat/144-photo-borders` `2c8c1f1` into `feat/v050-next` `7b0cec1`) with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2 (default), video rotation, movie rate and still-only effects at their defaults (on); no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `59b5b031f482de063984a2f3682d75741aa84cc401824c1b2a64b8b9a1285f0a`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Differences against `v0.5.0-rc5` (`emulator-only`):** two new modules, `feature_border` (JPEG border in `hlc_sf_final`, ART Border row and sid 878, live-view preview) and `feature_crash_log` (as section 33). Spans shared with other modules move or change because of them: `feature_art_ux` (sidebar row count 6, row labels, `osd_icon` hook), the ART picture-mode item lists, the SD loader (`0x605b1900`), halation / movie-rate code (repacked), early gates and their hooks, SCP tile. 242 of the rc5 spans are byte-identical.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc6-test/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`; the logger only writes `EM10MOD/CRASH.BIN` when a `LOOKS.BIN` is on the card. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallbacks: `v0.5.0-rc5-crashlog` (section 33), then `v0.5.0-rc5` (section 32).
+
+Checklist, most important first (`emulator-only` until reported):
+- [ ] 1. Cold boots as in section 32: 5x in P with a film sim set, then 2x each in A, S, M, ART and Movie.
+- [ ] 2. Border row: in the ART quick menu (row 6) and in Picture Mode -> ART -> Border, with buttons, dial and touch. Readable, scrolls properly, value kept after power off and on.
+- [ ] 3. Photos with White +1, White +5 and Black -3 at 4:3, and one each at 16:9, 1:1 and XPan: even border on all sides, RAW unchanged, rec view and playback fine.
+- [ ] 4. Border with a film sim that has grain, halation and glow; a burst of about 10 shots with a border (speed, no freeze); Color Creator photos have no border.
+- [ ] 5. Live-view preview: matches the photo, icons readable, switching between rear screen and viewfinder, no flicker; off in movie mode.
+- [ ] 6. 4K 30p with a film sim and the border on: smooth, no border in the video.
+- [ ] 7. Crash logger: is there an `EM10MOD/CRASH.BIN` on the card after normal use? A file appearing is a finding, not a success; send it and note the step before. After any crash: restart with the shooting card in, wait about 10 s, then copy `EM10MOD/CRASH.BIN`. Decode: `python3 port/scripts/e140_crash.py CRASH.BIN --spec port/releases/v0.5.0-rc6-test/edits.json`
+- [ ] 8. Anything from section 32 not tested yet.
+- [ ] 9. Last: flash the restore card from this build once (`restore/E1409999.BIN`) to confirm recovery works and stock comes back; then flash what you want to keep.
+
+Known limits: no border for Color Creator, stock ART filters or in-camera RAW edits; the preview white is dimmer than in the photo; no grid lines in XPan live view. The Border row in the ART quick menu has not been seen in a screenshot (`emulator-only` byte checks only).
+
+**Result:** pending.
+
+## 35. v0.5.0-rc6-test2: rc6-test plus the movie-rate fix — `camera-tested` 2026-12-15: PASS except two menu icon faults
+
+- **Build:** `dist/v0.5.0-rc6-test2/`, recipe `port/releases/v0.5.0-rc6-test2/edits.json` (515 spans), from `feat/v050-rc6` (head `30c8e1d`) with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2; no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `0936b0e218ce51786850e7d2c57638a8daf75e14abff59216d286f2e8d7d766d`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bc74212e3ca9a4b2b00c1a676b8af3ee6ba6713a2404e4f413ba25ed7ffa7c2e`.
+- **Difference from rc6-test (`emulator-only`, recipe diff):** only `feature_movie_rate` (91 B -> 76 B, two Add Effect tests removed) and the gate of reader B that points to it. Nothing else differs.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc6-test2/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing. Keep your own `EM10MOD/LOOKS.BIN`. V30 card for 4K.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallbacks: `v0.5.0-rc6-test` (section 34), `v0.5.0-rc5-crashlog` (section 33), then `v0.5.0-rc5` (section 32).
+
+Checklist (`emulator-only` until reported). Video part first:
+- [ ] V1. Movie mode, 4K 30p, about 5 s each with movement: Split Glow (was 10 fps on rc5), Gold 200 (stock limit 10 fps) and HP5 Plus (stock limit 2 fps). Smooth = the rate fix works.
+- [ ] V2. Dial on ART, aspect 4:3: the same look in 4K, then FHD; then dial on P with Natural in 4K. On rc5, a recording with the dial on ART aborted right after it started, without a message; the cause is not known. Note which ones abort and whether a `CRASH.BIN` appears.
+- [ ] Then the list from section 34 (items 1-9, decode with `--spec port/releases/v0.5.0-rc6-test2/edits.json`).
+
+**Result (`camera-tested`, user, 2026-12-15; no files sent, reported as passing):**
+1. Cold boots (5x P with a film sim, 2x each A, S, M, ART, Movie): PASS.
+2. Movie rate, 4K 30p with Split Glow, Gold 200 and HP5 Plus: PASS. The rate fix works.
+3. Recording with the dial on ART: PASS in 4K, with XPan and with 4:3 set, and in P; the view changes smoothly to the video aspect. The abort
+   seen on rc5 did not happen again. Its cause was never found, so it is not known what fixed it.
+4. Photo borders: the menu opens, the options show and the effect is applied. **Fault 1:** the Border icon in the sidebar and the option
+   tiles read "Grain" with different levels.
+5. Crash logger: PASS.
+
+**Fault 2:** in the quick menu (OK in ART mode) the XPan icon is missing; large cut-off text is shown instead.
+Both fixed in section 36. Not reported separately: the single points of section 34 items 3-6 (each aspect, RAW, burst, viewfinder), the restore card.
+
+## 36. v0.5.0-rc7: rc6-test2 plus the two menu icon fixes — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc7/`, recipe `port/releases/v0.5.0-rc7/edits.json` (515 spans), from `feat/v050-rc6` (head `6d4f76a`) with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2; no `--ir-swap`, no `--rs-probe`. `DCOLYMP/E1409999.BIN` SHA-256 `d79df99cf856159cf9b05e3c621d286a18d231219a8910c1ad5fbda3d290930c`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef` (32-look starter pack; all earlier 0.5 builds shipped the 4-look test pack by mistake, builder fixed 2026-12-16, firmware image unchanged).
+- **Difference from rc6-test2 (recipe diff):** `feature_art_atlas` (9 Border tiles), `feature_art_ux` (9 icon ids, so 5 hook jumps move) and the option list data of `feature_aspect_pano` (4 entries). Same 515 addresses. No new hooks, no change in boot, capture or movie code.
+- **Pre-flight:** as section 35, with `dist/v0.5.0-rc7/restore/E1409999.BIN` on the restore card.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc6-test2`.
+
+Checklist (`emulator-only` until reported):
+- [ ] 1. A few cold boots in P with a film sim, and one in ART.
+- [ ] 2. ART sidebar -> Border: the sidebar icon and the option tiles read BORDER with OFF, WHITE or BLACK (the level is in the text line). Grain, Halation and Halo Color tiles unchanged.
+- [ ] 3. Quick menu (OK) in ART and P with XPan, 21:9 and 4:3: icons, no cut-off text, both when the aspect row is selected and when it is not. om-emu cannot draw this menu.
+- [ ] 4. Section 34 points not reported yet: borders at 16:9, 1:1 and XPan, RAW without a border, a burst of about 10 shots, viewfinder preview.
+- [ ] 5. Last: flash the restore card once to confirm recovery, then flash rc7 again.
+
+**Result (`camera-tested`, user, 2026-12-16, partial):**
+1. **Fault:** a border was in the first photo, but not in the JPEGs after switching to Split Glow with Halation High and Halo Color Warm. Live view still showed it.
+   Cause found and fixed in section 38 (`known_issues.md` §3b).
+2. Adding items to the Art menu works. Request: all options of the image menu there as well (section 38).
+
+The rest of the checklist was not reported (the user had no time for it). **Replaced by `v0.5.0-rc8`.**
+
+## 37. v0.5.0 release image (superseded draft; rebuilt at §41)
+
+> Superseded by the final `v0.5.0` release build in §41 (byte-identical to `camera-tested` `v0.5.0-rc11`, SHA-256 `3abd58fd…`). The intermediate rc8-era draft (`a0efaed1…`) and rc7-era draft (`641742a4…`) were never released.
+
+## 38. v0.5.0-rc8: rc7 plus the photo fix and the full Art menu — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc8/`, recipe `port/releases/v0.5.0-rc8/edits.json` (519 spans), from `feat/v050-rc6` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2. `DCOLYMP/E1409999.BIN` SHA-256 `74e3db7e338c7fa64b1c9cf22631ff620d06975ffad40ebdb7b2663cc0a315f4`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc7 (recipe diff):** `feature_halation` (stock effect bits dropped for photos with a look, `known_issues.md` §3b), `feature_art_ux` and `feature_art_atlas` (rows and icons, `art_sidebar_rows.md`), 4 new data spans (icon tables). Border, CPU halation and movie-rate code is the same but moved by 12 bytes, so jumps to it change. No new code hooks, no change in boot code.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc8/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc7` (booted on camera).
+
+Checklist (`emulator-only` until reported), most important first:
+- [ ] 1. A few cold boots in P with a film sim, and one in ART.
+- [ ] 2. The rc7 fault: border on, one photo with another look, then Split Glow with Halation High and Halo Color Warm, two or three photos. Every JPEG has the border, and Split Glow shows halation and glow. The RAW has none, as intended.
+- [ ] 3. Split Glow with Grain High: grain, glow and border in the JPEG.
+- [ ] 4. ART menu: scroll down past Halo Color: Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness, Border. Icons readable and for the right row, the option strip centred, the long text lines (`Highlight Amount: High`) not cut off. Up from the top row goes to Border.
+- [ ] 5. Change Glow to Clarity and Shadow Tint to Orange there, then look in Picture Mode -> ART -> right: the same values. Take one photo.
+- [ ] 6. The menu opens as quickly as before, and other menus look normal (their shared icon image now has extra tiles).
+- [ ] 7. What was left of section 36: XPan icons in the quick menu, borders at 16:9, 1:1 and XPan, a burst of about 10 shots with a border, viewfinder preview.
+
+**Result (`camera-tested` 2026-12-16, as reported by the user):**
+- Startup works.
+- The border fault is gone.
+- ART menu: all rows work. The icons of Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount and Sharpness show only the name, not the value. Border shows white or black, without the number.
+- Extra: video recording crashes in ART mode with Neon Night (Grain Low, Halation High, Halo Color Blue, Glow Bloom, Shadow Tint Blue, Shadow Amount Med, Highlight Tint Orange, Highlight Amount High, Sharpness Med, Border White +2).
+- Not reported: the kind of crash (freeze, reboot, stop), the movie size, whether `EM10MOD/CRASH.BIN` exists. The checklist items above were not individually reported and stay unticked.
+- Follow-up: rc9 (section 39). Recording crash: `known_issues.md`.
+
+## 39. v0.5.0-rc9: rc8 plus value icons in the ART sidebar and a movie-rate hook for the Diorama slots — `camera-tested` 2026-12-16: PASS
+
+- **Build:** `dist/v0.5.0-rc9/`, recipe `port/releases/v0.5.0-rc9/edits.json` (524 spans), from `feat/v050-rc9` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2. `DCOLYMP/E1409999.BIN` SHA-256 `a19730d773c126e3b3ed9e67f934064d40a5e4ae54c9813291b8e58729d40b8f`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc8 (recipe diff, 5 added and 15 changed spans):** `feature_art_ux` and `feature_art_atlas` (value icons drawn over the name cards, relocated rect and sprite tables, `art_sidebar_values.md`; three allowlisted sites 0x60f0773c, 0x60c50425, 0x60c50476), `feature_movie_rate` (new hook at 0x60314c39 so an active look in the two Diorama slots records at the normal rate, `movie_artcrash.md`; its gate at 0x6021039b in Sec 1, 0x60210078..0x60210800; code moved to 0x61226730, 102 B), plus retargeted callers of moved art_ux code (osd_icon hook, sidebar row/touch hooks, SCP Picture Mode tile hooks). Border, CPU halation and the rest are unchanged.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc9/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc8` (booted on camera).
+
+Checklist (`emulator-only` until reported), most important first:
+- [ ] 1. A few cold boots in P with a film sim, and one in ART.
+- [ ] 2. ART dial, the movie size that crashed: record Neon Night with the reported settings (Grain Low, Halation High, Halo Color Blue, Glow Bloom, Shadow Tint Blue, Shadow Amount Med, Highlight Tint Orange, Highlight Amount High, Sharpness Med, Border White +2), then Teal & Orange, then Nordic Cool with the same settings. Note sound (stock turns it off for Diorama, so it is expected to be missing on the first two) and normal speed. If recording crashes: note freeze, reboot or stop, and copy `EM10MOD/CRASH.BIN` before using the card again.
+- [ ] 3. Sidebar: every row's icon changes with its value, selected and unselected, Border with its number. Names and values readable (tightest: LOOK, BLM+, Shadow Amount, HILITE Amount). Strips blend cleanly over the cards.
+- [ ] 4. The menu opens and scrolls as fast as before, other menus look normal.
+- [ ] 5. One photo with a border and changed sidebar values.
+- [ ] 6. What is still open from section 38: items 2 to 7 of its checklist were not individually reported.
+
+**Result (`camera-tested` 2026-12-16, as reported by the user):**
+- **Full PASS** on camera (cold boots, Diorama/Neon Night recording without crash, ART sidebar value icons & Border numbers, photo with border & changed sidebar values).
+- Three LV Super Control Panel (SCP) UI quirks noted in ART mode — (a) stock ART Add-Effect tile on cursor 18, (b) unused `"--"` tile on cursor 17 for 28/31 slots, and (c) stock `"F"`/`"T"` icons and Filter/Mono Tone pickers on cursors 19/20 — tracked and analyzed in `port/docs/scp_art_tiles.md` for `v0.5.0-rc10`.
+
+## 40. v0.5.0-rc10: rc9 plus LV SCP Film Sim tiles 17..20 (Glow, Border/Halo Color, Grain, Halation) — `camera-tested` 2026-12-17: PASS
+
+- **Build:** `dist/v0.5.0-rc10/`, recipe `port/releases/v0.5.0-rc10/edits.json` (527 spans), from `feat/v050-rc10` with `--film-entry full-ux --sharp-off --xpan --movie-log --movie-4k-150 --crash-log --border --fw-version 0.5`; layout v2. `DCOLYMP/E1409999.BIN` SHA-256 `9b5b115068845daa4fcd73fcf4c7aefb8bd658236bd7e5ae44f37d60371598c8`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc9 (recipe diff, 3 added and 241 changed spans):** `feature_art_ux` (3 new Sec 6 SCP hooks — `0x60dea24f` `scp_sids_hook`, `0x60df896e` `scp_hdr_hook`, `0x60e4d303` `scp_picker_hook`, zero gates, allowlisted in `e140.json` — plus extended `scp_pm_tag_hook`/`scp_pm_show_hook`/`scp_pm_rect_hook` to render focused black-on-yellow / unselected white full-tile labels `Gl:*`, `Bd:*`/`HC:*`, `Gr:*`, `Ha:*` on cursors 17..20 via wid 199, borrowed wid 179 with `P+249` restore flag, wid 200, and wid 201, suppress stock `"F"`/`"T"` circles, open `viewer=0x19` popups on OK, and move sidebar extra-row banner strings to `UX_MENU_DATA_AT`, `scp_art_tiles.md`); `UX_CODE`/`UX_MENU_DATA` layout shifts (`0x6121d000` 7,698→7,206 B, `0x6121f000` 17,444→19,180 B) re-targeted 213 `PM ` tables, 22 hook/label spans, `#119` (`0x6122a100`), `feature_grain` (`0x60b8ee50`), `feature_halation` (`0x61225744`), `feature_border` (`0x612258b4`), and `feature_halation_cpu` (`0x61226218`). All other modules and gates are unchanged. Verified `emulator-only` on `port/releases/v0.5.0-rc10/edits.json` via `verify_scp_pm_emu.mjs` (`PASS`).
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc10/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc9` (booted and verified on camera).
+
+Checklist (`emulator-only` until reported), most important first:
+- [ ] 1. A few cold boots in P (with a Film Sim) and in ART.
+- [ ] 2. LV-SCP in ART across multiple assigned slots including Pop Art (`pm=8`) and Grainy Film I/II (`pm=12`): verify tiles 17..20 show concise labels `Gl:*`, `Bd:*`, `Gr:*`, `Ha:*` (no stock `"F"`/`"T"` circles or `"--"`), focused tile highlights black-on-yellow, top header shows the matching title, and Tile 18 (`Bd:*`) sits cleanly in its cell without overlapping Tile 14.
+- [ ] 3. Sub-dial cycling on each of tiles 17..20 updates the tile value live; pressing OK opens the `viewer=0x19` vertical list popup (`up`/`down` or dial + OK commits, `MENU` exits without changing). On Grainy Film I/II, confirm tiles 19 & 20 control Grain (`461`) & Halation (`463`), not stock GF values.
+- [ ] 4. Monochrome (`pm=3` in P/A/S/M) and an unassigned ART slot (e.g. with a smaller `LOOKS.BIN` or slot past assigned count): 100% stock SCP tiles, stock Filter/Mono Tone pickers, and restored Tile 14 / header geometry.
+
+**Result (`camera-tested` 2026-12-17, two independent reviewers):**
+- **Full PASS** on all rc10 checks (cold boots in P and ART, LV-SCP Film Sim tiles 17..20 `Gl:*`/`Bd:*`/`Gr:*`/`Ha:*` without `"F"`/`"T"` or `"--"`, sub-dial cycling + `viewer=0x19` popups including Grainy Film I/II, Monochrome and unassigned slot stock behavior).
+- Three review findings addressed in `v0.5.0-rc11`:
+  1. XPan (`--xpan`) and Log video (`--movie-log`) promoted to default ON in layout v2 releases (4K 150M remains opt-in via `variants.json`).
+  2. Still-capture EXIF look name (`feature_exif_name`) added to tag `ImageDescription` and `UserComment` on active ART / Color Creator JPEG + ORF photos.
+  3. Color Creator labels prefixed with `"Color: "` in Main Menu Picture Mode (`0x0913`) and `"C:"` in LV-SCP Tile 14 / right column (`0x04f6`) so Hue=0 is clearly distinct from Pop Art I below it.
+
+## 41. v0.5.0-rc11 & final `v0.5.0` release: rc10 plus EXIF look name, Color Creator prefixes, and default-on XPan + Log video — `camera-tested` 2026-12-17: PASS
+
+- **Build:** `dist/v0.5.0-rc11/` (`port/releases/v0.5.0-rc11/edits.json`) and final release `dist/v0.5.0/` (`port/releases/v0.5.0/edits.json`, 526 spans; 255 variants built, 0 unavailable in `variants.json`), from `feat/v050-rc6` with `--film-entry full-ux --sharp-off --fw-version 0.5`; layout v2 (XPan, Log video, Photo borders, Crash logger, EXIF look name, vertical-video rotation, movie-rate, movie-still-fx all default ON; 4K 150M opt-in via `variants.json`). Both produce the exact byte-identical `DCOLYMP/E1409999.BIN` SHA-256 `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc10 (recipe diff, 3 added, 4 removed, and 218 changed spans):** `feature_exif_name` (`0x61226798`, 208 B in v2 reloc window; hook `0x60310cb4` → Sec 1 gate `0x602103b8`, tags `ImageDescription` `cap+1448` and `UserComment` `cap+1668`, `exif_name.md`); `feature_art_ux` (`osd_str_hook` emits `"@A042@Color: <name>"` into a dedicated 64 B Sec 6 ext buffer for `0x0913` and `"C:<name>"` max 14 chars for `0x04f6`, `cc_label_sites.md`, growing `UX_CODE` `0x6121d000` 7,206→7,264 B and `UX_MENU_DATA` `0x6121f000` 19,180→19,244 B and shifting `#119` `0x6122a100` and 213 `PM ` / 2 label spans); `feature_movie_bitrate` (4 spans removed from default build, opt-in via `variants.json`). Verified `emulator-only` on both `v0.5.0-rc11` and `v0.5.0` via `verify_exif_name_emu.mjs`, `verify_cc_quick_menu_emu.mjs`, `verify_scp_pm_emu.mjs`, and `verify_release_artifact.mjs` (`PASS`), plus `--from-edits` and `caduceus_install.py` byte-identical rebuilds.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc10` (booted and verified on camera).
+
+Checklist:
+- [x] 1. Cold boots in P (with a Film Sim) and in ART.
+- [x] 2. EXIF check (`exiftool -ImageDescription -UserComment`) on both JPEG and ORF for: (a) an ART Film Sim photo, (b) a Color Creator Film Sim photo, (c) an unassigned ART slot, and (d) Natural.
+- [x] 3. Color Creator labels: Main Menu Picture Mode list shows `Color: <name>` clearly distinct from slot 0 below it at Hue=0; LV-SCP Tile 14 shows `C:<name>` with no clipping.
+- [x] 4. Default-on XPan (65:24) / 21:9 in Image Aspect, and Log video in Movie + Muted (while Muted stills remain stock).
+
+**Result (`camera-tested` 2026-12-17, user report): PASS** on `v0.5.0-rc11` (`3abd58fd…`). Final `port/releases/v0.5.0/edits.json` rebuilt from the same commit and confirmed byte-identical (`DCOLYMP/E1409999.BIN` = `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`).
+
+**Sound in the Diorama slots (`camera-tested` 2026-12-17, user report):** video with Neon Night or Teal & Orange, recorded from e.g. P mode, has a normal frame rate but no sound; the looks can't be selected in video mode. With the same look picked in Color Creator the video comes out fine. `known_issues.md` §2c.

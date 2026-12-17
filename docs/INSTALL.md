@@ -3,9 +3,8 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> **`v0.4.1`** (in preparation): the camera-tested `v0.4.0` (§12) + Color Creator looks + vertical-video rotation.
-> Rotation is `camera-tested` in `v0.4.1-test-all` (2026-12-13, §15). Color Creator with the #115 fix is
-> `emulator-only` until its camera test. Evidence: `port/docs/test_logs/phase4_hardware.md`.
+> These steps are for **`v0.5.0`**. What was tested on a real camera, and when:
+> [`phase4_hardware.md`](../port/docs/test_logs/phase4_hardware.md).
 
 ## Easiest: the installer
 
@@ -41,16 +40,23 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Feature | What it does | Status | Install script (`caduceus_install.py`) | Double-click installer |
 |---|---|---|---|---|
 | Film looks in the Art menu | 31 looks, each under its own name, replace the Art Filters. | Always on (can't be turned off) | — | — |
-| Fine-tuning in the Art menu: grain, halation, glow | In Picture Mode, highlight a look and press **right** to set grain, halation (red glow around lights), bloom and clarity, and shadow/highlight tints. Art menu only. | Always on (can't be turned off) | — | — |
+| Fine-tuning in the Art menu & Super Control Panel | Every Film Sim setting (grain, halation, halo color, glow, shadow/highlight tints, sharpness, border) is in the ART quick-menu sidebar with live value icons, in *Picture Mode → Art Filter → right*, and the top four (**Glow**, **Border** or **Halo Color**, **Grain**, **Halation**) appear as live tiles in the LV Super Control Panel (P/A/S/M). Art menu only. | Always on, except that builds without photo borders have a shorter ART sidebar ([#150](https://github.com/hessius/Caduceus-EM10IV/issues/150)) | — | — |
 | Sharpness Off and the ART Sharpness row | Photos taken with a look in the Art menu get no in-camera sharpening. The Sharpness row in the same menu sets Off, Low, Med or the camera's own. | Always on (can't be turned off; choose **Camera** in the row for normal sharpening) | — | — |
-| Color Creator looks | The colour-only way to use each look: the Hue wheel picks the look, Vividness/Highlight/Shadow adjust it, and the camera's own Sharpness applies. No grain or glow. | On by default | `--art-only` turns it off (Color Creator stays stock) | Answer **n** to "Color Creator looks" |
+| Color Creator looks | The colour-only way to use each look: the Hue wheel picks the look (`Color: <name>` in the Picture Mode list, `C:<name>` in the Super Control Panel), Vividness/Highlight/Shadow adjust it, and the camera's own Sharpness applies. No grain or glow. | On by default | `--art-only` turns it off (Color Creator stays stock) | Answer **n** to "Color Creator looks" |
+| EXIF look name | Writes the active look's name to `ImageDescription` (`0x010E`) and `Caduceus <name>` to `UserComment` (`0x9286`) on both JPEG and ORF files (ART and Color Creator). Unassigned slots and stock modes stay untouched. | Always on (can't be turned off in installer; `--no-exif-name` from source) | — | — |
 | Your own looks from the SD card | Loads `EM10MOD/LOOKS.BIN` (the starter pack, or your [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) export) at start-up. Without the file the camera behaves as stock. | Always on (can't be turned off) | — | — |
 | Lowest shutter speed for Auto ISO | A Custom Menu D1 row under ISO-Auto Set keeps P and A modes at or above the speed you set, raising ISO first. **Auto** = stock. | Always on (can't be turned off; leave it on **Auto** for stock behaviour) | — | — |
 | Rear screen colour | Corrects a slight magenta cast on the rear display. Photos are unaffected. | Always on (can't be turned off) | — | — |
 | Upright vertical videos | Movies started with the camera on its side or upside down play the right way up on computers and phones. | On by default | `--no-video-rot` turns it off | Answer **n** to "Upright vertical videos" |
+| Video at full frame rate with a look | Without this, some looks recorded 4K 30p at 10 frames per second or less. | Always on (can't be turned off) | — | — |
+| Grain, halation and glow in photos only | Videos get the look's colours and tones, but not these effects, which the camera can't apply at full frame rate. | Always on (can't be turned off) | — | — |
+| Photo borders | A **Border** row in the Art menu adds a white or black frame to the JPEG, in five widths. The camera setting starts at Off. RAW, video and Color Creator photos get no border. | On by default | `--no-border` turns it off | Answer **n** to "Photo borders" |
+| Crash logger | After a crash, saves `EM10MOD/CRASH.BIN` at the next start, to help find the cause. Writes nothing otherwise. | On by default | `--no-crash-log` turns it off | — |
+| XPan and 21:9 | Two extra photo formats: 65:24 (5184×1920) and 21:9 (5184×2224), with matching live view. | On by default | `--no-xpan` turns it off | Answer **n** to "XPan (65:24) and 21:9" |
+| Log video | In movie mode, Picture Mode **Muted** records a flat picture for colour grading. Muted photos are not affected. | On by default | `--no-movie-log` turns it off | Answer **n** to "Log video" |
 | 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
 | IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
-| Firmware name | *Setup → Firmware* reads **Caduceus 0.4**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
+| Firmware name | *Setup → Firmware* reads **Caduceus 0.5**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
 
 RAW files are never changed by any of these.
 
@@ -95,8 +101,8 @@ The firmware is not distributed with this project.
 ```bash
 python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.4.1/edits.json \
-  --dist dist/v0.4.1
+  --from-edits port/releases/v0.5.0/edits.json \
+  --dist dist/v0.5.0
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -109,17 +115,17 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.4.1 --film-entry full-ux --sharp-off --fw-version 0.4
+python3 port/scripts/build_em10iv.py --release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5
 ```
 
-Vertical-video rotation is included by default; add `--no-video-rot` to leave it out, or `--ir-swap` /
-`--movie-4k-150` to opt in. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
+`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan` or `--no-movie-log` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output
 
 ```
-dist/v0.4.1/
+dist/v0.5.0/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
 ├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
@@ -156,7 +162,7 @@ Eject the card properly.
 3. The light stays **solid** while the update is written. **Do not power off, open the battery door, or remove
    the card.**
 4. When the light **blinks steadily (~2 Hz)**, the update is finished. Power the camera off, then on normally.
-5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.4`**.
+5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.5`**.
 6. On the computer, **delete `DCOLYMP/E1409999.BIN`** from the shooting card. Keep `EM10MOD/`.
 
 **If the light blinks fast immediately** (no solid phase), the camera rejected the file and nothing was
@@ -165,11 +171,22 @@ written. Rebuild, re-copy, and try again.
 ## 5. Use it
 
 - **ART Filter:** *Picture Mode → Art Filter → ART1..ART16* (I/II/III variations). Look names replace stock
-  filter names.
-- **Color Creator:** *Picture Mode → Color Creator*, turn the **Hue** wheel to pick a look (colour only; see the
-  README's *Using it*). Builds made with `--art-only` leave Color Creator stock.
+  filter names. On the **ART** dial position, the quick-menu sidebar lists all Film Sim settings with live value
+  icons. In P/A/S/M with **LV-SCP** enabled, the four tiles below the Film Sim badge control **Glow** (`Gl:*`),
+  **Border** (`Bd:*`, or Halo Color `HC:*` in `--no-border` builds), **Grain** (`Gr:*`), and **Halation** (`Ha:*`)
+  via the sub-dial or OK popup.
+- **Color Creator:** *Picture Mode → Color Creator* (shown as `Color: <name>` in the Picture Mode list and
+  `C:<name>` in LV-SCP), turn the **Hue** wheel to pick a look (colour only; see the README's *Using it*). Builds
+  made with `--art-only` leave Color Creator stock.
+- **EXIF look name:** photos shot with an active ART or Color Creator look automatically record the look name in
+  `ImageDescription` and `Caduceus <name>` in `UserComment` on both JPEG and ORF files.
 - **Vertical video:** a clip started with the camera on its side is tagged with its rotation (±90°, or 180°
   upside down), so it plays upright on computers and phones. The orientation at the start of the clip is kept.
+- **Photo borders:** *Picture Mode → Art Filter → (a look) → right → Border*, or go down to **Border** in the menu on the
+  ART dial position. One setting for all looks. That menu also has Glow, the shadow and highlight tints, and Sharpness.
+- **XPan and 21:9:** choose the format under *Image Aspect* in the Super Control Panel or the quick menu.
+- **Log video:** movie mode, *Picture Mode → Muted*. The screen shows the flat picture too. Clips may
+  come out bright; if so, try -1 to -2 exposure compensation.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
 - The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7

@@ -1,14 +1,19 @@
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 const ROOT = process.cwd();
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
-const EDITS = process.env.E140_EDITS || '/tmp/test_gamma.json';
+const EDITS = process.env.E140_EDITS || tp('test_gamma.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_split_ui_card.bin';
-const LOOKS = '/tmp/e140_split_ui_looks.bin';
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_split_ui_card.bin');
+const LOOKS = tp('e140_split_ui_looks.bin');
 const OSD = 0x60d0c550;
 function readBuf(s, a, l){ const r=s.input({type:'debug',op:'read',addr:a>>>0,size:l}); assert.equal(r.debug?.ok,true); return Buffer.from(r.debug.hex,'hex'); }
 function osd(s, id){ const r=s.input({type:'debug',op:'call',fn:OSD,frame:[0x80,8],regs:{d0:id}}); const p=parseInt(r.debug.regs.a0,16)>>>0; const b=readBuf(s,p,64); let o=''; for(let i=0;i<32;i++){const c=b.readUInt16LE(i*2); if(!c)break; o+=String.fromCharCode(c);} return o; }

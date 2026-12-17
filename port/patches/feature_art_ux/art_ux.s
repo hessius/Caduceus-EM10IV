@@ -25,6 +25,9 @@
     .global scp_pm_tag_hook
     .global scp_pm_show_hook
     .global scp_pm_rect_hook
+    .global scp_sids_hook
+    .global scp_hdr_hook
+    .global scp_picker_hook
     .global ux_art_sb_rows
     .global ux_art_sb_row2
     .global ux_art_sb_row3
@@ -38,6 +41,19 @@
     .global ux_hl_weight
     .global ux_hl_stage
     .global ux_glow_lv
+.if ENABLE_BORDER
+    .global ux_border_level
+.endif
+.if ENABLE_EXT_SB
+    .global ux_art_sb_row5
+    .global ux_art_sb_vscroll
+    .global ux_art_sb_row2_cnt
+    .global ux_art_sb_row5_upd
+    .global ux_sb_update_row
+    .global ux_art_sb_touch_vrow
+    .global ux_sb_draw_first
+    .global ux_sb_draw_next
+.endif
     .global data_start
 
     .equ P_SD_STATE,   6
@@ -83,11 +99,24 @@ osd_str_resolve:
 .Lcust_loop:
     movhu   (0, a0), d0
     cmp     0, d0
-    beq     .Lchk_looks
+    beq     .Lcust_xstr
     cmp     d2, d0
     beq     .Lux_str_hit
     add     4, a0
     bra     .Lcust_loop
+.Lcust_xstr:
+.if ENABLE_EXT_SB
+    mov     d2, d0
+    mov     SB_XSTR_FIRST, d1
+    sub     d1, d0
+    cmp     SB_XSTR_CNT, d0
+    bcc     .Lchk_looks
+    asl2    d0
+    mov     E140_SB_XSTR_PTRS, a0
+    add     d0, a0
+    mov     (a0), a0
+    ret     [d2, d3, a2, a3], 24
+.endif
 
 .Lchk_looks:
     call    E140_P_GET, [d2], 8
@@ -111,15 +140,16 @@ osd_str_resolve:
 .if ENABLE_CC_NAME
     /* 1-cc (#117 Phase 3a). Color Creator name strings ("Color Creator" 0x04f6,
        "@A042@Color Creator" 0x0913) -> the look the CC Hue selects (Hue < n),
-       else stock. d3 = 0x913 asks .Lslot_ok to keep the @A042@ icon prefix; every
-       other path reaches .Lslot_ok with d3 <= 31 (ART max_var) or 0. */
+       else stock. d3 = 0x04f6 / 0x0913 (> 31, disjoint from ART max_var) tells
+       .Lslot_ok which prefix/buffer to emit ("C:" in P_RING_BUF vs "@A042@Color: "
+       in E140_CC_MENU_BUF). */
     clr     d3
     cmp     E140_STR_CC, d2
     beq     .Lcc_name
     cmp     E140_STR_CC_ICON, d2
     bne     .Lcc_done
-    mov     d2, d3
 .Lcc_name:
+    mov     d2, d3
     PROP_GET  E140_PROP_HUE_KEY, 0   /* preserves d2/d3/a2/a3 */
     mov     d0, d2                   /* d2 = slot (unsigned check vs n at .Lslot_ok) */
     bra     .Lslot_ok
@@ -215,6 +245,12 @@ osd_str_resolve:
     cmp     0, d0
     beq     .Lres_null               /* empty name -> stock fallback */
 
+.if ENABLE_CC_NAME
+    cmp     E140_STR_CC_ICON, d3
+    bne     .Lring_alloc
+    jmp     .Lcc_menu_emit
+.Lring_alloc:
+.endif
     /* Allocate rotating slot in P+48..P+239 (4 x 48 B) */
     mov     (P_RING_IDX, a2), d0
     mov     d0, d1
@@ -230,23 +266,21 @@ osd_str_resolve:
     add     d0, a1                   /* a1 = dest UTF-16LE buffer */
     mov     a1, a3                   /* save start ptr in a3 */
 .if ENABLE_CC_NAME
-    cmp     E140_STR_CC_ICON, d3
-    bne     .Lno_pfx
-    mov     0x40, d0                 /* "@A042@" icon escape */
+    cmp     E140_STR_CC, d3
+    bne     .Lcp_name
+    mov     0x43, d0                 /* "C:" prefix (4 B; + <=14 chars + NUL <= 34 B <= 48 B) */
     movhu   d0, (0, a1)
-    movhu   d0, (10, a1)
-    mov     0x41, d0
+    mov     0x3a, d0
     movhu   d0, (2, a1)
-    mov     0x30, d0
-    movhu   d0, (4, a1)
-    mov     0x34, d0
-    movhu   d0, (6, a1)
-    mov     0x32, d0
-    movhu   d0, (8, a1)
-    add     12, a1
-.Lno_pfx:
+    add     4, a1
+    mov     1, d1                    /* cap 0x04f6 name copy at 14 chars (fits 244 px SCP tile) */
+    bra     .Lutf16_cp
+    nop                              /* preserve frozen v0.4.1 ux_grain_level addr 0x6121d186 */
+    nop
+    nop
 .endif
 
+.Lcp_name:
     clr     d1
 .Lutf16_cp:
     movbu   (a0), d0
@@ -455,7 +489,15 @@ ux_hl_should_run:
     mov     a2, a1
     call    ux_halo_read, [d2, d3, a2, a3], 24
     cmp     0, d0
+.if ENABLE_BORDER
+    bne     .Lsr_on
+    mov     a2, a1
+    call    ux_border_level, [d2, d3, a2, a3], 24
+    cmp     0, d0
     beq     .Lsr_skip
+.else
+    beq     .Lsr_skip
+.endif
 .Lsr_on:
 .if ENABLE_GRAIN
     mov     a2, a1
@@ -577,6 +619,36 @@ ux_glow_lv:
     mov     a2, a1
     ret     [d2, d3, a2, a3], 24
 
+.if ENABLE_BORDER
+/* ============================================================================
+ * 6c. ux_border_level(a1 = look_rec) -> d0 = signed -5..+5 (0 if Off/invalid)
+ *     Reads sid 878 (0xF5F1 idx 11): 0=Off, 1..5=Black -1..-5, 6..10=White +5..+1.
+ *     Preserves a1.
+ * ============================================================================ */
+ux_border_level:
+    mov     a1, a2
+    PROP_GET  0xF5F1, 11
+    mov     a2, a1
+    cmp     10, d0
+    bhi     .Lbd_off
+    cmp     0, d0
+    beq     .Lbd_done                /* 0 -> 0 (Off) */
+    cmp     5, d0
+    bhi     .Lbd_white               /* 6..10 -> +(11 - raw) = +5..+1 */
+    not     d0                       /* 1..5  -> -raw        = -1..-5 */
+    inc     d0
+    ret     [d2, d3, a2, a3], 24
+.Lbd_white:
+    mov     11, d1
+    sub     d0, d1
+    mov     d1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lbd_off:
+    clr     d0
+.Lbd_done:
+    ret     [d2, d3, a2, a3], 24
+.endif
+
 /* ============================================================================
  * 7. ART Left-Hand Sidebar Hooks (0x13c3: row2..4 + icon2..4)
  *    Enable Grain (461), Halation (463), Halo Color (889) on all ART slots when
@@ -608,10 +680,21 @@ ux_art_sb_rows:
     mov     d0, d1
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
+.if ENABLE_EXT_SB
+    bne     .Lsb_ext                 /* LOOKS.BIN + extended sidebar -> SB_NROWS logical rows (5-slot virtual scroll) */
+.else
     bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
+.endif
     cmp     74, d0                   /* stock Grainy Film -> 5 rows */
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
+.if ENABLE_EXT_SB
+.Lsb_ext:
+    mov     (8, sp), a2
+    mov     SB_NROWS, d1
+    add     88, a2
+    jmp     E140_SB_ROWS_STORE       /* 0x60de29c6 (stores the count; sid280==3 still clamps to 2 at 0x60de29c8!) */
+.endif
 .Lsb_five:
     jmp     E140_SB_ROWS_FIVE        /* 0x60de29b8 (5 rows; d0==3 clamps to 2 at 0x60de29c8) */
 
@@ -720,6 +803,391 @@ ux_art_sb_lbls:
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
     jmp     E140_SB_LBLS_RESUME
 
+.if ENABLE_EXT_SB
+/* ============================================================================
+ * 7a. ART Quick Menu Sidebar (0x13c3) — rows 5..SB_NROWS-1 (docs/art_sidebar_rows.md)
+ *     Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness (--sharp-off builds), Border.
+ *     Data driven: E140_SB_XROWS = 16 B per row {u16 sid, u16 nvals, u32 labels, u32 icons, u32 0},
+ *     icons = 8 B per stored value {u16 v_sel, u16 h_sel, u16 h_unsel, u16 v_unsel}, labels = 12 B {val, str, empty}.
+ *     Stateless virtual viewport: scroll_top = max(0, row - 4), the selected extra row always sits in slot 4.
+ *     Keeps all 5 physical slots, disp_info (201, 176B), 65515 & TruePic VIII stock.
+ * ============================================================================ */
+    .equ SB_FIRST_X, 5
+
+/* ux_sb_rec(d0 = row) -> a0 = row record or 0 when row is not an extra row. Clobbers d0 only. */
+ux_sb_rec:
+    mov     0, a0
+    cmp     SB_FIRST_X, d0
+    blt     1f
+    cmp     SB_NROWS, d0
+    bge     1f
+    add     -SB_FIRST_X, d0
+    asl     4, d0
+    mov     E140_SB_XROWS, a0
+    add     d0, a0
+1:
+    ret     [], 4
+
+/* ux_sb_ico(a0 = row record, d0 = stored value) -> a0 = icon entry (an invalid value shows entry 0). Clobbers d0, d1. */
+ux_sb_ico:
+    movhu   (2, a0), d1              /* nvals */
+    cmp     d1, d0
+    bcs     1f
+    clr     d0
+1:
+    asl     3, d0
+    mov     (8, a0), a0
+    add     d0, a0
+    ret     [], 4
+
+/* Hook 2: SB_ROW5_SITE @ 0x60d5e891 (10B) -> sid of an extra row when LOOKS.BIN active */
+ux_art_sb_row5:
+    cmp     0, d2
+    beq     .Lsr5_done               /* Row 0 (EV) -> keep (12,sp)=2 */
+    mov     d2, d0
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     .Lsr5_art                /* Row 1 (ART) -> stock 0x60d5ea1e */
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lsr5_art
+    mov     d2, d0
+    call    ux_sb_rec, [], 4
+    movhu   (0, a0), d0              /* sid */
+    mov     d0, (12, sp)
+.Lsr5_done:
+    jmp     E140_SB_ROW_DONE         /* 0x60d5ea26 */
+.Lsr5_art:
+    jmp     E140_SB_ROW_FALLBACK     /* 0x60d5ea1e */
+
+/* Hook 3: SB_VSCROLL_SITE @ 0x60d5a5ef (5B) -> clamp disp_info+49=5; fill the viewport for rows >= 5 */
+ux_art_sb_vscroll:
+    exthu   d0
+    cmp     SB_NROWS, d0
+    bne     .Lvs_stock
+    mov     (40, sp), a0
+    mov     5, d0
+    movbu   d0, (49, a0)             /* clamp disp_info+49 to 5 visible physical rows */
+    mov     (28, sp), d0             /* row_id */
+    mov     (20, sp), a0             /* &ucSettingIconID[0]; rows 0..4 are already populated (unsel if row_id >= 5) */
+    call    ux_sb_vfill, [d2, d3, a2, a3], 32
+    mov     0, a2
+    mov     0, a3
+    mov     5, d0
+    jmp     E140_SB_VSCROLL_FIVE     /* 0x60d5a613 (copies 5-row usSettingIconBaseID + touch highlight) */
+.Lvs_stock:
+    cmp     3, d0
+    bne     .Lvs_chk5
+    jmp     E140_SB_VSCROLL_THREE    /* 0x60d5a5f4 */
+.Lvs_chk5:
+    jmp     E140_SB_VSCROLL_FIVE     /* 0x60d5a613 */
+
+/* ux_sb_vfill(d0 = row, a0 = u32 icons[5]): row >= 5: slots 0..3 = rows row-4..row-1 (unsel), slot 4 = row (sel).
+ * Reads icons[l] only for l > slot, so the copy up is safe in ascending order. */
+ux_sb_vfill:
+    mov     d0, d3                   /* row */
+    mov     a0, a3                   /* dst slot cursor */
+    mov     a0, (4, sp)
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     9f                       /* rows 0..4: viewport [0..4] already populated */
+    mov     a0, (8, sp)              /* selected row record */
+    mov     d3, d2
+    add     -4, d2                   /* l = first visible row (>= 1) */
+1:
+    mov     d2, d0
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    bne     2f
+    mov     d2, d0
+    asl2    d0
+    mov     (4, sp), a0
+    add     d0, a0
+    mov     (a0), d0                 /* stock-populated row 1..4 */
+    bra     3f
+2:
+    mov     a0, (12, sp)             /* extra row: name + stored value, unselected */
+    call    ux_sb_val, [], 8
+    mov     (12, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (6, a0), d0              /* v_unsel */
+3:
+    mov     d0, (a3)
+    add     4, a3
+    inc     d2
+    cmp     d3, d2
+    blt     1b
+    /* slot 4: selected icon for the stored value (sid -> {key, idx} from the stock sid table) */
+    mov     (8, sp), a0
+    call    ux_sb_val, [], 8
+    mov     (8, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (0, a0), d0              /* v_sel */
+    mov     d0, (a3)
+9:
+    ret     [d2, d3, a2, a3], 32
+
+/* ux_sb_val(a0 = row record) -> d0 = stored value (sid -> {key, idx} from the stock sid table). call [], 8 */
+ux_sb_val:
+    movhu   (0, a0), d0
+    asl2    d0
+    mov     E140_SID_TBL, a0
+    add     d0, a0
+    movhu   (2, a0), d1              /* prop idx */
+    movhu   (0, a0), d0              /* prop key */
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    extbu   d0
+    ret     [], 8
+
+/* Hooks 7/8: SB_DRAW_FIRST 0x60c50425 (slot 0) and SB_DRAW_NEXT 0x60c50476 (slots 1..4), both 5 B
+ * `call c3d_draw_sprite(d0 = set 5, d1 = icon id, a0 = x float, a1 = y float),[d2,d3,a2],32`.
+ * id 0x8000 | strip << 9 | name id: draw the 56x48 name card, then the 56x24 value strip at the same lower left corner. */
+ux_sb_draw_first:
+    call    ux_sb_draw_pair, [], 20
+    jmp     E140_SB_DRAW_FIRST_RESUME
+ux_sb_draw_next:
+    call    ux_sb_draw_pair, [], 20
+    jmp     E140_SB_DRAW_NEXT_RESUME
+ux_sb_draw_pair:
+    btst    0x8000, d1
+    beq     1f
+    mov     d1, (4, sp)
+    mov     a0, (8, sp)
+    mov     a1, (12, sp)
+    and     0x1FF, d1
+    call    E140_C3D_DRAW_SPRITE, [d2, d3, a2], 32
+    mov     (4, sp), d1
+    lsr     9, d1
+    and     63, d1
+    add     SB_STRIP_ID_BASE, d1
+    mov     (8, sp), a0
+    mov     (12, sp), a1
+    mov     5, d0
+1:
+    call    E140_C3D_DRAW_SPRITE, [d2, d3, a2], 32
+    ret     [], 20
+
+/* Hook 4: SB_ROW2_CNT_SITE @ 0x60d5a30c (6B) -> clamp Row 2's overwrite of disp_info+49 to <= 5 */
+ux_art_sb_row2_cnt:
+    mov     (52, sp), d0
+    cmp     5, d0
+    ble     1f
+    mov     5, d0
+1:
+    mov     (20, sp), a0
+    movbu   d0, (a0)
+    jmp     E140_SB_ROW2_CNT_RESUME  /* 0x60d5a312 */
+
+/* Hook 5: SB_ROW5_UPD_SITE @ 0x60d5a0bf (10B) -> dispatch the extra rows to ux_sb_update_row */
+ux_art_sb_row5_upd:
+    cmp     4, d0
+    beq     .Lr5u_row4
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     .Lr5u_def
+    call    ux_has_looks, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lr5u_def
+    mov     (24, sp), a0             /* a0 = this (Art_Select_Menu_Viewer*) */
+    call    ux_sb_update_row, [d2, d3, a2, a3], 52
+    mov     4, d0                    /* disp_info+48 = 4 (option strip, physical slot 4) */
+    mov     (16, sp), a0
+    movbu   d0, (48, a0)
+    jmp     E140_SB_UPD_DONE         /* 0x60d5a332 */
+.Lr5u_row4:
+    jmp     E140_SB_UPD_ROW4         /* 0x60d5a320 */
+.Lr5u_def:
+    jmp     E140_SB_UPD_DEF          /* 0x60d5a32c */
+
+/* ux_sb_update_row(a0 = this): horizontal option strip (sliding 7-slot window above 7 values) + label of the
+ * selected extra row. The row comes from the vertical model (actuator->vtable[7](0)), as in stock Update.
+ * Frame: [d2, d3, a2, a3], 52 -> locals at (4..32, sp):
+ *   (4,sp)  = call arg slot
+ *   (8,sp)  = this
+ *   (12,sp) = horiz_model
+ *   (16,sp) = cur_idx
+ *   (20,sp) = cur_val
+ *   (24,sp) = win_end
+ *   (28,sp) = disp_info (this + 1560)
+ *   (32,sp) = row record
+ */
+ux_sb_update_row:
+    mov     a0, (8, sp)
+    mov     a0, a3
+    add     1560, a3
+    mov     a3, (28, sp)             /* a3 = disp_info */
+
+    /* row record: vert_model->get_val(vert_model->cur_idx()) */
+    mov     (1792, a0), a0           /* actuator */
+    clr     d0
+    mov     (a0), a1
+    mov     (28, a1), a1
+    calls   (a1)
+    mov     a0, a2                   /* vert_model */
+    mov     (a0), a1
+    mov     (4, a1), a1
+    calls   (a1)
+    exthu   d0
+    mov     a2, a0
+    mov     (a0), a1
+    mov     (16, a1), a1
+    calls   (a1)                     /* d0 = row id */
+    exthu   d0
+    call    ux_sb_rec, [], 4
+    cmp     0, a0
+    beq     .Lsb_b_ret               /* the caller saw an extra row, so this cannot happen */
+    mov     a0, (32, sp)
+
+    /* Fetch horiz_model = actuator->vtable[7](1), cur_idx, cur_val, count */
+    mov     (8, sp), a0
+    mov     (1792, a0), a0           /* actuator */
+    mov     1, d0
+    mov     (a0), a1
+    mov     (28, a1), a1
+    calls   (a1)
+    mov     a0, (12, sp)             /* horiz_model */
+    mov     (a0), a1
+    mov     (4, a1), a1
+    calls   (a1)                     /* d0 = cur_idx */
+    exthu   d0
+    mov     d0, (16, sp)
+    mov     (12, sp), a0
+    mov     (a0), a1
+    mov     (16, a1), a1
+    calls   (a1)                     /* d0 = cur_idx -> returns cur_val */
+    mov     d0, (20, sp)
+    mov     (12, sp), a0
+    mov     (a0), a1
+    mov     (8, a1), a1
+    calls   (a1)                     /* d0 = count */
+    exthu   d0
+    mov     d0, d3                   /* d3 = count */
+
+    /* Set stock redraw flag 0x61fb3ad6 = 1 (matches 0x60d5cfe8) */
+    mov     1, d0
+    movhu   d0, (E140_SB_HORIZ_FLAG) /* 0x61fb3ad6 */
+
+    /* Zero disp_info+12[0..8] (9 x u32) */
+    mov     a3, a0
+    add     12, a0
+    clr     d0
+    clr     d1
+1:
+    mov     d0, (a0)
+    add     4, a0
+    inc     d1
+    cmp     9, d1
+    blt     1b
+
+    /* Compute sliding 7-slot window [d2 .. (24,sp)] and starting physical slot in a2 (1..4) */
+    cmp     0, d3
+    ble     .Lsb_b_lbl
+    cmp     7, d3
+    bgt     .Lsb_b_slide
+    clr     d2                       /* win_start = 0 */
+    mov     d3, d0
+    add     -1, d0
+    mov     d0, (24, sp)             /* win_end = count - 1 */
+    mov     9, d0
+    sub     d3, d0
+    lsr     1, d0
+    mov     d0, a2                   /* slot = (9 - count) >> 1 */
+    bra     .Lsb_b_loop
+.Lsb_b_slide:
+    mov     (16, sp), d2             /* cur_idx */
+    add     -3, d2                   /* cur_idx - 3 */
+    cmp     0, d2
+    bge     2f
+    clr     d2                       /* clamp >= 0 */
+2:
+    mov     d3, d0
+    add     -7, d0                   /* max_start = count - 7 */
+    cmp     d0, d2
+    ble     3f
+    mov     d0, d2                   /* clamp <= count - 7 */
+3:
+    mov     d2, d0
+    add     6, d0
+    mov     d0, (24, sp)             /* win_end = win_start + 6 */
+    mov     1, a2                    /* centered slots 1..7 */
+
+.Lsb_b_loop:
+    mov     (24, sp), d0
+    cmp     d0, d2
+    bgt     .Lsb_b_lbl
+    mov     (12, sp), a0             /* horiz_model */
+    mov     d2, d0
+    mov     (a0), a1
+    mov     (16, a1), a1
+    calls   (a1)                     /* d0 = stored value */
+    mov     (16, sp), d1             /* cur_idx */
+    cmp     d1, d2
+    bne     .Lsb_b_unsel
+    /* Selected item: store disp_info+156 = slot, publish 201, choose h_sel */
+    mov     a2, d1
+    mov     d1, (156, a3)
+    mov     a3, a0
+    mov     201, d0
+    mov     176, d1
+    mov     1, a1
+    call    E140_DISP_PUBLISH, [d2, a2], 16   /* 0x60cfa607 (saves [d2,a2] only; clobbers d3/a3!) */
+    mov     (28, sp), a3             /* reload disp_info */
+    mov     (20, sp), d0             /* cur_val (idx == cur_idx => val == cur_val) */
+    mov     (32, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (2, a0), d0              /* h_sel */
+    bra     .Lsb_b_put
+.Lsb_b_unsel:
+    mov     (32, sp), a0
+    call    ux_sb_ico, [], 4
+    movhu   (4, a0), d0              /* h_unsel */
+.Lsb_b_put:
+    mov     a2, d1
+    asl2    d1
+    mov     a3, a0
+    add     12, a0
+    add     d1, a0
+    mov     d0, (a0)                 /* disp_info+12[slot] = icon_id */
+    inc     a2
+    inc     d2
+    bra     .Lsb_b_loop
+
+.Lsb_b_lbl:
+    mov     1, d0
+    movbu   d0, (8, a3)              /* disp_info+8 = 1 (odd centered layout: 5 or 7 slots) */
+    mov     a3, a2
+    add     72, a2                   /* a2 = disp_info + 72 (label output struct) */
+    mov     a2, (4, sp)
+    mov     (32, sp), a0
+    mov     (4, a0), a1              /* label table of the row */
+    movhu   (2, a0), d1              /* its entry count */
+    mov     (8, sp), a0              /* this */
+    mov     (20, sp), d0             /* cur_val */
+    call    E140_LABEL_BY_VALUE, [d2, d3, a2, a3], 24  /* 0x60deaeca */
+    mov     2, d0
+    movhu   d0, (6, a2)
+    mov     1, d0
+    movbu   d0, (2, a3)
+.Lsb_b_ret:
+    ret     [d2, d3, a2, a3], 52
+
+/* Hook 6: SB_TOUCH_VROW_SITE @ 0x60d5e740 (5B) -> touched slot k -> logical row k + scroll_top (row - 4) for rows >= 5 */
+ux_art_sb_touch_vrow:
+    exthu   d0
+    exthu   d1
+    cmp     5, d0
+    blt     1f
+    add     d0, d1
+    add     -4, d1
+1:
+    cmp     d1, d0
+    bge     2f
+    jmp     E140_SB_TOUCH_DOWN       /* 0x60d5e745 */
+2:
+    jmp     E140_SB_TOUCH_UP_OR_EQ   /* 0x60d5e750 */
+.endif
+
 /* ============================================================================
  * 7b. LV Super Control Panel Picture Mode tile (P/A/S/M with Control Settings = LV-SCP)
  *     The tile shows a text tag ("ART3 II", 0x0b10.., one per slot) for ART modes.
@@ -743,8 +1211,9 @@ ux_art_sb_lbls:
  *      icon-line uses of 202 are untouched.
  *   Unassigned slot / no LOOKS.BIN -> the record stays type 1 -> 100% stock.
  * ============================================================================ */
-    .equ P_SCP_RECT,   240           /* 202's stock rect {x0,y0,x1,y1} (8 B) */
-    .equ P_SCP_MOVED,  248           /* 1 = 202 moved onto 180's rect */
+    .equ P_SCP_RECT,     240         /* 202's stock rect {x0,y0,x1,y1} (8 B) */
+    .equ P_SCP_MOVED,    248         /* 1 = 202 moved onto 180's rect */
+    .equ P_SCP_MOVED179, 249         /* 1 = 179 moved onto Tile 18 (522,186,105,30) */
     .equ WG_X, 8                     /* widget rect: x, y, w, h (u16) */
     .equ WG_Y, 10
     .equ WG_W, 12
@@ -810,6 +1279,23 @@ scp_tag_to_badge:
     movhu   d0, (a0)
     mov     2, d0
     movbu   d0, (2, a0)              /* type 2 = icon */
+    /* Stamp current values of Film Sim tiles 17..20 into rec+4..7 so SCP's model diff
+       detects sub-dial changes on all 31 ART slots and triggers a redraw immediately. */
+    mov     E140_SCP_TILE_DESC, a2
+    clr     d2
+.Lst_val_loop:
+    movhu   (2, a2), d0              /* prop_key */
+    movbu   (4, a2), d1              /* prop_idx */
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    mov     (4, sp), a0
+    add     4, a0
+    add     d2, a0
+    movbu   d0, (a0)
+    add     12, a2
+    inc     d2
+    cmp     4, d2
+    blt     .Lst_val_loop
 .Lst_out:
     ret     [d2, d3, a2, a3], 24
 
@@ -843,6 +1329,12 @@ scp_pm_show_hook:
     mov     (16, sp), a0
     mov     (36, sp), a1
     call    E140_SCP_ICON_STYLE, [d2, a2, a3], 16
+    /* Render Film Sim tiles 17..20 (Glow, Border|HaloColor, Grain, Halation) in full-tile text */
+    mov     sp, a0                   /* caller_sp of scp_pm_cluster_render */
+    mov     (16, sp), a1             /* view */
+    mov     d3, d0                   /* d3_base = view + 1656 (stock tile records) */
+    call    scp_draw_art_tiles, [d2, d3, a2, a3], 44
+    jmp     E140_SCP_RENDER_RET      /* 0x60da5918: ret [d2,d3,a2,a3],140 */
 .Lsh_resume:
     mov     552, a3                  /* displaced */
     add     d3, a3
@@ -851,8 +1343,9 @@ scp_pm_show_hook:
 
 scp_pm_rect_hook:
     mov     a0, (36, sp)             /* displaced: a0 = widget 202 */
+    mov     (20, sp), d0             /* widget 179 (already fetched at 0x60da4f64) */
     mov     (16, sp), a1             /* obj */
-    call    scp_badge_restore, [d2, d3, a2, a3], 28
+    call    scp_badge_restore, [d2, d3, a2, a3], 36
     mov     (16, sp), a0             /* displaced */
     mov     200, d0                  /* displaced */
     jmp     E140_SCP_RECT_RESUME
@@ -912,10 +1405,11 @@ scp_badge_place:
 .Lbp_out:
     ret     [d2, d3, a2, a3], 36
 
-/* scp_badge_restore(a0 = widget 202, a1 = renderer obj): stock rect back unless the
-   ART tag record copy (obj+2088) is a badge (type 2) */
+/* scp_badge_restore(a0 = widget 202, d0 = widget 179, a1 = renderer obj): stock rects back
+   unless the ART tag record copy (obj+2088) is a badge (type 2). Frame [d2,d3,a2,a3],36. */
 scp_badge_restore:
     mov     a0, (4, sp)
+    mov     d0, d3                   /* preserve widget 179 across calls */
     mov     a1, a3
     add     2088, a3
     movbu   (2, a3), d0
@@ -924,14 +1418,15 @@ scp_badge_restore:
     call    E140_P_GET, [d2], 8
     cmp     0, a0
     beq     .Lbr_out
-    movbu   (P_SCP_MOVED, a0), d0
+    mov     a0, a3                   /* a3 = P */
+    movbu   (P_SCP_MOVED, a3), d0
     cmp     0, d0
-    beq     .Lbr_out
+    beq     .Lbr_chk179
     clr     d0
-    movbu   d0, (P_SCP_MOVED, a0)
-    mov     (P_SCP_RECT, a0), d0
+    movbu   d0, (P_SCP_MOVED, a3)
+    mov     (P_SCP_RECT, a3), d0
     mov     d0, (8, sp)
-    mov     (P_SCP_RECT + 4, a0), d0
+    mov     (P_SCP_RECT + 4, a3), d0
     mov     d0, (12, sp)
     mov     (4, sp), a0
     mov     sp, a1
@@ -939,8 +1434,293 @@ scp_badge_restore:
     mov     (a0), a2
     mov     (WG_SET_RECT, a2), a2
     calls   (a2)
+.Lbr_chk179:
+    movbu   (P_SCP_MOVED179, a3), d0
+    cmp     0, d0
+    beq     .Lbr_out
+    clr     d0
+    movbu   d0, (P_SCP_MOVED179, a3)
+    mov     0x006001ae, d0           /* wid 179 stock screen rect {x0=430, y0=96} */
+    mov     d0, (8, sp)
+    mov     0x008702a1, d0           /* {x1=673, y1=135} (w=244, h=40) */
+    mov     d0, (12, sp)
+    mov     d3, a0                   /* wid 179 */
+    mov     sp, a1
+    add     8, a1
+    mov     (a0), a2
+    mov     (WG_SET_RECT, a2), a2
+    calls   (a2)
 .Lbr_out:
-    ret     [d2, d3, a2, a3], 28
+    ret     [d2, d3, a2, a3], 36
+
+/* scp_draw_art_tiles(a0 = caller_sp, a1 = view, d0 = d3_base). Frame [d2,d3,a2,a3],44. */
+scp_draw_art_tiles:
+    mov     a0, a2                   /* caller_sp */
+    mov     a0, (4, sp)
+    mov     a1, (16, sp)             /* view */
+    mov     d0, (20, sp)             /* d3_base = view + 1656 */
+    /* 1. Hide all 7 stock Tile 17..20 widgets: 147, 178, 173, 145, 187, 146, 176 */
+    clr     d2
+.Lshd_loop:
+    mov     scp_hide_offs, a0
+    add     d2, a0
+    movbu   (a0), d0
+    cmp     0, d0
+    beq     .Lshd_done
+    inc     d2
+    mov     a2, a0
+    add     d0, a0
+    mov     (a0), a0
+    clr     d0
+    call    E140_GUI_SET_VISIBLE, [d2, d3, a2], 16
+    bra     .Lshd_loop
+.Lshd_done:
+    /* 2. Borrow wid 179 -> Tile 18 screen rect (562, 186, 105, 30) = {562, 186, 666, 215} */
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lm179_done
+    mov     1, d0
+    movbu   d0, (P_SCP_MOVED179, a0)
+    mov     (4, sp), a0
+    mov     (20, a0), a0             /* wid 179 */
+    mov     0x00ba0232, d0           /* x0=562, y0=186 */
+    mov     d0, (8, sp)
+    mov     0x00d7029a, d0           /* x1=666, y1=215 */
+    mov     d0, (12, sp)
+    mov     sp, a1
+    add     8, a1
+    mov     (a0), a3
+    mov     (WG_SET_RECT, a3), a3
+    calls   (a3)
+.Lm179_done:
+    /* 3. Render the 4 tiles from E140_SCP_TILE_DESC (4 x 12 B in UX_MENU_DATA_AT) */
+    mov     E140_SCP_TILE_DESC, a3
+    clr     d2                       /* i = 0..3 (saved across all 3 calls below) */
+.Ltl_loop:
+    mov     a3, (8, sp)
+    movhu   (2, a3), d0              /* prop_key */
+    movbu   (4, a3), d1              /* prop_idx */
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    mov     (8, sp), a3
+    movbu   (5, a3), d1              /* max_val */
+    cmp     d1, d0
+    bls     1f
+    clr     d0
+1:
+    asl2    d0
+    mov     (8, a3), a1              /* str_ptr_tbl */
+    add     d0, a1
+    mov     (a1), a1                 /* UTF-16LE string ptr */
+    movbu   (0, a3), d0              /* sp_off */
+    mov     (4, sp), a0              /* caller_sp */
+    add     d0, a0
+    mov     (a0), a0                 /* widget ptr */
+    mov     a0, (24, sp)
+    call    E140_FW_TEXT_SETTER, [d2, d3, a2, a3], 24
+    mov     (8, sp), a3
+    movhu   (6, a3), d0              /* style_off into d3_base (555/603/675/699) */
+    mov     (20, sp), a0             /* d3_base */
+    add     d0, a0
+    movbu   (a0), d0                 /* exact stock tile style (2 = focused black-on-yellow, 1 = white) */
+    cmp     2, d0
+    beq     2f
+    mov     1, d0
+2:
+    mov     (16, sp), a0             /* view */
+    mov     (24, sp), a1             /* widget */
+    call    E140_GUI_SET_TEXT_STYLE, [d2, a2, a3], 16
+    mov     (8, sp), a3
+    add     12, a3
+    inc     d2
+    cmp     4, d2
+    blt     .Ltl_loop
+    ret     [d2, d3, a2, a3], 44
+
+/* ux_art_slot_active() -> d0 = 1 if current PM is an assigned Film Sim ART slot, else 0. */
+ux_art_slot_active:
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lasa_no
+    movbu   (P_SD_STATE, a0), d0
+    cmp     1, d0
+    bne     .Lasa_no
+    mov     (P_LOOKS_PTR, a0), a3
+    cmp     0, a3
+    beq     .Lasa_no
+    movhu   (P_LOOKS_META, a0), d3   /* d3 = n_looks */
+    cmp     1, d3
+    blt     .Lasa_no
+    cmp     32, d3
+    bgt     .Lasa_no
+    PROP_GET  E140_PROP_PICMODE_KEY, 0
+    cmp     100, d0
+    blt     .Lasa_no
+    cmp     109, d0
+    bgt     1f
+    add     -100, d0
+    bra     2f
+1:
+    cmp     119, d0
+    blt     .Lasa_no
+    cmp     124, d0
+    bgt     .Lasa_no
+    add     -109, d0
+2:
+    mov     d0, d1
+    add     d0, d0
+    add     d1, d0                   /* d0 = art_idx * 3 */
+    mov     art_slot_tbl, a0
+    add     d0, a0
+    movbu   (0, a0), d2              /* base_slot */
+    movbu   (1, a0), d0              /* max_var */
+    mov     d0, a2
+    movbu   (2, a0), d1              /* prop_idx */
+    cmp     0, d1
+    beq     3f
+    mov     E140_PROP_ART_VAR_KEY, d0
+    mov     0, a0
+    call    E140_PROP_GETTER, [d2, d3], 12
+    cmp     1, d0
+    blt     3f
+    mov     a2, d1
+    cmp     d1, d0
+    bgt     3f
+    add     -1, d0
+    add     d0, d2                   /* slot = base_slot + var - 1 */
+3:
+    cmp     d3, d2                   /* unsigned: slot < n_looks? */
+    bcc     .Lasa_no
+    asl     6, d2
+    add     d2, a3
+    movbu   (112, a3), d0            /* name[0] != 0? */
+    cmp     0, d0
+    beq     .Lasa_no
+    mov     1, d0
+    ret     [d2, d3, a2, a3], 24
+.Lasa_no:
+    clr     d0
+    ret     [d2, d3, a2, a3], 24
+
+/* scp_sids_hook @ 0x60dea24f (7 B): populate obj+92[17..20] with Film Sim SIDs when assigned. */
+scp_sids_hook:
+    call    ux_art_slot_active, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    mov     (8, sp), a0
+    mov     890, d0                  /* Cursor 17 = Glow */
+    movhu   d0, (34, a0)
+.if ENABLE_BORDER
+    mov     878, d0                  /* Cursor 18 = Border */
+.else
+    mov     889, d0                  /* Cursor 18 = Halo Color */
+.endif
+    movhu   d0, (36, a0)
+    mov     461, d0                  /* Cursor 19 = Grain */
+    movhu   d0, (38, a0)
+    mov     463, d0                  /* Cursor 20 = Halation */
+    movhu   d0, (40, a0)
+1:
+    call    E140_SETTINGS_MGR, [], 4 /* displaced 7 B */
+    jmp     E140_SCP_SIDS_RESUME     /* 0x60dea256 */
+
+/* scp_hdr_hook @ 0x60df896e (7 B): set top-banner string ID for Film Sim cursors 17..20. */
+scp_hdr_hook:
+    mov     (24, sp), a0
+    add     1584, a0
+    movhu   (a0), d0
+    add     -17, d0
+    cmp     4, d0
+    bcc     1f                       /* cursor not in 17..20 -> stock */
+    call    ux_art_slot_active, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     1f
+    mov     (24, sp), a0
+    add     1584, a0
+    movhu   (a0), d0
+    add     -17, d0
+    add     d0, d0
+    mov     scp_hdr_ids, a0
+    add     d0, a0
+    movhu   (a0), d0
+    mov     (28, sp), a0
+    movhu   d0, (a0)
+1:
+    mov     (28, sp), a3             /* displaced 7 B */
+    clr     d0
+    add     3, a3
+    movbu   d0, (a3)
+    jmp     E140_SCP_HDR_RESUME      /* 0x60df8975 */
+
+/* scp_picker_hook @ 0x60e4d303 (7 B): open viewer=0x19 popup for Film Sim tiles 17..20. */
+scp_picker_hook:
+    call    scp_picker_open, [d2, d3, a2, a3], 52
+    jmp     E140_SCP_PICKER_RESUME   /* 0x60e4d30a */
+
+scp_picker_open:
+    mov     d1, d2
+    exthu   d2
+    cmp     890, d2
+    beq     .Lpk_glow
+.if ENABLE_BORDER
+    cmp     878, d2
+    beq     .Lpk_bdr
+.else
+    cmp     889, d2
+    beq     .Lpk_hcol
+.endif
+    cmp     461, d2
+    beq     .Lpk_grn
+    cmp     463, d2
+    beq     .Lpk_hal
+    bra     .Lpk_stock
+.Lpk_glow:
+    mov     0x70, d3
+    bra     .Lpk_chk
+.if ENABLE_BORDER
+.Lpk_bdr:
+    mov     0x77, d3
+    bra     .Lpk_chk
+.else
+.Lpk_hcol:
+    mov     0x6e, d3
+    bra     .Lpk_chk
+.endif
+.Lpk_grn:
+    mov     0x69, d3
+    bra     .Lpk_chk
+.Lpk_hal:
+    mov     0x6d, d3
+.Lpk_chk:
+    call    ux_art_slot_active, [d2, d3, a2, a3], 24
+    cmp     0, d0
+    beq     .Lpk_stock
+    mov     d2, (28, sp)             /* preserve sid & label across UI_MALLOC */
+    mov     d3, (32, sp)
+    mov     228, d0
+    call    E140_UI_MALLOC, [], 4
+    cmp     0, a0
+    beq     .Lpk_ret
+    mov     (28, sp), d2
+    mov     (32, sp), d3
+    mov     d2, (4, sp)              /* {sid, 0x05, sid, 0x19, label, 0} (type 5 = vertical list: up/down + main_dial) */
+    mov     0x05, d0
+    mov     d0, (8, sp)
+    mov     d2, (12, sp)
+    mov     0x19, d0
+    mov     d0, (16, sp)
+    mov     d3, (20, sp)
+    clr     d0
+    mov     d0, (24, sp)
+    mov     d2, d0                   /* d0 = state (= sid), a0 = 228 B obj */
+    call    E140_SCREEN_BUILD, [d3, a2, a3], 52
+    ret     [d2, d3, a2, a3], 52
+.Lpk_stock:
+    mov     18, d0
+    mov     d2, d1
+    call    E140_GROUP_STATE_LOOKUP, [d2, d3, a2, a3], 52
+.Lpk_ret:
+    ret     [d2, d3, a2, a3], 52
 
 /* ============================================================================
  * 8. Global OSD Icon Draw Hook (0x60d05896 -> osd_icon_hook)
@@ -1820,6 +2600,26 @@ oi_rle_encode_row:
     clr     d0
     ret     [d2, d3, a2, a3], 24
 
+.if ENABLE_CC_NAME
+/* 0x0913 (Main Menu Picture Mode list): "@A042@Color: " (26 B) + up to 15 chars
+   (30 B) + NUL (2 B) = 58 B -> dedicated 64 B Sec 6 ext buffer (avoids P_RING_BUF
+   overflow into P+240..249 and keeps ux_grain_level at its frozen v0.4.1 address). */
+.Lcc_menu_emit:
+    mov     E140_CC_MENU_BUF, a1
+    mov     a1, a3                   /* save start ptr in a3 */
+    mov     .Ls_cc_menu_pfx, a2
+1:
+    movhu   (a2), d0
+    cmp     0, d0
+    beq     2f
+    movhu   d0, (a1)
+    add     2, a2
+    add     2, a1
+    bra     1b
+2:
+    jmp     .Lcp_name
+.endif
+
 /* ============================================================================
  * Read-only Data Tables (never executed)
  * ============================================================================ */
@@ -1984,6 +2784,20 @@ ux_custom_str_tbl:
     .hword 0x7f28, (.Ls_clarity - ux_str_pool)
     .hword 0x7f29, (.Ls_sharpness - ux_str_pool)
     .hword 0x7f2a, (.Ls_camera - ux_str_pool)
+.if ENABLE_BORDER
+    .hword 0x7f2b, (.Ls_border - ux_str_pool)
+    .hword 0x7f2c, (.Ls_white_1 - ux_str_pool)
+    .hword 0x7f2d, (.Ls_white_2 - ux_str_pool)
+    .hword 0x7f2e, (.Ls_white_3 - ux_str_pool)
+    .hword 0x7f2f, (.Ls_white_4 - ux_str_pool)
+    .hword 0x7f30, (.Ls_white_5 - ux_str_pool)
+    .hword 0x7f31, (.Ls_black_1 - ux_str_pool)
+    .hword 0x7f32, (.Ls_black_2 - ux_str_pool)
+    .hword 0x7f33, (.Ls_black_3 - ux_str_pool)
+    .hword 0x7f34, (.Ls_black_4 - ux_str_pool)
+    .hword 0x7f35, (.Ls_black_5 - ux_str_pool)
+    .hword 0x7f36, (.Ls_border_off - ux_str_pool)
+.endif
     .hword 0, 0
 
 ux_str_tbl:
@@ -2097,6 +2911,38 @@ ux_str_pool:
     .hword 'H','i','g','h','l','i','g','h','t',' ','T','i','n','t',0
 .Ls_highlight_amt:
     .hword 'H','i','g','h','l','i','g','h','t',' ','A','m','o','u','n','t',0
+.if ENABLE_BORDER
+.Ls_border:
+    .hword 'B','o','r','d','e','r',0
+.Ls_white_1:
+    .hword 'W','h','i','t','e',' ','+','1',0
+.Ls_white_2:
+    .hword 'W','h','i','t','e',' ','+','2',0
+.Ls_white_3:
+    .hword 'W','h','i','t','e',' ','+','3',0
+.Ls_white_4:
+    .hword 'W','h','i','t','e',' ','+','4',0
+.Ls_white_5:
+    .hword 'W','h','i','t','e',' ','+','5',0
+.Ls_black_1:
+    .hword 'B','l','a','c','k',' ','-','1',0
+.Ls_black_2:
+    .hword 'B','l','a','c','k',' ','-','2',0
+.Ls_black_3:
+    .hword 'B','l','a','c','k',' ','-','3',0
+.Ls_black_4:
+    .hword 'B','l','a','c','k',' ','-','4',0
+.Ls_black_5:
+    .hword 'B','l','a','c','k',' ','-','5',0
+.Ls_border_off:
+    .hword 'B','o','r','d','e','r',':',' ','O','f','f',0
+.endif
+
+.if ENABLE_CC_NAME
+    .balign 2
+.Ls_cc_menu_pfx:
+    .hword '@','A','0','4','2','@','C','o','l','o','r',':',' ',0
+.endif
 
     .balign 2
 art_var62_ids:
@@ -2118,6 +2964,21 @@ scp_tag_ids:
     .hword 0x0b16, 0x0b17, 0x0b18, 0x0b19, 0x0b1a, 0x0b1b, 0x0b1c, 0x06df
     .hword 0x0b1d, 0x0b1e, 0x0b1f, 0x0b20, 0x0b21, 0x0b22, 0x0b23, 0x0b24
     .hword 0x0b25, 0x0b26, 0x0b27, 0x0b28, 0x0d5a, 0x0d5b, 0x0da7
+
+scp_hdr_ids:
+    .hword 0x7f25                    /* Cursor 17: "Glow" */
+.if ENABLE_BORDER
+    .hword 0x7f2b                    /* Cursor 18: "Border" */
+.else
+    .hword 0x7f00                    /* Cursor 18: "Halo Color" */
+.endif
+    .hword 0x0249                    /* Cursor 19: "Grain" */
+    .hword 0x024a                    /* Cursor 20: "Halation" */
+
+scp_hide_offs:
+    /* caller_sp offsets of stock Tile 17..20 widgets: 147, 178, 173, 145, 187, 146, 176 */
+    .byte 40, 100, 48, 80, 76, 72, 68, 0
+    .balign 2
 
 oi_var31_ids:
     /* 31 slots 50x38 (0x6114cb18) */

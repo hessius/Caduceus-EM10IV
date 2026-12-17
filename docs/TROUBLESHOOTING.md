@@ -25,7 +25,7 @@ not flash anything else.
 
 - The build may not contain `safety_step3_text`; use the release build.
 - The update may not have been applied (check the LED sequence).
-- The version box is only 3 characters wide: `Caduceus 0.1` is expected for v0.1.0.
+- The version box is only 3 characters wide: `Caduceus 0.5` is expected for v0.5.0.
 
 ## Looks do not appear / are not applied
 
@@ -34,8 +34,8 @@ Check, in order:
 1. `EM10MOD/LOOKS.BIN` exists at the card root (not inside `DCIM/`).
 2. The file is a valid **v3/v4** Control Panel export; a truncated or renamed JPEG will be ignored.
 3. You are in the right UX:
-   - `v0.1.0` release is the **ART Filter** build. Use *Art Filter → ART1..*.
-   - The Color Creator build (`--ux color_creator`) applies looks only in *Color Creator*.
+   - `v0.5.0` includes both the **Art Filter** menu (full film look) and **Color Creator** (colour only) by default.
+   - Builds made with `--art-only` apply looks in *Art Filter* only and leave *Color Creator* stock.
 4. The slot is inside the pack:
    - ART: slots `0..min(n,31)-1`; higher slots keep the stock ART effect.
    - Color Creator: Hue `0..min(n,30)-1`; higher Hues keep stock Color Creator.
@@ -74,30 +74,40 @@ Your looks and captures are unaffected; this only changes the hidden stock setti
 
 ## Color Creator shows a colour tint I did not ask for
 
-`v0.1.0` bypasses the stock Color Creator **hue-wheel tint** for active looks, but the camera's own WB
+Caduceus bypasses the stock Color Creator **hue-wheel tint** for active looks, but the camera's own WB
 fine-tune still applies. Set WB shift to zero if you want a neutral comparison. Full matrix calibration is
 tracked in issue #16.
 
 ## Which build do I have?
 
-| Feature | `art_filter` | `color_creator` |
-|---|---|---|
-| ART1..ART16 (31 slots) + names | ✅ | ❌ (stock ART) |
-| Color Creator Hue 0..29 | ❌ (stock CC) | ✅ |
-| `EM10MOD/LOOKS.BIN` auto-load | ✅ | ✅ |
-| Stock fallback without `LOOKS.BIN` | ✅ | ✅ |
+*Setup → Firmware* shows the version, for example **Caduceus 0.5**. It can't show which options or which test build you
+have. For that, open `BUILD_INFO.txt` in the folder you built: it lists the version and everything included.
 
-The `v0.1.0` release edits are the `art_filter` build.
+## The camera crashed or restarted by itself
 
-## Reporting a problem
+1. If it doesn't respond, take the battery out and put it back.
+2. Start the camera with the same card in, and wait about 10 seconds.
+3. On a computer, look for `EM10MOD/CRASH.BIN` on the card. It is only saved if the card also has a valid `LOOKS.BIN`,
+   and not every crash leaves one.
+4. [Open an issue](https://github.com/hessius/Caduceus-EM10IV/issues): attach `CRASH.BIN` and `BUILD_INFO.txt`, and say what
+   you did just before.
 
-Please include:
+`CRASH.BIN` holds technical data about what the firmware was doing. It contains no photos. A `CRASH.BIN` that
+appears without a crash you noticed is worth reporting too.
 
-- Camera model and firmware (*Setup → Firmware*).
-- Build tag + `SHA256SUMS.txt` hash of `DCOLYMP/E1409999.BIN`.
-- Whether a Stock Restore round-trip works.
-- `EM10MOD/CADLOG.TXT` (with `DEBUG.TXT`) if the camera boots.
-- What you did, what you expected, what happened — with a JPEG + `.ORF` pair if it is a colour issue.
+## A video stutters
 
-Open an issue at <https://github.com/hessius/Caduceus-EM10IV/issues>. Never attach an Olympus firmware
-`.BIN`; a patched build hash plus `edits.json` is enough to reproduce.
+- **Only in the camera, recorded at 150 Mbit/s:** the file is fine. Play it on a computer.
+- **On a computer too:** check *Setup → Firmware*. Versions before 0.5 recorded some looks at 10 frames per second or
+  less. If you have 0.5, report it with the look, resolution and frame rate.
+
+## A video has no sound
+
+- Looks in the two Diorama slots (Neon Night and Teal & Orange in the starter pack) record video without sound. Pick the
+  same look in **Color Creator** instead; the video then has sound.
+
+## A photo has no border
+
+- Borders are added only to JPEGs taken with a look from the Art menu: not to RAW files, videos, Color Creator photos,
+  stock Art Filters, or RAW files converted in the camera.
+- Check that **Border** in the Art menu isn't **Off**. One setting applies to all looks.

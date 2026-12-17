@@ -1,0 +1,25 @@
+{
+  "caduceus-write-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|.*apply_edits",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "caduceus-context-watchdog": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/context_guard.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

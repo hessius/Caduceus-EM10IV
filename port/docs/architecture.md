@@ -62,7 +62,7 @@ Every single byte of injected code and static constants stays strictly inside **
 
 | Proven Section Tail | Range (4B-Aligned) | Usable Capacity | Planned Phase 3 Consumer(s) |
 |---|---|---|---|
-| **Section 3** (`bit 2`) | `0x605b18c0 .. 0x605b2000` | `1,856 B` | `feature_sd_loader` (copied early in boot sequence `1,7,2,3,...`), path literals (`C:\EM10MOD\LOOKS.BIN`), parser/fallback stub |
+| **Section 3** (`bit 2`) | `0x605b18c0 .. 0x605b2000` | `1,856 B` | `feature_sd_loader` (copied in boot sequence `1,2,3,...` (corrected 2026-12-15)), path literals (`C:\EM10MOD\LOOKS.BIN`), parser/fallback stub |
 | **Section 1** (`bit 0`) | `0x60210078 .. 0x60210800` | `1,928 B` | `feature_film_sims` (`color_selector_hook @ 0x603bd332`, `tone_lut_build` / `dev_stage1_ccm` hooks, active look resolver) |
 | **Section 6** (`bit 5`) | `0x6121bd88 .. 0x6121c000` | `632 B` | `safety_step3_text` (`fw_viewer_draw` custom version label), `feature_debug_log` (`DEBUG.TXT -> CADLOG.TXT`) |
 | **Section 7** (`bit 6`) | `0x61378c68 .. 0x61379000` | `920 B` | Color Creator UI / wheel label or slot lookup extension (Option A) |

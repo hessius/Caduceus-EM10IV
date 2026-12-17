@@ -15,6 +15,10 @@ Options (the feature table in docs/INSTALL.md lists every feature):
   --art-only       leave Color Creator stock; looks only in the Art menu
   --no-video-rot   leave out vertical-video rotation
   --movie-4k-150   record 4K at 150 Mbit/s instead of 100 (needs a V30 card)
+  --no-xpan        leave out XPan (65:24) and 21:9 photo formats
+  --no-movie-log   leave out Log video (movie mode + Picture Mode Muted)
+  --no-border      leave out photo borders
+  --no-crash-log   leave out the crash logger
   --ir-swap        swap red and blue, for infrared-converted cameras only
 
 Every combination is stored next to the recipe (variants.json), so options need no toolchain
@@ -37,19 +41,22 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "port/scripts"))
 import build_em10iv as b  # noqa: E402
 
-RELEASE_TAG = "v0.4.1"
+RELEASE_TAG = "v0.5.0"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
 CC_ENTRY, ART_ENTRY = "full-ux", "full-art"
 # --features names from older installer versions: opt-ins, and names that are now always built in
 FEATURE_ALIASES = {"ir-swap": "ir_swap", "movie-4k-150": "movie_4k_150"}
 ALWAYS_ON = {"video-rot", "base-curve", "lcd-tint", "grain", "halation", "halation-cpu",
-             "sec6-ext", "art-atlas", "art-ux"}
+             "sec6-ext", "art-atlas", "art-ux", "exif-name"}
 # (flag or entry, question, release default comes from the recipe)
 QUESTIONS = [
     ("color_creator", "Color Creator looks: the colour-only way to use each look (n = Art menu only)"),
     ("video_rot", "Upright vertical videos: clips filmed with the camera on its side play the right way up"),
     ("movie_4k_150", "4K movies at 150 Mbit/s instead of 100 (needs a V30 card)"),
+    ("border", "Photo borders: white or black frames, off until you pick one in the camera's Art menu"),
+    ("xpan", "XPan (65:24) and 21:9 photo formats"),
+    ("movie_log", "Log video: in movie mode, Picture Mode 'Muted' records a flat picture for colour grading"),
     ("ir_swap", "IR swap: swaps red and blue. ONLY for infrared-converted cameras"),
 ]
 
@@ -93,6 +100,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--art-only", action="store_true", help="leave Color Creator stock (looks in the Art menu only)")
     ap.add_argument("--no-video-rot", action="store_true", help="leave out vertical-video rotation")
     ap.add_argument("--movie-4k-150", action="store_true", help="4K at 150 Mbit/s (needs a V30 card)")
+    ap.add_argument("--xpan", action="store_true", help="include XPan (65:24) and 21:9 photo formats (default on)")
+    ap.add_argument("--no-xpan", action="store_true", help="leave out XPan (65:24) and 21:9 photo formats")
+    ap.add_argument("--movie-log", action="store_true", help="include Log video in Picture Mode Muted (default on)")
+    ap.add_argument("--no-movie-log", action="store_true", help="leave out Log video (movie mode + Picture Mode Muted)")
+    ap.add_argument("--no-border", action="store_true", help="leave out photo borders")
+    ap.add_argument("--no-crash-log", action="store_true", help="leave out the crash logger (EM10MOD/CRASH.BIN)")
     ap.add_argument("--ir-swap", action="store_true", help="infrared-converted cameras only: swap red and blue")
     ap.add_argument("--recipe", type=Path, default=RECIPE, help=argparse.SUPPRESS)  # tests: another committed recipe
     ap.add_argument("--features", help=argparse.SUPPRESS)  # older comma-separated form: ir-swap,movie-4k-150
@@ -106,7 +119,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         if name in FEATURE_ALIASES:
             setattr(args, FEATURE_ALIASES[name], True)
         elif name not in ALWAYS_ON:
-            ap.error(f"unknown feature {name!r}; options are --art-only, --no-video-rot, --movie-4k-150, --ir-swap")
+            ap.error(f"unknown feature {name!r}; options are --art-only, --no-video-rot, "
+                     "--movie-4k-150, --no-xpan, --no-movie-log, --no-border, --no-crash-log, --ir-swap")
+    if args.xpan and args.no_xpan:
+        ap.error("--xpan and --no-xpan are mutually exclusive")
+    if args.movie_log and args.no_movie_log:
+        ap.error("--movie-log and --no-movie-log are mutually exclusive")
     if args.film_entry in ("art-mode", ART_ENTRY):
         args.art_only = True
     elif args.film_entry not in (None, CC_ENTRY, "both", "full-ux"):
@@ -151,15 +169,13 @@ def main(argv: list[str] | None = None) -> int:
     # Current choices: the release's defaults, changed by the command-line options.
     choice = {f: f in base_flags for f in b.OPTIONAL_RELEASE_FLAGS}
     choice["color_creator"] = entry == CC_ENTRY
-    given = args.art_only or args.no_video_rot or args.movie_4k_150 or args.ir_swap
+    turn_off = [f for f in ("video_rot", "xpan", "movie_log", "border", "crash_log") if getattr(args, "no_" + f)]
+    turn_on = [f for f in ("movie_4k_150", "xpan", "movie_log", "ir_swap") if getattr(args, f)]
+    given = args.art_only or turn_off or turn_on
     if args.art_only:
         choice["color_creator"] = False
-    if args.no_video_rot:
-        choice["video_rot"] = False
-    if args.movie_4k_150:
-        choice["movie_4k_150"] = True
-    if args.ir_swap:
-        choice["ir_swap"] = True
+    choice.update({f: False for f in turn_off})
+    choice.update({f: True for f in turn_on})
     if not given and not args.yes and sys.stdin.isatty():
         print("Options (press Enter to keep the release's choice):")
         for key, question in QUESTIONS:
@@ -173,6 +189,16 @@ def main(argv: list[str] | None = None) -> int:
     flags = [f for f in b.RELEASE_FLAG_MODULES if f in fixed or choice.get(f)]
     key = b.variant_key(want_entry, flags)
     base_key = b.variant_key(entry, base_flags)
+
+    def cannot_build(reason: str) -> int:
+        print(f"\nThis combination of options can't be built for {rel['tag']}: it does not fit in the camera's",
+              file=sys.stderr)
+        print(f"free patch space. ({reason})", file=sys.stderr)
+        print("Nothing was built. Change one option, or run without options for the published release.", file=sys.stderr)
+        return 2
+
+    if key != base_key and key in stored.get("unavailable", {}):
+        return cannot_build(stored["unavailable"][key])
     if key != base_key and key not in stored["variants"] and not b.AS.exists():
         print(f"{args.recipe.parent.name} has no stored build for {key} and the MN10300 toolchain is missing,",
               file=sys.stderr)
@@ -193,6 +219,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Color Creator looks: {onoff(choice['color_creator'])}")
     print(f"  Vertical-video rotation: {onoff(choice['video_rot'])}")
     print(f"  4K at 150 Mbit/s: {onoff(choice['movie_4k_150'])}")
+    print(f"  Photo borders: {onoff(choice['border'])}")
+    print(f"  XPan and 21:9 photo formats: {onoff(choice['xpan'])}")
+    print(f"  Log video in Muted: {onoff(choice['movie_log'])}")
+    print(f"  Crash logger: {onoff(choice['crash_log'])}")
     print(f"  IR swap: {onoff(choice['ir_swap'])}")
     if choice["ir_swap"]:
         print("WARNING: IR swap is for infrared-converted cameras only. On a normal camera, red and blue swap.")
@@ -210,6 +240,17 @@ def main(argv: list[str] | None = None) -> int:
             print("Nothing built.")
             return 1
     by_kind = load_stock(stock_path, cfg)
+    custom = None
+    if key != base_key and key not in stored["variants"]:  # no stored combination: build from source first
+        tag = f"{rel['tag']}-custom"
+        try:
+            custom = b.build_release_spec(cfg, by_kind, tag, rel["ux"], rel["fw_version"], want_entry,
+                                          [b.RELEASE_FLAG_MODULES[f] for f in flags],
+                                          recipe.get("layout", "legacy"))
+        except RuntimeError as exc:
+            if not b.is_fit_error(exc):
+                raise
+            return cannot_build(str(exc))
     if args.out.exists():
         shutil.rmtree(args.out)
 
@@ -217,10 +258,8 @@ def main(argv: list[str] | None = None) -> int:
         out = b.apply_release(cfg, by_kind, args.recipe, args.out)
     elif key in stored["variants"]:
         out = b.apply_release(cfg, by_kind, args.recipe, args.out, variant=key)
-    else:  # an older recipe without this stored combination: build from source
-        tag = f"{rel['tag']}-custom"
-        spec, _rows, ux = b.build_release_spec(cfg, by_kind, tag, rel["ux"], rel["fw_version"], want_entry,
-                                               [b.RELEASE_FLAG_MODULES[f] for f in flags])
+    else:  # an older recipe without this stored combination: built from source above
+        spec, _rows, ux = custom
         spec["release"]["variant"] = key
         out = b._write_release_tree(cfg, by_kind, spec, args.out, tag=tag, fw_version=rel["fw_version"], ux=ux)
 

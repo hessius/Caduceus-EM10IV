@@ -56,6 +56,8 @@
 .global p_get
 .global p_ensure
 .global looks_load
+.global debug_log
+.global gate_exit
 .global strings_start
 
 _start:
@@ -227,7 +229,11 @@ sd_gate:
 
 do_debug:
     mov  a3,a0
+.if ENABLE_CRASH_LOG
+    jmp  E140_CL_FIRST
+.else
     call debug_log,[d2,d3,a2,a3],36
+.endif
 
 gate_exit:
     add  16,sp

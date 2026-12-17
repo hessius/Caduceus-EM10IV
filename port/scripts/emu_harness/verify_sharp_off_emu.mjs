@@ -87,7 +87,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_sharp_off'], version='0.3', film_entry='art-mode')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_art_ux_sharp_off'], version='0.3', film_entry='art-mode')
 json.dump(spec, open(${JSON.stringify(EDITS)}, 'w'))
 `]);
 if (!process.env.E140_EDITS_CC) run('python3', ['-c', `
@@ -95,7 +95,7 @@ import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
-spec, _, _ = b.build_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_sharp_off'], version='0.4', film_entry='both')
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['caduceus_both_full_ux_sharp_off'], version='0.4', film_entry='both')
 json.dump(spec, open(${JSON.stringify(CC_EDITS)}, 'w'))
 `]);
 run('python3', ['port/scripts/emu_harness/make_looks_bin.py', '--fixtures-dir', FIX]);

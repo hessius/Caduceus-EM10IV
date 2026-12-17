@@ -34,3 +34,6 @@ firmware/
 SD card files/
 
 # Local camera-test artifacts (firmware, LOOKS packs, screenshots); never commit.
+
+# Agent worktrees (local only)
+.worktrees/

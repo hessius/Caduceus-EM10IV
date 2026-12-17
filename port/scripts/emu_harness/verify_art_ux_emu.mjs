@@ -25,6 +25,7 @@
  *        - 0x04a9 (unassigned), 0x047b (P mode), 0x0970 stay stock (fmt != 10)
  *        - Missing LOOKS.BIN -> all badge RIDs stay stock (fmt != 10)
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,11 +34,15 @@ import { spawnSync } from 'node:child_process';
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
-const EDITS = process.env.E140_EDITS || '/tmp/caduceus_both_full_ux.json';
+const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
+if (!fs.existsSync(EDITS)) {
+  console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
+  process.exit(2);
+}
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_art_ux_card.bin';
-const LOOKS = '/tmp/e140_art_ux_looks.bin';
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_art_ux_card.bin');
+const LOOKS = tp('e140_art_ux_looks.bin');
 
 const OSD_STR_GET = 0x60d0c550;
 const GF_DEV_ENTRY = 0x60368bb8;
@@ -251,9 +256,14 @@ console.log('=== verify_art_ux_emu ===');
       assert.equal(parseInt(r.debug.regs.a2, 16) >>> 0, a2Ptr, `sb icon 0x${site.toString(16)} must preserve a2`);
       return parseInt(r.debug.regs.d0, 16) | 0;
     };
-    assert.equal(runSbRows(69), 5, 'Pop Art (69) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.equal(runSbRows(70), 5, 'Soft Focus (70) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.equal(runSbRows(74), 5, 'Grainy Film (74) with LOOKS.BIN must expose 5 ART sidebar rows');
+    const uxSpec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+    const hasExtSb = uxSpec.edits.some((e) => /ux_art_sb_row5\b/.test(e.why || ''));
+    const wantSbRows = hasExtSb
+      ? 5 + 5 + ((uxSpec.modules || []).includes('feature_sharp_off') ? 1 : 0) + ((uxSpec.modules || []).includes('feature_border') ? 1 : 0)
+      : 5;
+    assert.equal(runSbRows(69), wantSbRows, `Pop Art (69) with LOOKS.BIN must expose ${wantSbRows} ART sidebar rows`);
+    assert.equal(runSbRows(70), wantSbRows, `Soft Focus (70) with LOOKS.BIN must expose ${wantSbRows} ART sidebar rows`);
+    assert.equal(runSbRows(74), wantSbRows, `Grainy Film (74) with LOOKS.BIN must expose ${wantSbRows} ART sidebar rows`);
     assert.deepEqual(runSbRowItem(0x60d5e89b, 0x60d5e8a2), { pc: 0x60d5ea26, sidOut: 461 });
     assert.deepEqual(runSbRowItem(0x60d5e923, 0x60d5e92a), { pc: 0x60d5ea26, sidOut: 463 });
     assert.deepEqual(runSbRowItem(0x60d5e996, 0x60d5e99d), { pc: 0x60d5ea26, sidOut: 889 });
@@ -336,10 +346,10 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(sfIcon.text, 'Velvia 50');
     assert.equal(gfMenu.text, 'Acros 100');
     assert.equal(ph.text, 'Pin Hole');
-    // #117: ART+CC builds name the Color Creator string after the CC Hue's look (Hue 0 here);
-    // ART-only builds keep it stock.
+    // #117: ART+CC builds name the Color Creator string after the CC Hue's look (Hue 0 here)
+    // with "C:" prefix; ART-only builds keep it stock.
     const ccEntry = spec.edits.some((e) => String(e.addr).toLowerCase() === '0x61227800');
-    assert.equal(cc.text, ccEntry ? LOOK_SPECS[0].name : 'Color Creator');
+    assert.equal(cc.text, ccEntry ? `C:${LOOK_SPECS[0].name}` : 'Color Creator');
     // Verify rotating pointers don't collide across consecutive calls
     assert.notEqual(sf.ptr, lt.ptr);
     assert.notEqual(lt.ptr, gf.ptr);
@@ -628,6 +638,8 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(getOsdStr(s, 0x0afc).text, 'Color Filter: None');
     assert.equal(getOsdStr(s, 0x0b01).text, 'Normal Monochrome');
     assert.equal(getOsdStr(s, 0x0b0e).text, 'N:None');
+    assert.equal(getOsdStr(s, 0x04f6).text, 'Color Creator');
+    assert.equal(getOsdStr(s, 0x0913).text, '@A042@Color Creator');
     // Custom 0x7f00..0x7f05 Halo Color strings always resolve cleanly (never hit LANG_BANK_GET)
     assert.equal(getOsdStr(s, 0x7f00).text, 'Halo Color');
     assert.equal(getOsdStr(s, 0x7f02).text, 'Color: Red');

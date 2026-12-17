@@ -233,8 +233,8 @@ the look the Hue selects:
 
 | String id | Stock text | With a look at Hue < n |
 |---|---|---|
-| `0x04f6` | `Color Creator` | look name |
-| `0x0913` | `@A042@Color Creator` | `@A042@` + look name (icon kept) |
+| `0x04f6` | `Color Creator` | `"C:<look>"` (`C:` + look name; 48 B `P_RING_BUF`) |
+| `0x0913` | `@A042@Color Creator` | `"@A042@Color: <look>"` (`@A042@Color: ` + look name; 64 B `E140_CC_MENU_BUF` in Sec 6 ext) |
 
 Hue ≥ n or no `LOOKS.BIN` → stock text. **Decided 2026-12-14: showing the name in the Super Control Panel is
 sufficient**. `camera-tested` 2026-12-14 on `v0.4.1-test-cc2`: shown (after a reflash; the first session showed

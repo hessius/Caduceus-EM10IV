@@ -22,6 +22,7 @@
  *        - Clarity (effect_id=3, str=1..5 -> C11 A=1100..1420, signed negative B=-76..-396; C12 A=0, B=1024).
  *        - Stock Soft Focus (0x01010065) & Real ART Picture Mode selection (Pop Art II / Soft Focus).
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,9 +33,9 @@ const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/sessi
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_halation/edits.json');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_halation_card.bin';
-const LOOKS = '/tmp/e140_halation_looks.bin';
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_halation_card.bin');
+const LOOKS = tp('e140_halation_looks.bin');
 
 const GF_DEV_ENTRY = 0x60368bb8;
 const GF_MOD_ENTRY = 0x60368b3f;
@@ -278,7 +279,7 @@ await runWithSession(true, async (s) => {
 
   // 1c. Negative controls
   for (const [label, opts] of [
-    ['flags=0x40', { key: 2, flags: 0x40 }],
+    ['flags=0x40', { key: 2, flags: 0x4000 }],
     ['split=2', { key: 2, split: 2 }],
     ['job12=2', { key: 2, job12: 2 }],
     ['type 0x10', { key: 2, jobType: 0x10 }],

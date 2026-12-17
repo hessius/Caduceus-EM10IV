@@ -24,11 +24,18 @@ def main() -> int:
     cfg = b.load_cfg()
     _, _, by_kind = b.check_stock_and_decode(cfg)
     bad = 0
-    for key in sorted(stored["variants"]):
+    keys = sorted(stored["variants"])
+    jobs = []
+    for key in keys:
         entry, opts = key.split(":")
-        flags = [f for f in b.RELEASE_FLAG_MODULES if f in fixed or f in opts.split(",")]
-        spec, _, _ = b.build_release_spec(cfg, by_kind, rel["tag"], rel["ux"], rel["fw_version"], entry,
-                                          [b.RELEASE_FLAG_MODULES[f] for f in flags])
+        jobs.append((entry, [f for f in b.RELEASE_FLAG_MODULES if f in fixed or f in opts.split(",")]))
+    specs = b.build_specs_parallel(cfg, by_kind, rel["tag"], rel["ux"], rel["fw_version"],
+                                   base.get("layout", "legacy"), rel.get("notes"), jobs)  # legacy recipes: no "layout" key
+    for key, (spec, reason) in zip(keys, specs):
+        if spec is None:
+            bad += 1
+            print(f"BAD {key}: {reason}")
+            continue
         got = b.resolve_variant(base, stored, key)
         got["release"].pop("variant")
         spec.pop("allowlisted_sites", None)

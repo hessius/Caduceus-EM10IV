@@ -62,21 +62,36 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_C11_RET": hex(C11_RET),
         "E140_C11_EXIT": hk_c11["exit"],
         "ENABLE_GRAIN": has_grain,
+        # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
+        "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "ENABLE_HALATION_CPU": has_halation_cpu,
+        # rc7 camera report (border gone on Split Glow with Halation High): see ART_FX_FLAGS in halation.s
+        "ENABLE_FX_CLEAR": int(helpers.get("layout") != "legacy-frozen"),
     }
-    _, pre = assemble_asm(src, CODE_AT, syms, audit=False)
+    # #51 v2 layout: all three hooks are gated (Sec 2 sites), so the code moves out of the Sec 7 tail into
+    # the allocator's Sec 6 extension window.
+    reloc = helpers.get("reloc")
+    code_at = CODE_AT
+    if reloc is not None:
+        sized, _ = assemble_asm(src, CODE_AT, syms, audit=False)
+        code_at = reloc.allocate("feature_halation", len(sized))
+    _, pre = assemble_asm(src, code_at, syms, audit=False)
     blob, out = assemble_asm(
-        src, CODE_AT, syms, code_ranges=[(CODE_AT, pre["hl_data"])], audit=True
+        src, code_at, syms, code_ranges=[(code_at, pre["hl_data"])], audit=True
     )
-    code_limit = 0x61378E54 if has_halation_cpu else CODE_LIMIT
-    if CODE_AT + len(blob) > code_limit:
-        raise RuntimeError(
-            f"feature_halation overflow: {len(blob)} B > {code_limit - CODE_AT} B"
-        )
+    if reloc is not None:
+        if len(blob) != reloc.placements[-1].size:
+            raise RuntimeError(f"feature_halation size changed at its relocated base: {len(blob)} B")
+    else:
+        code_limit = 0x61378E54 if has_halation_cpu else CODE_LIMIT
+        if CODE_AT + len(blob) > code_limit:
+            raise RuntimeError(
+                f"feature_halation overflow: {len(blob)} B > {code_limit - CODE_AT} B"
+            )
 
     edits = [{
         "kind": "0x100",
-        "addr": f"0x{CODE_AT:08x}",
+        "addr": f"0x{code_at:08x}",
         "expect": "ff" * len(blob),
         "new": blob.hex(),
         "why": (

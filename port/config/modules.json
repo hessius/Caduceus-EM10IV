@@ -177,7 +177,8 @@
         "color-wheel",
         "both"
       ],
-      "description": "Shared look core + selectable ART / Color Wheel entry points (#36)."
+      "description": "Shared look core + selectable ART / Color Wheel entry points (#36).",
+      "reloc_v2": "core -> Sec 6 ext #51 window (allocator) unless feature_base_curve; entry_cc Sec 3, labels Sec 9 stay"
     },
     "feature_base_curve": {
       "kind": "feature",
@@ -280,7 +281,8 @@
         "0x603ad6db",
         "0x603adcfd"
       ],
-      "description": "Experimental per-look Bloom / Halation Tint / Clarity via job flag 0x80 + Combiner 11/12 (#99)."
+      "description": "Experimental per-look Bloom / Halation Tint / Clarity via job flag 0x80 + Combiner 11/12 (#99).",
+      "reloc_v2": "code -> Sec 6 ext #51 window (allocator)"
     },
     "feature_halation_cpu": {
       "kind": "feature",
@@ -308,7 +310,8 @@
         "0x6005b241",
         "0x6005bcfd"
       ],
-      "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99)."
+      "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99).",
+      "reloc_v2": ".hlc_entry/.hlc_passb/.hlc_hot/.hlc_box/.hlc_ztab -> Sec 6 ext #51 window (allocator)"
     },
     "feature_sec6_ext": {
       "kind": "infra",
@@ -436,6 +439,145 @@
         "0x61308ad0"
       ],
       "description": "Vertical video (build flag --video-rot, #125): one hook on the AVM command dispatch 0x603e0f40 latches the orientation getter 0x6006d167 at REC_START into byte 0x6203c8ba and clears it after REC_FREE (stock case replayed); the video tkhd serialiser hook 0x61308ad0 writes the matching 9-word matrix into the trak's tkhd struct. Both sites gated; code Sec 6 ext 0x6122b400..0x6122b580."
+    },
+    "feature_movie_log": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 48,
+      "hooks": [
+        "0x6031c64e"
+      ],
+      "description": "Movie Log (build flag --movie-log, #124): in movie mode, picture mode Muted sets record +929 = 2 at its sole writer 0x6031c64e (gated), so the firmware's hidden OM-Log movie mode (effect id 2001: log gamma 0x604f59a8, identity tone, picture params zeroed) records instead of Muted. Stills and other modes stock. Code Sec 6 ext 0x6122bc00..0x6122c000."
+    },
+    "feature_rs_probe": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 96,
+      "hooks": [
+        "0x602ac1c2"
+      ],
+      "description": "Camera probe (diagnostic build flag --rs-probe, #123 H2): wraps the per-capture readout decider call 0x602ac1c2 (gated) and forces rs_flg 0x6223d972 = 1 only at M (sid 24 == 6), Tv 3072 (1/4000), single frame, strobe off, not silent, no dark-frame NR. Everything else stock; no AE change. Code Sec 6 ext 0x6122bc40..0x6122c000."
+    },
+    "feature_aspect_pano": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "estimated_bytes": 896,
+      "hooks": [
+        "0x60dcf86d",
+        "0x60df0298",
+        "0x60df0463",
+        "0x60e276e9",
+        "0x60e3075f"
+      ],
+      "description": "XPan 65:24 (Panorama) and 21:9 (Wide) still aspects (build flag --xpan, #38): hidden ids 6/7 repurposed. Validator sid 270 -> new list [1,3,2,4,9,6,7] (7 B, Sec 1 tail 0x602107f8); menu/SCP option lists (text), SCP strip row-16 lists (icons + inline 'XPan'/'21:9') and the 7-column size readout table in Sec 6 ext 0x6122b700 (readout 0x60e9f01d retargeted); capture size tables, ORF frame, UI 640-class switches S1-S6/S10 (in place); live view/AF/AE treat 6/7 as 16:9 (ratio pairs, CapThr S7-S9, AF chains/window rows in place; AF selector/frame/metering/selected-point lookups via 5 Sec 6 hooks -> stubs 0x6122b600). See port/docs/xpan_aspect.md."
+    },
+    "feature_border": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext",
+        "feature_art_ux",
+        "feature_halation",
+        "feature_halation_cpu",
+        "feature_movie_still_fx"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 2400,
+      "hooks": [
+        "0x60e2755c",
+        "0x60d9a1b6",
+        "0x60d058a0"
+      ],
+      "description": "Photo Borders (build flag --border, #144 Phase 1 & 2): White +1..+5 / Black -1..-5 JPEG frame pass on still buffer 0x1000 via bd_run/cr_bdc in v2 reloc window + global ART Image Menu & Quick Menu Sidebar Border row (sid 878 -> 0xF5F1 idx 11, state 0x18c, popup 0x77) + Live-View border band preview (0x60e2755c, 0x60d9a1b6, 0x60d058a0). Requires feature_movie_still_fx (still-only job gate).",
+      "reloc_v2": "code + tables -> Sec 6 ext #51 window (allocator)"
+    },
+    "feature_movie_rate": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 199,
+      "hooks": [
+        "0x60315de6",
+        "0x6031671f",
+        "0x60314c39"
+      ],
+      "description": "Movie frame rate for film sims (build option --movie-rate, default on in layout v2 full releases; docs/movie_4k_stutter.md): the stock per-ART-filter rate table (reader A 0x60315de6, reader B 0x6031671f, both gated Sec 2 sites) is skipped for an active Caduceus look in movie mode. Code in the v2 Sec 6 extension window. emulator-only."
+    },
+    "feature_movie_still_fx": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "Marker (build option --movie-still-fx, default on): grain, halation and glow job-type gates accept only still jobs 0x1000/0x0000 (and the glow live-view preview 0x0030), so they stay out of video. No edits of its own."
+    },
+    "feature_crash_log": {
+      "kind": "infra",
+      "depends_on": [
+        "feature_sd_loader",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        6
+      ],
+      "estimated_bytes": 900,
+      "hooks": [
+        "0x60059aab"
+      ],
+      "description": "Crash record dump (EM10MOD/CRASH.BIN, build flag --crash-log, #142): in-place gate over the two debug prints in nmi_handler (0x60059aab..0x60059acd) + C1 cl_nmi (Sec 1 tail 0x60210080 in v2, Sec 6 ext 0x61228800 in legacy) + C2 cl_first in Sec 6 ext (0x61228c00). See port/docs/crash_log.md."
+    },
+    "feature_exif_name": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 240,
+      "hooks": [
+        "0x60310cb4"
+      ],
+      "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <name>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
+      "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
     }
   }
 }

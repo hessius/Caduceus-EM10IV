@@ -7,6 +7,7 @@
  * R/G/B pointer slots. With an active Color Creator look whose v4 curve byte
  * is 5 (pop), all three pointers must become 0x604ef9a8.
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,9 +17,9 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_base_curve/edits.json');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const BASE_CARD = '/tmp/e140_test_card.bin';
-const CARD = '/tmp/e140_bc_card.bin';
-const LOOKS = '/tmp/e140_bc_looks.bin';
+const BASE_CARD = tp('e140_test_card.bin');
+const CARD = tp('e140_bc_card.bin');
+const LOOKS = tp('e140_bc_looks.bin');
 const CTX = 0x62291b20;
 
 function makeLooks(curve) {

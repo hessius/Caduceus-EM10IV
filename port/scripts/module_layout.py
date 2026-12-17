@@ -98,6 +98,35 @@ class SectionTailAllocator:
         return "\n".join(lines)
 
 
+# Fixed Sec 6 extension windows that modules write with hardcoded addresses (both layouts: the v2 relocation window
+# 0x61225000..0x61227000 and the gate pools are separate and checked by the builder). Two selected modules whose
+# windows overlap are refused up front with a clear message; the edit audit would also catch it, less readably.
+SEC6_EXT_WINDOWS = {
+    # feature_min_ss data (0x61229000..0x612295c4 used) is reserved to 0x61229600; 0x61229600..0x61229e00 is the aspect module's
+    # SCP tile block (docs/xpan_scp_tile.md). Neither touches the v2 relocation window 0x61225000..0x61227000.
+    "feature_min_ss": [(0x61229000, 0x61229600)],
+    "feature_aspect_pano": [(0x6122B600, 0x6122BC00), (0x61227C00, 0x61228000), (0x6122BCB0, 0x6122C000),
+                            (0x61229600, 0x61229E00)],
+    "feature_movie_log": [(0x6122BC00, 0x6122BC40)],
+    "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
+    "feature_space_probe": [(0x6122BC40, 0x6122C000)],
+    "feature_space_probe_early": [(0x6122BC40, 0x6122C000)],
+    "feature_crash_log": [(0x61228800, 0x61229000)],
+}
+
+
+def check_sec6_windows(selected) -> None:
+    names = [m for m in selected if m in SEC6_EXT_WINDOWS]
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            for alo, ahi in SEC6_EXT_WINDOWS[a]:
+                for blo, bhi in SEC6_EXT_WINDOWS[b]:
+                    if alo < bhi and blo < ahi:
+                        raise LayoutError(
+                            f"{a} ({alo:#x}..{ahi:#x}) and {b} ({blo:#x}..{bhi:#x}) reserve overlapping Sec 6 "
+                            f"extension windows: build them separately")
+
+
 def load_modules_config(path: Path = MODULES_PATH) -> dict:
     data = json.loads(path.read_text())
     mods = data.get("modules")
@@ -153,6 +182,20 @@ def validate_module_set(selected: list[str], descriptors: dict, *,
     legacy_entries = [m for m in ("feature_art_filter", "feature_film_sims") if m in sel]
     if len(legacy_entries) > 1:
         raise LayoutError(f"multiple legacy entry modules selected: {legacy_entries}")
+
+
+def check_hook_ownership(claims: dict[str, list[tuple[int, int]]]) -> None:
+    """Fail closed when two modules claim overlapping stock hook/data ranges ({module: [(lo, hi), ...]})."""
+    claimed: list[tuple[int, int, str]] = []
+    for mname, spans in claims.items():
+        for lo, hi in spans:
+            for olo, ohi, oname in claimed:
+                if lo < ohi and olo < hi:
+                    raise LayoutError(
+                        f"hook collision: {mname} claims {lo:#x}..{hi:#x}, "
+                        f"already claimed by {oname} {olo:#x}..{ohi:#x}"
+                    )
+            claimed.append((lo, hi, mname))
 
 
 def validate_descriptors(descriptors: dict) -> None:
@@ -238,6 +281,26 @@ def _selftest() -> None:
             pass
         else:
             raise AssertionError(f"module set must be rejected: {bad}")
+
+    # Duplicate hook ownership: two modules claiming overlapping stock bytes must be refused.
+    try:
+        check_hook_ownership({"m1": [(0x603BD31A, 0x603BD321)], "m2": [(0x603BD320, 0x603BD325)]})
+    except LayoutError:
+        pass
+    else:
+        raise AssertionError("duplicate hook ownership must be rejected")
+    check_hook_ownership({"m1": [(0x603BD31A, 0x603BD321)], "m2": [(0x603BD321, 0x603BD325)]})  # adjacent: ok
+
+    # Relocation placement (#51): sequential, aligned, fail-closed at the window end.
+    r = SectionTailAllocator(0x61225000, 0x61227000, align=4)
+    assert r.allocate("core", 1858) == 0x61225000
+    assert r.allocate("halation", 400) == 0x61225744       # 1858 rounded up to the 4-byte boundary
+    try:
+        r.allocate("too_big", 0x2000)
+    except LayoutError:
+        pass
+    else:
+        raise AssertionError("relocation window must fail on overflow")
 
     print("module_layout selftest: PASS")
     print(a.report())

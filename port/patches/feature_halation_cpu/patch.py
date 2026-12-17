@@ -66,6 +66,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
     enable_ux = int("feature_art_ux" in selected)
     if enable_ux and "ux_hl_stage" not in syms_in:
         raise RuntimeError("feature_halation_cpu with feature_art_ux requires ux_hl_stage symbol")
+    enable_border = int("feature_border" in selected)
+    if enable_border:
+        if not enable_ux:
+            raise RuntimeError("feature_halation_cpu with feature_border requires feature_art_ux")
+        if "ux_border_level" not in syms_in or "bd_run" not in syms_in:
+            raise RuntimeError("feature_halation_cpu with feature_border requires ux_border_level and bd_run symbols")
 
     svc = cfg["services"]
     hk_sf = cfg["hooks"]["halation_cpu_sf_word"]
@@ -76,6 +82,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "E140_RESOLVE_LOOK": resolve,
         "E140_UX_HL_STAGE": syms_in.get("ux_hl_stage", 0),
         "ENABLE_ART_UX_SLIDERS": enable_ux,
+        "ENABLE_BORDER": enable_border,
+        "E140_UX_BORDER_LEVEL": syms_in.get("ux_border_level", 0),
+        "E140_BD_RUN": syms_in.get("bd_run", 0),
+        # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
+        "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
         "E140_MALLOC": svc["malloc"],
         "E140_FREE": svc["free"],
         "E140_LOCK": svc["bus_lock"],
@@ -96,6 +107,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         # h6_pc / hl_x98 are only reached from hlc_run, i.e. after the gated SF-final entry.
         regions[".hlc_pc"] = (0x6122A000, 0x6122A0AC)
         regions[".hlc_x98"] = (0x6122A0B0, 0x6122A0CC)
+
+    reloc = helpers.get("reloc")
+    if reloc is not None:
+        # #51 v2 layout: every entry into this module is gated (SF-final pointer gate; hl_* gates) or comes
+        # from its own code, so the early-tail pieces move into the allocator's Sec 6 extension window
+        # (same per-piece budgets; the Sec 6 tail pieces stay: that tail hosts no gates).
+        for sec in (".hlc_entry", ".hlc_passb", ".hlc_hot", ".hlc_box", ".hlc_ztab"):
+            lo, hi = regions[sec]
+            sz = 408 if (sec == ".hlc_entry" and enable_border and hi - lo < 408) else (hi - lo)
+            at = reloc.allocate(f"feature_halation_cpu {sec}", sz)
+            regions[sec] = (at, at + sz)
 
     src = render_source(swap=swap)
     blobs, out = assemble_multi_asm(src, regions, syms, audit=False)

@@ -9,9 +9,12 @@ if errorlevel 1 (
   if errorlevel 1 goto fail
 )
 .venv\Scripts\python port\scripts\caduceus_install.py %*
-if errorlevel 1 pause
+if errorlevel 1 (
+  if not defined CADUCEUS_NONINTERACTIVE pause
+  exit /b 1
+)
 exit /b
 :fail
 echo Could not set up Python. Install Python 3.9 or newer from python.org and try again.
-pause
+if not defined CADUCEUS_NONINTERACTIVE pause
 exit /b 1

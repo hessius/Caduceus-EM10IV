@@ -378,3 +378,48 @@ story; Path A needs a large `0x106` change and a separate safety decision.
 - [ ] `BUILD_INFO.txt` records the pack and the chosen display mode.
 - [ ] Emulator matrix and real-camera tests are recorded with the required status labels.
 - [ ] `README.md`, `docs/LOOKS.md`, and release notes describe the optional profile and previews.
+
+---
+
+## 5. Cross-Fork Atlas Expansion & Diagnostics Track (Appended 2026-12-15)
+
+> **Source:** Audit of [`xulfr/om-firmware-atlas`](https://github.com/xulfr/om-firmware-atlas) and upstream forks (`caduceus-ep7` v0.37, `caduceus-om3` v0.41.1 / v0.41.1-sd, `omkit` v0.3.0, `em1-iii-mod-builder` 1.32, `em5-iii-notes`, `epm2mod` v2026.12.11, `fenykl`, `fovea`, `phocean-ep7`). Clean-room rule applies: zero code/assets copied from unlicensed repos (`db-firmware` / `om-c-firmware`).
+> **Tracking:** GitHub [#35](https://github.com/hessius/Caduceus-EM10IV/issues/35) and new issues **#142–#148** (plus scope updates on **#40, #41, #42, #43, #45, #48, #109**).
+
+### 5.1 Immediate Diagnostics Priority (Before Tier 1.5 / Tier 2)
+
+- [ ] **#142 — `[Infra | Immediate]` Crash Record Dump (`EM10MOD/CRASH.BIN`):** Port `caduceus-ep7` v0.33 `patches/crash_log/` (`cl_nmi` + `cl_first`) + `e140_crash.py` decoder so hardware faults, freezes, and bootloops leave a post-mortem register/stack/history dump on the SD card. Runs immediately to accelerate every subsequent hardware test.
+
+### 5.2 Tier 1 Addition (Video Unlocks)
+
+- [ ] **#143 — Longer Video Recording Limit (29:59 → 9 hours):** Data-only edit around `rec_limit` (`0x603274b0`, `FACTS.md`); 0 early gates.
+
+### 5.3 New Tier 1.5 — Creative Polish & E-P7 v0.37 Sibling Unlocks (Target `v0.6.0`)
+
+High-ROI, low-risk features requiring 0–1 early gates (reusing `feature_halation_cpu`, `#119` spare ART popup slots, and `feature_min_ss` menu-table injection):
+
+- [ ] **#144 — Photo Borders (`White +1..+5` / `Black -1..-5` JPEG frames + optional LV preview):** Port `caduceus-om3`'s `bd_run` inside our existing CPU YCbCr `0x0c02` pass (`feature_halation_cpu`) with one ART submenu row (`0xF5F1` free slot); RAW untouched, 0 early gates. Phase 2: live-view frame band preview.
+- [ ] **#145 — E-P7 v0.37 Dormant Settings Pack (Batch):** Port `caduceus-ep7` PRs #77–#82 (`Spot Metering at AF Target`, `Full Peaking Page` [Intensity + Brightness Adj], `Lens Info Settings` manual-lens EXIF, `Focus Ring Direction`, `EV Step & ISO Step`). All five UTF-16 string sets confirmed in stock E140 `0x101` (`analysis/guess`).
+- [ ] **#146 — Per-Look Noise Filter Row in ART Submenu:** `Look / Off / Low / Std / Camera` override for ART film-sim stills, mirroring `feature_sharp_off` (#119).
+
+### 5.4 Strategic Infrastructure Track (Post-`v0.5.0`)
+
+- [ ] **#147 — `[Infra | Research]` SD-Card Code Loader ("Flash Once, Load `CADUCEUS.BIN` from Card"):** Research & prototype a ~1 KB one-time flashed loader (modeled on `OMKit` and `caduceus-om3` `v0.41.1-sd` PR #149/#151). Updates become SD file copies, no card / hold `OK` boots 100% stock, and early-tail gate space limits (`#51`) are eliminated. Keep the traditional flashed build supported alongside it.
+
+### 5.5 Existing Issue Scope Upgrades (No Renumbering)
+
+- **#40 (Public Release Checkpoint):** Add zero-dependency (`numpy`-free) `--from-edits` installer cleanup (ref: `caduceus-om3` PR #138).
+- **#41 (Tier 2.1 Button & Dial):** Add front-dial ISO/Flash Comp, M-mode manual-lens free dial (`phocean-ep7` / `caduceus-ep7`), optional Dial Swap (`caduceus-om3`), and `Preset MF` / Snap Focus (`epm2mod`; 6 `Preset MF` strings found in E140 `0x101`, `analysis/guess`).
+- **#42 (Tier 2.2 QoL):** Add EXIF Film Name (& optional recipe) tagging (`caduceus-om3` / `fovea` / `epm2mod`), ISO-Auto Upper Limit up to 25600, and `_` in Edit Filename (`em1-iii-mod-builder`).
+- **#43 & #48 (Bracketing):** Adopt `caduceus-ep7` v0.37 PRs #83/#84 blueprint (full AE BKT + 15-frame any-lens Focus BKT directly in P/A/S/M; 243 `AE BKT` and 102 `Focus BKT` strings in E140 `0x101`, `analysis/guess`).
+- **#45 (Tier 2.5 Live ND):** Expand primary research path to `caduceus-ep7` v0.37 PR #75 (**80 MP Tripod High Res Shot + Computational ND2/ND4/ND8 20 MP / 14-bit RAW** via `HIGHRES.BIN` on E140's dormant High Res sequencer + 5-axis IBIS).
+- **#109 (Halation Tint Palette):** Add **Halation Radius** (CPU box-blur parameter in `feature_halation_cpu`) as a companion enhancement while keeping `LOOKS.BIN` v4 compatibility.
+
+### 5.6 New Tier 3 — Shooting Aids & Experimental Research
+
+- [ ] **#148 — `[Tier 3 | Research]` Shooting Aids & HUD Enhancements:** Time-boxed feasibility recon for Enhanced Focus Peaking modes (half-press / auto-restore, `caduceus-om3` PR #132), Centre Lines in Displayed Grid (`Cross` & `Ticks`), live-view Focus Distance / DoF / numeric Battery % (`fenykl` / `fovea`), `5:4` & `2:1` aspect ratios (after `#38` XPan is `camera-tested`), and dormant `Pro Capture` check (24 strings in E140 `0x101`, `analysis/guess`; discard if engine stripped or DRAM-starved).
+
+### 5.7 Explicitly Deferred / Discarded from Cross-Fork Audit
+
+- **Discarded:** Forking LookLab / own web editor (stay on upstream Control Panel `#25`), RAW-stage DSP bloom/halation/lenses (`OMKit`, TruePic IX), Focus Stacking with any lens (no stacking compositor on E140), Handheld High Res / Live GND / Subject Detection / SH2 bursts / USB UVC webcam / Open Gate video (hardware/SoC-blocked or unproven), Film Rolls mode (pulled on OM-3 for rework), Doom / pixel-art modes.
+- **Deferred (only on user request):** Separate `MOVIE.BIN` / `AP.BIN` colour editors, JPEG-only look mode, Digital TC 3×, menu accent colour, Disable IBIS toggle, non-English Caduceus UI translations.

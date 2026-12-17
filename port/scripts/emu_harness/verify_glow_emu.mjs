@@ -302,7 +302,7 @@ const hasLvSf = (wl) => LV_SF_ENTRIES.some((e) => wl.entries.includes(e));
       ['Glow Clarity', { glow: 4 }, {}],
       ['type 0x0031', {}, { jobType: 0x0031 }],
       ['type 0x0130', {}, { jobType: 0x0130 }],
-      ['prior flag 0x40', {}, { flags: 0x40 }],
+      ['prior flag 0x4000 (not a filter effect bit)', {}, { flags: 0x4000 }],
     ]) {
       h.sliders(sl);
       wl = h.lv(opts);

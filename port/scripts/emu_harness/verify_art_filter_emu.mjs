@@ -22,6 +22,7 @@
  *   6. Missing LOOKS.BIN -> 100% stock effect_key_map, is_lv_mono, labels & dev pipeline.
  *   7. build_em10iv.py --ux {color_creator,art_filter} CLI flag smoke test.
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,9 +32,9 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 
 const ART_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
-const TEST_CARD = '/tmp/e140_test_card.bin';
-const FIXTURES_DIR = '/tmp/e140_looks_fixtures';
-const LOOKS31_PATH = '/tmp/e140_art_31looks.bin';
+const TEST_CARD = tp('e140_test_card.bin');
+const FIXTURES_DIR = tp('e140_looks_fixtures');
+const LOOKS31_PATH = tp('e140_art_31looks.bin');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 
 const HL_PERM = [0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11];
@@ -371,7 +372,7 @@ function runDevPipeline(s, fsApplyAddr, { ctxFlags = 0, customLut = BASE_LUT, sa
 async function verifyV4Session(fsApplyAddr) {
   const looksPath = path.join(FIXTURES_DIR, 'valid_v4.bin');
   const looks = parseLooksRecords(fs.readFileSync(looksPath));
-  const cardPath = '/tmp/e140_art_v4_card.bin';
+  const cardPath = tp('e140_art_v4_card.bin');
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',
@@ -539,7 +540,7 @@ async function verifyV4Session(fsApplyAddr) {
 
 async function verify31LookSession(fsApplyAddr) {
   const looks = parseLooksRecords(fs.readFileSync(LOOKS31_PATH));
-  const cardPath = '/tmp/e140_art_31_card.bin';
+  const cardPath = tp('e140_art_31_card.bin');
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',
@@ -607,7 +608,7 @@ async function verify31LookSession(fsApplyAddr) {
 }
 
 async function verifyMissingLooksSession(fsApplyAddr) {
-  const cardPath = '/tmp/e140_art_missing_card.bin';
+  const cardPath = tp('e140_art_missing_card.bin');
   fs.copyFileSync(TEST_CARD, cardPath);
   const s = await openSession({
     model: 'E140',
@@ -640,9 +641,9 @@ async function verifyMissingLooksSession(fsApplyAddr) {
 }
 
 function verifyBuilderUxCli() {
-  const outArt = '/tmp/e140_ux_art_check.json';
-  const outArtNoThumb = '/tmp/e140_ux_art_nothumb_check.json';
-  const outCc = '/tmp/e140_ux_cc_check.json';
+  const outArt = tp('e140_ux_art_check.json');
+  const outArtNoThumb = tp('e140_ux_art_nothumb_check.json');
+  const outCc = tp('e140_ux_cc_check.json');
   try {
     const rArt = spawnSync('python3', ['port/scripts/build_em10iv.py', '--ux', 'art_filter', '--emit-edits', outArt], {
       cwd: ROOT,
@@ -715,7 +716,7 @@ async function verifyArtAtlasHook() {
   const s = await openSession({
     model: 'E140',
     patch: [ART_EDITS],
-    card: '/tmp/e140_atlas_test_card.bin',
+    card: tp('e140_atlas_test_card.bin'),
     quiet: true,
   });
   try {

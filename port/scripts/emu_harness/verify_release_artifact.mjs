@@ -12,6 +12,7 @@
  *   --ux cc expects the Color Creator build + its LOOKS.BIN (e.g.
  *   camera_test/... ).
  */
+import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,8 +32,8 @@ const LOOKS = path.join(DIST, 'EM10MOD/LOOKS.BIN');
 const SUMS = path.join(DIST, 'SHA256SUMS.txt');
 const STOCK = path.join(ROOT, 'firmware/stock/OLY_E_140_1100_0000_0000.BIN');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
-const CARD = '/tmp/e140_release_artifact_card.bin';
-const FULL = '/tmp/e140_release_artifact_full.bin';
+const CARD = tp('e140_release_artifact_card.bin');
+const FULL = tp('e140_release_artifact_full.bin');
 
 const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 

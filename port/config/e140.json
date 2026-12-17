@@ -18,7 +18,8 @@
     "mod_dir": "EM10MOD",
     "looks_path": "C:\\EM10MOD\\LOOKS.BIN",
     "debug_trigger": "C:\\EM10MOD\\DEBUG.TXT",
-    "debug_log": "C:\\EM10MOD\\CADLOG.TXT"
+    "debug_log": "C:\\EM10MOD\\CADLOG.TXT",
+    "crash_log": "C:\\EM10MOD\\CRASH.BIN"
   },
   "forbidden_gaps_policy": "0 bytes permitted in inter-section gaps",
   "proven_section_tails": {
@@ -308,6 +309,28 @@
       "length": 5,
       "stock_hex": "8022df2008"
     },
+    "movie_log_hook": {
+      "note": "#124 movie Log (feature_movie_log, --movie-log): sole writer of record +929 (rec68+13; E-P7 +925 at 0x6030df3d), called once from 0x6033471f as call [a2],4 with a0 = settings message A, a1 = rec68+13. +929 = 1/2 -> effect_key_map b6 -> id 2000/2001 -> gamma 0x604f57a8/0x604f59a8 (emulator-only). Picture mode = rec68+32 (prop 0x9481 via 0xa2735508, written at 0x603346c2). Current patch = in-place 19 B rewrite of 0x6031c64e..0x6031c661 (port/docs/movie_log_bootloop.md section 6); the 5 B hook+gate+ml_e (stock_hex/resume/store) is kept only for the legacy-frozen layout (rc3 recipe reproduction). trigger_pm 3 = Muted (analysis/guess), mode 2 = OM-Log.",
+      "site": "0x6031c64e",
+      "length": 19,
+      "stock_hex": "266001f172",
+      "inplace_stock_hex": "266001f172f042a001c92049f042fac8fe00c9",
+      "inplace_expected_hex": "fa004c01a001c923f84113a003c91c8002ca19",
+      "inplace_clr": "0x6031c677",
+      "inplace_store": "0x6031c678",
+      "resume": "0x6031c653",
+      "store": "0x6031c678",
+      "trigger_pm": 3,
+      "mode": 2
+    },
+    "rs_probe_hook": {
+      "note": "#123 camera probe (feature_rs_probe, --rs-probe): call to the per-capture electronic/rolling readout decider 0x602b6200 in the still-release prep (a0 = shooting state 0x6223d2dc, d0 = flags (72,*(0x6223d2d4)); result stored to rs_flg 0x6223d972 at 0x602ac1c9). analysis/guess; see port/docs/hybrid_shutter_research.md.",
+      "site": "0x602ac1c2",
+      "length": 7,
+      "stock_hex": "dd3ea000000008",
+      "resume": "0x602ac1c9",
+      "callee": "0x602b6200"
+    },
     "ir_swap_hook": {
       "site": "0x603be3fb",
       "length": 5,
@@ -469,7 +492,7 @@
       ]
     },
     "art_ux_release_data_sites": {
-      "note": "Reviewed ART UX hook/table ranges used by the v0.3.0 full-ux release; cfg_allow_sites() trusts these for toolchain-free --from-edits reproduction. The v0.3.0 final adds the #113 Glow popup descriptor (0x611bd660, 0x611bd668) and the LV SCP Picture Mode tile hooks (0x60df955e, 0x60da50c7, 0x60da4fe3).",
+      "note": "Reviewed ART UX hook/table ranges used by the v0.3.0 full-ux release; cfg_allow_sites() trusts these for toolchain-free --from-edits reproduction. The v0.3.0 final adds the #113 Glow popup descriptor (0x611bd660, 0x611bd668) and the LV SCP Picture Mode tile hooks (0x60df955e, 0x60da50c7, 0x60da4fe3). v0.5.0-rc10 adds the 3 Section 6 LV SCP Film Sim tile hooks (0x60dea24f dynamic SIDs, 0x60df896e header bar, 0x60e4d303 viewer=0x19 picker).",
       "extra_sites": [
         {
           "site": "0x60d05896",
@@ -533,6 +556,18 @@
         },
         {
           "site": "0x60da4fe3",
+          "length": 7
+        },
+        {
+          "site": "0x60dea24f",
+          "length": 7
+        },
+        {
+          "site": "0x60df896e",
+          "length": 7
+        },
+        {
+          "site": "0x60e4d303",
           "length": 7
         }
       ]
@@ -649,6 +684,802 @@
           "length": 4
         }
       ]
+    },
+    "aspect_pano_sites": {
+      "note": "#38 --xpan stock data/hook sites (feature_aspect_pano allowlisted_sites), so --from-edits can re-audit xpan recipes",
+      "extra_sites": [
+        {
+          "site": "0x60d0c509",
+          "length": 6
+        },
+        {
+          "site": "0x61150088",
+          "length": 12
+        },
+        {
+          "site": "0x60e9f02c",
+          "length": 4
+        },
+        {
+          "site": "0x60e9f034",
+          "length": 4
+        },
+        {
+          "site": "0x60e9f069",
+          "length": 4
+        },
+        {
+          "site": "0x60e9f07c",
+          "length": 4
+        },
+        {
+          "site": "0x60e9f0b1",
+          "length": 4
+        },
+        {
+          "site": "0x60e9f09e",
+          "length": 2
+        },
+        {
+          "site": "0x60e9f0a4",
+          "length": 2
+        },
+        {
+          "site": "0x60e9f0aa",
+          "length": 3
+        },
+        {
+          "site": "0x60e9f08f",
+          "length": 2
+        },
+        {
+          "site": "0x60e9f0c3",
+          "length": 2
+        },
+        {
+          "site": "0x601e5c88",
+          "length": 4
+        },
+        {
+          "site": "0x601e5c8c",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cbc",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cc0",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cf0",
+          "length": 4
+        },
+        {
+          "site": "0x601e5cf4",
+          "length": 4
+        },
+        {
+          "site": "0x60245f70",
+          "length": 4
+        },
+        {
+          "site": "0x60252540",
+          "length": 8
+        },
+        {
+          "site": "0x60252548",
+          "length": 8
+        },
+        {
+          "site": "0x60252598",
+          "length": 8
+        },
+        {
+          "site": "0x602525a0",
+          "length": 8
+        },
+        {
+          "site": "0x60256fe4",
+          "length": 4
+        },
+        {
+          "site": "0x60256fe8",
+          "length": 4
+        },
+        {
+          "site": "0x6025700c",
+          "length": 4
+        },
+        {
+          "site": "0x60257010",
+          "length": 4
+        },
+        {
+          "site": "0x60257034",
+          "length": 4
+        },
+        {
+          "site": "0x60257038",
+          "length": 4
+        },
+        {
+          "site": "0x6025705c",
+          "length": 4
+        },
+        {
+          "site": "0x60257060",
+          "length": 4
+        },
+        {
+          "site": "0x60257084",
+          "length": 4
+        },
+        {
+          "site": "0x60257088",
+          "length": 4
+        },
+        {
+          "site": "0x602570d4",
+          "length": 4
+        },
+        {
+          "site": "0x602570d8",
+          "length": 4
+        },
+        {
+          "site": "0x602570fc",
+          "length": 4
+        },
+        {
+          "site": "0x60257100",
+          "length": 4
+        },
+        {
+          "site": "0x60257124",
+          "length": 4
+        },
+        {
+          "site": "0x60257128",
+          "length": 4
+        },
+        {
+          "site": "0x6025714c",
+          "length": 4
+        },
+        {
+          "site": "0x60257150",
+          "length": 4
+        },
+        {
+          "site": "0x60257174",
+          "length": 4
+        },
+        {
+          "site": "0x60257178",
+          "length": 4
+        },
+        {
+          "site": "0x6025719c",
+          "length": 4
+        },
+        {
+          "site": "0x602571a0",
+          "length": 4
+        },
+        {
+          "site": "0x604d1138",
+          "length": 4
+        },
+        {
+          "site": "0x604d1140",
+          "length": 1
+        },
+        {
+          "site": "0x604db692",
+          "length": 16
+        },
+        {
+          "site": "0x604e2006",
+          "length": 8
+        },
+        {
+          "site": "0x604eabb0",
+          "length": 6
+        },
+        {
+          "site": "0x604eabb6",
+          "length": 6
+        },
+        {
+          "site": "0x6051ff04",
+          "length": 6
+        },
+        {
+          "site": "0x6051ff0a",
+          "length": 6
+        },
+        {
+          "site": "0x60520144",
+          "length": 4
+        },
+        {
+          "site": "0x60520148",
+          "length": 4
+        },
+        {
+          "site": "0x6053120c",
+          "length": 16
+        },
+        {
+          "site": "0x6053121c",
+          "length": 16
+        },
+        {
+          "site": "0x605312bc",
+          "length": 16
+        },
+        {
+          "site": "0x605312cc",
+          "length": 16
+        },
+        {
+          "site": "0x6053b678",
+          "length": 8
+        },
+        {
+          "site": "0x6053b848",
+          "length": 48
+        },
+        {
+          "site": "0x6053b878",
+          "length": 48
+        },
+        {
+          "site": "0x6053b9f8",
+          "length": 48
+        },
+        {
+          "site": "0x6053ba28",
+          "length": 48
+        },
+        {
+          "site": "0x6053bb82",
+          "length": 4
+        },
+        {
+          "site": "0x6053bb94",
+          "length": 4
+        },
+        {
+          "site": "0x6066333c",
+          "length": 26
+        },
+        {
+          "site": "0x606633ae",
+          "length": 26
+        },
+        {
+          "site": "0x60716f74",
+          "length": 8
+        },
+        {
+          "site": "0x60716fa0",
+          "length": 8
+        },
+        {
+          "site": "0x6085b970",
+          "length": 8
+        },
+        {
+          "site": "0x6085b978",
+          "length": 4
+        },
+        {
+          "site": "0x608843d7",
+          "length": 15
+        },
+        {
+          "site": "0x608844aa",
+          "length": 15
+        },
+        {
+          "site": "0x60892b66",
+          "length": 15
+        },
+        {
+          "site": "0x6089499c",
+          "length": 15
+        },
+        {
+          "site": "0x608d3d75",
+          "length": 15
+        },
+        {
+          "site": "0x60af2c6c",
+          "length": 8
+        },
+        {
+          "site": "0x6087bd4e",
+          "length": 20,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S7 CapThr dead 5:4/7:6/6:5/7:5 case blocks -> id 6/7 boxes (docs/xpan_liveview.md)"
+        },
+        {
+          "site": "0x6087c054",
+          "length": 20,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S8 CapThr dead case blocks -> id 6/7 boxes"
+        },
+        {
+          "site": "0x6087c54a",
+          "length": 20,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S9 CapThr dead case blocks -> id 6/7 boxes"
+        },
+        {
+          "site": "0x60af3580",
+          "length": 16,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S7 CapThr jump table entries 5..8"
+        },
+        {
+          "site": "0x60af35ac",
+          "length": 16,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S8 CapThr jump table entries 5..8"
+        },
+        {
+          "site": "0x60af35d8",
+          "length": 16,
+          "module": "feature_aspect_pano",
+          "why": "XPan live view: S9 CapThr jump table entries 5..8"
+        },
+        {
+          "site": "0x60af3584",
+          "length": 8
+        },
+        {
+          "site": "0x60af35b0",
+          "length": 8
+        },
+        {
+          "site": "0x60af35dc",
+          "length": 8
+        },
+        {
+          "site": "0x60af5a18",
+          "length": 12
+        },
+        {
+          "site": "0x60af5a44",
+          "length": 12
+        },
+        {
+          "site": "0x60afb814",
+          "length": 8
+        },
+        {
+          "site": "0x60afb81c",
+          "length": 8
+        },
+        {
+          "site": "0x60afb86c",
+          "length": 8
+        },
+        {
+          "site": "0x60afb874",
+          "length": 8
+        },
+        {
+          "site": "0x60afb8bc",
+          "length": 8
+        },
+        {
+          "site": "0x60afb8c4",
+          "length": 8
+        },
+        {
+          "site": "0x60afb90c",
+          "length": 8
+        },
+        {
+          "site": "0x60afb914",
+          "length": 8
+        },
+        {
+          "site": "0x60afb9ac",
+          "length": 8
+        },
+        {
+          "site": "0x60afb9b4",
+          "length": 8
+        },
+        {
+          "site": "0x60afba4c",
+          "length": 8
+        },
+        {
+          "site": "0x60afba54",
+          "length": 8
+        },
+        {
+          "site": "0x60afbb3c",
+          "length": 8
+        },
+        {
+          "site": "0x60afbb44",
+          "length": 8
+        },
+        {
+          "site": "0x60afbbdc",
+          "length": 8
+        },
+        {
+          "site": "0x60afbbe4",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc2c",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc34",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc7c",
+          "length": 8
+        },
+        {
+          "site": "0x60afbc84",
+          "length": 8
+        },
+        {
+          "site": "0x60aff0e8",
+          "length": 12
+        },
+        {
+          "site": "0x60aff6dc",
+          "length": 12
+        },
+        {
+          "site": "0x60b10954",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d83c",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d848",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d8b4",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d8c0",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d92c",
+          "length": 12
+        },
+        {
+          "site": "0x60b7d938",
+          "length": 12
+        },
+        {
+          "site": "0x60b7da94",
+          "length": 12
+        },
+        {
+          "site": "0x60b7daa0",
+          "length": 12
+        },
+        {
+          "site": "0x60b7db84",
+          "length": 12
+        },
+        {
+          "site": "0x60b7db90",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dcec",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dcf8",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dddc",
+          "length": 12
+        },
+        {
+          "site": "0x60b7dde8",
+          "length": 12
+        },
+        {
+          "site": "0x60b7de54",
+          "length": 12
+        },
+        {
+          "site": "0x60b7de60",
+          "length": 12
+        },
+        {
+          "site": "0x60b7decc",
+          "length": 12
+        },
+        {
+          "site": "0x60b7ded8",
+          "length": 12
+        },
+        {
+          "site": "0x60b7df44",
+          "length": 12
+        },
+        {
+          "site": "0x60b7df50",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e05c",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e068",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e0d4",
+          "length": 12
+        },
+        {
+          "site": "0x60b7e0e0",
+          "length": 12
+        },
+        {
+          "site": "0x60dcf86d",
+          "length": 5
+        },
+        {
+          "site": "0x60df0298",
+          "length": 5
+        },
+        {
+          "site": "0x60df0463",
+          "length": 5
+        },
+        {
+          "site": "0x60e276e9",
+          "length": 5
+        },
+        {
+          "site": "0x60e3075f",
+          "length": 6
+        },
+        {
+          "site": "0x6115bbfe",
+          "length": 10
+        },
+        {
+          "site": "0x6115faf2",
+          "length": 6
+        },
+        {
+          "site": "0x60df93f8",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table literal, writer A"
+        },
+        {
+          "site": "0x60df93fc",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table count, writer A"
+        },
+        {
+          "site": "0x60dff75a",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table literal, writer B"
+        },
+        {
+          "site": "0x60dff75e",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect state table count, writer B"
+        },
+        {
+          "site": "0x6108b2c0",
+          "length": 12,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): SCP aspect tile widget record (7 images)"
+        },
+        {
+          "site": "0x60e24eee",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon state table literal, case 1"
+        },
+        {
+          "site": "0x60e24ef4",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon count 5 -> 7"
+        },
+        {
+          "site": "0x60e24f1f",
+          "length": 4,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon state table literal, case 2"
+        },
+        {
+          "site": "0x60e24f25",
+          "length": 2,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon count 4 -> 6"
+        },
+        {
+          "site": "0x610779c4",
+          "length": 12,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon widget record (7 images)"
+        },
+        {
+          "site": "0x60d994f4",
+          "length": 36,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): LV aspect icon draw: state -> image index"
+        },
+        {
+          "site": "0x60baacef",
+          "length": 6,
+          "module": "feature_aspect_pano",
+          "why": "XPan (docs/xpan_scp_tile.md): AF frame hook df: display_frame_convert ids 6/7 -> 16:9 (docs/xpan_af.md)"
+        }
+      ]
+    },
+    "sec1_end_imm": {
+      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md).",
+      "site": "0x600457ac",
+      "length": 4,
+      "stock_hex": "00082160"
+    },
+    "sec7_end_imm": {
+      "note": "section_end(7) case immediate (mov imm32,d0 at 0x600457d2): Section 7 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe).",
+      "site": "0x600457d4",
+      "length": 4,
+      "stock_hex": "00903761"
+    },
+    "space_probe_fw_row": {
+      "note": "Setup -> Firmware screen builder: first fw_text_setter call (a1 = (4,sp)+980). DIAGNOSTIC space probe hook (feature_space_probe) -> sp_fw, which tail-jumps to the setter.",
+      "site": "0x60d795e1",
+      "length": 7,
+      "stock_hex": "dd1debfcfff018",
+      "callee": "0x60d480fe"
+    },
+    "border_data_sites": {
+      "note": "#144 Photo Borders (feature_border + feature_art_ux): sid 878 -> 0xF5F1 idx 11, validator record 550 -> stock [0..10] (0x604cdf07) x11, group-8 state 0x18c -> popup on sid 878 / label 0x77. Popup base/count immediates (0x60e89904, 0x60e89919) are in v040_sharp_row_sites. Plus 5 Sec 6 ART sidebar 6-row virtual scroll hooks and 3 Sec 6 LV border preview hooks.",
+      "extra_sites": [
+        {
+          "site": "0x604d95cc",
+          "length": 4
+        },
+        {
+          "site": "0x604d19d0",
+          "length": 10
+        },
+        {
+          "site": "0x6117df9c",
+          "length": 24
+        },
+        {
+          "site": "0x60d5e891",
+          "length": 10
+        },
+        {
+          "site": "0x60d5a5ef",
+          "length": 5
+        },
+        {
+          "site": "0x60d5a30c",
+          "length": 6
+        },
+        {
+          "site": "0x60d5a0bf",
+          "length": 10
+        },
+        {
+          "site": "0x60c50425",
+          "length": 5
+        },
+        {
+          "site": "0x60c50476",
+          "length": 5
+        },
+        {
+          "site": "0x60d5e740",
+          "length": 5
+        },
+        {
+          "site": "0x60e2755c",
+          "length": 8
+        },
+        {
+          "site": "0x60d9a1b6",
+          "length": 7
+        },
+        {
+          "site": "0x60d058a0",
+          "length": 8
+        },
+        {
+          "site": "0x60f0838c",
+          "length": 8
+        },
+        {
+          "site": "0x60f07734",
+          "length": 8
+        },
+        {
+          "site": "0x60f0773c",
+          "length": 8
+        },
+        {
+          "site": "0x60f07744",
+          "length": 8
+        }
+      ]
+    },
+    "movie_rate_a": {
+      "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader A imgpro_rate_calc 0x60315d8b, `cmp 100,d3; blt; mov d3,d0` before the per-ART-filter rate table call; active look -> 0x60315e88 (the no-divider path of picture modes < 100). emulator-only",
+      "site": "0x60315de6",
+      "length": 5,
+      "stock_hex": "af64c0688c",
+      "resume": "0x60315deb",
+      "lt100": "0x60315e50",
+      "active": "0x60315e88"
+    },
+    "movie_rate_b": {
+      "note": "movie_4k_stutter.md fix 1 (feature_movie_rate): reader B movie_rate_query 0x60316716, `cmp 100,d0; blt; mov sp,a0`; active look -> 0x603167e2. emulator-only",
+      "site": "0x6031671f",
+      "length": 5,
+      "stock_hex": "a064c0303c",
+      "resume": "0x60316724",
+      "lt100": "0x60316751",
+      "active": "0x603167e2"
+    },
+    "movie_rate_k": {
+      "note": "movie_artcrash.md (feature_movie_rate): stock movie recorder kind pick 0x60314c10, `extbu d2; cmp 106,d2; bne 0x60314c42` (pm 106 -> kind 3 time-lapse, repeat count 2); an active look takes the normal-movie path 0x60314c42 instead. emulator-only",
+      "site": "0x60314c39",
+      "length": 5,
+      "stock_hex": "16aa6ac906",
+      "resume": "0x60314c3e",
+      "normal": "0x60314c42"
+    },
+    "crash_log_nmi": {
+      "site": "0x60059aab",
+      "resume": "0x60059ac5",
+      "length": 34,
+      "stock_hex": "fcdcfc740760dd4e8afcfff01c3250801eaa00c927fcdc18750760dd398afcfff01c",
+      "only_with": "feature_crash_log",
+      "role": "in-place gate over the two debug prints of nmi_handler (no Sec 0 padding); allowed only in builds with feature_crash_log"
+    },
+    "exif_name": {
+      "site": "0x60310cb4",
+      "resume": "0x60310cbb",
+      "length": 7,
+      "stock_hex": "ddbbdcd4ffc00c",
+      "callee": "0x6005e96f",
+      "only_with": "feature_exif_name",
+      "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
     }
   },
   "ui": {

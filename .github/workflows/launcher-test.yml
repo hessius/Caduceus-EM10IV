@@ -1,0 +1,25 @@
+name: launcher-test
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main, "chore/v050-public-checkpoint"]
+
+permissions:
+  contents: read
+
+jobs:
+  launchers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Launcher refuses a fake stock file safely (fake zeros, no real firmware)
+        run: python port/scripts/test_launchers.py

@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 import module_layout as ml
@@ -313,26 +314,65 @@ def load_patch_module(name: str):
     return mod
 
 
+# #51 layouts. "v2" (default) = allocator-placed relocation window + packed section gates (camera-tested boot in
+# v0.5.0-test-v2; rc2 looped because of gate placement, port/docs/load_order_check.md). "legacy" = the pre-#51
+# placement with the same safe gate placement, kept as an explicit choice (--layout legacy). A committed recipe
+# with no "layout" key still means legacy.
+LAYOUTS = ("legacy", "v2")
+DEFAULT_LAYOUT = "v2"
+# "legacy-frozen" = the pre-load-order-fix gate placement (Sec 7 tail gates for Sec 2 sites, old E-P7 order rule).
+# Reproducibility ONLY: check_frozen_layout.py rebuilds committed recipes with it. Not an argparse choice, and
+# build_release()/--release refuse it, so no new release can use the unsound placement.
+FROZEN_LAYOUT = section_gate.LAYOUT_FROZEN
+# v2: Sec 6 extension window for code relocated out of the early tails (#51), placed by the allocator in
+# module build order. Taken from the top of the old art_ux menu-data budget (art_ux tables now end below it).
+# Table-driven: (lo, hi, module that must be selected); the first selected window is used. Code placed in an
+# extension of an early section (a future camera-proven "Sec 1 ext": one row before this one, plus its
+# section_gate.SECTION_EXTS line) would need no gate for Sec 2 sites: the audits derive that from the address.
+RELOC_WINDOWS = [
+    (0x61225000, 0x61227000, "feature_sec6_ext"),
+]
+RELOC_WINDOW = RELOC_WINDOWS[0][:2]
+
+
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
-                  film_entry: str | None = None):
+                  film_entry: str | None = None, layout: str | None = None):
+    layout = layout or DEFAULT_LAYOUT
+    if layout not in LAYOUTS + (FROZEN_LAYOUT,):
+        raise RuntimeError(f"unknown layout {layout!r}; expected one of {LAYOUTS}")
     all_edits = []
     allow_sites = set()
     component_patches: dict[int, object] = {}
     descriptors = ml.load_modules_config()
-    ml.validate_module_set(mod_names, descriptors, film_entry=film_entry)
+    ml.validate_module_set([m for m in mod_names if m not in PROBE_MODULES], descriptors, film_entry=film_entry)
+    validate_probe_modules(mod_names)
+    ml.check_sec6_windows(mod_names)
     helpers = dict(
         assemble_asm=assemble_asm,
         assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
         audit_forbidden_ext_forms=_audit_forbidden_ext_forms,
+        objdump=OBJDUMP,
         ROOT=ROOT,
         version=version,
         film_entry=film_entry,
         selected_modules=set(mod_names),
         symbols={},
+        layout=layout,
+        # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
+        reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
+                    if need in mod_names), None) if layout == "v2" else None,
     )
+    for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
+        if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
+            helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
-    for mname in mod_names:
+    build_order = list(mod_names)
+    if "feature_border" in build_order and "feature_halation_cpu" in build_order:
+        if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
+            build_order.remove("feature_border")
+            build_order.insert(build_order.index("feature_halation_cpu"), "feature_border")
+    for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
@@ -348,30 +388,30 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
             component_patches[ckind] = patch_fn
 
     # Fail closed on duplicate hook ownership across modules.
-    claimed: list[tuple[int, int, str]] = []
-    for mname, res in built.items():
-        for lo, hi in res.get("allowlisted_sites", []):
-            for olo, ohi, oname in claimed:
-                if lo < ohi and olo < hi:
-                    raise RuntimeError(
-                        f"hook collision: {mname} claims {lo:#x}..{hi:#x}, "
-                        f"already claimed by {oname} {olo:#x}..{ohi:#x}"
-                    )
-            claimed.append((lo, hi, mname))
+    ml.check_hook_ownership({m: list(res.get("allowlisted_sites", [])) for m, res in built.items()})
 
     # Route every far hook through a section-load gate and fail closed on any hook that can
     # run before its target section is copied (#114; port/scripts/section_gate.py).
-    all_edits, gate_allow, _ = section_gate.apply(
-        all_edits, assemble_asm, have_ext="feature_sec6_ext" in mod_names, objdump=OBJDUMP,
+    all_edits, gate_allow, gate_report = section_gate.apply(
+        all_edits, assemble_asm, have_ext="feature_sec6_ext" in mod_names, objdump=OBJDUMP, layout=layout,
         selected=set(mod_names) | (
             {"cc_entry"} if film_entry in ("both", "color-wheel") and "feature_caduceus" in mod_names else set()),
     )
     allow_sites.update(gate_allow)
+    # #51: everything an UNGATED hook can reach must be copied no later than its site (transitive #114 check).
+    reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report],
+                                     frozen=layout == FROZEN_LAYOUT)
+    if reach:
+        raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
+                           + "\n  ".join(reach))
 
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
-    rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites, sec6_ext_end=sec6_ext_end)
+    rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites | probe_allow_ranges(mod_names),
+                                     sec6_ext_end=sec6_ext_end)
     ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes)
+    if helpers["reloc"] is not None:
+        _check_reloc(helpers["reloc"], all_edits)
     spec = {
         "camera": "E140",
         "modules": mod_names,
@@ -380,7 +420,32 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         "edits": all_edits,
         "allowlisted_sites": [[lo, hi] for lo, hi in sorted(allow_sites)],
     }
+    if layout == "v2":
+        spec["layout"] = layout
+    for res in built.values():
+        for mk, mv in (res.get("metadata") or {}).items():
+            spec[mk] = mv
     return spec, rows, component_patches
+
+
+def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
+    """Emulator/audit builds ONLY (never a release): build_modules in the default layout (v2)."""
+    return build_modules(cfg, main_dec, mod_names, **kw)
+
+
+def _check_reloc(alloc, edits: list[dict]) -> None:
+    """Every allocator placement must be backed by edits inside it, and no edit of another module may
+    overlap the relocation window outside the placements (fail closed on a stale hardcoded address)."""
+    lo, hi = alloc.start, alloc.end
+    spans = [(p.addr, p.addr + p.size, p.name) for p in alloc.placements]
+    for e in edits:
+        a = int(e["addr"], 16)
+        b = a + len(bytes.fromhex(e["new"]))
+        if b <= lo or a >= hi:
+            continue
+        if not any(pa <= a and b <= pb for pa, pb, _ in spans):
+            raise RuntimeError(f"edit {a:#x}..{b:#x} ({e.get('why', '')[:60]}) overlaps the #51 relocation "
+                               f"window {lo:#x}..{hi:#x} outside any allocator placement")
 
 
 def _audit_c102_diff(orig_102: bytes, patched_102: bytes, audit: dict) -> int:
@@ -534,8 +599,8 @@ TARGETS.update({
     ],
     "caduceus_both_halation": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
-        "feature_base_curve", "feature_lcd_tint", "feature_grain", "feature_halation",
-        "feature_sec6_ext",  # #115
+        "feature_lcd_tint", "feature_grain", "feature_halation",
+        "feature_sec6_ext",  # #115; base_curve dropped (as in halation_cpu): with it the gates fit neither layout
     ],
     "caduceus_both_halation_cpu": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
@@ -577,6 +642,14 @@ TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
+RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
+    "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
+    "video_rot": "feature_video_rot", "xpan": "feature_aspect_pano", "movie_log": "feature_movie_log",
+    "border": "feature_border", "rs_probe": "feature_rs_probe",
+    # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
+    "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
+    "exif_name": "feature_exif_name",
+}
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
 TARGET_FILM_ENTRY["caduceus_art_ux_sharp_off"] = "art-mode"
@@ -598,13 +671,94 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_sharp_off"] = "both"
 TARGETS["caduceus_both_full_ux_all"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_ir_swap", "feature_movie_bitrate", "feature_video_rot"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_all"] = "both"
-# Release flag -> extra module (order = build order after the film-entry target).
-RELEASE_FLAG_MODULES = {
-    "sharp_off": "feature_sharp_off",
-    "ir_swap": "feature_ir_swap",
-    "movie_4k_150": "feature_movie_bitrate",
-    "video_rot": "feature_video_rot",
+# #38 Tier 0: XPan 65:24 / 21:9 still aspects (--xpan) on the full v0.4.1 stack, built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_xpan"] = TARGETS["caduceus_both_full_ux_all"] + ["feature_aspect_pano"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan"] = "both"
+# #124 Tier 1 opt-in flag (--movie-log) on the full v0.4.1 stack, built by --package-all for the gate-pool audit.
+TARGETS["caduceus_both_full_ux_movie_log"] = TARGETS["caduceus_both_full_ux_all"] + ["feature_movie_log"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_log"] = "both"
+# --xpan stacked with --movie-log (both v0.5.0 Sec 6 extension windows + the shared gate pools).
+TARGETS["caduceus_both_full_ux_xpan_log"] = TARGETS["caduceus_both_full_ux_movie_log"] + ["feature_aspect_pano"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan_log"] = "both"
+# #123 camera probe (--rs-probe): the probe release composition (full-ux --sharp-off + default video_rot).
+# In the legacy layout it did NOT fit on the full v0.5.0 stack (its 26-B Sec 2 gate found no pool space);
+# the #51 v2 layout (core/halation out of the early tails, packed gates) fits everything: see _max below.
+TARGETS["caduceus_both_full_ux_rs_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_video_rot",
+                                                                                         "feature_rs_probe"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
+# #144 Phase 1: Photo Borders (--border) on full-ux, built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + ["feature_border", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
+# #51: EVERY opt-in release flag stacked (--sharp-off --ir-swap --movie-4k-150 --video-rot --xpan --movie-log
+# --border --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
+TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
+    RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
+                                            "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
+                                            "exif_name")]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
+# movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
+# built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
+TARGETS["caduceus_both_full_ux_movie_rate"] = TARGETS["caduceus_both_full_ux"] + [
+    "feature_movie_rate", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_rate"] = "both"
+TARGETS["caduceus_art_ux_movie_rate"] = TARGETS["caduceus_art_ux"] + ["feature_movie_rate", "feature_movie_still_fx"]
+TARGET_FILM_ENTRY["caduceus_art_ux_movie_rate"] = "art-mode"
+# Patch-space camera probes (--space-probe / --space-probe-early, port/docs/space_sources.md): DIAGNOSTIC, on the
+# same base as the rs probe (full-ux --sharp-off + video_rot). Built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_space_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_space_probe"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe"] = "both"
+TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_space_probe_early"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
+# #142 crash record dump (EM10MOD/CRASH.BIN): audited in both v2 (early-boot Sec 1 tail C1) and legacy (Sec 6 ext C1).
+TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
+    "feature_video_rot", "feature_crash_log"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
+TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
+TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
+
+# Per-target layout override for --package-all. v2 is the default layout; the crash logger's legacy test target is
+# pinned to the legacy layout explicitly so both layouts stay covered (the automatic legacy->v2 fallback is gone).
+TARGET_LAYOUT: dict[str, str] = {"caduceus_both_full_ux_crash_log_legacy": "legacy"}
+
+# DIAGNOSTIC camera probes kept out of port/config/modules.json: their own requirements here, and the probed
+# ranges they alone may write (marker blocks, never product code/data; the audit adds these ranges only when the
+# probe module is in the build / recipe).
+PROBE_MODULES = {
+    "feature_space_probe": {"needs": ("safety_step3_text", "feature_sec6_ext"),
+                            "conflicts": ("feature_rs_probe", "feature_space_probe_early"),
+                            "sec6_load_end": 0x612C7000, "early": False},
+    "feature_space_probe_early": {"needs": ("safety_step3_text", "feature_sec6_ext"),
+                                  "conflicts": ("feature_rs_probe", "feature_space_probe"), "early": True},
 }
+
+
+def validate_probe_modules(mod_names) -> None:
+    sel = set(mod_names)
+    for m in sel & PROBE_MODULES.keys():
+        for need in PROBE_MODULES[m]["needs"]:
+            if need not in sel:
+                raise RuntimeError(f"{m}: missing dependency {need!r}")
+        for c in PROBE_MODULES[m]["conflicts"]:
+            if c in sel:
+                raise RuntimeError(f"{m}: conflicts with selected module {c!r}")
+
+
+def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
+    out: set[tuple[int, int]] = set()
+    for m in mod_names:
+        if m in PROBE_MODULES:
+            out.update(load_patch_module("feature_space_probe").probe_ranges(PROBE_MODULES[m]["early"]))
+    return out
+
+# Release flag -> extra module (order = build order after the film-entry target).
+RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
+RELEASE_FLAG_MODULES.update({
+    "crash_log": "feature_crash_log",
+    "space_probe": "feature_space_probe",
+    "space_probe_early": "feature_space_probe_early",
+})
 
 
 def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict):
@@ -637,10 +791,22 @@ def package_all(cfg: dict, stock_bytes: bytes, comps: list[dict], by_kind: dict)
         "",
     ]
 
+    not_fitting: list[tuple[str, str]] = []
     for target, mods in TARGETS.items():
-        spec, rows, comp_patches = build_modules(
-            cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target)
-        )
+        try:
+            spec, rows, comp_patches = build_modules(
+                cfg, by_kind[0x100]["dec"], mods, film_entry=TARGET_FILM_ENTRY.get(target),
+                layout=TARGET_LAYOUT.get(target)
+            )
+        except RuntimeError as exc:
+            if not is_fit_error(exc):
+                raise
+            print(f"[package-all] {target}: DOES NOT FIT layout {TARGET_LAYOUT.get(target) or DEFAULT_LAYOUT}; "
+                  f"not built ({str(exc)[:100]})", file=sys.stderr)
+            not_fitting.append((target, str(exc)[:160]))
+            audit_lines += [f"### Target `{target}` ({', '.join(mods)})",
+                            f"- **DOES NOT FIT** the default layout; not built. {str(exc)[:160]}", ""]
+            continue
         tdir = builds_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         edits_path = tdir / "edits.json"
@@ -694,13 +860,14 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str) -> str:
+def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str, notes: list[str] | None = None) -> str:
+    extra = "".join(f"NOTE            : {n}\n" for n in notes or [])
     return f"""Caduceus for the Olympus OM-D E-M10 Mark IV (E140) - {tag}
 =====================================================================
 
 Firmware screen : Caduceus {fw_version}
 Film-look UX    : {ux}
-STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
+{extra}STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
                   camera-tested status of this tag before flashing.
 Stock base      : {cfg['stock']['filename']}
 Stock SHA-256   : {cfg['stock']['sha256']}
@@ -755,13 +922,14 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
     rest_sha, rest_len = emit_stock_restore(by_kind, restore_path)
 
     looks_path = mod / "LOOKS.BIN"
-    starter = tag in RELEASE_STARTER_LOOKS_TAGS or tag.lstrip("v").startswith("0.4")
+    ver = re.match(r"v?(\d+)\.(\d+)", tag)
+    starter = tag in RELEASE_STARTER_LOOKS_TAGS or bool(ver and (int(ver[1]), int(ver[2])) >= (0, 4))
     looks_gen = RELEASE_STARTER_LOOKS_GENERATOR if starter else RELEASE_LOOKS_GENERATOR
     subprocess.run([sys.executable, str(looks_gen), "--out", str(looks_path)],
                    check=True, capture_output=True, text=True)
     looks_sha = _sha256(looks_path)
 
-    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux))
+    (dist / "README.txt").write_text(_release_readme(cfg, tag, fw_version, ux, (spec.get("release") or {}).get("notes")))
     sums = (
         f"{pkg_sha}  DCOLYMP/E1409999.BIN\n"
         f"{rest_sha}  restore/E1409999.BIN\n"
@@ -785,6 +953,7 @@ def _write_release_tree(cfg: dict, by_kind: dict, spec: dict, dist: Path, *, tag
             f"film_entry: {film_entry}\n"
             f"modules: {', '.join(spec.get('modules', []))}\n"
             + (f"variant: {spec['release']['variant']}\n" if spec["release"].get("variant") else "")
+            + "".join(f"note: {n}\n" for n in spec["release"].get("notes", []))
             + f"git_commit: {git_commit}\n"
             f"stock_sha256: {cfg['stock']['sha256']}\n"
             f"DCOLYMP/E1409999.BIN: {pkg_sha}\n"
@@ -821,29 +990,45 @@ def release_modules(ux: str, film_entry: str | None = None,
     for extra in extra_modules or []:
         if extra not in mods:
             mods.append(extra)
+    if "feature_border" in mods and "feature_halation_cpu" in mods:
+        if mods.index("feature_border") > mods.index("feature_halation_cpu"):
+            mods.remove("feature_border")
+            mods.insert(mods.index("feature_halation_cpu"), "feature_border")
     return mods, ux, entry_mode
 
 
 def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
-                       film_entry: str | None = None, extra_modules: list[str] | None = None):
+                       film_entry: str | None = None, extra_modules: list[str] | None = None,
+                       layout: str | None = None, notes: list[str] | None = None):
     """Assemble a release edit set from the patch sources (needs the MN10300 toolchain).
     Writes nothing; returns (spec, rows, ux)."""
     mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode
+        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode, layout=layout
     )
     if comp_patches:
         raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")
     spec["release"] = {"tag": tag, "fw_version": fw_version, "ux": ux, "modules": mods}
     if film_entry:
         spec["release"]["film_entry"] = film_entry
+    if notes:
+        spec["release"]["notes"] = list(notes)
     return spec, rows, ux
 
 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot")
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
+
+
+# Messages of "this module combination does not fit" build failures (gate pools / fixed windows / section tails),
+# as opposed to real bugs: such an option variant is left out of a release and reported, never a hard failure.
+FIT_ERRORS = ("no free gate space", "Overlapping edits", "overflow", "not free", "too small", "requires layout v2")
+
+
+def is_fit_error(exc: Exception) -> bool:
+    return any(m in str(exc) for m in FIT_ERRORS)
 
 
 def variant_key(film_entry: str, flags) -> str:
@@ -851,11 +1036,56 @@ def variant_key(film_entry: str, flags) -> str:
     return f"{film_entry}:" + ",".join(f for f in OPTIONAL_RELEASE_FLAGS if f in flags)
 
 
+_VARIANT_ARGS: tuple | None = None
+
+
+def _variant_init(*shared) -> None:
+    global _VARIANT_ARGS
+    _VARIANT_ARGS = shared
+
+
+def _variant_worker(job: tuple):
+    """One option combination in a worker process -> (spec, None), or (None, reason) when it does not fit."""
+    entry, flags = job
+    cfg, by_kind, tag, ux, fw_version, layout, notes = _VARIANT_ARGS
+    try:
+        spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
+                                              [RELEASE_FLAG_MODULES[f] for f in flags], layout, notes)
+    except RuntimeError as exc:
+        if not is_fit_error(exc):
+            raise
+        return None, str(exc)
+    return spec, None
+
+
+def build_specs_parallel(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, layout: str | None,
+                         notes: list[str] | None, jobs: list[tuple]):
+    """Yield (spec, reason) per (film_entry, flags) job, in job order (256 combinations at about 5 s each)."""
+    main_only = {0x100: {"dec": by_kind[0x100]["dec"]}}
+    with ProcessPoolExecutor(initializer=_variant_init,
+                             initargs=(cfg, main_only, tag, ux, fw_version, layout, notes)) as pool:
+        yield from pool.map(_variant_worker, jobs)
+
+
+def dump_variants(stored: dict) -> str:
+    """variants.json text: one line per pool edit and per variant (the index lists would fill 100k lines)."""
+    def block(d: dict) -> str:
+        return "{\n" + ",\n".join(f"  {json.dumps(k)}: " + json.dumps(d[k], sort_keys=True, separators=(",", ":"))
+                                  for k in sorted(d)) + "\n }"
+    parts = [' "pool": [\n' + ",\n".join("  " + json.dumps(e, sort_keys=True, separators=(",", ":"))
+                                         for e in stored["pool"]) + "\n ]"]
+    parts += [f' "{k}": ' + block(stored[k]) for k in ("unavailable", "variants") if k in stored]
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
 def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str,
-                           film_entry: str, base_flags: list[str], base_spec: dict) -> dict:
+                           film_entry: str, base_flags: list[str], base_spec: dict,
+                           layout: str | None = None) -> dict:
     """Every optional-flag combination as a delta against base_spec: {"pool": [edits not in the base],
-    "variants": {key: {changed top-level keys, "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
-    apply_release(variant=...) rebuilds the full spec."""
+    "variants": {key: {changed top-level keys, "drop": [removed ones], "edits": [i >= 0: base edit i, i < 0: pool[-i - 1]]}}}.
+    apply_release(variant=...) rebuilds the full spec. Combinations that do not fit are listed (with the
+    reason) under "unavailable" (key present only when non-empty) and printed."""
+    _refuse_frozen(layout)
     fixed = [f for f in base_flags if f not in OPTIONAL_RELEASE_FLAGS]
     index = {json.dumps(e, sort_keys=True): i for i, e in enumerate(base_spec["edits"])}
     pool: list[dict] = []
@@ -872,6 +1102,8 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
 
     base_key = variant_key(film_entry, base_flags)
     out = {}
+    unavailable = {}
+    jobs, keys = [], []
     for entry in [film_entry] + ALT_FILM_ENTRIES.get(film_entry, []):
         if "feature_sec6_ext" not in release_modules(ux, entry)[0]:
             continue
@@ -881,40 +1113,66 @@ def build_release_variants(cfg: dict, by_kind: dict, tag: str, ux: str, fw_versi
             key = variant_key(entry, flags)
             if key == base_key:
                 continue
-            spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
-                                                  [RELEASE_FLAG_MODULES[f] for f in flags])
-            # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
-            delta = {k: v for k, v in spec.items()
-                     if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
-            delta["edits"] = [ref(e) for e in spec["edits"]]
-            out[key] = delta
-    return {"pool": pool, "variants": out}
+            jobs.append((entry, flags))
+            keys.append(key)
+    specs = build_specs_parallel(cfg, by_kind, tag, ux, fw_version, layout, base_spec["release"].get("notes"), jobs)
+    for key, (spec, reason) in zip(keys, specs):
+        if spec is None:
+            unavailable[key] = reason
+            print(f"[variants] {key}: DOES NOT FIT, left out ({reason})")
+            continue
+        # allowlisted_sites is informational (apply_release trusts only the config's sites): not stored.
+        delta = {k: v for k, v in spec.items()
+                 if k not in ("edits", "allowlisted_sites") and v != base_spec.get(k)}
+        drop = sorted(k for k in base_spec if k not in spec and k != "allowlisted_sites")
+        if drop:
+            delta["drop"] = drop   # top-level blocks of a module this combination leaves out (crash_log)
+        delta["edits"] = [ref(e) for e in spec["edits"]]
+        out[key] = delta
+    stored = {"pool": pool, "variants": out}
+    if unavailable:
+        stored["unavailable"] = unavailable
+    return stored
 
 
 def resolve_variant(spec: dict, stored: dict, key: str) -> dict:
     variants = stored.get("variants", {})
+    if key in stored.get("unavailable", {}):
+        raise RuntimeError(f"release variant {key!r} does not fit and was not built: {stored['unavailable'][key]}")
     if key not in variants:
         raise RuntimeError(f"no release variant {key!r}; known: {', '.join(sorted(variants)) or 'none'}")
     delta = variants[key]
     base, pool = spec["edits"], stored["pool"]
-    out = {**{k: v for k, v in spec.items() if k != "allowlisted_sites"},
-           **{k: v for k, v in delta.items() if k != "edits"}}
+    out = {**{k: v for k, v in spec.items() if k != "allowlisted_sites" and k not in delta.get("drop", ())},
+           **{k: v for k, v in delta.items() if k not in ("edits", "drop")}}
     out["edits"] = [base[i] if i >= 0 else pool[-i - 1] for i in delta["edits"]]
     out["release"] = {**out["release"], "variant": key}
     return out
 
 
+def _refuse_frozen(layout: str | None) -> None:
+    if layout == FROZEN_LAYOUT:
+        raise RuntimeError(f"layout {FROZEN_LAYOUT!r} (unsound pre-fix gate placement) is for recipe "
+                           "reproducibility only (check_frozen_layout.py) and cannot be used for a release or variants")
+
+
 def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, dist: Path,
                   with_thumbnails: bool, force: bool = False, film_entry: str | None = None,
-                  extra_modules: list[str] | None = None):
+                  extra_modules: list[str] | None = None, layout: str | None = None,
+                  notes: list[str] | None = None):
     if not RELEASE_TAG_RE.fullmatch(tag):
         raise RuntimeError(f"invalid release tag {tag!r}; expected vX.Y.Z or vX.Y.Z-suffix")
+    _refuse_frozen(layout)
     if with_thumbnails:
         raise RuntimeError(
             "release builds cannot include feature_art_thumbnails yet: the 0x102 patcher is not "
             "serialisable and #20 is not camera-tested. Use --package-all for test builds."
         )
-    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules)
+    spec, rows, ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, film_entry, extra_modules, layout, notes)
+    # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
+    # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
+    sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
+    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6_end)
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -929,8 +1187,8 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     variants_path = rel_dir / "variants.json"
     if film_entry and "feature_sec6_ext" in spec["modules"]:
         base_flags = [f for f, m in RELEASE_FLAG_MODULES.items() if m in spec["modules"]]
-        variants = build_release_variants(cfg, by_kind, tag, ux, fw_version, film_entry, base_flags, spec)
-        new_var = json.dumps(variants, indent=1, sort_keys=True) + "\n"
+        variants = build_release_variants(cfg, by_kind, tag, ux, fw_version, film_entry, base_flags, spec, layout)
+        new_var = dump_variants(variants)
         if variants_path.exists() and variants_path.read_text() != new_var and not force:
             raise RuntimeError(f"{variants_path} already exists and differs from this build; "
                                "bump the tag or pass --force-release")
@@ -943,11 +1201,13 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     return out
 
 
-def cfg_allow_sites(cfg: dict) -> set[tuple[int, int]]:
+def cfg_allow_sites(cfg: dict, modules=()) -> set[tuple[int, int]]:
     """Known stock hook/data ranges from the config. Used by --from-edits so a
     committed edits.json cannot widen its own allowlist to arbitrary addresses."""
     out: set[tuple[int, int]] = set()
     for hk in cfg.get("hooks", {}).values():
+        if hk.get("only_with") and hk["only_with"] not in modules:
+            continue   # e.g. the crash-log NMI span: allowed only in builds that include feature_crash_log
         site, length = hk.get("site"), hk.get("length")
         if site and length:
             a = int(site, 16)
@@ -978,7 +1238,9 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
     # Never trust the JSON's own allowlist: only the target config's known hook/data
     # ranges may sit outside a proven section tail.
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec.get("modules", []) else None
-    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg), sec6_ext_end=sec6_ext_end)
+    rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"],
+                                     cfg_allow_sites(cfg, spec.get("modules", [])) | probe_allow_ranges(spec.get("modules", [])),
+                                     sec6_ext_end=sec6_ext_end)
     rel = spec.get("release", {})
     out = _write_release_tree(
         cfg, by_kind, spec, dist,
@@ -1025,12 +1287,57 @@ def main():
                     help="With --release: add feature_ir_swap (R<->B CCM column swap for IR-converted bodies only, #39)")
     ap.add_argument("--movie-4k-150", action="store_true",
                     help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
+    ap.add_argument("--xpan", action="store_true",
+                    help="With --release: add feature_aspect_pano (XPan 65:24 'Panorama' and 21:9 'Wide' still "
+                         "aspects; live view framed as 16:9, #38). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-xpan", action="store_true", help="With --release: leave out feature_aspect_pano")
+    ap.add_argument("--movie-log", action="store_true",
+                    help="With --release: add feature_movie_log (movie mode + Muted records the firmware's hidden "
+                         "OM-Log curve, effect id 2001, #124). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-movie-log", action="store_true", help="With --release: leave out feature_movie_log")
+    ap.add_argument("--border", action="store_true",
+                    help="With --release: add feature_border (White +1..+5 / Black -1..-5 JPEG borders + ART Border row, #144). "
+                         "On by default for full-art / full-ux in layout v2; the camera setting starts at Off")
+    ap.add_argument("--no-border", action="store_true", help="With --release: leave out feature_border")
+    ap.add_argument("--rs-probe", action="store_true",
+                    help="With --release: add feature_rs_probe (DIAGNOSTIC camera probe, #123: electronic readout "
+                         "only at M 1/4000 single frame, no flash; everything else stock)")
+    ap.add_argument("--crash-log", action="store_true",
+                    help="With --release: add feature_crash_log (crash record dump to EM10MOD/CRASH.BIN on NMI/WDT, #142). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-crash-log", action="store_true", help="With --release: leave out feature_crash_log")
+    ap.add_argument("--space-probe", action="store_true",
+                    help="With --release: add feature_space_probe (DIAGNOSTIC camera probe: loads the Sec 1 / Sec 7 "
+                         "extensions and the rest of the Sec 6 gap, checks marker blocks there and in the reset-head "
+                         "copy tail; result on Setup -> Firmware. port/docs/space_sources.md)")
+    ap.add_argument("--space-probe-early", action="store_true",
+                    help="With --release: add feature_space_probe_early (as --space-probe without the Sec 6 rest)")
     ap.add_argument("--video-rot", action="store_true",
                     help="With --release: feature_video_rot is now on by default; kept so old commands still work")
     ap.add_argument("--no-video-rot", action="store_true",
                     help="With --release: leave out feature_video_rot (vertical clips get a rotation matrix in the "
                          "MOV video tkhd, #125). On by default from v0.4.1 for targets with the Sec 6 extension "
                          "(full-art, full-ux); camera-tested in v0.4.1-test-all")
+    ap.add_argument("--movie-rate", action="store_true",
+                    help="With --release: add feature_movie_rate (film sims in ART slots skip the stock per-ART-filter "
+                         "movie frame-rate divider; docs/movie_4k_stutter.md fix 1). On by default for full-art / "
+                         "full-ux in layout v2 (needs the v2 Sec 6 extension window; does not fit legacy)")
+    ap.add_argument("--no-movie-rate", action="store_true",
+                    help="With --release: leave out feature_movie_rate (film sims in ART slots then record at the "
+                         "stock rate of their ART filter, e.g. 10 fps at 4K 30p in the Soft Focus slot)")
+    ap.add_argument("--movie-still-fx", action="store_true",
+                    help="With --release: grain, halation and glow only for still jobs (fix 2); on by default for "
+                         "full-art / full-ux, kept so commands are explicit")
+    ap.add_argument("--no-movie-still-fx", action="store_true",
+                    help="With --release: leave out feature_movie_still_fx (grain, halation and glow stay allowed "
+                         "in video; docs/movie_4k_stutter.md fix 2)")
+    ap.add_argument("--exif-name", action="store_true",
+                    help="With --release: add feature_exif_name (write active look name to ImageDescription 0x010E "
+                         "and UserComment 0x9286 on JPEG & ORF). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-exif-name", action="store_true", help="With --release: leave out feature_exif_name")
+    ap.add_argument("--layout", choices=LAYOUTS, default=None,
+                    help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
+                         "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
     ap.add_argument("--force-release", action="store_true", help="Allow --release to replace a differing committed edits.json")
     ap.add_argument("--gate-b", action="store_true", help=argparse.SUPPRESS)  # deprecated no-op (gate removed); kept so old commands still work
     args = ap.parse_args()
@@ -1044,6 +1351,41 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
+    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log"):
+        if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
+            ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
+    if args.border and args.no_movie_still_fx:
+        ap.error("--border needs the still-only job gate (feature_movie_still_fx): it cannot be combined with "
+                 "--no-movie-still-fx, or the border would be painted into video frames")
+    # docs/movie_4k_stutter.md: both fixes are part of every release build whose target carries the Sec 6 extension
+    # (full-art, full-ux). Fix 1 needs the v2 relocation window; in layout legacy it is left out and the release says so.
+    release_notes: list[str] = []
+    if args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
+            args.ux or "art_filter", args.film_entry)[0]:
+        if not args.no_movie_still_fx:
+            args.movie_still_fx = True
+        if not args.no_movie_rate and not args.movie_rate:
+            if (args.layout or DEFAULT_LAYOUT) == "v2":
+                args.movie_rate = True
+            else:
+                msg = ("movie frame rate (feature_movie_rate) is NOT included: it does not fit layout legacy "
+                       "(Sec 1/Sec 2 tails are full). Film sims in ART slots keep the stock movie frame rate of "
+                       "their ART filter (e.g. 10 fps at 4K 30p in the Soft Focus slot). Use --layout v2.")
+                release_notes.append(msg)
+                print(f"WARNING: {msg}", file=sys.stderr)
+        # #144 / #142: borders, crash logger, EXIF look name, XPan and movie log are on by default from v0.5.0 (layout v2).
+        # Diagnostic space probes stay minimal, and a border needs the still-only job gate, so --no-movie-still-fx also leaves it out.
+        if (args.layout or DEFAULT_LAYOUT) == "v2" and not (args.space_probe or args.space_probe_early):
+            if not args.no_border and args.movie_still_fx:
+                args.border = True
+            if not args.no_crash_log:
+                args.crash_log = True
+            if not args.no_exif_name:
+                args.exif_name = True
+            if not args.no_xpan:
+                args.xpan = True
+            if not args.no_movie_log:
+                args.movie_log = True
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
@@ -1068,10 +1410,19 @@ def main():
         if args.ux and args.film_entry:
             ap.error("--ux and --film-entry are mutually exclusive")
         ux = args.ux or "art_filter"
-        out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
-                            args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
-                            args.force_release, film_entry=args.film_entry,
-                            extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None)
+        try:
+            out = build_release(cfg, by_kind, args.release, ux, args.fw_version,
+                                args.dist or (ROOT / "dist" / args.release), args.with_art_thumbnails,
+                                args.force_release, film_entry=args.film_entry,
+                                extra_modules=[RELEASE_FLAG_MODULES[f] for f in rel_flags] or None,
+                                layout=args.layout, notes=release_notes or None)
+        except RuntimeError as exc:
+            if not is_fit_error(exc):
+                raise
+            sys.exit(f"{args.release}: this option combination DOES NOT FIT in layout "
+                     f"{args.layout or DEFAULT_LAYOUT}; nothing built. ({exc})\n"
+                     "Layout legacy is tighter than v2 (Sec 7 tail is no gate pool for Sec 2..6 sites): try --layout v2 "
+                     "(port/docs/movie_log.md, space_budget.md).")
         print(f"Built {args.release} ({out['ux']}, firmware {args.fw_version}) -> {out['dist']}")
         print(f"  DCOLYMP/E1409999.BIN  {out['patch_len']:,} B  {out['patch_sha']}")
         print(f"  restore/E1409999.BIN  {out['restore_len']:,} B  {out['restore_sha']}")
@@ -1114,8 +1465,8 @@ def main():
     else:
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
-    spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode
+    spec, rows, comp_patches = build_dev_modules(
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
     )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)
