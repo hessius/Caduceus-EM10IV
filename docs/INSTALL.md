@@ -51,8 +51,8 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Grain, halation and glow in photos only | Videos get the look's colours and tones, but not these effects, which the camera can't apply at full frame rate. | Always on (can't be turned off) | — | — |
 | Photo borders | A **Border** row in the Art menu adds a white or black frame to the JPEG, in five widths. The camera setting starts at Off. RAW, video and Color Creator photos get no border. | On by default | `--no-border` turns it off | Answer **n** to "Photo borders" |
 | Crash logger | After a crash, saves `EM10MOD/CRASH.BIN` at the next start, to help find the cause. Writes nothing otherwise. | On by default | `--no-crash-log` turns it off | — |
-| XPan and 21:9 | Two extra photo formats: 65:24 (5184×1920) and 21:9 (5184×2224), with matching live view. | Off by default | `--xpan` turns it on | Answer **y** to "XPan (65:24) and 21:9" |
-| Log video | In movie mode, Picture Mode **Muted** records a flat picture for colour grading. Muted photos are not affected. | Off by default | `--movie-log` turns it on | Answer **y** to "Log video" |
+| XPan and 21:9 | Two extra photo formats: 65:24 (5184×1920) and 21:9 (5184×2224), with matching live view. | On by default | `--no-xpan` turns it off | Answer **n** to "XPan (65:24) and 21:9" |
+| Log video | In movie mode, Picture Mode **Muted** records a flat picture for colour grading. Muted photos are not affected. | On by default | `--no-movie-log` turns it off | Answer **n** to "Log video" |
 | 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
 | IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
 | Firmware name | *Setup → Firmware* reads **Caduceus 0.5**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
@@ -117,8 +117,8 @@ bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw
 python3 port/scripts/build_em10iv.py --release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5
 ```
 
-Vertical-video rotation, photo borders and the crash logger are included by default; add `--no-video-rot`,
-`--no-border` or `--no-crash-log` to leave one out. Opt in with `--xpan`, `--movie-log`, `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+Vertical-video rotation, photo borders, the crash logger, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
+`--no-border`, `--no-crash-log`, `--no-xpan` or `--no-movie-log` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output
@@ -177,8 +177,8 @@ written. Rebuild, re-copy, and try again.
   upside down), so it plays upright on computers and phones. The orientation at the start of the clip is kept.
 - **Photo borders:** *Picture Mode → Art Filter → (a look) → right → Border*, or go down to **Border** in the menu on the
   ART dial position. One setting for all looks. That menu also has Glow, the shadow and highlight tints, and Sharpness.
-- **XPan and 21:9** (if built in): choose the format under *Image Aspect* in the Super Control Panel or the quick menu.
-- **Log video** (if built in): movie mode, *Picture Mode → Muted*. The screen shows the flat picture too. Clips may
+- **XPan and 21:9:** choose the format under *Image Aspect* in the Super Control Panel or the quick menu.
+- **Log video:** movie mode, *Picture Mode → Muted*. The screen shows the flat picture too. Clips may
   come out bright; if so, try -1 to -2 exposure compensation.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
 - The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the

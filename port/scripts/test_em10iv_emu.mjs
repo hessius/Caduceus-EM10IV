@@ -546,10 +546,10 @@ async function testEntrypointMatrix() {
     if (rel.status !== 0) throw new Error(`installer test release failed:\n${rel.stdout}\n${rel.stderr}`);
     const relSpec = JSON.parse(fs.readFileSync(instRecipe, 'utf8'));
     assert.ok(relSpec.modules.includes('feature_video_rot'), '--release must include feature_video_rot by default');
-    for (const m of ['feature_border', 'feature_crash_log', 'feature_movie_rate', 'feature_movie_still_fx']) {
+    for (const m of ['feature_border', 'feature_crash_log', 'feature_movie_rate', 'feature_movie_still_fx', 'feature_aspect_pano', 'feature_movie_log', 'feature_exif_name']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.0)`);
     }
-    for (const m of ['feature_aspect_pano', 'feature_movie_log', 'feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
+    for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
     const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe], { timeout: 1800000 });
@@ -559,8 +559,9 @@ async function testEntrypointMatrix() {
       .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
     const cases = [
       [[], null],
-      [['--art-only', '--no-video-rot', '--no-border', '--no-crash-log'], 'full-art:'],
-      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,border,crash_log'],
+      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log'], 'full-art:'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log'],
+      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log'],
       [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log'],
     ];
     for (const [opts, variant] of cases) {
@@ -584,7 +585,7 @@ async function testEntrypointMatrix() {
   } finally {
     fs.rmSync(instRel, { recursive: true, force: true });
   }
-  log('- **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, and --xpan --movie-log --no-border == stored variants, no toolchain: PASS**');
+  log('- **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, --no-xpan/--no-movie-log/--no-border, and --xpan/--movie-log/--no-border == stored variants, no toolchain: PASS**');
 
   const irJson = tp('e140_both_ir.json');
   const irBuild = runCmd('python3', [
@@ -1060,6 +1061,9 @@ json.dump(spec, open('${maxJson}', 'w'))
   if (ml.status !== 0) throw new Error(`verify_movie_log_emu (max stack) failed:\n${ml.stdout}\n${ml.stderr}`);
   const gv = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
   if (gv.status !== 0) throw new Error(`verify_section_gate_emu (max stack) failed:\n${gv.stdout}\n${gv.stderr}`);
+  const ex = runCmd('node', ['port/scripts/emu_harness/verify_exif_name_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
+  if (ex.status !== 0) throw new Error(`verify_exif_name_emu (max stack) failed:\n${ex.stdout}\n${ex.stderr}`);
+  log(`  exif_name (max stack): ${ex.stdout.trim().split('\n').pop()}`);
   // #144 photo borders: the three border verifiers and the atlas tiles on the border target (full-ux + --border + still-only gate) and the
   // max stack (--xpan + every flag). Own recipes, so this runs without a prior --package-all.
   const borderJson = tp('e140_both_full_ux_border.json');

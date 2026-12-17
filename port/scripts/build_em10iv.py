@@ -648,6 +648,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "border": "feature_border", "rs_probe": "feature_rs_probe",
     # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
     "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
+    "exif_name": "feature_exif_name",
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -692,7 +693,8 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 # --border --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
-                                            "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx")]
+                                            "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
+                                            "exif_name")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
@@ -1287,10 +1289,12 @@ def main():
                     help="With --release: add feature_movie_bitrate (4K UHD 150 Mbit/s instead of 100, needs a V30 card, #39)")
     ap.add_argument("--xpan", action="store_true",
                     help="With --release: add feature_aspect_pano (XPan 65:24 'Panorama' and 21:9 'Wide' still "
-                         "aspects; live view framed as 16:9, #38)")
+                         "aspects; live view framed as 16:9, #38). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-xpan", action="store_true", help="With --release: leave out feature_aspect_pano")
     ap.add_argument("--movie-log", action="store_true",
                     help="With --release: add feature_movie_log (movie mode + Muted records the firmware's hidden "
-                         "OM-Log curve, effect id 2001, #124)")
+                         "OM-Log curve, effect id 2001, #124). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-movie-log", action="store_true", help="With --release: leave out feature_movie_log")
     ap.add_argument("--border", action="store_true",
                     help="With --release: add feature_border (White +1..+5 / Black -1..-5 JPEG borders + ART Border row, #144). "
                          "On by default for full-art / full-ux in layout v2; the camera setting starts at Off")
@@ -1327,6 +1331,10 @@ def main():
     ap.add_argument("--no-movie-still-fx", action="store_true",
                     help="With --release: leave out feature_movie_still_fx (grain, halation and glow stay allowed "
                          "in video; docs/movie_4k_stutter.md fix 2)")
+    ap.add_argument("--exif-name", action="store_true",
+                    help="With --release: add feature_exif_name (write active look name to ImageDescription 0x010E "
+                         "and UserComment 0x9286 on JPEG & ORF). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-exif-name", action="store_true", help="With --release: leave out feature_exif_name")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1343,7 +1351,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log"):
+    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1365,13 +1373,19 @@ def main():
                        "their ART filter (e.g. 10 fps at 4K 30p in the Soft Focus slot). Use --layout v2.")
                 release_notes.append(msg)
                 print(f"WARNING: {msg}", file=sys.stderr)
-        # #144 / #142: borders and the crash logger are on by default from v0.5.0 (layout v2). Diagnostic space probes
-        # stay minimal, and a border needs the still-only job gate, so --no-movie-still-fx also leaves it out.
+        # #144 / #142: borders, crash logger, EXIF look name, XPan and movie log are on by default from v0.5.0 (layout v2).
+        # Diagnostic space probes stay minimal, and a border needs the still-only job gate, so --no-movie-still-fx also leaves it out.
         if (args.layout or DEFAULT_LAYOUT) == "v2" and not (args.space_probe or args.space_probe_early):
             if not args.no_border and args.movie_still_fx:
                 args.border = True
             if not args.no_crash_log:
                 args.crash_log = True
+            if not args.no_exif_name:
+                args.exif_name = True
+            if not args.no_xpan:
+                args.xpan = True
+            if not args.no_movie_log:
+                args.movie_log = True
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "

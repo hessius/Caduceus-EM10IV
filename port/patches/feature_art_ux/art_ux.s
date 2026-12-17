@@ -138,15 +138,16 @@ osd_str_resolve:
 .if ENABLE_CC_NAME
     /* 1-cc (#117 Phase 3a). Color Creator name strings ("Color Creator" 0x04f6,
        "@A042@Color Creator" 0x0913) -> the look the CC Hue selects (Hue < n),
-       else stock. d3 = 0x913 asks .Lslot_ok to keep the @A042@ icon prefix; every
-       other path reaches .Lslot_ok with d3 <= 31 (ART max_var) or 0. */
+       else stock. d3 = 0x04f6 / 0x0913 (> 31, disjoint from ART max_var) tells
+       .Lslot_ok which prefix/buffer to emit ("C:" in P_RING_BUF vs "@A042@Color: "
+       in E140_CC_MENU_BUF). */
     clr     d3
     cmp     E140_STR_CC, d2
     beq     .Lcc_name
     cmp     E140_STR_CC_ICON, d2
     bne     .Lcc_done
-    mov     d2, d3
 .Lcc_name:
+    mov     d2, d3
     PROP_GET  E140_PROP_HUE_KEY, 0   /* preserves d2/d3/a2/a3 */
     mov     d0, d2                   /* d2 = slot (unsigned check vs n at .Lslot_ok) */
     bra     .Lslot_ok
@@ -242,6 +243,12 @@ osd_str_resolve:
     cmp     0, d0
     beq     .Lres_null               /* empty name -> stock fallback */
 
+.if ENABLE_CC_NAME
+    cmp     E140_STR_CC_ICON, d3
+    bne     .Lring_alloc
+    jmp     .Lcc_menu_emit
+.Lring_alloc:
+.endif
     /* Allocate rotating slot in P+48..P+239 (4 x 48 B) */
     mov     (P_RING_IDX, a2), d0
     mov     d0, d1
@@ -257,23 +264,21 @@ osd_str_resolve:
     add     d0, a1                   /* a1 = dest UTF-16LE buffer */
     mov     a1, a3                   /* save start ptr in a3 */
 .if ENABLE_CC_NAME
-    cmp     E140_STR_CC_ICON, d3
-    bne     .Lno_pfx
-    mov     0x40, d0                 /* "@A042@" icon escape */
+    cmp     E140_STR_CC, d3
+    bne     .Lcp_name
+    mov     0x43, d0                 /* "C:" prefix (4 B; + <=14 chars + NUL <= 34 B <= 48 B) */
     movhu   d0, (0, a1)
-    movhu   d0, (10, a1)
-    mov     0x41, d0
+    mov     0x3a, d0
     movhu   d0, (2, a1)
-    mov     0x30, d0
-    movhu   d0, (4, a1)
-    mov     0x34, d0
-    movhu   d0, (6, a1)
-    mov     0x32, d0
-    movhu   d0, (8, a1)
-    add     12, a1
-.Lno_pfx:
+    add     4, a1
+    mov     1, d1                    /* cap 0x04f6 name copy at 14 chars (fits 244 px SCP tile) */
+    bra     .Lutf16_cp
+    nop                              /* preserve frozen v0.4.1 ux_grain_level addr 0x6121d186 */
+    nop
+    nop
 .endif
 
+.Lcp_name:
     clr     d1
 .Lutf16_cp:
     movbu   (a0), d0
@@ -2593,6 +2598,26 @@ oi_rle_encode_row:
     clr     d0
     ret     [d2, d3, a2, a3], 24
 
+.if ENABLE_CC_NAME
+/* 0x0913 (Main Menu Picture Mode list): "@A042@Color: " (26 B) + up to 15 chars
+   (30 B) + NUL (2 B) = 58 B -> dedicated 64 B Sec 6 ext buffer (avoids P_RING_BUF
+   overflow into P+240..249 and keeps ux_grain_level at its frozen v0.4.1 address). */
+.Lcc_menu_emit:
+    mov     E140_CC_MENU_BUF, a1
+    mov     a1, a3                   /* save start ptr in a3 */
+    mov     .Ls_cc_menu_pfx, a2
+1:
+    movhu   (a2), d0
+    cmp     0, d0
+    beq     2f
+    movhu   d0, (a1)
+    add     2, a2
+    add     2, a1
+    bra     1b
+2:
+    jmp     .Lcp_name
+.endif
+
 /* ============================================================================
  * Read-only Data Tables (never executed)
  * ============================================================================ */
@@ -2909,6 +2934,12 @@ ux_str_pool:
     .hword 'B','l','a','c','k',' ','-','5',0
 .Ls_border_off:
     .hword 'B','o','r','d','e','r',':',' ','O','f','f',0
+.endif
+
+.if ENABLE_CC_NAME
+    .balign 2
+.Ls_cc_menu_pfx:
+    .hword '@','A','0','4','2','@','C','o','l','o','r',':',' ',0
 .endif
 
     .balign 2

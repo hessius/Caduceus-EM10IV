@@ -55,12 +55,14 @@ def main() -> int:
           "border"], "feature_crash_log"),
         ("v2 full set + border + ir_swap + rs_probe", "v2", "full-ux",
          ["sharp_off", "ir_swap", "xpan", "video_rot", "movie_log", "movie_4k_150", "rs_probe", "movie_rate",
-          "movie_still_fx", "crash_log", "border"], "feature_crash_log"),
+          "movie_still_fx", "crash_log", "border", "exif_name"], "feature_exif_name"),
         # v0.5.0 release defaults (--sharp-off plus the flags the builder turns on itself), on both release bases
         ("v2 v0.5.0 defaults full-ux", "v2", "full-ux",
-         ["sharp_off", "video_rot", "border", "movie_rate", "movie_still_fx", "crash_log"], "feature_border"),
+         ["sharp_off", "video_rot", "xpan", "movie_log", "border", "movie_rate", "movie_still_fx", "crash_log",
+          "exif_name"], "feature_exif_name"),
         ("v2 v0.5.0 defaults full-art", "v2", "full-art",
-         ["sharp_off", "video_rot", "border", "movie_rate", "movie_still_fx", "crash_log"], "feature_border"),
+         ["sharp_off", "video_rot", "xpan", "movie_log", "border", "movie_rate", "movie_still_fx", "crash_log",
+          "exif_name"], "feature_exif_name"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
@@ -93,6 +95,21 @@ def main() -> int:
                 try:
                     B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, ()), sec6_ext_end=sec6)
                     raise SystemExit(f"FAIL {label}: nmi span accepted without feature_crash_log")
+                except RuntimeError as exc:
+                    assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
+            if "exif_name" in flags:
+                import re
+                import section_gate as SG
+                ex_sites = [e for e in spec["edits"] if int(e["addr"], 16) == 0x60310CB4]
+                assert len(ex_sites) == 1, "exif_name site edit missing"
+                m = re.search(r"\[via section gate (0x[0-9a-f]+)\]", ex_sites[0]["why"])
+                assert m, f"exif_name gate annotation missing: {ex_sites[0]['why']}"
+                ex_gate_addr = int(m.group(1), 16)
+                assert SG.section_of(ex_gate_addr) in (1, 2), f"exif_name gate {ex_gate_addr:#x} not in Sec 1/2 tail"
+                no_ex_mods = [m for m in spec["modules"] if m != "feature_exif_name"]
+                try:
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, no_ex_mods), sec6_ext_end=sec6)
+                    raise SystemExit(f"FAIL {label}: 0x60310cb4 accepted without feature_exif_name")
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
             print(f"PASS {label}: {len(spec['edits'])} edits pass both audits")

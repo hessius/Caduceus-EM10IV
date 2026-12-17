@@ -1471,6 +1471,15 @@
       "stock_hex": "fcdcfc740760dd4e8afcfff01c3250801eaa00c927fcdc18750760dd398afcfff01c",
       "only_with": "feature_crash_log",
       "role": "in-place gate over the two debug prints of nmi_handler (no Sec 0 padding); allowed only in builds with feature_crash_log"
+    },
+    "exif_name": {
+      "site": "0x60310cb4",
+      "resume": "0x60310cbb",
+      "length": 7,
+      "stock_hex": "ddbbdcd4ffc00c",
+      "callee": "0x6005e96f",
+      "only_with": "feature_exif_name",
+      "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
     }
   },
   "ui": {

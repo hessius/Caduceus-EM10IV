@@ -15,8 +15,8 @@ Options (the feature table in docs/INSTALL.md lists every feature):
   --art-only       leave Color Creator stock; looks only in the Art menu
   --no-video-rot   leave out vertical-video rotation
   --movie-4k-150   record 4K at 150 Mbit/s instead of 100 (needs a V30 card)
-  --xpan           add XPan (65:24) and 21:9 photo formats
-  --movie-log      movie mode + Picture Mode "Muted" records a flat log curve
+  --no-xpan        leave out XPan (65:24) and 21:9 photo formats
+  --no-movie-log   leave out Log video (movie mode + Picture Mode Muted)
   --no-border      leave out photo borders
   --no-crash-log   leave out the crash logger
   --ir-swap        swap red and blue, for infrared-converted cameras only
@@ -100,8 +100,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--art-only", action="store_true", help="leave Color Creator stock (looks in the Art menu only)")
     ap.add_argument("--no-video-rot", action="store_true", help="leave out vertical-video rotation")
     ap.add_argument("--movie-4k-150", action="store_true", help="4K at 150 Mbit/s (needs a V30 card)")
-    ap.add_argument("--xpan", action="store_true", help="XPan (65:24) and 21:9 photo formats")
-    ap.add_argument("--movie-log", action="store_true", help="movie mode + Picture Mode Muted records a flat log curve")
+    ap.add_argument("--xpan", action="store_true", help="include XPan (65:24) and 21:9 photo formats (default on)")
+    ap.add_argument("--no-xpan", action="store_true", help="leave out XPan (65:24) and 21:9 photo formats")
+    ap.add_argument("--movie-log", action="store_true", help="include Log video in Picture Mode Muted (default on)")
+    ap.add_argument("--no-movie-log", action="store_true", help="leave out Log video (movie mode + Picture Mode Muted)")
     ap.add_argument("--no-border", action="store_true", help="leave out photo borders")
     ap.add_argument("--no-crash-log", action="store_true", help="leave out the crash logger (EM10MOD/CRASH.BIN)")
     ap.add_argument("--ir-swap", action="store_true", help="infrared-converted cameras only: swap red and blue")
@@ -118,7 +120,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             setattr(args, FEATURE_ALIASES[name], True)
         elif name not in ALWAYS_ON:
             ap.error(f"unknown feature {name!r}; options are --art-only, --no-video-rot, "
-                     "--movie-4k-150, --xpan, --movie-log, --no-border, --no-crash-log, --ir-swap")
+                     "--movie-4k-150, --no-xpan, --no-movie-log, --no-border, --no-crash-log, --ir-swap")
+    if args.xpan and args.no_xpan:
+        ap.error("--xpan and --no-xpan are mutually exclusive")
+    if args.movie_log and args.no_movie_log:
+        ap.error("--movie-log and --no-movie-log are mutually exclusive")
     if args.film_entry in ("art-mode", ART_ENTRY):
         args.art_only = True
     elif args.film_entry not in (None, CC_ENTRY, "both", "full-ux"):
@@ -163,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     # Current choices: the release's defaults, changed by the command-line options.
     choice = {f: f in base_flags for f in b.OPTIONAL_RELEASE_FLAGS}
     choice["color_creator"] = entry == CC_ENTRY
-    turn_off = [f for f in ("video_rot", "border", "crash_log") if getattr(args, "no_" + f)]
+    turn_off = [f for f in ("video_rot", "xpan", "movie_log", "border", "crash_log") if getattr(args, "no_" + f)]
     turn_on = [f for f in ("movie_4k_150", "xpan", "movie_log", "ir_swap") if getattr(args, f)]
     given = args.art_only or turn_off or turn_on
     if args.art_only:

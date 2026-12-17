@@ -561,6 +561,23 @@
         "0x60059aab"
       ],
       "description": "Crash record dump (EM10MOD/CRASH.BIN, build flag --crash-log, #142): in-place gate over the two debug prints in nmi_handler (0x60059aab..0x60059acd) + C1 cl_nmi (Sec 1 tail 0x60210080 in v2, Sec 6 ext 0x61228800 in legacy) + C2 cl_first in Sec 6 ext (0x61228c00). See port/docs/crash_log.md."
+    },
+    "feature_exif_name": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 240,
+      "hooks": [
+        "0x60310cb4"
+      ],
+      "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <name>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
+      "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
     }
   }
 }

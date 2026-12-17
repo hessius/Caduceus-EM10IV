@@ -377,6 +377,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     for sp_off, cursor, pkey, pidx, max_val, style_off, tbl_ptr in scp_tile_descs:
         menu_blob += struct.pack("<BBHBBHI", sp_off, cursor, pkey, pidx, max_val, style_off, tbl_ptr)
 
+    # 64 B writable UTF-16LE buffer for 0x0913 ("@A042@Color: " + up to 15-char look + NUL <= 58 B)
+    while len(menu_blob) & 3:
+        menu_blob.append(0xFF)
+    cc_menu_buf = UX_MENU_DATA_AT + len(menu_blob)
+    menu_blob += b"\x00" * 64
+
     asm_syms = {
         "E140_P_GET": syms["p_get"],
         "E140_LANG_BANK_GET": LANG_BANK_GET,
@@ -388,6 +394,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PROP_HUE_KEY": ui["prop_cc_hue_key"],
         "E140_STR_CC": 0x04F6,
         "E140_STR_CC_ICON": 0x0913,
+        "E140_CC_MENU_BUF": cc_menu_buf,
         "E140_PROP_GRAIN_KEY": PROP_GRAIN_KEY,
         "E140_PROP_HAL_KEY": PROP_HAL_KEY,
         "E140_C11_RET": C11_RET,
@@ -958,6 +965,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_hl_weight": hex(out["ux_hl_weight"]),
             "ux_hl_stage": hex(out["ux_hl_stage"]),
             "ux_glow_lv": hex(out["ux_glow_lv"]),
+            "E140_CC_MENU_BUF": hex(cc_menu_buf),
             **({"ux_border_level": hex(out["ux_border_level"])} if "ux_border_level" in out else {}),
             **({k: hex(out[k]) for k in ("ux_art_sb_row5", "ux_art_sb_vscroll", "ux_art_sb_row2_cnt",
                                           "ux_art_sb_row5_upd", "ux_sb_update_row", "ux_art_sb_touch_vrow")

@@ -152,16 +152,27 @@ try {
   assert.equal(resolve().a0, 0, 'Hue >= n must fall back to stock');
   console.log(`  [PASS] CC trims: ${cases} Hue/Vividness/Highlight/Shadow cases (${cases - plain} trimmed copies match the cc_trim model, ${plain} neutral -> LOOKS.BIN record); Hue >= n -> stock`);
 
-  // 2. names
+  // 2. names (short + 15-char look names, plus guard against P+240..249 overflow)
   set(617, 1);
-  assert.equal(osd(0x04f6), lookName(1));
-  assert.equal(osd(0x0913), '@A042@' + lookName(1));
+  assert.equal(osd(0x04f6), 'C:' + lookName(1));
+  assert.equal(osd(0x0913), '@A042@Color: ' + lookName(1));
   set(617, 3);
-  assert.equal(osd(0x0913), '@A042@' + lookName(3));
+  assert.equal(lookName(3).length, 15, 'expected 15-char look name fixture');
+  const pHandle = readBuf(0x622ca682, 2).readUInt16LE(0);
+  const P = (0xa1b00000 + (pHandle << 7)) >>> 0;
+  assert.equal(readBuf(P, 4).toString('ascii'), 'E14P', 'P magic E14P');
+  const savedP240 = readBuf(P + 240, 10);
+  const sentinel = Buffer.from('a55a1122334455667788', 'hex');
+  assert.equal(s.input({ type: 'debug', op: 'write', addr: P + 240, hex: sentinel.toString('hex') }).debug?.ok, true);
+  assert.equal(osd(0x0913), '@A042@Color: ' + lookName(3));
+  assert.equal(readBuf(P + 240, 10).toString('hex'), sentinel.toString('hex'), '0x0913 must not corrupt P+240..249 (P_SCP_RECT/P_SCP_MOVED)');
+  assert.equal(osd(0x04f6), 'C:' + lookName(3).slice(0, 14));
+  assert.equal(readBuf(P + 240, 10).toString('hex'), sentinel.toString('hex'), '0x04f6 must not corrupt P+240..249 (P_SCP_RECT/P_SCP_MOVED)');
+  assert.equal(s.input({ type: 'debug', op: 'write', addr: P + 240, hex: savedP240.toString('hex') }).debug?.ok, true);
   set(617, 9);
   assert.equal(osd(0x04f6), 'Color Creator');
   assert.equal(osd(0x0913), '@A042@Color Creator');
-  console.log(`  [PASS] CC names: 0x04f6/0x0913 -> look name ("${lookName(1)}", "@A042@${lookName(3)}"), Hue >= n -> stock`);
+  console.log(`  [PASS] CC names: 0x04f6 ("C:${lookName(1)}", "C:${lookName(3).slice(0, 14)}"), 0x0913 ("@A042@Color: ${lookName(3)}", P+240..249 intact), Hue >= n -> stock`);
 
   // 3. gamma split ignores the ART split sliders in CC (sid 887 Shadow Tint, 462 Shadow Amount)
   set(617, 0); set(618, 0); set(383, 0); set(384, 0);

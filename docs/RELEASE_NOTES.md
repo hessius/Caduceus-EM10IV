@@ -18,15 +18,15 @@
 - **Grain, halation and glow are for photos only:** videos keep the look's colours, tone, base curve and split tone.
 - **Crash logger (#142):** saves `EM10MOD/CRASH.BIN` at the first start after a crash. `--no-crash-log` leaves it out.
   Normal use is camera-tested; saving a real crash is `emulator-only`, because none has happened on camera yet.
-
-### New, off by default
-- **XPan (65:24) and 21:9 photo formats (#38):** `--xpan`. Live view, focus point, menus and the info display follow the
+- **XPan (65:24) and 21:9 photo formats (#38):** `--no-xpan` leaves it out. Live view, focus point, menus and the info display follow the
   format.
-- **Log video (#124):** `--movie-log`. Movie mode with Picture Mode **Muted** records the firmware's hidden log curve.
+- **Log video (#124):** `--no-movie-log` leaves it out. Movie mode with Picture Mode **Muted** records the firmware's hidden log curve.
+- **EXIF look name:** writes the active look's name to `ImageDescription` (`0x010E`) and `"Caduceus <name>"` to
+  `UserComment` (`0x9286`) on both JPEG and ORF files for ART and Color Creator looks (`--no-exif-name` leaves it out). `emulator-only`.
 
 ### Changed
-- **Installer:** builds v0.5.0 and asks about photo borders, XPan and log video as well. New flags: `--xpan`, `--movie-log`,
-  `--no-border`, `--no-crash-log`. All option combinations still build without extra tools.
+- **Installer:** builds v0.5.0 and asks about photo borders, XPan and log video as well. New flags: `--no-xpan`, `--no-movie-log`,
+  `--no-border`, `--no-crash-log` (`--xpan` and `--movie-log` remain accepted). All option combinations still build without extra tools.
 - **Start-up:** code is placed in a new layout (#51) that waits for the part of the firmware it needs. This fixes the
   start-up loops seen in early 0.5 test builds.
 - The docs now match what the current version does; several pages still described v0.1.

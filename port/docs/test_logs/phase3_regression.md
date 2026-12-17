@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-16T16:17:55.612Z
+**Date:** 2026-12-17T08:23:52.095Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 48039a167f1358b459d4417323d6fc33ea7c8e7aab107b6df05dddc6516bb048
-- Build 2 SHA256SUMS hash: 48039a167f1358b459d4417323d6fc33ea7c8e7aab107b6df05dddc6516bb048
+- Build 1 SHA256SUMS hash: a97a2689a9353adc040fcbcdebbaa33712294a00045c2671a14089df7bba30ea
+- Build 2 SHA256SUMS hash: a97a2689a9353adc040fcbcdebbaa33712294a00045c2671a14089df7bba30ea
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -129,7 +129,7 @@ Generating canonical LOOKS.BIN fixtures...
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
 - 255 variants, 0 mismatched (each == a direct source build)
-- **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, and --xpan --movie-log --no-border == stored variants, no toolchain: PASS**
+- **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, --no-xpan/--no-movie-log/--no-border, and --xpan/--movie-log/--no-border == stored variants, no toolchain: PASS**
   [PASS] bytes: site 0x603be3fb -> gate 0x6055b756 -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
   [PASS] A gate open: site -> gate -> ir_e -> swap -> 0x603be400; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal
@@ -147,7 +147,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **split tone in both entry points (`caduceus_both_full_ux`): ART key map + LV mono + split stage PASS** (emulator-only)
   === verify_cc_quick_menu_emu ===
     [PASS] CC trims: 36 Hue/Vividness/Highlight/Shadow cases (32 trimmed copies match the cc_trim model, 4 neutral -> LOOKS.BIN record); Hue >= n -> stock
-    [PASS] CC names: 0x04f6/0x0913 -> look name ("CC Raw Sat", "@A042@Long Look Name1"), Hue >= n -> stock
+    [PASS] CC names: 0x04f6 ("C:CC Raw Sat", "C:Long Look Name"), 0x0913 ("@A042@Color: Long Look Name1", P+240..249 intact), Hue >= n -> stock
     [PASS] CC gamma (neutral trims = LOOKS.BIN record, CC found by picture mode): ART split sliders ignored, look split 0x5158 kept
     [PASS] CC S1/S2 smoke with trims
 - **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
@@ -234,7 +234,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 30 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 31 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
@@ -255,15 +255,18 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
   release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 533 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 536 edits pass both audits
   release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 362 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 357 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 526 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
-  early pools (Sec 1/7/2): 679 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  early pools (Sec 1/7/2): 705 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  exif_name (max stack): verify_exif_name_emu: PASS (emulator-only)
   #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
   #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
   #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)

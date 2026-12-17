@@ -1185,3 +1185,23 @@ Checklist (`emulator-only` until reported), most important first:
 - [ ] 2. LV-SCP in ART across multiple assigned slots including Pop Art (`pm=8`) and Grainy Film I/II (`pm=12`): verify tiles 17..20 show concise labels `Gl:*`, `Bd:*`, `Gr:*`, `Ha:*` (no stock `"F"`/`"T"` circles or `"--"`), focused tile highlights black-on-yellow, top header shows the matching title, and Tile 18 (`Bd:*`) sits cleanly in its cell without overlapping Tile 14.
 - [ ] 3. Sub-dial cycling on each of tiles 17..20 updates the tile value live; pressing OK opens the `viewer=0x19` vertical list popup (`up`/`down` or dial + OK commits, `MENU` exits without changing). On Grainy Film I/II, confirm tiles 19 & 20 control Grain (`461`) & Halation (`463`), not stock GF values.
 - [ ] 4. Monochrome (`pm=3` in P/A/S/M) and an unassigned ART slot (e.g. with a smaller `LOOKS.BIN` or slot past assigned count): 100% stock SCP tiles, stock Filter/Mono Tone pickers, and restored Tile 14 / header geometry.
+
+**Result (`camera-tested` 2026-12-17, two independent reviewers):**
+- **Full PASS** on all rc10 checks (cold boots in P and ART, LV-SCP Film Sim tiles 17..20 `Gl:*`/`Bd:*`/`Gr:*`/`Ha:*` without `"F"`/`"T"` or `"--"`, sub-dial cycling + `viewer=0x19` popups including Grainy Film I/II, Monochrome and unassigned slot stock behavior).
+- Three review findings addressed in `v0.5.0-rc11`:
+  1. XPan (`--xpan`) and Log video (`--movie-log`) promoted to default ON in layout v2 releases (4K 150M remains opt-in via `variants.json`).
+  2. Still-capture EXIF look name (`feature_exif_name`) added to tag `ImageDescription` and `UserComment` on active ART / Color Creator JPEG + ORF photos.
+  3. Color Creator labels prefixed with `"Color: "` in Main Menu Picture Mode (`0x0913`) and `"C:"` in LV-SCP Tile 14 / right column (`0x04f6`) so Hue=0 is clearly distinct from Pop Art I below it.
+
+## 41. v0.5.0-rc11: rc10 plus EXIF look name, Color Creator prefixes, and default-on XPan + Log video — `emulator-only` until reported
+
+- **Build:** `dist/v0.5.0-rc11/`, recipe `port/releases/v0.5.0-rc11/edits.json` (526 spans; 255 variants built, 0 unavailable in `variants.json`), from `feat/v050-rc6` with `--film-entry full-ux --sharp-off --fw-version 0.5`; layout v2 (XPan, Log video, Photo borders, Crash logger, EXIF look name, vertical-video rotation, movie-rate, movie-still-fx all default ON; 4K 150M opt-in via `variants.json`). `DCOLYMP/E1409999.BIN` SHA-256 `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc10 (recipe diff, 3 added, 4 removed, and 218 changed spans):** `feature_exif_name` (`0x61226798`, 208 B in v2 reloc window; hook `0x60310cb4` → Sec 1 gate `0x602103b8`, tags `ImageDescription` `cap+1448` and `UserComment` `cap+1668`, `exif_name.md`); `feature_art_ux` (`osd_str_hook` emits `"@A042@Color: <name>"` into a dedicated 64 B Sec 6 ext buffer for `0x0913` and `"C:<name>"` max 14 chars for `0x04f6`, `cc_label_sites.md`, growing `UX_CODE` `0x6121d000` 7,206→7,264 B and `UX_MENU_DATA` `0x6121f000` 19,180→19,244 B and shifting `#119` `0x6122a100` and 213 `PM ` / 2 label spans); `feature_movie_bitrate` (4 spans removed from default build, opt-in via `variants.json`). Verified `emulator-only` on `port/releases/v0.5.0-rc11/edits.json` via `verify_exif_name_emu.mjs`, `verify_cc_quick_menu_emu.mjs`, and `verify_scp_pm_emu.mjs` (`PASS`), plus `--from-edits` and `caduceus_install.py` byte-identical rebuilds.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc11/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc10` (booted and verified on camera).
+
+Checklist (`emulator-only` until reported), most important first:
+- [ ] 1. Cold boots in P (with a Film Sim) and in ART.
+- [ ] 2. EXIF check (`exiftool -ImageDescription -UserComment`) on both JPEG and ORF for: (a) an ART Film Sim photo, (b) a Color Creator Film Sim photo, (c) an unassigned ART slot, and (d) Natural.
+- [ ] 3. Color Creator labels: Main Menu Picture Mode list shows `Color: <name>` clearly distinct from slot 0 below it at Hue=0; LV-SCP Tile 14 shows `C:<name>` with no clipping.
+- [ ] 4. Default-on XPan (65:24) / 21:9 in Image Aspect, and Log video in Movie + Muted (while Muted stills remain stock).

@@ -341,10 +341,10 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(sfIcon.text, 'Velvia 50');
     assert.equal(gfMenu.text, 'Acros 100');
     assert.equal(ph.text, 'Pin Hole');
-    // #117: ART+CC builds name the Color Creator string after the CC Hue's look (Hue 0 here);
-    // ART-only builds keep it stock.
+    // #117: ART+CC builds name the Color Creator string after the CC Hue's look (Hue 0 here)
+    // with "C:" prefix; ART-only builds keep it stock.
     const ccEntry = spec.edits.some((e) => String(e.addr).toLowerCase() === '0x61227800');
-    assert.equal(cc.text, ccEntry ? LOOK_SPECS[0].name : 'Color Creator');
+    assert.equal(cc.text, ccEntry ? `C:${LOOK_SPECS[0].name}` : 'Color Creator');
     // Verify rotating pointers don't collide across consecutive calls
     assert.notEqual(sf.ptr, lt.ptr);
     assert.notEqual(lt.ptr, gf.ptr);
@@ -633,6 +633,8 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(getOsdStr(s, 0x0afc).text, 'Color Filter: None');
     assert.equal(getOsdStr(s, 0x0b01).text, 'Normal Monochrome');
     assert.equal(getOsdStr(s, 0x0b0e).text, 'N:None');
+    assert.equal(getOsdStr(s, 0x04f6).text, 'Color Creator');
+    assert.equal(getOsdStr(s, 0x0913).text, '@A042@Color Creator');
     // Custom 0x7f00..0x7f05 Halo Color strings always resolve cleanly (never hit LANG_BANK_GET)
     assert.equal(getOsdStr(s, 0x7f00).text, 'Halo Color');
     assert.equal(getOsdStr(s, 0x7f02).text, 'Color: Red');
