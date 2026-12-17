@@ -29,9 +29,14 @@ you make your own.
 - **31 ready-made looks** in the Art Filter menu, under their own names: Portra 400, Ektar 100, Velvia 50,
   Kodachrome 64, CineStill 800T, Tri-X 400, HP5 Plus, Teal & Orange, Cyanotype and more.
 - **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights), soft bloom,
-  clarity, sharpness, and separate colour tints for shadows and highlights.
+  clarity, sharpness, and separate colour tints for shadows and highlights — all in the ART quick-menu
+  sidebar with live value icons, and with quick Glow, Border, Grain and Halation tiles right in the
+  Super Control Panel.
 - **Full look or colour only:** the Art menu gives you the whole film look, with grain and glow. Color
-  Creator gives you just the look's colours, with quick dials to adjust them.
+  Creator gives you just the look's colours, with quick dials to adjust them (`Color: <name>` in the
+  Picture Mode menu, `C:<name>` in the Super Control Panel).
+- **Look names in EXIF:** saves the active look's name to EXIF (`ImageDescription` and `UserComment`) on
+  both JPEG and RAW (ORF) files.
 - **Your own looks:** design them in your web browser with the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), copy one file to the SD card, done.
   Looks can be shared as short text codes.
@@ -42,8 +47,12 @@ you make your own.
 - **Smooth video with looks:** film looks work in 4K and Full HD at the full frame rate. Video gets the look's
   colours; grain, halation and glow are for photos only.
 - **Upright vertical videos:** clips filmed with the camera on its side play the right way up on computers and phones.
-- **Extra options you can switch on:** XPan (65:24) and 21:9 photo formats, flat "log" video for colour grading,
-  and 4K at 150 Mbit/s.
+- **XPan (65:24) and 21:9 photo formats:** ultra-wide aspect ratios with matching live view, tap-to-focus,
+  and Super Control Panel / live-view icons.
+- **Flat "log" video:** Movie mode with Picture Mode *Muted* records a flat log curve for colour grading
+  (stills in Muted stay stock).
+- **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
+  cameras only).
 - **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
 - **You can go back.** Every build includes a file that restores the official firmware.
 
@@ -93,8 +102,8 @@ Your files are now in `dist/v0.5.0/`.
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
 
-**Options:** these are on unless you turn them off: Color Creator looks, upright vertical videos, photo borders and
-the crash logger. These are off unless you turn them on: XPan and 21:9, log video, 4K at 150 Mbit/s (needs a V30
+**Options:** these are on unless you turn them off: Color Creator looks, upright vertical videos, photo borders,
+XPan and 21:9, log video and the crash logger. These are off unless you turn them on: 4K at 150 Mbit/s (needs a V30
 card) and IR swap (infrared-converted cameras only). The commands above build the standard set; the double-click
 installer asks. Every feature, and how to turn it on or off: [Features and options](docs/INSTALL.md#features-and-options).
 
@@ -129,19 +138,24 @@ colours, for a cleaner JPEG.
 
 **Art menu (full film look)**
 - **Pick a look:** turn the mode dial to **ART**, or choose one under **Picture Mode**.
-- **Adjust it:** in Picture Mode, highlight a look and press **right** for grain, halation, glow, sharpness
-  and tint settings. Leave a setting on **Look** to use what the look was designed with.
-- **Add a border:** choose **Border** in the same menu: White +1 to +5 or Black -1 to -5, where 5 is the widest. It
-  applies to every look and is added to the JPEG only.
+- **Adjust it:** use the **ART quick-menu sidebar** (every row shows its live value icon), open *Picture Mode →
+  Art Filter → right*, or use the four Film Sim tiles (**Glow**, **Border**, **Grain**, **Halation**) right in
+  the **Super Control Panel** (LV-SCP in P/A/S/M) with the sub-dial or OK. Leave a setting on **Look** to use
+  what the look was designed with.
+- **Add a border:** choose **Border** in the ART sidebar, Picture Mode submenu, or Super Control Panel: White +1
+  to +5 or Black -1 to -5, where 5 is the widest. It applies to every look and is added to the JPEG only.
 
 **Color Creator (colour only)**
-- **Pick a look:** choose **Picture Mode → Color Creator** and turn the **Hue** wheel. Each step is the next
-  look, in the same order as the Art menu. The Super Control Panel shows the look's name.
+- **Pick a look:** choose **Picture Mode → Color Creator** (`Color: <name>` in the Picture Mode list) and turn
+  the **Hue** wheel. Each step is the next look, in the same order as the Art menu. The Super Control Panel
+  shows `C:<name>`.
 - **Adjust it:** **Vividness** makes the colours stronger or softer. **Highlight** and **Shadow** brighten or
   darken those tones. At 0 you get the look as designed.
 - Turning Hue past your last look gives you the camera's standard Color Creator.
 
 **Both**
+- **EXIF tags:** every still taken with an active look records the look's name in `ImageDescription` and
+  `Caduceus <name>` in `UserComment` on both JPEG and ORF files.
 - **Change the looks:** make your own in the
   [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
@@ -153,8 +167,9 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 
 ## Good to know
 
-- **Tested on a real camera:** the features in version 0.5 were tested on an E-M10 IV in the builds leading up to
-  it ([test log](port/docs/test_logs/phase4_hardware.md)), and restoring the official firmware was tested earlier in the project. It is a hobby project, so expect rough edges.
+- **Tested on a real camera:** version 0.5 passed its camera tests on an E-M10 IV
+  ([test log](port/docs/test_logs/phase4_hardware.md)), and restoring the official firmware was tested earlier in
+  the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
   Removing the battery recovered the camera.
 - **If the camera ever crashes,** start it again with the card in and wait 10 seconds. It may then save a file

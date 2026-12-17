@@ -1113,22 +1113,9 @@ Checklist (`emulator-only` until reported):
 
 The rest of the checklist was not reported (the user had no time for it). **Replaced by `v0.5.0-rc8`.**
 
-## 37. v0.5.0 release image: default options — `emulator-only` until reported
+## 37. v0.5.0 release image (superseded draft; rebuilt at §41)
 
-- **Build:** `dist/v0.5.0/`, recipe `port/releases/v0.5.0/edits.json`, with `--film-entry full-ux --sharp-off --fw-version 0.5`. Borders (#144) and the crash logger (#142) are on by default from this release; video rotation, movie rate and still-only effects as before. Not included: XPan, movie log, 4K 150M, IR swap, probes. `DCOLYMP/E1409999.BIN` SHA-256 `a0efaed10bbc6b46e1be8098d95f74c8f9c6b9b96cfcd8d3c8e1bb3ca6c8a12e`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
-- **Why a separate test:** same code as rc8 with three options fewer, so some code sits at other addresses. Start-up has failed for that reason before (section 25, 27).
-- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
-- **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc8` if it passed, else `v0.5.0-rc7`.
-
-Rebuilt 2026-12-16 with the section 38 changes; the first build of this image (`641742a4...`) has the rc7 border fault, do not flash it.
-
-Checklist (do section 38 on rc8 first):
-- [ ] 1. Cold boots: 5x in P with a film sim, 2x each in A, S, M, ART and Movie.
-- [ ] 2. JPEG+RAW photo with a look that has grain and glow; one with White +3; one in Color Creator.
-- [ ] 3. 4K 30p with Split Glow: smooth. Aspect list shows only the stock formats; Muted video looks stock.
-- [ ] 4. Setup -> Firmware reads 0.5. No `CRASH.BIN` after normal use.
-
-**Result:** pending.
+> Superseded by the final `v0.5.0` release build in §41 (byte-identical to `camera-tested` `v0.5.0-rc11`, SHA-256 `3abd58fd…`). The intermediate rc8-era draft (`a0efaed1…`) and rc7-era draft (`641742a4…`) were never released.
 
 ## 38. v0.5.0-rc8: rc7 plus the photo fix and the full Art menu — `emulator-only` until reported
 
@@ -1193,15 +1180,17 @@ Checklist (`emulator-only` until reported), most important first:
   2. Still-capture EXIF look name (`feature_exif_name`) added to tag `ImageDescription` and `UserComment` on active ART / Color Creator JPEG + ORF photos.
   3. Color Creator labels prefixed with `"Color: "` in Main Menu Picture Mode (`0x0913`) and `"C:"` in LV-SCP Tile 14 / right column (`0x04f6`) so Hue=0 is clearly distinct from Pop Art I below it.
 
-## 41. v0.5.0-rc11: rc10 plus EXIF look name, Color Creator prefixes, and default-on XPan + Log video — `emulator-only` until reported
+## 41. v0.5.0-rc11 & final `v0.5.0` release: rc10 plus EXIF look name, Color Creator prefixes, and default-on XPan + Log video — `camera-tested` 2026-12-17: PASS
 
-- **Build:** `dist/v0.5.0-rc11/`, recipe `port/releases/v0.5.0-rc11/edits.json` (526 spans; 255 variants built, 0 unavailable in `variants.json`), from `feat/v050-rc6` with `--film-entry full-ux --sharp-off --fw-version 0.5`; layout v2 (XPan, Log video, Photo borders, Crash logger, EXIF look name, vertical-video rotation, movie-rate, movie-still-fx all default ON; 4K 150M opt-in via `variants.json`). `DCOLYMP/E1409999.BIN` SHA-256 `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
-- **Differences from rc10 (recipe diff, 3 added, 4 removed, and 218 changed spans):** `feature_exif_name` (`0x61226798`, 208 B in v2 reloc window; hook `0x60310cb4` → Sec 1 gate `0x602103b8`, tags `ImageDescription` `cap+1448` and `UserComment` `cap+1668`, `exif_name.md`); `feature_art_ux` (`osd_str_hook` emits `"@A042@Color: <name>"` into a dedicated 64 B Sec 6 ext buffer for `0x0913` and `"C:<name>"` max 14 chars for `0x04f6`, `cc_label_sites.md`, growing `UX_CODE` `0x6121d000` 7,206→7,264 B and `UX_MENU_DATA` `0x6121f000` 19,180→19,244 B and shifting `#119` `0x6122a100` and 213 `PM ` / 2 label spans); `feature_movie_bitrate` (4 spans removed from default build, opt-in via `variants.json`). Verified `emulator-only` on `port/releases/v0.5.0-rc11/edits.json` via `verify_exif_name_emu.mjs`, `verify_cc_quick_menu_emu.mjs`, and `verify_scp_pm_emu.mjs` (`PASS`), plus `--from-edits` and `caduceus_install.py` byte-identical rebuilds.
-- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0-rc11/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
+- **Build:** `dist/v0.5.0-rc11/` (`port/releases/v0.5.0-rc11/edits.json`) and final release `dist/v0.5.0/` (`port/releases/v0.5.0/edits.json`, 526 spans; 255 variants built, 0 unavailable in `variants.json`), from `feat/v050-rc6` with `--film-entry full-ux --sharp-off --fw-version 0.5`; layout v2 (XPan, Log video, Photo borders, Crash logger, EXIF look name, vertical-video rotation, movie-rate, movie-still-fx all default ON; 4K 150M opt-in via `variants.json`). Both produce the exact byte-identical `DCOLYMP/E1409999.BIN` SHA-256 `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`; `restore/E1409999.BIN` `9de6891f5c54ea81acb697be3dca709596d9c62a65a8029f76ff0b0d8bdbb579`; `EM10MOD/LOOKS.BIN` `bd30fb342d8116a3fb4b38cd530aa3f142f76c1f4a094054d70d1da193a882ef`.
+- **Differences from rc10 (recipe diff, 3 added, 4 removed, and 218 changed spans):** `feature_exif_name` (`0x61226798`, 208 B in v2 reloc window; hook `0x60310cb4` → Sec 1 gate `0x602103b8`, tags `ImageDescription` `cap+1448` and `UserComment` `cap+1668`, `exif_name.md`); `feature_art_ux` (`osd_str_hook` emits `"@A042@Color: <name>"` into a dedicated 64 B Sec 6 ext buffer for `0x0913` and `"C:<name>"` max 14 chars for `0x04f6`, `cc_label_sites.md`, growing `UX_CODE` `0x6121d000` 7,206→7,264 B and `UX_MENU_DATA` `0x6121f000` 19,180→19,244 B and shifting `#119` `0x6122a100` and 213 `PM ` / 2 label spans); `feature_movie_bitrate` (4 spans removed from default build, opt-in via `variants.json`). Verified `emulator-only` on both `v0.5.0-rc11` and `v0.5.0` via `verify_exif_name_emu.mjs`, `verify_cc_quick_menu_emu.mjs`, `verify_scp_pm_emu.mjs`, and `verify_release_artifact.mjs` (`PASS`), plus `--from-edits` and `caduceus_install.py` byte-identical rebuilds.
+- **Pre-flight:** battery 100 %. A separate, labelled restore SD card with `dist/v0.5.0/restore/E1409999.BIN` in `DCOLYMP/`. Never power off, open the battery door or pull the card while the LED is solid; wait for steady blinking. Delete `DCOLYMP/*.BIN` from the shooting card after flashing.
 - **Stop on any loop:** battery out, flash the restore card, report which mode looped. Fallback: `v0.5.0-rc10` (booted and verified on camera).
 
-Checklist (`emulator-only` until reported), most important first:
-- [ ] 1. Cold boots in P (with a Film Sim) and in ART.
-- [ ] 2. EXIF check (`exiftool -ImageDescription -UserComment`) on both JPEG and ORF for: (a) an ART Film Sim photo, (b) a Color Creator Film Sim photo, (c) an unassigned ART slot, and (d) Natural.
-- [ ] 3. Color Creator labels: Main Menu Picture Mode list shows `Color: <name>` clearly distinct from slot 0 below it at Hue=0; LV-SCP Tile 14 shows `C:<name>` with no clipping.
-- [ ] 4. Default-on XPan (65:24) / 21:9 in Image Aspect, and Log video in Movie + Muted (while Muted stills remain stock).
+Checklist:
+- [x] 1. Cold boots in P (with a Film Sim) and in ART.
+- [x] 2. EXIF check (`exiftool -ImageDescription -UserComment`) on both JPEG and ORF for: (a) an ART Film Sim photo, (b) a Color Creator Film Sim photo, (c) an unassigned ART slot, and (d) Natural.
+- [x] 3. Color Creator labels: Main Menu Picture Mode list shows `Color: <name>` clearly distinct from slot 0 below it at Hue=0; LV-SCP Tile 14 shows `C:<name>` with no clipping.
+- [x] 4. Default-on XPan (65:24) / 21:9 in Image Aspect, and Log video in Movie + Muted (while Muted stills remain stock).
+
+**Result (`camera-tested` 2026-12-17, user report): PASS** on `v0.5.0-rc11` (`3abd58fd…`). Final `port/releases/v0.5.0/edits.json` rebuilt from the same commit and confirmed byte-identical (`DCOLYMP/E1409999.BIN` = `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`).

@@ -48,7 +48,7 @@ CC_ENTRY, ART_ENTRY = "full-ux", "full-art"
 # --features names from older installer versions: opt-ins, and names that are now always built in
 FEATURE_ALIASES = {"ir-swap": "ir_swap", "movie-4k-150": "movie_4k_150"}
 ALWAYS_ON = {"video-rot", "base-curve", "lcd-tint", "grain", "halation", "halation-cpu",
-             "sec6-ext", "art-atlas", "art-ux"}
+             "sec6-ext", "art-atlas", "art-ux", "exif-name"}
 # (flag or entry, question, release default comes from the recipe)
 QUESTIONS = [
     ("color_creator", "Color Creator looks: the colour-only way to use each look (n = Art menu only)"),

@@ -3,6 +3,8 @@
 (written by verify_art_atlas_emu.mjs with --border). Composite ids come from docs/art_sidebar_values.md section 4.
 Composite = 0x8000 | strip << 9 | name id. emulator-only: composed from painted pixels, not by the camera's GPU.
 Usage: render_sidebar_values.py [out_dir]  (default tmp/qa_sidebar_values)"""
+from __future__ import annotations
+
 import json, re, sys
 from pathlib import Path
 from PIL import Image, ImageDraw

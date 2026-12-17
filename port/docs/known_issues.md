@@ -15,7 +15,7 @@
 
 ## 2. ART sidebar limited to 5 rows
 - **Symptom:** the 9-row sidebar experiment rendered 5 visible rows + 4 invisible rows.
-- **Solved in v0.5.0** by scrolling: `art_sidebar_scroll.md`, `art_sidebar_rows.md` (12 rows, `emulator-only`).
+- **Solved in v0.5.0** by scrolling: `art_sidebar_scroll.md`, `art_sidebar_rows.md`, `art_sidebar_values.md` (12 rows with live value icons, `camera-tested` in v0.5.0-rc9..rc11).
 - **Root cause:** `Art_Select_Menu_Viewer` is a fixed 5-row layout (row descriptors at
   1820..1836). Reverted to 5 rows (commit 8552638). Revisit if a scrollable/9-row viewer
   layout is ever reverse-engineered.
@@ -59,7 +59,7 @@
 - **Symptom (`camera-tested` for the rate; cause `analysis/guess`, very likely):** 4K 30p with "Split Glow" (Grainy Film I) records a steady 10 fps
   (1 new frame in 3). The slot holds a stock Add Effect (3) that nothing shows or clears while `LOOKS.BIN` is active (same situation as #137).
 - **4K rate:** rc5 kept the stock rate divider whenever the stock Add Effect was not Off. **Fixed in `v0.5.0-rc6-test2`** (the test is removed; camera result below). Details: `movie_glow_stutter.md`.
-- **Stills (`camera-tested` symptom on `v0.5.0-rc7`, 2026-12-16; cause and fix `emulator-only`):** the border disappeared from the photos on Split Glow with
+- **Stills (`camera-tested` symptom on `v0.5.0-rc7`, 2026-12-16; fixed and `camera-tested` from `v0.5.0-rc8` onward):** the border disappeared from the photos on Split Glow with
   Halation High, while live view still showed it. Two ways to the same result, both end in job+16 != 0 (`0x603f799e`), and then `hl_wl` / `gr_wl` left the
   photo to the stock path: no grain, glow, halation or border.
   - **Our own sliders (matches the report):** on Grainy Film and Dramatic Tone stock copies `0xDD61[i]` / `0xDD71[i]` into capture `+24046/+24047`

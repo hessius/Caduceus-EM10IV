@@ -104,7 +104,8 @@ Hue values at or above the number of looks in the file keep **stock** Color Crea
 > Color Creator is the *colour mode* (since v0.4.1; builds made with `--art-only` leave it stock). It applies the look's colour and tone (HSL, matrix, Blacks/Whites, base curve, split tone), and Vividness,
 > Highlight and Shadow trim the selected look. Grain, halation, glow and Sharpness Off are applied in the ART
 > rows only, so pick a look in Color Creator for the colour alone and in ART for the full film sim. Sharpness
-> in Color Creator is the camera's own control.
+> in Color Creator is the camera's own control. In v0.5.0+, Color Creator shows `Color: <name>` in the Picture
+> Mode list and `C:<name>` in the Super Control Panel so it stays clearly distinct from ART slot 0.
 
 The stock Color Creator wheel tint is bypassed when a Caduceus look is active, so it does not change the look's own
 colours. Manual WB shift (A–B / G–M) is still applied.
@@ -135,5 +136,8 @@ No `DEBUG.TXT` = zero SD writes. Delete `DEBUG.TXT` when finished.
 - The file is validated (magic, header, count, size, extension CRC, main CRC) before use. Any failure is a
   silent stock fallback.
 - Do not rename the folder: it must be `EM10MOD` at the card root.
+- Since v0.5.0, photos shot with an active ART or Color Creator look record the look's name in EXIF
+  `ImageDescription` (`0x010E`) and `Caduceus <name>` in `UserComment` (`0x9286`) on both JPEG and ORF files.
+  Unassigned slots and stock Picture Modes keep stock EXIF tags.
 - Same format, same panel, same share codes — please do not fork the format. See the upstream
   [`CONTROL_PANEL.md`](https://github.com/cakelesscoder/caduceus-ep7/blob/main/CONTROL_PANEL.md).

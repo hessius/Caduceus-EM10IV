@@ -25,7 +25,7 @@ not flash anything else.
 
 - The build may not contain `safety_step3_text`; use the release build.
 - The update may not have been applied (check the LED sequence).
-- The version box is only 3 characters wide: `Caduceus 0.1` is expected for v0.1.0.
+- The version box is only 3 characters wide: `Caduceus 0.5` is expected for v0.5.0.
 
 ## Looks do not appear / are not applied
 
@@ -34,8 +34,8 @@ Check, in order:
 1. `EM10MOD/LOOKS.BIN` exists at the card root (not inside `DCIM/`).
 2. The file is a valid **v3/v4** Control Panel export; a truncated or renamed JPEG will be ignored.
 3. You are in the right UX:
-   - `v0.1.0` release is the **ART Filter** build. Use *Art Filter → ART1..*.
-   - The Color Creator build (`--ux color_creator`) applies looks only in *Color Creator*.
+   - `v0.5.0` includes both the **Art Filter** menu (full film look) and **Color Creator** (colour only) by default.
+   - Builds made with `--art-only` apply looks in *Art Filter* only and leave *Color Creator* stock.
 4. The slot is inside the pack:
    - ART: slots `0..min(n,31)-1`; higher slots keep the stock ART effect.
    - Color Creator: Hue `0..min(n,30)-1`; higher Hues keep stock Color Creator.
@@ -74,7 +74,7 @@ Your looks and captures are unaffected; this only changes the hidden stock setti
 
 ## Color Creator shows a colour tint I did not ask for
 
-`v0.1.0` bypasses the stock Color Creator **hue-wheel tint** for active looks, but the camera's own WB
+Caduceus bypasses the stock Color Creator **hue-wheel tint** for active looks, but the camera's own WB
 fine-tune still applies. Set WB shift to zero if you want a neutral comparison. Full matrix calibration is
 tracked in issue #16.
 

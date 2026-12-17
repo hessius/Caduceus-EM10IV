@@ -1,46 +1,58 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.5.0 — Photo borders, smooth video with looks, crash logger, XPan and log options (release candidate)
+## v0.5.0 — Photo borders, smooth video, XPan, Log video, SCP & sidebar controls, EXIF look names (`camera-tested`)
 
-> **Status:** release candidate. The features below passed on camera in `v0.5.0-rc6-test2` (2026-12-15,
-> `port/docs/test_logs/phase4_hardware.md` §35), except where noted. `v0.5.0-rc8` adds the Art menu rows and the photo fix
-> below, and the v0.5.0 image uses the default options; both are `emulator-only` until their camera tests (§37, §38).
-> Build: `--release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5`. Firmware screen: Caduceus 0.5.
+> **Status:** `camera-tested` 2026-12-17. The release image `DCOLYMP/E1409999.BIN` = `3abd58fd…` is byte-identical
+> to `v0.5.0-rc11`, which passed camera testing (`port/docs/test_logs/phase4_hardware.md` §41; earlier checks on
+> rc9 §39, rc10 §40). Build: `--release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5`.
+> Firmware screen: Caduceus 0.5.
 
 ### New, on by default
-- **Photo borders (#144):** a **Border** row in the Art menu adds a white (+1 to +5) or black (-1 to -5) frame to the JPEG,
-  with a live view preview. It starts at Off. RAW, video and Color Creator are unchanged. `--no-border` leaves it out.
-- **All look settings in the Art menu:** on the ART dial position, scroll down past Halo Color for **Glow** (Bloom, Bloom+, Clarity),
-  **Shadow Tint**, **Shadow Amount**, **Highlight Tint**, **Highlight Amount**, **Sharpness** and **Border**. They are the same settings as
-  in *Picture Mode → Art Filter → right*. `emulator-only`.
-- **Full frame rate for video with looks:** some looks inherited a stock limit of 10 frames per second or less at
-  4K 30p. 4K 30p with Split Glow, Gold 200 and HP5 Plus is now smooth.
+- **Photo borders (#144):** a **Border** row in the Art menu (and **Bd** tile in LV-SCP) adds a white (+1 to +5) or
+  black (-1 to -5) frame to the JPEG, with a live-view preview. Starts at Off. RAW, video and Color Creator are
+  unchanged. `--no-border` leaves it out.
+- **Full ART quick-menu sidebar with live value icons:** on the ART dial position, scroll down past Halo Color for
+  **Glow** (Bloom, Bloom+, Clarity), **Shadow Tint**, **Shadow Amount**, **Highlight Tint**, **Highlight Amount**,
+  **Sharpness** and **Border** — all with live value labels on every card, matching *Picture Mode → Art Filter → right*.
+- **LV Super Control Panel (SCP) Film Sim controls:** in P/A/S/M with LV-SCP enabled, the four tiles below the Film
+  Sim badge control **Glow** (`Gl:*`), **Border** (`Bd:*`, or **Halo Color** `HC:*` in `--no-border` builds),
+  **Grain** (`Gr:*`), and **Halation** (`Ha:*`) across all 31 assigned Film Sim slots — with live sub-dial cycling
+  and full-text OK popups. Monochrome, standard Picture Modes, unassigned ART slots, and boots without `LOOKS.BIN`
+  stay 100% stock.
+- **Full frame rate for video with looks (incl. Diorama slots):** some looks inherited a stock limit of 10 frames per
+  second or less at 4K 30p, and Diorama-slot looks crashed in ART-mode recording. Active looks now record at the full
+  normal frame rate across all slots.
 - **Grain, halation and glow are for photos only:** videos keep the look's colours, tone, base curve and split tone.
-- **Crash logger (#142):** saves `EM10MOD/CRASH.BIN` at the first start after a crash. `--no-crash-log` leaves it out.
-  Normal use is camera-tested; saving a real crash is `emulator-only`, because none has happened on camera yet.
-- **XPan (65:24) and 21:9 photo formats (#38):** `--no-xpan` leaves it out. Live view, focus point, menus and the info display follow the
-  format.
-- **Log video (#124):** `--no-movie-log` leaves it out. Movie mode with Picture Mode **Muted** records the firmware's hidden log curve.
-- **EXIF look name:** writes the active look's name to `ImageDescription` (`0x010E`) and `"Caduceus <name>"` to
-  `UserComment` (`0x9286`) on both JPEG and ORF files for ART and Color Creator looks (`--no-exif-name` leaves it out). `emulator-only`.
+- **XPan (65:24) and 21:9 photo formats (#38):** live view, tap-to-focus, menus, Super Control Panel tile and
+  live-view icon follow the format. `--no-xpan` leaves it out.
+- **Log video (#124):** Movie mode with Picture Mode **Muted** records the firmware's hidden flat log curve for
+  colour grading (Muted stills stay stock). `--no-movie-log` leaves it out.
+- **EXIF look name:** writes the active look's name to `ImageDescription` (`0x010E`) and `Caduceus <name>` to
+  `UserComment` (`0x9286`) on both JPEG and ORF files for ART and Color Creator looks (`--no-exif-name` leaves it out
+  when building from source).
+- **Clearer Color Creator labels:** Color Creator shows `Color: <name>` in the Picture Mode menu and `C:<name>` in
+  the Super Control Panel so Hue 0 is clearly distinct from Art Filter slot 0 below it.
+- **Crash logger (#142):** saves `EM10MOD/CRASH.BIN` at the first start after a crash. `--no-crash-log` leaves it
+  out. Normal use is `camera-tested`; saving a real crash is `emulator-only`, because none has happened on camera yet.
 
 ### Changed
-- **Installer:** builds v0.5.0 and asks about photo borders, XPan and log video as well. New flags: `--no-xpan`, `--no-movie-log`,
-  `--no-border`, `--no-crash-log` (`--xpan` and `--movie-log` remain accepted). All option combinations still build without extra tools.
-- **Start-up:** code is placed in a new layout (#51) that waits for the part of the firmware it needs. This fixes the
-  start-up loops seen in early 0.5 test builds.
-- The docs now match what the current version does; several pages still described v0.1.
+- **Installer:** builds `v0.5.0` with XPan, Log video, photo borders and the crash logger on by default, and asks
+  about each optional feature. New flags: `--no-xpan`, `--no-movie-log`, `--no-border`, `--no-crash-log` (`--xpan`
+  and `--movie-log` remain accepted). All 255 option combinations build without extra tools via `variants.json`.
+- **Start-up:** code is placed in layout v2 (#51) behind section-copy gates. This fixes the start-up loops seen in
+  early 0.5 test builds.
+- The docs now match v0.5.0; several pages still described v0.1.
 
 ### Fixed
-- **Grain, glow, halation and borders missing from photos in some slots:** on Grainy Film and Dramatic Tone (Split Glow in the starter
-  pack, for example) changing some sliders, such as Halation, switched all of them off in the photo. A stock Art Effect left over in a slot did the
-  same. Fix `emulator-only`.
+- **Grain, glow, halation and borders missing from photos in some slots:** on Grainy Film and Dramatic Tone (e.g.
+  Split Glow in the starter pack), changing sliders such as Halation — or a left-over stock Art Effect — switched all
+  of them off in the photo. Fixed.
+- **ART-mode video crash in Diorama slots:** active looks assigned to Diorama I/II slots (e.g. Neon Night) now record
+  as normal full-rate movies instead of crashing in ART mode.
 
 ### Known issues
-- 4K clips at 150 Mbit/s stutter when played in the camera. The files are fine.
+- 4K clips at 150 Mbit/s (`--movie-4k-150`, opt-in) stutter when played in the camera. The files play normally on a computer.
 - XPan and 21:9: no grid lines in live view, and the focus area outline in the Super Control Panel keeps its 4:3 shape.
-- Recording with the mode dial on ART stopped by itself in one test build (rc5). It has worked since, but the cause was
-  not found.
 
 ## v0.4.1 — Color Creator looks, upright vertical videos, installer options (`camera-tested`)
 
