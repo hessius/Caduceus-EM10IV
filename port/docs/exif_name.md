@@ -1,6 +1,6 @@
 # E140 v1.1 Still-Capture EXIF Look Name (`feature_exif_name`) — RE Findings & Implementation Spec
 
-**Status summary:** All firmware disassembly, tag tables, call graphs, and hook ABI analysis below are `analysis/guess` (verified directly against stock E140 v1.1 `0x100`, SHA-256 `5f2bfb36…ade1fa5`). Real-camera stock EXIF baselines (`PC020039.JPG` / `PC020039.ORF`) are `camera-tested` stock captures. Space-budget numbers are `emulator-only` (from `space_budget.py` / `gate_placement.py`). Nothing for `feature_exif_name` itself is implemented or `camera-tested` yet.
+**Status summary:** All firmware disassembly, tag tables, call graphs, and hook ABI analysis below are `analysis/guess` (verified directly against stock E140 v1.1 `0x100`, SHA-256 `5f2bfb36…ade1fa5`). Real-camera stock EXIF baselines (`PC020039.JPG` / `PC020039.ORF`) are `camera-tested` stock captures. Space-budget numbers are `emulator-only` (from `space_budget.py` / `gate_placement.py`). `feature_exif_name` is implemented, on by default in layout v2, and `camera-tested` 2026-12-17 (`v0.5.0-rc11`, JPEG and ORF).
 
 ---
 

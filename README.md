@@ -174,6 +174,8 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
   Removing the battery recovered the camera.
 - **If the camera ever crashes,** start it again with the card in and wait 10 seconds. It may then save a file
   called `EM10MOD/CRASH.BIN`, which helps find the cause. Please attach it when you report the problem.
+- **Video with Neon Night or Teal & Orange has no sound** when the look comes from the Art menu. Pick the same look in
+  Color Creator instead and the video records with sound.
 - **4K at 150 Mbit/s can stutter when played in the camera.** The files play normally on a computer.
 - **Color Creator has no grain or glow, by design.** It is the colour-only way to use a look. Pick the same
   look in the Art menu for the full effect.

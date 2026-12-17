@@ -53,7 +53,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | LV SCP Picture Mode tile: tag record builder tail | `0x60df955e` `5c10f050dff030` | (own `ret [d2,d3,a2,a3],48`) | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: renderer show (ART branch) | `0x60da50c7` `272802f16ff063` | `0x60da50ce` | `camera-tested` 2026-12-13 |
 | LV SCP Picture Mode tile: widget 202 rect restore | `0x60da4fe3` `43245c102cc800` | `0x60da4fea` | `camera-tested` 2026-12-13 |
-| Movie Log (`--movie-log`, #124): +929 writer | `0x6031c64e` `266001f172` (gated; gate may sit in the Sec 1 tail) → `0x6122bc00` | stock `0x6031c653` / hooked store `0x6031c678` | `emulator-only`; clip not camera-tested |
+| Movie Log (`--movie-log`, #124): +929 writer | `0x6031c64e` `266001f172` (gated; gate may sit in the Sec 1 tail) → `0x6122bc00` | stock `0x6031c653` / hooked store `0x6031c678` | `camera-tested` (v0.5.0) |
 | rs probe (`--rs-probe`, #123, diagnostic): rs decider call | `0x602ac1c2` `dd3ea000000008` (gated; gate 26 B, Sec 7 tail in the probe build) → `0x6122bc40` (106 B) | `0x602ac1c9` (store `rs_flg` `0x6223d972`) | decision matrix `emulator-only`; capture not yet camera-tested |
 | Sharpness (`--sharp-off`, #38/#119): stills capture Sharpness getter | `0x602b6f86` `dde979daffc00c` (gated) | `0x602b6f8d` | forced −5 `camera-tested` (v0.4.0-rc1 EXIF); row values `emulator-only`; code `0x6122ae00`; ART looks only, Color Creator (pm 9) stock since v0.4.1 (#115) |
 | EXIF look name (`feature_exif_name`, `--exif-name`, default ON in v2): `cap_exif_setup` copyright getter | `0x60310cb4` `ddbbdcd4ffc00c` (Sec 2 → Sec 1 gate → Sec 6 ext reloc) | `0x60310cbb` | `camera-tested` 2026-12-17 (v0.5.0-rc11); tags `ImageDescription` `cap+1448` (32 B, `<name>`) + `UserComment` `cap+1668` (`Caduceus <name>`, space-padded) in JPEG & ORF when `cap+24045 == prop(0x9481)` (`exif_name.md`) |
@@ -110,7 +110,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - rec68+32 = picture mode `0x9481` (ptr `0xa2735508`, writer `0x6032a54f` at `0x603346c2`). **rec68+29 is NOT picture mode on E140** (it is `0x3719` CC Highlight via `0xa2735560`; E-P7 differs). Pointer table `0x604e3b00..` {key, type, ptr} (`analysis/guess`).
 - Muted = `0x9481` value 3 (`analysis/guess`: E-P7 camera log + contrast-family map).
 
-## XPan 65:24 / 21:9 (#38, `--xpan`, default ON in layout v2; `emulator-only`, detail in `xpan_aspect.md`)
+## XPan 65:24 / 21:9 (#38, `--xpan`, default ON in layout v2; `camera-tested` in v0.5.0, addresses from disassembly/om-emu, detail in `xpan_aspect.md`)
 - Aspect sid 270 (key `0x3081`): validator record `0x604d1134` (`{270, 0x80, list 0x604cde84 [1,3,2,4,9], 0, count 5}`); stock run `[6,7,1,3,2,4,9]` at `0x604ce2a8`. Main-menu descriptor `0x6115faf0` (list `0x6115f410`, 6 x 12 B, cond `0x6115e618`); SCP / Live Control record `0x6115bbfc` (`{270,5,A 0x6115a9b4,B 0x6115a9f0}`, cond `0x61159150`); Live Control row 16 `0x61150084`. Strings: 241 "Panorama", 2661 "Wide" (English bank = OSD string resource 8).
 - Capture W/H getters `0x603fd704` / `0x603fd718` (d0 id, d1 class); split tables W `0x6053b758` / H `0x6053b908` (48 B per id, index id-1); ORF AspectFrame JT `0x6053b664` (index id-1; `0x603f8d11` width-limited, `0x603f8d3a` height-limited).
 - Per-id switches (index id): S1 `0x60af5a04`, S2 `0x60af5a30`, S3 `0x60aff0d4`, S4 `0x60aff6c8` (640-class UI sizes), S10 `0x60b10940` (playback frame), S5 `0x60ae6128` (ratio, index id-1), S6 `0x60af2c54` (fit group), CapThr LV boxes S7 `0x60af356c` / S8 `0x60af3598` / S9 `0x60af35c4`.
@@ -118,11 +118,11 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. `df` `0x60baacef` (AF frame, ids 6/7 -> 16:9, docs/xpan_af.md). Sec 6 ext `0x6122b600..0x6122b680` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
 - om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings do not survive `restart`.
 
-## Photo borders (#144, `--border`; `emulator-only`, detail in `photo_borders.md`, `photo_borders_lv.md`, `art_sidebar_scroll.md`, review in `photo_borders_review.md`)
+## Photo borders (#144, `--border`; `camera-tested` in v0.5.0, addresses from disassembly/om-emu, detail in `photo_borders.md`, `photo_borders_lv.md`, `art_sidebar_scroll.md`)
 - Needs layout v2 and `feature_movie_still_fx` (the build refuses `--border` with `--no-movie-still-fx`). Code/data 2404 B at `0x612258a8` (v2 reloc window `0x61225000..0x61227000`).
 - Setting: sid 878 -> prop `0xF5F1` idx 11 (`0x6250cc1e`), validator record 550 `0x604d19cc` -> stock list `0x604cdf07` [0..10]; 0 = Off, 10..6 = White +1..+5, 1..5 = Black -1..-5. Menu: Picture Mode -> ART -> Border, plus the last row of the ART quick-menu sidebar. That sidebar has a row for every ART image menu option (table, icon ids, sprite map at `0x61224000..0x61224a60`: `art_sidebar_rows.md`).
 - JPEG pass: `bd_run` / `cr_bdc`, called from `hlc_sf_final` after the still-job gate: paints only job types `0x0000` and `0x1000`, only buffers with fmt `0x0302`, 4-byte aligned phys, even pitch (R2); lock budget `BD_BUDGET` 6000 pairs (R3). Bit-exact vs `port/scripts/border_model.py` (including 5184 x 3888).
 - Live-view preview: hooks (all Sec 6, no gate) `0x60e2755c` `lv_bdr_build` (Topic 39 +260 builder, 8 B stub), `0x60d9a1b6` `lv_bdr_bind` (Widget 29 updater, call to `gui_set_icon`), `0x60d058a0` `lv_bdr_draw` (`osd_icon_draw`, after `osd_icon_hook`; `a1` is untouched on the stock path). Tag cached at `P+250` (u16; `feature_art_ux` uses `P+40..248`). Stock displayed grids keep working.
 - Everything does nothing (stock behaviour) with Border Off, Color Creator (pm 9), no LOOKS.BIN, movie.
-- Camera: nothing is `camera-tested`. Checklist in `photo_borders.md` section "Camera checklist".
+- Camera: `camera-tested` in v0.5.0 (`test_logs/phase4_hardware.md` §35 to §41).
 

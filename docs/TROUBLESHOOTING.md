@@ -101,6 +101,11 @@ appears without a crash you noticed is worth reporting too.
 - **On a computer too:** check *Setup → Firmware*. Versions before 0.5 recorded some looks at 10 frames per second or
   less. If you have 0.5, report it with the look, resolution and frame rate.
 
+## A video has no sound
+
+- Looks in the two Diorama slots (Neon Night and Teal & Orange in the starter pack) record video without sound. Pick the
+  same look in **Color Creator** instead; the video then has sound.
+
 ## A photo has no border
 
 - Borders are added only to JPEGs taken with a look from the Art menu: not to RAW files, videos, Color Creator photos,

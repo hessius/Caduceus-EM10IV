@@ -27,7 +27,7 @@ git log --all --format='%an <%ae>|%cn <%ce>'      # commit metadata
 | `/home/<user>`, `C:\Users\<user>` paths | 0 |
 | `/Users/jesperhessius` absolute home path | 4 occurrences in 2 files, in history only (absent from current tree): `port/docs/handoff_grain_halation.md`, `port/docs/test_logs/phase3_regression.md` (stack traces) |
 | "EXIF:" text hits (12) | Benign: feature-audit prose about camera Auto-ISO/EXIF, not image metadata |
-| Commit metadata | 2 author identities: `hessius <hessius@me.com>` (public GitHub identity) and 1 commit by `Jesper Hessius <jesperhessius@MacBook-Air-som-tillhor-Jesper-2.local>` (local machine hostname in the author e-mail) |
+| Commit metadata | 2 author identities: the maintainer's public GitHub identity, and 1 commit with a local machine hostname in the author e-mail |
 
 ## Findings
 

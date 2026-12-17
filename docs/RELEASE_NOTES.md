@@ -37,7 +37,7 @@
 
 ### Changed
 - **Installer:** builds `v0.5.0` with XPan, Log video, photo borders and the crash logger on by default, and asks
-  about each optional feature. New flags: `--no-xpan`, `--no-movie-log`, `--no-border`, `--no-crash-log` (`--xpan`
+  about each optional feature except the crash logger. New flags: `--no-xpan`, `--no-movie-log`, `--no-border`, `--no-crash-log` (`--xpan`
   and `--movie-log` remain accepted). All 255 option combinations build without extra tools via `variants.json`.
 - **Start-up:** code is placed in layout v2 (#51) behind section-copy gates. This fixes the start-up loops seen in
   early 0.5 test builds.
@@ -52,6 +52,11 @@
 
 ### Known issues
 - 4K clips at 150 Mbit/s (`--movie-4k-150`, opt-in) stutter when played in the camera. The files play normally on a computer.
+- **No sound in video with looks in the two Diorama slots** (Neon Night and Teal & Orange in the starter pack), for
+  example when recording from P mode. The frame rate is normal. Workaround: pick the same look in **Color Creator**;
+  the video then records normally, with sound.
+- Builds without photo borders (`--no-border`) also lose the Glow, tint and Sharpness rows in the ART sidebar
+  ([#150](https://github.com/hessius/Caduceus-EM10IV/issues/150)). The settings stay in *Picture Mode → Art Filter → right*.
 - XPan and 21:9: no grid lines in live view, and the focus area outline in the Super Control Panel keeps its 4:3 shape.
 
 ## v0.4.1 — Color Creator looks, upright vertical videos, installer options (`camera-tested`)

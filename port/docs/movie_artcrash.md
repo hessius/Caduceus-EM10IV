@@ -90,7 +90,7 @@ Until fixed: do not record video with Teal & Orange or Neon Night.
 - `feature_movie_rate` gets a third hook `mr_k` at `0x60314c39` (5 B `16aa6ac906` -> jmp, config `hooks.movie_rate_k`), as in the fix spec: pm 106 without active look -> `0x60314c3e` (stock kind 3), active look or any other pm -> `0x60314c42`. Same look test as mr_a/mr_b (`resolve_look`, a0 != 0). `extbu d2` is kept in the hook; d3/a2/a3 survive (checked on the kind function); MDR dead. Optional speed sites and sound: not touched.
 - Gate: `section_gate.py` template for `0x60314c39`; the gate is placed in the Sec 1 tail (`0x60210116` in a dev build, `0x6021039b` in the rc8-flag build), code in the Sec 6 extension. Gate-closed = stock bytes.
 - Test `port/scripts/emu_harness/verify_movie_diorama_emu.mjs`: 16 slots x {4K, FHD} 30p with the shipped starter LOOKS.BIN, reader B fps x repeat <= 30; pm 106 / all pm without a look and gate closed equal stock; d3/a2/a3 preserved; hook bytes and gate section. On the rc8 recipe (`E140_EDITS=port/releases/v0.5.0-rc8/edits.json`): FAIL, slots 11/12 give 30 x 2 = 60 (no hook present). After the fix: PASS, kind 2, repeat 1, 30.
-- Still open: whether this fixes the camera crash (`analysis/guess`); sound in slots 11/12 expected to be off.
+- `camera-tested`: no crash and a normal frame rate (rc9, 2026-12-16). Video from slots 11/12 has no sound, as expected (2026-12-17); the same look in Color Creator records fine.
 
 ## Done / Next steps / commands
 - Done: slot, recorder mode, repeat count, emulator comparison stock / rc6-test2 / rc8 / 2 B experiment, fix spec, hook + test (above).
