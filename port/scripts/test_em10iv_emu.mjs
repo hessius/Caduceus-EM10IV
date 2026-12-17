@@ -1089,6 +1089,24 @@ json.dump(spec, open('${borderJson}', 'w'))
   const sdMax = runCmd('node', ['port/scripts/emu_harness/verify_sidebar_draw_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 1500000 });
   if (sdMax.status !== 0) throw new Error(`verify_sidebar_draw_emu (max stack) failed:\n${sdMax.stdout}\n${sdMax.stderr}`);
   log(`  value icons verify_sidebar_draw_emu (max stack): ${sdMax.stdout.trim().split('\n').pop()}`);
+  // #150 --no-border in layout v2: extended sidebar rows (11 rows with Sharpness, no Border), value icons, and SCP tile 18 = Halo Color
+  const noBorderJson = tp('e140_both_full_ux_noborder.json');
+  const nb = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+mods = [m for m in b.TARGETS['caduceus_both_full_ux_max'] if m != 'feature_border']
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], mods, version='0.5', film_entry='both', layout='v2')
+json.dump(spec, open('${noBorderJson}', 'w'))
+`], { timeout: 600000 });
+  if (nb.status !== 0) throw new Error(`caduceus_both_full_ux_noborder build failed:\n${nb.stdout}\n${nb.stderr}`);
+  for (const v of ['verify_border_sidebar_emu.mjs', 'verify_sidebar_draw_emu.mjs', 'verify_art_atlas_emu.mjs', 'verify_scp_pm_emu.mjs']) {
+    const r = runCmd('node', [`port/scripts/emu_harness/${v}`],
+      { env: { ...process.env, E140_EDITS: noBorderJson, EXPECT_EXT_SB: '1' }, timeout: 1500000 });
+    if (r.status !== 0) throw new Error(`${v} (--no-border) failed:\n${r.stdout}\n${r.stderr}`);
+    log(`  #150 --no-border ${v}: ${r.stdout.trim().split('\n').pop()}`);
+  }
   await withEmuSession(
     'caduceus_both_full_ux_max_boot',
     [maxJson],

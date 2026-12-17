@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-17T08:23:52.095Z
+**Date:** 2026-12-17T13:09:08.495Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: a97a2689a9353adc040fcbcdebbaa33712294a00045c2671a14089df7bba30ea
-- Build 2 SHA256SUMS hash: a97a2689a9353adc040fcbcdebbaa33712294a00045c2671a14089df7bba30ea
+- Build 1 SHA256SUMS hash: 14b517a5285176a973e3250497cee928300e1e6daf589b3cb19b716f90a2cf26
+- Build 2 SHA256SUMS hash: 14b517a5285176a973e3250497cee928300e1e6daf589b3cb19b716f90a2cf26
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -240,18 +240,18 @@ Generating canonical LOOKS.BIN fixtures...
   frozen legacy layout: 16 committed recipes rebuild byte-identically from source
   release audit: PASS legacy xpan: 488 edits pass both audits
   release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan: 493 edits pass both audits
+  release audit: PASS v2 xpan: 505 edits pass both audits
   release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan test-v2 stack: 500 edits pass both audits
+  release audit: PASS v2 xpan test-v2 stack: 512 edits pass both audits
   release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan+border: 519 edits pass both audits
   release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 movie_rate full-ux: 340 edits pass both audits
-  release audit: PASS v2 movie_rate full-art: 335 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 511 edits pass both audits
+  release audit: PASS v2 movie_rate full-ux: 352 edits pass both audits
+  release audit: PASS v2 movie_rate full-art: 347 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 523 edits pass both audits
   release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log: 344 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 514 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log: 356 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 526 edits pass both audits
   release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
   release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
@@ -275,6 +275,10 @@ Generating canonical LOOKS.BIN fixtures...
   #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
   #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
   value icons verify_sidebar_draw_emu (max stack): verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
+  #150 --no-border verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #150 --no-border verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 60 row icons x 5 slots (emulator-only)
+  #150 --no-border verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
+  #150 --no-border verify_scp_pm_emu.mjs: verify_scp_pm_emu: PASS (emulator-only)
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)

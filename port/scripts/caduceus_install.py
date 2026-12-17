@@ -54,8 +54,7 @@ QUESTIONS = [
     ("color_creator", "Color Creator looks: the colour-only way to use each look (n = Art menu only)"),
     ("video_rot", "Upright vertical videos: clips filmed with the camera on its side play the right way up"),
     ("movie_4k_150", "4K movies at 150 Mbit/s instead of 100 (needs a V30 card)"),
-    ("border", "Photo borders: white or black frames, off until you pick one in the camera's Art menu"
-               " (n also removes the Glow, tint and Sharpness rows from the ART sidebar, issue #150)"),
+    ("border", "Photo borders: white or black frames, off until you pick one in the camera's Art menu"),
     ("xpan", "XPan (65:24) and 21:9 photo formats"),
     ("movie_log", "Log video: in movie mode, Picture Mode 'Muted' records a flat picture for colour grading"),
     ("ir_swap", "IR swap: swaps red and blue. ONLY for infrared-converted cameras"),

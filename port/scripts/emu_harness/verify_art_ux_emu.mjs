@@ -256,9 +256,14 @@ console.log('=== verify_art_ux_emu ===');
       assert.equal(parseInt(r.debug.regs.a2, 16) >>> 0, a2Ptr, `sb icon 0x${site.toString(16)} must preserve a2`);
       return parseInt(r.debug.regs.d0, 16) | 0;
     };
-    assert.equal(runSbRows(69), 5, 'Pop Art (69) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.equal(runSbRows(70), 5, 'Soft Focus (70) with LOOKS.BIN must expose 5 ART sidebar rows');
-    assert.equal(runSbRows(74), 5, 'Grainy Film (74) with LOOKS.BIN must expose 5 ART sidebar rows');
+    const uxSpec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+    const hasExtSb = uxSpec.edits.some((e) => /ux_art_sb_row5\b/.test(e.why || ''));
+    const wantSbRows = hasExtSb
+      ? 5 + 5 + ((uxSpec.modules || []).includes('feature_sharp_off') ? 1 : 0) + ((uxSpec.modules || []).includes('feature_border') ? 1 : 0)
+      : 5;
+    assert.equal(runSbRows(69), wantSbRows, `Pop Art (69) with LOOKS.BIN must expose ${wantSbRows} ART sidebar rows`);
+    assert.equal(runSbRows(70), wantSbRows, `Soft Focus (70) with LOOKS.BIN must expose ${wantSbRows} ART sidebar rows`);
+    assert.equal(runSbRows(74), wantSbRows, `Grainy Film (74) with LOOKS.BIN must expose ${wantSbRows} ART sidebar rows`);
     assert.deepEqual(runSbRowItem(0x60d5e89b, 0x60d5e8a2), { pc: 0x60d5ea26, sidOut: 461 });
     assert.deepEqual(runSbRowItem(0x60d5e923, 0x60d5e92a), { pc: 0x60d5ea26, sidOut: 463 });
     assert.deepEqual(runSbRowItem(0x60d5e996, 0x60d5e99d), { pc: 0x60d5ea26, sidOut: 889 });

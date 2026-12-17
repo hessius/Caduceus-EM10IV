@@ -53,7 +53,7 @@ SB_VIEWER_INIT = 0x60D59EA5
 SB_LBL_EMPTY_STR = 0x60FBB3BC
 SETTINGS_MGR = 0x607F2719
 
-# ART sidebar 6-row virtual scroll hook sites (installed only when feature_border is enabled)
+# ART sidebar virtual scroll hook sites (installed in layout v2 or when feature_border is enabled)
 SB_ROW5_SITE = 0x60D5E891        # 10 B: cmp 0,d2; bne +5; jmp 0x60d5ea26; jmp 0x60d5ea1e
 SB_ROW5_EXPECT = "aa00c905cc9101cc8601"
 SB_VSCROLL_SITE = 0x60D5A5EF     # 5 B: exthu d0; cmp 3,d0; bne 0x60d5a613
@@ -210,11 +210,11 @@ SB_BORDER_VAL_ENTRIES = (
     (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
     (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
 )
-# Extra ART sidebar rows (5..), --border builds (docs/art_sidebar_rows.md). Icon ids resolve through the sprite map that
+# Extra ART sidebar rows (5..), layout v2 / --border builds (docs/art_sidebar_rows.md). Icon ids resolve through the sprite map that
 # feature_art_atlas extends; it also paints the tiles. Value tiles are shared between rows.
 SID_TBL = 0x604D8814
 SB_XSTR_FIRST = 0x7F37               # generated banner strings ("Glow: Bloom", ...)
-SB_XROW_LIMIT = 0x61224000           # feature_art_atlas icon data starts here in --border builds
+SB_XROW_LIMIT = 0x61224000           # feature_art_atlas icon data starts here in extended-sidebar builds
 HUE_NAMES = ("Yellow", "Orange", "Orange-red", "Red", "Magenta", "Violet", "Blue", "Blue-cyan", "Cyan", "Green-cyan",
              "Green", "Yellow-green")
 ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_HIGH = ((0x83 + i, 0x6F + i) for i in range(5))   # (h_sel, h_unsel), Halation
@@ -235,7 +235,7 @@ def sb_icon(name_id: int, strip: int) -> int:
     return 0x8000 | strip << 9 | name_id
 
 
-def extra_sidebar_rows(presets: list[int], sharp_row: bool) -> list[tuple]:
+def extra_sidebar_rows(presets: list[int], sharp_row: bool, border_row: bool = True) -> list[tuple]:
     """(sid, name, value names or None for Border, (h_sel, h_unsel) per stored value, v_sel name id, v_unsel name id, value strips) per extra row."""
     tints = ("Look", "Off") + tuple(HUE_NAMES[h] for h in presets)
     AMT_V = (V_LOOK, V_OFF, V_LOW, V_MED, V_HIGH)
@@ -251,8 +251,9 @@ def extra_sidebar_rows(presets: list[int], sharp_row: bool) -> list[tuple]:
     if sharp_row:
         rows.append((SID_SHARP, "Sharpness", ("Look", "Off", "Low", "Med", "Camera"),
                      (ICO_LOOK, ICO_OFF, ICO_LOW, ICO_MED, ICO_CAMERA), 0x1A4, 0x1A0, (V_LOOK, V_OFF, V_LOW, V_MED, V_CAMERA)))
-    rows.append((SID_BORDER, "Border", None, (ICO_OFF,) + (ICO_BLACK,) * 5 + (ICO_WHITE,) * 5,
-                 0x56, None, (V_OFF,) + tuple(range(1, 11))))
+    if border_row:
+        rows.append((SID_BORDER, "Border", None, (ICO_OFF,) + (ICO_BLACK,) * 5 + (ICO_WHITE,) * 5,
+                     0x56, None, (V_OFF,) + tuple(range(1, 11))))
     return rows
 
 
@@ -288,6 +289,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
     sharp_row = "feature_sharp_off" in selected       # #119
     border_row = "feature_border" in selected         # #144
+    ext_sb = (helpers.get("layout") == "v2") or border_row  # #150: extended scrolling sidebar independent of borders
     appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ()) + ((SID_BORDER,) if border_row else ())
 
     # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
@@ -304,11 +306,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     sb_row2_desc, sb_row3_desc, sb_row4_desc = sb_row_descs
     sb_xrows_ptr, sb_nrows = 0, 5
     sb_xstr_ptrs_addr, sb_xstr_cnt = 0, 0
-    if border_row:
+    if ext_sb:
         recs = b""
         next_id = SB_XSTR_FIRST
         sb_xstr_addrs = []
-        for sid, name, values, icons, v_sel, v_unsel, strips in extra_sidebar_rows(presets, sharp_row):
+        for sid, name, values, icons, v_sel, v_unsel, strips in extra_sidebar_rows(presets, sharp_row, border_row):
             if values is None:
                 labels = SB_BORDER_VAL_ENTRIES
             else:
@@ -459,6 +461,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
         "ENABLE_BORDER": int(border_row),
+        "ENABLE_EXT_SB": int(ext_sb),
     }
 
     src = (Path(__file__).resolve().parent / "art_ux.s").read_text()
@@ -501,7 +504,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     hook_list = [
         (SB_ROWS_SITE, 6, SB_ROWS_EXPECT, out["ux_art_sb_rows"],
-         (f"ART sidebar row count -> ux_art_sb_rows ({sb_nrows} rows)" if border_row else "ART sidebar row count 3->5 -> ux_art_sb_rows")),
+         (f"ART sidebar row count -> ux_art_sb_rows ({sb_nrows} rows)" if ext_sb else "ART sidebar row count 3->5 -> ux_art_sb_rows")),
         (SB_ROW2_SITE, 7, SB_ROW2_EXPECT, out["ux_art_sb_row2"], "ART sidebar row 2 -> sid 461 (ux_art_sb_row2)"),
         (SB_ROW3_SITE, 7, SB_ROW3_EXPECT, out["ux_art_sb_row3"], "ART sidebar row 3 -> sid 463 (ux_art_sb_row3)"),
         (SB_ROW4_SITE, 7, SB_ROW4_EXPECT, out["ux_art_sb_row4"], "ART sidebar row 4 -> sid 889 (ux_art_sb_row4)"),
@@ -517,7 +520,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (SCP_HDR_SITE, 7, SCP_HDR_EXPECT, out["scp_hdr_hook"], "LV SCP top header bar titles for Film Sim tiles 17..20 (scp_hdr_hook)"),
         (SCP_PICKER_SITE, 7, SCP_PICKER_EXPECT, out["scp_picker_hook"], "LV SCP OK picker for Film Sim tiles 17..20 -> viewer=0x19 popup (scp_picker_hook)"),
     ]
-    if border_row:
+    if ext_sb:
         hook_list.extend([
             (SB_ROW5_SITE, 10, SB_ROW5_EXPECT, out["ux_art_sb_row5"], "ART sidebar rows 5.. -> sid from the row table (ux_art_sb_row5)"),
             (SB_VSCROLL_SITE, 5, SB_VSCROLL_EXPECT, out["ux_art_sb_vscroll"], "ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll)"),
@@ -932,7 +935,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         ]
         allowlisted += [(POPUP_BASE_IMM, POPUP_BASE_IMM + 4), (POPUP_CNT_IMM, POPUP_CNT_IMM + 1)]
 
-    menu_limit = SB_XROW_LIMIT if border_row else UX_MENU_DATA_LIMIT
+    menu_limit = SB_XROW_LIMIT if ext_sb else UX_MENU_DATA_LIMIT
     if UX_MENU_DATA_AT + len(menu_blob) > menu_limit:
         raise RuntimeError(
             f"feature_art_ux menu data overflow: {len(menu_blob)} B > {menu_limit - UX_MENU_DATA_AT} B"

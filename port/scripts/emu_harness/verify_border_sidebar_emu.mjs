@@ -44,6 +44,7 @@ const ERR_TRAP = 0x60768030;
 
 const SPEC = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
 const HAS_SHARP = SPEC.modules.includes('feature_sharp_off');
+const HAS_BORDER = SPEC.modules.includes('feature_border');
 const LOOK = [0x83, 0x6f], OFF = [0x84, 0x70], LOW = [0x85, 0x71], MED = [0x86, 0x72], HIGH = [0x87, 0x73];
 const BLOOM = [0x7e, 0x6a], WHITE = [0x7f, 0x6b], BLACK = [0x80, 0x6c], BLOOMP = [0x81, 0x6d], CLAR = [0x82, 0x6e];
 const T1 = [0x1a9, 0x1a5], T2 = [0x1aa, 0x1a6], T3 = [0x1ab, 0x1a7], CAMERA = [0x1ac, 0x1a8];
@@ -63,9 +64,10 @@ const XROWS = [
   { sid: 464, name: 'Highlight Amount', prop: 0x6250c8e1, vals: AMT, icons: [LOOK, OFF, LOW, MED, HIGH], vSel: 0x1a3, vUnsel: 0x28, strips: AMT_V },
   ...(HAS_SHARP ? [{ sid: 877, name: 'Sharpness', prop: 0x6250cc13 + 10, vals: ['Look', 'Off', 'Low', 'Med', 'Camera'], icons: [LOOK, OFF, LOW, MED, CAMERA], vSel: 0x1a4, vUnsel: 0x1a0, strips: SHARP_V }] : []),
 ];
-const BORDER_ROW = 5 + XROWS.length;
-const NROWS = BORDER_ROW + 1;
-const ROW_SIDS = [null, null, 461, 463, 889, ...XROWS.map((r) => r.sid), 878];
+const NROWS = 5 + XROWS.length + (HAS_BORDER ? 1 : 0);
+const LAST_ROW = NROWS - 1;
+const BORDER_ROW = HAS_BORDER ? LAST_ROW : null;
+const ROW_SIDS = [null, null, 461, 463, 889, ...XROWS.map((r) => r.sid), ...(HAS_BORDER ? [878] : [])];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', timeout: 300000, maxBuffer: 16 * 1024 * 1024 });
@@ -184,18 +186,22 @@ console.log('=== verify_border_sidebar_emu ===');
         assert.equal(sid, wantSid, `0x60d5e891 row=${rowId} sid=${sid} != ${wantSid}`);
       }
     }
-    const rModel = s.input({
-      type: 'debug', op: 'call', fn: 0x60dced16, frame: [0xe0, 16], limit: 200000,
-      regs: { d0: 0, a0: 'scratch' },
-      mem: [['scratch', Buffer.from('6e030000', 'hex').toString('hex')]],
-      scratch: 64,
-    });
-    assert.equal(rModel.debug?.end, 'return');
-    const hModel = parseInt(rModel.debug.regs.a0, 16) >>> 0;
-    assert.notEqual(hModel, 0, '0x60dced16(0, &878) must return non-null model');
-    const hCount = readBuf(s, hModel + 88, 2).readUInt16LE(0);
-    assert.equal(hCount, 11, 'sid 878 horizontal model count == 11');
-    console.log(`  [PASS] 0x60d5e891 row->SID (0->2, 1->ART, 5..->${ROW_SIDS.slice(5).join('/')}, past the end->ART) & 0x60dced16(0, &878) -> 11-entry model`);
+    if (HAS_BORDER) {
+      const rModel = s.input({
+        type: 'debug', op: 'call', fn: 0x60dced16, frame: [0xe0, 16], limit: 200000,
+        regs: { d0: 0, a0: 'scratch' },
+        mem: [['scratch', Buffer.from('6e030000', 'hex').toString('hex')]],
+        scratch: 64,
+      });
+      assert.equal(rModel.debug?.end, 'return');
+      const hModel = parseInt(rModel.debug.regs.a0, 16) >>> 0;
+      assert.notEqual(hModel, 0, '0x60dced16(0, &878) must return non-null model');
+      const hCount = readBuf(s, hModel + 88, 2).readUInt16LE(0);
+      assert.equal(hCount, 11, 'sid 878 horizontal model count == 11');
+      console.log(`  [PASS] 0x60d5e891 row->SID (0->2, 1->ART, 5..->${ROW_SIDS.slice(5).join('/')}, past the end->ART) & 0x60dced16(0, &878) -> 11-entry model`);
+    } else {
+      console.log(`  [PASS] 0x60d5e891 row->SID (0->2, 1->ART, 5..->${ROW_SIDS.slice(5).join('/')}, past the end->ART; no Border sid)`);
+    }
 
     // 3. Vertical scroll hook (0x60d5a5ef)
     {
@@ -222,25 +228,28 @@ console.log('=== verify_border_sidebar_emu ===');
       assert.equal(d.vertCount, 5);
       assert.deepEqual(d.vertIcons, initIcons);
 
-      // Border row with Off (0), Black -3 (3), White +3 (8)
-      for (const [rawBorder, wantIcon4] of [[0, bs(0)], [3, bs(3)], [8, bs(8)]]) {
-        writeBuf(s, F5F1 + 11, Buffer.from([rawBorder]));
-        seedDisp.writeUInt8(NROWS, 49);
-        writeBuf(s, scratchBase, seedDisp);
-        r = s.input({
-          type: 'debug', op: 'call', fn: SB_VSCROLL_SITE, frame: [0, 0],
-          stops: [SB_VSCROLL_FIVE], limit: 200000,
-          regs: { d0: NROWS, a2: 0x1234, a3: 0x5678 },
-          stack: [0, 0, 0, 0, scratchBase + 52, 0, BORDER_ROW, 0, 0, scratchBase],
-        });
-        assert.equal(r.debug?.end, 'stop');
-        assert.equal(parseInt(r.debug.regs.d0, 16) >>> 0, 5);
-        d = readDispInfo(s, scratchBase);
-        assert.equal(d.vertCount, 5);
-        assert.deepEqual(d.vertIcons, [...XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), wantIcon4], `border raw=${rawBorder}`);
+      if (HAS_BORDER) {
+        // Border row with Off (0), Black -3 (3), White +3 (8)
+        for (const [rawBorder, wantIcon4] of [[0, bs(0)], [3, bs(3)], [8, bs(8)]]) {
+          writeBuf(s, F5F1 + 11, Buffer.from([rawBorder]));
+          seedDisp.writeUInt8(NROWS, 49);
+          writeBuf(s, scratchBase, seedDisp);
+          r = s.input({
+            type: 'debug', op: 'call', fn: SB_VSCROLL_SITE, frame: [0, 0],
+            stops: [SB_VSCROLL_FIVE], limit: 200000,
+            regs: { d0: NROWS, a2: 0x1234, a3: 0x5678 },
+            stack: [0, 0, 0, 0, scratchBase + 52, 0, BORDER_ROW, 0, 0, scratchBase],
+          });
+          assert.equal(r.debug?.end, 'stop');
+          assert.equal(parseInt(r.debug.regs.d0, 16) >>> 0, 5);
+          d = readDispInfo(s, scratchBase);
+          assert.equal(d.vertCount, 5);
+          assert.deepEqual(d.vertIcons, [...XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), wantIcon4], `border raw=${rawBorder}`);
+        }
       }
-      // Rows 5..7 mix stock-populated rows with extra rows
-      for (const row of [5, 6, 7, 8]) {
+      // Rows 5..LAST_ROW (non-border extra rows) mix stock-populated rows with extra rows
+      for (let row = 5; row < 5 + XROWS.length; row++) {
+        seedDisp.writeUInt8(NROWS, 49);
         writeBuf(s, scratchBase, seedDisp);
         r = s.input({
           type: 'debug', op: 'call', fn: SB_VSCROLL_SITE, frame: [0, 0], stops: [SB_VSCROLL_FIVE], limit: 200000,
@@ -250,7 +259,7 @@ console.log('=== verify_border_sidebar_emu ===');
         const all = [...initIcons, ...XROWS.map((x) => vu(x, readBuf(s, x.prop, 1)[0]))];
         assert.deepEqual(readDispInfo(s, scratchBase).vertIcons, [...all.slice(row - 4, row), vs(XROWS[row - 5], readBuf(s, XROWS[row - 5].prop, 1)[0])], `viewport row=${row}`);
       }
-      writeBuf(s, F5F1 + 11, Buffer.from([0]));
+      if (HAS_BORDER) writeBuf(s, F5F1 + 11, Buffer.from([0]));
     }
     console.log('  [PASS] 0x60d5a5ef vscroll: row 4 keeps the stock viewport, rows 5.. show [row-4..row]');
 
@@ -272,7 +281,7 @@ console.log('=== verify_border_sidebar_emu ===');
         [5, 2, SB_TOUCH_UP_EQ, 3],
         [5, 4, SB_TOUCH_UP_EQ, 5],
         [8, 0, SB_TOUCH_UP_EQ, 4],
-        [BORDER_ROW, 4, SB_TOUCH_UP_EQ, BORDER_ROW],
+        [LAST_ROW, 4, SB_TOUCH_UP_EQ, LAST_ROW],
         [4, 4, SB_TOUCH_UP_EQ, 4],
         [4, 4 + 1, SB_TOUCH_DOWN, 5], // note: physSlot=5 artificial check for DOWN branch
       ]) {
@@ -303,7 +312,7 @@ console.log('=== verify_border_sidebar_emu ===');
     const V = 0x63202000;
     writeBuf(s, Z_U16, Buffer.alloc(16));
     writeBuf(s, V, Buffer.alloc(2048));
-    writeBuf(s, F5F1 + 11, Buffer.from([0])); // start with Border = Off (0)
+    if (HAS_BORDER) writeBuf(s, F5F1 + 11, Buffer.from([0])); // start with Border = Off (0)
 
     const rAct = callOk({ fn: 0x60d5d880, frame: [0, 0], regs: { a0: Z_U16 }, limit: 2000000 });
     const ACT = parseInt(rAct.regs.a0, 16) >>> 0;
@@ -407,83 +416,86 @@ console.log('=== verify_border_sidebar_emu ===');
       assert.equal(readBuf(s, x.prop, 1)[0], 0, `row ${row} ${x.name}: wraps to Look`);
       assert.equal(strOf(dw.bannerStrId), `${x.name}: Look`);
     }
-    console.log(`  [PASS] Live walk rows 5..${BORDER_ROW - 1}: ${XROWS.map((x) => x.name).join(', ')} - all values store, strip, banner and icons match`);
+    console.log(`  [PASS] Live walk rows 5..${5 + XROWS.length - 1}: ${XROWS.map((x) => x.name).join(', ')} - all values store, strip, banner and icons match`);
 
-    // last extra row -> Border (Off)
-    const d5 = actDown();
-    assert.equal(d5.modeSlot, 4, 'Row 5 (Border) disp_info+48 == 4');
-    assert.equal(d5.vertCount, 5, 'Row 5 disp_info+49 == 5');
-    assert.equal(d5.horizAlign, 1, 'Row 5 disp_info+8 == 1');
-    assert.equal(d5.showBanner, 1, 'Row 5 disp_info+2 == 1');
-    assert.equal(d5.horizVisCount, 7, 'Row 5 disp_info+160 == 7');
-    assert.equal(d5.vertIcons[4], bs(0), 'Border Off row icon');
-    assert.deepEqual(d5.vertIcons.slice(0, 4), XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), 'Border row slots 0..3');
-    {
-      const exp = expectedStripIcons(0);
-      assert.deepEqual(d5.horizIcons, exp.out, 'Row 5 Off horizontal strip');
-      assert.equal(d5.horizSelSlot, exp.selSlot, 'Row 5 Off disp_info+156 == 1');
+    if (HAS_BORDER) {
+      // last extra row -> Border (Off)
+      const d5 = actDown();
+      assert.equal(d5.modeSlot, 4, 'Row 5 (Border) disp_info+48 == 4');
+      assert.equal(d5.vertCount, 5, 'Row 5 disp_info+49 == 5');
+      assert.equal(d5.horizAlign, 1, 'Row 5 disp_info+8 == 1');
+      assert.equal(d5.showBanner, 1, 'Row 5 disp_info+2 == 1');
+      assert.equal(d5.horizVisCount, 7, 'Row 5 disp_info+160 == 7');
+      assert.equal(d5.vertIcons[4], bs(0), 'Border Off row icon');
+      assert.deepEqual(d5.vertIcons.slice(0, 4), XROWS.slice(-4).map((x) => vu(x, readBuf(s, x.prop, 1)[0])), 'Border row slots 0..3');
+      {
+        const exp = expectedStripIcons(0);
+        assert.deepEqual(d5.horizIcons, exp.out, 'Row 5 Off horizontal strip');
+        assert.equal(d5.horizSelSlot, exp.selSlot, 'Row 5 Off disp_info+156 == 1');
+      }
+      assert.equal(d5.bannerStrId, 0x7f36, 'Row 5 Off banner disp_info+72 == 0x7F36 ("Border: Off")');
+
+      // Step LEFT x3: Off(0) -> White +1(10) -> White +2(9) -> White +3(8)
+      for (const [wantRaw, wantStr, curIdx] of [
+        [10, 0x7f2c, 10],
+        [9,  0x7f2d, 9],
+        [8,  0x7f2e, 8],
+      ]) {
+        const dl = actLeft();
+        assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `LEFT -> 0xF5F1[11]==${wantRaw}`);
+        assert.equal(dl.modeSlot, 4);
+        assert.equal(dl.vertCount, 5);
+        assert.equal(dl.vertIcons[4], bs(wantRaw), `White row icon (raw=${wantRaw})`);
+        const exp = expectedStripIcons(curIdx);
+        assert.deepEqual(dl.horizIcons, exp.out, `White horizontal strip (idx=${curIdx})`);
+        assert.equal(dl.horizSelSlot, exp.selSlot, `White disp_info+156 (idx=${curIdx})`);
+        assert.equal(dl.bannerStrId, wantStr, `Banner string disp_info+72 == 0x${wantStr.toString(16)}`);
+      }
+      step('wait:200');
+      step(`shot:${path.join(QA_DIR, 'row5_white3.png')}`);
+      console.log('  [PASS] Row 5 LEFT x3: Off -> White +1 -> +2 -> +3 (0xF5F1[11]=8, vicon=0x57, saved row5_white3.png)');
+
+      // Step RIGHT x5: White +3(8) -> +2(9) -> +1(10) -> Off(0) -> Black -1(1) -> Black -2(2)
+      for (const [wantRaw, wantIcon, wantStr, curIdx] of [
+        [9,  bs(9), 0x7f2d, 9],
+        [10, bs(10), 0x7f2c, 10],
+        [0,  bs(0), 0x7f36, 0],
+        [1,  bs(1), 0x7f31, 1],
+        [2,  bs(2), 0x7f32, 2],
+      ]) {
+        const dr = actRight();
+        assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `RIGHT -> 0xF5F1[11]==${wantRaw}`);
+        assert.equal(dr.modeSlot, 4);
+        assert.equal(dr.vertCount, 5);
+        assert.equal(dr.vertIcons[4], wantIcon, `vertical icon == 0x${wantIcon.toString(16)} (raw=${wantRaw})`);
+        const exp = expectedStripIcons(curIdx);
+        assert.deepEqual(dr.horizIcons, exp.out, `horizontal strip (idx=${curIdx})`);
+        assert.equal(dr.horizSelSlot, exp.selSlot, `disp_info+156 (idx=${curIdx})`);
+        assert.equal(dr.bannerStrId, wantStr, `Banner string disp_info+72 == 0x${wantStr.toString(16)}`);
+      }
+      step('wait:200');
+      step(`shot:${path.join(QA_DIR, 'row5_black2.png')}`);
+      console.log('  [PASS] Row 5 RIGHT x5: -> Off -> Black -1 -> Black -2 (0xF5F1[11]=2, vicon=0x58, saved row5_black2.png)');
     }
-    assert.equal(d5.bannerStrId, 0x7f36, 'Row 5 Off banner disp_info+72 == 0x7F36 ("Border: Off")');
 
-    // Step LEFT x3: Off(0) -> White +1(10) -> White +2(9) -> White +3(8)
-    for (const [wantRaw, wantStr, curIdx] of [
-      [10, 0x7f2c, 10],
-      [9,  0x7f2d, 9],
-      [8,  0x7f2e, 8],
-    ]) {
-      const dl = actLeft();
-      assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `LEFT -> 0xF5F1[11]==${wantRaw}`);
-      assert.equal(dl.modeSlot, 4);
-      assert.equal(dl.vertCount, 5);
-      assert.equal(dl.vertIcons[4], bs(wantRaw), `White row icon (raw=${wantRaw})`);
-      const exp = expectedStripIcons(curIdx);
-      assert.deepEqual(dl.horizIcons, exp.out, `White horizontal strip (idx=${curIdx})`);
-      assert.equal(dl.horizSelSlot, exp.selSlot, `White disp_info+156 (idx=${curIdx})`);
-      assert.equal(dl.bannerStrId, wantStr, `Banner string disp_info+72 == 0x${wantStr.toString(16)}`);
-    }
-    step('wait:200');
-    step(`shot:${path.join(QA_DIR, 'row5_white3.png')}`);
-    console.log('  [PASS] Row 5 LEFT x3: Off -> White +1 -> +2 -> +3 (0xF5F1[11]=8, vicon=0x57, saved row5_white3.png)');
-
-    // Step RIGHT x5: White +3(8) -> +2(9) -> +1(10) -> Off(0) -> Black -1(1) -> Black -2(2)
-    for (const [wantRaw, wantIcon, wantStr, curIdx] of [
-      [9,  bs(9), 0x7f2d, 9],
-      [10, bs(10), 0x7f2c, 10],
-      [0,  bs(0), 0x7f36, 0],
-      [1,  bs(1), 0x7f31, 1],
-      [2,  bs(2), 0x7f32, 2],
-    ]) {
-      const dr = actRight();
-      assert.equal(readBuf(s, F5F1 + 11, 1)[0], wantRaw, `RIGHT -> 0xF5F1[11]==${wantRaw}`);
-      assert.equal(dr.modeSlot, 4);
-      assert.equal(dr.vertCount, 5);
-      assert.equal(dr.vertIcons[4], wantIcon, `vertical icon == 0x${wantIcon.toString(16)} (raw=${wantRaw})`);
-      const exp = expectedStripIcons(curIdx);
-      assert.deepEqual(dr.horizIcons, exp.out, `horizontal strip (idx=${curIdx})`);
-      assert.equal(dr.horizSelSlot, exp.selSlot, `disp_info+156 (idx=${curIdx})`);
-      assert.equal(dr.bannerStrId, wantStr, `Banner string disp_info+72 == 0x${wantStr.toString(16)}`);
-    }
-    step('wait:200');
-    step(`shot:${path.join(QA_DIR, 'row5_black2.png')}`);
-    console.log('  [PASS] Row 5 RIGHT x5: -> Off -> Black -1 -> Black -2 (0xF5F1[11]=2, vicon=0x58, saved row5_black2.png)');
-
-    // Step UP back from Border through all rows to Row 0 (EV)
-    for (const [wantSlot, name] of [...XROWS.map((x) => [4, x.name]).reverse(), [4, 'Row 4'], [3, 'Row 3'], [2, 'Row 2'], [1, 'Row 1'], [5, 'Row 0 (EV)']]) {
+    // Step UP back from LAST_ROW through all rows to Row 0 (EV)
+    const upRows = HAS_BORDER ? XROWS.map((x) => [4, x.name]).reverse() : XROWS.slice(0, -1).map((x) => [4, x.name]).reverse();
+    for (const [wantSlot, name] of [...upRows, [4, 'Row 4'], [3, 'Row 3'], [2, 'Row 2'], [1, 'Row 1'], [5, 'Row 0 (EV)']]) {
       const du = actUp();
       assert.equal(du.modeSlot, wantSlot, `${name} disp_info+48 == ${wantSlot}`);
       assert.equal(du.vertCount, 5, `${name} disp_info+49 == 5`);
       if (wantSlot === 5) assert.equal(du.vertIcons[0], 0x149, 'Row 0 restores EV selected icon (0x149) in slot 0');
     }
-    // Wrap test: Row 0 + UP -> Border; Border + DOWN -> Row 0
+    // Wrap test: Row 0 + UP -> LAST_ROW; LAST_ROW + DOWN -> Row 0
     const dWrapUp = actUp();
     assert.equal(dWrapUp.modeSlot, 4);
-    assert.equal(dWrapUp.vertIcons[4], bs(2), 'Wrap Row 0 -> Border shows B-2');
+    assert.equal(dWrapUp.vertIcons[4], HAS_BORDER ? bs(2) : vs(XROWS.at(-1), 0), 'Wrap Row 0 -> LAST_ROW shows expected selected icon');
     const dWrapDn = actDown();
     assert.equal(dWrapDn.modeSlot, 5);
-    assert.equal(dWrapDn.vertIcons[0], 0x149, 'Wrap Row 5 -> Row 0 restores EV selected icon 0x149');
+    assert.equal(dWrapDn.vertIcons[0], 0x149, 'Wrap LAST_ROW -> Row 0 restores EV selected icon 0x149');
 
     // Real touch handler (event 0xf82b, d1 = slot code): like stock, one row per tap, towards the tapped slot
-    for (const [from, code, want] of [[1, 3, 2], [4, 1, 3], [5, 0, 4], [8, 3, 7], [8, 4, 8], [BORDER_ROW, 0, BORDER_ROW - 1], [BORDER_ROW, 4, BORDER_ROW]]) {
+    for (const [from, code, want] of [[1, 3, 2], [4, 1, 3], [5, 0, 4], [8, 3, 7], [8, 4, 8], [LAST_ROW, 0, LAST_ROW - 1], [LAST_ROW, 4, LAST_ROW]]) {
       writeBuf(s, m0 + 90, Buffer.from([from, 0]));
       const rT = callOk({ fn: 0x60d5e098, frame: [0, 0], regs: { a0: ACT, d0: 0xf82b, d1: code, a1: 0 }, limit: 3000000 });
       assert.equal(rT.end, 'return');
@@ -491,14 +503,14 @@ console.log('=== verify_border_sidebar_emu ===');
     }
     console.log('  [PASS] Touch on the vertical bar: one row towards the tapped slot, the selected slot stays');
 
-    // Reset Border to 0, check 0 hits on ERR_TRAP, and verify S1/S2
-    writeBuf(s, F5F1 + 11, Buffer.from([0]));
+    // Reset Border to 0 (if enabled), check 0 hits on ERR_TRAP, and verify S1/S2
+    if (HAS_BORDER) writeBuf(s, F5F1 + 11, Buffer.from([0]));
     const rTrace = step('trace:off');
     assert.equal((rTrace.hits || []).length, 0, '0 error trap hits during full sidebar walk');
     step('s1');
     step('s2');
     step('wait:1000');
-    console.log('  [PASS] UP through all rows, wrap EV <-> Border, S1/S2 clean');
+    console.log(`  [PASS] UP through all rows, wrap EV <-> ${HAS_BORDER ? 'Border' : XROWS.at(-1).name}, S1/S2 clean`);
   } finally {
     s.close();
   }

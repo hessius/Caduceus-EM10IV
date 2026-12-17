@@ -7,12 +7,14 @@
  */
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
 const EDITS = path.resolve(process.env.E140_EDITS);
+const HAS_BORDER = (JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules || []).includes('feature_border');
 const OUT = tp('e140_sidebar_draw.json');
 const LOG = 0x63204000, CMD = 0x63205000;
 
@@ -58,9 +60,11 @@ const ids = [];
 for (const [unsel, sel, v] of [[0x24, 0x59, GLOW], [0x25, 0x5a, TINT], [0x26, 0x1a1, AMT], [0x27, 0x1a2, TINT], [0x28, 0x1a3, AMT], [0x1a0, 0x1a4, SHARP]]) {
   for (const x of v) ids.push(0x8000 | (x << 9) | unsel, 0x8000 | ((x + 12) << 9) | sel);
 }
-ids.push(0x8000 | (13 << 9) | 0x56);
-for (let v = 1; v <= 10; v++) ids.push(0x8000 | ((23 + v) << 9) | 0x56);
-assert.equal(new Set(ids).size, 71);
+if (HAS_BORDER) {
+  ids.push(0x8000 | (13 << 9) | 0x56);
+  for (let v = 1; v <= 10; v++) ids.push(0x8000 | ((23 + v) << 9) | 0x56);
+}
+assert.equal(new Set(ids).size, HAS_BORDER ? 71 : 60);
 
 const BASE = [0x14a, 0x14c, 0x14d, 0x14d, 0x14e], BASE_Y = [352, 282, 214, 146, 78], ICON_Y = [363, 293, 225, 157, 89];
 const want = (v) => v.flatMap((id, i) => [[9, BASE[i], 0, BASE_Y[i]],
@@ -102,5 +106,5 @@ try {
   }
   console.log('  [PASS] stock packer 0x60d59c3a copies composite ids u32 -> u16 unchanged (emulator-only)');
 } finally { s.close(); }
-console.log('verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)');
+console.log(`verify_sidebar_draw_emu: PASS, ${ids.length} row icons x 5 slots (emulator-only)`);
 process.exit(0);

@@ -34,11 +34,11 @@
     .global art_atlas_draw
     .global data_start
 
-    .equ N_A2_FIXED, (33 + 13 * ENABLE_BORDER)  /* a2_fixed_tbl entries */
-    .equ N_A3_FIXED, (27 + 10 * ENABLE_BORDER)  /* a3_fixed_tbl entries */
-    .equ N_A1_STRIPS, 20                        /* strip_tbl entries in Atlas #1 (ENABLE_BORDER) */
-    .equ N_A2_STRIPS, 14                        /* ... and in Atlas #2 */
-    .equ N_A0_FIXED, 8                          /* a0_fixed_tbl entries (ENABLE_BORDER) */
+    .equ N_A2_FIXED, (33 + 12 * ENABLE_EXT_SB + ENABLE_BORDER)  /* a2_fixed_tbl entries */
+    .equ N_A3_FIXED, (27 + 6 * ENABLE_EXT_SB + 4 * ENABLE_BORDER)  /* a3_fixed_tbl entries */
+    .equ N_A1_STRIPS, 20                        /* strip_tbl entries in Atlas #1 (ENABLE_EXT_SB) */
+    .equ N_A2_STRIPS, (4 + 10 * ENABLE_BORDER)  /* ... and in Atlas #2 */
+    .equ N_A0_FIXED, 8                          /* a0_fixed_tbl entries (ENABLE_EXT_SB) */
 
     .equ COL_TRANS,  0x00000000
     .equ COL_BG,     0x1C1F26FF
@@ -101,7 +101,7 @@ art_atlas_hook:
     mov     a1, (16, sp)
 
     movhu   (a3), d2
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     cmp     0, d2
     beq     .Lchk_a2                 /* Atlas #0 has the size of Atlas #2 */
 .endif
@@ -186,13 +186,13 @@ art_atlas_draw:
     mov     a0, (ST_BUF, sp)
     mov     d0, (ST_AID, sp)
 
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     cmp     0, d0                    /* Atlas #0 also belongs to other screens: never start an SD load from there */
     beq     .Lad_probe
 .endif
     /* Synchronously (re)load LOOKS.BIN on the first-open race */
     call    ensure_looks_loaded, [d2, d3, a2, a3], 20
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
 .Lad_probe:
 .endif
 
@@ -228,13 +228,13 @@ art_atlas_draw:
     beq     .Ldo_atlas2
     cmp     3, d0
     beq     .Ldo_atlas3
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     cmp     0, d0
     beq     .Ldo_atlas0
 .endif
     ret     [d2, d3, a2, a3], 160
 
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
 /* ---------------- Atlas #0: 512x512 (rshift=14), A0[23..30] new option tiles only ------- */
 .Ldo_atlas0:
     mov     (ST_NLOOKS, sp), d0
@@ -270,7 +270,7 @@ art_atlas_draw:
     mov     E140_A1_RECTS + 8, a0    /* &A1[1] */
     clr     d0                       /* focused = 0 */
     call    paint_sb_filmsim, [], 4
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     mov     E140_A1_FIXED_RECTS + 8 * 32, a0   /* A1[32..51] value strips 0..19 */
     mov     strip_tbl, a1
     mov     N_A1_STRIPS, d0
@@ -295,12 +295,12 @@ art_atlas_draw:
     mov     1, d0                    /* focused = 1 (COL_LIME) */
     call    paint_sb_filmsim, [], 4
 
-    mov     E140_A2_FIXED_RECTS, a0  /* relocated copy with A2[76..] when ENABLE_BORDER */
+    mov     E140_A2_FIXED_RECTS, a0  /* relocated copy with A2[76..] when ENABLE_EXT_SB */
     mov     a2_fixed_tbl, a1
     mov     N_A2_FIXED, d0
     call    paint_fixed_table, [], 4
-.if ENABLE_BORDER
-    mov     E140_A2_FIXED_RECTS + 8 * 81, a0   /* A2[81..94] value strips 20..33 */
+.if ENABLE_EXT_SB
+    mov     E140_A2_FIXED_RECTS + 8 * 81, a0   /* A2[81..] value strips 20.. */
     mov     strip_tbl + 2 * N_A1_STRIPS, a1
     mov     N_A2_STRIPS, d0
     call    paint_strips, [], 4
@@ -651,7 +651,7 @@ paint_fixed_table:
     mov     d0, (ST_ACCH, a3)
     mov     d0, (ST_COL_ACC, a3)
     mov     18, d1                   /* swatch height = 18 px if active */
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     btst    2, d2                    /* flags bit 1: wider card (6 letter values) */
     beq     .Lpft_comm
     mov     1, d0
@@ -711,7 +711,7 @@ paint_fixed_table:
     beq     3f
     mov     12, d0
 3:
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     movbu   (5, a2), d1              /* two header lines: 5 and 14 */
     cmp     0, d1
     beq     7f
@@ -732,7 +732,7 @@ paint_fixed_table:
     mov     a3, a0
     call    draw_glyphs_p, [], 4
 
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     movbu   (5, a2), d0              /* second header line */
     cmp     0, d0
     beq     7f
@@ -764,7 +764,7 @@ paint_fixed_table:
 .Lpft_val_only:
     /* 80x64 Halo Color value text above large swatch: y = 13 */
     mov     13, d0
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     mov     (ST_SWATCHH, a3), d1
     cmp     0, d1
     bne     .Lpft_draw_val
@@ -811,7 +811,7 @@ paint_fixed_table:
     movm    (sp), [d2, d3, a2, a3]
     ret     [], 4
 
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
 /* prep_label_p(d0 = lbl_pool offset, d1 = scale, a3 = frame_sp): glyphs, ST_SCALE and centred ST_CX. call [], 8 */
 prep_label_p:
     mov     d1, (ST_SCALE, a3)
@@ -1106,7 +1106,7 @@ ascii_to_glyph:
     mov     10, d0
     ret     [], 4
 1:
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     cmp     43, d0
     bne     1f
     mov     37, d0                   /* '+' */
@@ -1329,7 +1329,7 @@ calc_text_width_p:
     add     -1, d0
     mov     a1, d1
     mul     d1, d0
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     cmp     2, d1                    /* 6 glyphs at 2x on an 80 px tile: 1 px spacing (see draw_glyphs_p) */
     bne     3f
     cmp     6, d2
@@ -1427,7 +1427,7 @@ draw_glyphs_p:
     mul     d1, d0
     mov     (ST_CX, a2), d1
     add     d0, d1
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     mov     (ST_SCALE, a2), d0
     cmp     2, d0
     bne     2f
@@ -1514,7 +1514,7 @@ write_scale_block:
 data_start:
 swatch_colors:
     .long SW_LOOK, SW_RED, SW_AMBER, SW_WARM, SW_BLUE
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     .long SW_TINT1, SW_TINT2, SW_TINT3  /* 6..8: split-tone presets (patch.py) */
 .endif
 
@@ -1565,7 +1565,7 @@ font_5x7:
     .byte 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11  /* X */
     .byte 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04  /* Y */
     .byte 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F  /* Z */
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     .byte 0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00  /* 37: '+' */
     .byte 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00  /* 38: '-' */
 .endif
@@ -1623,6 +1623,7 @@ lbl_pool:
     .asciz "BLU"
     .equ L_BLUE,  (.-lbl_pool)
     .asciz "BLUE"
+.if ENABLE_EXT_SB
 .if ENABLE_BORDER
     .equ L_BORDER, (.-lbl_pool)
     .asciz "BORDER"
@@ -1630,6 +1631,7 @@ lbl_pool:
     .asciz "WHITE"
     .equ L_BLACK, (.-lbl_pool)
     .asciz "BLACK"
+.endif
     .equ L_BLOOM, (.-lbl_pool)
     .asciz "BLOOM"
     .equ L_BLOOMP, (.-lbl_pool)
@@ -1668,6 +1670,7 @@ lbl_pool:
     .asciz "CLR"
     .equ L_CAM,   (.-lbl_pool)
     .asciz "CAM"
+.if ENABLE_BORDER
     .equ L_BDR,   (.-lbl_pool)       /* 10 x 4 B, stored Border value 1..10 */
     .asciz "B-1"
     .asciz "B-2"
@@ -1679,6 +1682,7 @@ lbl_pool:
     .asciz "W+3"
     .asciz "W+2"
     .asciz "W+1"
+.endif
     .if (. - lbl_pool) > 254
     .error "lbl_pool offsets must fit a byte (0xFF = none)"
     .endif
@@ -1726,7 +1730,7 @@ a2_fixed_tbl:
     .byte 73, 0, 0, L_GRAIN, L_LOOK, 0
     .byte 74, 0, 0, L_GRAIN, L_OFF,  0
     .byte 75, 0, 0, L_GRAIN, L_LOW,  0
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     /* Name cards 56x48 {.., hdr, 0xFF, hdr2}; the value is a strip (strip_tbl) drawn over the lower half */
     .byte  5, 0, 0, L_GLOW,   0xFF, 0
     .byte  6, 0, 0, L_SHADOW, 0xFF, L_TINT
@@ -1740,18 +1744,22 @@ a2_fixed_tbl:
     .byte 78, 1, 0, L_HILITE, 0xFF, L_TINT
     .byte 79, 1, 0, L_HILITE, 0xFF, L_AMT
     .byte 80, 1, 0, L_SHARP,  0xFF, 0
+.if ENABLE_BORDER
     .byte 57, 1, 0, L_BORDER, 0xFF, 0
+.endif
     /* Value strips 0..33 = sprite ids 0xC0..0xE1 (order = STRIP_* in feature_art_ux/patch.py) */
 strip_tbl:
     .byte L_LOOK, 0, L_OFF, 0, L_LOW, 0, L_MED, 0, L_HI, 0, L_BLM, 0, L_BLMP, 0, L_CLR, 0
     .byte L_S1, 6, L_S2, 7, L_S3, 8, L_CAM, 0
     .byte L_LOOK, 0x80, L_OFF, 0x80, L_LOW, 0x80, L_MED, 0x80, L_HI, 0x80, L_BLM, 0x80, L_BLMP, 0x80, L_CLR, 0x80
     .byte L_S1, 0x86, L_S2, 0x87, L_S3, 0x88, L_CAM, 0x80
+.if ENABLE_BORDER
     .byte L_BDR, 0x80, L_BDR + 4, 0x80, L_BDR + 8, 0x80, L_BDR + 12, 0x80, L_BDR + 16, 0x80
     .byte L_BDR + 20, 0x80, L_BDR + 24, 0x80, L_BDR + 28, 0x80, L_BDR + 32, 0x80, L_BDR + 36, 0x80
 .endif
+.endif
 
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     .equ L_H_HDR, 0xFF               /* shared value tiles */
 .else
     .equ L_H_HDR, L_HALO
@@ -1790,16 +1798,20 @@ a3_fixed_tbl:
     .byte 34, 1, 3, 0xFF,    L_AMBER, 0
     .byte 35, 1, 4, 0xFF,    L_WARM, 0
     .byte 36, 1, 5, 0xFF,    L_BLUE, 0
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     /* Glow / Border option tiles unsel / sel 80x64 (OFF comes from the shared Halation tiles) */
     .byte  2, 0, 0, 0xFF,     L_BLOOM,  0
+.if ENABLE_BORDER
     .byte  3, 0, 0, L_BORDER, L_WHITE,  0
     .byte  4, 0, 0, L_BORDER, L_BLACK,  0
+.endif
     .byte  5, 2, 0, 0xFF,     L_BLOOMP, 0
     .byte  6, 0, 0, 0xFF,     L_CLAR,   0
     .byte 22, 1, 0, 0xFF,     L_BLOOM,  0
+.if ENABLE_BORDER
     .byte 23, 1, 0, L_BORDER, L_WHITE,  0
     .byte 24, 1, 0, L_BORDER, L_BLACK,  0
+.endif
     .byte 25, 3, 0, 0xFF,     L_BLOOMP, 0
     .byte 26, 1, 0, 0xFF,     L_CLAR,   0
 

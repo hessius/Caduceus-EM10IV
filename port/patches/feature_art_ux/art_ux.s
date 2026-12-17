@@ -43,6 +43,8 @@
     .global ux_glow_lv
 .if ENABLE_BORDER
     .global ux_border_level
+.endif
+.if ENABLE_EXT_SB
     .global ux_art_sb_row5
     .global ux_art_sb_vscroll
     .global ux_art_sb_row2_cnt
@@ -103,7 +105,7 @@ osd_str_resolve:
     add     4, a0
     bra     .Lcust_loop
 .Lcust_xstr:
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
     mov     d2, d0
     mov     SB_XSTR_FIRST, d1
     sub     d1, d0
@@ -678,15 +680,15 @@ ux_art_sb_rows:
     mov     d0, d1
     mov     (12, sp), d0             /* restore sid 280 for 0x60de29c8 Art Bracketing check */
     cmp     0, d1
-.if ENABLE_BORDER
-    bne     .Lsb_ext                 /* LOOKS.BIN + --border -> SB_NROWS logical rows (5-slot virtual scroll) */
+.if ENABLE_EXT_SB
+    bne     .Lsb_ext                 /* LOOKS.BIN + extended sidebar -> SB_NROWS logical rows (5-slot virtual scroll) */
 .else
     bne     .Lsb_five                /* LOOKS.BIN active -> 5 rows (viewer is bounded to 5) */
 .endif
     cmp     74, d0                   /* stock Grainy Film -> 5 rows */
     beq     .Lsb_five
     jmp     E140_SB_ROWS_CHK_DT      /* 0x60de29b4 (stock Dramatic Tone II / 3 rows) */
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
 .Lsb_ext:
     mov     (8, sp), a2
     mov     SB_NROWS, d1
@@ -801,7 +803,7 @@ ux_art_sb_lbls:
     call    E140_SB_VIEWER_INIT, [d2, d3, a2, a3], 116
     jmp     E140_SB_LBLS_RESUME
 
-.if ENABLE_BORDER
+.if ENABLE_EXT_SB
 /* ============================================================================
  * 7a. ART Quick Menu Sidebar (0x13c3) — rows 5..SB_NROWS-1 (docs/art_sidebar_rows.md)
  *     Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness (--sharp-off builds), Border.
