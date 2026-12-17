@@ -2,7 +2,7 @@
 
 Three pieces:
   - C0 (`hk`, 34 B span, 22 B live) IN PLACE inside `nmi_handler` (`0x60059aab..0x60059acd`), replacing its two
-    debug prints. No Section 0 padding is used (AGENTS.md rule 5; port/docs/crash_log_review.md 1.3).
+    debug prints. No Section 0 padding is used (AGENTS.md rule 5; the #142 safety review, git history 1.3).
     Tests COPIED (`0xa272e474`) bit 0 (Sec 1 copied, layout v2) or bit 5 (Sec 6 copied, layout legacy)
     before jumping to `cl_nmi`; closed gate = the stock CPU dispatch minus the two prints.
   - C1 (`cl_nmi`, ~600 B): transparent, lock-free, call-free NMI hook (Sec 1 tail `0x60210080`

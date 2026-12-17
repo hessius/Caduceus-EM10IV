@@ -324,7 +324,7 @@ def pstate_lines(p: bytes, flags: int) -> list[str]:
     ]
 
 
-# Stock "watchdog = 1, then spin" reboots (planned: update finished, mode switches). From port/docs/crash_log_review.md
+# Stock "watchdog = 1, then spin" reboots (planned: update finished, mode switches). From the #142 safety review, git history
 # section 6 (analysis/guess, own disassembly; not camera-confirmed). Each entry is (first PC, last PC) of the spin.
 PLANNED_SPINS = (
     (0x601E703D, 0x601E7046, "after a firmware update"),
@@ -374,7 +374,7 @@ def record(slot: bytes, i: int, w: Where, last: int = 40) -> list[str]:
     if plan:
         out.append(
             f"          PLANNED WATCHDOG REBOOT ({plan}), NOT a crash: the stock code sets the watchdog and spins here on purpose. "
-            "The PC matches a spin listed in crash_log_review.md section 6 (analysis/guess, not camera-confirmed)."
+            "The PC matches a spin listed in the #142 safety review, section 6 (analysis/guess, not camera-confirmed)."
         )
     hls = u32(slot, O_STATE) & 0xFFFF
     out.append(f"CPU       {cpu}")
