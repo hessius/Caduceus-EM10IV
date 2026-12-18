@@ -17,24 +17,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_em10iv as B  # noqa: E402
 
-# Recipes the current sources reproduce byte-for-byte in the legacy layout (checked by the regression).
-FROZEN_TAGS = ("v0.4.0", "v0.4.0-4k150", "v0.4.0-irswap", "v0.4.0-test-ir-4k", "v0.4.1", "v0.4.1-test-all",
-               "v0.4.1-test-all-cc2", "v0.4.1-test-cc2", "v0.4.1-test-rot2", "v0.5.0-probe-rs", "v0.5.0-rc1",
-               "v0.5.0-test-flat", "v0.5.0-test-xpan",
-               "v0.5.0-rc3", "v0.5.0-rc3-nolog", "v0.5.0-test-xpan2")
-# v0.5.0-rc5, -rc5-crashlog and -rc6-test (layout v2, with feature_movie_rate) are deliberately NOT listed: feature_movie_rate changed after them
-# (stock Add Effect test removed, docs/movie_glow_stutter.md). Their recipes stay as built and replay unchanged with --from-edits.
-# Built before feature_aspect_pano changed (rc3 XPan strip/title fixes, docs/rc3_xpan.md; filled-box XPan / 21:9
-# label tiles, docs/xpan_labels.md) and before feature_art_ux changed (rc10 LV SCP Film Sim tiles 17..20,
-# docs/scp_art_tiles.md): those modules' edits are left out of the comparison; every other module's edits must
-# still be identical. The recipes themselves replay unchanged with --from-edits.
+# Published legacy-layout recipes reproduced byte-for-byte from current sources (checked by the regression).
+FROZEN_TAGS = ("v0.4.0", "v0.4.1")
+# Built before feature_art_ux changed (v0.5.0 LV SCP Film Sim tiles 17..20, docs/scp_art_tiles.md):
+# feature_art_ux edits are left out of the comparison; every other module's edits must still be
+# identical. The recipes themselves replay unchanged with --from-edits.
 ART_UX_WHYS = ("feature_art_ux", "Hook global osd_", "ART ", "LV SCP ", "PM ", "#119 ")
-CHANGED_SINCE = {
-    **{t: ART_UX_WHYS for t in FROZEN_TAGS},
-    "v0.5.0-rc1": ART_UX_WHYS + ("feature_aspect_pano",),
-    "v0.5.0-test-xpan": ART_UX_WHYS + ("feature_aspect_pano",),
-    "v0.5.0-test-xpan2": ART_UX_WHYS + ("feature_aspect_pano",),
-}
+CHANGED_SINCE = {t: ART_UX_WHYS for t in FROZEN_TAGS}
 
 
 def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:

@@ -5,13 +5,16 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | Doc | What it is |
 |---|---|
 | [FACTS.md](FACTS.md) | Verified addresses, free space, hook sites, section load order — read first |
-| [address_map.md](address_map.md), [space_audit.md](space_audit.md) | Full evidence behind FACTS |
+| [address_map.md](address_map.md), [space_audit.md](space_audit.md), [space_budget.md](space_budget.md), [space_sources.md](space_sources.md) | Full evidence behind FACTS, layout v2 space budget, and space probes |
+| [load_order_check.md](load_order_check.md) | Section copy order (`1..9`) and section-gate rules |
 | [architecture.md](architecture.md) | Module layout and data flow |
 | [known_issues.md](known_issues.md) | Open and fixed issues |
 | [hardware_release_checklist.md](hardware_release_checklist.md) | Camera gate for a release; results go in [test_logs/phase4_hardware.md](test_logs/phase4_hardware.md) |
-| [v0.3.0_bootloop_analysis.md](v0.3.0_bootloop_analysis.md) | #114 root cause (section load order) and the section-gate fix |
-| [v0.3.0_cc_crash_issue.md](v0.3.0_cc_crash_issue.md) | #115 Color Creator capture crash (open; CC disabled in v0.3.0) |
-| [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [art_effects_avenue.md](art_effects_avenue.md) | Feature research notes |
-| [cross_port_research.md](cross_port_research.md), [feature_expansion_audit.md](feature_expansion_audit.md), [baseline_notes.md](baseline_notes.md) | Background research |
+| [legal_history_scan.md](legal_history_scan.md) | Public-release repository & history audit |
+| [crash_log.md](crash_log.md), [photo_borders.md](photo_borders.md), [photo_borders_lv.md](photo_borders_lv.md), [scp_art_tiles.md](scp_art_tiles.md), [exif_name.md](exif_name.md) | v0.5.0 feature specs |
+| [xpan_aspect.md](xpan_aspect.md), [xpan_af.md](xpan_af.md), [xpan_liveview.md](xpan_liveview.md), [xpan_labels.md](xpan_labels.md), [xpan_scp_tile.md](xpan_scp_tile.md) | XPan 65:24 & 21:9 specs |
+| [art_sidebar_rows.md](art_sidebar_rows.md), [art_sidebar_scroll.md](art_sidebar_scroll.md), [art_sidebar_values.md](art_sidebar_values.md), [cc_quick_menu.md](cc_quick_menu.md), [cc_label_sites.md](cc_label_sites.md) | ART sidebar & Color Creator UI specs |
+| [movie_log.md](movie_log.md), [movie_4k_stutter.md](movie_4k_stutter.md), [movie_artcrash.md](movie_artcrash.md), [video_rotation.md](video_rotation.md) | Video feature specs & Diorama movie notes |
+| [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
+| [hybrid_shutter_research.md](hybrid_shutter_research.md), [clean_hdmi_em10iv_plan.md](clean_hdmi_em10iv_plan.md) | Open Tier 1 research notes (#123, #126) |
 | `test_logs/` | Generated regression/audit logs + the hardware log |
-| `history/` | Superseded plans, roadmaps, experiment write-ups, old checklists — background only, not instructions |

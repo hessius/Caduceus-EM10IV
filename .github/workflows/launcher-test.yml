@@ -4,7 +4,7 @@ on:
   pull_request:
   workflow_dispatch:
   push:
-    branches: [main, "chore/v050-public-checkpoint"]
+    branches: [main]
 
 permissions:
   contents: read
