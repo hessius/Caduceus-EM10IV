@@ -4,7 +4,6 @@ Start with `port/docs/FACTS.md` (verified addresses, free space, tools) and `por
 via `python3 port/scripts/fw.py sym|func|dis|read|find|xref|sid|space|batch` — don't write ad-hoc decode
 scripts. `fw.py dis`/`func` auto-annotate verified E140 symbols and tag unverified E-P7 signature transfers
 as `~name [ep7-lead]` (leads only, never proof — Rules 6–7). Promote newly verified symbols with `fw.py sym --add`.
-`port/docs/history/` holds the original plan/roadmap: background only, not instructions.
 
 ## Hard rules
 
@@ -45,7 +44,7 @@ as `~name [ep7-lead]` (leads only, never proof — Rules 6–7). Promote newly v
 | Flashable SD-card tree (`DCOLYMP/`, `EM10MOD/`, `restore/`, `SHA256SUMS.txt`) | `dist/<tag>/` | ignored |
 | Zip for sharing (only when asked) | `dist/<tag>.zip` | ignored |
 
-- Camera-test variants are tagged releases too, e.g. `v0.3.0-bootdiag`, `v0.3.1-test-grain`.
+- Camera-test variants are tagged releases too, e.g. `v0.3.0-bootdiag`, `v0.3.1-test-grain`. Prune superseded RC/diagnostic recipes from `port/releases/` after the release ships (they remain in git history).
 - **Nothing flashable** in `camera_test/` (local notes only), `archive/` (old source experiments), `tmp/` (caches: `tmp/fwcache/`), or the repo root.
 - Delete `dist/<tag>/` trees that are superseded; the recipe can rebuild them byte-identically (`--from-edits port/releases/<tag>/edits.json --dist dist/<tag>`).
 - Bump the tag rather than overwriting a committed recipe (`--force-release` only for an unreleased tag).
