@@ -37,6 +37,36 @@
 |---|---|---|---|---|
 | `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | Safety Step 4 reversible data edit: movie rec_limit 1740s -> 7200s |
 
+### Target `rec_limit` (feature_rec_limit)
+- **Package:** `firmware/builds/rec_limit/E140_rec_limit.pkg.bin` (`26,214,400` B, SHA-256 `6408b0560b6927bd92a659720b0e318585a4a1018d17180a263c7958590c1508`)
+- **Edits:** `3` spans, `6` bytes modified in `0x100` (`0` B in proven section tails, `6` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
+| `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
+| `0x6032695b..0x6032695d` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining-time estimate clamp: mov 1740,d1 -> 32400 s (9 h) |
+
+### Target `filename_us` (feature_filename_us)
+- **Package:** `firmware/builds/filename_us/E140_filename_us.pkg.bin` (`26,214,400` B, SHA-256 `0c1685959dc23775efb1df9121b59bd1b80b9201fda4dc4256f7b18a350fc096`)
+- **Edits:** `9` spans, `9` bytes modified in `0x100` (`0` B in proven section tails, `17` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x604cdc1b..0x604cdc1c` | 1 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename: '_' after 'Z' in the character list (was alignment padding) |
+| `0x604d09e8..0x604d09ea` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 0 (sid 147) list count 37 -> 38 |
+| `0x604d09fc..0x604d09fe` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 1 (sid 148) list count 37 -> 38 |
+| `0x604d0a10..0x604d0a12` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 2 (sid 149) list count 37 -> 38 |
+| `0x604d0a24..0x604d0a26` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 3 (sid 150) list count 37 -> 38 |
+| `0x604d0a38..0x604d0a3a` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 4 (sid 151) list count 37 -> 38 |
+| `0x604d0a4c..0x604d0a4e` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 5 (sid 152) list count 37 -> 38 |
+| `0x604d0a60..0x604d0a62` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 6 (sid 153) list count 37 -> 38 |
+| `0x604d0a74..0x604d0a76` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 7 (sid 154) list count 37 -> 38 |
+
 ### Target `step5_noop` (safety_step5_noop)
 - **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `4cde056de8cd31c892f57e8531bb11fcb74439004509ccef5373c6a86f56e388`)
 - **Edits:** `3` spans, `39` bytes modified in `0x100` (`38` B in proven section tails, `5` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -6034,9 +6064,9 @@
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
-### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `227556d9605a14daf42d208d28de884bf2e16ff36373de4ff90f127a0781bc47`)
-- **Edits:** `533` spans, `57965` bytes modified in `0x100` (`55902` B in proven section tails, `9646` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us)
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `cef3408a9cf1a1228a2f67c160d63d22da113ee67ecff230791af28d77e33a1f`)
+- **Edits:** `545` spans, `57980` bytes modified in `0x100` (`55902` B in proven section tails, `9669` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6547,6 +6577,18 @@
 | `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210177] |
 | `0x61226798..0x61226868` | 208 | 204 | `section_6_tail` | feature_exif_name code (208 B, ex_get=0x61226798) |
 | `0x60310cb4..0x60310cbb` | 7 | 6 | `allowlisted_hook_or_data` | cap_exif_setup copyright getter 0x60310cb4 -> ex_get (write EXIF ImageDescription + UserComment) [via section gate 0x60210194] |
+| `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
+| `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
+| `0x6032695b..0x6032695d` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining-time estimate clamp: mov 1740,d1 -> 32400 s (9 h) |
+| `0x604cdc1b..0x604cdc1c` | 1 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename: '_' after 'Z' in the character list (was alignment padding) |
+| `0x604d09e8..0x604d09ea` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 0 (sid 147) list count 37 -> 38 |
+| `0x604d09fc..0x604d09fe` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 1 (sid 148) list count 37 -> 38 |
+| `0x604d0a10..0x604d0a12` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 2 (sid 149) list count 37 -> 38 |
+| `0x604d0a24..0x604d0a26` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 3 (sid 150) list count 37 -> 38 |
+| `0x604d0a38..0x604d0a3a` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 4 (sid 151) list count 37 -> 38 |
+| `0x604d0a4c..0x604d0a4e` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 5 (sid 152) list count 37 -> 38 |
+| `0x604d0a60..0x604d0a62` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 6 (sid 153) list count 37 -> 38 |
+| `0x604d0a74..0x604d0a76` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 7 (sid 154) list count 37 -> 38 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |

@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-17T13:09:08.495Z
+**Date:** 2026-12-18T10:37:14.191Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,22 +8,29 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 14b517a5285176a973e3250497cee928300e1e6daf589b3cb19b716f90a2cf26
-- Build 2 SHA256SUMS hash: 14b517a5285176a973e3250497cee928300e1e6daf589b3cb19b716f90a2cf26
+- Build 1 SHA256SUMS hash: c9c0928438e030ed395f384e6bea933b172fa193afbe5ba7ecba88b4b9cf2183
+- Build 2 SHA256SUMS hash: c9c0928438e030ed395f384e6bea933b172fa193afbe5ba7ecba88b4b9cf2183
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 41 targets (PASS)
-- clr aN instructions: 0 (PASS across 41 targets)
-- OE re-parse & checksum: PASS across 41 targets
+- Inter-section gap bytes: 0 across all 43 targets (PASS)
+- clr aN instructions: 0 (PASS across 43 targets)
+- OE re-parse & checksum: PASS across 43 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
 ## 3. Stage 1: safety_step3_text (Version String)
 - safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
+- safety_step3_v051: PASS (fw_val hit 4x; Body='Caduceus v0', Version='5.1')
 
 ## 4. Stage 2: safety_step4_data (rec_limit Edit)
 - safety_step4: PASS (rec_limit(6) == 7200s; menu + S1/S2 ok)
+
+## 4b. feature_rec_limit (#143: 29 min / 2 h -> 9 h)
+- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; menu + S1/S2 ok)
+
+## 4c. feature_filename_us (#42: '_' in Edit Filename)
+- filename_us: PASS (list ...XYZ_, 8 counts 38, padding byte unread on boot/menu/capture, JPG written)
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
@@ -237,7 +244,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] 31 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
-  frozen legacy layout: 16 committed recipes rebuild byte-identically from source
+  frozen legacy layout: 2 committed recipes rebuild byte-identically from source
   release audit: PASS legacy xpan: 488 edits pass both audits
   release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 xpan: 505 edits pass both audits
@@ -300,6 +307,8 @@ Generating canonical LOOKS.BIN fixtures...
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
 - safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
+- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**
+- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
