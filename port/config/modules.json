@@ -18,7 +18,9 @@
     "safety_step4_data": {
       "kind": "safety",
       "depends_on": [],
-      "conflicts": [],
+      "conflicts": [
+        "feature_rec_limit"
+      ],
       "sections": [],
       "estimated_bytes": 2,
       "hooks": [],
@@ -578,6 +580,26 @@
       ],
       "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <name>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
       "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
+    },
+    "feature_rec_limit": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [
+        "safety_step4_data"
+      ],
+      "sections": [],
+      "estimated_bytes": 6,
+      "hooks": [],
+      "description": "Movie recording limit 29 min / 2 h -> 9 h (#143, build option --rec-limit, default on in layout v2 full releases): data-only, three imm16 operands in rec_limit 0x603274b0 and the remaining-time estimate clamp 0x6032695a. 4 GB file split, battery and thermal limits stay stock."
+    },
+    "feature_filename_us": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 17,
+      "hooks": [],
+      "description": "'_' in Setup -> Edit Filename (#42 part, build option --filename-us, default on in layout v2 full releases): data-only, '_' after 'Z' in the filename character list 0x604cdbf6 (padding byte 0x604cdc1b) and the 8 validator counts 37 -> 38."
     }
   }
 }

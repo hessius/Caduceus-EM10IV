@@ -610,6 +610,8 @@ def emit_stock_restore_100_102(by_kind: dict, out_pkg: Path):
 TARGETS = {
     "step3_text": ["safety_step3_text"],
     "step4_data": ["safety_step4_data"],
+    "rec_limit": ["feature_rec_limit"],
+    "filename_us": ["feature_filename_us"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
@@ -721,7 +723,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "border": "feature_border", "rs_probe": "feature_rs_probe",
     # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
     "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
-    "exif_name": "feature_exif_name",
+    "exif_name": "feature_exif_name", "rec_limit": "feature_rec_limit", "filename_us": "feature_filename_us",
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -767,7 +769,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
-                                            "exif_name")]
+                                            "exif_name", "rec_limit", "filename_us")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
@@ -933,12 +935,19 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _fw_screen(fw_version: str) -> str:
+    """Setup -> Firmware text for README.txt (same rule as safety_step3_text.display_strings)."""
+    import re
+    m = re.fullmatch(r"([0-9]{1,2})\.([0-9])\.([0-9])", fw_version)
+    return f"Caduceus v{int(m.group(1))} {m.group(2)}.{m.group(3)}" if m else f"Caduceus {fw_version}"
+
+
 def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str, notes: list[str] | None = None) -> str:
     extra = "".join(f"NOTE            : {n}\n" for n in notes or [])
     return f"""Caduceus for the Olympus OM-D E-M10 Mark IV (E140) - {tag}
 =====================================================================
 
-Firmware screen : Caduceus {fw_version}
+Firmware screen : {_fw_screen(fw_version)}
 Film-look UX    : {ux}
 {extra}STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
                   camera-tested status of this tag before flashing.
@@ -1348,7 +1357,8 @@ def main():
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
     ap.add_argument("--release", metavar="TAG", help="Build a public release tree (e.g. v0.1.0); writes port/releases/<TAG>/edits.json + dist/")
-    ap.add_argument("--fw-version", default="0.1", help="3-char Setup->Firmware version for --release (default 0.1)")
+    ap.add_argument("--fw-version", default="0.1", help="Setup->Firmware version: M.X.Y (v0.5.1 on: 'Caduceus vM' + 'X.Y') or legacy X.Y "
+                         "('Caduceus' + 'X.Y'). Used by --release and --module (default 0.1)")
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
     ap.add_argument("--variant", help="With --from-edits: apply a stored option combination from variants.json, "
                                       "e.g. full-ux:ir_swap,video_rot or full-art:video_rot")
@@ -1408,6 +1418,14 @@ def main():
                     help="With --release: add feature_exif_name (write active look name to ImageDescription 0x010E "
                          "and UserComment 0x9286 on JPEG & ORF). On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-exif-name", action="store_true", help="With --release: leave out feature_exif_name")
+    ap.add_argument("--rec-limit", action="store_true",
+                    help="With --release: add feature_rec_limit (#143: movie recording limit 29 min / 2 h -> 9 h, "
+                         "data-only). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-rec-limit", action="store_true", help="With --release: leave out feature_rec_limit")
+    ap.add_argument("--filename-us", action="store_true",
+                    help="With --release: add feature_filename_us ('_' in Setup -> Edit Filename, data-only). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-filename-us", action="store_true", help="With --release: leave out feature_filename_us")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1424,7 +1442,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log"):
+    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1455,6 +1473,10 @@ def main():
                 args.crash_log = True
             if not args.no_exif_name:
                 args.exif_name = True
+            if not args.no_rec_limit:
+                args.rec_limit = True
+            if not args.no_filename_us:
+                args.filename_us = True
             if not args.no_xpan:
                 args.xpan = True
             if not args.no_movie_log:
@@ -1539,7 +1561,7 @@ def main():
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
     spec, rows, comp_patches = build_dev_modules(
-        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout, version=args.fw_version
     )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)

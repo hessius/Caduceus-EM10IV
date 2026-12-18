@@ -148,11 +148,10 @@ async function withEmuSession(name, patches, { cardPuts = [], cardGets = [] } = 
   }
 }
 
-async function testSafetyStep3() {
-  log('\n## 3. Stage 1: safety_step3_text (Version String)');
+async function step3Session(name, editsPath, label, box, extra = null) {
   const { sum } = await withEmuSession(
-    'safety_step3',
-    [path.join(BUILD_DIR, 'step3_text/edits.json')],
+    name,
+    [editsPath],
     {},
     async (s) => {
       assert.equal(s.step('wait:1500').ok, true);
@@ -165,10 +164,11 @@ async function testSafetyStep3() {
 
       const desc = s.step('read:0x61142680:8');
       assert.equal(desc.hex, '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
-      const lbl = Buffer.from(s.step('read:0x6121bfb0:9').hex, 'hex').toString('ascii');
-      assert.equal(lbl, 'Caduceus\0', `unexpected label: ${JSON.stringify(lbl)}`);
+      const lbl = Buffer.from(s.step(`read:0x6121bfb0:${label.length + 1}`).hex, 'hex').toString('ascii');
+      assert.equal(lbl, `${label}\0`, `unexpected label: ${JSON.stringify(lbl)}`);
       const ver = Buffer.from(s.step('read:0x6121bfc0:8').hex, 'hex').toString('utf16le');
-      assert.equal(ver, '0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
+      assert.equal(ver, `${box}\0`, `unexpected version string: ${JSON.stringify(ver)}`);
+      if (extra) extra(s);
     }
   );
   // Trace counts are keyed by raw emu PC address, not notation. Get from sum.traces.now.trace.pcs.
@@ -178,7 +178,26 @@ async function testSafetyStep3() {
     hits += sum.traces?.counts?.[pc] ?? 0;
   }
   assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits} (trace PCs: ${tracePcs.join(', ')})`);
-  log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='0.1')`);
+  log(`- ${name}: PASS (fw_val hit ${hits}x; Body='${label}', Version='${box}')`);
+}
+
+async function testSafetyStep3() {
+  log('\n## 3. Stage 1: safety_step3_text (Version String)');
+  // Legacy X.Y format (v0.1 .. v0.5.0 recipes): 'Caduceus' + 'X.Y'.
+  await step3Session('safety_step3', path.join(BUILD_DIR, 'step3_text/edits.json'), 'Caduceus', '0.1', (s) => {
+    assert.equal(s.step('read:0x6102a280:16').hex, 'af00910088002800d700910088002800', 'legacy: Body label rect stays stock');
+  });
+  // v0.5.1 on, M.X.Y format: 'Caduceus vM' + 'X.Y' (0.5.1 -> 'Caduceus v0' / '5.1').
+  const v3Json = tp('e140_step3_v051.json');
+  const b = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', '--fw-version', '0.5.1', '--emit-edits', v3Json,
+  ]);
+  if (b.status !== 0) throw new Error(`step3 0.5.1 build failed:\n${b.stdout}\n${b.stderr}`);
+  // docs/v0.5.1_fw_label.md: label rect w 136 -> 176 and the ':' rects 30 px right (only in the M.X.Y format).
+  await step3Session('safety_step3_v051', v3Json, 'Caduceus v0', '5.1', (s) => {
+    assert.equal(s.step('read:0x6102a280:16').hex, 'af009100b0002800d7009100b0002800', 'Body label rect');
+    assert.equal(s.step('read:0x6102a2c0:4').hex, '63019100', "':' rect 14");
+  });
 }
 
 async function testSafetyStep4() {
@@ -208,6 +227,59 @@ async function testSafetyStep4() {
     }
   );
   log(`- safety_step4: PASS (rec_limit(6) == ${recLimitVal}s; menu + S1/S2 ok)`);
+}
+
+// #143 feature_rec_limit: rec_limit(3/6/8/9/4) == 32400 s with ret 0, the estimate clamp imm patched, menu/S1/S2.
+async function testRecLimit() {
+  log('\n## 4b. feature_rec_limit (#143: 29 min / 2 h -> 9 h)');
+  await withEmuSession(
+    'rec_limit',
+    [path.join(BUILD_DIR, 'rec_limit/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      for (const mode of [3, 6, 8, 9, 4]) {
+        const r = s.input({
+          type: 'debug', op: 'call', fn: 0x603274b0, frame: [0, 0],
+          regs: { d0: mode, a0: 'scratch' }, read: [['scratch', 4]], scratch: 64,
+        });
+        assert.equal(r.debug?.ok, true, `rec_limit(${mode}) call failed: ${JSON.stringify(r)}`);
+        const v = Buffer.from(r.debug.reads[0].hex, 'hex').readUInt32LE(0);
+        assert.equal(v, 32400, `expected rec_limit(${mode})==32400, got ${v}`);
+        if (r.debug.regs?.d0 !== undefined) assert.equal(parseInt(r.debug.regs.d0, 16) & 0xffff, 0, `rec_limit(${mode}) ret`);
+      }
+      const clamp = s.step('read:0x6032695a:3').hex;
+      assert.equal(clamp, '2d907e', `estimate clamp not patched: ${clamp}`);
+      for (const t of ['menu', 'menu', 's1', 's2']) assert.equal(s.step(t).ok, true, `rec_limit ${t} failed`);
+    }
+  );
+  log('- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; menu + S1/S2 ok)');
+}
+
+// #42 feature_filename_us: '_' after 'Z' in the Edit Filename list + 8 counts 37 -> 38; the former padding byte is not
+// read on boot / menu / capture (it is no terminator), the char setting still holds its stock default.
+async function testFilenameUs() {
+  log('\n## 4c. feature_filename_us (#42: \'_\' in Edit Filename)');
+  const { sum } = await withEmuSession(
+    'filename_us',
+    [path.join(BUILD_DIR, 'filename_us/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('trace:mem:0x604cdc1b:1:r').ok, true);
+      assert.equal(s.step('wait:1500').ok, true);
+      assert.equal(s.step('read:0x604cdc10:12').hex, '505152535455565758595a5f', 'list must end ...XYZ_');
+      for (let n = 0; n < 8; n++) {
+        const a = (0x604d09e8 + n * 0x14).toString(16);
+        assert.equal(s.step(`read:0x${a}:2`).hex, '2600', `count of filename char ${n}`);
+      }
+      assert.equal(s.step('setting:147').setting.value, 32, 'Edit Filename char 0 default stays " "');
+      for (const t of ['menu', 'menu', 's1', 's2', 'wait:1500']) assert.equal(s.step(t).ok, true, `filename_us ${t} failed`);
+      assert.ok((s.step('card-ls').card || []).some((f) => /\.JPG$/i.test(f.path)), 'capture must write a JPG');
+    }
+  );
+  const reads = Object.values(sum.traces?.counts || {}).reduce((a, b) => a + b, 0);
+  assert.equal(reads, 0, `former padding byte 0x604cdc1b read ${reads}x (terminator use?)`);
+  log('- filename_us: PASS (list ...XYZ_, 8 counts 38, padding byte unread on boot/menu/capture, JPG written)');
 }
 
 async function testSafetyStep5() {
@@ -1146,6 +1218,8 @@ async function main() {
     await testBinaryAudit();
     await testSafetyStep3();
     await testSafetyStep4();
+    await testRecLimit();
+    await testFilenameUs();
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
@@ -1164,6 +1238,8 @@ async function main() {
     log('- Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**');
     log('- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**');
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
+    log('- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**');
+    log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');

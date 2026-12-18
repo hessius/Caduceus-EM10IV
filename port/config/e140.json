@@ -224,6 +224,20 @@
       "imm_7200": "0x603274d3",
       "stock_hex": "cc06ca052c201c"
     },
+    "rec_limit_estimate_clamp": {
+      "note": "#143 feature_rec_limit: remaining-time estimate clamp mov 1740,d1 @0x6032695a (imm16 data site)",
+      "only_with": "feature_rec_limit",
+      "extra_sites": [{"site": "0x6032695b", "length": 2}]
+    },
+    "fw_viewer_rects": {
+      "note": "v0.5.1 safety_step3_text M.X.Y format: Setup->Firmware Body label rect + four colon rects (stock data, docs/v0.5.1_fw_label.md)",
+      "extra_sites": [{"site": "0x6102a280", "length": 16}, {"site": "0x6102a2c0", "length": 64}]
+    },
+    "filename_chars": {
+      "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
+      "only_with": "feature_filename_us",
+      "extra_sites": [{"site": "0x604cdc1b", "length": 1}, {"site": "0x604d09e8", "length": 2}, {"site": "0x604d09fc", "length": 2}, {"site": "0x604d0a10", "length": 2}, {"site": "0x604d0a24", "length": 2}, {"site": "0x604d0a38", "length": 2}, {"site": "0x604d0a4c", "length": 2}, {"site": "0x604d0a60", "length": 2}, {"site": "0x604d0a74", "length": 2}]
+    },
     "fw_viewer_body_2ver": {
       "site": "0x60d79642",
       "resume": "0x60d79649",
