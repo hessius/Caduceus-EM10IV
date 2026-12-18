@@ -14,7 +14,7 @@ Double-click the launcher for your system, or run it from a terminal:
 - Windows: **`Build Caduceus (Windows).bat`**
 - Linux: **`./build-caduceus-linux.sh`**
 
-On first run it sets up Python (a `.venv` folder with `numpy`). It finds and verifies the official stock
+It needs only Python 3.9 or newer (no venv, pip, `numpy` or internet). It finds and verifies the official stock
 firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), asks about the optional features
 (press Enter to keep the release's choice), and writes a ready-to-copy **`SD card files/`** folder:
 
@@ -73,7 +73,7 @@ You need:
 - A **fully charged battery** (100%).
 - A **camera-formatted SD card**.
 - A second SD card (or folder) prepared as a **dedicated Stock Restore card** — label it.
-- A computer with **Python 3.9+** and `numpy`.
+- A computer with **Python 3.9+** (`numpy` is optional and only makes the build faster).
 - The official **E-M10 IV v1.1** firmware file (see below).
 
 ### Get and verify the stock firmware
@@ -99,7 +99,6 @@ The firmware is not distributed with this project.
 ### Option A — reproducible release edits (recommended, no toolchain)
 
 ```bash
-python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.5.0/edits.json \
   --dist dist/v0.5.0

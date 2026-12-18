@@ -11,14 +11,15 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import struct
 import subprocess
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
+from array import array
 from pathlib import Path
-import numpy as np
 import module_layout as ml
 import section_gate
 
@@ -31,26 +32,87 @@ OBJCOPY = TC_BIN / "mn10300-elf-objcopy"
 OBJDUMP = TC_BIN / "mn10300-elf-objdump"
 NM = TC_BIN / "mn10300-elf-nm"
 
-PERM = np.array([1, 3, 0, 2, 6, 4, 7, 5, 11, 10, 9, 8, 13, 14, 12, 15])
-INV = np.argsort(PERM)
+# numpy is optional (#40): the double-click installer (`--from-edits`) must run on a stock Python without
+# a venv, pip or internet. With numpy installed the vectorised paths are used; set CADUCEUS_NO_NUMPY=1 to
+# force the pure-Python paths (tests compare both on the same input).
+if os.environ.get("CADUCEUS_NO_NUMPY"):
+    np = None
+else:
+    try:
+        import numpy as np
+    except ImportError:  # pragma: no cover - depends on the user's Python
+        np = None
+
+PERM = [1, 3, 0, 2, 6, 4, 7, 5, 11, 10, 9, 8, 13, 14, 12, 15]
+INV = sorted(range(16), key=PERM.__getitem__)  # == numpy.argsort(PERM)
+_XOR_FF = bytes(i ^ 0xFF for i in range(256))
 
 
 def load_cfg() -> dict:
     return json.loads(CONFIG_PATH.read_text())
 
 
+def _permute16(src: bytes, order: list[int]) -> bytes:
+    """Return src with each 16-byte block reordered: out[blk*16 + i] = src[blk*16 + order[i]]."""
+    if len(src) % 16:
+        raise ValueError(f"OE payload length {len(src)} is not a multiple of 16")
+    out = bytearray(len(src))
+    for i, j in enumerate(order):
+        out[i::16] = src[j::16]
+    return bytes(out)
+
+
 def oe_decode(enc: bytes) -> bytes:
-    a = np.frombuffer(enc, dtype=np.uint8).reshape(-1, 16)
-    return (a[:, PERM] ^ 0xFF).tobytes()
+    if np is not None:
+        a = np.frombuffer(enc, dtype=np.uint8).reshape(-1, 16)
+        return (a[:, PERM] ^ 0xFF).tobytes()
+    return _permute16(enc, PERM).translate(_XOR_FF)
 
 
 def oe_encode(dec: bytes) -> bytes:
-    a = np.frombuffer(dec, dtype=np.uint8).reshape(-1, 16) ^ 0xFF
-    return a[:, INV].tobytes()
+    if np is not None:
+        a = np.frombuffer(dec, dtype=np.uint8).reshape(-1, 16) ^ 0xFF
+        return a[:, INV].tobytes()
+    return _permute16(bytes(dec).translate(_XOR_FF), INV)
 
 
 def wordsum(b: bytes) -> int:
-    return int(np.frombuffer(b, dtype="<u4").sum(dtype=np.uint64)) & 0xFFFFFFFF
+    if np is not None:
+        return int(np.frombuffer(b, dtype="<u4").sum(dtype=np.uint64)) & 0xFFFFFFFF
+    if len(b) % 4:
+        raise ValueError(f"wordsum length {len(b)} is not a multiple of 4")
+    words = array("I")
+    if words.itemsize != 4:  # pragma: no cover - exotic platforms
+        words = array("L")
+    words.frombytes(bytes(b))
+    if sys.byteorder == "big":  # pragma: no cover
+        words.byteswap()
+    return sum(words) & 0xFFFFFFFF
+
+
+def _count_diff_bytes(a: bytes, b: bytes) -> int:
+    """Number of byte positions where a and b (same length) differ, without numpy."""
+    n, chunk = 0, 1 << 20
+    for off in range(0, len(a), chunk):
+        x, y = a[off : off + chunk], b[off : off + chunk]
+        if x == y:
+            continue
+        z = (int.from_bytes(x, "little") ^ int.from_bytes(y, "little")).to_bytes(len(x), "little")
+        n += len(z) - z.count(0)
+    return n
+
+
+def _first_diff(a: bytes, b: bytes, lo: int, hi: int) -> int | None:
+    """First offset in [lo, hi) where a and b differ, or None."""
+    if a[lo:hi] == b[lo:hi]:
+        return None
+    while hi - lo > 64:  # bisect on equal halves, then scan
+        mid = (lo + hi) // 2
+        if a[lo:mid] != b[lo:mid]:
+            hi = mid
+        else:
+            lo = mid
+    return next(i for i in range(lo, hi) if a[i] != b[i])
 
 
 def oe_parse(data: bytes):
@@ -453,16 +515,27 @@ def _audit_c102_diff(orig_102: bytes, patched_102: bytes, audit: dict) -> int:
         raise RuntimeError(f"0x102 size changed: {len(patched_102)} != {len(orig_102)}")
     if patched_102[:0x2FE0] != orig_102[:0x2FE0]:
         raise RuntimeError("0x102 safety violation: directory 0x0000..0x2fe0 modified!")
-    a_np = np.frombuffer(orig_102, dtype=np.uint8)
-    b_np = np.frombuffer(patched_102, dtype=np.uint8)
-    diff_mask = a_np != b_np
-    changed = int(diff_mask.sum())
-    allowed_mask = np.zeros(len(orig_102), dtype=bool)
-    for s in audit.get("slots", []):
-        allowed_mask[int(s["off"], 16) : int(s["end"], 16)] = True
-    outside = int((diff_mask & ~allowed_mask).sum())
-    if outside:
-        bad_off = int(np.flatnonzero(diff_mask & ~allowed_mask)[0])
+    slots = sorted((int(s["off"], 16), int(s["end"], 16)) for s in audit.get("slots", []))
+    if np is not None:
+        a_np = np.frombuffer(orig_102, dtype=np.uint8)
+        b_np = np.frombuffer(patched_102, dtype=np.uint8)
+        diff_mask = a_np != b_np
+        changed = int(diff_mask.sum())
+        allowed_mask = np.zeros(len(orig_102), dtype=bool)
+        for lo, hi in slots:
+            allowed_mask[lo:hi] = True
+        outside = diff_mask & ~allowed_mask
+        bad_off = int(np.flatnonzero(outside)[0]) if outside.any() else None
+    else:
+        changed = _count_diff_bytes(orig_102, patched_102)
+        bad_off, pos = None, 0
+        for lo, hi in slots + [(len(orig_102), len(orig_102))]:
+            if lo > pos:
+                bad_off = _first_diff(orig_102, patched_102, pos, lo)
+                if bad_off is not None:
+                    break
+            pos = max(pos, hi)
+    if bad_off is not None:
         raise RuntimeError(f"0x102 safety violation: modified byte at {bad_off:#x} outside allowlisted ART JPEG slots")
     if changed != audit.get("changed_bytes"):
         raise RuntimeError(f"0x102 audit diff count {audit.get('changed_bytes')} != actual {changed}")

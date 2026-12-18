@@ -1,5 +1,14 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.5.1 — in development (`analysis/guess` until built and camera-tested)
+
+> **Status:** in development, nothing released. Plan: `port/docs/v0.5.1_plan.md` (roadmap #35).
+
+### Changed
+- **Installer needs no `numpy` (#40):** the double-click launchers and `--from-edits` run on a plain Python 3.9+
+  with no venv, pip or internet. `numpy` is still used when installed (faster); the pure-Python path gives the
+  same bytes (`port/scripts/test_no_numpy.py`, random data). An existing `.venv` is still used.
+
 ## v0.5.0 — Photo borders, smooth video, XPan, Log video, SCP & sidebar controls, EXIF look names (`camera-tested`)
 
 > **Status:** `camera-tested` 2026-12-17. The release image `DCOLYMP/E1409999.BIN` = `3abd58fd…` is byte-identical
