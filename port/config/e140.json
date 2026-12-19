@@ -176,7 +176,8 @@
     "heap_class2_pool": [
       "0xa1dd8d40",
       "0xa1e85800"
-    ]
+    ],
+    "panapring_state": "0xa2682cc8"
   },
   "hooks": {
     "appevent_s1": {
@@ -1480,6 +1481,79 @@
       "callee": "0x6005e96f",
       "only_with": "feature_exif_name",
       "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
+    },
+    "panapring_init_clr": {
+      "site": "0x601f3e68",
+      "resume": "0x601f3e70",
+      "length": 8,
+      "stock_hex": "8049fc83bc001d62",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: clear ring valid/magic on lens info init"
+    },
+    "panapring_pkt_parse": {
+      "site": "0x601f5b93",
+      "resume": "0x601f5b99",
+      "length": 6,
+      "stock_hex": "164a10f8ee02",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: decode Panasonic 2-byte SSC aperture-ring field when bit 0 is present"
+    },
+    "panapring_cmd_tx": {
+      "site": "0x601fc320",
+      "resume": "0x601fc327",
+      "length": 7,
+      "stock_hex": "f8c808f1e4f050",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: request SSC bit 0 aperture-ring sub-field on cmds E/T/K/X/Z"
+    },
+    "panapring_rx_len_e": {
+      "site": "0x601fc6c0",
+      "resume": "0x601fc6c7",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd E (69)"
+    },
+    "panapring_rx_len_t": {
+      "site": "0x601fc72a",
+      "resume": "0x601fc731",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd T (84)"
+    },
+    "panapring_rx_len_k": {
+      "site": "0x601fc766",
+      "resume": "0x601fc76d",
+      "length": 7,
+      "stock_hex": "5f181e2314f043",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd K (75)"
+    },
+    "panapring_rx_len_x": {
+      "site": "0x601fc7b0",
+      "resume": "0x601fc7b7",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd X (88)"
+    },
+    "panapring_rx_len_z": {
+      "site": "0x601fc7fc",
+      "resume": "0x601fc803",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd Z (90)"
+    },
+    "panapring_av_override": {
+      "site": "0x60435af0",
+      "resume": "0x60435af7",
+      "length": 7,
+      "stock_hex": "dd7f8ec2ffc00c",
+      "callee": "0x6005e96f",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: wrap AE prop_getter(0x80ca) in A/M/C(A/M) with Panasonic ring Av"
     }
   },
   "ui": {
