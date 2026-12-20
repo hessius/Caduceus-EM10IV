@@ -230,8 +230,8 @@
       "extra_sites": [{"site": "0x6032695b", "length": 2}]
     },
     "fw_viewer_rects": {
-      "note": "v0.5.1 safety_step3_text M.X.Y format: Setup->Firmware Body label rect + four colon rects (stock data, docs/v0.5.1_fw_label.md)",
-      "extra_sites": [{"site": "0x6102a280", "length": 16}, {"site": "0x6102a2c0", "length": 64}]
+      "note": "v0.5.1 safety_step3_text M.X.Y format: Setup->Firmware Body version box rects 18 and 26 (stock data, docs/v0.5.1_fw_label.md)",
+      "extra_sites": [{"site": "0x6102a300", "length": 16}, {"site": "0x6102a340", "length": 16}]
     },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",

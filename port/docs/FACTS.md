@@ -30,7 +30,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 | `HLS_TID` / `p_handle_u16` | `0x622ca680` / `0x622ca682` | state block `P` = `0xa1b00000 + (h<<7)`, magic `E14P` (`emulator-only`) |
 | `rec_limit` | `0x603274b0` (entry `0x603274b5` via `call [d2],28`) | 1740 s imm `0x603274ce`, 7200 s imm `0x603274d3`; remaining-time clamp `mov 1740,d1` imm `0x6032695b` (#143 `feature_rec_limit`, `emulator-only`) |
 | `fw_text_setter` | `0x60d480fe` | step-3 version string |
-| Setup → Firmware widget rects | Body label `0x6102a280`, `:` rows `0x6102a2c0..0x6102a2ff` | `{s16 x,y,w,h}` ×2 (640 / 720); label clips at w=136 px (v0.5.1_fw_label.md, `emulator-only`) |
+| Setup → Firmware widget rects | Body label `0x6102a280`, `:` `0x6102a2c0..2ff`, Body version box 1-ver `0x6102a300` / 2-ver `0x6102a340` | `{s16 x,y,w,h}` ×2 (640 / 720); text clips per pixel to the rect, version boxes centred, 46 px (v0.5.1_fw_label.md, `emulator-only`) |
 | Edit Filename char list | `0x604cdbf6` (37 B ` 0-9A-Z`), counts at `0x604d09e8 + n*0x14` (sids 147..154) | padding `0x604cdc1b` (`feature_filename_us`, `analysis/guess`) |
 | ISO-Auto Upper Limit / Default | sid 112 / 172, list `0x604cdb54` (22 s16 Sv, ISO 200..25600) | `emulator-only` (v0.5.1_iso_filename.md) |
 

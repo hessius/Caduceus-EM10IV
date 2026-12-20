@@ -11,8 +11,8 @@
 - **`_` in Edit Filename (#42):** the file-name character picker offers `_` after `Z`. `--no-filename-us` leaves it out.
 
 ### Changed
-- **Firmware screen:** Setup → Firmware shows `Caduceus v0` with version `5.1` (`--fw-version 0.5.1`; the label box
-  and the `:` column are moved to fit). Older recipes (`--fw-version X.Y`) build byte-identically.
+- **Firmware screen:** Setup → Firmware shows `Caduceus : 0.5.1`, the full version (`--fw-version 0.5.1`; the
+  version box is widened to fit). Older recipes (`--fw-version X.Y`) build byte-identically.
 - **Installer needs no `numpy` (#40):** the double-click launchers and `--from-edits` run on a plain Python 3.9+
   with no venv, pip or internet. `numpy` is still used when installed (faster); the pure-Python path gives the
   same bytes (`port/scripts/test_no_numpy.py`, random data). An existing `.venv` is still used.

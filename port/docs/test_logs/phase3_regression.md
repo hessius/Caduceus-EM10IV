@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-18T10:37:14.191Z
+**Date:** 2026-12-20T17:11:22.071Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -21,7 +21,7 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 3. Stage 1: safety_step3_text (Version String)
 - safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
-- safety_step3_v051: PASS (fw_val hit 4x; Body='Caduceus v0', Version='5.1')
+- safety_step3_v051: PASS (fw_val hit 4x; Body='Caduceus', Version='0.5.1')
 
 ## 4. Stage 2: safety_step4_data (rec_limit Edit)
 - safety_step4: PASS (rec_limit(6) == 7200s; menu + S1/S2 ok)

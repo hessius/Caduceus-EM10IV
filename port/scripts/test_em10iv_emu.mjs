@@ -166,7 +166,7 @@ async function step3Session(name, editsPath, label, box, extra = null) {
       assert.equal(desc.hex, '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
       const lbl = Buffer.from(s.step(`read:0x6121bfb0:${label.length + 1}`).hex, 'hex').toString('ascii');
       assert.equal(lbl, `${label}\0`, `unexpected label: ${JSON.stringify(lbl)}`);
-      const ver = Buffer.from(s.step('read:0x6121bfc0:8').hex, 'hex').toString('utf16le');
+      const ver = Buffer.from(s.step(`read:0x6121bfc0:${(box.length + 1) * 2}`).hex, 'hex').toString('utf16le');
       assert.equal(ver, `${box}\0`, `unexpected version string: ${JSON.stringify(ver)}`);
       if (extra) extra(s);
     }
@@ -185,18 +185,19 @@ async function testSafetyStep3() {
   log('\n## 3. Stage 1: safety_step3_text (Version String)');
   // Legacy X.Y format (v0.1 .. v0.5.0 recipes): 'Caduceus' + 'X.Y'.
   await step3Session('safety_step3', path.join(BUILD_DIR, 'step3_text/edits.json'), 'Caduceus', '0.1', (s) => {
-    assert.equal(s.step('read:0x6102a280:16').hex, 'af00910088002800d700910088002800', 'legacy: Body label rect stays stock');
+    assert.equal(s.step('read:0x6102a300:16').hex, 'a60191002e002800ce0191002e002800', 'legacy: version box rect stays stock');
   });
-  // v0.5.1 on, M.X.Y format: 'Caduceus vM' + 'X.Y' (0.5.1 -> 'Caduceus v0' / '5.1').
+  // v0.5.1 on, M.X.Y format: 'Caduceus' + 'M.X.Y' (0.5.1 -> 'Caduceus' : '0.5.1').
   const v3Json = tp('e140_step3_v051.json');
   const b = runCmd('python3', [
     'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', '--fw-version', '0.5.1', '--emit-edits', v3Json,
   ]);
   if (b.status !== 0) throw new Error(`step3 0.5.1 build failed:\n${b.stdout}\n${b.stderr}`);
-  // docs/v0.5.1_fw_label.md: label rect w 136 -> 176 and the ':' rects 30 px right (only in the M.X.Y format).
-  await step3Session('safety_step3_v051', v3Json, 'Caduceus v0', '5.1', (s) => {
-    assert.equal(s.step('read:0x6102a280:16').hex, 'af009100b0002800d7009100b0002800', 'Body label rect');
-    assert.equal(s.step('read:0x6102a2c0:4').hex, '63019100', "':' rect 14");
+  // docs/v0.5.1_fw_label.md: the Body version boxes 18 / 26 widened around their centres (only in the M.X.Y format).
+  await step3Session('safety_step3_v051', v3Json, 'Caduceus', '0.5.1', (s) => {
+    assert.equal(s.step('read:0x6102a300:16').hex, '9501910050002800bd01910050002800', 'Body 1-version box rect');
+    assert.equal(s.step('read:0x6102a340:16').hex, '6b019100420028009301910042002800', 'Body 2-version box rect');
+    assert.equal(s.step('read:0x6102a280:16').hex, 'af00910088002800d700910088002800', 'Body label rect stays stock');
   });
 }
 

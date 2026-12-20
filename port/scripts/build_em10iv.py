@@ -936,10 +936,8 @@ def _sha256(path: Path) -> str:
 
 
 def _fw_screen(fw_version: str) -> str:
-    """Setup -> Firmware text for README.txt (same rule as safety_step3_text.display_strings)."""
-    import re
-    m = re.fullmatch(r"([0-9]{1,2})\.([0-9])\.([0-9])", fw_version)
-    return f"Caduceus v{int(m.group(1))} {m.group(2)}.{m.group(3)}" if m else f"Caduceus {fw_version}"
+    """Setup -> Firmware text for README.txt (safety_step3_text.display_strings: 'Caduceus' + the version)."""
+    return f"Caduceus {fw_version}"
 
 
 def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str, notes: list[str] | None = None) -> str:
@@ -1357,8 +1355,8 @@ def main():
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
     ap.add_argument("--release", metavar="TAG", help="Build a public release tree (e.g. v0.1.0); writes port/releases/<TAG>/edits.json + dist/")
-    ap.add_argument("--fw-version", default="0.1", help="Setup->Firmware version: M.X.Y (v0.5.1 on: 'Caduceus vM' + 'X.Y') or legacy X.Y "
-                         "('Caduceus' + 'X.Y'). Used by --release and --module (default 0.1)")
+    ap.add_argument("--fw-version", default="0.1", help="Setup->Firmware version: M.X.Y (v0.5.1 on, shown in a widened version box) or legacy X.Y "
+                         "(stock 3-char box), after the 'Caduceus' label. Used by --release and --module (default 0.1)")
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
     ap.add_argument("--variant", help="With --from-edits: apply a stored option combination from variants.json, "
                                       "e.g. full-ux:ir_swap,video_rot or full-art:video_rot")
