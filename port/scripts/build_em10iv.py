@@ -1104,7 +1104,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log")
+# Append new flags at the end: variant keys list flags in this order, so older keys stay valid.
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1431,7 +1432,8 @@ def main():
                          "On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-filename-us", action="store_true", help="With --release: leave out feature_filename_us")
     ap.add_argument("--panapring", action="store_true",
-                    help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override)")
+                    help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
+                         "Opt-in, off by default (not camera-tested)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
