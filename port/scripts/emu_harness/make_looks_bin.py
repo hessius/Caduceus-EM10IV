@@ -72,7 +72,7 @@ def pack_look_record(spec: dict) -> bytes:
     rec[0:12] = struct.pack("<12b", *hue)
     rec[12:24] = struct.pack("<12b", *light)
     grain = int(spec.get("grain", 0))
-    assert 0 <= grain <= 3, f"grain out of range: {grain}"
+    assert 0 <= grain <= 6, f"grain / NR byte out of range: {grain}"  # #146: +24 doubles as the per-look Noise Filter (0 Camera, 1 Low, 2..5 Off, 6 Std)
     rec[24] = grain
     effect_id = int(spec.get("effect_id", 0))
     assert 0 <= effect_id <= 3, f"effect_id out of range: {effect_id}"

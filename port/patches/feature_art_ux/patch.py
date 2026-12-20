@@ -210,6 +210,15 @@ SB_BORDER_VAL_ENTRIES = (
     (10, 0x7F2C0004), (9, 0x7F2D0004), (8, 0x7F2E0004), (7, 0x7F2F0004), (6, 0x7F300004),
     (1, 0x7F310004), (2, 0x7F320004), (3, 0x7F330004), (4, 0x7F340004), (5, 0x7F350004),
 )
+# Noise Filter row (#146, only with feature_nf_look): an ART's dropped Add-Effect state 0x18d (stock
+# {0x18d, 4, 0xab, 54, 0x2b, 0}) becomes a 5-value popup on sid 879 (feature_nf_look re-points its storage to
+# 0xF5F1 idx 12 and its validator to [0..4]). Submenu row only (no sidebar row).
+SID_NF = 879
+NF_STATE = 0x18D
+NF_LABEL = 0x78                      # unused popup id
+NF_STR = 0x7FF00004
+NF_STD = 0x7FF10004
+NF_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, SPLIT_LOW, NF_STD, SHARP_CAMERA)
 # Extra ART sidebar rows (5..), layout v2 / --border builds (docs/art_sidebar_rows.md). Icon ids resolve through the sprite map that
 # feature_art_atlas extends; it also paints the tiles. Value tiles are shared between rows.
 SID_TBL = 0x604D8814
@@ -289,8 +298,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     HL_TINT_VAL_STRS = SH_TINT_VAL_STRS
     sharp_row = "feature_sharp_off" in selected       # #119
     border_row = "feature_border" in selected         # #144
+    nf_row = "feature_nf_look" in selected            # #146
     ext_sb = (helpers.get("layout") == "v2") or border_row  # #150: extended scrolling sidebar independent of borders
-    appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ()) + ((SID_BORDER,) if border_row else ())
+    appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ()) + ((SID_BORDER,) if border_row else ()) + ((SID_NF,) if nf_row else ())
 
     # Emit ART sidebar Row 2/3/4 option-label tables at start of extended Sec 6 data
     # so asm_syms can reference sb_row2..4_desc directly in ux_art_sb_lbls.
@@ -461,6 +471,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_GRAIN": int("feature_grain" in selected),
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
         "ENABLE_BORDER": int(border_row),
+        "ENABLE_NF_LOOK": int(nf_row),
         "ENABLE_EXT_SB": int(ext_sb),
     }
 
@@ -581,6 +592,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 menu_blob += struct.pack("<3I", val_stored, strw, empty_str_ptr)
             border_item = struct.pack("<9I", SID_BORDER, BORDER_STR, empty_str_ptr, border_vals_ptr, 11, 0, empty_str_ptr, 0, 0)
 
+        nf_item = b""
+        if nf_row:
+            nf_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
+            for val_idx, strw in enumerate(NF_VAL_STRS):
+                menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+            nf_item = struct.pack("<9I", SID_NF, NF_STR, empty_str_ptr, nf_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
+
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hal_item = struct.pack("<9I", SID_HALATION, 0x024A0004, empty_str_ptr, hal_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hcol_item = struct.pack("<9I", SID_HAL_COLOR, 0x7F000004, empty_str_ptr, hcol_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
@@ -589,7 +607,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         hl_tint_item = struct.pack("<9I", SID_HL_TINT, HL_TINT_STR, empty_str_ptr, hl_tint_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         hl_amt_item = struct.pack("<9I", SID_HL_AMT, HL_AMT_STR, empty_str_ptr, hl_amt_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
         glow_item = struct.pack("<9I", SID_GLOW, GLOW_STR, empty_str_ptr, glow_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
-        appended_items = grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item + glow_item + sharp_item + border_item
+        appended_items = grain_item + hal_item + hcol_item + sh_tint_item + sh_amt_item + hl_tint_item + hl_amt_item + glow_item + sharp_item + border_item + nf_item
         n_appended = len(appended_items) // 36
 
         for idx in PM_ART_INDICES:
@@ -701,6 +719,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     glow_act = struct.pack("<6I", 1, SID_GLOW, 0, 8, GLOW_PAGE, 0)
     sharp_act = struct.pack("<6I", 1, SID_SHARP, 0, 8, SHARP_STATE, 0) if sharp_row else b""
     border_act = struct.pack("<6I", 1, SID_BORDER, 0, 8, BORDER_STATE, 0) if border_row else b""
+    nf_act = struct.pack("<6I", 1, SID_NF, 0, 8, NF_STATE, 0) if nf_row else b""
     valid_art_pgs = set(range(0x09, 0x19)) | set(range(0x90, 0xAB))
     for k in range(43):
         ent_addr = 0x611326E0 + k * 36
@@ -716,8 +735,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             act_sid = struct.unpack_from("<I", chunk, 4)[0]
             if act_sid not in DROP_SIDS:
                 kept_acts.append(chunk)
-        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act + glow_act + sharp_act + border_act
-        new_cnt = len(kept_acts) + 8 + int(sharp_row) + int(border_row)
+        new_act_bytes = b"".join(kept_acts) + grain_act + hal_act + hcol_act + sh_tint_act + sh_amt_act + hl_tint_act + hl_amt_act + glow_act + sharp_act + border_act + nf_act
+        new_cnt = len(kept_acts) + 8 + int(sharp_row) + int(border_row) + int(nf_row)
         cached_act = act_list_cache.get(new_act_bytes)
         if cached_act is None:
             new_ptr = UX_MENU_DATA_AT + len(menu_blob)
@@ -877,6 +896,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         glow_w5 = struct.unpack_from("<I", main_dec, GLOW_POPUP_DESC + 20 - E140_MAIN_BASE)[0]
         extra_descs.append(struct.pack("<6I", BORDER_LABEL, popup_border_hdr, 11, popup_border_vals, popup_border_help, glow_w5))
         extra_states.append((BORDER_STATE, SID_BORDER, BORDER_LABEL))
+    if nf_row:
+        while len(menu_blob) & 3:
+            menu_blob.append(0xFF)
+        popup_nf_vals = UX_MENU_DATA_AT + len(menu_blob)
+        for i, strw in enumerate(NF_VAL_STRS):
+            menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
+        popup_nf_hdr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob += struct.pack("<2I", NF_STR, POPUP_EMPTY_STR)
+        glow_w5 = struct.unpack_from("<I", main_dec, GLOW_POPUP_DESC + 20 - E140_MAIN_BASE)[0]
+        extra_descs.append(struct.pack("<6I", NF_LABEL, popup_nf_hdr, 5, popup_nf_vals, popup_empty_help, glow_w5))
+        extra_states.append((NF_STATE, SID_NF, NF_LABEL))
 
     if extra_states:
         g8 = {struct.unpack_from("<I", main_dec, G8_TBL + i * 24 - E140_MAIN_BASE)[0]: G8_TBL + i * 24

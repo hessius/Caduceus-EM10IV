@@ -417,6 +417,23 @@
       ],
       "description": "Sharpness for Caduceus looks (build flag --sharp-off, #38): stills capture Sharpness from the ART submenu Sharpness row (#119: Look/Off/Low/Med/Camera = -5/-5/-3/-1/stock; sid 877 re-pointed to 0xF5F1 idx 10) while a look is active. With feature_art_ux the row is added to every ART page."
     },
+    "feature_nf_look": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext",
+        "feature_art_ux"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 112,
+      "hooks": [
+        "0x602b7141"
+      ],
+      "description": "Per-look Noise Filter (build flag --nf-look, #146): stills capture Noise Filter (0x9719 -> capture+24028) from the ART submenu Noise Filter row (Look/Off/Low/Std/Camera = look byte +24 / -2 / -1 / 0 / stock; sid 879 re-pointed to 0xF5F1 idx 12) while an ART look is active. Color Creator and stock modes stay stock. EXIF NoiseFilter keeps the camera-wide setting."
+    },
     "feature_movie_bitrate": {
       "kind": "feature",
       "depends_on": [],
