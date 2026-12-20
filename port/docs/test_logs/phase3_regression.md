@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-20T17:11:22.071Z
+**Date:** 2026-12-20T18:21:35.459Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: c9c0928438e030ed395f384e6bea933b172fa193afbe5ba7ecba88b4b9cf2183
-- Build 2 SHA256SUMS hash: c9c0928438e030ed395f384e6bea933b172fa193afbe5ba7ecba88b4b9cf2183
+- Build 1 SHA256SUMS hash: d2fc6ce6b9e201d7a572cb1e19f12f99fa89a83cd5be192549d79ca1656270b0
+- Build 2 SHA256SUMS hash: d2fc6ce6b9e201d7a572cb1e19f12f99fa89a83cd5be192549d79ca1656270b0
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 43 targets (PASS)
-- clr aN instructions: 0 (PASS across 43 targets)
-- OE re-parse & checksum: PASS across 43 targets
+- Inter-section gap bytes: 0 across all 44 targets (PASS)
+- clr aN instructions: 0 (PASS across 44 targets)
+- OE re-parse & checksum: PASS across 44 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -135,7 +135,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
-- 255 variants, 0 mismatched (each == a direct source build)
+- 511 variants, 0 mismatched (each == a direct source build)
 - **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, --no-xpan/--no-movie-log/--no-border, and --xpan/--movie-log/--no-border == stored variants, no toolchain: PASS**
   [PASS] bytes: site 0x603be3fb -> gate 0x6055b756 -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
@@ -241,7 +241,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 31 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 32 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 2 committed recipes rebuild byte-identically from source
@@ -268,6 +268,8 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
@@ -302,6 +304,15 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] 8. Decoder e140_crash.py: full C1+C2 dump, --spec symbolization, damaged/busy, TASKS verified: CPU0=142, CPU1=67, CPU2=28
 - **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)
 
+## Panasonic Aperture-Ring Support (feature_panapring, --panapring)
+  [PASS] static: Sec 1 @ 0x60210480 (744 B), AV @ 0x60435af0 -> gate 0x60210361
+  [PASS] RAM write-probe: 0xA2682CC8..0xA2682CD8 untouched by stock/Caduceus across LV/menu/S1/S2
+  [PASS] pana_cmd_tx_hook: E/T/K/X/Z set bit 0, A untouched, PANA_MAGIC initialized
+  [PASS] pana_pkt_parse_hook: 0x8000 A-stop, 512 valid, >4096 invalid, a3+=2
+  [PASS] pana_rx_len & pana_init_clr_hook: +2 pass, d1-2 strip+lock, <d1-2 bail 25863, init clear OK
+  [PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock
+- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)
+
 ## Summary
 - Deterministic build: **PASS**
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
@@ -319,5 +330,6 @@ Generating canonical LOOKS.BIN fixtures...
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 - #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
 - #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
+- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
