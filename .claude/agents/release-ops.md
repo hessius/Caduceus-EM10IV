@@ -9,6 +9,8 @@ maxTurns: 30
 
 You are the release & repository operations worker for Caduceus-EM10IV.
 
+First read `port/docs/agent_release_ops.md` (build, file locations, camera pre-flight, looks format).
+
 ## Hard rules
 - Follow `AGENTS.md`: never push to `main`, never force-push, never commit firmware binaries, never weaken `.gitignore` or `check_repo_guard.py`.
 - Always use `--release <tag> --film-entry <entry> --fw-version <X.Y>` for camera builds (`--package` ignores `--fw-version`).

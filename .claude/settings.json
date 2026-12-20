@@ -11,7 +11,14 @@
       "Edit(refs/**)",
       "Write(refs/**)",
       "Edit(firmware/stock/**)",
-      "Write(firmware/stock/**)"
+      "Write(firmware/stock/**)",
+      "Read(port/docs/test_logs/binary_audit.md)",
+      "Read(port/docs/test_logs/phase4_hardware.md)",
+      "Read(port/docs/test_logs/phase3_regression.md)",
+      "Read(port/docs/address_map.md)",
+      "Read(port/releases/*/variants.json)",
+      "Read(port/releases/*/edits.json)",
+      "Read(port/config/e140_atlas.json)"
     ]
   }
 }

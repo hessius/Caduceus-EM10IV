@@ -473,6 +473,8 @@ def cmd_xref(a, ctx: Context) -> None:
             i = data.find(pre, i + 1)
     for addr, label in sorted(out):
         print(f"{addr:08x}  {label}")
+    if len(out) >= a.max:
+        print(f"# truncated at --max {a.max}; raise --max for more", file=sys.stderr)
     print(f"# {len(out)} lead(s) - byte-pattern heuristic, confirm each with `fw.py dis`", file=sys.stderr)
 
 

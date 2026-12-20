@@ -17,5 +17,5 @@ Activate `.agents/skills/e140-coordinator/SKILL.md` whenever orchestrating multi
 
 - **Batch everything:** Use `agy-fast` (`batch_search`, `apply_edits`, `run_checks`) and parallel ranged `read_file` instead of serial shell loops; pack firmware queries into `python3 port/scripts/fw.py batch "..." "..."` + `fw.py func ADDR`.
 - **Use the E140 atlas first:** Start RE with `fw.py sym|func|sid|space` + `port/config/e140_atlas.json` before reading `address_map.md` or writing ad-hoc Python. Treat `~name [ep7-lead]` as an unverified lead (`AGENTS.md` Rules 6–7); promote verified symbols with `fw.py sym --add`.
-- **Protect prompt cache & context:** Never full-read `port/docs/test_logs/binary_audit.md` (~739 KB; `batch_search` / tail only). Never read `.png` emulator screenshots inside long sessions — delegate visual QA to a disposable `flash` subagent returning **text-only** findings.
+- **Protect prompt cache & context:** Never full-read `port/docs/test_logs/binary_audit.md` (~1.26 MB; `batch_search` / tail only). Never read `.png` emulator screenshots inside long sessions — delegate visual QA to a disposable `flash` subagent returning **text-only** findings.
 - **Pipe noisy shell output:** Append `| tail -n 40` to `build_em10iv.py` and `test_em10iv_emu.mjs` runs unless investigating a failure.
