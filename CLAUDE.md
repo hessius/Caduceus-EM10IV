@@ -22,8 +22,8 @@ When acting as a coordinator managing subagents on auto:
 
 ## Tool & Token Hygiene
 
-- **Batch calls:** Invoke independent `Read`/`Grep`/`Glob` calls in parallel, and pack multiple firmware queries into one `python3 port/scripts/fw.py batch "..." "..."` command instead of serial 1-command turns.
-- **Native file tools over Bash:** Use `Read`/`Grep`/`Glob` instead of Bash `cat`/`sed`/`grep`/`ls`.
-- **Use the E140 atlas + upgraded `fw.py`:** Start RE with `fw.py sym`, `fw.py func`, `fw.py sid`, `fw.py space`, and annotated `fw.py dis` instead of ad-hoc `python3 -c` scripts or reading full `address_map.md`. Remember `~name [ep7-lead]` entries are unverified leads (`AGENTS.md` Rules 6–7); promote verified symbols via `fw.py sym --add`.
-- **Keep large logs out of context:** Never read `port/docs/test_logs/binary_audit.md` (~739 KB) in full (`Grep` or `tail` only). Pipe verbose `build_em10iv.py` / `test_em10iv_emu.mjs` runs to `| tail -n 40` unless diagnosing a failure.
-- **Isolate images:** Never `Read` `.png`/`.jpg` files in long main sessions — delegate visual checks to `emu-screenshot-qa`.
+General hygiene (batching, native tools, big-file rules, model tiering) lives in `AGENTS.md` "Token & context hygiene". Claude-specific additions:
+
+- **E140 atlas:** start RE with `fw.py sym|func|sid|space` and annotated `fw.py dis`, not ad-hoc `python3 -c` or the full `address_map.md`. `~name [ep7-lead]` entries are unverified leads (Rules 6–7); promote verified symbols via `fw.py sym --add`.
+- **Read-denied files:** `.claude/settings.json` blocks `Read` on the huge logs/JSON. Use `Grep` (or Bash `tail`/`grep`/`jq`) with a narrow pattern.
+- **Isolate images:** never `Read` `.png`/`.jpg` in long sessions; delegate to `emu-screenshot-qa`.

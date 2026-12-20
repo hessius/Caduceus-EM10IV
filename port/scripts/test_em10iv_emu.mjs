@@ -38,10 +38,13 @@ const DEBUG_TRIGGER = tp('e140_debug_trigger.txt');
 const E140_BASE = 0x60020020 >>> 0;
 const toNotation = (rt) => `0x${((rt - E140_BASE) >>> 0).toString(16)}`;
 
+// Default is quiet (token-friendly): full detail goes to REGRESSION_LOG; stdout gets only the verdict.
+// Pass --verbose to stream every line.
+const VERBOSE = process.argv.includes('--verbose');
 let logLines = [];
 function log(msg) {
   logLines.push(msg);
-  console.log(msg);
+  if (VERBOSE) console.log(msg);
 }
 
 function runCmd(cmd, args, opts = {}) {
@@ -1180,11 +1183,13 @@ async function main() {
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.writeFileSync(REGRESSION_LOG, logLines.join('\n') + '\n');
     log(`\nRegression log written to: ${REGRESSION_LOG}`);
+    if (!VERBOSE) console.log(`ALL PHASE 3 TESTS PASSED (emulator-only). Detail: ${REGRESSION_LOG}`);
     process.exit(0);
   } catch (e) {
     log(`\n**REGRESSION FAILED: ${e.message}**`);
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.writeFileSync(REGRESSION_LOG, logLines.join('\n') + '\n');
+    if (!VERBOSE) console.log(logLines.slice(-20).join('\n') + `\nFull detail: ${REGRESSION_LOG} (Grep it; re-run with --verbose to stream)`);
     process.exit(1);
   }
 }
