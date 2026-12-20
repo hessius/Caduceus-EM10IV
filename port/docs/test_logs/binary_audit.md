@@ -67,6 +67,71 @@
 | `0x604d0a60..0x604d0a62` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 6 (sid 153) list count 37 -> 38 |
 | `0x604d0a74..0x604d0a76` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 7 (sid 154) list count 37 -> 38 |
 
+### Target `focus_ring` (feature_sec6_ext, feature_focus_ring)
+- **Package:** `firmware/builds/focus_ring/E140_focus_ring.pkg.bin` (`26,214,400` B, SHA-256 `1cf54d9ad29615f2e599e575073af15ced8fd2397225cbaf56e3fe58fd2dc32b`)
+- **Edits:** `4` spans, `33` bytes modified in `0x100` (`28` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x61229e00..0x61229e0c` | 12 | 12 | `section_6_tail` | focus_ring: Custom Menu A list [65,1427,241,5009,81,38] (extended Sec 6) |
+| `0x611379f2..0x611379f8` | 6 | 4 | `allowlisted_hook_or_data` | focus_ring: Custom Menu A column (mode 87) count 5 -> 6, list -> Sec 6 ext copy |
+
+### Target `lens_info` (feature_sec6_ext, feature_focus_ring, feature_lens_info)
+- **Package:** `firmware/builds/lens_info/E140_lens_info.pkg.bin` (`26,214,400` B, SHA-256 `476e22a5b5453b438019132e549801a891a059a707a49e0fc2c3b8afc69a8d5b`)
+- **Edits:** `8` spans, `73` bytes modified in `0x100` (`32` B in proven section tails, `130` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x61229e00..0x61229e10` | 16 | 16 | `section_6_tail` | focus_ring: Custom Menu A list [65,1427,241,5009,81,38,5053] (extended Sec 6) |
+| `0x611379f2..0x611379f8` | 6 | 4 | `allowlisted_hook_or_data` | focus_ring: Custom Menu A column (mode 87) count 5 -> 7, list -> Sec 6 ext copy |
+| `0x61145024..0x61145048` | 36 | 15 | `allowlisted_hook_or_data` | lens_info: row-info record 5082 -> copy of 5053 @0x6114596c |
+| `0x61162664..0x61162688` | 36 | 15 | `allowlisted_hook_or_data` | lens_info: row-info record 5082 -> copy of 5053 @0x61162fac |
+| `0x6112f434..0x6112f44c` | 24 | 3 | `allowlisted_hook_or_data` | lens_info: transition 5082 -> {1,5053,0,14,92,0} |
+| `0x6112f53c..0x6112f554` | 24 | 3 | `allowlisted_hook_or_data` | lens_info: transition 5082 -> {1,5053,0,14,92,0} |
+
+### Target `ev_iso_step` (feature_sec6_ext, feature_min_ss, feature_ev_iso_step)
+- **Package:** `firmware/builds/ev_iso_step/E140_ev_iso_step.pkg.bin` (`26,214,400` B, SHA-256 `4979e20092e3542d199d4a08bce09c7e3f4470b5288b28fec4cb4a8886ea2ac6`)
+- **Edits:** `15` spans, `1572` bytes modified in `0x100` (`1492` B in proven section tails, `120` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 6, list -> [273, 64, 112, 1147, 143, 35] |
+| `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
+| `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
+| `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x6113342c..0x6113343c` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4c OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x611b99c4..0x611b99cc` | 8 | 4 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 2048 (stock default) -> string 71 "Auto" |
+| `0x611b98a4..0x611b98ac` | 8 | 1 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 0 ("1''") -> the stock "1/250" text |
+| `0x604d3f28..0x604d3f2c` | 4 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator list -> stock list from value 0 |
+| `0x604d3f30..0x604d3f32` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator bytes 110 -> 80 (40 values) |
+| `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
+| `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
+| `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
+
+### Target `peaking_page` (feature_peaking_page)
+- **Package:** `firmware/builds/peaking_page/E140_peaking_page.pkg.bin` (`26,214,400` B, SHA-256 `1a9c9a06cafd3cfaaad357939a09facf27d901dd3221d1fdf61847aab73210da`)
+- **Edits:** `2` spans, `4` bytes modified in `0x100` (`0` B in proven section tails, `16` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x6112f8d8..0x6112f8e0` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
+| `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
+
 ### Target `step5_noop` (safety_step5_noop)
 - **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `4cde056de8cd31c892f57e8531bb11fcb74439004509ccef5373c6a86f56e388`)
 - **Edits:** `3` spans, `39` bytes modified in `0x100` (`38` B in proven section tails, `5` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -6064,9 +6129,9 @@
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
-### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `cef3408a9cf1a1228a2f67c160d63d22da113ee67ecff230791af28d77e33a1f`)
-- **Edits:** `545` spans, `57980` bytes modified in `0x100` (`55902` B in proven section tails, `9669` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page)
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `ac5de7678295160d7d2b3aab837f8c87a8c6b24d6aad609c438c6062cd3033b5`)
+- **Edits:** `553` spans, `58040` bytes modified in `0x100` (`55918` B in proven section tails, `9811` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6383,7 +6448,7 @@
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 | `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
-| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 5, list -> [273, 112, 1147, 143, 35] |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 6, list -> [273, 64, 112, 1147, 143, 35] |
 | `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
 | `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
 | `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
@@ -6589,6 +6654,14 @@
 | `0x604d0a4c..0x604d0a4e` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 5 (sid 152) list count 37 -> 38 |
 | `0x604d0a60..0x604d0a62` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 6 (sid 153) list count 37 -> 38 |
 | `0x604d0a74..0x604d0a76` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 7 (sid 154) list count 37 -> 38 |
+| `0x61229e00..0x61229e10` | 16 | 16 | `section_6_tail` | focus_ring: Custom Menu A list [65,1427,241,5009,81,38,5053] (extended Sec 6) |
+| `0x611379f2..0x611379f8` | 6 | 4 | `allowlisted_hook_or_data` | focus_ring: Custom Menu A column (mode 87) count 5 -> 7, list -> Sec 6 ext copy |
+| `0x61145024..0x61145048` | 36 | 15 | `allowlisted_hook_or_data` | lens_info: row-info record 5082 -> copy of 5053 @0x6114596c |
+| `0x61162664..0x61162688` | 36 | 15 | `allowlisted_hook_or_data` | lens_info: row-info record 5082 -> copy of 5053 @0x61162fac |
+| `0x6112f434..0x6112f44c` | 24 | 3 | `allowlisted_hook_or_data` | lens_info: transition 5082 -> {1,5053,0,14,92,0} |
+| `0x6112f53c..0x6112f554` | 24 | 3 | `allowlisted_hook_or_data` | lens_info: transition 5082 -> {1,5053,0,14,92,0} |
+| `0x6112f8d8..0x6112f8e0` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
+| `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |

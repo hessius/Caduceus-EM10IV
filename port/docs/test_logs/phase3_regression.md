@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-20T18:21:35.459Z
+**Date:** 2026-12-20T21:30:28.675Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: d2fc6ce6b9e201d7a572cb1e19f12f99fa89a83cd5be192549d79ca1656270b0
-- Build 2 SHA256SUMS hash: d2fc6ce6b9e201d7a572cb1e19f12f99fa89a83cd5be192549d79ca1656270b0
+- Build 1 SHA256SUMS hash: 610e0535f7ad739f442ba418fa2509a85bdc2afcf63d7f9b877255ba3f7c931a
+- Build 2 SHA256SUMS hash: 610e0535f7ad739f442ba418fa2509a85bdc2afcf63d7f9b877255ba3f7c931a
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 44 targets (PASS)
-- clr aN instructions: 0 (PASS across 44 targets)
-- OE re-parse & checksum: PASS across 44 targets
+- Inter-section gap bytes: 0 across all 48 targets (PASS)
+- clr aN instructions: 0 (PASS across 48 targets)
+- OE re-parse & checksum: PASS across 48 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -31,6 +31,18 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 4c. feature_filename_us (#42: '_' in Edit Filename)
 - filename_us: PASS (list ...XYZ_, 8 counts 38, padding byte unread on boot/menu/capture, JPG written)
+
+## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
+- focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
+
+## 4e. feature_ev_iso_step (#145: EV Step row in Custom Menu D1)
+- ev_iso_step: PASS (D1 count 6 + list @0x612295b8; EV Step row changes setting:64 and back; menu + S1/S2 ok)
+
+## 4f. feature_lens_info (#145: Lens Info Settings row in Custom Menu A)
+- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)
+
+## 4g. feature_peaking_page (#145: Peaking page, rows 566/756/757)
+- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
@@ -319,6 +331,10 @@ Generating canonical LOOKS.BIN fixtures...
 - safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
 - feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**
+- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**
+- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**
+- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**
+- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**
 - feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
