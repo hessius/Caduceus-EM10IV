@@ -410,6 +410,16 @@ async function testPeakingPage() {
   log('- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)');
 }
 
+// #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs
+// verify_nf_look_emu.mjs on a dev build of caduceus_both_full_ux_nf_look (full-ux + --sharp-off + --nf-look).
+async function testNfLook() {
+  log('\n## 4h. feature_nf_look (#146: per-look Noise Filter row, capture getter site 0x602b7141)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_nf_look_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_nf_look_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  log('- nf_look: PASS (bytes; Look/Off/Low/Std/Camera x NR byte 0/1/2/6/7; stock for non-ART, no LOOKS.BIN, Color Creator; popup commits 0xF5F1[12]; menu + S1/S2)');
+}
+
 // #42 feature_filename_us: '_' after 'Z' in the Edit Filename list + 8 counts 37 -> 38; the former padding byte is not
 // read on boot / menu / capture (it is no terminator), the char setting still holds its stock default.
 async function testFilenameUs() {
@@ -1388,6 +1398,7 @@ async function main() {
     await testEvIsoStep();
     await testLensInfo();
     await testPeakingPage();
+    await testNfLook();
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
@@ -1411,6 +1422,7 @@ async function main() {
     log('- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**');
     log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
     log('- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**');
+    log('- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
     log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
