@@ -208,6 +208,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         out += struct.pack("<HHIHHIHHIIII", SID_TV, 40, 40, 4, STR_LABEL, cond, 4, STR_HELP, cond,
                            lay["list"], 0, lay["list"])
     col = COL_STOCK[:COL_STOCK.index(LAST_SID) + 1] + [SID_TV] + COL_STOCK[COL_STOCK.index(LAST_SID) + 1:]
+    if "feature_ev_iso_step" in helpers.get("selected_modules", ()):
+        # #145 row 2: EV Step (64) before ISO-Auto Set -> [273,64,112,1147,143,35]; ISO Step (141) left out: no reader seen in om-emu
+        # (this module owns the D1 column record; feature_ev_iso_step only selects the longer list)
+        col = [273, 64, 112, SID_TV, 143, 35]
     lay["col"] = here()
     out += struct.pack(f"<{len(col)}H", *col)
     out += b"\0" * (-len(out) % 4)
@@ -228,7 +232,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list",
         tail=True)
     put(COLREC + 2, struct.pack("<HI", len(col), lay["col"]),
-        "D1 (Exp/ISO/BULB) column: count 4 -> 5, list -> [273, 112, 1147, 143, 35]")
+        f"D1 (Exp/ISO/BULB) column: count 4 -> {len(col)}, list -> {col}")
     for (entry, _), rows in zip(PAGE_ENTRIES, lay["rows"]):
         put(entry + 12, struct.pack("<I", rows), f"row-info entry {entry:#x} rows -> copy (239 -> Lowest S/S)")
     for kaddr, kind, _ in KINDS:
