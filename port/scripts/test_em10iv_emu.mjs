@@ -162,11 +162,15 @@ async function step3Session(name, editsPath, label, box, extra = null) {
       ];
       for (const t of nav) assert.equal(s.step(t).ok, true, `step3 nav ${t} failed`);
 
+      // M.X.Y (5-char box) moves the strings to 0x6121bfa8 (version) / 0x6121bfb4 (label); X.Y keeps bfc0 / bfb0.
+      const long = box.length > 3;
+      const lblAt = long ? 0x6121bfb4 : 0x6121bfb0;
+      const verAt = long ? 0x6121bfa8 : 0x6121bfc0;
       const desc = s.step('read:0x61142680:8');
-      assert.equal(desc.hex, '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
-      const lbl = Buffer.from(s.step(`read:0x6121bfb0:${label.length + 1}`).hex, 'hex').toString('ascii');
+      assert.equal(desc.hex, long ? '0500bd06b4bf2161' : '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
+      const lbl = Buffer.from(s.step(`read:0x${lblAt.toString(16)}:${label.length + 1}`).hex, 'hex').toString('ascii');
       assert.equal(lbl, `${label}\0`, `unexpected label: ${JSON.stringify(lbl)}`);
-      const ver = Buffer.from(s.step(`read:0x6121bfc0:${(box.length + 1) * 2}`).hex, 'hex').toString('utf16le');
+      const ver = Buffer.from(s.step(`read:0x${verAt.toString(16)}:${(box.length + 1) * 2}`).hex, 'hex').toString('utf16le');
       assert.equal(ver, `${box}\0`, `unexpected version string: ${JSON.stringify(ver)}`);
       if (extra) extra(s);
     }

@@ -36,6 +36,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     code_at = 0x6121bf00
     label_at = 0x6121bfb0
     sfx_at = 0x6121bfc0
+    label_text, box = display_strings(str(helpers.get("version", "0.1")))
+    if len(box) > 3:
+        # M.X.Y: the UTF-16 box string needs 12 B. The tail around it is packed (fw_val 0x..bf00..18, halation_cpu
+        # .hlc_open 0x..bf18..a8 and .hlc_data 0x..bfc8..fc), so use the free 0x6121bfa8..0x6121bfc8 as one block:
+        # version at 0x..bfa8 (12 B), label at 0x..bfb4 (9 B). Legacy X.Y keeps the old placement (byte-identical).
+        sfx_at = 0x6121bfa8
+        label_at = 0x6121bfb4
 
     desc_addr = int(cfg["hooks"]["fw_body_label_desc"]["site"], 16)
     desc_expect = cfg["hooks"]["fw_body_label_desc"]["stock_hex"]
@@ -65,11 +72,13 @@ fw_tail:
         code_at,
         {"fw_text_setter": setter_addr, "sfx_at": sfx_at},
     )
-    assert len(blob) <= label_at - code_at, f"fw_val overflow: {len(blob)}"
+    assert len(blob) <= 0x18, f"fw_val overflow: {len(blob)} (halation_cpu .hlc_open starts at 0x6121bf18)"
 
-    label_text, box = display_strings(str(helpers.get("version", "0.1")))
     label_bytes = label_text.encode("ascii") + b"\x00"
-    assert label_at + len(label_bytes) <= sfx_at, f"label overflow: {label_text!r}"
+    if len(box) > 3:
+        assert sfx_at + 2 * len(box) + 2 <= label_at and label_at + len(label_bytes) <= 0x6121bfc8
+    else:
+        assert label_at + len(label_bytes) <= sfx_at, f"label overflow: {label_text!r}"
     version = box
     sfx_bytes = box.encode("utf-16le") + b"\x00\x00"
     assert sfx_at + len(sfx_bytes) <= 0x6121bff0
