@@ -370,6 +370,46 @@ async function testLensInfo() {
   log('- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)');
 }
 
+// #145 feature_peaking_page: the Peaking Color row transitions (CM list B/C, 2 x 8 B) open screen (14,84) = page kind 0x72
+// (Peaking Color / Highlight Intensity / Image Brightness Adj., strings 2550/2555/2559) instead of the colour picker.
+// Note: the page has no ok2 list, so OK on a page row goes back; RIGHT opens the row's picker (om-emu).
+async function testPeakingPage() {
+  log('\n## 4g. feature_peaking_page (#145: Peaking page, rows 566/756/757)');
+  const OSD_STR_GET = 0x60d0c550;
+  await withEmuSession(
+    'peaking_page',
+    [path.join(BUILD_DIR, 'peaking_page/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `peaking_page ${t} failed`); return r; };
+      const ids = (seq) => {
+        const o = new Set();
+        st(`trace:${OSD_STR_GET}`);
+        for (const t of seq) for (const h of st(t).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+        st('trace:off');
+        return o;
+      };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x6112f8d8:8').hex, '0e00000054000000', 'transition B -> screen (14,84)');
+      assert.equal(st('read:0x6112fa70:8').hex, '0e00000054000000', 'transition C -> screen (14,84)');
+      for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'right', 'wait:300',
+        'down', 'down', 'down', 'down', 'down', 'wait:300']) st(t);
+      const page = ids(['ok', 'wait:1200']);
+      assert.ok(page.has(2199) && page.has(2550) && page.has(2555) && page.has(2559),
+        'OK on the Peaking row must open the page: strings 2199 + rows 2550/2555/2559');
+      const v756 = val(756), v566 = val(566);
+      for (const t of ['down', 'wait:400', 'right', 'wait:800', 'down', 'wait:300', 'ok', 'wait:800']) st(t);
+      assert.notEqual(val(756), v756, 'row 756 picker down+OK must change setting:756');
+      assert.equal(val(566), v566, 'setting:566 untouched');
+      const pick = ids(['right', 'wait:600']);
+      assert.ok(pick.has(2557) || pick.size > 0, 'RIGHT on a row opens its picker (strings fetched)');
+      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)');
+}
+
 // #42 feature_filename_us: '_' after 'Z' in the Edit Filename list + 8 counts 37 -> 38; the former padding byte is not
 // read on boot / menu / capture (it is no terminator), the char setting still holds its stock default.
 async function testFilenameUs() {
@@ -1347,6 +1387,7 @@ async function main() {
     await testFocusRing();
     await testEvIsoStep();
     await testLensInfo();
+    await testPeakingPage();
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
@@ -1369,6 +1410,7 @@ async function main() {
     log('- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**');
     log('- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**');
     log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
+    log('- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
     log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');

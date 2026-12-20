@@ -627,6 +627,15 @@
       "hooks": [],
       "description": "Lens Info Settings (sid 5053) as 7th row of Custom Menu A (#145 row 3, build option --lens-info, default on in layout v2 full releases): data-only in-place edits (row-info 5082 -> 5053 copies in both trees, ok1/ok2 transitions -> screen (14,92)); feature_focus_ring owns the CM A column record and emits the 7-entry list when this module is selected."
     },
+    "feature_peaking_page": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 16,
+      "hooks": [],
+      "description": "Peaking page (#145 row 4, build option --peaking-page, default on in layout v2 full releases): data-only, the Peaking Color row transitions in Custom Menu C (2 x 8 B) open screen (14,84) = page kind 0x72 (Peaking Color / Highlight Intensity / Image Brightness Adj.) instead of the colour picker."
+    },
     "feature_filename_us": {
       "kind": "feature",
       "depends_on": [],
