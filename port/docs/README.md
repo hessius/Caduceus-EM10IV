@@ -19,3 +19,5 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [v0.5.1_plan.md](v0.5.1_plan.md) | Handoff plan for the next point release |
 | [hybrid_shutter_research.md](hybrid_shutter_research.md), [clean_hdmi_em10iv_plan.md](clean_hdmi_em10iv_plan.md) | Open Tier 1 research notes (#123, #126) |
 | `test_logs/` | Generated regression/audit logs + the hardware log |
+
+Token tips: read this index, then only the one relevant file. Grep `FACTS.md` by keyword. Release/flash procedures: `agent_release_ops.md`.

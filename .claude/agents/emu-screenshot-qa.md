@@ -2,7 +2,7 @@
 name: emu-screenshot-qa
 description: Runs om-emu UI captures and inspects rendered PNG screenshots, returning text-only visual findings so image tokens never bloat the coordinator or main coding session.
 model: sonnet
-effort: medium
+effort: low
 tools: [Read, Bash, Grep, Glob]
 maxTurns: 15
 ---
