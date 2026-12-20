@@ -234,6 +234,11 @@
       "note": "v0.5.1 safety_step3_text M.X.Y format: Setup->Firmware Body version box rects 18 and 26 (stock data, docs/v0.5.1_fw_label.md)",
       "extra_sites": [{"site": "0x6102a300", "length": 16}, {"site": "0x6102a340", "length": 16}]
     },
+    "focus_ring_column": {
+      "note": "#145 feature_focus_ring: Custom Menu A column record count + list pointer (stock data 0x611379f2, 6 B)",
+      "only_with": "feature_focus_ring",
+      "extra_sites": [{"site": "0x611379f2", "length": 6}]
+    },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
       "only_with": "feature_filename_us",

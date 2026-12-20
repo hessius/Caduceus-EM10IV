@@ -107,6 +107,7 @@ SEC6_EXT_WINDOWS = {
     "feature_min_ss": [(0x61229000, 0x61229600)],
     "feature_aspect_pano": [(0x6122B600, 0x6122BC00), (0x61227C00, 0x61228000), (0x6122BCB0, 0x6122C000),
                             (0x61229600, 0x61229E00)],
+    "feature_focus_ring": [(0x61229E00, 0x61229E10)],
     "feature_movie_log": [(0x6122BC00, 0x6122BC40)],
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],

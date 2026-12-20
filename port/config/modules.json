@@ -592,6 +592,19 @@
       "hooks": [],
       "description": "Movie recording limit 29 min / 2 h -> 9 h (#143, build option --rec-limit, default on in layout v2 full releases): data-only, three imm16 operands in rec_limit 0x603274b0 and the remaining-time estimate clamp 0x6032695a. 4 GB file split, battery and thermal limits stay stock."
     },
+    "feature_focus_ring": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 12,
+      "hooks": [],
+      "description": "Focus Ring direction (sid 38) as 6th row of Custom Menu A (#145 row 1, build option --focus-ring, default on in layout v2 full releases): data-only, new 6-entry column list in the Sec 6 ext at 0x61229e00 + column record 0x611379f2 count/pointer edit."
+    },
     "feature_filename_us": {
       "kind": "feature",
       "depends_on": [],

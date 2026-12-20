@@ -264,6 +264,49 @@ async function testRecLimit() {
   log('- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; menu + S1/S2 ok)');
 }
 
+// #145 feature_focus_ring: Custom Menu A (mode 87) gains a 6th row "Focus Ring" (sid 38, label string 139): column
+// record count 6 + list in the Sec 6 ext, row drawn, drop-down toggles setting:38 0 <-> 1, MENU cancels, the first row
+// still opens its stock target (no 139), menu + S1/S2 afterwards.
+async function testFocusRing() {
+  log('\n## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)');
+  const OSD_STR_GET = 0x60d0c550;
+  await withEmuSession(
+    'focus_ring',
+    [path.join(BUILD_DIR, 'focus_ring/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `focus_ring ${t} failed`); return r; };
+      const val = () => st('setting:38').setting.value;
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x611379f0:8').hex, '00000600' + '009e2261', 'column record: count 6, list 0x61229e00');
+      assert.equal(st('read:0x61229e00:12').hex, '41009305f100911351002600', 'list [65,1427,241,5009,81,38]');
+      assert.equal(val(), 0, 'sid 38 default');
+      st(`trace:${OSD_STR_GET}`);
+      const ids = new Set();
+      for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'right', 'wait:300']) {
+        for (const h of st(t).hits || []) ids.add(parseInt(h.regs.d0, 16) & 0xffff);
+      }
+      st('trace:off');
+      assert.ok(ids.has(139), 'Custom Menu A must fetch string 139 (Focus Ring label) for its 6th row');
+      for (const t of ['down', 'down', 'down', 'down', 'down']) st(t);
+      for (const t of ['ok', 'wait:300', 'down', 'ok', 'wait:300']) st(t);
+      assert.equal(val(), 1, 'drop-down down+OK -> setting:38 = 1');
+      for (const t of ['ok', 'wait:300', 'up', 'ok', 'wait:300']) st(t);
+      assert.equal(val(), 0, 'drop-down up+OK -> setting:38 = 0');
+      for (const t of ['ok', 'wait:300', 'down', 'menu', 'wait:300']) st(t);
+      assert.equal(val(), 0, 'MENU inside the drop-down keeps the value');
+      for (const t of ['up', 'up', 'up', 'up', 'up']) st(t);
+      st(`trace:${OSD_STR_GET}`);
+      const first = new Set();
+      for (const t of ['ok', 'wait:300']) for (const h of st(t).hits || []) first.add(parseInt(h.regs.d0, 16) & 0xffff);
+      st('trace:off');
+      assert.ok(first.size > 0, 'OK on the first row (AF mode) still opens its stock target (OSD strings fetched)');
+      for (const t of ['menu', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)');
+}
+
 // #42 feature_filename_us: '_' after 'Z' in the Edit Filename list + 8 counts 37 -> 38; the former padding byte is not
 // read on boot / menu / capture (it is no terminator), the char setting still holds its stock default.
 async function testFilenameUs() {
@@ -1238,6 +1281,7 @@ async function main() {
     await testSafetyStep4();
     await testRecLimit();
     await testFilenameUs();
+    await testFocusRing();
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
@@ -1258,6 +1302,7 @@ async function main() {
     log('- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**');
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
     log('- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**');
+    log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
     log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
