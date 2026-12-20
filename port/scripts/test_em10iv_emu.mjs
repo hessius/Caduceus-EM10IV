@@ -307,6 +307,69 @@ async function testFocusRing() {
   log('- focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)');
 }
 
+// #145 feature_ev_iso_step: Custom Menu D1 (mode 93) gains the EV Step row (sid 64) via feature_min_ss's list
+// [273,64,112,1147,143,35] (count 6, Sec 6 ext). The row drop-down changes setting:64, and back; menu + S1/S2 ok.
+async function testEvIsoStep() {
+  log('\n## 4e. feature_ev_iso_step (#145: EV Step row in Custom Menu D1)');
+  await withEmuSession(
+    'ev_iso_step',
+    [path.join(BUILD_DIR, 'ev_iso_step/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `ev_iso_step ${t} failed`); return r; };
+      const val = () => st('setting:64').setting.value;
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x61137a10:8').hex, '00000600' + 'b8952261', 'D1 column record: count 6, list 0x612295b8');
+      assert.equal(st('read:0x612295b8:12').hex, '110140007000' + '7b048f002300', 'list [273,64,112,1147,143,35]');
+      const v0 = val();
+      for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'down', 'down', 'right', 'wait:300', 'down']) st(t);
+      for (const t of ['ok', 'wait:300', 'down', 'ok', 'wait:300']) st(t);
+      const v1 = val();
+      assert.notEqual(v1, v0, 'EV Step drop-down down+OK must change setting:64');
+      for (const t of ['ok', 'wait:300', 'up', 'ok', 'wait:300']) st(t);
+      assert.equal(val(), v0, 'drop-down up+OK restores setting:64');
+      for (const t of ['menu', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- ev_iso_step: PASS (D1 count 6 + list @0x612295b8; EV Step row changes setting:64 and back; menu + S1/S2 ok)');
+}
+
+// #145 feature_lens_info: Custom Menu A gains a 7th row "Lens Info Settings" (sid 5053, label 2793) through the
+// focus_ring-owned list [65,1427,241,5009,81,38,5053]; row-info 5082 -> 5053 copies + ok1/ok2 transitions -> screen
+// (14, 92). The row is drawn, OK opens the screen (title 2793, screen string 2796), MENU returns, menu + S1/S2 ok.
+async function testLensInfo() {
+  log('\n## 4f. feature_lens_info (#145: Lens Info Settings row in Custom Menu A)');
+  const OSD_STR_GET = 0x60d0c550;
+  await withEmuSession(
+    'lens_info',
+    [path.join(BUILD_DIR, 'lens_info/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `lens_info ${t} failed`); return r; };
+      const ids = (seq) => {
+        const o = new Set();
+        st(`trace:${OSD_STR_GET}`);
+        for (const t of seq) for (const h of st(t).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+        st('trace:off');
+        return o;
+      };
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x611379f0:8').hex, '00000700' + '009e2261', 'column record: count 7, list 0x61229e00');
+      assert.equal(st('read:0x61229e00:14').hex, '41009305f1009113510026' + '00bd13', 'list [65,1427,241,5009,81,38,5053]');
+      assert.equal(st('read:0x61145024:4').hex, 'bd130b00', 'tree-1 row 5082 -> 5053 copy');
+      assert.equal(st('read:0x6112f434:8').hex, '01000000' + 'bd130000', 'ok1 transition -> 5053');
+      const nav = ids(['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'right', 'wait:300', 'down', 'down', 'down', 'down', 'down', 'down', 'wait:300']);
+      assert.ok(nav.has(2793), 'Custom Menu A must draw string 2793 (Lens Info Settings) for its 7th row');
+      const ok = ids(['ok', 'wait:800']);
+      assert.ok(ok.has(2793) && ok.has(2796), 'OK on the row must open screen (14,92): strings 2793 + 2796');
+      assert.equal(st('wait:500').gui, 'SS_MENU/ID_ST_MENU', 'still in the menu GUI after the screen opens');
+      for (const t of ['menu', 'wait:500', 'down', 'up', 'wait:300']) st(t);
+      for (const t of ['menu', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)');
+}
+
 // #42 feature_filename_us: '_' after 'Z' in the Edit Filename list + 8 counts 37 -> 38; the former padding byte is not
 // read on boot / menu / capture (it is no terminator), the char setting still holds its stock default.
 async function testFilenameUs() {
@@ -1282,6 +1345,8 @@ async function main() {
     await testRecLimit();
     await testFilenameUs();
     await testFocusRing();
+    await testEvIsoStep();
+    await testLensInfo();
     await testSafetyStep5();
     await testSdLoader();
     await testFilmSims();
@@ -1302,6 +1367,8 @@ async function main() {
     log('- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**');
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
     log('- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**');
+    log('- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**');
+    log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
     log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');

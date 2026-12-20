@@ -48,6 +48,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if u16(t + ROW_IDX * ROW_SZ) != SID:
             raise RuntimeError(f"focus_ring: row-info record {t:#x}+6 is not sid 38")
     col = COL_STOCK + [SID]
+    if "feature_lens_info" in helpers.get("selected_modules", ()):
+        col = col + [5053]   # #145 row 3: feature_lens_info selects the longer list (this module owns the CM A record)
     data = struct.pack(f"<{len(col)}H", *col)
     data += b"\0" * (-len(data) % 4)
     if DATA_AT + len(data) > DATA_LIMIT:
@@ -56,10 +58,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("focus_ring: data range is not erased flash")
     edits = [
         {"kind": "0x100", "addr": f"0x{DATA_AT:08x}", "expect": stock(DATA_AT, len(data)).hex(), "new": data.hex(),
-         "why": "focus_ring: Custom Menu A list [65,1427,241,5009,81,38] (extended Sec 6)"},
+         "why": "focus_ring: Custom Menu A list [65,1427,241,5009,81,38" + (",5053" if len(col) == 7 else "") + "] (extended Sec 6)"},
         {"kind": "0x100", "addr": f"0x{COLREC + 2:08x}", "expect": stock(COLREC + 2, 6).hex(),
          "new": struct.pack("<HI", len(col), DATA_AT).hex(),
-         "why": "focus_ring: Custom Menu A column (mode 87) count 5 -> 6, list -> Sec 6 ext copy"},
+         "why": f"focus_ring: Custom Menu A column (mode 87) count 5 -> {len(col)}, list -> Sec 6 ext copy"},
     ]
     return {"name": "feature_focus_ring", "edits": edits, "allowlisted_sites": [(COLREC + 2, COLREC + 8)],
             "symbols": {"focus_ring_list": hex(DATA_AT)}}

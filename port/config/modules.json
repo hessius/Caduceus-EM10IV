@@ -616,6 +616,17 @@
       "hooks": [],
       "description": "Focus Ring direction (sid 38) as 6th row of Custom Menu A (#145 row 1, build option --focus-ring, default on in layout v2 full releases): data-only, new 6-entry column list in the Sec 6 ext at 0x61229e00 + column record 0x611379f2 count/pointer edit."
     },
+    "feature_lens_info": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_focus_ring"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 120,
+      "hooks": [],
+      "description": "Lens Info Settings (sid 5053) as 7th row of Custom Menu A (#145 row 3, build option --lens-info, default on in layout v2 full releases): data-only in-place edits (row-info 5082 -> 5053 copies in both trees, ok1/ok2 transitions -> screen (14,92)); feature_focus_ring owns the CM A column record and emits the 7-entry list when this module is selected."
+    },
     "feature_filename_us": {
       "kind": "feature",
       "depends_on": [],

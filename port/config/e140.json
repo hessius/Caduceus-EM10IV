@@ -239,6 +239,11 @@
       "only_with": "feature_focus_ring",
       "extra_sites": [{"site": "0x611379f2", "length": 6}]
     },
+    "lens_info_rows": {
+      "note": "#145 feature_lens_info: row-info records 5082 -> 5053 copies (tree 1/2, 36 B) + ok1/ok2 transitions 5082 -> {1,5053,0,14,92,0} (24 B)",
+      "only_with": "feature_lens_info",
+      "extra_sites": [{"site": "0x61145024", "length": 36}, {"site": "0x61162664", "length": 36}, {"site": "0x6112f434", "length": 24}, {"site": "0x6112f53c", "length": 24}]
+    },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
       "only_with": "feature_filename_us",
