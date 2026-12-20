@@ -790,6 +790,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_crash_log"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
+TARGETS["caduceus_both_full_ux_panapring"] = TARGETS["caduceus_both_full_ux_crash_log"] + [
+    "feature_panapring"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_panapring"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -831,6 +834,7 @@ def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
 RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
 RELEASE_FLAG_MODULES.update({
     "crash_log": "feature_crash_log",
+    "panapring": "feature_panapring",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1098,7 +1102,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log")
+# Append new flags at the end: variant keys list flags in this order, so older keys stay valid.
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1424,6 +1429,9 @@ def main():
                     help="With --release: add feature_filename_us ('_' in Setup -> Edit Filename, data-only). "
                          "On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-filename-us", action="store_true", help="With --release: leave out feature_filename_us")
+    ap.add_argument("--panapring", action="store_true",
+                    help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
+                         "Opt-in, off by default (not camera-tested)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

@@ -58,6 +58,7 @@ QUESTIONS = [
     ("xpan", "XPan (65:24) and 21:9 photo formats"),
     ("movie_log", "Log video: in movie mode, Picture Mode 'Muted' records a flat picture for colour grading"),
     ("ir_swap", "IR swap: swaps red and blue. ONLY for infrared-converted cameras"),
+    ("panapring", "Panasonic/Leica lens aperture ring in A and M modes (experimental, off by default)"),
 ]
 
 
@@ -107,6 +108,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--no-border", action="store_true", help="leave out photo borders")
     ap.add_argument("--no-crash-log", action="store_true", help="leave out the crash logger (EM10MOD/CRASH.BIN)")
     ap.add_argument("--ir-swap", action="store_true", help="infrared-converted cameras only: swap red and blue")
+    ap.add_argument("--panapring", action="store_true",
+                    help="experimental: Panasonic/Leica lens aperture ring sets the aperture in A and M modes")
     ap.add_argument("--recipe", type=Path, default=RECIPE, help=argparse.SUPPRESS)  # tests: another committed recipe
     ap.add_argument("--features", help=argparse.SUPPRESS)  # older comma-separated form: ir-swap,movie-4k-150
     ap.add_argument("--film-entry", help=argparse.SUPPRESS)  # older installers: art-mode/full-art = --art-only
@@ -170,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     choice = {f: f in base_flags for f in b.OPTIONAL_RELEASE_FLAGS}
     choice["color_creator"] = entry == CC_ENTRY
     turn_off = [f for f in ("video_rot", "xpan", "movie_log", "border", "crash_log") if getattr(args, "no_" + f)]
-    turn_on = [f for f in ("movie_4k_150", "xpan", "movie_log", "ir_swap") if getattr(args, f)]
+    turn_on = [f for f in ("movie_4k_150", "xpan", "movie_log", "ir_swap", "panapring") if getattr(args, f)]
     given = args.art_only or turn_off or turn_on
     if args.art_only:
         choice["color_creator"] = False
@@ -224,6 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  Log video in Muted: {onoff(choice['movie_log'])}")
     print(f"  Crash logger: {onoff(choice['crash_log'])}")
     print(f"  IR swap: {onoff(choice['ir_swap'])}")
+    print(f"  Panasonic aperture ring (experimental): {onoff(choice['panapring'])}")
     if choice["ir_swap"]:
         print("WARNING: IR swap is for infrared-converted cameras only. On a normal camera, red and blue swap.")
     print(f"Output: {args.out}")
