@@ -10,6 +10,11 @@
   stock. `--no-rec-limit` leaves it out.
 - **`_` in Edit Filename (#42):** the file-name character picker offers `_` after `Z`. `--no-filename-us` leaves it out.
 
+### Fixed
+- **Monochrome starter looks (#151):** Tri-X 400 and HP5 Plus now use a mono 3x3 colour matrix (identical rows), so they
+  are fully grey instead of keeping blue/green colour (`emulator-only`: packed matrix rows equal within 2/128). The
+  Control Panel export needs the same values upstream.
+
 ### Changed
 - **Firmware screen:** Setup → Firmware shows `Caduceus : 0.5.1`, the full version (`--fw-version 0.5.1`; the
   version box is widened to fit). Older recipes (`--fw-version X.Y`) build byte-identically.
