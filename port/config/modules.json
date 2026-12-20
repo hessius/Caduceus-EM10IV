@@ -600,6 +600,27 @@
       "estimated_bytes": 17,
       "hooks": [],
       "description": "'_' in Setup -> Edit Filename (#42 part, build option --filename-us, default on in layout v2 full releases): data-only, '_' after 'Z' in the filename character list 0x604cdbf6 (padding byte 0x604cdc1b) and the 8 validator counts 37 -> 38."
+    },
+    "feature_panapring": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 800,
+      "hooks": [
+        "0x601f3e68",
+        "0x601f5b93",
+        "0x601fc320",
+        "0x601fc6c0",
+        "0x601fc72a",
+        "0x601fc766",
+        "0x601fc7b0",
+        "0x601fc7fc",
+        "0x60435af0"
+      ],
+      "description": "Panasonic lens aperture-ring support (build option --panapring): enables bit-0 SSC aperture-ring polling & 2-byte decode in Sec 1 and overrides prop_get(0x80ca) at 0x60435af0 in A/M/C(A/M) when ring != 'A' stop (0x8000). Placed strictly in proven Sec 1 tail with 0 gap bytes."
     }
   }
 }

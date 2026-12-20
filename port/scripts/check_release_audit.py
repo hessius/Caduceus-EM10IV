@@ -63,6 +63,9 @@ def main() -> int:
         ("v2 v0.5.0 defaults full-art", "v2", "full-art",
          ["sharp_off", "video_rot", "xpan", "movie_log", "border", "movie_rate", "movie_still_fx", "crash_log",
           "exif_name"], "feature_exif_name"),
+        ("v2 v0.5.0 defaults + panapring", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
+          "movie_still_fx", "crash_log", "border", "exif_name", "panapring"], "feature_panapring"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0

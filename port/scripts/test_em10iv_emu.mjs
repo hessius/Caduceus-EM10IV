@@ -1202,6 +1202,16 @@ async function testCrashLog() {
   log('- **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)');
 }
 
+async function testPanapring() {
+  log('\n## Panasonic Aperture-Ring Support (feature_panapring, --panapring)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_panapring_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_panapring_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) {
+    if (line.startsWith('[PASS]')) log(`  ${line}`);
+  }
+  log('- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)');
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1232,6 +1242,7 @@ async function main() {
     await testRsProbe();
     await testLayout51();
     await testCrashLog();
+    await testPanapring();
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -1250,6 +1261,7 @@ async function main() {
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)');
+    log('- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 
