@@ -111,6 +111,7 @@ SEC6_EXT_WINDOWS = {
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],
     "feature_space_probe_early": [(0x6122BC40, 0x6122C000)],
+    "feature_sec1_probe": [(0x6122BC40, 0x6122C000)],
     "feature_crash_log": [(0x61228800, 0x61229000)],
 }
 
@@ -230,13 +231,16 @@ def section_usage(rows: list[dict]) -> dict[int, int]:
     return out
 
 
-def validate_section_capacity(cfg: dict, rows: list[dict], *, sec6_ext_bytes: int = 0) -> None:
+def validate_section_capacity(cfg: dict, rows: list[dict], *, sec6_ext_bytes: int = 0,
+                              sec1_ext_bytes: int = 0) -> None:
     caps = {
         int(s["section"]): int(s["bytes"])
         for s in cfg["proven_section_tails"]["sections"]
     }
     if sec6_ext_bytes:
         caps[6] = caps[6] + sec6_ext_bytes
+    if sec1_ext_bytes:
+        caps[1] = caps[1] + sec1_ext_bytes
     for sec, used in sorted(section_usage(rows).items()):
         cap = caps.get(sec)
         if cap is None:

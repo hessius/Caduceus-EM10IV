@@ -313,6 +313,19 @@
       "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99).",
       "reloc_v2": ".hlc_entry/.hlc_passb/.hlc_hot/.hlc_box/.hlc_ztab -> Sec 6 ext #51 window (allocator)"
     },
+    "feature_sec1_ext": {
+      "kind": "infra",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 16,
+      "hooks": [
+        "0x600457ac"
+      ],
+      "description": "Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB 0xFF, copied with Section 1). Camera boot test: v0.5.2-probe1."
+    },
     "feature_sec6_ext": {
       "kind": "infra",
       "depends_on": [],

@@ -44,12 +44,14 @@ SECTIONS = {                     # (start, loaded_end), port/docs/space_audit.md
     7: (0x612C7000, 0x61379000), 8: (0x613BD000, 0x613BD000), 9: (0x613C1000, 0x6143A800),
 }
 SEC6_EXT = (0x6121C000, 0x6122C000)   # copied with section 6 when feature_sec6_ext raises its end
+SEC1_EXT = (0x60210800, 0x60220800)   # copied with section 1 when feature_sec1_ext raises its end
 # Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
 # so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
-# in sections loading no earlier, but only in builds that select its module. Adding a camera-proven "Sec 1 ext" /
-# "Sec 7 ext" later is one line here, e.g. 1: (0x60210800, 0x6023F800, "feature_sec1_ext") — NOT yet: the Sec 1 /
-# Sec 7 extensions are emulator-only (research/v050-space-sources), awaiting a camera probe.
+# in sections loading no earlier, but only in builds that select its module. The Sec 1 extension was intact on camera in
+# v0.5.0-probe-space (one boot, two checks); regular use waits for v0.5.2-probe1 (docs/v0.5.2_sec1_ext_probe.md), so it
+# is no gate pool or relocation window yet. The edit audit allows bytes there only when feature_sec1_ext is selected.
 SECTION_EXTS = {
+    1: (SEC1_EXT[0], SEC1_EXT[1], "feature_sec1_ext"),
     6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),
 }
 CADUCEUS_REGIONS = [               # where injected code may live (proven tails + Sec 6 extension)

@@ -1347,7 +1347,8 @@
       ]
     },
     "sec1_end_imm": {
-      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md).",
+      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved by feature_sec1_ext (to ext_end) and by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md); never past 0x6023f800.",
+      "ext_end": "0x60220800",
       "site": "0x600457ac",
       "length": 4,
       "stock_hex": "00082160"

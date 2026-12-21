@@ -252,11 +252,11 @@ def check_stock_and_decode(cfg: dict):
 
 
 def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], allow_sites: set[tuple[int, int]], *,
-                              sec6_ext_end: int | None = None):
+                              sec6_ext_end: int | None = None, sec1_ext_end: int | None = None):
     """Enforce AGENTS.md Rule 3 (Section Tails Only) + exact expect check + no overlaps."""
     base = int(cfg["stock"]["main_base"], 16)
     tails = [
-        (int(s["tail_start"], 16), sec6_ext_end if (sec6_ext_end and int(s["section"]) == 6) else int(s["loaded_end"], 16), s["section"])
+        (int(s["tail_start"], 16), {6: sec6_ext_end, 1: sec1_ext_end}.get(int(s["section"])) or int(s["loaded_end"], 16), s["section"])
         for s in cfg["proven_section_tails"]["sections"]
     ]
     spans = []
@@ -302,6 +302,11 @@ def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], all
         report_rows.append(dict(addr=f"0x{addr:08x}", end=f"0x{end:08x}", size=len(new),
                                 changed=changed, placement=placement, why=e.get("why", "")))
     return report_rows
+
+
+def sec1_ext_end_for(cfg: dict, modules) -> int | None:
+    """Raised Section 1 end for the audits, only when feature_sec1_ext is in the build / recipe."""
+    return int(cfg["hooks"]["sec1_end_imm"]["ext_end"], 16) if "feature_sec1_ext" in modules else None
 
 
 def load_patch_module(name: str):
@@ -408,8 +413,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
     rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites | probe_allow_ranges(mod_names),
-                                     sec6_ext_end=sec6_ext_end)
-    ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes)
+                                     sec6_ext_end=sec6_ext_end, sec1_ext_end=sec1_ext_end_for(cfg, mod_names))
+    sec1_ext_end = sec1_ext_end_for(cfg, mod_names)
+    ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes,
+                                 sec1_ext_bytes=(sec1_ext_end - section_gate.SEC1_EXT[0]) if sec1_ext_end else 0)
     if helpers["reloc"] is not None:
         _check_reloc(helpers["reloc"], all_edits)
     spec = {
@@ -546,7 +553,10 @@ TARGETS = {
 UX_TARGETS = {
     "color_creator": "mvp_film_sims",
     "art_filter": "mvp_art_filter",
+    "sec1_ext_probe": "sec1_ext_probe",
 }
+# Test images that stay as small as their target: no release-default modules are added.
+DIAGNOSTIC_UX = ("sec1_ext_probe",)
 
 # #36 modular entry points: one shared core, selectable ART / Color Wheel.
 FILM_ENTRY_TARGETS = {
@@ -703,6 +713,9 @@ TARGETS["caduceus_both_full_ux_movie_rate"] = TARGETS["caduceus_both_full_ux"] +
 TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_rate"] = "both"
 TARGETS["caduceus_art_ux_movie_rate"] = TARGETS["caduceus_art_ux"] + ["feature_movie_rate", "feature_movie_still_fx"]
 TARGET_FILM_ENTRY["caduceus_art_ux_movie_rate"] = "art-mode"
+# v0.5.2 Section 1 extension boot test: stock firmware + the extension + its checker, no Caduceus features
+# (docs/v0.5.2_sec1_ext_probe.md). Release: --ux sec1_ext_probe.
+TARGETS["sec1_ext_probe"] = ["safety_step3_text", "feature_sec6_ext", "feature_sec1_ext", "feature_sec1_probe"]
 # Patch-space camera probes (--space-probe / --space-probe-early, port/docs/space_sources.md): DIAGNOSTIC, on the
 # same base as the rs probe (full-ux --sharp-off + video_rot). Built by --package-all for the audit.
 TARGETS["caduceus_both_full_ux_space_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
@@ -731,6 +744,9 @@ PROBE_MODULES = {
                             "sec6_load_end": 0x612C7000, "early": False},
     "feature_space_probe_early": {"needs": ("safety_step3_text", "feature_sec6_ext"),
                                   "conflicts": ("feature_rs_probe", "feature_space_probe"), "early": True},
+    "feature_sec1_probe": {"needs": ("safety_step3_text", "feature_sec6_ext", "feature_sec1_ext"),
+                           "conflicts": ("feature_rs_probe", "feature_space_probe", "feature_space_probe_early",
+                                         "feature_caduceus", "feature_crash_log")},
 }
 
 
@@ -748,7 +764,7 @@ def validate_probe_modules(mod_names) -> None:
 def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
     out: set[tuple[int, int]] = set()
     for m in mod_names:
-        if m in PROBE_MODULES:
+        if "early" in PROBE_MODULES.get(m, {}):
             out.update(load_patch_module("feature_space_probe").probe_ranges(PROBE_MODULES[m]["early"]))
     return out
 
@@ -1172,7 +1188,8 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
     # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
     sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
-    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6_end)
+    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6_end,
+                              sec1_ext_end=sec1_ext_end_for(cfg, spec["modules"]))
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -1240,7 +1257,8 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec.get("modules", []) else None
     rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"],
                                      cfg_allow_sites(cfg, spec.get("modules", [])) | probe_allow_ranges(spec.get("modules", [])),
-                                     sec6_ext_end=sec6_ext_end)
+                                     sec6_ext_end=sec6_ext_end,
+                                     sec1_ext_end=sec1_ext_end_for(cfg, spec.get("modules", [])))
     rel = spec.get("release", {})
     out = _write_release_tree(
         cfg, by_kind, spec, dist,
@@ -1349,7 +1367,7 @@ def main():
         ap.error("--no-video-rot is only valid with --release, without --video-rot")
     # #125: from v0.4.1, vertical-video rotation is part of every release build whose target carries the Sec 6
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
-    if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
+    if args.release and args.ux not in DIAGNOSTIC_UX and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
     for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
@@ -1360,7 +1378,10 @@ def main():
     # docs/movie_4k_stutter.md: both fixes are part of every release build whose target carries the Sec 6 extension
     # (full-art, full-ux). Fix 1 needs the v2 relocation window; in layout legacy it is left out and the release says so.
     release_notes: list[str] = []
-    if args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
+    if args.ux in DIAGNOSTIC_UX:
+        release_notes.append("DIAGNOSTIC boot test of the Section 1 extension. No film looks or other Caduceus features. "
+                             "Read the result on Setup -> Firmware (port/docs/v0.5.2_sec1_ext_probe.md)")
+    elif args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
             args.ux or "art_filter", args.film_entry)[0]:
         if not args.no_movie_still_fx:
             args.movie_still_fx = True
