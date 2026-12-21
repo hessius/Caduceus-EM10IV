@@ -62,6 +62,8 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
 | IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
 | Panasonic/Leica aperture ring | The aperture ring on these lenses sets the aperture in A and M modes. `camera-tested` only with the DJI 15 mm (contributor reports on [#127](https://github.com/hessius/Caduceus-EM10IV/issues/127)); other lenses are untested. | On by default from v0.5.2 (off in v0.5.0/v0.5.1 recipes) | `--no-panapring` turns it off | Answer **n** to "Panasonic/Leica lens aperture ring" |
+| Delete default | Deleting a single picture opens the prompt with **Yes** selected. All Erase, Format and reset prompts still start on No. `emulator-only`. | On by default from v0.5.2 | `--no-del-yes` (build option) | Not asked |
+| Shutter records video | In **Video mode** the shutter button starts and stops recording; the **REC button then does nothing in Video mode**. REC in P/A/S/M is unchanged. `emulator-only` (not tested on a camera). | On by default from v0.5.2 | `--no-movie-s2` (build option) | Not asked |
 | Firmware name | *Setup → Firmware* reads **Caduceus 0.5.1**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
 
 RAW files are never changed by any of these.
