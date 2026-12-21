@@ -1792,6 +1792,76 @@ async function testSec1Probe() {
   if (v.status !== 0) throw new Error(`verify_sec1_probe failed:\n${v.stdout}\n${v.stderr}`);
 }
 
+// #42 feature_iso_floor (--iso-floor): D1 > ISO-Auto Set > Default offers LOW below 200; Upper Limit keeps the stock
+// 22-entry list. The setting getter returns the display code (LOW = 2), prop 0x9a9a the raw Sv. emulator-only.
+async function testIsoFloor() {
+  log('\n## 4i. feature_iso_floor (#42: ISO-Auto Default offers LOW)');
+  const PAGE = ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'down', 'down', 'right', 'down', 'ok', 'wait:600'];
+  const REC = { 172: ['ac00800054db4c6064244b602c00', 'ac0080003ed44c60e0234b602e00'], 112: ['7000800054db4c6064244b602c00'] };
+  for (const [name, patches, patched] of [['iso_floor_stock', [], 0], ['iso_floor', [path.join(BUILD_DIR, 'iso_floor/edits.json')], 1]]) {
+    await withEmuSession(name, patches, {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name} ${x} failed`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const raw = () => parseInt(st('call:0x6005e96f:d0=0x9a9a,d1=0,a0=0').d0, 16) & 0xffff;
+      st('wait:1500');
+      assert.equal(st('read:0x604d070c:14').hex, REC[172][patched], `${name}: sid 172 record`);
+      assert.equal(st('read:0x604d06f8:14').hex, REC[112][0], `${name}: sid 112 record must be stock`);
+      assert.equal(val(172), 200);
+      assert.equal(val(112), 6400);
+      for (const t of [...PAGE, 'right', 'wait:500', 'down', 'wait:300', 'ok', 'wait:600']) st(t);
+      // one step below 200: LOW with the module, wrap to 25600 on stock (which also raises Upper Limit)
+      assert.equal(val(172), patched ? 2 : 25600, `${name}: Default one step below 200`);
+      assert.equal(raw(), patched ? 1280 : 3328, `${name}: prop 0x9a9a raw Sv`);
+      assert.equal(val(112), patched ? 6400 : 25600, `${name}: Upper Limit`);
+    });
+    await withEmuSession(`${name}_upper`, patches, {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name} ${x} failed`); return r; };
+      for (const t of ['wait:1500', ...PAGE, ...Array(16).fill('down'), 'wait:300', 'ok', 'wait:600']) st(t);
+      // 16 steps below 6400 (index 15) wrap to the top of the 22-entry stock list; a list with LOW would give LOW
+      assert.equal(st('setting:112').setting.value, 25600, `${name}: Upper Limit list must be the stock one`);
+      assert.equal(st('setting:172').setting.value, 200);
+    });
+  }
+  log('- iso_floor: PASS (record bytes; Default one step below 200 = LOW, raw Sv 1280; stock wraps to 25600; Upper Limit list stock) (emulator-only)');
+}
+
+// #161 feature_tl_looks (--tl-looks): walk the ART Picture Mode rows and set sid 1438 = 4. Slot values 8..13, 15, 16
+// must survive, 14 (Diorama) and stock ART filters above 16 still go to 1; stock sends all to 1. emulator-only.
+async function testTlLooks() {
+  log('\n## 4j. feature_tl_looks (#161: looks survive sid 1438 = 4)');
+  const KEEP = [8, 9, 10, 11, 12, 13, 15, 16];
+  let stockMap = null;
+  for (const [name, patches, patched] of [['tl_looks_stock', [], 0], ['tl_looks', [path.join(BUILD_DIR, 'tl_looks/edits.json')], 1]]) {
+    await withEmuSession(name, patches, {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name} ${x} failed`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      st('wait:1500');
+      const map = Buffer.from(st('read:0x60448304:104').hex, 'hex');
+      if (!patched) stockMap = map;
+      else {
+        const want = Buffer.from(stockMap);
+        for (let o = 0; o < want.length; o += 4) if (KEEP.includes(want.readUInt16LE(o))) want.writeUInt16LE(want.readUInt16LE(o), o + 2);
+        assert.equal(map.toString('hex'), want.toString('hex'), 'only the 8 slot entries of the map may differ');
+        assert.equal([...map].filter((b, i) => b !== stockMap[i]).length, 8);
+      }
+      for (const t of ['s1', 's2', 'wait:800', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) st(t);
+      assert.equal(val(111), 21, 'start: Color Creator');
+      const seen = new Set();
+      for (let row = 0; row < 18; row++) {
+        for (const t of ['ok', 'down', 'ok']) st(t);
+        const v = val(111);
+        seen.add(v);
+        st('SET:1438=4'); st('wait:300');
+        assert.equal(val(111), patched && KEEP.includes(v) ? v : 1, `${name}: sid 111 = ${v} at sid 1438 = 4`);
+        st('SET:1438=2'); st('wait:300');
+        assert.equal(val(111), v, `${name}: choice must return`);
+      }
+      for (const v of [...KEEP, 14]) assert.ok(seen.has(v), `${name}: ART value ${v} not reached`);
+    });
+  }
+  log('- tl_looks: PASS (map: 8 bytes differ; 8..13/15/16 kept at sid 1438 = 4, Diorama 14 and others -> 1; stock all -> 1) (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -1800,6 +1870,8 @@ const TESTS = [
   ['testRecLimit', testRecLimit],
   ['testFilenameUs', testFilenameUs],
   ['testDelYes', testDelYes],
+  ['testIsoFloor', testIsoFloor],
+  ['testTlLooks', testTlLooks],
   ['testMovieS2', testMovieS2],
   ['testFocusRing', testFocusRing],
   ['testEvIsoStep', testEvIsoStep],
@@ -1884,6 +1956,7 @@ async function main() {
     log('- feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
     log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
+    log('- feature_iso_floor (#42 --iso-floor) and feature_tl_looks (#161 --tl-looks): **PASS** (emulator-only)');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
