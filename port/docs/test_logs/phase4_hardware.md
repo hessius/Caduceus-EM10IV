@@ -1202,3 +1202,11 @@ Checklist:
 - Extension intact and callable early: PASS. Wi-Fi not tested.
 - Open: once, the 14-42 mm lens did not retract on a normal power-off; the next power-on recovered it; not repeated; cause unknown.
 - Details: `port/docs/v0.5.2_sec1_ext_probe.md`.
+
+## v0.5.2-test1 (image b9c9e5dd...), camera-tested 2026-12-21 (Jesper)
+- 1 boots/battery/lens retract: PASS. 2 delete prompt on Yes: PASS. 3 Erase All on No: PASS. 4 shutter records in Video: PASS.
+- 5 REC does nothing in Video: PASS; half-press does not focus in Video (full press focuses). Wanted: half-press focuses.
+- 6 REC in P/A/S/M, 7 Button Function rows: PASS.
+- 8 FAIL: with a function assigned, pressing Delete or SCP crashes (CRASH.BIN in tmp/crash_t1/: EXT_NMI, PC 0x60211054 = btn_fn wrapper +0x54).
+- 9 FAIL (same crash, Delete = peaking). Settings survive menu close, reboot and battery removal; after a crash the session changes are lost.
+- 12 PASS. 10, 11, 13-17 skipped.
