@@ -427,7 +427,7 @@ async function testPeakingPage() {
 
 // #159/#158 feature_btn_fn: Delete and SCP buttons as rows of Button Function (sids 572/573). Off = the stock trace; an assigned
 // value = the trace REC gives with the same value on stock; OK, playback, menus and unknown values stay stock (docs/v0.5.2_buttons.md).
-// om-emu puts every button setting (REC too) back to its default when the dial turns, so values are set after the turn.
+// Values written past the menu (REC too) go back to the default when the dial turns, so `run` sets them after the turn.
 async function testBtnFn() {
   log('\n## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)');
   const EDITS = path.join(BUILD_DIR, 'btn_fn/edits.json');
@@ -504,7 +504,20 @@ async function testBtnFn() {
     const acts = [...DEL, ...SCP].flatMap((k) => (st(k).hits || []).map((h) => parseInt(h.regs.d0, 16)));
     assert.deepEqual(acts, [12, 30], 'menu-set values must run in live view (MF 12, Peaking 30)');
   });
-  log('- rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view)');
+  // stock offers REC (44) in another row only once the REC button holds something else; menu-set values survive the dial
+  await withEmuSession('btn_fn_menu_rec', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn rec ${x} failed`); return r; };
+    const vals = () => [48, 572].map((n) => st(`setting:${n}`).setting.value);
+    const next = ['right', 'wait:500', 'down', 'wait:300', 'ok', 'wait:600'];
+    for (const x of ['wait:3000', 'menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
+      'down', 'down', ...next, 'down', 'wait:300', ...next, ...next, 'menu', 'menu', 'menu', 'wait:600']) st(x);
+    assert.deepEqual(vals(), [106, 44], 'REC = Preview, then Delete = REC through the menu');
+    for (const d of [2, 4]) {
+      for (const x of [`switch:mode_dial=${d}`, 'wait:4000', 's1', 'wait:1500']) st(x);
+      assert.deepEqual(vals(), [106, 44], `menu-set values must survive dial position ${d}`);
+    }
+  });
+  log('- rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)');
 
   // 2. Off = stock, in P / S / movie standby
   for (const [n, pre] of [['P', []], ['S', ['switch:mode_dial=2', 'wait:3000', 's1', 'wait:1500']],
