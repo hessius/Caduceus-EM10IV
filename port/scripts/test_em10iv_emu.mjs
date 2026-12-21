@@ -987,6 +987,9 @@ async function testEntrypointMatrix() {
     for (const m of ['feature_border', 'feature_crash_log', 'feature_movie_rate', 'feature_movie_still_fx', 'feature_aspect_pano', 'feature_movie_log', 'feature_exif_name']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.0)`);
     }
+    for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring']) {
+      assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.2)`);
+    }
     for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
@@ -997,10 +1000,10 @@ async function testEntrypointMatrix() {
       .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
     const cases = [
       [[], null],
-      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log'], 'full-art:'],
-      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log'],
-      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log'],
-      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log'],
+      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log', '--no-panapring'], 'full-art:'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log,panapring'],
+      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log,panapring'],
+      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log,panapring'],
     ];
     for (const [opts, variant] of cases) {
       // HOME without the toolchain: options must not need it.

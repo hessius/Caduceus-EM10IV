@@ -88,7 +88,9 @@ assert.ok(sec1Edit && /feature_panapring Sec 1/.test(sec1Edit.why || ''), 'Sec 1
 const avSite = spec.edits.find((e) => Number(e.addr) === 0x60435AF0);
 assert.ok(avSite && /section gate (0x[0-9a-f]+)/.test(avSite.why || ''), `0x60435af0 must be gated: ${avSite?.why}`);
 const gateAddr = Number(/section gate (0x[0-9a-f]+)/.exec(avSite.why)[1]);
-const gateSecOk = (gateAddr >= 0x60210078 && gateAddr < 0x60210800) || (gateAddr >= 0x6055b690 && gateAddr < 0x6055b800);
+// v0.5.2: gates may also sit in the Section 1 extension, but only when this recipe raises the Section 1 end (0x600457ac).
+const SEC1_END = spec.edits.some((e) => Number(e.addr) === 0x600457ac) ? 0x60211000 : 0x60210800;
+const gateSecOk = (gateAddr >= 0x60210078 && gateAddr < SEC1_END) || (gateAddr >= 0x6055b690 && gateAddr < 0x6055b800);
 assert.equal(gateSecOk, true, `0x60435af0 gate ${hex(gateAddr)} must be in Sec 1/2 tail`);
 console.log(`[PASS] static: Sec 1 @ 0x60210480 (${sec1Edit.new.length / 2} B), AV @ 0x60435af0 -> gate ${hex(gateAddr)}`);
 

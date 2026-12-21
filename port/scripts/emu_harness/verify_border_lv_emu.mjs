@@ -132,6 +132,7 @@ helpers = dict(
     audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms,
     objdump=b.OBJDUMP, ROOT=b.ROOT, version='0.5', film_entry='both', selected_modules=set(mods), symbols={}, layout='v2',
     reloc=b.ml.SectionTailAllocator(*b.RELOC_WINDOW, align=4),
+    reloc1=b.ml.SectionTailAllocator(*b.RELOC1_WINDOW, align=4) if 'feature_sec1_ext' in mods else None,
 )
 order = list(mods)
 if 'feature_border' in order and 'feature_halation_cpu' in order and order.index('feature_border') > order.index('feature_halation_cpu'):

@@ -96,7 +96,9 @@ async function probe(label, patch, card, { closed = false, navSlots = true } = {
 
 // ---- 1. bytes ------------------------------------------------------------------------------------------------
 const spec = { edits: EDITS.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).edits) };
-const secOf = (a) => (a >= 0x60210078 && a < 0x60210800 ? 1 : a >= 0x6055b690 && a < 0x6055b800 ? 2 : a >= 0x61378c68 && a < 0x61379000 ? 7 : 0);
+// v0.5.2: gates may also sit in the Section 1 extension, but only when this recipe raises the Section 1 end (0x600457ac).
+const SEC1_END = spec.edits.some((e) => Number(e.addr) === 0x600457ac) ? 0x60211000 : 0x60210800;
+const secOf = (a) => (a >= 0x60210078 && a < SEC1_END ? 1 : a >= 0x6055b690 && a < 0x6055b800 ? 2 : a >= 0x61378c68 && a < 0x61379000 ? 7 : 0);
 const hook = spec.edits.find((x) => Number(x.addr) === SITE);
 if (!hook) { console.log('[FAIL-EXPECTED-ON-RC8] no edit at 0x60314c39 (no Diorama movie hook in this recipe)'); }
 else {

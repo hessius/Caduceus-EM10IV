@@ -264,6 +264,16 @@
       "only_with": "feature_btn_fn",
       "extra_sites": [{"site": "0x60f57978", "length": 4}, {"site": "0x6113745c", "length": 8}, {"site": "0x604cff90", "length": 10}, {"site": "0x604cff7c", "length": 10}, {"site": "0x611a147a", "length": 2}, {"site": "0x611ae0b2", "length": 2}, {"site": "0x611a149e", "length": 2}, {"site": "0x611ae0d6", "length": 2}, {"site": "0x611b852e", "length": 2}, {"site": "0x611b8536", "length": 2}]
     },
+    "del_yes_site": {
+      "note": "#155 feature_del_yes: beq -> bra in the wizard default-cursor helper (1 changed byte)",
+      "only_with": "feature_del_yes",
+      "extra_sites": [{"site": "0x60ec5743", "length": 2}]
+    },
+    "movie_s2_sites": {
+      "note": "#156 feature_movie_s2: three 2-byte branches in the movie trigger registration -> nop nop",
+      "only_with": "feature_movie_s2",
+      "extra_sites": [{"site": "0x60cce3ff", "length": 2}, {"site": "0x60ccea1a", "length": 2}, {"site": "0x60ccec10", "length": 2}]
+    },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
       "only_with": "feature_filename_us",
