@@ -723,6 +723,8 @@ TARGETS = {
     "filename_us": ["feature_filename_us"],
     "del_yes": ["feature_del_yes"],
     "movie_s2": ["feature_movie_s2"],
+    "iso_floor": ["feature_iso_floor"],
+    "tl_looks": ["feature_tl_looks"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
@@ -849,6 +851,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "del_yes": "feature_del_yes", "movie_s2": "feature_movie_s2",
     "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
+    "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -898,7 +901,7 @@ TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
                                             "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look",
-                                            "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest")]
+                                            "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "iso_floor", "tl_looks")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
@@ -1600,6 +1603,11 @@ def main():
                     help="With --release: add feature_selftest (on-camera self-test, runs only if EM10MOD/SELFTEST.TXT exists, "
                          "needs feature_sec1_ext). On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-selftest", action="store_true", help="With --release: leave out feature_selftest")
+    ap.add_argument("--iso-floor", action="store_true",
+                    help="With --release: add feature_iso_floor (#42: ISO-Auto Default offers LOW; experimental, OFF by default)")
+    ap.add_argument("--tl-looks", action="store_true",
+                    help="With --release: add feature_tl_looks (#161: looks stay selected in time-lapse movie mode; "
+                         "experimental, OFF by default)")
     ap.add_argument("--panapring", action="store_true",
                     help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
                          "On by default for full-art / full-ux in layout v2 from v0.5.2 (camera-tested only with the DJI 15 mm, #127)")

@@ -705,6 +705,24 @@
       "hooks": [],
       "description": "Delete prompt default Yes (#155, build option --del-yes, default on in layout v2 full releases): 1 byte in place at 0x60ec5743 (beq -> bra) in the wizard-dialog default-cursor helper; single Erase opens on Yes, All Erase/Format/Reset stay No."
     },
+    "feature_iso_floor": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 10,
+      "hooks": [],
+      "description": "Auto ISO floor LOW (#42, opt-in --iso-floor): 10 data bytes, the sid 172 (ISO-Auto Default) validator record uses the sid 6 list tail from LOW (Sv 1280). Upper Limit stock. Emulator-only; AE behaviour unknown."
+    },
+    "feature_tl_looks": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 8,
+      "hooks": [],
+      "description": "Looks in time-lapse movie mode (#161, opt-in --tl-looks): 8 data bytes in the sid 111 rule map for sid 1438 = 4; slot values 8..13, 15, 16 survive, Diorama 14 does not. Emulator-only."
+    },
     "feature_movie_s2": {
       "kind": "feature",
       "depends_on": [],
