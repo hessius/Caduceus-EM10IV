@@ -48,8 +48,8 @@ SEC1_EXT = (0x60210800, 0x60220800)   # copied with section 1 when feature_sec1_
 # Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
 # so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
 # in sections loading no earlier, but only in builds that select its module. The Sec 1 extension was intact on camera in
-# v0.5.0-probe-space (one boot, two checks); regular use waits for v0.5.2-probe1 (docs/v0.5.2_sec1_ext_probe.md), so it
-# is no gate pool or relocation window yet. The edit audit allows bytes there only when feature_sec1_ext is selected.
+# v0.5.0-probe-space and v0.5.2-probe1 (docs/v0.5.2_sec1_ext_probe.md). It is no gate pool or relocation window yet
+# (comes with the v0.5.2 button work). The edit audit allows bytes there only when feature_sec1_ext is selected.
 SECTION_EXTS = {
     1: (SEC1_EXT[0], SEC1_EXT[1], "feature_sec1_ext"),
     6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),

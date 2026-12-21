@@ -5,8 +5,8 @@ Same mechanism as feature_sec6_ext: `section_end` (0x60045794) case 1 returns th
 The new range is erased flash (0xFF) in the stock image; hard ceiling 0x6023f800 (.data init blob flash source).
 
 Evidence: static = analysis/guess (port/docs/v0.5.2_sec1_ext_probe.md). v0.5.0-probe-space showed the full
-0x60210800..0x6023f800 intact and executable on a camera (camera-tested, one boot, two checks). Regular use is
-NOT camera-tested until the v0.5.2-probe1 result is in.
+0x60210800..0x6023f800 intact and executable on a camera (camera-tested, one boot, two checks). v0.5.2-probe1 booted
+with this +64 KiB intact and called early (camera-tested 2026-12-21; Wi-Fi not tested).
 
 The range counts as Section 1 (section_gate.SECTION_EXTS): sites in Sec 1..9 may call it directly, resident code
 below 0x600d7800 may not. A 16-byte sentinel (`E14S`) sits at 0x60210800.

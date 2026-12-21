@@ -1196,3 +1196,9 @@ Checklist:
 **Result (`camera-tested` 2026-12-17, user report): PASS** on `v0.5.0-rc11` (`3abd58fd…`). Final `port/releases/v0.5.0/edits.json` rebuilt from the same commit and confirmed byte-identical (`DCOLYMP/E1409999.BIN` = `3abd58fdbc45fa729824c08f8f1910c9f35949589d8617cc460add5a08867b3c`).
 
 **Sound in the Diorama slots (`camera-tested` 2026-12-17, user report):** video with Neon Night or Teal & Orange, recorded from e.g. P mode, has a normal frame rate but no sound; the looks can't be selected in video mode. With the same look picked in Color Creator the video comes out fine. `known_issues.md` §2c.
+
+## v0.5.2-probe1 (Section 1 extension boot test), user report 2026-12-21, `camera-tested`
+- After flashing: `X:Y E:L9`. Cold boots in P, first and last: `X:Y E:Y4`. A/S/M/ART/movie boots: no issue. After the use session (no Wi-Fi): `X:Y E:L9`.
+- Extension intact and callable early: PASS. Wi-Fi not tested.
+- Open: once, the 14-42 mm lens did not retract on a normal power-off; the next power-on recovered it; not repeated; cause unknown.
+- Details: `port/docs/v0.5.2_sec1_ext_probe.md`.
