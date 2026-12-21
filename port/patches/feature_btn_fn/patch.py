@@ -87,7 +87,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(ROWS)), "Button Function rows 3 -> 5 (+ Delete 572, SCP 573)")
     for sid, (rec, lst) in VALIDATORS.items():
-        need(rec, struct.pack("<HHIIH", sid, 0x8002, lst, 0, 56), f"validator record {sid}")
+        need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(VALUES)), f"sid {sid} value list -> the 12 REC / Fn values")
     for sid, (new_id, old_id, recs) in TITLES.items():
         for r in recs:
