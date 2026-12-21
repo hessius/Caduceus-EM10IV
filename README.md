@@ -90,13 +90,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.0/`.
+Your files are now in `dist/v0.5.1/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -108,14 +108,14 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.0/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
 4. **Hold OK while switching the camera on**, until the status light comes on.
 5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
 6. When the light **blinks steadily**, it is finished. Switch off and on again.
-7. *Setup → Firmware* should read **Caduceus 0.5**.
+7. *Setup → Firmware* should read **Caduceus 0.5.1**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
@@ -167,14 +167,13 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Tested on a real camera:** version 0.5 passed its camera tests on an E-M10 IV
-  ([test log](port/docs/test_logs/phase4_hardware.md)), and restoring the official firmware was tested earlier in
+  ([test log](port/docs/test_logs/phase4_hardware.md)). Version 0.5.1 passed a shorter test, and some of its new options
+  have only run in the emulator ([release notes](docs/RELEASE_NOTES.md)). Restoring the official firmware was tested earlier in
   the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
   Removing the battery recovered the camera.
 - **If the camera ever crashes,** start it again with the card in and wait 10 seconds. It may then save a file
   called `EM10MOD/CRASH.BIN`, which helps find the cause. Please attach it when you report the problem.
-- **Video with Neon Night or Teal & Orange has no sound** when the look comes from the Art menu. Pick the same look in
-  Color Creator instead and the video records with sound.
 - **4K at 150 Mbit/s can stutter when played in the camera.** The files play normally on a computer.
 - **Color Creator has no grain or glow, by design.** It is the colour-only way to use a look. Pick the same
   look in the Art menu for the full effect.

@@ -20,6 +20,7 @@ Options (the feature table in docs/INSTALL.md lists every feature):
   --no-border      leave out photo borders
   --no-crash-log   leave out the crash logger
   --ir-swap        swap red and blue, for infrared-converted cameras only
+  --panapring      experimental, not tested on a camera: Panasonic/Leica lens aperture ring in A and M
 
 Every combination is stored next to the recipe (variants.json), so options need no toolchain
 either. When run in a terminal without options or --yes, the installer asks about each option,
@@ -41,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "port/scripts"))
 import build_em10iv as b  # noqa: E402
 
-RELEASE_TAG = "v0.5.0"
+RELEASE_TAG = "v0.5.1"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
 CC_ENTRY, ART_ENTRY = "full-ux", "full-art"
