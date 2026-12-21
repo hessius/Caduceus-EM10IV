@@ -31,6 +31,14 @@ TITLES = {572: (828, 2322, (0x611A1474, 0x611AE0AC)),        # "Delete"
 PICKER_TITLES = {572: 0x611B852C, 573: 0x611B8534}         # {u16 4, u16 string id, ..}, used by picker page 13 / 14 only
 PICKER_NAMES, PICKER_HELP, PICKER_ROWS = 0x611B8594, 0x611B8864, 43
 PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
+PICKER_PAGES = {572: 0x611B8BB0, 573: 0x611B8BCC}   # 28 B {u16 id, u16 names, u16 icons, u16 help, title, names, icons, help, ..}
+# Caduceus actions (test 2): value -> (module that must be selected, stock label string id). Values below 0x8000 (u16 settings).
+ACTIONS = {0x7C01: ("feature_border", 763),          # Border on/off (sid 878); 763 = stock title of the sid 878 row
+           0x7C02: ("feature_movie_log", 246)}       # movie Log on/off (sid 111 index 2); 246 = "Picture Mode"
+FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
+# sid 789 "Shutter Function" row (only with feature_movie_s2, which inverts the stored meaning: 0 = On)
+SID_SHUTTER = 789
+SHUTTER_ROWS = {0x611A09BC: 0x6119B678, 0x611AD5F4: 0x611A8238}     # row record -> its 2-row label table {0, 1}
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -41,6 +49,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if "feature_sd_loader" not in helpers.get("selected_modules", ()):
         raise RuntimeError("feature_btn_fn: needs feature_sd_loader (latch in state block P)")
     ram = cfg["ram_slots"]
+    selected = set(helpers.get("selected_modules", ()))
+    actions = {v: a for v, a in ACTIONS.items() if a[0] in selected}
+    shutter = "feature_movie_s2" in selected
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -55,6 +66,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_btn_fn: Button Function row list is not stock")
     vals = struct.pack(f"<{len(VALUES)}H", *VALUES)
     need(VALUES_REF, vals, "REC value list")
+    fn_vals = {struct.unpack("<I", stock(FN_TABLE + 12 * i, 4))[0] & 0xFFFF for i in range(FN_ROWS)}
+    if fn_vals & set(ACTIONS):
+        raise RuntimeError(f"feature_btn_fn: action values {fn_vals & set(ACTIONS)} are stock function values")
     for t in (PICKER_NAMES, PICKER_HELP):
         have = {struct.unpack("<I", stock(t + 12 * i, 4))[0] for i in range(PICKER_ROWS)}
         if not set(VALUES) <= have:
@@ -66,12 +80,39 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
+    values = VALUES[:-1] + list(actions) + VALUES[-1:]          # Off stays last
+    rows = ROWS + ([SID_SHUTTER] if shutter else [])
+
+    def table(src, n, extra, label):                            # stock rows + one 12-byte row per action
+        out = bytearray(stock(src, 12 * n))
+        tail = stock(src, 12)[8:12]
+        for v, (_m, sid_str) in extra.items():
+            out += struct.pack("<IHH", v, 4, sid_str) + tail
+        if any(struct.unpack("<I", out[i:i + 4])[0] in extra for i in range(0, 12 * n, 12)):
+            raise RuntimeError(f"feature_btn_fn: {label} already has an action value")
+        return bytes(out)
+
+    tables = {}
+    if actions:
+        tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, actions, "picker names")
+        tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, actions, "picker help")
+        for k, t in enumerate(PAGE_LABELS):
+            tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, actions, "page labels")
+    if shutter:
+        for k, (rec, lt) in enumerate(SHUTTER_ROWS.items()):
+            need(rec, struct.pack("<IHH", SID_SHUTTER, 4, 2515), "sid 789 row record")
+            need(rec + 12, struct.pack("<II", lt, 2), "sid 789 row labels")
+            r0, r1 = stock(lt, 12), stock(lt + 12, 12)
+            if struct.unpack("<I", r0[:4])[0] != 0 or struct.unpack("<I", r1[:4])[0] != 1:
+                raise RuntimeError("feature_btn_fn: sid 789 label table is not {0, 1}")
+            tables[f"bf_shutter{k}"] = r0[:4] + r1[4:] + r1[:4] + r0[4:]    # 0 shows the "On" label, 1 the "Off" label
+    tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.byte " + ",".join(map(str, b)) for n, b in tables.items())
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
-            + ",".join(map(str, VALUES)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
+            + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
             + ",".join(map(str, STILL_ONLY)) + ",0\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
-            + ",".join(map(str, ROWS)) + "\n\t.balign 4\n")
+            + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     src = (HERE / "btn_fn.s").read_text() + data
-    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_ME_BUSY": 0x60CC9ECF,
+    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
@@ -95,10 +136,29 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     put(at, blob, f"Delete / SCP event wrapper + tables in the Section 1 extension ({size} B)", own=False)
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
-    put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(ROWS)), "Button Function rows 3 -> 5 (+ Delete 572, SCP 573)")
+    put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
+        f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
-        put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(VALUES)), f"sid {sid} value list -> the 12 REC / Fn values")
+        put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(values)),
+            f"sid {sid} value list -> the 12 REC / Fn values + {len(actions)} Caduceus actions")
+    n = len(actions)
+    if actions:
+        for sid, pg in PICKER_PAGES.items():
+            need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
+            need(pg + 12, struct.pack("<I", PICKER_NAMES, ), f"picker page {sid} names")
+            need(pg + 20, struct.pack("<I", PICKER_HELP), f"picker page {sid} help")
+            put(pg + 2, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: names count + actions")
+            put(pg + 6, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: help count + actions")
+            put(pg + 12, struct.pack("<I", sym["bf_names"]), f"picker page {sid}: names -> table with action labels")
+            put(pg + 20, struct.pack("<I", sym["bf_help"]), f"picker page {sid}: help -> table with action labels")
+        for sid, (_new, _old, recs) in TITLES.items():
+            for k, r in enumerate(recs):
+                need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
+                put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
+    if shutter:
+        for k, rec in enumerate(SHUTTER_ROWS):
+            put(rec + 12, struct.pack("<I", sym[f"bf_shutter{k}"]), "sid 789 row labels -> swapped (stored 0 = On, feature_movie_s2)")
     for sid, (new_id, old_id, recs) in TITLES.items():
         for r in recs:
             need(r, struct.pack("<IHH", sid, 4, old_id), f"row record {sid}")
