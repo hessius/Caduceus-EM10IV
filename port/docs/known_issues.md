@@ -191,3 +191,13 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 
 ## 10. `--no-border` also removes other ART sidebar rows (v0.5.0, #150)
 - Glow, Shadow/Highlight Tint and Amount, and Sharpness disappear from the ART quick-menu sidebar along with Border, because the scrolling sidebar is built only with `feature_border`. They stay in *Picture Mode → Art Filter → right*. The default build is not affected.
+
+## 11. Movie mode: ART looks missing from the picture mode strip (SOLVED; time-lapse mode still excluded, #161)
+- **Status: SOLVED** (`camera-tested` 2026-12-21, `v0.5.1-rc1`). Reported once with the mode dial on movie; after a reflash it can't be reproduced and film looks can be selected there. The cause of the first report is unknown.
+- **Still so, on stock and Caduceus alike (`camera-tested`):** the time-lapse movie mode doesn't offer ART modes. Follow-up for 0.5.2 or later: #161.
+- **Leads for #161 (`analysis/guess`, trace stopped before an om-emu check):**
+  - The picture mode list builders (0x60dde062, 0x60ddfd50) and their tables include the ART modes, so the lists are not what excludes them.
+  - Likely cause: stock value rule 0 at 0x6044850c (rule record 0x60467558 for sid 111). With sid 1438 = 4 and sid 44 = 1 (movie), ART 8..19, 26, 27, 60 and also 7, 20, 63 become Natural; 0, 1, 2, 3, 5, 6, 28 and 21 (Color Creator) stay allowed. Rule 5 does the same with sid 1438 = 4 alone.
+  - Sid 1438 (values 2/1/4) is a movie size/speed setting; 4 also turns movie sound off (sid 102 = 0). Whether 4 is time-lapse or high-speed movie is not confirmed.
+  - The first report listed the same allowed set, so sid 1438 may have been 4 at the time (guess).
+  - rc1 is byte-identical to stock in these rules, the value check, the list builders and their tables.
