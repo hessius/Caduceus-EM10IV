@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import re
 import struct
+import functools
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -266,14 +268,23 @@ def _free_ranges(edits: list[dict], have_ext: bool, pools=None, selected=()) -> 
     return res
 
 
-def _disasm(objdump: Path, blob: bytes, base: int) -> list[str]:
-    """objdump text of blob at base, one normalised instruction per entry."""
+def _objdump_text(objdump: Path, blob: bytes, base: int) -> str:
+    """Raw objdump text; cached per process (it depends on the bytes and base alone, and release builds repeat most of them)."""
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "b.bin"
         p.write_bytes(blob)
-        txt = subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
+        return subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
                               f"--adjust-vma={base:#x}", str(p)],
                              capture_output=True, text=True, check=True).stdout
+
+
+if not os.environ.get("CADUCEUS_NO_ASM_CACHE"):
+    _objdump_text = functools.lru_cache(maxsize=None)(_objdump_text)
+
+
+def _disasm(objdump: Path, blob: bytes, base: int) -> list[str]:
+    """objdump text of blob at base, one normalised instruction per entry."""
+    txt = _objdump_text(objdump, bytes(blob), base)
     out = []
     for line in txt.splitlines():
         m = re.match(r"^\s*[0-9a-f]+:\s+[0-9a-f ]+?\t(.*)$", line)
@@ -429,11 +440,7 @@ _STOP = {"jmp", "bra", "ret", "retf", "rets", "rti"}
 
 
 def _sweep(objdump: Path, blob: bytes, base: int) -> dict[int, tuple[str, str]]:
-    with tempfile.TemporaryDirectory() as td:
-        p = Path(td) / "b.bin"
-        p.write_bytes(blob)
-        txt = subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
-                              f"--adjust-vma={base:#x}", str(p)], capture_output=True, text=True, check=True).stdout
+    txt = _objdump_text(objdump, bytes(blob), base)
     out = {}
     for line in txt.splitlines():
         m = _INSN.match(line)
