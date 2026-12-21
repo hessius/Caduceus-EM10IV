@@ -8,17 +8,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import struct
 import subprocess
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
+from array import array
 from pathlib import Path
-import numpy as np
 import module_layout as ml
 import section_gate
 
@@ -31,26 +33,87 @@ OBJCOPY = TC_BIN / "mn10300-elf-objcopy"
 OBJDUMP = TC_BIN / "mn10300-elf-objdump"
 NM = TC_BIN / "mn10300-elf-nm"
 
-PERM = np.array([1, 3, 0, 2, 6, 4, 7, 5, 11, 10, 9, 8, 13, 14, 12, 15])
-INV = np.argsort(PERM)
+# numpy is optional (#40): the double-click installer (`--from-edits`) must run on a stock Python without
+# a venv, pip or internet. With numpy installed the vectorised paths are used; set CADUCEUS_NO_NUMPY=1 to
+# force the pure-Python paths (tests compare both on the same input).
+if os.environ.get("CADUCEUS_NO_NUMPY"):
+    np = None
+else:
+    try:
+        import numpy as np
+    except ImportError:  # pragma: no cover - depends on the user's Python
+        np = None
+
+PERM = [1, 3, 0, 2, 6, 4, 7, 5, 11, 10, 9, 8, 13, 14, 12, 15]
+INV = sorted(range(16), key=PERM.__getitem__)  # == numpy.argsort(PERM)
+_XOR_FF = bytes(i ^ 0xFF for i in range(256))
 
 
 def load_cfg() -> dict:
     return json.loads(CONFIG_PATH.read_text())
 
 
+def _permute16(src: bytes, order: list[int]) -> bytes:
+    """Return src with each 16-byte block reordered: out[blk*16 + i] = src[blk*16 + order[i]]."""
+    if len(src) % 16:
+        raise ValueError(f"OE payload length {len(src)} is not a multiple of 16")
+    out = bytearray(len(src))
+    for i, j in enumerate(order):
+        out[i::16] = src[j::16]
+    return bytes(out)
+
+
 def oe_decode(enc: bytes) -> bytes:
-    a = np.frombuffer(enc, dtype=np.uint8).reshape(-1, 16)
-    return (a[:, PERM] ^ 0xFF).tobytes()
+    if np is not None:
+        a = np.frombuffer(enc, dtype=np.uint8).reshape(-1, 16)
+        return (a[:, PERM] ^ 0xFF).tobytes()
+    return _permute16(enc, PERM).translate(_XOR_FF)
 
 
 def oe_encode(dec: bytes) -> bytes:
-    a = np.frombuffer(dec, dtype=np.uint8).reshape(-1, 16) ^ 0xFF
-    return a[:, INV].tobytes()
+    if np is not None:
+        a = np.frombuffer(dec, dtype=np.uint8).reshape(-1, 16) ^ 0xFF
+        return a[:, INV].tobytes()
+    return _permute16(bytes(dec).translate(_XOR_FF), INV)
 
 
 def wordsum(b: bytes) -> int:
-    return int(np.frombuffer(b, dtype="<u4").sum(dtype=np.uint64)) & 0xFFFFFFFF
+    if np is not None:
+        return int(np.frombuffer(b, dtype="<u4").sum(dtype=np.uint64)) & 0xFFFFFFFF
+    if len(b) % 4:
+        raise ValueError(f"wordsum length {len(b)} is not a multiple of 4")
+    words = array("I")
+    if words.itemsize != 4:  # pragma: no cover - exotic platforms
+        words = array("L")
+    words.frombytes(bytes(b))
+    if sys.byteorder == "big":  # pragma: no cover
+        words.byteswap()
+    return sum(words) & 0xFFFFFFFF
+
+
+def _count_diff_bytes(a: bytes, b: bytes) -> int:
+    """Number of byte positions where a and b (same length) differ, without numpy."""
+    n, chunk = 0, 1 << 20
+    for off in range(0, len(a), chunk):
+        x, y = a[off : off + chunk], b[off : off + chunk]
+        if x == y:
+            continue
+        z = (int.from_bytes(x, "little") ^ int.from_bytes(y, "little")).to_bytes(len(x), "little")
+        n += len(z) - z.count(0)
+    return n
+
+
+def _first_diff(a: bytes, b: bytes, lo: int, hi: int) -> int | None:
+    """First offset in [lo, hi) where a and b differ, or None."""
+    if a[lo:hi] == b[lo:hi]:
+        return None
+    while hi - lo > 64:  # bisect on equal halves, then scan
+        mid = (lo + hi) // 2
+        if a[lo:mid] != b[lo:mid]:
+            hi = mid
+        else:
+            lo = mid
+    return next(i for i in range(lo, hi) if a[i] != b[i])
 
 
 def oe_parse(data: bytes):
@@ -90,6 +153,31 @@ def oe_build_component(hdr: bytes, dec: bytes, trl: bytes) -> bytes:
     return blob
 
 
+def _memo(fn):
+    """Per-process cache for the toolchain steps below. Their result depends on the arguments alone, and a release repeats
+    most of them for each of its 512 option combinations. Failures are not cached; callers get their own dict copies."""
+    cache: dict = {}
+
+    def key(v):
+        if isinstance(v, dict):
+            return ("d", tuple((k, key(x)) for k, x in v.items()))   # keeps the order: it is the command-line order
+        if isinstance(v, (list, tuple)):
+            return ("l", tuple(key(x) for x in v))
+        return (type(v).__name__, bytes(v) if isinstance(v, bytearray) else v)
+
+    @functools.wraps(fn)
+    def wrapped(*args, **kw):
+        k = (key(args), key(kw))
+        if k not in cache:
+            cache[k] = fn(*args, **kw)
+        res = cache[k]
+        return tuple(dict(x) if isinstance(x, dict) else x for x in res) if isinstance(res, tuple) else res
+    if os.environ.get("CADUCEUS_NO_ASM_CACHE"):
+        return fn
+    return wrapped
+
+
+@_memo
 def audit_mn10300_code(blob: bytes, base_addr: int, label: str = "code"):
     """Disassemble assembled code and enforce AGENTS.md Rule 11 (no `clr aN`, no unknown udf)."""
     if not blob:
@@ -118,6 +206,7 @@ def audit_mn10300_code(blob: bytes, base_addr: int, label: str = "code"):
                 )
 
 
+@_memo
 def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
                  code_ranges: list[tuple[int, int]] | None = None, audit: bool = True):
     """Assemble .s source with mn10300-elf-as/ld/objcopy and return (blob, sym_map)."""
@@ -152,6 +241,7 @@ def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
         return blob, sym_map
 
 
+@_memo
 def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
     """Reject 0xf9 / 0xfb extended forms not emulated/supported cleanly in stock E140."""
     if not blob:
@@ -176,6 +266,7 @@ def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
                 )
 
 
+@_memo
 def assemble_multi_asm(src_text: str, regions: dict[str, tuple[int, int]], syms: dict | None = None, *,
                        code_ranges_by_sec: dict[str, list[tuple[int, int]]] | None = None,
                        audit: bool = True) -> tuple[dict[str, bytes], dict[str, int]]:
@@ -453,16 +544,27 @@ def _audit_c102_diff(orig_102: bytes, patched_102: bytes, audit: dict) -> int:
         raise RuntimeError(f"0x102 size changed: {len(patched_102)} != {len(orig_102)}")
     if patched_102[:0x2FE0] != orig_102[:0x2FE0]:
         raise RuntimeError("0x102 safety violation: directory 0x0000..0x2fe0 modified!")
-    a_np = np.frombuffer(orig_102, dtype=np.uint8)
-    b_np = np.frombuffer(patched_102, dtype=np.uint8)
-    diff_mask = a_np != b_np
-    changed = int(diff_mask.sum())
-    allowed_mask = np.zeros(len(orig_102), dtype=bool)
-    for s in audit.get("slots", []):
-        allowed_mask[int(s["off"], 16) : int(s["end"], 16)] = True
-    outside = int((diff_mask & ~allowed_mask).sum())
-    if outside:
-        bad_off = int(np.flatnonzero(diff_mask & ~allowed_mask)[0])
+    slots = sorted((int(s["off"], 16), int(s["end"], 16)) for s in audit.get("slots", []))
+    if np is not None:
+        a_np = np.frombuffer(orig_102, dtype=np.uint8)
+        b_np = np.frombuffer(patched_102, dtype=np.uint8)
+        diff_mask = a_np != b_np
+        changed = int(diff_mask.sum())
+        allowed_mask = np.zeros(len(orig_102), dtype=bool)
+        for lo, hi in slots:
+            allowed_mask[lo:hi] = True
+        outside = diff_mask & ~allowed_mask
+        bad_off = int(np.flatnonzero(outside)[0]) if outside.any() else None
+    else:
+        changed = _count_diff_bytes(orig_102, patched_102)
+        bad_off, pos = None, 0
+        for lo, hi in slots + [(len(orig_102), len(orig_102))]:
+            if lo > pos:
+                bad_off = _first_diff(orig_102, patched_102, pos, lo)
+                if bad_off is not None:
+                    break
+            pos = max(pos, hi)
+    if bad_off is not None:
         raise RuntimeError(f"0x102 safety violation: modified byte at {bad_off:#x} outside allowlisted ART JPEG slots")
     if changed != audit.get("changed_bytes"):
         raise RuntimeError(f"0x102 audit diff count {audit.get('changed_bytes')} != actual {changed}")
@@ -537,6 +639,12 @@ def emit_stock_restore_100_102(by_kind: dict, out_pkg: Path):
 TARGETS = {
     "step3_text": ["safety_step3_text"],
     "step4_data": ["safety_step4_data"],
+    "rec_limit": ["feature_rec_limit"],
+    "filename_us": ["feature_filename_us"],
+    "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
+    "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
+    "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
+    "peaking_page": ["feature_peaking_page"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
@@ -648,7 +756,9 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "border": "feature_border", "rs_probe": "feature_rs_probe",
     # docs/movie_4k_stutter.md: fix 1 (frame-rate divider skip, v2 only) and fix 2 (grain/halation/glow still-only gates)
     "movie_rate": "feature_movie_rate", "movie_still_fx": "feature_movie_still_fx",
-    "exif_name": "feature_exif_name",
+    "exif_name": "feature_exif_name", "rec_limit": "feature_rec_limit", "filename_us": "feature_filename_us",
+    "focus_ring": "feature_focus_ring", "lens_info": "feature_lens_info", "ev_iso_step": "feature_ev_iso_step",
+    "peaking_page": "feature_peaking_page", "nf_look": "feature_nf_look",
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -686,6 +796,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_xpan_log"] = "both"
 TARGETS["caduceus_both_full_ux_rs_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_video_rot",
                                                                                          "feature_rs_probe"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
+# #146: per-look Noise Filter row (--nf-look) on the full-ux --sharp-off base, built by --package-all for the audit.
+TARGETS["caduceus_both_full_ux_nf_look"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_nf_look"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_nf_look"] = "both"
 # #144 Phase 1: Photo Borders (--border) on full-ux, built by --package-all for the audit.
 TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + ["feature_border", "feature_movie_still_fx"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
@@ -694,7 +807,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
-                                            "exif_name")]
+                                            "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
@@ -715,6 +828,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_crash_log"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
+TARGETS["caduceus_both_full_ux_panapring"] = TARGETS["caduceus_both_full_ux_crash_log"] + [
+    "feature_panapring"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_panapring"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -756,6 +872,7 @@ def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
 RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
 RELEASE_FLAG_MODULES.update({
     "crash_log": "feature_crash_log",
+    "panapring": "feature_panapring",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -860,12 +977,17 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _fw_screen(fw_version: str) -> str:
+    """Setup -> Firmware text for README.txt (safety_step3_text.display_strings: 'Caduceus' + the version)."""
+    return f"Caduceus {fw_version}"
+
+
 def _release_readme(cfg: dict, tag: str, fw_version: str, ux: str, notes: list[str] | None = None) -> str:
     extra = "".join(f"NOTE            : {n}\n" for n in notes or [])
     return f"""Caduceus for the Olympus OM-D E-M10 Mark IV (E140) - {tag}
 =====================================================================
 
-Firmware screen : Caduceus {fw_version}
+Firmware screen : {_fw_screen(fw_version)}
 Film-look UX    : {ux}
 {extra}STATUS          : release build. Check port/docs/test_logs/phase4_hardware.md for the
                   camera-tested status of this tag before flashing.
@@ -1018,7 +1140,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log")
+# Append new flags at the end: variant keys list flags in this order, so older keys stay valid.
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1062,7 +1185,8 @@ def build_specs_parallel(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version
                          notes: list[str] | None, jobs: list[tuple]):
     """Yield (spec, reason) per (film_entry, flags) job, in job order (256 combinations at about 5 s each)."""
     main_only = {0x100: {"dec": by_kind[0x100]["dec"]}}
-    with ProcessPoolExecutor(initializer=_variant_init,
+    workers = int(os.environ.get("CADUCEUS_BUILD_JOBS", 0)) or None   # None = one per core
+    with ProcessPoolExecutor(max_workers=workers, initializer=_variant_init,
                              initargs=(cfg, main_only, tag, ux, fw_version, layout, notes)) as pool:
         yield from pool.map(_variant_worker, jobs)
 
@@ -1275,7 +1399,8 @@ def main():
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
     ap.add_argument("--release", metavar="TAG", help="Build a public release tree (e.g. v0.1.0); writes port/releases/<TAG>/edits.json + dist/")
-    ap.add_argument("--fw-version", default="0.1", help="3-char Setup->Firmware version for --release (default 0.1)")
+    ap.add_argument("--fw-version", default="0.1", help="Setup->Firmware version: M.X.Y (v0.5.1 on, shown in a widened version box) or legacy X.Y "
+                         "(stock 3-char box), after the 'Caduceus' label. Used by --release and --module (default 0.1)")
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
     ap.add_argument("--variant", help="With --from-edits: apply a stored option combination from variants.json, "
                                       "e.g. full-ux:ir_swap,video_rot or full-art:video_rot")
@@ -1335,6 +1460,37 @@ def main():
                     help="With --release: add feature_exif_name (write active look name to ImageDescription 0x010E "
                          "and UserComment 0x9286 on JPEG & ORF). On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-exif-name", action="store_true", help="With --release: leave out feature_exif_name")
+    ap.add_argument("--rec-limit", action="store_true",
+                    help="With --release: add feature_rec_limit (#143: movie recording limit 29 min / 2 h -> 9 h, "
+                         "data-only). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-rec-limit", action="store_true", help="With --release: leave out feature_rec_limit")
+    ap.add_argument("--filename-us", action="store_true",
+                    help="With --release: add feature_filename_us ('_' in Setup -> Edit Filename, data-only). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-filename-us", action="store_true", help="With --release: leave out feature_filename_us")
+    ap.add_argument("--focus-ring", action="store_true",
+                    help="With --release: add feature_focus_ring (#145: Focus Ring direction row in Custom Menu A, "
+                         "data-only). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-focus-ring", action="store_true", help="With --release: leave out feature_focus_ring")
+    ap.add_argument("--lens-info", action="store_true",
+                    help="With --release: add feature_lens_info (#145: Lens Info Settings row in Custom Menu A, "
+                         "needs feature_focus_ring, data-only). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-lens-info", action="store_true", help="With --release: leave out feature_lens_info")
+    ap.add_argument("--ev-iso-step", action="store_true",
+                    help="With --release: add feature_ev_iso_step (#145: EV Step / ISO Step rows in Custom Menu D1, "
+                         "needs feature_min_ss). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-ev-iso-step", action="store_true", help="With --release: leave out feature_ev_iso_step")
+    ap.add_argument("--peaking-page", action="store_true",
+                    help="With --release: add feature_peaking_page (#145: Peaking Color row opens the 3-row peaking "
+                         "page, data-only). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-peaking-page", action="store_true", help="With --release: leave out feature_peaking_page")
+    ap.add_argument("--nf-look", action="store_true",
+                    help="With --release: add feature_nf_look (#146: per-look Noise Filter, ART submenu row Look/Off/Low/Std/Camera). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-nf-look", action="store_true", help="With --release: leave out feature_nf_look")
+    ap.add_argument("--panapring", action="store_true",
+                    help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
+                         "Opt-in, off by default (not camera-tested)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1351,7 +1507,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log"):
+    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1382,6 +1538,22 @@ def main():
                 args.crash_log = True
             if not args.no_exif_name:
                 args.exif_name = True
+            if not args.no_rec_limit:
+                args.rec_limit = True
+            if not args.no_filename_us:
+                args.filename_us = True
+            if not args.no_focus_ring:
+                args.focus_ring = True
+            if not args.no_lens_info and args.focus_ring:
+                args.lens_info = True
+            if not args.no_ev_iso_step and "feature_min_ss" in release_modules(
+                    args.ux or "art_filter", args.film_entry)[0]:
+                args.ev_iso_step = True
+            if not args.no_peaking_page:
+                args.peaking_page = True
+            if not args.no_nf_look and "feature_art_ux" in release_modules(
+                    args.ux or "art_filter", args.film_entry)[0]:
+                args.nf_look = True
             if not args.no_xpan:
                 args.xpan = True
             if not args.no_movie_log:
@@ -1466,7 +1638,7 @@ def main():
         ap.error("Specify --ux, --film-entry, --module, or --package-all")
 
     spec, rows, comp_patches = build_dev_modules(
-        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout
+        cfg, by_kind[0x100]["dec"], modules, film_entry=entry_mode, layout=args.layout, version=args.fw_version
     )
     if args.emit_edits:
         args.emit_edits.parent.mkdir(parents=True, exist_ok=True)

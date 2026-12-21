@@ -107,6 +107,9 @@ SEC6_EXT_WINDOWS = {
     "feature_min_ss": [(0x61229000, 0x61229600)],
     "feature_aspect_pano": [(0x6122B600, 0x6122BC00), (0x61227C00, 0x61228000), (0x6122BCB0, 0x6122C000),
                             (0x61229600, 0x61229E00)],
+    "feature_focus_ring": [(0x61229E00, 0x61229E10)],
+    # code + the feature_art_ux menu-data spill that only nf_look builds use (UX_SPILL_AT)
+    "feature_nf_look": [(0x6122AF00, 0x6122B000), (0x61227610, 0x61227800)],
     "feature_movie_log": [(0x6122BC00, 0x6122BC40)],
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],

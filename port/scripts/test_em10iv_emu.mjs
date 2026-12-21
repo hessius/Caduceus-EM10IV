@@ -19,7 +19,7 @@ import { tp } from './emu_harness/tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
@@ -151,11 +151,10 @@ async function withEmuSession(name, patches, { cardPuts = [], cardGets = [] } = 
   }
 }
 
-async function testSafetyStep3() {
-  log('\n## 3. Stage 1: safety_step3_text (Version String)');
+async function step3Session(name, editsPath, label, box, extra = null) {
   const { sum } = await withEmuSession(
-    'safety_step3',
-    [path.join(BUILD_DIR, 'step3_text/edits.json')],
+    name,
+    [editsPath],
     {},
     async (s) => {
       assert.equal(s.step('wait:1500').ok, true);
@@ -166,12 +165,17 @@ async function testSafetyStep3() {
       ];
       for (const t of nav) assert.equal(s.step(t).ok, true, `step3 nav ${t} failed`);
 
+      // M.X.Y (5-char box) moves the strings to 0x6121bfa8 (version) / 0x6121bfb4 (label); X.Y keeps bfc0 / bfb0.
+      const long = box.length > 3;
+      const lblAt = long ? 0x6121bfb4 : 0x6121bfb0;
+      const verAt = long ? 0x6121bfa8 : 0x6121bfc0;
       const desc = s.step('read:0x61142680:8');
-      assert.equal(desc.hex, '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
-      const lbl = Buffer.from(s.step('read:0x6121bfb0:9').hex, 'hex').toString('ascii');
-      assert.equal(lbl, 'Caduceus\0', `unexpected label: ${JSON.stringify(lbl)}`);
-      const ver = Buffer.from(s.step('read:0x6121bfc0:8').hex, 'hex').toString('utf16le');
-      assert.equal(ver, '0.1\0', `unexpected version string: ${JSON.stringify(ver)}`);
+      assert.equal(desc.hex, long ? '0500bd06b4bf2161' : '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
+      const lbl = Buffer.from(s.step(`read:0x${lblAt.toString(16)}:${label.length + 1}`).hex, 'hex').toString('ascii');
+      assert.equal(lbl, `${label}\0`, `unexpected label: ${JSON.stringify(lbl)}`);
+      const ver = Buffer.from(s.step(`read:0x${verAt.toString(16)}:${(box.length + 1) * 2}`).hex, 'hex').toString('utf16le');
+      assert.equal(ver, `${box}\0`, `unexpected version string: ${JSON.stringify(ver)}`);
+      if (extra) extra(s);
     }
   );
   // Trace counts are keyed by raw emu PC address, not notation. Get from sum.traces.now.trace.pcs.
@@ -181,7 +185,27 @@ async function testSafetyStep3() {
     hits += sum.traces?.counts?.[pc] ?? 0;
   }
   assert.ok(hits >= 1, `expected fw_val (0x6121bf00) hit >= 1, got ${hits} (trace PCs: ${tracePcs.join(', ')})`);
-  log(`- safety_step3: PASS (fw_val hit ${hits}x; Body='Caduceus', Version='0.1')`);
+  log(`- ${name}: PASS (fw_val hit ${hits}x; Body='${label}', Version='${box}')`);
+}
+
+async function testSafetyStep3() {
+  log('\n## 3. Stage 1: safety_step3_text (Version String)');
+  // Legacy X.Y format (v0.1 .. v0.5.0 recipes): 'Caduceus' + 'X.Y'.
+  await step3Session('safety_step3', path.join(BUILD_DIR, 'step3_text/edits.json'), 'Caduceus', '0.1', (s) => {
+    assert.equal(s.step('read:0x6102a300:16').hex, 'a60191002e002800ce0191002e002800', 'legacy: version box rect stays stock');
+  });
+  // v0.5.1 on, M.X.Y format: 'Caduceus' + 'M.X.Y' (0.5.1 -> 'Caduceus' : '0.5.1').
+  const v3Json = tp('e140_step3_v051.json');
+  const b = runCmd('python3', [
+    'port/scripts/build_em10iv.py', '--module', 'safety_step3_text', '--fw-version', '0.5.1', '--emit-edits', v3Json,
+  ]);
+  if (b.status !== 0) throw new Error(`step3 0.5.1 build failed:\n${b.stdout}\n${b.stderr}`);
+  // docs/v0.5.1_fw_label.md: the Body version boxes 18 / 26 widened around their centres (only in the M.X.Y format).
+  await step3Session('safety_step3_v051', v3Json, 'Caduceus', '0.5.1', (s) => {
+    assert.equal(s.step('read:0x6102a300:16').hex, '9501910050002800bd01910050002800', 'Body 1-version box rect');
+    assert.equal(s.step('read:0x6102a340:16').hex, '6b019100420028009301910042002800', 'Body 2-version box rect');
+    assert.equal(s.step('read:0x6102a280:16').hex, 'af00910088002800d700910088002800', 'Body label rect stays stock');
+  });
 }
 
 async function testSafetyStep4() {
@@ -211,6 +235,230 @@ async function testSafetyStep4() {
     }
   );
   log(`- safety_step4: PASS (rec_limit(6) == ${recLimitVal}s; menu + S1/S2 ok)`);
+}
+
+// #143 feature_rec_limit: rec_limit(3/6/8/9/4) == 32400 s with ret 0, the estimate clamp imm patched, menu/S1/S2.
+async function testRecLimit() {
+  log('\n## 4b. feature_rec_limit (#143: 29 min / 2 h -> 9 h)');
+  await withEmuSession(
+    'rec_limit',
+    [path.join(BUILD_DIR, 'rec_limit/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('wait:1500').ok, true);
+      for (const mode of [3, 6, 8, 9, 4]) {
+        const r = s.input({
+          type: 'debug', op: 'call', fn: 0x603274b0, frame: [0, 0],
+          regs: { d0: mode, a0: 'scratch' }, read: [['scratch', 4]], scratch: 64,
+        });
+        assert.equal(r.debug?.ok, true, `rec_limit(${mode}) call failed: ${JSON.stringify(r)}`);
+        const v = Buffer.from(r.debug.reads[0].hex, 'hex').readUInt32LE(0);
+        assert.equal(v, 32400, `expected rec_limit(${mode})==32400, got ${v}`);
+        if (r.debug.regs?.d0 !== undefined) assert.equal(parseInt(r.debug.regs.d0, 16) & 0xffff, 0, `rec_limit(${mode}) ret`);
+      }
+      const clamp = s.step('read:0x6032695a:3').hex;
+      assert.equal(clamp, '2d907e', `estimate clamp not patched: ${clamp}`);
+      // Recording time getters (remaining API 0x50010, elapsed API 0x50011) return seconds x 600; stock wraps at 7158 s.
+      const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b.toString('hex'); };
+      const [ELAPSED, REMAINING] = [0xa2734e70, 0xa2734e78];
+      const saved = [ELAPSED, REMAINING].map((a) => [a, s.step(`read:0x${a.toString(16)}:4`).hex]);
+      const put = (addr, hex) => assert.equal(s.input({ type: 'debug', op: 'write', addr, hex }).debug?.ok, true);
+      for (const sec of [0, 1, 600, 1740, 7140, 7157, 7159, 7200, 9696, 14317, 32400]) {
+        put(ELAPSED, u32(sec * 600));
+        put(REMAINING, u32(sec));
+        for (const [name, fn, frame, regs] of [['remaining', 0x602dd6eb, [0xc0, 60], { d0: 8 }], ['elapsed', 0x602dd7a3, [0xc0, 56], {}]]) {
+          const r = s.input({ type: 'debug', op: 'call', fn, frame, regs });
+          assert.equal(r.debug?.ok, true, `${name}(${sec} s) call failed`);
+          assert.equal(parseInt(r.debug.regs.d0, 16), sec * 600, `${name} time at ${sec} s`);
+        }
+      }
+      for (const [a, hex] of saved) put(a, hex);
+      for (const t of ['menu', 'menu', 's1', 's2']) assert.equal(s.step(t).ok, true, `rec_limit ${t} failed`);
+    }
+  );
+  log('- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; remaining / elapsed time exact 0..32400 s; menu + S1/S2 ok)');
+}
+
+// #145 feature_focus_ring: Custom Menu A (mode 87) gains a 6th row "Focus Ring" (sid 38, label string 139): column
+// record count 6 + list in the Sec 6 ext, row drawn, drop-down toggles setting:38 0 <-> 1, MENU cancels, the first row
+// still opens its stock target (no 139), menu + S1/S2 afterwards.
+async function testFocusRing() {
+  log('\n## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)');
+  const OSD_STR_GET = 0x60d0c550;
+  await withEmuSession(
+    'focus_ring',
+    [path.join(BUILD_DIR, 'focus_ring/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `focus_ring ${t} failed`); return r; };
+      const val = () => st('setting:38').setting.value;
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x611379f0:8').hex, '00000600' + '009e2261', 'column record: count 6, list 0x61229e00');
+      assert.equal(st('read:0x61229e00:12').hex, '41009305f100911351002600', 'list [65,1427,241,5009,81,38]');
+      assert.equal(val(), 0, 'sid 38 default');
+      st(`trace:${OSD_STR_GET}`);
+      const ids = new Set();
+      for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'right', 'wait:300']) {
+        for (const h of st(t).hits || []) ids.add(parseInt(h.regs.d0, 16) & 0xffff);
+      }
+      st('trace:off');
+      assert.ok(ids.has(139), 'Custom Menu A must fetch string 139 (Focus Ring label) for its 6th row');
+      for (const t of ['down', 'down', 'down', 'down', 'down']) st(t);
+      for (const t of ['ok', 'wait:300', 'down', 'ok', 'wait:300']) st(t);
+      assert.equal(val(), 1, 'drop-down down+OK -> setting:38 = 1');
+      for (const t of ['ok', 'wait:300', 'up', 'ok', 'wait:300']) st(t);
+      assert.equal(val(), 0, 'drop-down up+OK -> setting:38 = 0');
+      for (const t of ['ok', 'wait:300', 'down', 'menu', 'wait:300']) st(t);
+      assert.equal(val(), 0, 'MENU inside the drop-down keeps the value');
+      for (const t of ['up', 'up', 'up', 'up', 'up']) st(t);
+      st(`trace:${OSD_STR_GET}`);
+      const first = new Set();
+      for (const t of ['ok', 'wait:300']) for (const h of st(t).hits || []) first.add(parseInt(h.regs.d0, 16) & 0xffff);
+      st('trace:off');
+      assert.ok(first.size > 0, 'OK on the first row (AF mode) still opens its stock target (OSD strings fetched)');
+      for (const t of ['menu', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)');
+}
+
+// #145 feature_ev_iso_step: Custom Menu D1 (mode 93) gains the EV Step row (sid 64) via feature_min_ss's list
+// [273,64,112,1147,143,35] (count 6, Sec 6 ext). The row drop-down changes setting:64, and back; menu + S1/S2 ok.
+async function testEvIsoStep() {
+  log('\n## 4e. feature_ev_iso_step (#145: EV Step row in Custom Menu D1)');
+  await withEmuSession(
+    'ev_iso_step',
+    [path.join(BUILD_DIR, 'ev_iso_step/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `ev_iso_step ${t} failed`); return r; };
+      const val = () => st('setting:64').setting.value;
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x61137a10:8').hex, '00000600' + 'b8952261', 'D1 column record: count 6, list 0x612295b8');
+      assert.equal(st('read:0x612295b8:12').hex, '110140007000' + '7b048f002300', 'list [273,64,112,1147,143,35]');
+      const v0 = val();
+      for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'down', 'down', 'right', 'wait:300', 'down']) st(t);
+      for (const t of ['ok', 'wait:300', 'down', 'ok', 'wait:300']) st(t);
+      const v1 = val();
+      assert.notEqual(v1, v0, 'EV Step drop-down down+OK must change setting:64');
+      for (const t of ['ok', 'wait:300', 'up', 'ok', 'wait:300']) st(t);
+      assert.equal(val(), v0, 'drop-down up+OK restores setting:64');
+      for (const t of ['menu', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- ev_iso_step: PASS (D1 count 6 + list @0x612295b8; EV Step row changes setting:64 and back; menu + S1/S2 ok)');
+}
+
+// #145 feature_lens_info: Custom Menu A gains a 7th row "Lens Info Settings" (sid 5053, label 2793) through the
+// focus_ring-owned list [65,1427,241,5009,81,38,5053]; row-info 5082 -> 5053 copies + ok1/ok2 transitions -> screen
+// (14, 92). The row is drawn, OK opens the screen (title 2793, screen string 2796), MENU returns, menu + S1/S2 ok.
+async function testLensInfo() {
+  log('\n## 4f. feature_lens_info (#145: Lens Info Settings row in Custom Menu A)');
+  const OSD_STR_GET = 0x60d0c550;
+  await withEmuSession(
+    'lens_info',
+    [path.join(BUILD_DIR, 'lens_info/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `lens_info ${t} failed`); return r; };
+      const ids = (seq) => {
+        const o = new Set();
+        st(`trace:${OSD_STR_GET}`);
+        for (const t of seq) for (const h of st(t).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+        st('trace:off');
+        return o;
+      };
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x611379f0:8').hex, '00000700' + '009e2261', 'column record: count 7, list 0x61229e00');
+      assert.equal(st('read:0x61229e00:14').hex, '41009305f1009113510026' + '00bd13', 'list [65,1427,241,5009,81,38,5053]');
+      assert.equal(st('read:0x61145024:4').hex, 'bd130b00', 'tree-1 row 5082 -> 5053 copy');
+      assert.equal(st('read:0x6112f434:8').hex, '01000000' + 'bd130000', 'ok1 transition -> 5053');
+      const nav = ids(['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'right', 'wait:300', 'down', 'down', 'down', 'down', 'down', 'down', 'wait:300']);
+      assert.ok(nav.has(2793), 'Custom Menu A must draw string 2793 (Lens Info Settings) for its 7th row');
+      const ok = ids(['ok', 'wait:800']);
+      assert.ok(ok.has(2793) && ok.has(2796), 'OK on the row must open screen (14,92): strings 2793 + 2796');
+      assert.equal(st('wait:500').gui, 'SS_MENU/ID_ST_MENU', 'still in the menu GUI after the screen opens');
+      for (const t of ['menu', 'wait:500', 'down', 'up', 'wait:300']) st(t);
+      for (const t of ['menu', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)');
+}
+
+// #145 feature_peaking_page: the Peaking Color row transitions (CM list B/C, 2 x 8 B) open screen (14,84) = page kind 0x72
+// (Peaking Color / Highlight Intensity / Image Brightness Adj., strings 2550/2555/2559) instead of the colour picker.
+// Note: the page has no ok2 list, so OK on a page row goes back; RIGHT opens the row's picker (om-emu).
+async function testPeakingPage() {
+  log('\n## 4g. feature_peaking_page (#145: Peaking page, rows 566/756/757)');
+  const OSD_STR_GET = 0x60d0c550;
+  await withEmuSession(
+    'peaking_page',
+    [path.join(BUILD_DIR, 'peaking_page/edits.json')],
+    {},
+    async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `peaking_page ${t} failed`); return r; };
+      const ids = (seq) => {
+        const o = new Set();
+        st(`trace:${OSD_STR_GET}`);
+        for (const t of seq) for (const h of st(t).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+        st('trace:off');
+        return o;
+      };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      assert.equal(st('wait:3000').ok, true);
+      assert.equal(st('read:0x6112f8d8:8').hex, '0e00000054000000', 'transition B -> screen (14,84)');
+      assert.equal(st('read:0x6112fa70:8').hex, '0e00000054000000', 'transition C -> screen (14,84)');
+      for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'right', 'wait:300',
+        'down', 'down', 'down', 'down', 'down', 'wait:300']) st(t);
+      const page = ids(['ok', 'wait:1200']);
+      assert.ok(page.has(2199) && page.has(2550) && page.has(2555) && page.has(2559),
+        'OK on the Peaking row must open the page: strings 2199 + rows 2550/2555/2559');
+      const v756 = val(756), v566 = val(566);
+      for (const t of ['down', 'wait:400', 'right', 'wait:800', 'down', 'wait:300', 'ok', 'wait:800']) st(t);
+      assert.notEqual(val(756), v756, 'row 756 picker down+OK must change setting:756');
+      assert.equal(val(566), v566, 'setting:566 untouched');
+      const pick = ids(['right', 'wait:600']);
+      assert.ok(pick.has(2557) || pick.size > 0, 'RIGHT on a row opens its picker (strings fetched)');
+      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 'menu', 'menu', 'wait:300', 's1', 's2']) st(t);
+    }
+  );
+  log('- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)');
+}
+
+// #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs
+// verify_nf_look_emu.mjs on a dev build of caduceus_both_full_ux_nf_look (full-ux + --sharp-off + --nf-look).
+async function testNfLook() {
+  log('\n## 4h. feature_nf_look (#146: per-look Noise Filter row, capture getter site 0x602b7141)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_nf_look_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_nf_look_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.includes('[PASS]')) log(`  ${line.trim()}`);
+  log('- nf_look: PASS (bytes; Look/Off/Low/Std/Camera x NR byte 0/1/2/6/7; stock for non-ART, no LOOKS.BIN, Color Creator; popup commits 0xF5F1[12]; menu + S1/S2)');
+}
+
+// #42 feature_filename_us: '_' after 'Z' in the Edit Filename list + 8 counts 37 -> 38; the former padding byte is not
+// read on boot / menu / capture (it is no terminator), the char setting still holds its stock default.
+async function testFilenameUs() {
+  log('\n## 4c. feature_filename_us (#42: \'_\' in Edit Filename)');
+  const { sum } = await withEmuSession(
+    'filename_us',
+    [path.join(BUILD_DIR, 'filename_us/edits.json')],
+    {},
+    async (s) => {
+      assert.equal(s.step('trace:mem:0x604cdc1b:1:r').ok, true);
+      assert.equal(s.step('wait:1500').ok, true);
+      assert.equal(s.step('read:0x604cdc10:12').hex, '505152535455565758595a5f', 'list must end ...XYZ_');
+      for (let n = 0; n < 8; n++) {
+        const a = (0x604d09e8 + n * 0x14).toString(16);
+        assert.equal(s.step(`read:0x${a}:2`).hex, '2600', `count of filename char ${n}`);
+      }
+      assert.equal(s.step('setting:147').setting.value, 32, 'Edit Filename char 0 default stays " "');
+      for (const t of ['menu', 'menu', 's1', 's2', 'wait:1500']) assert.equal(s.step(t).ok, true, `filename_us ${t} failed`);
+      assert.ok((s.step('card-ls').card || []).some((f) => /\.JPG$/i.test(f.path)), 'capture must write a JPG');
+    }
+  );
+  const reads = Object.values(sum.traces?.counts || {}).reduce((a, b) => a + b, 0);
+  assert.equal(reads, 0, `former padding byte 0x604cdc1b read ${reads}x (terminator use?)`);
+  log('- filename_us: PASS (list ...XYZ_, 8 counts 38, padding byte unread on boot/menu/capture, JPG written)');
 }
 
 async function testSafetyStep5() {
@@ -867,7 +1115,7 @@ async function testReleaseBuild() {
   // Committed release recipes must still rebuild toolchain-free via --from-edits.
   const dirC = tp('e140_release_build_c');
   fs.rmSync(dirC, { recursive: true, force: true });
-  for (const tag of ['v0.1.0', 'v0.4.1', 'v0.5.0']) {
+  for (const tag of ['v0.1.0', 'v0.4.1', 'v0.5.0', 'v0.5.1']) {
     const r3 = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', `port/releases/${tag}/edits.json`, '--dist', dirC]);
     if (r3.status !== 0) throw new Error(`${tag} --from-edits failed:\n${r3.stdout}\n${r3.stderr}`);
     fs.rmSync(dirC, { recursive: true, force: true });
@@ -1067,6 +1315,12 @@ json.dump(spec, open('${maxJson}', 'w'))
   const ex = runCmd('node', ['port/scripts/emu_harness/verify_exif_name_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
   if (ex.status !== 0) throw new Error(`verify_exif_name_emu (max stack) failed:\n${ex.stdout}\n${ex.stderr}`);
   log(`  exif_name (max stack): ${ex.stdout.trim().split('\n').pop()}`);
+  // #146/#119/#144 submenu rows together, as in a full release (Sharpness + Border + Noise Filter, menu-data spill window in use)
+  for (const v of ['verify_nf_look_emu.mjs', 'verify_sharp_menu_emu.mjs', 'verify_border_emu.mjs']) {
+    const r = runCmd('node', [`port/scripts/emu_harness/${v}`], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
+    if (r.status !== 0) throw new Error(`${v} (max stack) failed:\n${r.stdout}\n${r.stderr}`);
+    log(`  ${v} (max stack): ${r.stdout.trim().split('\n').pop()}`);
+  }
   // #144 photo borders: the three border verifiers and the atlas tiles on the border target (full-ux + --border + still-only gate) and the
   // max stack (--xpan + every flag). Own recipes, so this runs without a prior --package-all.
   const borderJson = tp('e140_both_full_ux_border.json');
@@ -1133,6 +1387,71 @@ async function testCrashLog() {
   log('- **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)');
 }
 
+async function testPanapring() {
+  log('\n## Panasonic Aperture-Ring Support (feature_panapring, --panapring)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_panapring_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_panapring_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) {
+    if (line.startsWith('[PASS]')) log(`  ${line}`);
+  }
+  log('- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)');
+}
+
+const TESTS = [
+  ['testDeterministicBuild', testDeterministicBuild],
+  ['testBinaryAudit', testBinaryAudit],
+  ['testSafetyStep3', testSafetyStep3],
+  ['testSafetyStep4', testSafetyStep4],
+  ['testRecLimit', testRecLimit],
+  ['testFilenameUs', testFilenameUs],
+  ['testFocusRing', testFocusRing],
+  ['testEvIsoStep', testEvIsoStep],
+  ['testLensInfo', testLensInfo],
+  ['testPeakingPage', testPeakingPage],
+  ['testNfLook', testNfLook],
+  ['testSafetyStep5', testSafetyStep5],
+  ['testSdLoader', testSdLoader],
+  ['testFilmSims', testFilmSims],
+  ['testArtFilter', testArtFilter],
+  ['testEntrypointMatrix', testEntrypointMatrix],
+  ['testReleaseBuild', testReleaseBuild],
+  ['testVideoRot', testVideoRot],
+  ['testMovieLog', testMovieLog],
+  ['testXpan', testXpan],
+  ['testRsProbe', testRsProbe],
+  ['testLayout51', testLayout51],
+  ['testCrashLog', testCrashLog],
+  ['testPanapring', testPanapring],
+];
+// --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
+// Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
+// not listed in GROUPS runs in the first group; a failing group fails the run. Default: sequential.
+const JOBS = process.argv.includes('--jobs');
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? null;
+const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
+const GROUPS = [
+  ['testEntrypointMatrix'],
+  ['testLayout51'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring'],
+];
+async function runGroups() {
+  for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
+  const listed = [...SOLO, ...GROUPS.flat()];
+  for (const n of listed) assert.ok(TESTS.some(([t]) => t === n), `unknown test ${n}`);
+  const groups = [TESTS.map(([n]) => n).filter((n) => !listed.includes(n)), ...GROUPS];
+  const results = await Promise.all(groups.map((g, i) => new Promise((resolve) => {
+    const part = tp(`regress_part_${i}.md`);
+    const { E140_TMPDIR: _shared, ...env } = process.env;
+    const c = spawn('node', [process.argv[1], `--only=${g.join(',')}`], { cwd: ROOT, env: { ...env, CADUCEUS_BUILD_JOBS: '5', E140_PART_LOG: part }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+    c.on('close', (code) => resolve({ g, code, text: fs.existsSync(part) ? fs.readFileSync(part, 'utf8') : out }));
+  })));
+  for (const r of results) log(`\n<!-- group ${r.g.join(', ')}: exit ${r.code} -->\n${r.text}`);
+  const bad = results.filter((r) => r.code !== 0);
+  if (bad.length) throw new Error(`group(s) failed: ${bad.map((r) => r.g.join(',')).join(' | ')}\n${bad.map((r) => r.text.slice(-3000)).join('\n')}`);
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1145,28 +1464,25 @@ async function main() {
     ensureTestCard();
     ensureLooksFixtures();
 
-    await testDeterministicBuild();
-    await testBinaryAudit();
-    await testSafetyStep3();
-    await testSafetyStep4();
-    await testSafetyStep5();
-    await testSdLoader();
-    await testFilmSims();
-    await testArtFilter();
-    await testEntrypointMatrix();
-    await testReleaseBuild();
-    await testVideoRot();
-    await testMovieLog();
-    await testXpan();
-    await testRsProbe();
-    await testLayout51();
-    await testCrashLog();
+    if (JOBS) await runGroups();
+    else for (const [name, fn] of TESTS) if (!ONLY || ONLY.includes(name)) await fn();
+    if (ONLY) {   // one group of a --jobs run: hand the detail to the parent, no summary / regression log
+      fs.writeFileSync(process.env.E140_PART_LOG, logLines.join('\n') + '\n');
+      process.exit(0);
+    }
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
     log('- Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**');
     log('- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**');
     log('- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**');
+    log('- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**');
+    log('- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**');
+    log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
+    log('- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**');
+    log('- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)');
+    log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
+    log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
     log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
@@ -1177,6 +1493,7 @@ async function main() {
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)');
+    log('- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 
@@ -1187,6 +1504,7 @@ async function main() {
     process.exit(0);
   } catch (e) {
     log(`\n**REGRESSION FAILED: ${e.message}**`);
+    if (ONLY) { fs.writeFileSync(process.env.E140_PART_LOG, logLines.join('\n') + '\n'); process.exit(1); }
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.writeFileSync(REGRESSION_LOG, logLines.join('\n') + '\n');
     if (!VERBOSE) console.log(logLines.slice(-20).join('\n') + `\nFull detail: ${REGRESSION_LOG} (Grep it; re-run with --verbose to stream)`);

@@ -5,6 +5,28 @@ import re
 import struct
 
 
+# v0.5.1 (docs/v0.5.1_fw_label.md, emulator-only): Setup -> Firmware widget rects {s16 x,y,w,h} x2 (640 / 720 layouts),
+# stock data in place. The centred Body version boxes are 46 px wide and only fit 3 chars ('0.5'); '0.5.1' needs ~50 px.
+# The M.X.Y format widens the Body boxes around their centres: 1-version box 18 (x 462..508 -> 445..525) and 2-version
+# box 1 (26; 413..459 -> 403..469, clear of the ':' at 372..374 and box 30 at 511). Label and ':' stay stock.
+# Only for M.X.Y, so legacy X.Y recipes stay byte-identical.
+VERSION_RECT_EDITS = (
+    (0x6102A300, "a60191002e002800ce0191002e002800", "9501910050002800bd01910050002800", "1-version Body box (widget 18) w 46 -> 80, kept centred"),
+    (0x6102A340, "750191002e0028009d0191002e002800", "6b019100420028009301910042002800", "2-version Body box 1 (widget 26) w 46 -> 66, kept centred"),
+)
+
+
+def display_strings(version: str) -> tuple[str, str]:
+    """Setup -> Firmware text for a --fw-version value: (Body label, version box).
+
+    'X.Y'   (legacy, v0.1 .. v0.5.0 recipes): 'Caduceus' : 'X.Y' in the stock 3-char box.
+    'M.X.Y' (v0.5.1 on):                      'Caduceus' : 'M.X.Y' in the widened box (VERSION_RECT_EDITS)."""
+    if re.fullmatch(r"[0-9]\.[0-9]", version) or re.fullmatch(r"[0-9]\.[0-9]\.[0-9]", version):
+        return "Caduceus", version
+    raise ValueError(f"firmware version must be X.Y or M.X.Y (single digits; the widened box fits 5 chars), "
+                     f"got {version!r}")
+
+
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assemble_asm = helpers["assemble_asm"]
     base = int(cfg["stock"]["main_base"], 16)
@@ -14,6 +36,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     code_at = 0x6121bf00
     label_at = 0x6121bfb0
     sfx_at = 0x6121bfc0
+    label_text, box = display_strings(str(helpers.get("version", "0.1")))
+    if len(box) > 3:
+        # M.X.Y: the UTF-16 box string needs 12 B. The tail around it is packed (fw_val 0x..bf00..18, halation_cpu
+        # .hlc_open 0x..bf18..a8 and .hlc_data 0x..bfc8..fc), so use the free 0x6121bfa8..0x6121bfc8 as one block:
+        # version at 0x..bfa8 (12 B), label at 0x..bfb4 (9 B). Legacy X.Y keeps the old placement (byte-identical).
+        sfx_at = 0x6121bfa8
+        label_at = 0x6121bfb4
 
     desc_addr = int(cfg["hooks"]["fw_body_label_desc"]["site"], 16)
     desc_expect = cfg["hooks"]["fw_body_label_desc"]["stock_hex"]
@@ -43,13 +72,15 @@ fw_tail:
         code_at,
         {"fw_text_setter": setter_addr, "sfx_at": sfx_at},
     )
-    assert len(blob) <= label_at - code_at, f"fw_val overflow: {len(blob)}"
+    assert len(blob) <= 0x18, f"fw_val overflow: {len(blob)} (halation_cpu .hlc_open starts at 0x6121bf18)"
 
-    label_bytes = b"Caduceus\x00"
-    version = str(helpers.get("version", "0.1"))
-    if not re.fullmatch(r"[0-9]\.[0-9]", version):
-        raise ValueError(f"firmware version must be X.Y (E140 3-char box), got {version!r}")
-    sfx_bytes = version.encode("utf-16le") + b"\x00\x00"
+    label_bytes = label_text.encode("ascii") + b"\x00"
+    if len(box) > 3:
+        assert sfx_at + 2 * len(box) + 2 <= label_at and label_at + len(label_bytes) <= 0x6121bfc8
+    else:
+        assert label_at + len(label_bytes) <= sfx_at, f"label overflow: {label_text!r}"
+    version = box
+    sfx_bytes = box.encode("utf-16le") + b"\x00\x00"
     assert sfx_at + len(sfx_bytes) <= 0x6121bff0
 
     edits = [
@@ -72,7 +103,7 @@ fw_tail:
             "addr": f"0x{label_at:08x}",
             "expect": ("ff" * len(label_bytes)),
             "new": label_bytes.hex(),
-            "why": "ASCII 'Caduceus' label in proven sec-6 tail",
+            "why": f"ASCII {label_text!r} label in proven sec-6 tail",
         },
         {
             "kind": "0x100",
@@ -84,6 +115,14 @@ fw_tail:
     ]
 
     allow = [(desc_addr, desc_addr + 8)]
+    if len(box) > 3:
+        for addr, stock, new, why in VERSION_RECT_EDITS:
+            got = main_dec[addr - base:addr - base + 16].hex()
+            if got != stock:
+                raise RuntimeError(f"safety_step3_text: stock mismatch at 0x{addr:08x}: {got}")
+            edits.append({"kind": "0x100", "addr": f"0x{addr:08x}", "expect": stock, "new": new,
+                          "why": f"Setup->Firmware {why} (fits '{box}')"})
+            allow.append((addr, addr + 16))
     for hk_key, why in [
         ("fw_viewer_body_2ver", "Redirect 2-version Body setter call to fw_val"),
         ("fw_viewer_body_1ver", "Redirect 1-version Body setter call to fw_val"),

@@ -2798,6 +2798,10 @@ ux_custom_str_tbl:
     .hword 0x7f35, (.Ls_black_5 - ux_str_pool)
     .hword 0x7f36, (.Ls_border_off - ux_str_pool)
 .endif
+.if ENABLE_NF_LOOK
+    .hword 0x7ff0, (.Ls_nf - ux_str_pool)
+    .hword 0x7ff1, (.Ls_nf_std - ux_str_pool)
+.endif
     .hword 0, 0
 
 ux_str_tbl:
@@ -2936,6 +2940,12 @@ ux_str_pool:
     .hword 'B','l','a','c','k',' ','-','5',0
 .Ls_border_off:
     .hword 'B','o','r','d','e','r',':',' ','O','f','f',0
+.endif
+.if ENABLE_NF_LOOK
+.Ls_nf:
+    .hword 'N','o','i','s','e',' ','F','i','l','t','e','r',0
+.Ls_nf_std:
+    .hword 'S','t','d',0
 .endif
 
 .if ENABLE_CC_NAME

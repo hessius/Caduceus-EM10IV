@@ -176,7 +176,8 @@
     "heap_class2_pool": [
       "0xa1dd8d40",
       "0xa1e85800"
-    ]
+    ],
+    "panapring_state": "0xa2682cc8"
   },
   "hooks": {
     "appevent_s1": {
@@ -223,6 +224,45 @@
       "imm_1740": "0x603274ce",
       "imm_7200": "0x603274d3",
       "stock_hex": "cc06ca052c201c"
+    },
+    "rec_limit_estimate_clamp": {
+      "note": "#143 feature_rec_limit: remaining-time estimate clamp mov 1740,d1 @0x6032695a (imm16 data site)",
+      "only_with": "feature_rec_limit",
+      "extra_sites": [{"site": "0x6032695b", "length": 2}]
+    },
+    "rec_time_scale": {
+      "note": "#143 feature_rec_limit: ms <-> 1/600 s constants of the recording time getters, 600/1000 -> 3/5 (imm16 data sites; stock wraps at 7158 s)",
+      "only_with": "feature_rec_limit",
+      "extra_sites": [{"site": "0x60328b89", "length": 2}, {"site": "0x60328bac", "length": 2}, {"site": "0x602dd75f", "length": 2}, {"site": "0x602dd763", "length": 2}, {"site": "0x602dd7e7", "length": 2}, {"site": "0x602dd7eb", "length": 2}]
+    },
+    "fw_viewer_rects": {
+      "note": "v0.5.1 safety_step3_text M.X.Y format: Setup->Firmware Body version box rects 18 and 26 (stock data, docs/v0.5.1_fw_label.md)",
+      "extra_sites": [{"site": "0x6102a300", "length": 16}, {"site": "0x6102a340", "length": 16}]
+    },
+    "focus_ring_column": {
+      "note": "#145 feature_focus_ring: Custom Menu A column record count + list pointer (stock data 0x611379f2, 6 B)",
+      "only_with": "feature_focus_ring",
+      "extra_sites": [{"site": "0x611379f2", "length": 6}]
+    },
+    "lens_info_rows": {
+      "note": "#145 feature_lens_info: row-info records 5082 -> 5053 copies (tree 1/2, 36 B) + ok1/ok2 transitions 5082 -> {1,5053,0,14,92,0} (24 B)",
+      "only_with": "feature_lens_info",
+      "extra_sites": [{"site": "0x61145024", "length": 36}, {"site": "0x61162664", "length": 36}, {"site": "0x6112f434", "length": 24}, {"site": "0x6112f53c", "length": 24}]
+    },
+    "nf_look_sites": {
+      "note": "#146 feature_nf_look + feature_art_ux: sid 879 -> 0xF5F1 idx 12 (0x604d95d0), validator record 546 -> [0..4] (0x604d1980), group-8 state 0x18d -> popup on sid 879 / label 0x78 (0x6117dfb4), capture Noise Filter getter 0x602b7141",
+      "only_with": "feature_nf_look",
+      "extra_sites": [{"site": "0x604d95d0", "length": 4}, {"site": "0x604d1980", "length": 10}, {"site": "0x6117dfb4", "length": 24}, {"site": "0x602b7141", "length": 7}]
+    },
+    "peaking_page_rows": {
+      "note": "#145 feature_peaking_page: row 566 transitions (8,185) -> screen (14,84) in Custom Menu C lists B/C (2 x 8 B)",
+      "only_with": "feature_peaking_page",
+      "extra_sites": [{"site": "0x6112f8d8", "length": 8}, {"site": "0x6112fa70", "length": 8}]
+    },
+    "filename_chars": {
+      "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
+      "only_with": "feature_filename_us",
+      "extra_sites": [{"site": "0x604cdc1b", "length": 1}, {"site": "0x604d09e8", "length": 2}, {"site": "0x604d09fc", "length": 2}, {"site": "0x604d0a10", "length": 2}, {"site": "0x604d0a24", "length": 2}, {"site": "0x604d0a38", "length": 2}, {"site": "0x604d0a4c", "length": 2}, {"site": "0x604d0a60", "length": 2}, {"site": "0x604d0a74", "length": 2}]
     },
     "fw_viewer_body_2ver": {
       "site": "0x60d79642",
@@ -1457,12 +1497,14 @@
       "active": "0x603167e2"
     },
     "movie_rate_k": {
-      "note": "movie_artcrash.md (feature_movie_rate): stock movie recorder kind pick 0x60314c10, `extbu d2; cmp 106,d2; bne 0x60314c42` (pm 106 -> kind 3 time-lapse, repeat count 2); an active look takes the normal-movie path 0x60314c42 instead. emulator-only",
+      "note": "movie_artcrash.md (feature_movie_rate): stock movie recorder kind pick 0x60314c10, `extbu d2; cmp 106,d2; bne 0x60314c42` (pm 106 -> kind 3 time-lapse, repeat count 2); an active look takes the normal-movie kind instead, with the user's Movie Sound choice (v0.5.1_diorama_sound.md). emulator-only",
       "site": "0x60314c39",
       "length": 5,
       "stock_hex": "16aa6ac906",
       "resume": "0x60314c3e",
-      "normal": "0x60314c42"
+      "normal": "0x60314c42",
+      "sound": "0x60314c52",
+      "user_sid_get": "0x602dae6e"
     },
     "crash_log_nmi": {
       "site": "0x60059aab",
@@ -1480,6 +1522,79 @@
       "callee": "0x6005e96f",
       "only_with": "feature_exif_name",
       "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
+    },
+    "panapring_init_clr": {
+      "site": "0x601f3e68",
+      "resume": "0x601f3e70",
+      "length": 8,
+      "stock_hex": "8049fc83bc001d62",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: clear ring valid/magic on lens info init"
+    },
+    "panapring_pkt_parse": {
+      "site": "0x601f5b93",
+      "resume": "0x601f5b99",
+      "length": 6,
+      "stock_hex": "164a10f8ee02",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: decode Panasonic 2-byte SSC aperture-ring field when bit 0 is present"
+    },
+    "panapring_cmd_tx": {
+      "site": "0x601fc320",
+      "resume": "0x601fc327",
+      "length": 7,
+      "stock_hex": "f8c808f1e4f050",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: request SSC bit 0 aperture-ring sub-field on cmds E/T/K/X/Z"
+    },
+    "panapring_rx_len_e": {
+      "site": "0x601fc6c0",
+      "resume": "0x601fc6c7",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd E (69)"
+    },
+    "panapring_rx_len_t": {
+      "site": "0x601fc72a",
+      "resume": "0x601fc731",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd T (84)"
+    },
+    "panapring_rx_len_k": {
+      "site": "0x601fc766",
+      "resume": "0x601fc76d",
+      "length": 7,
+      "stock_hex": "5f181e2314f043",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd K (75)"
+    },
+    "panapring_rx_len_x": {
+      "site": "0x601fc7b0",
+      "resume": "0x601fc7b7",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd X (88)"
+    },
+    "panapring_rx_len_z": {
+      "site": "0x601fc7fc",
+      "resume": "0x601fc803",
+      "length": 7,
+      "stock_hex": "5e181e2214f042",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: validate extended SSC RX length on cmd Z (90)"
+    },
+    "panapring_av_override": {
+      "site": "0x60435af0",
+      "resume": "0x60435af7",
+      "length": 7,
+      "stock_hex": "dd7f8ec2ffc00c",
+      "callee": "0x6005e96f",
+      "only_with": "feature_panapring",
+      "note": "feature_panapring: wrap AE prop_getter(0x80ca) in A/M/C(A/M) with Panasonic ring Av"
     }
   },
   "ui": {

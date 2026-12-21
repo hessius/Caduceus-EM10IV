@@ -84,12 +84,12 @@ STARTER_LOOKS = [
          light=[2, 2, 1, -2, -4, -2, 1, 2, 3, 2, 1, 0],
          sat=[-5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5],
          tone=dict(blacks=-8, whites=6, highlights=8, midtones=-2, shadows=-8),
-         matrix=[0, 0, 0, 0, 0, 0], curve="standard", grain=3),
+         matrix=[64, 24, 40, 24, 40, 64], curve="standard", grain=3),  # mono: rows [40,64,24]/128 (#151)
     dict(name="HP5 Plus", hue=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
          light=[2, 2, 1, -1, -3, -1, 1, 2, 3, 2, 1, 0],
          sat=[-5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5],
          tone=dict(blacks=4, whites=2, highlights=4, midtones=0, shadows=-2),
-         matrix=[6, 6, 6, 4, 4, 4], curve="pale", grain=3),
+         matrix=[43, 42, 43, 42, 43, 43], curve="pale", grain=3),  # mono: rows [43,43,42]/128 (#151)
     {  # Control Panel test pack (caduceus-ep7#96), camera-tested 2026-12-13
          'name': 'Split Only', 'hue': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'light': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'sat': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'tone': {'blacks': 0, 'whites': 0, 'highlights': 0, 'midtones': 0, 'shadows': 0}, 'split': {'sh_color': 7, 'sh': 5, 'hl_color': 1, 'hl': 5}, 'flags': 2, 'class': 0, 'slot_mask': 1},
     dict(name="Golden Hour", hue=[10, 8, 3, -2, -4, -2, 2, 6, 8, 7, 8, 9],

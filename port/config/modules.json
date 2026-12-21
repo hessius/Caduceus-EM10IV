@@ -18,7 +18,9 @@
     "safety_step4_data": {
       "kind": "safety",
       "depends_on": [],
-      "conflicts": [],
+      "conflicts": [
+        "feature_rec_limit"
+      ],
       "sections": [],
       "estimated_bytes": 2,
       "hooks": [],
@@ -415,6 +417,23 @@
       ],
       "description": "Sharpness for Caduceus looks (build flag --sharp-off, #38): stills capture Sharpness from the ART submenu Sharpness row (#119: Look/Off/Low/Med/Camera = -5/-5/-3/-1/stock; sid 877 re-pointed to 0xF5F1 idx 10) while a look is active. With feature_art_ux the row is added to every ART page."
     },
+    "feature_nf_look": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_caduceus",
+        "feature_sec6_ext",
+        "feature_art_ux"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 112,
+      "hooks": [
+        "0x602b7141"
+      ],
+      "description": "Per-look Noise Filter (build flag --nf-look, #146): stills capture Noise Filter (0x9719 -> capture+24028) from the ART submenu Noise Filter row (Look/Off/Low/Std/Camera = look byte +24 / -2 / -1 / 0 / stock; sid 879 re-pointed to 0xF5F1 idx 12) while an ART look is active. Color Creator and stock modes stay stock. EXIF NoiseFilter keeps the camera-wide setting."
+    },
     "feature_movie_bitrate": {
       "kind": "feature",
       "depends_on": [],
@@ -578,6 +597,91 @@
       ],
       "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <name>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
       "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
+    },
+    "feature_rec_limit": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [
+        "safety_step4_data"
+      ],
+      "sections": [],
+      "estimated_bytes": 18,
+      "hooks": [],
+      "description": "Movie recording limit 29 min / 2 h -> 9 h (#143, build option --rec-limit, default on in layout v2 full releases): data-only, three imm16 operands in rec_limit 0x603274b0 and the remaining-time estimate clamp 0x6032695a, plus six in the recording time getters so the shown time stays right past 1:59:18. 4 GB file split, battery and thermal limits stay stock."
+    },
+    "feature_ev_iso_step": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_min_ss"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 4,
+      "hooks": [],
+      "description": "EV Step (sid 64) and ISO Step (sid 141) rows in Custom Menu D1 (#145 row 2, build option --ev-iso-step, default on in layout v2 full releases): no edits of its own; feature_min_ss owns the D1 column record and emits the 7-entry list [273,64,112,1147,143,35,141] when this module is selected."
+    },
+    "feature_focus_ring": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec6_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 12,
+      "hooks": [],
+      "description": "Focus Ring direction (sid 38) as 6th row of Custom Menu A (#145 row 1, build option --focus-ring, default on in layout v2 full releases): data-only, new 6-entry column list in the Sec 6 ext at 0x61229e00 + column record 0x611379f2 count/pointer edit."
+    },
+    "feature_lens_info": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_focus_ring"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 120,
+      "hooks": [],
+      "description": "Lens Info Settings (sid 5053) as 7th row of Custom Menu A (#145 row 3, build option --lens-info, default on in layout v2 full releases): data-only in-place edits (row-info 5082 -> 5053 copies in both trees, ok1/ok2 transitions -> screen (14,92)); feature_focus_ring owns the CM A column record and emits the 7-entry list when this module is selected."
+    },
+    "feature_peaking_page": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 16,
+      "hooks": [],
+      "description": "Peaking page (#145 row 4, build option --peaking-page, default on in layout v2 full releases): data-only, the Peaking Color row transitions in Custom Menu C (2 x 8 B) open screen (14,84) = page kind 0x72 (Peaking Color / Highlight Intensity / Image Brightness Adj.) instead of the colour picker."
+    },
+    "feature_filename_us": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 17,
+      "hooks": [],
+      "description": "'_' in Setup -> Edit Filename (#42 part, build option --filename-us, default on in layout v2 full releases): data-only, '_' after 'Z' in the filename character list 0x604cdbf6 (padding byte 0x604cdc1b) and the 8 validator counts 37 -> 38."
+    },
+    "feature_panapring": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 800,
+      "hooks": [
+        "0x601f3e68",
+        "0x601f5b93",
+        "0x601fc320",
+        "0x601fc6c0",
+        "0x601fc72a",
+        "0x601fc766",
+        "0x601fc7b0",
+        "0x601fc7fc",
+        "0x60435af0"
+      ],
+      "description": "Panasonic lens aperture-ring support (build option --panapring): enables bit-0 SSC aperture-ring polling & 2-byte decode in Sec 1 and overrides prop_get(0x80ca) at 0x60435af0 in A/M/C(A/M) when ring != 'A' stop (0x8000). Placed strictly in proven Sec 1 tail with 0 gap bytes."
     }
   }
 }

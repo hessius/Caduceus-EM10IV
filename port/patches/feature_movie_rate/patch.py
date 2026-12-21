@@ -22,11 +22,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         a = int(hk["site"], 16)
         if bytes(main_dec[a - base:a - base + 5]).hex() != hk["stock_hex"]:
             raise RuntimeError(f"feature_movie_rate: site {hk['site']} is not stock")
+    # mr_k sound choice: user_sid_get (`mov d0,d1; exthu d1; cmp 0,d1`) and the join after stock's prop_getter call
+    for a, want in ((int(hk_["user_sid_get"], 16), "811da500"), (int(hk_["sound"], 16), "8501fc86")):
+        if bytes(main_dec[a - base:a - base + 4]).hex() != want:
+            raise RuntimeError(f"feature_movie_rate: 0x{a:08x} is not stock")
     syms = {
         "E140_RESOLVE_LOOK": resolve,
         "E140_RA_RESUME": ha["resume"], "E140_RA_LT100": ha["lt100"], "E140_RA_ACTIVE": ha["active"],
         "E140_RB_RESUME": hb["resume"], "E140_RB_LT100": hb["lt100"], "E140_RB_ACTIVE": hb["active"],
         "E140_RK_STOCK": hk_["resume"], "E140_RK_NORMAL": hk_["normal"],
+        "E140_RK_SOUND": hk_["sound"], "E140_USER_SID_GET": hk_["user_sid_get"],
     }
     src = (Path(__file__).resolve().parent / "movie_rate.s").read_text()
     sized, _ = assemble_asm(src, 0x61225000, syms, audit=False)

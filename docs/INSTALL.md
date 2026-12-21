@@ -3,7 +3,8 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> These steps are for **`v0.5.0`**. What was tested on a real camera, and when:
+> These steps are for **`v0.5.1`**. What was tested on a real camera, and when:
+> [`v0.5.1_camera_checklist.md`](../port/docs/v0.5.1_camera_checklist.md), and for earlier versions
 > [`phase4_hardware.md`](../port/docs/test_logs/phase4_hardware.md).
 
 ## Easiest: the installer
@@ -14,7 +15,7 @@ Double-click the launcher for your system, or run it from a terminal:
 - Windows: **`Build Caduceus (Windows).bat`**
 - Linux: **`./build-caduceus-linux.sh`**
 
-On first run it sets up Python (a `.venv` folder with `numpy`). It finds and verifies the official stock
+It needs only Python 3.9 or newer (no venv, pip, `numpy` or internet). It finds and verifies the official stock
 firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), asks about the optional features
 (press Enter to keep the release's choice), and writes a ready-to-copy **`SD card files/`** folder:
 
@@ -44,6 +45,10 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Sharpness Off and the ART Sharpness row | Photos taken with a look in the Art menu get no in-camera sharpening. The Sharpness row in the same menu sets Off, Low, Med or the camera's own. | Always on (can't be turned off; choose **Camera** in the row for normal sharpening) | — | — |
 | Color Creator looks | The colour-only way to use each look: the Hue wheel picks the look (`Color: <name>` in the Picture Mode list, `C:<name>` in the Super Control Panel), Vividness/Highlight/Shadow adjust it, and the camera's own Sharpness applies. No grain or glow. | On by default | `--art-only` turns it off (Color Creator stays stock) | Answer **n** to "Color Creator looks" |
 | EXIF look name | Writes the active look's name to `ImageDescription` (`0x010E`) and `Caduceus <name>` to `UserComment` (`0x9286`) on both JPEG and ORF files (ART and Color Creator). Unassigned slots and stock modes stay untouched. | Always on (can't be turned off in installer; `--no-exif-name` from source) | — | — |
+| 9-hour video limit (v0.5.1) | Raises the 29-minute / 2-hour movie recording caps to 9 hours; the time shown on screen follows. Not yet tested on a camera past 30 minutes. 4 GB file split, battery and heat limits stay stock. | Always on (can't be turned off in installer; `--no-rec-limit` from source) | — | — |
+| `_` in Edit Filename (v0.5.1) | The file-name character picker offers `_` after `Z`. | Always on (can't be turned off in installer; `--no-filename-us` from source) | — | — |
+| Noise Filter per look (v0.5.1) | A **Noise Filter** row in the Art menu: the look's own value, Off, Low, Std or the camera's setting. Photos with Art menu looks only. | Always on (can't be turned off in installer; `--no-nf-look` from source) | — | — |
+| Hidden camera settings (v0.5.1) | **Focus Ring** and **Lens Info Settings** in Custom Menu A, **EV Step** in Custom Menu D1, and the full three-row **Peaking** page. | Always on (can't be turned off in installer; `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page` from source) | — | — |
 | Your own looks from the SD card | Loads `EM10MOD/LOOKS.BIN` (the starter pack, or your [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) export) at start-up. Without the file the camera behaves as stock. | Always on (can't be turned off) | — | — |
 | Lowest shutter speed for Auto ISO | A Custom Menu D1 row under ISO-Auto Set keeps P and A modes at or above the speed you set, raising ISO first. **Auto** = stock. | Always on (can't be turned off; leave it on **Auto** for stock behaviour) | — | — |
 | Rear screen colour | Corrects a slight magenta cast on the rear display. Photos are unaffected. | Always on (can't be turned off) | — | — |
@@ -56,7 +61,8 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Log video | In movie mode, Picture Mode **Muted** records a flat picture for colour grading. Muted photos are not affected. | On by default | `--no-movie-log` turns it off | Answer **n** to "Log video" |
 | 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
 | IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
-| Firmware name | *Setup → Firmware* reads **Caduceus 0.5**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
+| Panasonic/Leica aperture ring (v0.5.1) | The aperture ring on these lenses sets the aperture in A and M modes. **Experimental: never tested on a camera.** Please report how it works in [#127](https://github.com/hessius/Caduceus-EM10IV/issues/127). | Off by default | `--panapring` turns it on | Answer **y** to "Panasonic/Leica lens aperture ring" |
+| Firmware name | *Setup → Firmware* reads **Caduceus 0.5.1**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
 
 RAW files are never changed by any of these.
 
@@ -73,7 +79,7 @@ You need:
 - A **fully charged battery** (100%).
 - A **camera-formatted SD card**.
 - A second SD card (or folder) prepared as a **dedicated Stock Restore card** — label it.
-- A computer with **Python 3.9+** and `numpy`.
+- A computer with **Python 3.9+** (`numpy` is optional and only makes the build faster).
 - The official **E-M10 IV v1.1** firmware file (see below).
 
 ### Get and verify the stock firmware
@@ -99,10 +105,9 @@ The firmware is not distributed with this project.
 ### Option A — reproducible release edits (recommended, no toolchain)
 
 ```bash
-python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.5.0/edits.json \
-  --dist dist/v0.5.0
+  --from-edits port/releases/v0.5.1/edits.json \
+  --dist dist/v0.5.1
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -115,17 +120,17 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.5.0 --film-entry full-ux --sharp-off --fw-version 0.5
+python3 port/scripts/build_em10iv.py --release v0.5.1 --film-entry full-ux --sharp-off --fw-version 0.5.1
 ```
 
 Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
-`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan` or `--no-movie-log` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page` or `--no-nf-look` to leave one out. Opt in with `--movie-4k-150`, `--ir-swap` or `--panapring`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output
 
 ```
-dist/v0.5.0/
+dist/v0.5.1/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
 ├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
@@ -162,7 +167,7 @@ Eject the card properly.
 3. The light stays **solid** while the update is written. **Do not power off, open the battery door, or remove
    the card.**
 4. When the light **blinks steadily (~2 Hz)**, the update is finished. Power the camera off, then on normally.
-5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.5`**.
+5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.5.1`**.
 6. On the computer, **delete `DCOLYMP/E1409999.BIN`** from the shooting card. Keep `EM10MOD/`.
 
 **If the light blinks fast immediately** (no solid phase), the camera rejected the file and nothing was

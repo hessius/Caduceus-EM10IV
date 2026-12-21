@@ -1,5 +1,55 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.5.1 — 9-hour video, Noise Filter per look, hidden settings, sound and mono fixes
+
+> **Status:** short camera test passed 2026-12-21 (`camera-tested`). The release image `DCOLYMP/E1409999.BIN` = `5a77fa9f…`
+> is byte-identical to `v0.5.1-rc2`, which passed start-up, 4K and Full HD recording with the on-screen time, and playback.
+> rc1, which differs only in six recording-time constants, passed the items marked `camera-tested` below. Everything marked
+> `emulator-only` has not been checked on a camera (`port/docs/v0.5.1_camera_checklist.md`).
+> Build: `--release v0.5.1 --film-entry full-ux --sharp-off --fw-version 0.5.1`. Firmware screen: Caduceus 0.5.1.
+
+### New, on by default
+- **9-hour video recording limit (#143):** the 29-minute (and 2-hour) recording caps are raised to 9 hours, and the
+  movie remaining-time estimate no longer stops at 29 minutes (`camera-tested` on rc1: more than 29 minutes shown). The
+  recording time shown while filming, on screen and over Wi-Fi, no longer goes wrong above 1:59:18 (`emulator-only`).
+  The 4 GB file split, battery and heat limits stay stock. A recording longer than 30 minutes has not been tested on a
+  camera yet. `--no-rec-limit` leaves it out.
+- **`_` in Edit Filename (#42):** the file-name character picker offers `_` after `Z`. `--no-filename-us` leaves it out.
+  Status: `emulator-only`.
+- **Noise Filter per look (#146):** a **Noise Filter** row in the Art menu (Look / Off / Low / Std / Camera). *Look* uses the
+  value stored in the look, *Camera* the normal setting. Stills with ART looks only; Color Creator is unchanged. The EXIF
+  Noise Filter tag still shows the camera-wide setting. `--no-nf-look` leaves it out.
+  Status: `emulator-only`.
+- **Hidden stock settings (#145):** **Focus Ring** and **Lens Info Settings** in Custom Menu A, **EV Step** in Custom Menu D1,
+  and the full three-row **Peaking** page (press right on a row to change it). `--no-focus-ring`, `--no-lens-info`,
+  `--no-ev-iso-step` and `--no-peaking-page` leave them out.
+  Status: `emulator-only`.
+
+### New, off by default (not tested on a camera)
+- **Panasonic/Leica lens aperture ring (#127, by jbierling):** `--panapring`, or the installer option, lets the ring on
+  these lenses set the aperture in A and M modes. **Tested in the emulator only, never on a camera.** If you have such a
+  lens, please try it and report how it works in #127. If the feedback is good, it is planned to be on by default in a
+  later version.
+
+### Fixed
+- **Sound in videos with a look in the Diorama slots** (`camera-tested` on rc1, recorded in ART mode): the camera switches Movie Sound off while Diorama is
+  selected, which also muted looks in those two slots. They now follow your Movie Sound setting; stock Diorama is unchanged.
+- **Monochrome starter looks (#151):** Tri-X 400 and HP5 Plus now use a mono 3x3 colour matrix (identical rows), so they
+  are grey instead of keeping blue/green colour (`camera-tested` on rc1). Copy the
+  new `EM10MOD/LOOKS.BIN` to the card to get this fix. Control Panel exports still need the same values upstream.
+
+### Changed
+- **Firmware screen:** Setup → Firmware shows `Caduceus : 0.5.1`, the full version (`camera-tested` on rc1; `--fw-version 0.5.1`; the
+  version box is widened to fit). Older recipes (`--fw-version X.Y`) build byte-identically.
+- **Installer needs no `numpy` (#40):** the double-click launchers and `--from-edits` run on a plain Python 3.9+
+  with no venv, pip or internet. `numpy` is still used when installed (faster); the pure-Python path gives the
+  same bytes (`port/scripts/test_no_numpy.py`, random data). An existing `.venv` is still used.
+
+### Known limits, planned for later
+- Time-lapse movie mode doesn't offer the film looks, as in stock (#161).
+- The EXIF Noise Filter tag doesn't show the per-look value yet, and spot metering at the AF target is not included. Both are
+  planned for 0.5.2.
+
 ## v0.5.0 — Photo borders, smooth video, XPan, Log video, SCP & sidebar controls, EXIF look names (`camera-tested`)
 
 > **Status:** `camera-tested` 2026-12-17. The release image `DCOLYMP/E1409999.BIN` = `3abd58fd…` is byte-identical
