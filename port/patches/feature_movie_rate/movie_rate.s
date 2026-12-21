@@ -59,16 +59,28 @@ b_active:
 /* mr_k  0x60314c39  movie recorder kind pick 0x60314c10: stock `extbu d2; cmp 106,d2; bne 0x60314c42` (d2 = picture mode).
  * Stock pm 106 (Diorama I/II) -> kind 3 (time-lapse: every captured frame output twice). mr_a/mr_b lift the 2 fps capture
  * limit but not that repeat, so an active look in these slots would output fps x 2. An active look therefore takes the
- * normal-movie path 0x60314c42 (kind 1/2); pm 106 without a look = stock (0x60314c3e). Other pm -> 0x60314c42 as stock.
- * extbu d2 is kept (stock clobbers d2 there). d0/d1/a0/a1 are overwritten at both targets; resolve_look restores
- * d2,d3,a2,a3; MDR is dead. Expected side effect: no sound in these slots (analysis/guess). */
+ * normal-movie path (kind 1/2); pm 106 without a look = stock (0x60314c3e). Other pm -> 0x60314c42 as stock.
+ * Sound (port/docs/v0.5.1_diorama_sound.md, emulator-only): kind 1 records sound, kind 2 is muted. 0x60314c42 reads sid 102
+ * (key 0x8b91), which a stock setting rule forces to 0 while Diorama is selected. An active look therefore takes the
+ * user's own choice instead (0x602dae6e, not touched by the rule; 0 = off, 1 and 2 = on, both store 1 in the byte stock
+ * tests) and joins stock at 0x60314c52, right after its getter: d0 == 1 -> kind 1, else kind 2.
+ * extbu d2 is kept (stock clobbers d2 there). d0/d1/a0/a1 are overwritten at all targets; both callees keep
+ * d2,d3,a2,a3; MDR is dead; (0,sp) is the function's call slot. */
 mr_k:
     extbu d2
     cmp   106,d2
     bne   k_normal
     call  E140_RESOLVE_LOOK,[d2,d3,a2,a3],32
     cmp   0,a0
-    bne   k_normal
+    beq   k_stock
+    mov   102,d0
+    call  E140_USER_SID_GET,[],4
+    cmp   0,d0
+    beq   k_sound
+    mov   1,d0
+k_sound:
+    jmp   E140_RK_SOUND
+k_stock:
     jmp   E140_RK_STOCK
 k_normal:
     jmp   E140_RK_NORMAL

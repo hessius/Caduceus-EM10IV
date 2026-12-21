@@ -1492,12 +1492,14 @@
       "active": "0x603167e2"
     },
     "movie_rate_k": {
-      "note": "movie_artcrash.md (feature_movie_rate): stock movie recorder kind pick 0x60314c10, `extbu d2; cmp 106,d2; bne 0x60314c42` (pm 106 -> kind 3 time-lapse, repeat count 2); an active look takes the normal-movie path 0x60314c42 instead. emulator-only",
+      "note": "movie_artcrash.md (feature_movie_rate): stock movie recorder kind pick 0x60314c10, `extbu d2; cmp 106,d2; bne 0x60314c42` (pm 106 -> kind 3 time-lapse, repeat count 2); an active look takes the normal-movie kind instead, with the user's Movie Sound choice (v0.5.1_diorama_sound.md). emulator-only",
       "site": "0x60314c39",
       "length": 5,
       "stock_hex": "16aa6ac906",
       "resume": "0x60314c3e",
-      "normal": "0x60314c42"
+      "normal": "0x60314c42",
+      "sound": "0x60314c52",
+      "user_sid_get": "0x602dae6e"
     },
     "crash_log_nmi": {
       "site": "0x60059aab",
