@@ -604,11 +604,11 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 240,
+      "estimated_bytes": 1184,
       "hooks": [
         "0x60310cb4"
       ],
-      "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <name>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
+      "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <version>|<name>|<recipe>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
       "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
     },
     "feature_rec_limit": {
