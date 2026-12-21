@@ -461,6 +461,40 @@ async function testFilenameUs() {
   log('- filename_us: PASS (list ...XYZ_, 8 counts 38, padding byte unread on boot/menu/capture, JPG written)');
 }
 
+// #155 feature_del_yes: 1 byte at 0x60ec5743 (beq -> bra). Single-picture Erase opens on Yes (one OK erases the capture),
+// All Erase (Setup -> Card Setup) still opens on No (one OK keeps the picture). emulator-only.
+async function testDelYes() {
+  log('\n## 4d. feature_del_yes (#155: single Erase default Yes, All Erase stays No)');
+  const lead = ['wait:1500', 's1', 's2', 'wait:1500', 'play', 'wait:1500'];
+  const jpgs = (s) => (s.step('card-ls').card || []).filter((f) => /\.JPG$/i.test(f.path)).length;
+  await withEmuSession('del_yes_single', [path.join(BUILD_DIR, 'del_yes/edits.json')], {}, async (s) => {
+    for (const t of lead) assert.equal(s.step(t).ok, true, `del_yes ${t} failed`);
+    assert.equal(s.step('read:0x60ec5743:2').hex, 'ca04', 'patched bytes');
+    assert.ok(jpgs(s) >= 1, 'capture must write a JPG');
+    for (const t of ['delete', 'wait:800', 'ok', 'wait:1500']) assert.equal(s.step(t).ok, true, `del_yes ${t} failed`);
+    assert.equal(jpgs(s), 0, 'single Erase: one OK on the default cursor must erase the picture (cursor on Yes)');
+  });
+  await withEmuSession('del_yes_all', [path.join(BUILD_DIR, 'del_yes/edits.json')], {}, async (s) => {
+    for (const t of lead) assert.equal(s.step(t).ok, true, `del_yes ${t} failed`);
+    for (const t of ['menu', 'wait:800', 'left', 'wait:500', 'up', 'wait:500', 'right', 'wait:500', 'ok', 'wait:800', 'ok', 'wait:800',
+      'ok', 'wait:1500']) assert.equal(s.step(t).ok, true, `del_yes ${t} failed`);
+    assert.ok(jpgs(s) >= 1, 'All Erase: one OK on the default cursor must keep the picture (cursor on No)');
+  });
+  log('- del_yes: PASS (bytes ca04; single Erase + OK erased the JPG; All Erase + OK kept it) (emulator-only)');
+}
+
+// #156 feature_movie_s2: 3 x 2 B (c9 11 / c9 10 -> cb cb) in the movie trigger registration. om-emu cannot record video,
+// so only the patched bytes are checked here; start/stop by the shutter is a camera check.
+async function testMovieS2() {
+  log('\n## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)');
+  await withEmuSession('movie_s2', [path.join(BUILD_DIR, 'movie_s2/edits.json')], {}, async (s) => {
+    assert.equal(s.step('wait:1500').ok, true);
+    for (const a of [0x60cce3ff, 0x60ccea1a, 0x60ccec10]) assert.equal(s.step(`read:0x${a.toString(16)}:2`).hex, 'cbcb', `bytes at 0x${a.toString(16)}`);
+    for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500']) assert.equal(s.step(t).ok, true, `movie_s2 ${t} failed`);
+  });
+  log('- movie_s2: PASS (3 sites read back cb cb; stills still capture path unaffected: menu + S1/S2 ok) (emulator-only, no video recording)');
+}
+
 async function testSafetyStep5() {
   log('\n## 5. Stage 3: safety_step5_noop (No-Op Trampoline)');
   const { sum } = await withEmuSession(
@@ -1417,6 +1451,8 @@ const TESTS = [
   ['testSafetyStep4', testSafetyStep4],
   ['testRecLimit', testRecLimit],
   ['testFilenameUs', testFilenameUs],
+  ['testDelYes', testDelYes],
+  ['testMovieS2', testMovieS2],
   ['testFocusRing', testFocusRing],
   ['testEvIsoStep', testEvIsoStep],
   ['testLensInfo', testLensInfo],
