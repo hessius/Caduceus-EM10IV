@@ -695,6 +695,24 @@
         "0x60435af0"
       ],
       "description": "Panasonic lens aperture-ring support (build option --panapring): enables bit-0 SSC aperture-ring polling & 2-byte decode in Sec 1 and overrides prop_get(0x80ca) at 0x60435af0 in A/M/C(A/M) when ring != 'A' stop (0x8000). Placed strictly in proven Sec 1 tail with 0 gap bytes."
+    },
+    "feature_del_yes": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 2,
+      "hooks": [],
+      "description": "Delete prompt default Yes (#155, build option --del-yes, default on in layout v2 full releases): 1 byte in place at 0x60ec5743 (beq -> bra) in the wizard-dialog default-cursor helper; single Erase opens on Yes, All Erase/Format/Reset stay No."
+    },
+    "feature_movie_s2": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 6,
+      "hooks": [],
+      "description": "Shutter starts/stops recording in Video mode (#156, build option --movie-s2, default on in layout v2 full releases): 3 x 2 B in place skip the sid 789 test in the movie trigger registration; REC no longer starts/stops in Video mode."
     }
   }
 }

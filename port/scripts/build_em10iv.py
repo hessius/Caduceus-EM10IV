@@ -648,6 +648,8 @@ TARGETS = {
     "step4_data": ["safety_step4_data"],
     "rec_limit": ["feature_rec_limit"],
     "filename_us": ["feature_filename_us"],
+    "del_yes": ["feature_del_yes"],
+    "movie_s2": ["feature_movie_s2"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
@@ -769,6 +771,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "exif_name": "feature_exif_name", "rec_limit": "feature_rec_limit", "filename_us": "feature_filename_us",
     "focus_ring": "feature_focus_ring", "lens_info": "feature_lens_info", "ev_iso_step": "feature_ev_iso_step",
     "peaking_page": "feature_peaking_page", "nf_look": "feature_nf_look",
+    "del_yes": "feature_del_yes", "movie_s2": "feature_movie_s2",
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -817,7 +820,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
-                                            "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look")]
+                                            "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "del_yes", "movie_s2")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
@@ -1508,7 +1511,16 @@ def main():
     ap.add_argument("--no-nf-look", action="store_true", help="With --release: leave out feature_nf_look")
     ap.add_argument("--panapring", action="store_true",
                     help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
-                         "Opt-in, off by default (not camera-tested)")
+                         "On by default for full-art / full-ux in layout v2 from v0.5.2 (camera-tested only with the DJI 15 mm, #127)")
+    ap.add_argument("--no-panapring", action="store_true", help="With --release: leave out feature_panapring")
+    ap.add_argument("--del-yes", action="store_true",
+                    help="With --release: add feature_del_yes (#155: single-picture Erase prompt opens on Yes, 1 byte in place). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-del-yes", action="store_true", help="With --release: leave out feature_del_yes")
+    ap.add_argument("--movie-s2", action="store_true",
+                    help="With --release: add feature_movie_s2 (#156: shutter button always starts/stops recording in Video mode, "
+                         "REC no longer does there; 3 x 2 B in place). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-movie-s2", action="store_true", help="With --release: leave out feature_movie_s2")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1525,7 +1537,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and args.ux not in DIAGNOSTIC_UX and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look"):
+    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "del_yes", "movie_s2"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1579,6 +1591,12 @@ def main():
                 args.xpan = True
             if not args.no_movie_log:
                 args.movie_log = True
+            if not args.no_panapring:
+                args.panapring = True
+            if not args.no_del_yes:
+                args.del_yes = True
+            if not args.no_movie_s2:
+                args.movie_s2 = True
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
