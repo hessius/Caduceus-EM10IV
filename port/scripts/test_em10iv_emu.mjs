@@ -436,6 +436,11 @@ async function testBtnFn() {
   const REC = ['rec:down', 'wait:250', 'rec:up', 'wait:400'], OK = ['ok', 'wait:500'];
   const HOOKS = '0x60cdbeb7,0x60cdc32e,0x60cec03a,0x60cec66f,0x60ce8c83,0x60cd760e,0x60cd76d2';   // 0x60cdbeb7: d0 = action
   const RAW = '0x60cf1535,';
+  // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
+  const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
+  const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
+  const ACTS = [0x7c01, 0x7c02].slice(0, nActs);                // Border, Log (both modules in the test recipe)
+  const SHUTTER_ROW = btnEdits.some((e) => /sid 789 row labels/.test(e.why));
   const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
   const run = async (name, { patched = true, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
@@ -494,9 +499,9 @@ async function testBtnFn() {
       assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
-    const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, 3200];
+    const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, 3200];
     const seen = new Set();                                       // walk the whole Delete picker, one OK per entry
-    for (let i = 0; i < 12; i++) seen.add(set(572, ['down']));
+    for (let i = 0; i < LIST.length + 1; i++) seen.add(set(572, ['down']));
     assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
     let v = val(572);
     for (let i = 0; i < 12 && v !== 88; i++) v = set(572, ['down']);
@@ -590,6 +595,37 @@ async function testBtnFn() {
   const me = await run('multi_exp', { sets: both, keys: [...DEL, ...SCP], events: false, poke: ['write:0x60ccc46b=8001dfe01c'] });
   assert.ok(me[0].includes('0x60cec03a') && !me[0].includes('0x60cdbeb7'), `multiple exposure: Delete must stay stock: ${me[0]}`);
   assert.ok(me[4].includes('0x60cdbeb7:0x0000001e'), 'multiple exposure: SCP assignment still runs');
+  // 6. test2 Caduceus actions (Delete / SCP): each press toggles its setting and back; the press is swallowed (no SCP, no stock Delete)
+  if (nActs === 2) {
+    await withEmuSession('btn_fn_actions', [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn actions ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const put = (sid, v) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
+      st('wait:3000');
+      put(572, 0x7c01); put(573, 0x7c01);
+      st('SET:878=3'); st('wait:300');
+      assert.equal(val(878), 3, 'border style 3 set');
+      const seq = [];
+      for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(878), h, st('read:0x61bfe2cc:2').hex]); }
+      log(`  border action P: ${JSON.stringify(seq)}`);
+      assert.deepEqual(seq.map((x) => x[0]), [0, 3, 0, 3], 'Border action: Delete / SCP toggle sid 878 off and back to the previous style');
+      assert.ok(seq.every((x) => x[1] === 0 && x[2] === '0051'), 'Border action: stock Delete / SCP handlers must not run, live view stays (0x5100)');
+      put(572, 0x7c02);
+      const v111 = val(111);
+      for (const k of DEL) st(k);
+      assert.equal(val(111), v111, 'Log action in still mode: no change (Video only)');
+      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
+      put(572, 0x7c02);
+      const m0 = val(111), got = [];
+      for (let i = 0; i < 2; i++) { for (const k of DEL) st(k); got.push(val(111)); }
+      log(`  log action movie: start ${m0} -> ${got}`);
+      assert.notEqual(got[0], m0, 'Log action must change sid 111 in Video mode');
+      assert.equal(got[1], m0, 'second Log press must restore the previous picture mode');
+      assert.equal(st('read:0x61bfe2cc:2').hex, '0053', 'movie standby kept');
+      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = On');
+    });
+    log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
+  }
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
 
@@ -656,15 +692,18 @@ async function testDelYes() {
 async function testMovieS2() {
   log('\n## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)');
   const EDITS = process.env.E140_MS2_EDITS || path.join(BUILD_DIR, 'movie_s2/edits.json');
-  const SITES = [0x60cce3ff, 0x60ccea1a, 0x60ccec10, 0x60cce40a, 0x60ccea25, 0x60ccec1b];
+  // sid 789 tests bne -> beq (stored 0 = On), key_1st stores -> nop nop
+  const SITES = { 0x60cce3ff: 'c811', 0x60ccea1a: 'c811', 0x60ccec10: 'c810', 0x60cce40a: 'cbcb', 0x60ccea25: 'cbcb', 0x60ccec1b: 'cbcb' };
   // ctrlRelease 0x607895d1 at 0x607895f5: d2 = key_1st, d3 = key_2nd, a2 = key_movie (S1 = 2, S2 = 3, REC = 11)
-  const regs = async (name, edits) => {
+  let st789Value = null;
+  const regs = async (name, edits, pre = []) => {
     const seen = new Set();
     await withEmuSession(name, edits, {}, async (s) => {
       const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name} ${x} failed`); return r; };
       st('wait:1500');
-      if (edits.length) for (const a of SITES) assert.equal(st(`read:0x${a.toString(16)}:2`).hex, 'cbcb', `bytes at 0x${a.toString(16)}`);
-      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500']) st(t);
+      if (edits.length && !pre.length) st789Value = st('setting:789').setting.value;
+      if (edits.length) for (const [a, b] of Object.entries(SITES)) assert.equal(st(`read:0x${(+a).toString(16)}:2`).hex, b, `bytes at 0x${(+a).toString(16)}`);
+      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', ...pre]) st(t);
       st('trace:0x607895f5');
       for (const t of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']) {
         for (const h of st(t).hits || []) seen.add([h.regs.d2, h.regs.d3, h.regs.a2].map((v) => parseInt(v, 16)).join(','));
@@ -679,7 +718,12 @@ async function testMovieS2() {
     `Video registration must be (2,0,3), not (0,0,3): S1 half-press AF kept, S2 movie trigger; got ${ours} (stock ${stock})`);
   assert.deepEqual(ours.filter((x) => x !== '2,0,3').sort(), stock.filter((x) => x !== '2,3,11').sort(),
     `only the Video trigger registration may differ from stock: ours ${ours}, stock ${stock}`);
-  log(`- movie_s2: PASS (6 sites read back cb cb; Video mode registers (key_1st, key_2nd, key_movie) = ${ours.join(' / ')}, stock ${stock.join(' / ')}; menu + S1/S2 ok) (emulator-only, no video recording)`);
+  // option Off (stored 1 through the validator): stock registration, REC is the movie trigger again
+  assert.equal(st789Value, 0, 'sid 789 must start at its stock default 0 (= option On)');
+  const off = await regs('movie_s2_off', [EDITS], ['SET:789=1', 'wait:300']);
+  assert.deepEqual(off.sort(), [...stock].sort(), `option Off (789 = 1) must register as stock: ${off}, stock ${stock}`);
+  log(`- movie_s2 Off (789 = 1): stock registration ${off.join(' / ')}: PASS`);
+  log(`- movie_s2: PASS (6 sites read back; Video mode registers (key_1st, key_2nd, key_movie) = ${ours.join(' / ')}, stock ${stock.join(' / ')}; menu + S1/S2 ok) (emulator-only, no video recording)`);
 }
 
 async function testSafetyStep5() {
