@@ -429,6 +429,10 @@ RELOC_WINDOWS = [
     (0x61225000, 0x61227000, "feature_sec6_ext"),
 ]
 RELOC_WINDOW = RELOC_WINDOWS[0][:2]
+# v0.5.2: second allocator window in the Section 1 extension (helpers["reloc1"], None without feature_sec1_ext).
+# Code there needs no gate for a hook site in any of Sec 1..9 (copied first). `reloc` above keeps its Sec 6 window, so
+# the placement of existing modules (and committed recipes) does not change.
+RELOC1_WINDOW = section_gate.SEC1_EXT_CODE
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
@@ -458,6 +462,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
                     if need in mod_names), None) if layout == "v2" else None,
+        reloc1=(ml.SectionTailAllocator(*RELOC1_WINDOW, align=4)
+                if layout == "v2" and "feature_sec1_ext" in mod_names else None),
     )
     for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
@@ -510,6 +516,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
                                  sec1_ext_bytes=(sec1_ext_end - section_gate.SEC1_EXT[0]) if sec1_ext_end else 0)
     if helpers["reloc"] is not None:
         _check_reloc(helpers["reloc"], all_edits)
+    if helpers["reloc1"] is not None and "feature_sec1_probe" not in mod_names:   # the probe fills the whole range
+        _check_reloc(helpers["reloc1"], all_edits)
     spec = {
         "camera": "E140",
         "modules": mod_names,
