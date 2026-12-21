@@ -129,7 +129,7 @@ cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
 mods = ${JSON.stringify(spec.modules)}
 helpers = dict(
     assemble_asm=b.assemble_asm, assemble_multi_asm=b.assemble_multi_asm,
-    audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms,
+    audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms, audit_no_image_stores=b.audit_no_image_stores,
     objdump=b.OBJDUMP, ROOT=b.ROOT, version='0.5', film_entry='both', selected_modules=set(mods), symbols={}, layout='v2',
     reloc=b.ml.SectionTailAllocator(*b.RELOC_WINDOW, align=4),
     reloc1=b.ml.SectionTailAllocator(*b.RELOC1_WINDOW, align=4) if 'feature_sec1_ext' in mods else None,
