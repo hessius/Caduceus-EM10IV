@@ -485,7 +485,8 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       /^PASS sid 0000023d = 00000c80$/, /^INFO crash marks 00000000$/, /^PASS card readback$/]) {
       if (!fails) assert.ok(lines.some((l) => want.test(l)), `missing ${want} in:\n${text}`);
     }
-    assert.equal(lines.filter((l) => /^(PASS|FAIL) r/.test(l)).length, ranges.length, 'one line per range');
+    const n = ranges.length.toString(16).padStart(8, '0'), badN = (fails ? 1 : 0).toString(16).padStart(8, '0');
+    assert.ok(lines.includes(`${fails ? 'FAIL' : 'PASS'} ranges ${n} bad ${badN}`), `range summary:\n${text}`);
     return lines;
   };
 
@@ -500,17 +501,24 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     for (const x of ['s1', 'wait:1000', 's2', 'wait:2500', 'play', 'wait:1500', 'play', 'wait:1500', 'menu', 'wait:800',
       'right', 'down', 'down', 'right', 'wait:500', 'menu', 'menu', 'menu', 'wait:800', 's1', 'wait:1000',
       'switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 'switch:mode_dial=2', 'wait:3000']) st(x);
+    // a non-default value must be reported: 3200 alone could be ca_get_setting's error fallback in this task
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 5, a0: 0, a1: 88 } });
+    st('wait:500');
+    assert.equal(st('setting:572').setting.value, 88);
     rerun();
   } });
-  check(used.text, '00000003', 0);
+  assert.match(used.text, /\r\nPASS sid 0000023c = 00000058\r\n/, used.text);
+  assert.match(used.text, /^CADUCEUS SELFTEST RUN 00000003 /);
+  assert.match(used.text, /fail 00000000\r\n$/, used.text);
   log('- second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS');
 
   const at = Number(blobEdit.addr) + blob.indexOf('INFO looks not loaded');
   const hit = ranges.findIndex(([a, n]) => at >= Number(a) && at < Number(a) + n);
   assert.ok(hit >= 0, 'corrupted byte must lie in a range');
   const bad = await run('corrupt', { after: (st, rerun) => { st(`write:0x${at.toString(16)}=4a`); rerun(); } });
-  const fl = check(bad.text, '00000002', 1).find((l) => l.startsWith('FAIL '));
-  assert.ok(fl.startsWith(`FAIL r${hit.toString(16).padStart(2, '0')} ${ranges[hit][0].slice(2)}+`), fl);
+  // the range line and the range summary
+  const fl = check(bad.text, '00000002', 2).find((l) => l.startsWith('FAIL r'));
+  assert.ok(fl.startsWith(`FAIL r${hit.toString(16).padStart(4, '0')} ${ranges[hit][0].slice(2)}+`), fl);
   log(`- one byte changed in RAM: exactly that range fails (${fl}): PASS`);
 
   const none = await run('absent', { input: null });
@@ -521,6 +529,16 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
   assert.match(nolooks.text, /\r\nINFO looks not loaded, state 000000ff\r\n/, nolooks.text);
   assert.match(nolooks.text, /fail 00000000\r\n$/, nolooks.text);
   log('- no LOOKS.BIN: INFO line, fail 0: PASS');
+  const MIN = tp('selftest_min.json');
+  const m = runCmd('python3', ['port/scripts/build_em10iv.py', '--module', 'feature_sec1_ext', 'feature_sd_loader', 'feature_selftest', '--emit-edits', MIN]);
+  if (m.status !== 0) throw new Error(`selftest minimal build failed:\n${m.stdout}\n${m.stderr}`);
+  const out = tp('selftest_min.txt'), cad = tp('selftest_min_cad.txt');
+  for (const f of [out, cad]) try { fs.unlinkSync(f); } catch {}
+  await withEmuSession('selftest_min', [MIN], { cardPuts: [looks, ['EM10MOD\\SELFTEST.TXT', empty], ['EM10MOD\\DEBUG.TXT', DEBUG_TRIGGER]],
+    cardGets: [['EM10MOD\\SELFTEST.TXT', out], ['EM10MOD\\CADLOG.TXT', cad]] }, async (s) => { assert.equal(s.step('wait:3000').ok, true); });
+  assert.match(fs.readFileSync(out, 'latin1'), /^CADUCEUS SELFTEST RUN 00000001 [\s\S]*fail 00000000\r\n$/);
+  assert.match(fs.readFileSync(cad, 'latin1'), /^E140 C=000001FF/, 'the stub must go on to debug_log');
+  log('- build without crash_log: stub runs the test and goes on to debug_log: PASS');
   log('- **feature_selftest: PASS** (emulator-only)');
 }
 

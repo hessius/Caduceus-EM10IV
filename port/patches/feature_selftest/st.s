@@ -1,7 +1,8 @@
 /* On-camera self-test -> C:\EM10MOD\SELFTEST.TXT (port/docs/v0.5.2_selftest.md).
  * Lives in the Section 1 extension: READ-ONLY at run time. All stores go to the malloc'ed buffer, the stack
  * and the once-per-boot byte P+255. Runs only when SELFTEST.TXT already exists. Never `clr aN`.
- * st_run is entered from sd_loader do_debug as `call st_run,[d2,d3,a2,a3],36` with a0 = P.
+ * st_run takes over sd_loader do_debug's `jmp cl_first` / `call debug_log` (a0 = a3 = P): it runs st_body and
+ * then jumps to that target (E140_NEXT) with the same stack and a0 = P.
  * Registers: a2 = buffer, a3 = text cursor, d2 = pass count, d3 = fail count.
  */
 .equ P_SD_STATE, 6
@@ -12,7 +13,8 @@
 .equ BUF, 8192
 .equ RB, 4096                   /* read-back half; also the text limit */
 .equ RUN_OFF, 22                /* strlen("CADUCEUS SELFTEST RUN ") */
-.equ TAB_MAX, 40
+.equ TAB_MAX, 320
+.equ MAX_FAIL, 16
 /* st_run locals after add -48,sp ((4..15) are left to callees) */
 .equ L_TMP, 12
 .equ L_P, 16
@@ -23,17 +25,23 @@
 .equ L_GOTB, 36
 .equ L_GOTA, 40
 .equ L_IDX, 44
+.equ L_BAD, 48
 
 .am33_2
 .text
 .global _start
 .global st_run
+.global st_body
 .global st_data
 .global st_tab
 
 _start:
 st_run:
-    add  -48,sp
+    call st_body,[d2,d3,a2,a3],36
+    mov  a3,a0
+    jmp  E140_NEXT
+st_body:
+    add  -56,sp
     mov  a0,(L_P,sp)
     cmp  0,a0
     beq  st_ret
@@ -115,11 +123,12 @@ st_run:
     mov  a0,(L_PTR,sp)
     clr  d0
     mov  d0,(L_IDX,sp)
+    mov  d0,(L_BAD,sp)
 st_range:
     mov  (L_IDX,sp),d0
     mov  (L_COUNT,sp),d1
     cmp  d1,d0
-    bcc  st_looks
+    bcc  st_ranges_done
     mov  (L_PTR,sp),a1
     mov  (a1),a0
     mov  (4,a1),d1
@@ -135,12 +144,18 @@ st_range:
     xor  d0,d1                    /* B ^ want */
     mov  (L_TMP,sp),d0
     or   d1,d0
-    mov  d0,(L_TMP,sp)
+    beq  st_next                  /* good ranges only show up in the summary line */
+    mov  (L_BAD,sp),d0
+    inc  d0
+    mov  d0,(L_BAD,sp)
+    cmp  MAX_FAIL,d0
+    bhi  st_next
+    mov  1,d0
     call st_verdict,[],4
     mov  s_r,a0
     call st_puts,[],4
     mov  (L_IDX,sp),d0
-    call st_hex2,[d2],8
+    call st_hex4,[d2],8
     mov  s_sp,a0
     call st_puts,[],4
     mov  (L_PTR,sp),a1
@@ -152,9 +167,6 @@ st_range:
     mov  (4,a1),d0
     asl  2,d0                     /* bytes */
     call st_hex8,[d2],8
-    mov  (L_TMP,sp),d0
-    cmp  0,d0
-    beq  2f
     mov  s_a,a0
     call st_puts,[],4
     mov  (L_GOTA,sp),d0
@@ -173,8 +185,9 @@ st_range:
     mov  (L_PTR,sp),a1
     mov  (12,a1),d0
     call st_hex8,[d2],8
-2:  mov  s_eol,a0
+    mov  s_eol,a0
     call st_puts,[],4
+st_next:
     mov  (L_PTR,sp),a0
     add  16,a0
     mov  a0,(L_PTR,sp)
@@ -182,6 +195,24 @@ st_range:
     inc  d0
     mov  d0,(L_IDX,sp)
     jmp  st_range
+
+st_ranges_done:
+    mov  (L_BAD,sp),d0
+    mov  (L_COUNT,sp),d1          /* an empty / out-of-bounds table is a failure too */
+    cmp  0,d1
+    bne  1f
+    mov  1,d0
+1:  call st_verdict,[],4
+    mov  s_ranges,a0
+    call st_puts,[],4
+    mov  (L_COUNT,sp),d0
+    call st_hex8,[d2],8
+    mov  s_bad,a0
+    call st_puts,[],4
+    mov  (L_BAD,sp),d0
+    call st_hex8,[d2],8
+    mov  s_eol,a0
+    call st_puts,[],4
 
     /* LOOKS.BIN buffer still valid */
 st_looks:
@@ -397,7 +428,7 @@ st_free:
     mov  a2,a0
     call E140_FREE,[],4
 st_ret:
-    add  48,sp
+    add  56,sp
     ret  [d2,d3,a2,a3],36
 
 /* st_write(a0 = buf, d0 = len) -> d0 = 0 ok, 1 failed. Frame [a2,a3],24: locals (16,sp) = len. */
@@ -460,10 +491,10 @@ st_puts:                        /* a0 = asciz, a3 = cursor; clobbers d1, a0 */
     bra  1b
 2:  ret  [],4
 
-st_hex2:                        /* low byte of d0 as 2 hex chars */
-    asl  24,d0
+st_hex4:                        /* low half of d0 as 4 hex chars */
+    asl  16,d0
     mov  d0,d1
-    mov  2,d2
+    mov  4,d2
     bra  st_hexd
 st_hex8:                        /* d0 as 8 hex chars; clobbers d0, d1 */
     mov  d0,d1
@@ -530,6 +561,8 @@ s_copied: .asciz "copied "
 s_p:      .asciz "INFO P "
 s_r:      .asciz "r"
 s_sp:     .asciz " "
+s_ranges: .asciz "ranges "
+s_bad:    .asciz " bad "
 s_plus:   .asciz "+"
 s_a:      .asciz " a="
 s_b:      .asciz " b="

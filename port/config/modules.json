@@ -539,7 +539,7 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 2400,
+      "estimated_bytes": 6900,
       "hooks": [
         "0x60e2755c",
         "0x60d9a1b6",
@@ -724,7 +724,7 @@
       "sections": [
         1
       ],
-      "estimated_bytes": 2400,
+      "estimated_bytes": 6900,
       "hooks": [],
       "description": "On-camera self-test (--selftest): if EM10MOD/SELFTEST.TXT exists, one run per boot overwrites it with checks of every changed byte range, LOOKS.BIN, two settings, crash marks and a card read-back. Code + table in the Section 1 extension, called from sd_loader. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_selftest.md)."
     },

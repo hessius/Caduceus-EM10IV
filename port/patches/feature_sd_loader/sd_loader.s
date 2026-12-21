@@ -228,15 +228,21 @@ sd_gate:
     call looks_load,[d2,d3,a2,a3],36
 
 do_debug:
-.if ENABLE_SELFTEST
     mov  a3,a0
-    call E140_ST_RUN,[d2,d3,a2,a3],36      /* SELFTEST.TXT (feature_selftest, Sec 1 ext) */
-.endif
-    mov  a3,a0
+/* feature_selftest: its stub (Sec 1 ext) takes this jmp / call, runs the self-test and jumps on to the stock
+   target with a0 = P, so this blob does not grow (entry_cc sits right behind it at 0x605b1e40). */
 .if ENABLE_CRASH_LOG
+.if ENABLE_SELFTEST
+    jmp  E140_ST_RUN
+.else
     jmp  E140_CL_FIRST
+.endif
+.else
+.if ENABLE_SELFTEST
+    call E140_ST_RUN,[d2,d3,a2,a3],36
 .else
     call debug_log,[d2,d3,a2,a3],36
+.endif
 .endif
 
 gate_exit:
