@@ -90,12 +90,11 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install numpy
-.venv/bin/python port/scripts/build_em10iv.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0
 ```
 
-On Windows, use `python` instead of `python3`, and `.venv/Scripts/` instead of `.venv/bin/`.
+This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
+On Windows, use `python` instead of `python3`.
 
 Your files are now in `dist/v0.5.0/`.
 

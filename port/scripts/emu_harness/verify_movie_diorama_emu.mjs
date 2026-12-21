@@ -8,6 +8,9 @@
  * and the shipped starter LOOKS.BIN: for all 16 slots, 4K and FHD 30p, reader B fps x repeat <= movie fps (30).
  * Also: pm 106 without an active look (no LOOKS.BIN) and gate closed = identical to stock; d3/a3/a2 survive the hook;
  * the hook site is a 5 B jmp to a gate in the Sec 1/2 tail (never Sec 7).
+ * Sound (port/docs/v0.5.1_diorama_sound.md): a stock rule forces sid 102 to 0 in these slots, which muted the clip. With an active look
+ * the user's own choice decides: 1/0/2 -> kind 1/2/1 and the recorder's Wav.mute_flg (0x603147f9 -> 0xa2734e68+560) 0/1/0;
+ * without a look the kind stays 3 (muted) for every choice.
  * E140_EDITS=<edits.json[,..]> uses given recipes (e.g. port/releases/v0.5.0-rc8/edits.json) instead of building.
  */
 import assert from 'node:assert/strict';
@@ -125,4 +128,37 @@ for (const r of mineLook.filter((x) => x.pm !== 106)) assert.equal(r.kind, stock
 console.log('[PASS] pm 106 without look, all pm without look and gate closed equal stock; d3/a2/a3 preserved; other pm kinds unchanged');
 if (fails.length) { console.log('[FAIL] frame rate x repeat exceeds the movie rate:\n  ' + fails.join('\n  ')); process.exit(1); }
 console.log('[PASS] 16 slots x {4K, FHD} 30p: reader B fps x repeat <= 30');
+
+// ---- 3. sound: user choice -> kind -> Wav.mute_flg in the Diorama slots ---------------------------------------------------
+async function sound(card) {
+  const s = await openSession({ model: 'E140', patch: EDITS, card, say: () => {} });
+  const out = [];
+  try {
+    const call = (o) => { const r = s.input({ type: 'debug', op: 'call', restore: true, ...o }); assert.equal(r.debug?.ok, true, JSON.stringify(r.debug)); return r.debug; };
+    const steps = (l) => { for (const t of l) assert.equal(s.step(t).ok, true, t); };
+    steps(['wait:800', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']);
+    for (let slot = 0; slot <= 12; slot++) {
+      steps(['ok', 'down', 'ok']);
+      if (PM[slot] !== 106) continue;
+      assert.equal(s.step('setting:111').setting.value, SID[slot]);
+      assert.equal(s.step('setting:102').setting.value, 0, 'stock rule: sid 102 = 0 while Diorama is selected');
+      const cfg = Buffer.alloc(16); cfg[0] = 8; cfg[1] = 30; cfg[2] = 106; cfg[5] = 30; cfg.writeUInt16LE(100, 8);
+      const M = [['0xa2734e52', cfg.toString('hex')], ['0xa2734ea2', '0000']];
+      for (const user of [1, 0, 2]) {
+        call({ fn: 0x602dae94, frame: [0, 4], restore: false, regs: { ...REG, d0: 102, d1: user, a0: 0 } });
+        const K = call({ fn: 0x60314c10, frame: [0xa0, 16], regs: { ...REG, d0: 106 }, mem: M, read: [['0xa2730f5c', 1]] });
+        assert.deepEqual(['d3', 'a2', 'a3'].map((k) => K.regs[k] >>> 0), [REG.d3, REG.a2, REG.a3].map((v) => v >>> 0), 'd3/a2/a3 changed');
+        const W = call({ fn: 0x603147f9, frame: [0xa0, 56], regs: REG, mem: [...M, ['0xa2730f5c', K.reads[0].hex]], read: [[hex(0xa2734e68 + 560), 2]] });
+        out.push([slot, user, parseInt(K.reads[0].hex, 16), Buffer.from(W.reads[0].hex, 'hex').readUInt16LE(0)].join('/'));
+        assert.equal(s.step('setting:102').setting.value, 0, 'sid 102 itself is not changed');
+      }
+      call({ fn: 0x602dae94, frame: [0, 4], restore: false, regs: { ...REG, d0: 102, d1: 1, a0: 0 } });
+    }
+    s.close();
+  } catch (e) { try { s.close(); } catch {} throw e; }
+  return out;
+}
+assert.deepEqual(await sound(withLooks), [11, 12].flatMap((n) => [`${n}/1/1/0`, `${n}/0/2/1`, `${n}/2/1/0`]), 'look active: slot/user/kind/mute');
+assert.deepEqual(await sound(noLooks), [11, 12].flatMap((n) => [1, 0, 2].map((u) => `${n}/${u}/3/1`)), 'no look: slot/user/kind/mute = stock Diorama');
+console.log('[PASS] slots 11/12 with a look: Movie Sound on/off/2 -> kind 1/2/1, Wav.mute_flg 0/1/0; without a look kind 3, muted (stock)');
 console.log('verify_movie_diorama_emu: PASS (emulator-only)');

@@ -14,7 +14,7 @@ Double-click the launcher for your system, or run it from a terminal:
 - Windows: **`Build Caduceus (Windows).bat`**
 - Linux: **`./build-caduceus-linux.sh`**
 
-On first run it sets up Python (a `.venv` folder with `numpy`). It finds and verifies the official stock
+It needs only Python 3.9 or newer (no venv, pip, `numpy` or internet). It finds and verifies the official stock
 firmware (in `firmware/stock/`, your Downloads folder, or `--stock PATH`), asks about the optional features
 (press Enter to keep the release's choice), and writes a ready-to-copy **`SD card files/`** folder:
 
@@ -44,6 +44,8 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Sharpness Off and the ART Sharpness row | Photos taken with a look in the Art menu get no in-camera sharpening. The Sharpness row in the same menu sets Off, Low, Med or the camera's own. | Always on (can't be turned off; choose **Camera** in the row for normal sharpening) | — | — |
 | Color Creator looks | The colour-only way to use each look: the Hue wheel picks the look (`Color: <name>` in the Picture Mode list, `C:<name>` in the Super Control Panel), Vividness/Highlight/Shadow adjust it, and the camera's own Sharpness applies. No grain or glow. | On by default | `--art-only` turns it off (Color Creator stays stock) | Answer **n** to "Color Creator looks" |
 | EXIF look name | Writes the active look's name to `ImageDescription` (`0x010E`) and `Caduceus <name>` to `UserComment` (`0x9286`) on both JPEG and ORF files (ART and Color Creator). Unassigned slots and stock modes stay untouched. | Always on (can't be turned off in installer; `--no-exif-name` from source) | — | — |
+| 9-hour video limit (v0.5.1) | Raises the 29-minute / 2-hour movie recording caps to 9 hours; the remaining-time estimate follows. 4 GB file split, battery and heat limits stay stock. | Always on (can't be turned off in installer; `--no-rec-limit` from source) | — | — |
+| `_` in Edit Filename (v0.5.1) | The file-name character picker offers `_` after `Z`. | Always on (can't be turned off in installer; `--no-filename-us` from source) | — | — |
 | Your own looks from the SD card | Loads `EM10MOD/LOOKS.BIN` (the starter pack, or your [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/) export) at start-up. Without the file the camera behaves as stock. | Always on (can't be turned off) | — | — |
 | Lowest shutter speed for Auto ISO | A Custom Menu D1 row under ISO-Auto Set keeps P and A modes at or above the speed you set, raising ISO first. **Auto** = stock. | Always on (can't be turned off; leave it on **Auto** for stock behaviour) | — | — |
 | Rear screen colour | Corrects a slight magenta cast on the rear display. Photos are unaffected. | Always on (can't be turned off) | — | — |
@@ -73,7 +75,7 @@ You need:
 - A **fully charged battery** (100%).
 - A **camera-formatted SD card**.
 - A second SD card (or folder) prepared as a **dedicated Stock Restore card** — label it.
-- A computer with **Python 3.9+** and `numpy`.
+- A computer with **Python 3.9+** (`numpy` is optional and only makes the build faster).
 - The official **E-M10 IV v1.1** firmware file (see below).
 
 ### Get and verify the stock firmware
@@ -99,7 +101,6 @@ The firmware is not distributed with this project.
 ### Option A — reproducible release edits (recommended, no toolchain)
 
 ```bash
-python3 -m pip install numpy
 python3 port/scripts/build_em10iv.py \
   --from-edits port/releases/v0.5.0/edits.json \
   --dist dist/v0.5.0
@@ -119,7 +120,7 @@ python3 port/scripts/build_em10iv.py --release v0.5.0 --film-entry full-ux --sha
 ```
 
 Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
-`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan` or `--no-movie-log` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page` or `--no-nf-look` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output

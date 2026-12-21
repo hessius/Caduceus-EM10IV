@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T09:44:45.874Z
+**Date:** 2026-12-21T07:07:02.442Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 546145bcb5a1da852df7d1747d893ed15d12b1e9d397b1a2cf3286de8aea9948
-- Build 2 SHA256SUMS hash: 546145bcb5a1da852df7d1747d893ed15d12b1e9d397b1a2cf3286de8aea9948
+- Build 1 SHA256SUMS hash: 2e24a79dadb9034c5c0b4036ee33b43514ffab3a8a611fa39a0ed496c778b064
+- Build 2 SHA256SUMS hash: 2e24a79dadb9034c5c0b4036ee33b43514ffab3a8a611fa39a0ed496c778b064
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 42 targets (PASS)
-- clr aN instructions: 0 (PASS across 42 targets)
-- OE re-parse & checksum: PASS across 42 targets
+- Inter-section gap bytes: 0 across all 49 targets (PASS)
+- clr aN instructions: 0 (PASS across 49 targets)
+- OE re-parse & checksum: PASS across 49 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T09:48:07.761Z
+**Date:** 2026-12-21T07:09:04.443Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -31,9 +31,43 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 3. Stage 1: safety_step3_text (Version String)
 - safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
+- safety_step3_v051: PASS (fw_val hit 4x; Body='Caduceus', Version='0.5.1')
 
 ## 4. Stage 2: safety_step4_data (rec_limit Edit)
 - safety_step4: PASS (rec_limit(6) == 7200s; menu + S1/S2 ok)
+
+## 4b. feature_rec_limit (#143: 29 min / 2 h -> 9 h)
+- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; remaining / elapsed time exact 0..32400 s; menu + S1/S2 ok)
+
+## 4c. feature_filename_us (#42: '_' in Edit Filename)
+- filename_us: PASS (list ...XYZ_, 8 counts 38, padding byte unread on boot/menu/capture, JPG written)
+
+## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
+- focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
+
+## 4e. feature_ev_iso_step (#145: EV Step row in Custom Menu D1)
+- ev_iso_step: PASS (D1 count 6 + list @0x612295b8; EV Step row changes setting:64 and back; menu + S1/S2 ok)
+
+## 4f. feature_lens_info (#145: Lens Info Settings row in Custom Menu A)
+- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)
+
+## 4g. feature_peaking_page (#145: Peaking page, rows 566/756/757)
+- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)
+
+## 4h. feature_nf_look (#146: per-look Noise Filter row, capture getter site 0x602b7141)
+  [PASS] bytes: sid 879 -> 0xF5F1[12], validator [0..4], state 0x18d -> popup 0x78, site 0x602b7141 -> gate 0x602100f6 -> nf_get 0x6122af00
+  [PASS] nr0_art1: Look/Off/Low/Std/Camera -> 1/-2/-1/0/1
+  [PASS] nr1_art1: Look/Off/Low/Std/Camera -> -1/-2/-1/0/1
+  [PASS] nr2_art1: Look/Off/Low/Std/Camera -> -2/-2/-1/0/1
+  [PASS] nr6_art1: Look/Off/Low/Std/Camera -> 0/-2/-1/0/1
+  [PASS] nr7_art1: Look/Off/Low/Std/Camera -> 1/-2/-1/0/1
+  [PASS] boot_mode: Look/Off/Low/Std/Camera -> 1/1/1/1/1
+  [PASS] art1_nolooks: Look/Off/Low/Std/Camera -> 1/1/1/1/1
+  [PASS] cc_hue0: Look/Off/Low/Std/Camera -> 1/1/1/1/1
+  [PASS] ART submenu draws "Noise Filter: Look" (9 rows down, last row)
+  [PASS] popup Look/Off/Low/Std/Camera -> sid 879 = 0xF5F1[12]; capture -2/-1/0/stock/-1 (Look + NR byte 1); [10]/[11] untouched
+  [PASS] S1/S2 after menu use
+- nf_look: PASS (bytes; Look/Off/Low/Std/Camera x NR byte 0/1/2/6/7; stock for non-ART, no LOOKS.BIN, Color Creator; popup commits 0xF5F1[12]; menu + S1/S2)
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
@@ -94,6 +128,10 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] 32-look pack: hue 0 -> look 0 (Synthetic 00)
     [PASS] 32-look pack: hue 12 -> look 12 (Synthetic 12)
     [PASS] 32-look pack: hue 29 -> look 29 (Synthetic 29)
+    [PASS] mono look Tri-X 400: CCM rows equal within 2/128 [42,64,22] (emulator-only)
+    [PASS] 32-look pack: hue 7 -> look 7 (Tri-X 400)
+    [PASS] mono look HP5 Plus: CCM rows equal within 2/128 [45,38,45] (emulator-only)
+    [PASS] 32-look pack: hue 8 -> look 8 (HP5 Plus)
   ALL 11 CORE + 12/30/32-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)
 - **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)
 
@@ -124,19 +162,11 @@ Generating canonical LOOKS.BIN fixtures...
   ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
-## Section 1 extension probe (docs/v0.5.2_sec1_ext_probe.md)
-[PASS] A/D: X:Y E:Y2 002; is_lv_mono 68 inputs and effect_key_map 5 inputs equal stock
-  [PASS] A: one changed word -> X:N B09, sticky
-  [PASS] last word erased -> X:N E:L9 B15
-  [PASS] B: late first call -> X:Y E:L9
-  [PASS] C: extension not loaded -> X:X E:N-, stock path only, capture and playback work
-sec1 probe: PASS (emulator-only)
-
 
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T09:48:07.761Z
+**Date:** 2026-12-21T07:09:04.443Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -157,7 +187,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
-- 255 variants, 0 mismatched (each == a direct source build)
+- 511 variants, 0 mismatched (each == a direct source build)
 - **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, --no-xpan/--no-movie-log/--no-border, and --xpan/--movie-log/--no-border == stored variants, no toolchain: PASS**
   [PASS] bytes: site 0x603be3fb -> gate 0x6055b756 -> ir_e 0x6122ad80
   [PASS] ir_swap_matrix: columns 0/2 swapped per row
@@ -202,7 +232,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T09:48:07.761Z
+**Date:** 2026-12-21T07:09:04.443Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -210,7 +240,7 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 31 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 33 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 2 committed recipes rebuild byte-identically from source
@@ -237,12 +267,17 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
   release audit: PASS negative: movie_rate window is exactly 5 B
-  early pools (Sec 1/7/2): 705 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  early pools (Sec 1/7/2): 731 B used of 3216 B, gates only (plus the 7 B xpan value list)
   exif_name (max stack): verify_exif_name_emu: PASS (emulator-only)
+  verify_nf_look_emu.mjs (max stack): verify_nf_look_emu: PASS (emulator-only)
+  verify_sharp_menu_emu.mjs (max stack): verify_sharp_menu_emu: PASS (emulator-only)
+  verify_border_emu.mjs (max stack): verify_border_emu: PASS (emulator-only)
   #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
   #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
   #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
@@ -258,10 +293,10 @@ Generating canonical LOOKS.BIN fixtures...
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 
-<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog: exit 0 -->
+<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T09:48:07.761Z
+**Date:** 2026-12-21T07:09:04.443Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -346,12 +381,28 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] 8. Decoder e140_crash.py: full C1+C2 dump, --spec symbolization, damaged/busy, TASKS verified: CPU0=142, CPU1=67, CPU2=28
 - **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)
 
+## Panasonic Aperture-Ring Support (feature_panapring, --panapring)
+  [PASS] static: Sec 1 @ 0x60210480 (744 B), AV @ 0x60435af0 -> gate 0x60210361
+  [PASS] RAM write-probe: 0xA2682CC8..0xA2682CD8 untouched by stock/Caduceus across LV/menu/S1/S2
+  [PASS] pana_cmd_tx_hook: E/T/K/X/Z set bit 0, A untouched, PANA_MAGIC initialized
+  [PASS] pana_pkt_parse_hook: 0x8000 A-stop, 512 valid, >4096 invalid, a3+=2
+  [PASS] pana_rx_len & pana_init_clr_hook: +2 pass, d1-2 strip+lock, <d1-2 bail 25863, init clear OK
+  [PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock
+- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)
+
 
 ## Summary
 - Deterministic build: **PASS**
 - Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
 - safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
 - safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
+- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**
+- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**
+- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**
+- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**
+- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)
+- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**
+- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
@@ -362,6 +413,6 @@ Generating canonical LOOKS.BIN fixtures...
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 - #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
 - #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
-- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)
+- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import re
 import struct
+import functools
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -134,9 +136,15 @@ JMP_TEMPLATES = {
     0x602B6F86: ("capture Sharpness getter -> sh_get",
                  "call 0x6005e96f,[d2,d3],12",
                  "call 0x6005e96f,[d2,d3],12\n jmp 0x602b6f8d"),
+    0x602B7141: ("capture Noise Filter getter -> nf_get (#146)",
+                 "call 0x6005e96f,[d2,d3],12",
+                 "call 0x6005e96f,[d2,d3],12\n jmp 0x602b7148"),
     0x60310CB4: ("cap_exif_setup copyright getter -> ex_get",
                  "call 0x6005e96f,[d2,d3],12",
                  "call 0x6005e96f,[d2,d3],12\n jmp 0x60310cbb"),
+    0x60435AF0: ("panapring AE Av getter -> pana_av_hook",
+                 "call 0x6005e96f,[d2,d3],12",
+                 "call 0x6005e96f,[d2,d3],12\n jmp 0x60435af7"),
     0x60C50D86: ("atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)",
                  "call 0x6135efd0,[d2,d3,a2,a3],32",
                  "call 0x6135efd0,[d2,d3,a2,a3],32\n jmp 0x60c50d8d"),
@@ -262,14 +270,23 @@ def _free_ranges(edits: list[dict], have_ext: bool, pools=None, selected=()) -> 
     return res
 
 
-def _disasm(objdump: Path, blob: bytes, base: int) -> list[str]:
-    """objdump text of blob at base, one normalised instruction per entry."""
+def _objdump_text(objdump: Path, blob: bytes, base: int) -> str:
+    """Raw objdump text; cached per process (it depends on the bytes and base alone, and release builds repeat most of them)."""
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "b.bin"
         p.write_bytes(blob)
-        txt = subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
+        return subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
                               f"--adjust-vma={base:#x}", str(p)],
                              capture_output=True, text=True, check=True).stdout
+
+
+if not os.environ.get("CADUCEUS_NO_ASM_CACHE"):
+    _objdump_text = functools.lru_cache(maxsize=None)(_objdump_text)
+
+
+def _disasm(objdump: Path, blob: bytes, base: int) -> list[str]:
+    """objdump text of blob at base, one normalised instruction per entry."""
+    txt = _objdump_text(objdump, bytes(blob), base)
     out = []
     for line in txt.splitlines():
         m = re.match(r"^\s*[0-9a-f]+:\s+[0-9a-f ]+?\t(.*)$", line)
@@ -425,11 +442,7 @@ _STOP = {"jmp", "bra", "ret", "retf", "rets", "rti"}
 
 
 def _sweep(objdump: Path, blob: bytes, base: int) -> dict[int, tuple[str, str]]:
-    with tempfile.TemporaryDirectory() as td:
-        p = Path(td) / "b.bin"
-        p.write_bytes(blob)
-        txt = subprocess.run([str(objdump), "-b", "binary", "-m", "am33-2", "-D",
-                              f"--adjust-vma={base:#x}", str(p)], capture_output=True, text=True, check=True).stdout
+    txt = _objdump_text(objdump, bytes(blob), base)
     out = {}
     for line in txt.splitlines():
         m = _INSN.match(line)

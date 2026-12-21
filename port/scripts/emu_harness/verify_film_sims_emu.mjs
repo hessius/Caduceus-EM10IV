@@ -368,8 +368,8 @@ function checkLookPipeline(r, look, tag) {
  * boundary + interior indices, then confirms an out-of-range hue still falls
  * back to 100% stock and that look 0 still applies afterwards (no wedge).
  */
-async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRange, metaN = n }) {
-  const looksPath = path.join(FIXTURES_DIR, file);
+async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRange, metaN = n, monoNames = [], looksPath: looksPathOpt }) {
+  const looksPath = looksPathOpt || path.join(FIXTURES_DIR, file);
   const looksBytes = fs.readFileSync(looksPath);
   const looks = parseLooksRecords(looksBytes);
   assert.equal(looks.length, n, `${file} must contain ${n} looks`);
@@ -401,6 +401,18 @@ async function verifyMultiLookSession(fsApplyAddr, { file, n, indices, outOfRang
       assert.ok(idx < n, `test index ${idx} must be < n=${n}`);
       const r = runDevPipeline(s, fsApplyAddr, { hueSid: idx });
       checkLookPipeline(r, looks[idx], `${n}-look idx ${idx} (${looks[idx].name})`);
+      if (monoNames.includes(looks[idx].name)) {
+        // #151: identical packed CCM rows at output+80 => R=G=B (true mono). Emulator-only.
+        const m = r.ccmU16;
+        for (const row of [1, 2]) {
+          // Stock ccm_pack quantises off-diagonals to even values, so rows can differ by <=2/128 (~1.5%).
+          for (let c = 0; c < 3; c++) {
+            const d = Math.abs(((m[row * 3 + c] << 16) >> 16) - ((m[c] << 16) >> 16));
+            assert.ok(d <= 2, `${looks[idx].name} CCM row ${row} col ${c} differs from row 0 by ${d} (not mono)`);
+          }
+        }
+        console.log(`  [PASS] mono look ${looks[idx].name}: CCM rows equal within 2/128 ${JSON.stringify(m.slice(0, 3))} (emulator-only)`);
+      }
       expectedHsl++;
       expectedApply++;
       const pNow = readHeapP(s);
@@ -735,6 +747,14 @@ async function main() {
     file: 'valid_v4_32.bin',
     n: 32,
     indices: [0, 12, 29],
+  });
+  // #151: starter pack Tri-X 400 (7) / HP5 Plus (8) must give identical CCM rows.
+  const starterPath = tp('e140_starter_looks.bin');
+  const gen = spawnSync('python3', ['port/scripts/make_starter_looks.py', '--out', starterPath], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(gen.status, 0, `make_starter_looks failed: ${gen.stderr}`);
+  await verifyMultiLookSession(fsApplyAddr, {
+    file: 'starter', looksPath: starterPath, n: 32, indices: [7, 8],
+    monoNames: ['Tri-X 400', 'HP5 Plus'],
   });
   console.log('ALL 11 CORE + 12/30/32-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)');
 }

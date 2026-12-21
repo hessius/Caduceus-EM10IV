@@ -69,10 +69,12 @@ const baseImm = need(0x60e89904, 'popup base imm');
 const tblAt = Buffer.from(baseImm.new, 'hex').readUInt32LE(0);
 const cnt = parseInt(need(0x60e89919, 'popup count imm').new, 16);
 const hasSharp = spec.modules.includes('feature_sharp_off');
-assert.equal(cnt, 115 + (hasSharp ? 1 : 0) + 1, 'popup count');
+const hasNf = spec.modules.includes('feature_nf_look');   // #146 appends its descriptor after Border
+assert.equal(cnt, 115 + (hasSharp ? 1 : 0) + 1 + (hasNf ? 1 : 0), 'popup count');
 const tbl = Buffer.from(need(tblAt, 'relocated popup table').new, 'hex');
 assert.equal(tbl.length, cnt * 24);
-const lastDesc = tbl.subarray((cnt - 1) * 24);
+const borderAt = 115 + (hasSharp ? 1 : 0);
+const lastDesc = tbl.subarray(borderAt * 24, (borderAt + 1) * 24);
 assert.equal(lastDesc.readUInt32LE(0), 0x77, 'descriptor 0x77 appended');
 assert.equal(lastDesc.readUInt32LE(8), 11, 'descriptor 0x77: 11 values');
 
