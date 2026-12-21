@@ -50,8 +50,10 @@ SEC1_EXT = (0x60210800, 0x60220800)   # copied with section 1 when feature_sec1_
 # Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
 # so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
 # in sections loading no earlier, but only in builds that select its module. The Sec 1 extension was intact on camera in
-# v0.5.0-probe-space and v0.5.2-probe1 (docs/v0.5.2_sec1_ext_probe.md). It is no gate pool or relocation window yet
-# (comes with the v0.5.2 button work). The edit audit allows bytes there only when feature_sec1_ext is selected.
+# v0.5.0-probe-space and v0.5.2-probe1 (docs/v0.5.2_sec1_ext_probe.md). Its use: SEC1_EXT_GATES (gate pool) and
+# SEC1_EXT_CODE (module code, `helpers["reloc1"]` in build_em10iv.py). The edit audit allows bytes there only when feature_sec1_ext is selected.
+SEC1_EXT_GATES = (0x60210880, 0x60211000)   # v2 gate pool (0x60210800..0x60210880 = sentinel + reserve)
+SEC1_EXT_CODE = (0x60211000, 0x60220800)    # allocator window for module code/data (build_em10iv.RELOC1_WINDOW)
 SECTION_EXTS = {
     1: (SEC1_EXT[0], SEC1_EXT[1], "feature_sec1_ext"),
     6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),
@@ -319,6 +321,7 @@ POOLS_V2 = [
     (6, 0x6122B000, 0x6122BC00, "feature_sec6_ext"),
     (2, 0x6055B690, 0x6055B800),
     (7, 0x61378C68, 0x61379000),
+    (1, *SEC1_EXT_GATES, "feature_sec1_ext"),     # before the Sec 1 tail, so the scarce tail stays free
     (1, 0x60210078, 0x60210800),
 ]
 

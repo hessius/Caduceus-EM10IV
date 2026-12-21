@@ -713,6 +713,23 @@
       "estimated_bytes": 6,
       "hooks": [],
       "description": "Shutter starts/stops recording in Video mode (#156, build option --movie-s2, default on in layout v2 full releases): 3 x 2 B in place skip the sid 789 test in the movie trigger registration; REC no longer starts/stops in Video mode."
+    },
+    "feature_btn_fn": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        6
+      ],
+      "estimated_bytes": 320,
+      "hooks": [
+        "0x60f57978"
+      ],
+      "description": "#159/#158: Delete and SCP buttons as rows of Custom Menu B -> Button Function (sids 572/573, default Off = stock); ca_dispatch wrapper + lists in the Section 1 extension. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_buttons.md)."
     }
   }
 }

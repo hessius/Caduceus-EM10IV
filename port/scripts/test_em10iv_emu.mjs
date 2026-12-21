@@ -425,6 +425,159 @@ async function testPeakingPage() {
   log('- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)');
 }
 
+// #159/#158 feature_btn_fn: Delete and SCP buttons as rows of Button Function (sids 572/573). Off = the stock trace; an assigned
+// value = the trace REC gives with the same value on stock; OK, playback, menus and unknown values stay stock (docs/v0.5.2_buttons.md).
+// Values written past the menu (REC too) go back to the default when the dial turns, so `run` sets them after the turn.
+async function testBtnFn() {
+  log('\n## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)');
+  const EDITS = path.join(BUILD_DIR, 'btn_fn/edits.json');
+  const IDX = { 47: 0, 48: 1, 49: 2, 573: 3, 572: 5 };          // index in property 0xecc2
+  const DEL = ['delete:down', 'wait:250', 'delete:up', 'wait:400'], SCP = ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:400'];
+  const REC = ['rec:down', 'wait:250', 'rec:up', 'wait:400'], OK = ['ok', 'wait:500'];
+  const HOOKS = '0x60cdbeb7,0x60cdc32e,0x60cec03a,0x60cec66f,0x60ce8c83,0x60cd760e,0x60cd76d2';   // 0x60cdbeb7: d0 = action
+  const RAW = '0x60cf1535,';
+  const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
+  // One session: `pre` steps, then settings, then keys; returns one line per key step.
+  const run = async (name, { patched = true, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
+    let out = [];
+    await withEmuSession(`btn_fn_${name}`, patched ? [EDITS] : [], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn ${name}: ${x} failed: ${JSON.stringify(r).slice(0, 300)}`); return r; };
+      st('wait:3000');
+      for (const x of pre) st(x);
+      for (const [sid, v] of Object.entries(sets)) {
+        s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
+        assert.equal(st(`setting:${sid}`).setting.value, v, `${name}: setting ${sid} not stored`);
+      }
+      for (const x of poke) st(x);
+      st(`trace:${events ? RAW : ''}${HOOKS}`);
+      for (const k of keys) {
+        const r = st(k);
+        out.push([k.startsWith('wait') ? 'wait' : k.split(':')[1] ?? k, r.gui, st('read:0x61bfe2cc:2').hex,
+          (r.hits || []).map((h) => `${rt(h.pc)}:${h.regs.d0}`).join(' ')].join(' | '));
+      }
+    });
+    return out;
+  };
+  const same = async (name, opt, stockOpt = {}) => {
+    const a = await run(name, opt), b = await run(`${name}_stock`, { ...opt, sets: {}, poke: opt.poke || [], ...stockOpt, patched: false });
+    assert.deepEqual(a, b, `btn_fn ${name}: must behave like stock`);
+    assert.ok(a.some((l) => l.includes(':0x')), `btn_fn ${name}: no event traced`);
+    return a;
+  };
+
+  // 1. menu rows, pickers and the values they store
+  await withEmuSession('btn_fn_menu', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn menu ${x} failed`); return r; };
+    const val = (n) => st(`setting:${n}`).setting.value;
+    const ids = (seq) => {
+      const o = new Set();
+      st('trace:0x60d0c550');
+      for (const x of seq) for (const h of st(x).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+      st('trace:off');
+      return o;
+    };
+    st('wait:3000');
+    assert.deepEqual([val(572), val(573)], [3200, 3200], 'Delete / SCP must start at Off');
+    const page = ids(['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500']);
+    for (const id of [1267, 3602, 379, 828, 807]) assert.ok(page.has(id), `Button Function page must draw title ${id}`);
+    const set = (sid, moves) => {
+      const before = [47, 48, 49, 572, 573].map(val);
+      for (const x of ['right', 'wait:500', ...moves, 'wait:300', 'ok', 'wait:600']) st(x);
+      const after = [47, 48, 49, 572, 573].map(val), i = [47, 48, 49, 572, 573].indexOf(sid);
+      assert.deepEqual(after.filter((_v, k) => k !== i), before.filter((_v, k) => k !== i), `row ${sid} must change its own setting only`);
+      return after[i];
+    };
+    for (const x of ['down', 'down', 'down', 'wait:300']) st(x);
+    // the picker header must name the button too (stock 2322 / 1217 are the buttons of another body)
+    for (const [title, old, move] of [[828, 2322, 'down'], [807, 1217, 'up']]) {
+      const pick = ids(['right', 'wait:500']);
+      assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
+      for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
+    }
+    const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, 3200];
+    const seen = new Set();                                       // walk the whole Delete picker, one OK per entry
+    for (let i = 0; i < 12; i++) seen.add(set(572, ['down']));
+    assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
+    let v = val(572);
+    for (let i = 0; i < 12 && v !== 88; i++) v = set(572, ['down']);
+    assert.equal(v, 88, 'Delete = MF through the menu');
+    for (const x of ['down', 'wait:300']) st(x);
+    v = val(573);
+    for (let i = 0; i < 12 && v !== 568; i++) v = set(573, ['down']);
+    assert.equal(v, 568, 'SCP = Peaking through the menu');
+    for (const x of ['menu', 'menu', 'menu', 'menu', 'wait:600', 's1', 'wait:600']) st(x);
+    st('trace:0x60cdbeb7');
+    const acts = [...DEL, ...SCP].flatMap((k) => (st(k).hits || []).map((h) => parseInt(h.regs.d0, 16)));
+    assert.deepEqual(acts, [12, 30], 'menu-set values must run in live view (MF 12, Peaking 30)');
+  });
+  // stock offers REC (44) in another row only once the REC button holds something else; menu-set values survive the dial
+  await withEmuSession('btn_fn_menu_rec', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn rec ${x} failed`); return r; };
+    const vals = () => [48, 572].map((n) => st(`setting:${n}`).setting.value);
+    const next = ['right', 'wait:500', 'down', 'wait:300', 'ok', 'wait:600'];
+    for (const x of ['wait:3000', 'menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
+      'down', 'down', ...next, 'down', 'wait:300', ...next, ...next, 'menu', 'menu', 'menu', 'wait:600']) st(x);
+    assert.deepEqual(vals(), [106, 44], 'REC = Preview, then Delete = REC through the menu');
+    // stock itself shows the REC setting as Off in movie mode while it holds a still-only value (Preview), and puts it back
+    for (const [d, want] of [[2, [106, 44]], [4, [3200, 44]], [0, [106, 44]]]) {
+      for (const x of [`switch:mode_dial=${d}`, 'wait:4000', 's1', 'wait:1500']) st(x);
+      assert.deepEqual(vals(), want, `menu-set values after dial position ${d}`);
+    }
+  });
+  log('- rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)');
+
+  // 2. Off = stock, in P / S / movie standby
+  for (const [n, pre] of [['P', []], ['S', ['switch:mode_dial=2', 'wait:3000', 's1', 'wait:1500']],
+    ['movie', ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']]]) {
+    await same(`off_${n}`, { pre, keys: [...DEL, ...SCP] });
+    // 3. assigned: MF on Delete, Peaking on SCP
+    const a = await run(`set_${n}`, { pre, sets: { 572: 88, 573: 568 }, keys: [...DEL, ...SCP], events: false });
+    const acts = a.join(' ').match(/0x60cdbeb7:0x[0-9a-f]+/g).map((x) => parseInt(x.split(':')[1], 16));
+    assert.deepEqual(acts, [12, 30], `${n}: actions`);
+    assert.ok(!/60cec03a|60cec66f|60ce8c83/.test(a.join(' ')), `${n}: stock Delete / SCP handler must not run`);
+  }
+  log('- Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)');
+
+  // movie standby: the values stock turns to Off for REC there act as Off on Delete / SCP; the other eight run
+  const movie = ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'];
+  for (const v of [106, 84, 3474]) await same(`movie_still_only_${v}`, { pre: movie, sets: { 572: v, 573: v }, keys: [...DEL, ...SCP] });
+  for (const [v, act] of [[3453, 8], [44, 26], [85, 51], [88, 12], [3461, 52], [34, 29], [568, 30], [426, 20]]) {
+    const a = await run(`movie_${v}`, { pre: movie, sets: { 572: v }, keys: DEL, events: false });
+    assert.equal(parseInt(a[0].match(/0x60cdbeb7:(0x[0-9a-f]+)/)?.[1], 16), act, `movie: value ${v} on Delete must run action ${act} (as stock REC)`);
+  }
+  log('- movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS');
+
+  // 4. every offered value acts as on REC (stock firmware, same value on sid 48)
+  for (const v of [3453, 44, 106, 84, 85, 88, 3461, 34, 3474, 568, 426]) {
+    const ref = await run(`rec_${v}`, { patched: false, sets: { 48: v }, keys: REC, events: false });
+    for (const [b, sid, keys] of [['delete', 572, DEL], ['scp', 573, SCP]]) {
+      const got = await run(`${b}_${v}`, { sets: { [sid]: v }, keys, events: false });
+      assert.deepEqual(got, ref, `value ${v} on ${b} must act as on REC`);
+    }
+  }
+  log('- 11 values x Delete / SCP = the REC trace on stock: PASS');
+
+  // 5. what must not change
+  const both = { 572: 88, 573: 568 };
+  await same('ok', { sets: both, keys: OK });
+  await same('menu', { pre: ['menu', 'wait:800'], sets: both, keys: [...DEL, ...SCP] });
+  const play = await same('play', { pre: ['s1', 's2', 'wait:2500', 'play', 'wait:1500'], sets: both, keys: [...DEL, 'menu', 'wait:500', ...SCP] });
+  assert.ok(play.join(' ').includes('0x60cd760e'), 'playback Delete must reach the stock playback handler');
+  await same('unknown', { sets: { 572: 4001, 573: 1 }, keys: [...DEL, ...SCP] });
+  // a release lost to another state leaves the latch set: the next press clears it, so playback stays stock
+  const sym = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.find((e) => e.addr === '0x60f57978').new;
+  const wrap = parseInt(sym.match(/../g).reverse().join(''), 16);
+  const blob = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.find((e) => parseInt(e.addr, 16) === wrap).new;
+  const latch = wrap + blob.indexOf('7d0d2c006a00') / 2 - 32;     // bf_values - 32
+  await same('stale_latch', { pre: ['s1', 's2', 'wait:2500', 'play', 'wait:1500'], sets: both, keys: DEL,
+    poke: [`write:0x${latch.toString(16)}=03000000`] }, { poke: [] });
+  // multiple exposure in progress (forced: 0x60ccc46b returns 1): Delete keeps its stock job, SCP is still assigned
+  const me = await run('multi_exp', { sets: both, keys: [...DEL, ...SCP], events: false, poke: ['write:0x60ccc46b=8001dfe01c'] });
+  assert.ok(me[0].includes('0x60cec03a') && !me[0].includes('0x60cdbeb7'), `multiple exposure: Delete must stay stock: ${me[0]}`);
+  assert.ok(me[4].includes('0x60cdbeb7:0x0000001e'), 'multiple exposure: SCP assignment still runs');
+  log('- OK, menu, playback Delete, unknown values, stale latch, multiple exposure guard: PASS');
+}
+
 // #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs
 // verify_nf_look_emu.mjs on a dev build of caduceus_both_full_ux_nf_look (full-ux + --sharp-off + --nf-look).
 async function testNfLook() {
@@ -1458,6 +1611,7 @@ const TESTS = [
   ['testLensInfo', testLensInfo],
   ['testPeakingPage', testPeakingPage],
   ['testNfLook', testNfLook],
+  ['testBtnFn', testBtnFn],
   ['testSafetyStep5', testSafetyStep5],
   ['testSdLoader', testSdLoader],
   ['testFilmSims', testFilmSims],
@@ -1531,6 +1685,7 @@ async function main() {
     log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
     log('- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**');
     log('- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)');
+    log('- feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');
     log('- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');

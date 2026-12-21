@@ -1,0 +1,133 @@
+/* feature_btn_fn (#159, #158): Delete and SCP buttons become assignable.  E140 v1.1.
+ *
+ * bf_dispatch replaces the pointer to ca_dispatch (0x60cf1535) in its vtable slot 0x60f57978.
+ * Entry (calls): d0 = event, a0 = CA object, a1 = event record {event, original event, ..} on the caller's stack.
+ * ca_dispatch saves d2,d3,a2,a3, so all four are preserved here; it is entered by a tail jump with the stock
+ * d0/a0/a1 (or the rewritten event).
+ *
+ * In still live view (CA state 0x5100) or movie standby (0x5300) a Delete / SCP press whose setting (572 / 573)
+ * holds a value of bf_values other than Off is sent on as the press of the virtual button FN9 / FN10, in the same form
+ * stock gives REC and Fn. Anything else goes to ca_dispatch untouched. A latch pairs the release with the press.
+ * OK has its own event (0x0100001a) and is never tested here.
+ *
+ * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
+ * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
+ */
+	.am33_2
+	.text
+	.global _start
+	.global bf_dispatch
+	.equ EV_DEL,     0x01000026          /* press; +1 release */
+	.equ EV_SCP,     0x0100008a
+	.equ EV_ASSIGN,  0x0100006d          /* assignable button press; +1 release */
+	.equ EV_FN9,     0x01000048          /* +1 release; FN10 = +4 */
+	.equ CA_STATE,   172
+	.equ SID_DEL,    572
+	.equ SID_SCP,    573
+	.equ VAL_OFF,    3200
+_start:
+bf_dispatch:
+	movm	[d2,d3,a2,a3],(sp)
+	add	-12,sp                       /* (0,sp) return address of calls, (8,sp) event */
+	mov	d0,(8,sp)
+	mov	a0,a2
+	mov	a1,a3
+	mov	1,d2
+	mov	SID_DEL,d3
+	cmp	EV_DEL,d0
+	beq	.Lpress
+	cmp	EV_DEL+1,d0
+	beq	.Lrelease
+	mov	2,d2
+	mov	SID_SCP,d3
+	cmp	EV_SCP,d0
+	beq	.Lpress
+	cmp	EV_SCP+1,d0
+	beq	.Lrelease
+	bra	.Lstock
+
+.Lpress:
+	/* a press always starts clean: a release lost to another state must not rewrite a later one */
+	mov	bf_latch,a0
+	mov	(a0),d0
+	mov	d2,d1
+	not	d1
+	and	d1,d0
+	mov	d0,(a0)
+	mov	(CA_STATE,a2),d0
+	exthu	d0
+	cmp	0x5300,d0
+	beq	.Lread
+	cmp	0x5100,d0
+	bne	.Lstock
+	cmp	1,d2
+	bne	.Lread
+	/* stock Delete cancels a multiple exposure in progress (0x60cec03a): keep that */
+	call	E140_ME_BUSY,[d2],8
+	cmp	0,d0
+	bne	.Lread
+	call	E140_ME_ACTIVE,[d2,d3,a2],28
+	cmp	0,d0
+	bne	.Lstock
+.Lread:
+	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	VAL_OFF,d0
+	beq	.Lstock
+	/* unknown value (other firmware, damaged settings): stock */
+	mov	bf_values,a0
+.Lscan:
+	movhu	(a0),d1
+	cmp	0,d1
+	beq	.Lstock
+	add	2,a0
+	cmp	d0,d1
+	bne	.Lscan
+	/* movie standby: stock turns still-only values of REC / Fn to Off there; same here */
+	mov	(CA_STATE,a2),d1
+	exthu	d1
+	cmp	0x5300,d1
+	bne	.Lassigned
+	mov	bf_still_only,a0
+.Lstill:
+	movhu	(a0),d1
+	cmp	0,d1
+	beq	.Lassigned
+	add	2,a0
+	cmp	d0,d1
+	bne	.Lstill
+	bra	.Lstock
+.Lassigned:
+	mov	bf_latch,a0
+	mov	(a0),d0
+	or	d2,d0
+	mov	d0,(a0)
+	mov	EV_ASSIGN,d0
+	mov	EV_FN9,d1
+	bra	.Lrewrite
+
+.Lrelease:
+	mov	bf_latch,a0
+	mov	(a0),d0
+	mov	d0,d1
+	and	d2,d1
+	beq	.Lstock
+	xor	d2,d0
+	mov	d0,(a0)
+	mov	EV_ASSIGN+1,d0
+	mov	EV_FN9+1,d1
+.Lrewrite:
+	cmp	1,d2
+	beq	.Lstore
+	add	4,d1                         /* SCP -> FN10 */
+.Lstore:
+	mov	d0,(8,sp)
+	mov	d0,(a3)
+	mov	d1,(4,a3)
+.Lstock:
+	mov	(8,sp),d0
+	mov	a2,a0
+	mov	a3,a1
+	add	12,sp
+	movm	(sp),[d2,d3,a2,a3]
+	jmp	E140_CA_DISPATCH
