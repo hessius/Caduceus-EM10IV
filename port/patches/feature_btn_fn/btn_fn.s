@@ -10,7 +10,7 @@
  * stock gives REC and Fn. Anything else goes to ca_dispatch untouched. A latch pairs the release with the press.
  * OK has its own event (0x0100001a) and is never tested here.
  *
- * To add Caduceus actions: append their values to bf_values (and the picker label tables) and branch on the value at
+ * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
  * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
  */
 	.am33_2
@@ -83,6 +83,20 @@ bf_dispatch:
 	add	2,a0
 	cmp	d0,d1
 	bne	.Lscan
+	/* movie standby: stock turns still-only values of REC / Fn to Off there; same here */
+	mov	(CA_STATE,a2),d1
+	exthu	d1
+	cmp	0x5300,d1
+	bne	.Lassigned
+	mov	bf_still_only,a0
+.Lstill:
+	movhu	(a0),d1
+	cmp	0,d1
+	beq	.Lassigned
+	add	2,a0
+	cmp	d0,d1
+	bne	.Lstill
+	bra	.Lstock
 .Lassigned:
 	mov	bf_latch,a0
 	mov	(a0),d0

@@ -488,6 +488,12 @@ async function testBtnFn() {
       return after[i];
     };
     for (const x of ['down', 'down', 'down', 'wait:300']) st(x);
+    // the picker header must name the button too (stock 2322 / 1217 are the buttons of another body)
+    for (const [title, old, move] of [[828, 2322, 'down'], [807, 1217, 'up']]) {
+      const pick = ids(['right', 'wait:500']);
+      assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
+      for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
+    }
     const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, 3200];
     const seen = new Set();                                       // walk the whole Delete picker, one OK per entry
     for (let i = 0; i < 12; i++) seen.add(set(572, ['down']));
@@ -512,9 +518,10 @@ async function testBtnFn() {
     for (const x of ['wait:3000', 'menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
       'down', 'down', ...next, 'down', 'wait:300', ...next, ...next, 'menu', 'menu', 'menu', 'wait:600']) st(x);
     assert.deepEqual(vals(), [106, 44], 'REC = Preview, then Delete = REC through the menu');
-    for (const d of [2, 4]) {
+    // stock itself shows the REC setting as Off in movie mode while it holds a still-only value (Preview), and puts it back
+    for (const [d, want] of [[2, [106, 44]], [4, [3200, 44]], [0, [106, 44]]]) {
       for (const x of [`switch:mode_dial=${d}`, 'wait:4000', 's1', 'wait:1500']) st(x);
-      assert.deepEqual(vals(), [106, 44], `menu-set values must survive dial position ${d}`);
+      assert.deepEqual(vals(), want, `menu-set values after dial position ${d}`);
     }
   });
   log('- rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)');
@@ -530,6 +537,15 @@ async function testBtnFn() {
     assert.ok(!/60cec03a|60cec66f|60ce8c83/.test(a.join(' ')), `${n}: stock Delete / SCP handler must not run`);
   }
   log('- Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)');
+
+  // movie standby: the values stock turns to Off for REC there act as Off on Delete / SCP; the other eight run
+  const movie = ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'];
+  for (const v of [106, 84, 3474]) await same(`movie_still_only_${v}`, { pre: movie, sets: { 572: v, 573: v }, keys: [...DEL, ...SCP] });
+  for (const [v, act] of [[3453, 8], [44, 26], [85, 51], [88, 12], [3461, 52], [34, 29], [568, 30], [426, 20]]) {
+    const a = await run(`movie_${v}`, { pre: movie, sets: { 572: v }, keys: DEL, events: false });
+    assert.equal(parseInt(a[0].match(/0x60cdbeb7:(0x[0-9a-f]+)/)?.[1], 16), act, `movie: value ${v} on Delete must run action ${act} (as stock REC)`);
+  }
+  log('- movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS');
 
   // 4. every offered value acts as on REC (stock firmware, same value on sid 48)
   for (const v of [3453, 44, 106, 84, 85, 88, 3461, 34, 3474, 568, 426]) {

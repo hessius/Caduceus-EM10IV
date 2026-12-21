@@ -23,10 +23,12 @@ ROWS_STOCK = [47, 49, 48]
 SIDS = (572, 573)
 ROWS = ROWS_STOCK + list(SIDS)
 VALUES = [3453, 44, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, 3200]     # = stock list of sid 47 / 48 / 49
+STILL_ONLY = [106, 84, 3474]       # stock turns these to Off for REC in movie mode (emulator-only, all 12 values walked)
 VALUES_REF = 0x604CD5AC            # stock list of sid 48 (REC)
 VALIDATORS = {572: (0x604CFF8C, 0x604CD634), 573: (0x604CFF78, 0x604CD5FC)}   # {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes}
 TITLES = {572: (828, 2322, (0x611A1474, 0x611AE0AC)),        # "Delete"
           573: (807, 1217, (0x611A1498, 0x611AE0D0))}        # "SCP"
+PICKER_TITLES = {572: 0x611B852C, 573: 0x611B8534}         # {u16 4, u16 string id, ..}, used by picker page 13 / 14 only
 PICKER_NAMES, PICKER_HELP, PICKER_ROWS = 0x611B8594, 0x611B8864, 43
 PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
 
@@ -61,7 +63,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, latch, zero-terminated value list, row list: one blob in the Section 1 extension
     data = ("\n\t.balign 32\n\t.global bf_latch\nbf_latch:\n\t.long 0\n\t.balign 32\n\t.global bf_values\nbf_values:\n\t.short "
-            + ",".join(map(str, VALUES)) + ",0\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
+            + ",".join(map(str, VALUES)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
+            + ",".join(map(str, STILL_ONLY)) + ",0\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, ROWS)) + "\n\t.balign 4\n")
     src = (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_ME_BUSY": 0x60CC9ECF,
@@ -94,5 +97,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         for r in recs:
             need(r, struct.pack("<IHH", sid, 4, old_id), f"row record {sid}")
             put(r + 6, struct.pack("<H", new_id), f"row title of sid {sid} -> stock string {new_id}")
+        need(PICKER_TITLES[sid], struct.pack("<HH", 4, old_id), f"picker title {sid}")
+        put(PICKER_TITLES[sid] + 2, struct.pack("<H", new_id), f"picker title of sid {sid} -> stock string {new_id}")
     return {"name": "feature_btn_fn", "edits": edits, "allowlisted_sites": allow,
             "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_latch", "bf_values", "bf_rows")}}
