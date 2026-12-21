@@ -430,7 +430,7 @@ async function testPeakingPage() {
 // Values written past the menu (REC too) go back to the default when the dial turns, so `run` sets them after the turn.
 async function testBtnFn() {
   log('\n## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)');
-  const EDITS = path.join(BUILD_DIR, 'btn_fn/edits.json');
+  const EDITS = process.env.E140_BTN_EDITS || path.join(BUILD_DIR, 'btn_fn/edits.json');   // override: run it on a release recipe
   const IDX = { 47: 0, 48: 1, 49: 2, 573: 3, 572: 5 };          // index in property 0xecc2
   const DEL = ['delete:down', 'wait:250', 'delete:up', 'wait:400'], SCP = ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:400'];
   const REC = ['rec:down', 'wait:250', 'rec:up', 'wait:400'], OK = ['ok', 'wait:500'];
