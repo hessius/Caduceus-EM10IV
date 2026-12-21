@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T05:34:04.847Z
+**Date:** 2026-12-21T06:10:09.283Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 255e4db539907267c4f85b4ce5d37762f72b621d4c2e043354330969e342730a
-- Build 2 SHA256SUMS hash: 255e4db539907267c4f85b4ce5d37762f72b621d4c2e043354330969e342730a
+- Build 1 SHA256SUMS hash: 5c5e083e3eb623019672a630ff019af68e8819c91988060369a5a803a32a7e89
+- Build 2 SHA256SUMS hash: 5c5e083e3eb623019672a630ff019af68e8819c91988060369a5a803a32a7e89
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -22,7 +22,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T05:38:03.311Z
+**Date:** 2026-12-21T06:12:17.897Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -166,7 +166,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T05:38:03.311Z
+**Date:** 2026-12-21T06:12:17.896Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -232,7 +232,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T05:38:03.311Z
+**Date:** 2026-12-21T06:12:17.896Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -296,7 +296,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T05:38:03.311Z
+**Date:** 2026-12-21T06:12:17.896Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 

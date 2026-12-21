@@ -6486,8 +6486,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `2541fa8bd2cdc6ec4933493819b93b30e6cd2d7010c22d3620c20062a7ae6632`)
-- **Edits:** `560` spans, `59728` bytes modified in `0x100` (`57593` B in proven section tails, `9856` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `dae9fea719c7cf7cf4b7060460af873d106cea3c50861a65ed2475a8f5400c71`)
+- **Edits:** `560` spans, `59746` bytes modified in `0x100` (`57613` B in proven section tails, `9856` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6994,11 +6994,11 @@
 | `0x6031c64e..0x6031c661` | 19 | 19 | `allowlisted_hook_or_data` | feature_movie_log in-place +929 writer rewrite @ 0x6031c64e (19 B, no hook/gate): movie pm 3 -> +929 = 2 |
 | `0x6122bc40..0x6122bcaa` | 106 | 104 | `section_6_tail` | feature_rs_probe rs_e in Sec 6 ext (106 B): rs_flg = 1 only at M 1/4000 single, no strobe, not silent (#123 camera probe) |
 | `0x602ac1c2..0x602ac1c9` | 7 | 7 | `allowlisted_hook_or_data` | rs decider call 0x602ac1c2 -> feature_rs_probe rs_e [via section gate 0x60210123] |
-| `0x61226730..0x61226796` | 102 | 86 | `section_6_tail` | feature_movie_rate code (102 B, mr_a=0x61226730 mr_b=0x6122675a) |
+| `0x61226730..0x612267aa` | 122 | 104 | `section_6_tail` | feature_movie_rate code (122 B, mr_a=0x61226730 mr_b=0x6122675a) |
 | `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x6021013d] |
 | `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x6021015a] |
 | `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210177] |
-| `0x61226798..0x61226868` | 208 | 204 | `section_6_tail` | feature_exif_name code (208 B, ex_get=0x61226798) |
+| `0x612267ac..0x6122687c` | 208 | 204 | `section_6_tail` | feature_exif_name code (208 B, ex_get=0x612267ac) |
 | `0x60310cb4..0x60310cbb` | 7 | 6 | `allowlisted_hook_or_data` | cap_exif_setup copyright getter 0x60310cb4 -> ex_get (write EXIF ImageDescription + UserComment) [via section gate 0x60210194] |
 | `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
 | `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
@@ -7049,14 +7049,14 @@
 | `0x6021013d..0x6021015a` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61226730 |
 | `0x6021015a..0x60210177` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x6122675a |
 | `0x60210177..0x60210194` | 29 | 29 | `section_1_tail` | section gate (movie recorder kind pm 106 test -> movie_rate mr_k): wait for all sections before 0x6122677c |
-| `0x60210194..0x602101ae` | 26 | 25 | `section_1_tail` | section gate (cap_exif_setup copyright getter -> ex_get): wait for all sections before 0x61226798 |
+| `0x60210194..0x602101ae` | 26 | 25 | `section_1_tail` | section gate (cap_exif_setup copyright getter -> ex_get): wait for all sections before 0x612267ac |
 | `0x602101ae..0x602101c8` | 26 | 25 | `section_1_tail` | section gate (capture Noise Filter getter -> nf_get (#146)): wait for all sections before 0x6122af00 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `eecd23e49e510a58b5cffe1a29f77fa37a4bc6051d66689d52722d1ad7792747`)
-- **Edits:** `338` spans, `41435` bytes modified in `0x100` (`40124` B in proven section tails, `8029` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `40e491d0a6b7bfa6a9f3fe6a15c7ddc46c7516ec7a06c3782093a1f9ceb104ec`)
+- **Edits:** `338` spans, `41453` bytes modified in `0x100` (`40144` B in proven section tails, `8029` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7374,7 +7374,7 @@
 | `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
 | `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
 | `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
-| `0x61225da4..0x61225e0a` | 102 | 88 | `section_6_tail` | feature_movie_rate code (102 B, mr_a=0x61225da4 mr_b=0x61225dce) |
+| `0x61225da4..0x61225e1e` | 122 | 106 | `section_6_tail` | feature_movie_rate code (122 B, mr_a=0x61225da4 mr_b=0x61225dce) |
 | `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x602100dc] |
 | `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x602100f9] |
 | `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210116] |
@@ -7402,8 +7402,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `78f7dc96bc87b8d955e8bafafe30a681fc5eda2ed8ca8efef44aa8d488f4f1ae`)
-- **Edits:** `333` spans, `40654` bytes modified in `0x100` (`39352` B in proven section tails, `8020` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `71938836d31285877a342eb7815fc176ffe6900869e04027788348bc066958db`)
+- **Edits:** `333` spans, `40672` bytes modified in `0x100` (`39372` B in proven section tails, `8020` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7717,7 +7717,7 @@
 | `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
 | `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
 | `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
-| `0x61225d98..0x61225dfe` | 102 | 88 | `section_6_tail` | feature_movie_rate code (102 B, mr_a=0x61225d98 mr_b=0x61225dc2) |
+| `0x61225d98..0x61225e12` | 122 | 106 | `section_6_tail` | feature_movie_rate code (122 B, mr_a=0x61225d98 mr_b=0x61225dc2) |
 | `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x602100bd] |
 | `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x602100da] |
 | `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x602100f7] |
