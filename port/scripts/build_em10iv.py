@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import struct
 import subprocess
@@ -1078,7 +1079,8 @@ def build_specs_parallel(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version
                          notes: list[str] | None, jobs: list[tuple]):
     """Yield (spec, reason) per (film_entry, flags) job, in job order (256 combinations at about 5 s each)."""
     main_only = {0x100: {"dec": by_kind[0x100]["dec"]}}
-    with ProcessPoolExecutor(initializer=_variant_init,
+    workers = int(os.environ.get("CADUCEUS_BUILD_JOBS", 0)) or None   # None = one per core
+    with ProcessPoolExecutor(max_workers=workers, initializer=_variant_init,
                              initargs=(cfg, main_only, tag, ux, fw_version, layout, notes)) as pool:
         yield from pool.map(_variant_worker, jobs)
 

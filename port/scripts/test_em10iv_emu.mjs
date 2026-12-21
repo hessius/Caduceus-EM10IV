@@ -19,7 +19,7 @@ import { tp } from './emu_harness/tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
@@ -1133,6 +1133,67 @@ async function testCrashLog() {
   log('- **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)');
 }
 
+// ---------------------------------------------------------------------------
+// v0.5.2: Section 1 extension boot probe (feature_sec1_ext + feature_sec1_probe)
+// ---------------------------------------------------------------------------
+async function testSec1Probe() {
+  log('\n## Section 1 extension probe (docs/v0.5.2_sec1_ext_probe.md)');
+  const edits = tp('sec1_probe.json');
+  const b = runCmd('python3', ['port/scripts/build_em10iv.py', '--ux', 'sec1_ext_probe', '--emit-edits', edits]);
+  if (b.status !== 0) throw new Error(`sec1_ext_probe build failed:\n${b.stdout}\n${b.stderr}`);
+  const v = runCmd('node', ['port/scripts/verify_sec1_probe.mjs', edits], { timeout: 600000 });
+  log(v.stdout.trim());
+  if (v.status !== 0) throw new Error(`verify_sec1_probe failed:\n${v.stdout}\n${v.stderr}`);
+}
+
+const TESTS = [
+  ['testDeterministicBuild', testDeterministicBuild],
+  ['testBinaryAudit', testBinaryAudit],
+  ['testSafetyStep3', testSafetyStep3],
+  ['testSafetyStep4', testSafetyStep4],
+  ['testSafetyStep5', testSafetyStep5],
+  ['testSdLoader', testSdLoader],
+  ['testFilmSims', testFilmSims],
+  ['testArtFilter', testArtFilter],
+  ['testEntrypointMatrix', testEntrypointMatrix],
+  ['testReleaseBuild', testReleaseBuild],
+  ['testVideoRot', testVideoRot],
+  ['testMovieLog', testMovieLog],
+  ['testXpan', testXpan],
+  ['testRsProbe', testRsProbe],
+  ['testLayout51', testLayout51],
+  ['testCrashLog', testCrashLog],
+  ['testSec1Probe', testSec1Probe],
+];
+// --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
+// Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
+// not listed in GROUPS runs in the first group; a failing group fails the run. Default: sequential.
+const JOBS = process.argv.includes('--jobs');
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? null;
+const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
+const GROUPS = [
+  ['testEntrypointMatrix'],
+  ['testLayout51'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog'],
+];
+async function runGroups() {
+  for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
+  const listed = [...SOLO, ...GROUPS.flat()];
+  for (const n of listed) assert.ok(TESTS.some(([t]) => t === n), `unknown test ${n}`);
+  const groups = [TESTS.map(([n]) => n).filter((n) => !listed.includes(n)), ...GROUPS];
+  const results = await Promise.all(groups.map((g, i) => new Promise((resolve) => {
+    const part = tp(`regress_part_${i}.md`);
+    const { E140_TMPDIR: _shared, ...env } = process.env;
+    const c = spawn('node', [process.argv[1], `--only=${g.join(',')}`], { cwd: ROOT, env: { ...env, CADUCEUS_BUILD_JOBS: '5', E140_PART_LOG: part }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+    c.on('close', (code) => resolve({ g, code, text: fs.existsSync(part) ? fs.readFileSync(part, 'utf8') : out }));
+  })));
+  for (const r of results) log(`\n<!-- group ${r.g.join(', ')}: exit ${r.code} -->\n${r.text}`);
+  const bad = results.filter((r) => r.code !== 0);
+  if (bad.length) throw new Error(`group(s) failed: ${bad.map((r) => r.g.join(',')).join(' | ')}\n${bad.map((r) => r.text.slice(-3000)).join('\n')}`);
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1145,22 +1206,12 @@ async function main() {
     ensureTestCard();
     ensureLooksFixtures();
 
-    await testDeterministicBuild();
-    await testBinaryAudit();
-    await testSafetyStep3();
-    await testSafetyStep4();
-    await testSafetyStep5();
-    await testSdLoader();
-    await testFilmSims();
-    await testArtFilter();
-    await testEntrypointMatrix();
-    await testReleaseBuild();
-    await testVideoRot();
-    await testMovieLog();
-    await testXpan();
-    await testRsProbe();
-    await testLayout51();
-    await testCrashLog();
+    if (JOBS) await runGroups();
+    else for (const [name, fn] of TESTS) if (!ONLY || ONLY.includes(name)) await fn();
+    if (ONLY) {   // one group of a --jobs run: hand the detail to the parent, no summary / regression log
+      fs.writeFileSync(process.env.E140_PART_LOG, logLines.join('\n') + '\n');
+      process.exit(0);
+    }
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -1177,6 +1228,7 @@ async function main() {
     log('- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**');
     log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)');
+    log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 
@@ -1187,6 +1239,7 @@ async function main() {
     process.exit(0);
   } catch (e) {
     log(`\n**REGRESSION FAILED: ${e.message}**`);
+    if (ONLY) { fs.writeFileSync(process.env.E140_PART_LOG, logLines.join('\n') + '\n'); process.exit(1); }
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.writeFileSync(REGRESSION_LOG, logLines.join('\n') + '\n');
     if (!VERBOSE) console.log(logLines.slice(-20).join('\n') + `\nFull detail: ${REGRESSION_LOG} (Grep it; re-run with --verbose to stream)`);
