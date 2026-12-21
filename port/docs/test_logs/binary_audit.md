@@ -38,8 +38,8 @@
 | `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | Safety Step 4 reversible data edit: movie rec_limit 1740s -> 7200s |
 
 ### Target `rec_limit` (feature_rec_limit)
-- **Package:** `firmware/builds/rec_limit/E140_rec_limit.pkg.bin` (`26,214,400` B, SHA-256 `6408b0560b6927bd92a659720b0e318585a4a1018d17180a263c7958590c1508`)
-- **Edits:** `3` spans, `6` bytes modified in `0x100` (`0` B in proven section tails, `6` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/rec_limit/E140_rec_limit.pkg.bin` (`26,214,400` B, SHA-256 `02d1fa7516f9a7fba7b6c80248ecb32ee9580001238f8138c60338c68be0d101`)
+- **Edits:** `9` spans, `18` bytes modified in `0x100` (`0` B in proven section tails, `18` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -48,6 +48,12 @@
 | `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
 | `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
 | `0x6032695b..0x6032695d` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining-time estimate clamp: mov 1740,d1 -> 32400 s (9 h) |
+| `0x60328b89..0x60328b8b` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed getter 0x60328b82: divisor, mov 600,d1 -> 3 (32-bit wrap at 1:59:18) |
+| `0x60328bac..0x60328bae` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed getter 0x60328b82: multiply by 1000 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd75f..0x602dd761` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining time API 0x50010: divisor, mov 1000,d0 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd763..0x602dd765` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining time API 0x50010: multiply by 600 -> 3 (32-bit wrap at 1:59:18) |
+| `0x602dd7e7..0x602dd7e9` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed time API 0x50011: divisor, mov 1000,d0 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd7eb..0x602dd7ed` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed time API 0x50011: multiply by 600 -> 3 (32-bit wrap at 1:59:18) |
 
 ### Target `filename_us` (feature_filename_us)
 - **Package:** `firmware/builds/filename_us/E140_filename_us.pkg.bin` (`26,214,400` B, SHA-256 `0c1685959dc23775efb1df9121b59bd1b80b9201fda4dc4256f7b18a350fc096`)
@@ -6486,8 +6492,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `dae9fea719c7cf7cf4b7060460af873d106cea3c50861a65ed2475a8f5400c71`)
-- **Edits:** `560` spans, `59746` bytes modified in `0x100` (`57613` B in proven section tails, `9856` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `ae9e5b07bb975979379007ff1bfe6a95a7a86ec5ea8c0fb932a34e3b7c6d6e7c`)
+- **Edits:** `566` spans, `59758` bytes modified in `0x100` (`57613` B in proven section tails, `9868` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7003,6 +7009,12 @@
 | `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
 | `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
 | `0x6032695b..0x6032695d` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining-time estimate clamp: mov 1740,d1 -> 32400 s (9 h) |
+| `0x60328b89..0x60328b8b` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed getter 0x60328b82: divisor, mov 600,d1 -> 3 (32-bit wrap at 1:59:18) |
+| `0x60328bac..0x60328bae` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed getter 0x60328b82: multiply by 1000 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd75f..0x602dd761` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining time API 0x50010: divisor, mov 1000,d0 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd763..0x602dd765` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining time API 0x50010: multiply by 600 -> 3 (32-bit wrap at 1:59:18) |
+| `0x602dd7e7..0x602dd7e9` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed time API 0x50011: divisor, mov 1000,d0 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd7eb..0x602dd7ed` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed time API 0x50011: multiply by 600 -> 3 (32-bit wrap at 1:59:18) |
 | `0x604cdc1b..0x604cdc1c` | 1 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename: '_' after 'Z' in the character list (was alignment padding) |
 | `0x604d09e8..0x604d09ea` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 0 (sid 147) list count 37 -> 38 |
 | `0x604d09fc..0x604d09fe` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 1 (sid 148) list count 37 -> 38 |
