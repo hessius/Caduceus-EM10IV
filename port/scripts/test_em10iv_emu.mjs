@@ -469,7 +469,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
           st('s1'); st('wait:1500');
           assert.equal(st(`read:${P + 255}:1`).hex, '01', `${name}: rerun did not happen`);
         };
-        if (after) await after(st, rerun);
+        if (after) await after(st, rerun, s);
       });
     const onCard = sum.card.some((e) => e.path.toUpperCase() === 'EM10MOD/SELFTEST.TXT');
     return { text: input && fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : null, onCard };
@@ -497,7 +497,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
 
   const prev = tp('selftest_prev.txt');
   fs.writeFileSync(prev, first.text, 'latin1');
-  const used = await run('after_use', { input: prev, after: (st, rerun) => {
+  const used = await run('after_use', { input: prev, after: (st, rerun, s) => {
     for (const x of ['s1', 'wait:1000', 's2', 'wait:2500', 'play', 'wait:1500', 'play', 'wait:1500', 'menu', 'wait:800',
       'right', 'down', 'down', 'right', 'wait:500', 'menu', 'menu', 'menu', 'wait:800', 's1', 'wait:1000',
       'switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 'switch:mode_dial=2', 'wait:3000']) st(x);
