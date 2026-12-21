@@ -448,7 +448,7 @@ async function testBtnFn() {
         s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
         assert.equal(st(`setting:${sid}`).setting.value, v, `${name}: setting ${sid} not stored`);
       }
-      for (const x of poke) st(x);
+      for (const x of poke) st(typeof x === 'function' ? x(st) : x);
       st(`trace:${events ? RAW : ''}${HOOKS}`);
       for (const k of keys) {
         const r = st(k);
@@ -565,17 +565,32 @@ async function testBtnFn() {
   assert.ok(play.join(' ').includes('0x60cd760e'), 'playback Delete must reach the stock playback handler');
   await same('unknown', { sets: { 572: 4001, 573: 1 }, keys: [...DEL, ...SCP] });
   // a release lost to another state leaves the latch set: the next press clears it, so playback stays stock
-  const sym = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.find((e) => e.addr === '0x60f57978').new;
-  const wrap = parseInt(sym.match(/../g).reverse().join(''), 16);
-  const blob = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.find((e) => parseInt(e.addr, 16) === wrap).new;
-  const latch = wrap + blob.indexOf('7d0d2c006a00') / 2 - 32;     // bf_values - 32
+  // The latch is byte P+252 of the state block P (v0.5.2-test1 crashed on camera with it in the Section 1 extension).
+  const pAddr = (st) => { const h = parseInt(st('read:0x622ca682:2').hex.match(/../g).reverse().join(''), 16);
+    assert.ok(h > 0, 'btn_fn: state block P must exist (sd_loader)'); return 0xa1b00000 + h * 128; };
+  const latchAt = (st) => `0x${(pAddr(st) + 252).toString(16)}`;
   await same('stale_latch', { pre: ['s1', 's2', 'wait:2500', 'play', 'wait:1500'], sets: both, keys: DEL,
-    poke: [`write:0x${latch.toString(16)}=03000000`] }, { poke: [] });
+    poke: [(st) => `write:${latchAt(st)}=03`] }, { poke: [] });
+  // press sets the bit, release clears it; nothing is written into the module blob
+  await withEmuSession('btn_fn_latch_p', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn latch ${x} failed`); return r; };
+    st('wait:3000');
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[572], a0: 0, a1: 568 } });
+    const at = latchAt(st);
+    const blobEdit = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.find((e) => /btn_fn: Delete/.test(e.why));
+    const blobLen = blobEdit.new.length / 2, blobRead = () => st(`read:${blobEdit.addr}:${blobLen}`).hex;
+    const before = blobRead();
+    st('delete:down'); st('wait:250');
+    assert.equal(st(`read:${at}:1`).hex, '01', 'btn_fn: Delete press must set P+252 bit 0');
+    st('delete:up'); st('wait:400');
+    assert.equal(st(`read:${at}:1`).hex, '00', 'btn_fn: Delete release must clear P+252');
+    assert.equal(blobRead(), before, 'btn_fn: the module blob must stay unwritten');
+  });
   // multiple exposure in progress (forced: 0x60ccc46b returns 1): Delete keeps its stock job, SCP is still assigned
   const me = await run('multi_exp', { sets: both, keys: [...DEL, ...SCP], events: false, poke: ['write:0x60ccc46b=8001dfe01c'] });
   assert.ok(me[0].includes('0x60cec03a') && !me[0].includes('0x60cdbeb7'), `multiple exposure: Delete must stay stock: ${me[0]}`);
   assert.ok(me[4].includes('0x60cdbeb7:0x0000001e'), 'multiple exposure: SCP assignment still runs');
-  log('- OK, menu, playback Delete, unknown values, stale latch, multiple exposure guard: PASS');
+  log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
 
 // #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs
@@ -640,12 +655,28 @@ async function testDelYes() {
 // so only the patched bytes are checked here; start/stop by the shutter is a camera check.
 async function testMovieS2() {
   log('\n## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)');
-  await withEmuSession('movie_s2', [path.join(BUILD_DIR, 'movie_s2/edits.json')], {}, async (s) => {
-    assert.equal(s.step('wait:1500').ok, true);
-    for (const a of [0x60cce3ff, 0x60ccea1a, 0x60ccec10]) assert.equal(s.step(`read:0x${a.toString(16)}:2`).hex, 'cbcb', `bytes at 0x${a.toString(16)}`);
-    for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500']) assert.equal(s.step(t).ok, true, `movie_s2 ${t} failed`);
-  });
-  log('- movie_s2: PASS (3 sites read back cb cb; stills still capture path unaffected: menu + S1/S2 ok) (emulator-only, no video recording)');
+  const EDITS = process.env.E140_MS2_EDITS || path.join(BUILD_DIR, 'movie_s2/edits.json');
+  const SITES = [0x60cce3ff, 0x60ccea1a, 0x60ccec10, 0x60cce40a, 0x60ccea25, 0x60ccec1b];
+  // ctrlRelease 0x607895d1 at 0x607895f5: d2 = key_1st, d3 = key_2nd, a2 = key_movie (S1 = 2, S2 = 3, REC = 11)
+  const regs = async (name, edits) => {
+    const seen = new Set();
+    await withEmuSession(name, edits, {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name} ${x} failed`); return r; };
+      st('wait:1500');
+      if (edits.length) for (const a of SITES) assert.equal(st(`read:0x${a.toString(16)}:2`).hex, 'cbcb', `bytes at 0x${a.toString(16)}`);
+      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500']) st(t);
+      st('trace:0x607895f5');
+      for (const t of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']) {
+        for (const h of st(t).hits || []) seen.add([h.regs.d2, h.regs.d3, h.regs.a2].map((v) => parseInt(v, 16)).join(','));
+      }
+    });
+    return [...seen];
+  };
+  const stock = await regs('movie_s2_stock', []), ours = await regs('movie_s2', [EDITS]);
+  assert.ok(stock.includes('2,3,11'), `stock Video registration must be (2,3,11), got ${stock}`);
+  assert.ok(ours.includes('2,0,3') && !ours.some((x) => x.startsWith('0,')),
+    `Video registration must be (2,0,3): S1 half-press AF kept, S2 movie trigger; got ${ours}`);
+  log(`- movie_s2: PASS (6 sites read back cb cb; Video mode registers (key_1st, key_2nd, key_movie) = ${ours.join(' / ')}, stock ${stock.join(' / ')}; menu + S1/S2 ok) (emulator-only, no video recording)`);
 }
 
 async function testSafetyStep5() {
