@@ -6,8 +6,10 @@
 
 ### New, on by default (`emulator-only`)
 - **9-hour video recording limit (#143):** the 29-minute (and 2-hour) recording caps are raised to 9 hours, and the
-  movie remaining-time estimate no longer stops at 29 minutes. The 4 GB file split, battery and heat limits stay
-  stock. `--no-rec-limit` leaves it out.
+  movie remaining-time estimate no longer stops at 29 minutes (`camera-tested` on rc1: more than 29 minutes shown). The
+  recording time shown while filming, on screen and over Wi-Fi, no longer goes wrong above 1:59:18 (`emulator-only`).
+  The 4 GB file split, battery and heat limits stay stock. A recording longer than 30 minutes has not been tested on a
+  camera yet. `--no-rec-limit` leaves it out.
 - **`_` in Edit Filename (#42):** the file-name character picker offers `_` after `Z`. `--no-filename-us` leaves it out.
 
 - **Noise Filter per look (#146):** a **Noise Filter** row in the Art menu (Look / Off / Low / Std / Camera). *Look* uses the
@@ -17,15 +19,21 @@
   and the full three-row **Peaking** page (press right on a row to change it). `--no-focus-ring`, `--no-lens-info`,
   `--no-ev-iso-step` and `--no-peaking-page` leave them out.
 
+### New, off by default (not tested on a camera)
+- **Panasonic/Leica lens aperture ring (#127, by jbierling):** `--panapring`, or the installer option, lets the ring on
+  these lenses set the aperture in A and M modes. **Tested in the emulator only, never on a camera.** If you have such a
+  lens, please try it and report how it works in #127. If the feedback is good, it is planned to be on by default in a
+  later version.
+
 ### Fixed
-- **Sound in videos with a look in the Diorama slots** (`emulator-only`): the camera switches Movie Sound off while Diorama is
+- **Sound in videos with a look in the Diorama slots** (`camera-tested` on rc1, recorded in ART mode): the camera switches Movie Sound off while Diorama is
   selected, which also muted looks in those two slots. They now follow your Movie Sound setting; stock Diorama is unchanged.
 - **Monochrome starter looks (#151):** Tri-X 400 and HP5 Plus now use a mono 3x3 colour matrix (identical rows), so they
-  should be grey instead of keeping blue/green colour (`emulator-only`: packed matrix rows equal within 2/128). The
+  are grey instead of keeping blue/green colour (`camera-tested` on rc1). The
   Control Panel export needs the same values upstream.
 
 ### Changed
-- **Firmware screen:** Setup → Firmware shows `Caduceus : 0.5.1`, the full version (`--fw-version 0.5.1`; the
+- **Firmware screen:** Setup → Firmware shows `Caduceus : 0.5.1`, the full version (`camera-tested` on rc1; `--fw-version 0.5.1`; the
   version box is widened to fit). Older recipes (`--fw-version X.Y`) build byte-identically.
 - **Installer needs no `numpy` (#40):** the double-click launchers and `--from-edits` run on a plain Python 3.9+
   with no venv, pip or internet. `numpy` is still used when installed (faster); the pure-Python path gives the
