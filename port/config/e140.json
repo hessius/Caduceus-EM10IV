@@ -270,9 +270,9 @@
       "extra_sites": [{"site": "0x60ec5743", "length": 2}]
     },
     "movie_s2_sites": {
-      "note": "#156 feature_movie_s2: three 2-byte branches in the movie trigger registration -> nop nop",
+      "note": "#156 feature_movie_s2: three 2-byte branches in the movie trigger registration -> nop nop, plus the three key_1st = 0 stores (half-press AF)",
       "only_with": "feature_movie_s2",
-      "extra_sites": [{"site": "0x60cce3ff", "length": 2}, {"site": "0x60ccea1a", "length": 2}, {"site": "0x60ccec10", "length": 2}]
+      "extra_sites": [{"site": "0x60cce3ff", "length": 2}, {"site": "0x60ccea1a", "length": 2}, {"site": "0x60ccec10", "length": 2}, {"site": "0x60cce40a", "length": 2}, {"site": "0x60ccea25", "length": 2}, {"site": "0x60ccec1b", "length": 2}]
     },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",

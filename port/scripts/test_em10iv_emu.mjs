@@ -674,8 +674,11 @@ async function testMovieS2() {
   };
   const stock = await regs('movie_s2_stock', []), ours = await regs('movie_s2', [EDITS]);
   assert.ok(stock.includes('2,3,11'), `stock Video registration must be (2,3,11), got ${stock}`);
-  assert.ok(ours.includes('2,0,3') && !ours.some((x) => x.startsWith('0,')),
-    `Video registration must be (2,0,3): S1 half-press AF kept, S2 movie trigger; got ${ours}`);
+  // (0,0,0) is the stock "nothing registered" call (seen with and without the patch)
+  assert.ok(ours.includes('2,0,3') && !ours.includes('0,0,3'),
+    `Video registration must be (2,0,3), not (0,0,3): S1 half-press AF kept, S2 movie trigger; got ${ours} (stock ${stock})`);
+  assert.deepEqual(ours.filter((x) => x !== '2,0,3').sort(), stock.filter((x) => x !== '2,3,11').sort(),
+    `only the Video trigger registration may differ from stock: ours ${ours}, stock ${stock}`);
   log(`- movie_s2: PASS (6 sites read back cb cb; Video mode registers (key_1st, key_2nd, key_movie) = ${ours.join(' / ')}, stock ${stock.join(' / ')}; menu + S1/S2 ok) (emulator-only, no video recording)`);
 }
 

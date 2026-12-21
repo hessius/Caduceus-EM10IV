@@ -712,7 +712,7 @@
       "sections": [],
       "estimated_bytes": 6,
       "hooks": [],
-      "description": "Shutter starts/stops recording in Video mode (#156, build option --movie-s2, default on in layout v2 full releases): 3 x 2 B in place skip the sid 789 test in the movie trigger registration; REC no longer starts/stops in Video mode."
+      "description": "Shutter starts/stops recording in Video mode (#156, build option --movie-s2, default on in layout v2 full releases): 6 x 2 B in place skip the sid 789 test in the movie trigger registration and keep key_1st = S1 (half-press AF), so Video mode registers (2, 0, 3); REC no longer starts/stops in Video mode."
     },
     "feature_btn_fn": {
       "kind": "feature",
