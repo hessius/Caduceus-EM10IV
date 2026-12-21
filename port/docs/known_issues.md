@@ -186,7 +186,7 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 - **Symptom (`camera-tested` 2026-12-16, `v0.5.0-rc8`):** recording video in ART mode with Neon Night crashes (Grain Low, Halation High, Halo Color Blue, Glow Bloom, Shadow Tint Blue, Shadow Amount Med, Highlight Tint Orange, Highlight Amount High, Sharpness Med, Border White +2). Not reported: the kind of crash, the movie size, `CRASH.BIN`.
 - **Suspected cause (`analysis/guess`):** the two Diorama slots use the stock per-ART-filter movie rate, which the emulator shows at double frame rate there (`emulator-only`, `movie_artcrash.md`).
 - **Fixed, `camera-tested` (`v0.5.0-rc9`, and v0.5.0):** hook at 0x60314c39, so active looks in those slots record at the normal frame rate without crashing. rc5..rc8 still have the fault.
-- **Remaining limit, `camera-tested` 2026-12-17:** video with a look in the two Diorama slots (Neon Night and Teal & Orange in the starter pack), recorded from e.g. P mode, has no sound. The looks can't be selected in video mode. Likely cause (`analysis/guess`): stock sets prop `0x8b91` to 0 for picture mode 106.
+- **Remaining limit, `camera-tested` 2026-12-17:** video with a look in the two Diorama slots (Neon Night and Teal & Orange in the starter pack), recorded from e.g. P mode, has no sound. The looks can't be selected in video mode. Likely cause (`analysis/guess`): stock sets prop `0x8b91` to 0 for picture mode 106. **Fixed for v0.5.1 (`emulator-only`, camera test open): v0.5.1_diorama_sound.md.**
 - **Workaround, `camera-tested` 2026-12-17:** pick the same look in Color Creator; the video comes out fine.
 
 ## 10. `--no-border` also removes other ART sidebar rows (v0.5.0, #150)

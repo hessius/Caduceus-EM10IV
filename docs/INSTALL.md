@@ -120,7 +120,7 @@ python3 port/scripts/build_em10iv.py --release v0.5.0 --film-entry full-ux --sha
 ```
 
 Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
-`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit` or `--no-filename-us` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page` or `--no-nf-look` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output

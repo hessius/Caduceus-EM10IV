@@ -1427,7 +1427,7 @@ async function runGroups() {
   const results = await Promise.all(groups.map((g, i) => new Promise((resolve) => {
     const part = tp(`regress_part_${i}.md`);
     const { E140_TMPDIR: _shared, ...env } = process.env;
-    const c = spawn('node', [process.argv[1], `--only=${g.join(',')}`], { cwd: ROOT, env: { ...env, E140_PART_LOG: part }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const c = spawn('node', [process.argv[1], `--only=${g.join(',')}`], { cwd: ROOT, env: { ...env, CADUCEUS_BUILD_JOBS: '5', E140_PART_LOG: part }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
     c.on('close', (code) => resolve({ g, code, text: fs.existsSync(part) ? fs.readFileSync(part, 'utf8') : out }));

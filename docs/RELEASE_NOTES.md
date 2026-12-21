@@ -18,6 +18,8 @@
   `--no-ev-iso-step` and `--no-peaking-page` leave them out.
 
 ### Fixed
+- **Sound in videos with a look in the Diorama slots** (`emulator-only`): the camera switches Movie Sound off while Diorama is
+  selected, which also muted looks in those two slots. They now follow your Movie Sound setting; stock Diorama is unchanged.
 - **Monochrome starter looks (#151):** Tri-X 400 and HP5 Plus now use a mono 3x3 colour matrix (identical rows), so they
   should be grey instead of keeping blue/green colour (`emulator-only`: packed matrix rows equal within 2/128). The
   Control Panel export needs the same values upstream.
