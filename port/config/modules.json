@@ -717,7 +717,8 @@
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [
-        "feature_sec1_ext"
+        "feature_sec1_ext",
+        "feature_sd_loader"
       ],
       "conflicts": [],
       "sections": [

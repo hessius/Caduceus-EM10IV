@@ -241,6 +241,62 @@ def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
         return blob, sym_map
 
 
+# Loaded image RAM (sections 1..9 incl. tails and the Sec 1 / Sec 6 extensions), cached alias; +0x40000000 = uncached.
+# Stock writable statics, heap and stacks all lie above it (space_sources.md: loaded image ends ~0x6191ffe0).
+IMAGE_RAM = (0x60000000, 0x61920000)
+
+
+def _in_image(v: int) -> bool:
+    v &= 0xFFFFFFFF
+    return any(IMAGE_RAM[0] + d <= v < IMAGE_RAM[1] + d for d in (0, 0x40000000))
+
+
+@_memo
+def audit_no_image_stores(blob: bytes, base_addr: int, label: str):
+    """Refuse stores from module code into the loaded image (v0.5.2-test1 camera crash, docs/v0.5.2_buttons.md).
+
+    om-emu lets code write anywhere; the camera crashed on a store into the Section 1 extension, and the OM-5 port on a
+    store into Section 3. Linear scan: a store to an absolute image address, or through an address register last loaded
+    with an image address (`mov imm32,aN`), fails the build. Branches do not reset the tracking (conservative)."""
+    if not blob:
+        return
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "code.bin"
+        p.write_bytes(blob)
+        res = subprocess.run([str(OBJDUMP), "-b", "binary", "-m", "am33-2", "-D", f"--adjust-vma={base_addr:#x}", str(p)],
+                             capture_output=True, text=True, check=True)
+    num = r"(-?0x[0-9a-f]+|-?\d+)"
+    tainted: dict[str, int] = {}
+    for line in res.stdout.splitlines():
+        m = re.match(r"^\s*([0-9a-f]+):\s+([0-9a-f ]+?)\t(.*)$", line)
+        if not m:
+            continue
+        addr_s, _, insn = m.groups()
+        insn = " ".join(insn.split())
+        op, _, args = insn.partition(" ")
+        if op in ("mov", "movbu", "movhu"):
+            st = re.fullmatch(r"[da][0-3],\(" + num + r"\)", args)          # store to absolute address
+            if st and _in_image(int(st.group(1), 0)):
+                raise RuntimeError(f"IMAGE STORE AUDIT FAIL ({label}) at 0x{addr_s}: `{insn}` writes into the loaded image")
+            st = re.fullmatch(r"[da][0-3],\((?:" + num + r",)?(a[0-3])\)", args)   # store through aN
+            if st and st.group(2) in tainted:
+                raise RuntimeError(f"IMAGE STORE AUDIT FAIL ({label}) at 0x{addr_s}: `{insn}`: {st.group(2)} = "
+                                   f"0x{tainted[st.group(2)]:08x} is inside the loaded image")
+            ld = re.fullmatch(num + r",(a[0-3])", args)
+            if ld:
+                v = int(ld.group(1), 0) & 0xFFFFFFFF
+                if _in_image(v):
+                    tainted[ld.group(2)] = v
+                else:
+                    tainted.pop(ld.group(2), None)
+                continue
+        dst = re.search(r",(a[0-3])$", args) or (re.fullmatch(r"(a[0-3])", args) if op in ("inc", "inc4", "clr") else None)
+        if dst and not re.search(r"\(", args.rsplit(",", 1)[-1]):
+            tainted.pop(dst.group(1), None)       # any other write to aN ends the tracking
+        if op.startswith("call") or op in ("ret", "retf", "rets", "jmp"):
+            tainted.clear()
+
+
 @_memo
 def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
     """Reject 0xf9 / 0xfb extended forms not emulated/supported cleanly in stock E140."""
@@ -452,6 +508,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
         audit_forbidden_ext_forms=_audit_forbidden_ext_forms,
+        audit_no_image_stores=audit_no_image_stores,
         objdump=OBJDUMP,
         ROOT=ROOT,
         version=version,
@@ -663,7 +720,7 @@ TARGETS = {
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
     "peaking_page": ["feature_peaking_page"],
-    "btn_fn": ["feature_sec1_ext", "feature_btn_fn"],
+    "btn_fn": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],

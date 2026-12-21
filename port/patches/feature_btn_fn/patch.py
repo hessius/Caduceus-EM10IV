@@ -38,6 +38,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     alloc = helpers.get("reloc1")
     if alloc is None:
         raise RuntimeError("feature_btn_fn: needs feature_sec1_ext and layout v2")
+    if "feature_sd_loader" not in helpers.get("selected_modules", ()):
+        raise RuntimeError("feature_btn_fn: needs feature_sd_loader (latch in state block P)")
+    ram = cfg["ram_slots"]
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -61,21 +64,24 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not set(VALUES) <= have:
             raise RuntimeError(f"feature_btn_fn: page label table {t:#x} lacks {set(VALUES) - have}")
 
-    # code, latch, zero-terminated value list, row list: one blob in the Section 1 extension
-    data = ("\n\t.balign 32\n\t.global bf_latch\nbf_latch:\n\t.long 0\n\t.balign 32\n\t.global bf_values\nbf_values:\n\t.short "
+    # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
+    # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
+    data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, VALUES)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
             + ",".join(map(str, STILL_ONLY)) + ",0\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, ROWS)) + "\n\t.balign 4\n")
     src = (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_ME_BUSY": 0x60CC9ECF,
-            "E140_ME_ACTIVE": 0x60CCC46B}
+            "E140_ME_ACTIVE": 0x60CCC46B, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
+            "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
     at = alloc.allocate("feature_btn_fn", size, align=32)
     blob, sym = asm(src, at, syms, audit=False)
-    code = blob[:sym["bf_latch"] - at]
+    code = blob[:sym["bf_values"] - at]
     helpers["audit_mn10300_code"](code, at, "feature_btn_fn")
     helpers["audit_forbidden_ext_forms"](code, at, "feature_btn_fn")
+    helpers["audit_no_image_stores"](code, at, "feature_btn_fn")
     if len(blob) != size or stock(at, size) != b"\xff" * size:
         raise RuntimeError("feature_btn_fn: Section 1 extension range is not free")
 
@@ -100,4 +106,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         need(PICKER_TITLES[sid], struct.pack("<HH", 4, old_id), f"picker title {sid}")
         put(PICKER_TITLES[sid] + 2, struct.pack("<H", new_id), f"picker title of sid {sid} -> stock string {new_id}")
     return {"name": "feature_btn_fn", "edits": edits, "allowlisted_sites": allow,
-            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_latch", "bf_values", "bf_rows")}}
+            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_rows")}}

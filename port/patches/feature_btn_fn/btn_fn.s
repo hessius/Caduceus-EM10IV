@@ -8,6 +8,8 @@
  * In still live view (CA state 0x5100) or movie standby (0x5300) a Delete / SCP press whose setting (572 / 573)
  * holds a value of bf_values other than Off is sent on as the press of the virtual button FN9 / FN10, in the same form
  * stock gives REC and Fn. Anything else goes to ca_dispatch untouched. A latch pairs the release with the press.
+ * The latch is the byte P+252 of the Caduceus heap state block P (sd_loader), never module memory: v0.5.2-test1 kept it
+ * in the Section 1 extension and the camera crashed (EXT_NMI) on the press. Without a valid P every event goes to stock.
  * OK has its own event (0x0100001a) and is never tested here.
  *
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
@@ -25,10 +27,11 @@
 	.equ SID_DEL,    572
 	.equ SID_SCP,    573
 	.equ VAL_OFF,    3200
+	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
 _start:
 bf_dispatch:
 	movm	[d2,d3,a2,a3],(sp)
-	add	-12,sp                       /* (0,sp) return address of calls, (8,sp) event */
+	add	-12,sp                       /* (0,sp) return address of calls, (4,sp) P, (8,sp) event */
 	mov	d0,(8,sp)
 	mov	a0,a2
 	mov	a1,a3
@@ -47,13 +50,16 @@ bf_dispatch:
 	bra	.Lstock
 
 .Lpress:
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	.Lstock
+	mov	a0,(4,sp)
 	/* a press always starts clean: a release lost to another state must not rewrite a later one */
-	mov	bf_latch,a0
-	mov	(a0),d0
+	movbu	(P_BTN_LATCH,a0),d0
 	mov	d2,d1
 	not	d1
 	and	d1,d0
-	mov	d0,(a0)
+	movbu	d0,(P_BTN_LATCH,a0)
 	mov	(CA_STATE,a2),d0
 	exthu	d0
 	cmp	0x5300,d0
@@ -98,22 +104,24 @@ bf_dispatch:
 	bne	.Lstill
 	bra	.Lstock
 .Lassigned:
-	mov	bf_latch,a0
-	mov	(a0),d0
+	mov	(4,sp),a0
+	movbu	(P_BTN_LATCH,a0),d0
 	or	d2,d0
-	mov	d0,(a0)
+	movbu	d0,(P_BTN_LATCH,a0)
 	mov	EV_ASSIGN,d0
 	mov	EV_FN9,d1
 	bra	.Lrewrite
 
 .Lrelease:
-	mov	bf_latch,a0
-	mov	(a0),d0
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	.Lstock
+	movbu	(P_BTN_LATCH,a0),d0
 	mov	d0,d1
 	and	d2,d1
 	beq	.Lstock
 	xor	d2,d0
-	mov	d0,(a0)
+	movbu	d0,(P_BTN_LATCH,a0)
 	mov	EV_ASSIGN+1,d0
 	mov	EV_FN9+1,d1
 .Lrewrite:
@@ -131,3 +139,29 @@ bf_dispatch:
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	jmp	E140_CA_DISPATCH
+
+/* bf_p: a0 = state block P, or 0 if it is not (yet) there; same checks as p_get in sd_loader.s.
+ * call bf_p,[],0 -> ret [],0. Clobbers d0, d1, a0. */
+bf_p:
+	movhu	(E140_P_HANDLE),d0
+	cmp	0,d0
+	beq	1f
+	asl	7,d0
+	add	E140_P_BASE,d0
+	mov	E140_P_POOL1_LO,d1
+	cmp	d1,d0
+	bcs	1f
+	mov	E140_P_POOL1_HI,d1
+	cmp	d1,d0
+	bcc	1f
+	mov	d0,a0
+	mov	(a0),d1
+	cmp	E140_P_MAGIC,d1
+	bne	1f
+	movhu	(4,a0),d1
+	movhu	(E140_P_HANDLE),d0
+	cmp	d0,d1
+	bne	1f
+	ret	[],0
+1:	mov	0,a0
+	ret	[],0
