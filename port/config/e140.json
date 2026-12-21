@@ -260,9 +260,9 @@
       "extra_sites": [{"site": "0x6112f8d8", "length": 8}, {"site": "0x6112fa70", "length": 8}]
     },
     "btn_fn_sites": {
-      "note": "#159/#158 feature_btn_fn: ca_dispatch vtable slot, Button Function row list record, value lists of sids 572/573, row titles (2 trees each), picker titles",
+      "note": "#159/#158 feature_btn_fn: ca_dispatch vtable slot, Button Function row list record, value lists of sids 572/573, row titles (2 trees each), picker titles; test2: picker pages 13/14 names/help (count + pointer), row label tables of 572/573, sid 789 row label pointers (2 trees)",
       "only_with": "feature_btn_fn",
-      "extra_sites": [{"site": "0x60f57978", "length": 4}, {"site": "0x6113745c", "length": 8}, {"site": "0x604cff90", "length": 10}, {"site": "0x604cff7c", "length": 10}, {"site": "0x611a147a", "length": 2}, {"site": "0x611ae0b2", "length": 2}, {"site": "0x611a149e", "length": 2}, {"site": "0x611ae0d6", "length": 2}, {"site": "0x611b852e", "length": 2}, {"site": "0x611b8536", "length": 2}]
+      "extra_sites": [{"site": "0x60f57978", "length": 4}, {"site": "0x6113745c", "length": 8}, {"site": "0x604cff90", "length": 10}, {"site": "0x604cff7c", "length": 10}, {"site": "0x611a147a", "length": 2}, {"site": "0x611ae0b2", "length": 2}, {"site": "0x611a149e", "length": 2}, {"site": "0x611ae0d6", "length": 2}, {"site": "0x611b852e", "length": 2}, {"site": "0x611b8536", "length": 2}, {"site": "0x611b8bb2", "length": 2}, {"site": "0x611b8bb6", "length": 2}, {"site": "0x611b8bbc", "length": 4}, {"site": "0x611b8bc4", "length": 4}, {"site": "0x611b8bce", "length": 2}, {"site": "0x611b8bd2", "length": 2}, {"site": "0x611b8bd8", "length": 4}, {"site": "0x611b8be0", "length": 4}, {"site": "0x611a1480", "length": 8}, {"site": "0x611ae0b8", "length": 8}, {"site": "0x611a14a4", "length": 8}, {"site": "0x611ae0dc", "length": 8}, {"site": "0x611a09c8", "length": 4}, {"site": "0x611ad600", "length": 4}]
     },
     "del_yes_site": {
       "note": "#155 feature_del_yes: beq -> bra in the wizard default-cursor helper (1 changed byte)",
@@ -270,7 +270,7 @@
       "extra_sites": [{"site": "0x60ec5743", "length": 2}]
     },
     "movie_s2_sites": {
-      "note": "#156 feature_movie_s2: three 2-byte branches in the movie trigger registration -> nop nop, plus the three key_1st = 0 stores (half-press AF)",
+      "note": "#156 feature_movie_s2: three 2-byte sid 789 tests bne -> beq (stored 0 = shutter records), plus the three key_1st = 0 stores (half-press AF)",
       "only_with": "feature_movie_s2",
       "extra_sites": [{"site": "0x60cce3ff", "length": 2}, {"site": "0x60ccea1a", "length": 2}, {"site": "0x60ccec10", "length": 2}, {"site": "0x60cce40a", "length": 2}, {"site": "0x60ccea25", "length": 2}, {"site": "0x60ccec1b", "length": 2}]
     },

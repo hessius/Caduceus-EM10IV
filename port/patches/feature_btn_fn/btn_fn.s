@@ -12,6 +12,8 @@
  * in the Section 1 extension and the camera crashed (EXT_NMI) on the press. Without a valid P every event goes to stock.
  * OK has its own event (0x0100001a) and is never tested here.
  *
+ * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
+ * run ca_set_setting from here; their previous values live in P+253 / P+254 (never in the image).
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
  * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
  */
@@ -28,6 +30,13 @@
 	.equ SID_SCP,    573
 	.equ VAL_OFF,    3200
 	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
+	.equ P_BDR_PREV,  253                /* u8 in P: border style before the Border action turned it off */
+	.equ P_LOOK_PREV, 254                /* u8 in P: sid 111 UI index before the Log action */
+	.equ VAL_BORDER,  0x7C01             /* Caduceus action values (not in any stock function table) */
+	.equ VAL_LOG,     0x7C02
+	.equ SID_BORDER,  878
+	.equ SID_LOOK,    111
+	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
 _start:
 bf_dispatch:
 	movm	[d2,d3,a2,a3],(sp)
@@ -104,6 +113,53 @@ bf_dispatch:
 	bne	.Lstill
 	bra	.Lstock
 .Lassigned:
+	/* Caduceus actions: run the setter here (CA task, state 0x5100 / 0x5300), then swallow the press like an
+	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
+	cmp	VAL_BORDER,d0
+	beq	.Lborder
+	cmp	VAL_LOG,d0
+	bne	.Lmark
+	mov	(CA_STATE,a2),d1
+	exthu	d1
+	cmp	0x5300,d1
+	bne	.Lstock                      /* Log: Video mode only */
+	mov	SID_LOOK,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	mov	(4,sp),a0
+	cmp	IDX_LOG,d0
+	beq	1f
+	movbu	d0,(P_LOOK_PREV,a0)
+	mov	IDX_LOG,d1
+	bra	.Lset_look
+1:	movbu	(P_LOOK_PREV,a0),d1
+	cmp	IDX_LOG,d1
+	beq	2f
+	cmp	7,d1
+	bcs	.Lset_look                   /* UI index 0..6 = the stock picture modes */
+2:	mov	1,d1
+.Lset_look:
+	mov	SID_LOOK,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	bra	.Lmark
+.Lborder:
+	mov	SID_BORDER,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	mov	(4,sp),a0
+	cmp	0,d0
+	beq	1f
+	movbu	d0,(P_BDR_PREV,a0)
+	mov	0,d1
+	bra	.Lset_border
+1:	movbu	(P_BDR_PREV,a0),d1
+	cmp	0,d1
+	beq	2f
+	cmp	11,d1
+	bcs	.Lset_border                 /* feature_border styles 1..10 */
+2:	mov	1,d1
+.Lset_border:
+	mov	SID_BORDER,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+.Lmark:
 	mov	(4,sp),a0
 	movbu	(P_BTN_LATCH,a0),d0
 	or	d2,d0
