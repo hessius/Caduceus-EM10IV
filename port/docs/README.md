@@ -7,6 +7,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [FACTS.md](FACTS.md) | Verified addresses, free space, hook sites, section load order — read first |
 | [address_map.md](address_map.md), [space_audit.md](space_audit.md), [space_budget.md](space_budget.md), [space_sources.md](space_sources.md) | Full evidence behind FACTS, layout v2 space budget, and space probes |
 | [load_order_check.md](load_order_check.md) | Section copy order (`1..9`) and section-gate rules |
+| [v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md) | v0.5.2 Section 1 extension: evidence, camera boot probe, how to read it |
 | [architecture.md](architecture.md) | Module layout and data flow |
 | [known_issues.md](known_issues.md) | Open and fixed issues |
 | [hardware_release_checklist.md](hardware_release_checklist.md) | Camera gate for a release; results go in [test_logs/phase4_hardware.md](test_logs/phase4_hardware.md) |
