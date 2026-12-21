@@ -695,6 +695,23 @@
         "0x60435af0"
       ],
       "description": "Panasonic lens aperture-ring support (build option --panapring): enables bit-0 SSC aperture-ring polling & 2-byte decode in Sec 1 and overrides prop_get(0x80ca) at 0x60435af0 in A/M/C(A/M) when ring != 'A' stop (0x8000). Placed strictly in proven Sec 1 tail with 0 gap bytes."
+    },
+    "feature_btn_fn": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        6
+      ],
+      "estimated_bytes": 320,
+      "hooks": [
+        "0x60f57978"
+      ],
+      "description": "#159/#158: Delete and SCP buttons as rows of Custom Menu B -> Button Function (sids 572/573, default Off = stock); ca_dispatch wrapper + lists in the Section 1 extension. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_buttons.md)."
     }
   }
 }
