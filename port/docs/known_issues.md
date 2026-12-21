@@ -186,7 +186,8 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 - **Symptom (`camera-tested` 2026-12-16, `v0.5.0-rc8`):** recording video in ART mode with Neon Night crashes (Grain Low, Halation High, Halo Color Blue, Glow Bloom, Shadow Tint Blue, Shadow Amount Med, Highlight Tint Orange, Highlight Amount High, Sharpness Med, Border White +2). Not reported: the kind of crash, the movie size, `CRASH.BIN`.
 - **Suspected cause (`analysis/guess`):** the two Diorama slots use the stock per-ART-filter movie rate, which the emulator shows at double frame rate there (`emulator-only`, `movie_artcrash.md`).
 - **Fixed, `camera-tested` (`v0.5.0-rc9`, and v0.5.0):** hook at 0x60314c39, so active looks in those slots record at the normal frame rate without crashing. rc5..rc8 still have the fault.
-- **Remaining limit, `camera-tested` 2026-12-17:** video with a look in the two Diorama slots (Neon Night and Teal & Orange in the starter pack), recorded from e.g. P mode, has no sound. The looks can't be selected in video mode. Likely cause (`analysis/guess`): stock sets prop `0x8b91` to 0 for picture mode 106. **Fixed for v0.5.1 (`emulator-only`, camera test open): v0.5.1_diorama_sound.md.**
+- **Remaining limit, `camera-tested` 2026-12-17:** video with a look in the two Diorama slots (Neon Night and Teal & Orange in the starter pack), recorded from e.g. P mode, has no sound. The looks can't be selected in video mode. Likely cause (`analysis/guess`): stock sets prop `0x8b91` to 0 for picture mode 106.
+- **FIXED in v0.5.1 (`camera-tested` 2026-12-21 on rc1, recorded in ART mode):** these videos now have sound and follow the Movie Sound setting ([v0.5.1_diorama_sound.md](v0.5.1_diorama_sound.md)). Film looks can also be selected in movie mode (entry 11).
 - **Workaround, `camera-tested` 2026-12-17:** pick the same look in Color Creator; the video comes out fine.
 
 ## 10. `--no-border` also removes other ART sidebar rows (v0.5.0, #150)
@@ -201,3 +202,8 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
   - Sid 1438 (values 2/1/4) is a movie size/speed setting; 4 also turns movie sound off (sid 102 = 0). Whether 4 is time-lapse or high-speed movie is not confirmed.
   - The first report listed the same allowed set, so sid 1438 may have been 4 at the time (guess).
   - rc1 is byte-identical to stock in these rules, the value check, the list builders and their tables.
+
+## 12. v0.5.1 items not checked on a camera
+- Shipped as `emulator-only`: recordings past 30:00 and the shown time past 1:59:18 (#143), `_` in Edit Filename (#42), Noise Filter per look (#146), the hidden settings Focus Ring, Lens Info Settings, EV Step and Peaking page (#145). Open rows: [v0.5.1_camera_checklist.md](v0.5.1_camera_checklist.md).
+- Opt-in and never run on a camera: Panasonic/Leica aperture ring (`--panapring`, #127). Feedback wanted; on by default planned for a later version.
+- The EXIF Noise Filter tag shows the camera-wide setting, not the per-look value (0.5.2).

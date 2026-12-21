@@ -25,7 +25,7 @@ not flash anything else.
 
 - The build may not contain `safety_step3_text`; use the release build.
 - The update may not have been applied (check the LED sequence).
-- The version box is only 3 characters wide: `Caduceus 0.5` is expected for v0.5.0.
+- `Caduceus 0.5.1` is expected for v0.5.1. Versions before that show only two numbers, for example `Caduceus 0.5` for v0.5.0.
 
 ## Looks do not appear / are not applied
 
@@ -34,7 +34,7 @@ Check, in order:
 1. `EM10MOD/LOOKS.BIN` exists at the card root (not inside `DCIM/`).
 2. The file is a valid **v3/v4** Control Panel export; a truncated or renamed JPEG will be ignored.
 3. You are in the right UX:
-   - `v0.5.0` includes both the **Art Filter** menu (full film look) and **Color Creator** (colour only) by default.
+   - `v0.5.1` includes both the **Art Filter** menu (full film look) and **Color Creator** (colour only) by default.
    - Builds made with `--art-only` apply looks in *Art Filter* only and leave *Color Creator* stock.
 4. The slot is inside the pack:
    - ART: slots `0..min(n,31)-1`; higher slots keep the stock ART effect.
@@ -80,7 +80,7 @@ tracked in issue #16.
 
 ## Which build do I have?
 
-*Setup → Firmware* shows the version, for example **Caduceus 0.5**. It can't show which options or which test build you
+*Setup → Firmware* shows the version, for example **Caduceus 0.5.1**. It can't show which options or which test build you
 have. For that, open `BUILD_INFO.txt` in the folder you built: it lists the version and everything included.
 
 ## The camera crashed or restarted by itself
@@ -99,12 +99,14 @@ appears without a crash you noticed is worth reporting too.
 
 - **Only in the camera, recorded at 150 Mbit/s:** the file is fine. Play it on a computer.
 - **On a computer too:** check *Setup → Firmware*. Versions before 0.5 recorded some looks at 10 frames per second or
-  less. If you have 0.5, report it with the look, resolution and frame rate.
+  less. If you have 0.5 or newer, report it with the look, resolution and frame rate.
 
 ## A video has no sound
 
-- Looks in the two Diorama slots (Neon Night and Teal & Orange in the starter pack) record video without sound. Pick the
-  same look in **Color Creator** instead; the video then has sound.
+- Check that **Movie Sound** is on in the camera's menu.
+- In v0.5.0 and older, looks in the two Diorama slots (Neon Night and Teal & Orange in the starter pack) record video
+  without sound. This is fixed in v0.5.1.
+- The camera's own Diorama Art Filter always records without sound.
 
 ## A photo has no border
 
