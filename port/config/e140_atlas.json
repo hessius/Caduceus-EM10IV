@@ -5,7 +5,7 @@
  "cpu_base": "0x60020020",
  "main_sha256": "5f2bfb367a7d65278fae1338bb10181ca8de8ebbd9a83f9e89bec4db9ade1fa5",
  "policy": "verified=true entries are E140-verified (camera-tested / emulator-only / analysis/guess). verified=false (status=ep7-lead) entries are unverified masked-signature leads from E-P7 1.1; confirm via E140 disassembly before hooking (AGENTS.md Rules 6, 7, 9).",
- "stats": {"total": 919, "verified": 439, "ep7_leads": 480, "by_status": {"analysis/guess": 253, "camera-tested": 19, "emulator-only": 167, "ep7-lead": 480}, "ep7_crosscheck": {"verified_ep7_func_anchors": 36, "sigfind_matched_med_high": 34, "exact_agree": 34, "disagree": 0, "accuracy_pct": 100.0}},
+ "stats": {"total": 921, "verified": 441, "ep7_leads": 480, "by_status": {"analysis/guess": 255, "camera-tested": 19, "emulator-only": 167, "ep7-lead": 480}, "ep7_crosscheck": {"verified_ep7_func_anchors": 36, "sigfind_matched_med_high": 34, "exact_agree": 34, "disagree": 0, "accuracy_pct": 100.0}},
  "symbols": [
   {"addr":"0x60020074","name":"bss_clear_call","kind":"site","subsystem":"boot","verified":false,"status":"ep7-lead","ep7_addr":"0x60020074","method":"sig","score":0.97,"confidence":"high","notes":"Calls 0x6002046d(0x621caf00, 0xa2796888): zero .bss at boot","source":"sigfind:refs/caduceus-ep7/docs/atlas.json"},
   {"addr":"0x6002046d","name":"hw_fill_zero","kind":"func","subsystem":"boot","verified":true,"status":"analysis/guess","sig":"d0 start, d1 end","ep7_addr":"0x6002046d","manual":true,"notes":"DMA zero-fill used by boot .bss clear (0x60020059, 0x60020074)","source":"port/docs/crash_log.md"},
@@ -458,6 +458,8 @@
   {"addr":"0x604cdf07","name":"sec2_zero_list_11val","kind":"data","subsystem":"layout","verified":true,"status":"analysis/guess","manual":true,"notes":"stock zero-byte list used for 11-value border encoding","source":"manual"},
   {"addr":"0x604ce2a8","name":"aspect_extended_values","kind":"table","subsystem":"capture","verified":true,"status":"emulator-only","notes":"Stock run [6,7,1,3,2,4,9] reused for XPan","source":"port/docs/FACTS.md"},
   {"addr":"0x604ceed4","name":"validator_table","kind":"table","subsystem":"settings","verified":true,"status":"analysis/guess","source":"port/config/e140.json:services"},
+  {"addr":"0x604cff78","name":"sid573_validator","kind":"data","subsystem":"core","verified":true,"status":"analysis/guess","manual":true,"notes":"validator record of sid 573 (SCP button function)","source":"port/docs/v0.5.2_selftest.md"},
+  {"addr":"0x604cff8c","name":"sid572_validator","kind":"data","subsystem":"core","verified":true,"status":"analysis/guess","manual":true,"notes":"validator record of sid 572 (Delete button function)","source":"port/docs/v0.5.2_selftest.md"},
   {"addr":"0x604d1134","name":"aspect_validator_rec","kind":"table","subsystem":"capture","verified":true,"status":"emulator-only","notes":"Aspect sid 270 validator record","source":"port/docs/FACTS.md"},
   {"addr":"0x604d19cc","name":"prop_rec550_sid878","kind":"data","subsystem":"settings","verified":true,"status":"analysis/guess","manual":true,"notes":"record 550 stock {0x0080036e,0x604ce0b0,0,2,1,0x0100}","source":"manual"},
   {"addr":"0x604d8814","name":"sid_prop_table","kind":"table","subsystem":"settings","verified":true,"status":"emulator-only","notes":"sid -> (key | idx<<16) u32 table (base + 4*sid)","source":"port/config/e140.json:ui"},

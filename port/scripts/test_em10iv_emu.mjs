@@ -428,6 +428,120 @@ async function testPeakingPage() {
 // #159/#158 feature_btn_fn: Delete and SCP buttons as rows of Button Function (sids 572/573). Off = the stock trace; an assigned
 // value = the trace REC gives with the same value on stock; OK, playback, menus and unknown values stay stock (docs/v0.5.2_buttons.md).
 // Values written past the menu (REC too) go back to the default when the dial turns, so `run` sets them after the turn.
+// v0.5.2: on-camera self-test (feature_selftest, --selftest). Dev build of the full v2 release module set + selftest.
+async function testSelftest() {
+  log('\n## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)');
+  const EDITS = tp('selftest_full.json');
+  const b = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, by = b.check_stock_and_decode(cfg)
+flags = ["video_rot","xpan","movie_log","border","movie_rate","movie_still_fx","exif_name","rec_limit","filename_us",
+         "focus_ring","lens_info","ev_iso_step","peaking_page","nf_look","del_yes","movie_s2","sec1_ext","btn_fn","selftest",
+         "crash_log","panapring"]
+base = list(b.TARGETS["caduceus_both_full_ux"])
+mods = base + [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in base]
+spec = b.build_modules(cfg, by[0x100]["dec"], mods, film_entry="both")[0]
+json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
+`]);
+  if (b.status !== 0) throw new Error(`selftest build failed:\n${b.stdout}\n${b.stderr}`);
+  const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+  const blobEdit = spec.edits.find((e) => /^feature_selftest:/.test(e.why));
+  const blob = Buffer.from(blobEdit.new, 'hex');
+  const ranges = spec.selftest.ranges;
+  const empty = tp('selftest_empty.txt');
+  fs.writeFileSync(empty, '');
+  const looks = ['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')];
+  const run = async (name, { input = empty, after = null, withLooks = true } = {}) => {
+    const out = tp(`selftest_${name}.txt`);
+    try { fs.unlinkSync(out); } catch {}
+    const cardPuts = [...(withLooks ? [looks] : []), ...(input ? [['EM10MOD\\SELFTEST.TXT', input]] : [])];
+    const { sum } = await withEmuSession(`selftest_${name}`, [EDITS],
+      { cardPuts, cardGets: input ? [['EM10MOD\\SELFTEST.TXT', out]] : [] }, async (s) => {
+        const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `selftest ${name}: ${x} failed`); return r; };
+        st('wait:3000');
+        const h = st(`read:${Number(E140_JSON.ram_slots.p_handle_u16)}:2`).hex;
+        const P = (Number(E140_JSON.ram_slots.p_base) + (Buffer.from(h, 'hex').readUInt16LE(0) << 7)) >>> 0;
+        if (withLooks) assert.equal(st(`read:${P + 255}:1`).hex, '01', `${name}: once-per-boot byte P+255 not set`);
+        const rerun = () => {   // clear P+255 and the DEBUG.TXT one-shot P+28, then any event calls sd_gate again
+          st(`write:0x${(P + 255).toString(16)}=00`); st(`write:0x${(P + 28).toString(16)}=00`);
+          st('s1'); st('wait:1500');
+          assert.equal(st(`read:${P + 255}:1`).hex, '01', `${name}: rerun did not happen`);
+        };
+        if (after) await after(st, rerun, s);
+      });
+    const onCard = sum.card.some((e) => e.path.toUpperCase() === 'EM10MOD/SELFTEST.TXT');
+    return { text: input && fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : null, onCard };
+  };
+  const check = (text, runNo, fails) => {
+    assert.ok(text, 'SELFTEST.TXT missing');
+    const lines = text.split('\r\n').filter(Boolean);
+    assert.match(lines[0], new RegExp(`^CADUCEUS SELFTEST RUN ${runNo} BUILD dev E140 1\\.1$`), lines[0]);
+    for (const l of lines.slice(1, -1)) assert.match(l, /^(PASS|FAIL|INFO) /, `bad line ${l}`);
+    assert.equal(lines.filter((l) => l.startsWith('FAIL ')).length, fails, `FAIL lines:\n${text}`);
+    assert.match(lines.at(-1), new RegExp(`^RESULT pass [0-9a-f]{8} fail ${fails.toString(16).padStart(8, '0')}$`), lines.at(-1));
+    for (const want of [/^PASS copied 000001ff$/, /^PASS looks 00040004$/, /^PASS sid 0000023c = 00000c80$/,
+      /^PASS sid 0000023d = 00000c80$/, /^INFO crash marks 00000000$/, /^PASS card readback$/]) {
+      if (!fails) assert.ok(lines.some((l) => want.test(l)), `missing ${want} in:\n${text}`);
+    }
+    const n = ranges.length.toString(16).padStart(8, '0'), badN = (fails ? 1 : 0).toString(16).padStart(8, '0');
+    assert.ok(lines.includes(`${fails ? 'FAIL' : 'PASS'} ranges ${n} bad ${badN}`), `range summary:\n${text}`);
+    return lines;
+  };
+
+  const first = await run('boot');
+  log(first.text.trimEnd());
+  check(first.text, '00000001', 0);
+  log('- boot with SELFTEST.TXT on the card: all PASS: PASS');
+
+  const prev = tp('selftest_prev.txt');
+  fs.writeFileSync(prev, first.text, 'latin1');
+  const used = await run('after_use', { input: prev, after: (st, rerun, s) => {
+    for (const x of ['s1', 'wait:1000', 's2', 'wait:2500', 'play', 'wait:1500', 'play', 'wait:1500', 'menu', 'wait:800',
+      'right', 'down', 'down', 'right', 'wait:500', 'menu', 'menu', 'menu', 'wait:800', 's1', 'wait:1000',
+      'switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 'switch:mode_dial=2', 'wait:3000']) st(x);
+    // a non-default value must be reported: 3200 alone could be ca_get_setting's error fallback in this task
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 5, a0: 0, a1: 88 } });
+    st('wait:500');
+    assert.equal(st('setting:572').setting.value, 88);
+    rerun();
+  } });
+  assert.match(used.text, /\r\nPASS sid 0000023c = 00000058\r\n/, used.text);
+  assert.match(used.text, /^CADUCEUS SELFTEST RUN 00000003 /);
+  assert.match(used.text, /fail 00000000\r\n$/, used.text);
+  log('- second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS');
+
+  const at = Number(blobEdit.addr) + blob.indexOf('INFO looks not loaded');
+  const hit = ranges.findIndex(([a, n]) => at >= Number(a) && at < Number(a) + n);
+  assert.ok(hit >= 0, 'corrupted byte must lie in a range');
+  const bad = await run('corrupt', { after: (st, rerun) => { st(`write:0x${at.toString(16)}=4a`); rerun(); } });
+  // the range line and the range summary
+  const fl = check(bad.text, '00000002', 2).find((l) => l.startsWith('FAIL r'));
+  assert.ok(fl.startsWith(`FAIL r${hit.toString(16).padStart(4, '0')} ${ranges[hit][0].slice(2)}+`), fl);
+  log(`- one byte changed in RAM: exactly that range fails (${fl}): PASS`);
+
+  const none = await run('absent', { input: null });
+  assert.equal(none.onCard, false, 'no SELFTEST.TXT must be created');
+  log('- no SELFTEST.TXT on the card: nothing written: PASS');
+
+  const nolooks = await run('nolooks', { withLooks: false, after: (st) => { for (let i = 0; i < 9; i++) st('s1'); st('wait:1500'); } });
+  assert.match(nolooks.text, /\r\nINFO looks not loaded, state 000000ff\r\n/, nolooks.text);
+  assert.match(nolooks.text, /fail 00000000\r\n$/, nolooks.text);
+  log('- no LOOKS.BIN: INFO line, fail 0: PASS');
+  const MIN = tp('selftest_min.json');
+  const m = runCmd('python3', ['port/scripts/build_em10iv.py', '--module', 'feature_sec1_ext', 'feature_sd_loader', 'feature_selftest', '--emit-edits', MIN]);
+  if (m.status !== 0) throw new Error(`selftest minimal build failed:\n${m.stdout}\n${m.stderr}`);
+  const out = tp('selftest_min.txt'), cad = tp('selftest_min_cad.txt');
+  for (const f of [out, cad]) try { fs.unlinkSync(f); } catch {}
+  await withEmuSession('selftest_min', [MIN], { cardPuts: [looks, ['EM10MOD\\SELFTEST.TXT', empty], ['EM10MOD\\DEBUG.TXT', DEBUG_TRIGGER]],
+    cardGets: [['EM10MOD\\SELFTEST.TXT', out], ['EM10MOD\\CADLOG.TXT', cad]] }, async (s) => { assert.equal(s.step('wait:3000').ok, true); });
+  assert.match(fs.readFileSync(out, 'latin1'), /^CADUCEUS SELFTEST RUN 00000001 [\s\S]*fail 00000000\r\n$/);
+  assert.match(fs.readFileSync(cad, 'latin1'), /^E140 C=000001FF/, 'the stub must go on to debug_log');
+  log('- build without crash_log: stub runs the test and goes on to debug_log: PASS');
+  log('- **feature_selftest: PASS** (emulator-only)');
+}
+
 async function testBtnFn() {
   log('\n## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)');
   const EDITS = process.env.E140_BTN_EDITS || path.join(BUILD_DIR, 'btn_fn/edits.json');   // override: run it on a release recipe
@@ -1693,6 +1807,7 @@ const TESTS = [
   ['testPeakingPage', testPeakingPage],
   ['testNfLook', testNfLook],
   ['testBtnFn', testBtnFn],
+  ['testSelftest', testSelftest],
   ['testSafetyStep5', testSafetyStep5],
   ['testSdLoader', testSdLoader],
   ['testFilmSims', testFilmSims],
