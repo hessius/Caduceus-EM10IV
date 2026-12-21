@@ -258,10 +258,25 @@ async function testRecLimit() {
       }
       const clamp = s.step('read:0x6032695a:3').hex;
       assert.equal(clamp, '2d907e', `estimate clamp not patched: ${clamp}`);
+      // Recording time getters (remaining API 0x50010, elapsed API 0x50011) return seconds x 600; stock wraps at 7158 s.
+      const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b.toString('hex'); };
+      const [ELAPSED, REMAINING] = [0xa2734e70, 0xa2734e78];
+      const saved = [ELAPSED, REMAINING].map((a) => [a, s.step(`read:0x${a.toString(16)}:4`).hex]);
+      const put = (addr, hex) => assert.equal(s.input({ type: 'debug', op: 'write', addr, hex }).debug?.ok, true);
+      for (const sec of [0, 1, 600, 1740, 7140, 7157, 7159, 7200, 9696, 14317, 32400]) {
+        put(ELAPSED, u32(sec * 600));
+        put(REMAINING, u32(sec));
+        for (const [name, fn, frame, regs] of [['remaining', 0x602dd6eb, [0xc0, 60], { d0: 8 }], ['elapsed', 0x602dd7a3, [0xc0, 56], {}]]) {
+          const r = s.input({ type: 'debug', op: 'call', fn, frame, regs });
+          assert.equal(r.debug?.ok, true, `${name}(${sec} s) call failed`);
+          assert.equal(parseInt(r.debug.regs.d0, 16), sec * 600, `${name} time at ${sec} s`);
+        }
+      }
+      for (const [a, hex] of saved) put(a, hex);
       for (const t of ['menu', 'menu', 's1', 's2']) assert.equal(s.step(t).ok, true, `rec_limit ${t} failed`);
     }
   );
-  log('- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; menu + S1/S2 ok)');
+  log('- rec_limit: PASS (modes 3/6/8/9/4 -> 32400 s; estimate clamp mov 32400,d1; remaining / elapsed time exact 0..32400 s; menu + S1/S2 ok)');
 }
 
 // #145 feature_focus_ring: Custom Menu A (mode 87) gains a 6th row "Focus Ring" (sid 38, label string 139): column

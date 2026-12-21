@@ -230,6 +230,11 @@
       "only_with": "feature_rec_limit",
       "extra_sites": [{"site": "0x6032695b", "length": 2}]
     },
+    "rec_time_scale": {
+      "note": "#143 feature_rec_limit: ms <-> 1/600 s constants of the recording time getters, 600/1000 -> 3/5 (imm16 data sites; stock wraps at 7158 s)",
+      "only_with": "feature_rec_limit",
+      "extra_sites": [{"site": "0x60328b89", "length": 2}, {"site": "0x60328bac", "length": 2}, {"site": "0x602dd75f", "length": 2}, {"site": "0x602dd763", "length": 2}, {"site": "0x602dd7e7", "length": 2}, {"site": "0x602dd7eb", "length": 2}]
+    },
     "fw_viewer_rects": {
       "note": "v0.5.1 safety_step3_text M.X.Y format: Setup->Firmware Body version box rects 18 and 26 (stock data, docs/v0.5.1_fw_label.md)",
       "extra_sites": [{"site": "0x6102a300", "length": 16}, {"site": "0x6102a340", "length": 16}]
