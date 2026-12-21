@@ -73,6 +73,28 @@
 | `0x604d0a60..0x604d0a62` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 6 (sid 153) list count 37 -> 38 |
 | `0x604d0a74..0x604d0a76` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 7 (sid 154) list count 37 -> 38 |
 
+### Target `del_yes` (feature_del_yes)
+- **Package:** `firmware/builds/del_yes/E140_del_yes.pkg.bin` (`26,214,400` B, SHA-256 `a90ca261be0cf4ae55c69be3f5770bc31828df14342f8eeaa7c7162f8fc9c3cf`)
+- **Edits:** `1` spans, `1` bytes modified in `0x100` (`0` B in proven section tails, `2` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x60ec5743..0x60ec5745` | 2 | 1 | `allowlisted_hook_or_data` | #155 single Erase prompt default cursor Yes: beq -> bra in helper 0x60ec571e |
+
+### Target `movie_s2` (feature_movie_s2)
+- **Package:** `firmware/builds/movie_s2/E140_movie_s2.pkg.bin` (`26,214,400` B, SHA-256 `7358895e3d179a84977fc4c0c2b3c8efeeec3250c9ea0e98ffce16a9326ef736`)
+- **Edits:** `3` spans, `6` bytes modified in `0x100` (`0` B in proven section tails, `6` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x60cce3ff..0x60cce401` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x60ccea1a..0x60ccea1c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x60ccec10..0x60ccec12` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+
 ### Target `focus_ring` (feature_sec6_ext, feature_focus_ring)
 - **Package:** `firmware/builds/focus_ring/E140_focus_ring.pkg.bin` (`26,214,400` B, SHA-256 `1cf54d9ad29615f2e599e575073af15ced8fd2397225cbaf56e3fe58fd2dc32b`)
 - **Edits:** `4` spans, `33` bytes modified in `0x100` (`28` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -137,6 +159,28 @@
 |---|---|---|---|---|
 | `0x6112f8d8..0x6112f8e0` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
+
+### Target `btn_fn` (feature_sec1_ext, feature_btn_fn)
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `0c270f289298770ff5aa0d37e6a0a71b37a13a52be28dc15677cc64ad3842496`)
+- **Edits:** `13` spans, `428` bytes modified in `0x100` (`400` B in proven section tails, `48` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60211000..0x60211180` | 384 | 383 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (384 B) |
+| `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values |
+| `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |
+| `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
 
 ### Target `step5_noop` (safety_step5_noop)
 - **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `4cde056de8cd31c892f57e8531bb11fcb74439004509ccef5373c6a86f56e388`)
@@ -6491,9 +6535,9 @@
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
-### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `ae9e5b07bb975979379007ff1bfe6a95a7a86ec5ea8c0fb932a34e3b7c6d6e7c`)
-- **Edits:** `566` spans, `59758` bytes modified in `0x100` (`57613` B in proven section tails, `9868` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn)
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `3af640c833da53284efa752fb156720e29016287285a808d82eb71883d35f000`)
+- **Edits:** `583` spans, `61121` bytes modified in `0x100` (`58965` B in proven section tails, `9924` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -6789,9 +6833,9 @@
 | `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7c6] |
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7e2] |
 | `0x61225744..0x612258b2` | 366 | 353 | `section_6_tail` | feature_halation code (366 B, hl_wl=0x61225744 hl_w=0x612257de hl_c11=0x61225818) |
-| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x60210078] |
-| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x60210097] |
-| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x602100b0] |
+| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x60210880] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6021089f] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x602108b8] |
 | `0x612258b4..0x61226218` | 2404 | 2363 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2404 B) |
 | `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
 | `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
@@ -6808,7 +6852,7 @@
 | `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
 | `0x61226708..0x61226729` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
 | `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
-| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61226218 [via section gate 0x602100c9] |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61226218 [via section gate 0x602108d1] |
 | `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
 | `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
 | `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
@@ -6827,15 +6871,15 @@
 | `0x604d95c8..0x604d95cc` | 4 | 1 | `allowlisted_hook_or_data` | #119 sid 877 (dropped Pin Hole III Add Effect) -> key 0xF5F1 idx 10 (no E140 ART): Sharpness row storage |
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
-| `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100dc] |
+| `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602108e4] |
 | `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
-| `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100f6] |
+| `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602108fe] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537558..0x6053755c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 24p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x603de91f..0x603de923` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: ulMaxBitrate 0x603de91d mov 105000000,d0 -> 157500000 |
 | `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
-| `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x60210110] |
+| `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x60210918] |
 | `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
 | `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
 | `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
@@ -6999,13 +7043,13 @@
 | `0x60d994f4..0x60d99518` | 36 | 35 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon draw: state -> image index (2,4,6,5,3 -> 0,1,2,4,3; 7 -> 5, 9 -> 6) |
 | `0x6031c64e..0x6031c661` | 19 | 19 | `allowlisted_hook_or_data` | feature_movie_log in-place +929 writer rewrite @ 0x6031c64e (19 B, no hook/gate): movie pm 3 -> +929 = 2 |
 | `0x6122bc40..0x6122bcaa` | 106 | 104 | `section_6_tail` | feature_rs_probe rs_e in Sec 6 ext (106 B): rs_flg = 1 only at M 1/4000 single, no strobe, not silent (#123 camera probe) |
-| `0x602ac1c2..0x602ac1c9` | 7 | 7 | `allowlisted_hook_or_data` | rs decider call 0x602ac1c2 -> feature_rs_probe rs_e [via section gate 0x60210123] |
+| `0x602ac1c2..0x602ac1c9` | 7 | 7 | `allowlisted_hook_or_data` | rs decider call 0x602ac1c2 -> feature_rs_probe rs_e [via section gate 0x6021092b] |
 | `0x61226730..0x612267aa` | 122 | 104 | `section_6_tail` | feature_movie_rate code (122 B, mr_a=0x61226730 mr_b=0x6122675a) |
-| `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x6021013d] |
-| `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x6021015a] |
-| `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210177] |
-| `0x612267ac..0x6122687c` | 208 | 204 | `section_6_tail` | feature_exif_name code (208 B, ex_get=0x612267ac) |
-| `0x60310cb4..0x60310cbb` | 7 | 6 | `allowlisted_hook_or_data` | cap_exif_setup copyright getter 0x60310cb4 -> ex_get (write EXIF ImageDescription + UserComment) [via section gate 0x60210194] |
+| `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210945] |
+| `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210962] |
+| `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x6021097f] |
+| `0x612267ac..0x61226c34` | 1160 | 1132 | `section_6_tail` | feature_exif_name code (1160 B, ex_get=0x612267ac, version 0.1-dev) |
+| `0x60310cb4..0x60310cbb` | 7 | 6 | `allowlisted_hook_or_data` | cap_exif_setup copyright getter 0x60310cb4 -> ex_get (write EXIF ImageDescription + UserComment) [via section gate 0x6021099c] |
 | `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
 | `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
 | `0x6032695b..0x6032695d` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining-time estimate clamp: mov 1740,d1 -> 32400 s (9 h) |
@@ -7035,7 +7079,24 @@
 | `0x604d95d0..0x604d95d4` | 4 | 2 | `allowlisted_hook_or_data` | #146 sid 879 (dropped Add Effect) -> key 0xF5F1 idx 12 (no stock reader): Noise Filter row storage |
 | `0x604d1980..0x604d198a` | 10 | 3 | `allowlisted_hook_or_data` | #146 validator record 546 (sid 879): list -> stock [0..4], count 6 -> 5 |
 | `0x6122af00..0x6122af77` | 119 | 115 | `section_6_tail` | feature_nf_look nf_get in Sec 6 ext (119 B): per-look Noise Filter |
-| `0x602b7141..0x602b7148` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Noise Filter getter 0x602b7141 -> feature_nf_look nf_get [via section gate 0x602101ae] |
+| `0x602b7141..0x602b7148` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Noise Filter getter 0x602b7141 -> feature_nf_look nf_get [via section gate 0x602109b6] |
+| `0x60ec5743..0x60ec5745` | 2 | 1 | `allowlisted_hook_or_data` | #155 single Erase prompt default cursor Yes: beq -> bra in helper 0x60ec571e |
+| `0x60cce3ff..0x60cce401` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x60ccea1a..0x60ccea1c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x60ccec10..0x60ccec12` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60211000..0x60211180` | 384 | 383 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (384 B) |
+| `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values |
+| `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |
+| `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
@@ -7049,20 +7110,20 @@
 | `0x6055b7a7..0x6055b7c6` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef1a |
 | `0x6055b7c6..0x6055b7e2` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef31 |
 | `0x6055b7e2..0x6055b7fb` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef5a |
-| `0x60210078..0x60210097` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
-| `0x60210097..0x602100b0` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257de |
-| `0x602100b0..0x602100c9` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225818 |
-| `0x602100c9..0x602100dc` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61226218 |
-| `0x602100dc..0x602100f6` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
-| `0x602100f6..0x60210110` | 26 | 26 | `section_1_tail` | section gate (swap stage -> ir_swap (experimental)): wait for all sections before 0x6122ad80 |
-| `0x60210110..0x60210123` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
+| `0x60210880..0x6021089f` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
+| `0x6021089f..0x602108b8` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257de |
+| `0x602108b8..0x602108d1` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225818 |
+| `0x602108d1..0x602108e4` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61226218 |
+| `0x602108e4..0x602108fe` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
+| `0x602108fe..0x60210918` | 26 | 26 | `section_1_tail` | section gate (swap stage -> ir_swap (experimental)): wait for all sections before 0x6122ad80 |
+| `0x60210918..0x6021092b` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
 | `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
-| `0x60210123..0x6021013d` | 26 | 26 | `section_1_tail` | section gate (rs decider call -> rs_probe rs_e (#123)): wait for all sections before 0x6122bc40 |
-| `0x6021013d..0x6021015a` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61226730 |
-| `0x6021015a..0x60210177` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x6122675a |
-| `0x60210177..0x60210194` | 29 | 29 | `section_1_tail` | section gate (movie recorder kind pm 106 test -> movie_rate mr_k): wait for all sections before 0x6122677c |
-| `0x60210194..0x602101ae` | 26 | 25 | `section_1_tail` | section gate (cap_exif_setup copyright getter -> ex_get): wait for all sections before 0x612267ac |
-| `0x602101ae..0x602101c8` | 26 | 25 | `section_1_tail` | section gate (capture Noise Filter getter -> nf_get (#146)): wait for all sections before 0x6122af00 |
+| `0x6021092b..0x60210945` | 26 | 26 | `section_1_tail` | section gate (rs decider call -> rs_probe rs_e (#123)): wait for all sections before 0x6122bc40 |
+| `0x60210945..0x60210962` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61226730 |
+| `0x60210962..0x6021097f` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x6122675a |
+| `0x6021097f..0x6021099c` | 29 | 29 | `section_1_tail` | section gate (movie recorder kind pm 106 test -> movie_rate mr_k): wait for all sections before 0x6122677c |
+| `0x6021099c..0x602109b6` | 26 | 25 | `section_1_tail` | section gate (cap_exif_setup copyright getter -> ex_get): wait for all sections before 0x612267ac |
+| `0x602109b6..0x602109d0` | 26 | 25 | `section_1_tail` | section gate (capture Noise Filter getter -> nf_get (#146)): wait for all sections before 0x6122af00 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
