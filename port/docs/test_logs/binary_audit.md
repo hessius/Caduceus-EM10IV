@@ -84,8 +84,8 @@
 | `0x60ec5743..0x60ec5745` | 2 | 1 | `allowlisted_hook_or_data` | #155 single Erase prompt default cursor Yes: beq -> bra in helper 0x60ec571e |
 
 ### Target `movie_s2` (feature_movie_s2)
-- **Package:** `firmware/builds/movie_s2/E140_movie_s2.pkg.bin` (`26,214,400` B, SHA-256 `7358895e3d179a84977fc4c0c2b3c8efeeec3250c9ea0e98ffce16a9326ef736`)
-- **Edits:** `3` spans, `6` bytes modified in `0x100` (`0` B in proven section tails, `6` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/movie_s2/E140_movie_s2.pkg.bin` (`26,214,400` B, SHA-256 `077d732f6abd45aa0d8b81fd14414f70a3da9afe8639a894d4f0c4a94853f419`)
+- **Edits:** `6` spans, `12` bytes modified in `0x100` (`0` B in proven section tails, `12` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -94,6 +94,9 @@
 | `0x60cce3ff..0x60cce401` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
 | `0x60ccea1a..0x60ccea1c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
 | `0x60ccec10..0x60ccec12` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 
 ### Target `focus_ring` (feature_sec6_ext, feature_focus_ring)
 - **Package:** `firmware/builds/focus_ring/E140_focus_ring.pkg.bin` (`26,214,400` B, SHA-256 `1cf54d9ad29615f2e599e575073af15ced8fd2397225cbaf56e3fe58fd2dc32b`)
@@ -160,9 +163,9 @@
 | `0x6112f8d8..0x6112f8e0` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 
-### Target `btn_fn` (feature_sec1_ext, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `0c270f289298770ff5aa0d37e6a0a71b37a13a52be28dc15677cc64ad3842496`)
-- **Edits:** `13` spans, `428` bytes modified in `0x100` (`400` B in proven section tails, `48` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `btn_fn` (feature_sec1_ext, feature_sd_loader, feature_btn_fn)
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `59ed16be2da37ff13676ef7776481c886ae3d53d3808e5af02b3372f62a65494`)
+- **Edits:** `16` spans, `1803` bytes modified in `0x100` (`1791` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -170,7 +173,9 @@
 |---|---|---|---|---|
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60211000..0x60211180` | 384 | 383 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (384 B) |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60211000..0x60211194` | 404 | 404 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (404 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values |
@@ -181,6 +186,7 @@
 | `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
 | `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
 | `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `step5_noop` (safety_step5_noop)
 - **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `4cde056de8cd31c892f57e8531bb11fcb74439004509ccef5373c6a86f56e388`)
@@ -6536,8 +6542,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `3af640c833da53284efa752fb156720e29016287285a808d82eb71883d35f000`)
-- **Edits:** `583` spans, `61121` bytes modified in `0x100` (`58965` B in proven section tails, `9924` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `a4fad36b7bced51b85d7ac410f469bee1d37d1987b6c223b4abdb54583ead877`)
+- **Edits:** `586` spans, `61148` bytes modified in `0x100` (`58985` B in proven section tails, `9930` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7084,9 +7090,12 @@
 | `0x60cce3ff..0x60cce401` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
 | `0x60ccea1a..0x60ccea1c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
 | `0x60ccec10..0x60ccec12` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: skip the sid 789 (Shutter Function) test, S2 is the movie trigger |
+| `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60211000..0x60211180` | 384 | 383 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (384 B) |
+| `0x60211000..0x60211194` | 404 | 404 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (404 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values |

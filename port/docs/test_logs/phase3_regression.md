@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T14:11:11.276Z
+**Date:** 2026-12-21T22:23:40.033Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: c90e1dbf28fa961e377e8c818cdc959a40c762cc240ea7ca74c89dacc966f038
-- Build 2 SHA256SUMS hash: c90e1dbf28fa961e377e8c818cdc959a40c762cc240ea7ca74c89dacc966f038
+- Build 1 SHA256SUMS hash: 66aef7525890edb22622bc2b16832d52d8143301b48c2a689efc271e55d3c408
+- Build 2 SHA256SUMS hash: 66aef7525890edb22622bc2b16832d52d8143301b48c2a689efc271e55d3c408
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -22,7 +22,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T14:13:20.150Z
+**Date:** 2026-12-21T22:25:48.090Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -46,7 +46,7 @@ Generating canonical LOOKS.BIN fixtures...
 - del_yes: PASS (bytes ca04; single Erase + OK erased the JPG; All Erase + OK kept it) (emulator-only)
 
 ## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)
-- movie_s2: PASS (3 sites read back cb cb; stills still capture path unaffected: menu + S1/S2 ok) (emulator-only, no video recording)
+- movie_s2: PASS (6 sites read back cb cb; Video mode registers (key_1st, key_2nd, key_movie) = 0,0,0 / 2,0,3, stock 0,0,0 / 2,3,11; menu + S1/S2 ok) (emulator-only, no video recording)
 
 ## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
 - focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
@@ -80,7 +80,7 @@ Generating canonical LOOKS.BIN fixtures...
 - Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)
 - movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS
 - 11 values x Delete / SCP = the REC trace on stock: PASS
-- OK, menu, playback Delete, unknown values, stale latch, multiple exposure guard: PASS
+- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
@@ -187,7 +187,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T14:13:20.150Z
+**Date:** 2026-12-21T22:25:48.090Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -253,7 +253,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T14:13:20.150Z
+**Date:** 2026-12-21T22:25:48.090Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -317,7 +317,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T14:13:20.150Z
+**Date:** 2026-12-21T22:25:48.091Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
