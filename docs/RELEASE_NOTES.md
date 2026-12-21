@@ -2,7 +2,7 @@
 
 ## v0.5.1 — in development (`analysis/guess` until built and camera-tested)
 
-> **Status:** in development, nothing released. Plan: `port/docs/v0.5.1_plan.md` (roadmap #35).
+> **Status:** test image `v0.5.1-rc1` built 2026-12-21, not camera-tested yet; nothing released. Plan: `port/docs/v0.5.1_plan.md` (roadmap #35).
 
 ### New, on by default (`emulator-only`)
 - **9-hour video recording limit (#143):** the 29-minute (and 2-hour) recording caps are raised to 9 hours, and the
