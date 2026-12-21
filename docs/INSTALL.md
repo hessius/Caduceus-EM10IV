@@ -61,7 +61,7 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Log video | In movie mode, Picture Mode **Muted** records a flat picture for colour grading. Muted photos are not affected. | On by default | `--no-movie-log` turns it off | Answer **n** to "Log video" |
 | 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
 | IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
-| Panasonic/Leica aperture ring (v0.5.1) | The aperture ring on these lenses sets the aperture in A and M modes. **Experimental: never tested on a camera.** Please report how it works in [#127](https://github.com/hessius/Caduceus-EM10IV/issues/127). | Off by default | `--panapring` turns it on | Answer **y** to "Panasonic/Leica lens aperture ring" |
+| Panasonic/Leica aperture ring | The aperture ring on these lenses sets the aperture in A and M modes. `camera-tested` only with the DJI 15 mm (contributor reports on [#127](https://github.com/hessius/Caduceus-EM10IV/issues/127)); other lenses are untested. | On by default from v0.5.2 (off in v0.5.0/v0.5.1 recipes) | `--no-panapring` turns it off | Answer **n** to "Panasonic/Leica lens aperture ring" |
 | Firmware name | *Setup → Firmware* reads **Caduceus 0.5.1**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
 
 RAW files are never changed by any of these.
@@ -124,7 +124,7 @@ python3 port/scripts/build_em10iv.py --release v0.5.1 --film-entry full-ux --sha
 ```
 
 Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
-`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page` or `--no-nf-look` to leave one out. Opt in with `--movie-4k-150`, `--ir-swap` or `--panapring`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page`, `--no-nf-look` or `--no-panapring` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output

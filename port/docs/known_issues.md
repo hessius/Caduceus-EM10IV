@@ -205,5 +205,5 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 
 ## 12. v0.5.1 items not checked on a camera
 - Shipped as `emulator-only`: recordings past 30:00 and the shown time past 1:59:18 (#143), `_` in Edit Filename (#42), Noise Filter per look (#146), the hidden settings Focus Ring, Lens Info Settings, EV Step and Peaking page (#145). Open rows: [v0.5.1_camera_checklist.md](v0.5.1_camera_checklist.md).
-- Opt-in and never run on a camera: Panasonic/Leica aperture ring (`--panapring`, #127). Feedback wanted; on by default planned for a later version.
+- Panasonic/Leica aperture ring (`--panapring`, #127): on by default from v0.5.2. `camera-tested` only with the DJI 15 mm (contributor reports on #127); other lenses are untested. Opt out with `--no-panapring`.
 - The EXIF Noise Filter tag shows the camera-wide setting, not the per-look value (0.5.2).

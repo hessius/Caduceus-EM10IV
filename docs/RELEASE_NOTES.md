@@ -1,5 +1,20 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.5.2 (unreleased)
+
+### New, on by default
+- **Panasonic/Leica lens aperture ring (#127, by jbierling):** the ring on these lenses sets the aperture in A and M
+  modes. Contributors reported it working with the DJI 15 mm (`camera-tested`, reported on #127); **other lenses are untested**.
+  `--no-panapring` (installer: answer **n**) leaves it out. v0.5.0 and v0.5.1 recipes still install exactly as before.
+- **Delete asks with Yes selected (#155):** deleting a single picture opens the confirmation with **Yes** highlighted, so
+  one OK erases it. All Erase, Format and the reset prompts still start on **No**. Status: `emulator-only`
+  (1 byte in place; `--no-del-yes` leaves it out).
+- **Shutter button starts and stops video (#156):** in **Video mode** the shutter button now always starts and stops
+  recording. **The REC button then does nothing in Video mode** (only one trigger can be registered). In P/A/S/M the REC
+  button records as before. Half-press focus is expected to be unchanged. Status: `emulator-only` (the emulator cannot
+  record video; 3 x 2 bytes in place; `--no-movie-s2` leaves it out). Please test: shutter starts, shutter stops,
+  half-press AF before and during recording.
+
 ## v0.5.1 — 9-hour video, Noise Filter per look, hidden settings, sound and mono fixes
 
 > **Status:** short camera test passed 2026-12-21 (`camera-tested`). The release image `DCOLYMP/E1409999.BIN` = `5a77fa9f…`
