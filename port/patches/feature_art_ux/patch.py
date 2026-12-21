@@ -1015,6 +1015,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_hl_weight": hex(out["ux_hl_weight"]),
             "ux_hl_stage": hex(out["ux_hl_stage"]),
             "ux_glow_lv": hex(out["ux_glow_lv"]),
+            "ux_glow_read": hex(out["ux_glow_read"]),
+            "ux_halo_read": hex(out["ux_halo_read"]),
             "E140_CC_MENU_BUF": hex(cc_menu_buf),
             **({"ux_border_level": hex(out["ux_border_level"])} if "ux_border_level" in out else {}),
             **({k: hex(out[k]) for k in ("ux_art_sb_row5", "ux_art_sb_vscroll", "ux_art_sb_row2_cnt",

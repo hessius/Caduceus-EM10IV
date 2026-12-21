@@ -432,7 +432,7 @@ RELOC_WINDOW = RELOC_WINDOWS[0][:2]
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
-                  film_entry: str | None = None, layout: str | None = None):
+                  film_entry: str | None = None, layout: str | None = None, release_tag: str | None = None):
     layout = layout or DEFAULT_LAYOUT
     if layout not in LAYOUTS + (FROZEN_LAYOUT,):
         raise RuntimeError(f"unknown layout {layout!r}; expected one of {LAYOUTS}")
@@ -451,6 +451,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         objdump=OBJDUMP,
         ROOT=ROOT,
         version=version,
+        release_tag=release_tag,
         film_entry=film_entry,
         selected_modules=set(mod_names),
         symbols={},
@@ -1142,7 +1143,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
     Writes nothing; returns (spec, rows, ux)."""
     mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode, layout=layout
+        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode, layout=layout,
+        release_tag=tag
     )
     if comp_patches:
         raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")
