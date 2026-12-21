@@ -6,7 +6,8 @@ no section gate is needed for the Sec 6 vtable slot):
   1. bf_dispatch (btn_fn.s) wraps ca_dispatch through its vtable slot 0x60f57978;
   2. the Button Function page gets two rows, sids 572 ("Delete") and 573 ("SCP"): stock settings of buttons this body
      lacks, default Off, with stock transitions and picker states. Titles use stock (translated) strings;
-  3. both sids offer the 12 values this body offers for REC / Fn, instead of the 28 of other bodies. All of them have entries in
+  3. both sids offer the 12 values this body offers for REC / Fn, instead of the 28 of other bodies
+     (stock shows 44 = REC only in the REC row, so the pickers list 11). All of them have entries in
      the picker's name / help tables (43 rows each, counts in the picker page records), so nothing is read past a table.
 """
 from __future__ import annotations
