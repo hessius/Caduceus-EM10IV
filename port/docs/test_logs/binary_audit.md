@@ -7265,6 +7265,33 @@
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
+### Target `sec1_ext_probe` (safety_step3_text, feature_sec6_ext, feature_sec1_ext, feature_sec1_probe)
+- **Package:** `firmware/builds/sec1_ext_probe/E140_sec1_ext_probe.pkg.bin` (`26,214,400` B, SHA-256 `ee6b1bd9bc2c4fc4102348ca86cfbba3f95d31c16e6fd37104860f5e13ef6a49`)
+- **Edits:** `18` spans, `66068` bytes modified in `0x100` (`66111` B in proven section tails, `48` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60210810..0x60210840` | 48 | 47 | `section_1_tail` | feature_sec1_probe early-use code in the Sec 1 extension (DIAGNOSTIC) |
+| `0x60210880..0x60220800` | 65408 | 65344 | `section_1_tail` | feature_sec1_probe address pattern over the rest of the Sec 1 extension (DIAGNOSTIC) |
+| `0x60210080..0x6021012d` | 173 | 170 | `section_1_tail` | feature_sec1_probe early-use trampolines in the Sec 1 tail (DIAGNOSTIC) |
+| `0x60210200..0x60210220` | 32 | 32 | `section_1_tail` | feature_sec1_probe early-use state in the Sec 1 tail (DIAGNOSTIC) |
+| `0x6122bc40..0x6122bdbc` | 380 | 378 | `section_6_tail` | feature_sec1_probe Setup -> Firmware checker in the Sec 6 extension (DIAGNOSTIC) |
+| `0x6035712a..0x60357130` | 6 | 5 | `allowlisted_hook_or_data` | effect_key_map -> sx_key (feature_sec1_probe, DIAGNOSTIC) |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | is_lv_mono -> sx_mono (feature_sec1_probe, DIAGNOSTIC) |
+| `0x60d795e1..0x60d795e8` | 7 | 4 | `allowlisted_hook_or_data` | Setup -> Firmware first version-row setter call -> sx_fw (feature_sec1_probe, DIAGNOSTIC) |
+
 ### Target `caduceus_both_full_ux_space_probe` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe)
 - **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `1c5356e38e980e12772006786ac1130b5182e19491a5af1ee48818a7d369ab13`)
 - **Edits:** `619` spans, `50855` bytes modified in `0x100` (`45470` B in proven section tails, `12434` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).

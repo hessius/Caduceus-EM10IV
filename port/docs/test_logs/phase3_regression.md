@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-17T13:09:08.495Z
+**Date:** 2026-12-21T09:44:45.874Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,16 +8,26 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 14b517a5285176a973e3250497cee928300e1e6daf589b3cb19b716f90a2cf26
-- Build 2 SHA256SUMS hash: 14b517a5285176a973e3250497cee928300e1e6daf589b3cb19b716f90a2cf26
+- Build 1 SHA256SUMS hash: 546145bcb5a1da852df7d1747d893ed15d12b1e9d397b1a2cf3286de8aea9948
+- Build 2 SHA256SUMS hash: 546145bcb5a1da852df7d1747d893ed15d12b1e9d397b1a2cf3286de8aea9948
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 41 targets (PASS)
-- clr aN instructions: 0 (PASS across 41 targets)
-- OE re-parse & checksum: PASS across 41 targets
+- Inter-section gap bytes: 0 across all 42 targets (PASS)
+- clr aN instructions: 0 (PASS across 42 targets)
+- OE re-parse & checksum: PASS across 42 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
+
+<!-- group testSafetyStep3, testSafetyStep4, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-21T09:48:07.761Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
 
 ## 3. Stage 1: safety_step3_text (Version String)
 - safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
@@ -114,6 +124,25 @@ Generating canonical LOOKS.BIN fixtures...
   ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
+## Section 1 extension probe (docs/v0.5.2_sec1_ext_probe.md)
+[PASS] A/D: X:Y E:Y2 002; is_lv_mono 68 inputs and effect_key_map 5 inputs equal stock
+  [PASS] A: one changed word -> X:N B09, sticky
+  [PASS] last word erased -> X:N E:L9 B15
+  [PASS] B: late first call -> X:Y E:L9
+  [PASS] C: extension not loaded -> X:X E:N-, stock path only, capture and playback work
+sec1 probe: PASS (emulator-only)
+
+
+<!-- group testEntrypointMatrix: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-21T09:48:07.761Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
+
 ## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)
   [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")
 - **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)
@@ -168,6 +197,76 @@ Generating canonical LOOKS.BIN fixtures...
 - **#39 Tier 1 (`caduceus_art_ux_tier1` = v0.4.0 set + --ir-swap + --movie-4k-150): IR hook path + gate, 4K bitrate words, boot/menu/S1/S2 PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
+
+
+<!-- group testLayout51: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-21T09:48:07.761Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
+
+## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
+  [PASS] 31 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] negative: ungated later-section hook and transitive reach are refused
+  [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
+  frozen legacy layout: 2 committed recipes rebuild byte-identically from source
+  release audit: PASS legacy xpan: 488 edits pass both audits
+  release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan: 505 edits pass both audits
+  release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan test-v2 stack: 512 edits pass both audits
+  release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan+border: 519 edits pass both audits
+  release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 movie_rate full-ux: 352 edits pass both audits
+  release audit: PASS v2 movie_rate full-art: 347 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 523 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 rc5 flags + crash_log: 356 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 526 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 536 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults full-ux: 526 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS legacy crash_log: 331 edits pass both audits
+  release audit: PASS legacy movie_rate: refused as a fit error (release says so)
+  release audit: PASS negative: unregistered site refused
+  release audit: PASS negative: movie_rate window is exactly 5 B
+  early pools (Sec 1/7/2): 705 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  exif_name (max stack): verify_exif_name_emu: PASS (emulator-only)
+  #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
+  #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
+  #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #144 verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
+  #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
+  #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
+  #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
+  value icons verify_sidebar_draw_emu (max stack): verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
+  #150 --no-border verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #150 --no-border verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 60 row icons x 5 slots (emulator-only)
+  #150 --no-border verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
+  #150 --no-border verify_scp_pm_emu.mjs: verify_scp_pm_emu: PASS (emulator-only)
+- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
+
+
+<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-21T09:48:07.761Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
@@ -233,54 +332,6 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] gate closed (boot window): every case stock; d2/d3/a2/a3/sp equal stock, a0 = 0x6223d2dc in all runs
 - **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
-## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 31 gate templates: stock bytes match firmware, closed path == stock control flow
-  [PASS] negative: ungated later-section hook and transitive reach are refused
-  [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
-  frozen legacy layout: 16 committed recipes rebuild byte-identically from source
-  release audit: PASS legacy xpan: 488 edits pass both audits
-  release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan: 505 edits pass both audits
-  release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan test-v2 stack: 512 edits pass both audits
-  release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan+border: 519 edits pass both audits
-  release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 movie_rate full-ux: 352 edits pass both audits
-  release audit: PASS v2 movie_rate full-art: 347 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 523 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log: 356 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 526 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
-  release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 536 edits pass both audits
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 526 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS legacy crash_log: 331 edits pass both audits
-  release audit: PASS legacy movie_rate: refused as a fit error (release says so)
-  release audit: PASS negative: unregistered site refused
-  release audit: PASS negative: movie_rate window is exactly 5 B
-  early pools (Sec 1/7/2): 705 B used of 3216 B, gates only (plus the 7 B xpan value list)
-  exif_name (max stack): verify_exif_name_emu: PASS (emulator-only)
-  #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
-  #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
-  #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
-  #144 verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
-  #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
-  #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
-  #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
-  value icons verify_sidebar_draw_emu (max stack): verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
-  #150 --no-border verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
-  #150 --no-border verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 60 row icons x 5 slots (emulator-only)
-  #150 --no-border verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
-  #150 --no-border verify_scp_pm_emu.mjs: verify_scp_pm_emu: PASS (emulator-only)
-- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
-
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
   [PASS] 9. config scope: NMI span allowed only with feature_crash_log; edit refused without it; Sec 0 padding 0x600cb320 refused in every build
   [PASS] 1. RAM write-probe: 9400 B (record 9396 B + guard word) at 0xa2ae8100 filled before boot; uncached and cached alias 0x62ae8100 untouched after each of 28 steps (58 reads; boot, S1/S2, 3-shot back-to-back burst approximation, menu, playback). NOT covered: 4K video, real burst buffers, Wi-Fi, USB, camera-only DMA
@@ -294,6 +345,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] C2-6 decoder: planned watchdog reboots labelled (not crashes); later non-planned entry warned; other PCs/causes stay crashes
   [PASS] 8. Decoder e140_crash.py: full C1+C2 dump, --spec symbolization, damaged/busy, TASKS verified: CPU0=142, CPU1=67, CPU2=28
 - **#142 crash record dump (`feature_crash_log`, `--crash-log`): RAM write-probe, C0/C1 v2+legacy, C2 SD flush/mark-clear/no-op, `e140_crash.py` decoder + task tables PASS** (emulator-only)
+
 
 ## Summary
 - Deterministic build: **PASS**
@@ -310,5 +362,6 @@ Generating canonical LOOKS.BIN fixtures...
 - release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
 - #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
 - #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
+- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**
