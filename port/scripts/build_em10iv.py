@@ -8,6 +8,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import importlib.util
 import json
@@ -152,6 +153,31 @@ def oe_build_component(hdr: bytes, dec: bytes, trl: bytes) -> bytes:
     return blob
 
 
+def _memo(fn):
+    """Per-process cache for the toolchain steps below. Their result depends on the arguments alone, and a release repeats
+    most of them for each of its 512 option combinations. Failures are not cached; callers get their own dict copies."""
+    cache: dict = {}
+
+    def key(v):
+        if isinstance(v, dict):
+            return ("d", tuple((k, key(x)) for k, x in v.items()))   # keeps the order: it is the command-line order
+        if isinstance(v, (list, tuple)):
+            return ("l", tuple(key(x) for x in v))
+        return (type(v).__name__, bytes(v) if isinstance(v, bytearray) else v)
+
+    @functools.wraps(fn)
+    def wrapped(*args, **kw):
+        k = (key(args), key(kw))
+        if k not in cache:
+            cache[k] = fn(*args, **kw)
+        res = cache[k]
+        return tuple(dict(x) if isinstance(x, dict) else x for x in res) if isinstance(res, tuple) else res
+    if os.environ.get("CADUCEUS_NO_ASM_CACHE"):
+        return fn
+    return wrapped
+
+
+@_memo
 def audit_mn10300_code(blob: bytes, base_addr: int, label: str = "code"):
     """Disassemble assembled code and enforce AGENTS.md Rule 11 (no `clr aN`, no unknown udf)."""
     if not blob:
@@ -180,6 +206,7 @@ def audit_mn10300_code(blob: bytes, base_addr: int, label: str = "code"):
                 )
 
 
+@_memo
 def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
                  code_ranges: list[tuple[int, int]] | None = None, audit: bool = True):
     """Assemble .s source with mn10300-elf-as/ld/objcopy and return (blob, sym_map)."""
@@ -214,6 +241,7 @@ def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
         return blob, sym_map
 
 
+@_memo
 def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
     """Reject 0xf9 / 0xfb extended forms not emulated/supported cleanly in stock E140."""
     if not blob:
@@ -238,6 +266,7 @@ def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
                 )
 
 
+@_memo
 def assemble_multi_asm(src_text: str, regions: dict[str, tuple[int, int]], syms: dict | None = None, *,
                        code_ranges_by_sec: dict[str, list[tuple[int, int]]] | None = None,
                        audit: bool = True) -> tuple[dict[str, bytes], dict[str, int]]:
@@ -1156,7 +1185,8 @@ def build_specs_parallel(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version
                          notes: list[str] | None, jobs: list[tuple]):
     """Yield (spec, reason) per (film_entry, flags) job, in job order (256 combinations at about 5 s each)."""
     main_only = {0x100: {"dec": by_kind[0x100]["dec"]}}
-    with ProcessPoolExecutor(initializer=_variant_init,
+    workers = int(os.environ.get("CADUCEUS_BUILD_JOBS", 0)) or None   # None = one per core
+    with ProcessPoolExecutor(max_workers=workers, initializer=_variant_init,
                              initargs=(cfg, main_only, tag, ux, fw_version, layout, notes)) as pool:
         yield from pool.map(_variant_worker, jobs)
 
