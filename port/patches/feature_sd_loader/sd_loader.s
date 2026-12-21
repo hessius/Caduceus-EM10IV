@@ -228,6 +228,10 @@ sd_gate:
     call looks_load,[d2,d3,a2,a3],36
 
 do_debug:
+.if ENABLE_SELFTEST
+    mov  a3,a0
+    call E140_ST_RUN,[d2,d3,a2,a3],36      /* SELFTEST.TXT (feature_selftest, Sec 1 ext) */
+.endif
     mov  a3,a0
 .if ENABLE_CRASH_LOG
     jmp  E140_CL_FIRST

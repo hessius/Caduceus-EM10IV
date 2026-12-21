@@ -714,6 +714,20 @@
       "hooks": [],
       "description": "Shutter starts/stops recording in Video mode (#156, build option --movie-s2, default on in layout v2 full releases): 6 x 2 B in place skip the sid 789 test in the movie trigger registration and keep key_1st = S1 (half-press AF), so Video mode registers (2, 0, 3); REC no longer starts/stops in Video mode."
     },
+    "feature_selftest": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 2400,
+      "hooks": [],
+      "description": "On-camera self-test (--selftest): if EM10MOD/SELFTEST.TXT exists, one run per boot overwrites it with checks of every changed byte range, LOOKS.BIN, two settings, crash marks and a card read-back. Code + table in the Section 1 extension, called from sd_loader. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_selftest.md)."
+    },
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [
