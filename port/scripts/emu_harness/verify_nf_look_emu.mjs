@@ -155,12 +155,12 @@ await matrix('cc_hue0', { looks: 1, nav: NAV_CC_HUE0, want: [S, S, S, S, S] });
     assert.equal(capOf(), -1, 'Look + NR byte 1 -> Low (-1)');
     step(`trace:${hex(OSD_STR_GET)}`);
     for (const t of TO_SUBMENU) step(t);
-    // the NF row is the last ART 1 submenu row of this build (8 appended rows + Sharpness + NF, no kept row): 9 downs
-    const downs = 9;
+    // the NF row is the last ART 1 submenu row: 8 appended rows + Sharpness (+ Border, as in every full release) + NF
+    const downs = 8 + (spec.modules.includes('feature_sharp_off') ? 1 : 0) + (spec.modules.includes('feature_border') ? 1 : 0);
     let seen = new Set();
     for (let i = 0; i < downs; i++) seen = new Set([...seen, ...strs('down')]);
     assert.ok(seen.has(STR.nf) && seen.has(STR.look), `submenu row: Noise Filter / Look (${[...seen].map((x) => x.toString(16))})`);
-    console.log('[PASS] ART submenu draws "Noise Filter: Look" (9 rows down, last row)');
+    console.log('[PASS] ART submenu draws "Noise Filter: Look" (' + downs + ' rows down, last row)');
     const cases = [[1, STR.off, -2], [2, STR.low, -1], [3, STR.std, 0], [4, STR.camera, STOCK], [0, STR.look, -1]];
     let cur = 0;
     for (const [v, sid, want] of cases) {

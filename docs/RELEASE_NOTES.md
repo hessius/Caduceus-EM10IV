@@ -10,9 +10,16 @@
   stock. `--no-rec-limit` leaves it out.
 - **`_` in Edit Filename (#42):** the file-name character picker offers `_` after `Z`. `--no-filename-us` leaves it out.
 
+- **Noise Filter per look (#146):** a **Noise Filter** row in the Art menu (Look / Off / Low / Std / Camera). *Look* uses the
+  value stored in the look, *Camera* the normal setting. Stills with ART looks only; Color Creator is unchanged. The EXIF
+  Noise Filter tag still shows the camera-wide setting. `--no-nf-look` leaves it out.
+- **Hidden stock settings (#145):** **Focus Ring** and **Lens Info Settings** in Custom Menu A, **EV Step** in Custom Menu D1,
+  and the full three-row **Peaking** page (press right on a row to change it). `--no-focus-ring`, `--no-lens-info`,
+  `--no-ev-iso-step` and `--no-peaking-page` leave them out.
+
 ### Fixed
 - **Monochrome starter looks (#151):** Tri-X 400 and HP5 Plus now use a mono 3x3 colour matrix (identical rows), so they
-  are fully grey instead of keeping blue/green colour (`emulator-only`: packed matrix rows equal within 2/128). The
+  should be grey instead of keeping blue/green colour (`emulator-only`: packed matrix rows equal within 2/128). The
   Control Panel export needs the same values upstream.
 
 ### Changed

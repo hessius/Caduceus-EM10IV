@@ -223,6 +223,8 @@ NF_VAL_STRS = (SPLIT_LOOK, SPLIT_OFF, SPLIT_LOW, NF_STD, SHARP_CAMERA)
 # feature_art_atlas extends; it also paints the tiles. Value tiles are shared between rows.
 SID_TBL = 0x604D8814
 SB_XSTR_FIRST = 0x7F37               # generated banner strings ("Glow: Bloom", ...)
+UX_SPILL_AT = 0x61227610             # #146: free Sec 6 ext window 0x61227610..0x61227800 (496 B), nf_look builds only
+UX_SPILL_LIMIT = 0x61227800
 SB_XROW_LIMIT = 0x61224000           # feature_art_atlas icon data starts here in extended-sidebar builds
 HUE_NAMES = ("Yellow", "Orange", "Orange-red", "Red", "Magenta", "Violet", "Blue", "Blue-cyan", "Cyan", "Green-cyan",
              "Green", "Yellow-green")
@@ -299,6 +301,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     sharp_row = "feature_sharp_off" in selected       # #119
     border_row = "feature_border" in selected         # #144
     nf_row = "feature_nf_look" in selected            # #146
+    spill = bytearray()
+
+    def spill_put(data: bytes) -> int:
+        """Place data in the main menu blob, or (nf_look builds only) first in the 496 B spill window when it fits.
+        Without nf_look the layout is byte-identical to before (everything in menu_blob)."""
+        if nf_row:
+            off = (len(spill) + 3) & ~3
+            if UX_SPILL_AT + off + len(data) <= UX_SPILL_LIMIT:
+                spill.extend(b"\xff" * (off - len(spill)))
+                spill.extend(data)
+                return UX_SPILL_AT + off
+        addr = UX_MENU_DATA_AT + len(menu_blob)
+        menu_blob.extend(data)
+        return addr
     ext_sb = (helpers.get("layout") == "v2") or border_row  # #150: extended scrolling sidebar independent of borders
     appended_sids = APPENDED_SIDS + ((SID_SHARP,) if sharp_row else ()) + ((SID_BORDER,) if border_row else ()) + ((SID_NF,) if nf_row else ())
 
@@ -594,9 +610,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
         nf_item = b""
         if nf_row:
-            nf_vals_ptr = UX_MENU_DATA_AT + len(menu_blob)
-            for val_idx, strw in enumerate(NF_VAL_STRS):
-                menu_blob += struct.pack("<3I", val_idx, strw, empty_str_ptr)
+            nf_vals_ptr = spill_put(b"".join(struct.pack("<3I", i, w, empty_str_ptr) for i, w in enumerate(NF_VAL_STRS)))
             nf_item = struct.pack("<9I", SID_NF, NF_STR, empty_str_ptr, nf_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
 
         grain_item = struct.pack("<9I", SID_GRAIN, 0x02490004, empty_str_ptr, grain_vals_ptr, 5, 0, empty_str_ptr, 0, 0)
@@ -629,9 +643,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 raise RuntimeError(f"{tbl_name}[{idx}] would get {new_n} ART submenu items > {MAX_ART_ITEMS}")
             new_items_ptr = item_list_cache.get(new_items_bytes)   # identical lists share one copy (#119)
             if new_items_ptr is None:
-                new_items_ptr = UX_MENU_DATA_AT + len(menu_blob)
+                new_items_ptr = spill_put(new_items_bytes)
                 item_list_cache[new_items_bytes] = new_items_ptr
-                menu_blob += new_items_bytes
 
             edits.append({
                 "kind": "0x100",
@@ -739,8 +752,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         new_cnt = len(kept_acts) + 8 + int(sharp_row) + int(border_row) + int(nf_row)
         cached_act = act_list_cache.get(new_act_bytes)
         if cached_act is None:
-            new_ptr = UX_MENU_DATA_AT + len(menu_blob)
-            menu_blob.extend(new_act_bytes)
+            new_ptr = spill_put(new_act_bytes)
             cached_act = (new_ptr, new_cnt)
             act_list_cache[new_act_bytes] = cached_act
         else:
@@ -899,11 +911,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if nf_row:
         while len(menu_blob) & 3:
             menu_blob.append(0xFF)
-        popup_nf_vals = UX_MENU_DATA_AT + len(menu_blob)
-        for i, strw in enumerate(NF_VAL_STRS):
-            menu_blob += struct.pack("<3I", i, strw, POPUP_EMPTY_STR)
-        popup_nf_hdr = UX_MENU_DATA_AT + len(menu_blob)
-        menu_blob += struct.pack("<2I", NF_STR, POPUP_EMPTY_STR)
+        popup_nf_vals = spill_put(b"".join(struct.pack("<3I", i, w, POPUP_EMPTY_STR) for i, w in enumerate(NF_VAL_STRS)))
+        popup_nf_hdr = spill_put(struct.pack("<2I", NF_STR, POPUP_EMPTY_STR))
         glow_w5 = struct.unpack_from("<I", main_dec, GLOW_POPUP_DESC + 20 - E140_MAIN_BASE)[0]
         extra_descs.append(struct.pack("<6I", NF_LABEL, popup_nf_hdr, 5, popup_nf_vals, popup_empty_help, glow_w5))
         extra_states.append((NF_STATE, SID_NF, NF_LABEL))
@@ -970,6 +979,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(
             f"feature_art_ux menu data overflow: {len(menu_blob)} B > {menu_limit - UX_MENU_DATA_AT} B"
         )
+    if spill:
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{UX_SPILL_AT:08x}",
+            "expect": "ff" * len(spill),
+            "new": spill.hex(),
+            "why": f"feature_art_ux nf_look menu data spill in free Sec 6 ext window ({len(spill)} B of {UX_SPILL_LIMIT - UX_SPILL_AT})",
+        })
     edits.append({
         "kind": "0x100",
         "addr": f"0x{UX_MENU_DATA_AT:08x}",

@@ -19,7 +19,7 @@ import { tp } from './emu_harness/tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
@@ -1300,6 +1300,12 @@ json.dump(spec, open('${maxJson}', 'w'))
   const ex = runCmd('node', ['port/scripts/emu_harness/verify_exif_name_emu.mjs'], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
   if (ex.status !== 0) throw new Error(`verify_exif_name_emu (max stack) failed:\n${ex.stdout}\n${ex.stderr}`);
   log(`  exif_name (max stack): ${ex.stdout.trim().split('\n').pop()}`);
+  // #146/#119/#144 submenu rows together, as in a full release (Sharpness + Border + Noise Filter, menu-data spill window in use)
+  for (const v of ['verify_nf_look_emu.mjs', 'verify_sharp_menu_emu.mjs', 'verify_border_emu.mjs']) {
+    const r = runCmd('node', [`port/scripts/emu_harness/${v}`], { env: { ...process.env, E140_EDITS: maxJson }, timeout: 900000 });
+    if (r.status !== 0) throw new Error(`${v} (max stack) failed:\n${r.stdout}\n${r.stderr}`);
+    log(`  ${v} (max stack): ${r.stdout.trim().split('\n').pop()}`);
+  }
   // #144 photo borders: the three border verifiers and the atlas tiles on the border target (full-ux + --border + still-only gate) and the
   // max stack (--xpan + every flag). Own recipes, so this runs without a prior --package-all.
   const borderJson = tp('e140_both_full_ux_border.json');
@@ -1376,6 +1382,61 @@ async function testPanapring() {
   log('- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)');
 }
 
+const TESTS = [
+  ['testDeterministicBuild', testDeterministicBuild],
+  ['testBinaryAudit', testBinaryAudit],
+  ['testSafetyStep3', testSafetyStep3],
+  ['testSafetyStep4', testSafetyStep4],
+  ['testRecLimit', testRecLimit],
+  ['testFilenameUs', testFilenameUs],
+  ['testFocusRing', testFocusRing],
+  ['testEvIsoStep', testEvIsoStep],
+  ['testLensInfo', testLensInfo],
+  ['testPeakingPage', testPeakingPage],
+  ['testNfLook', testNfLook],
+  ['testSafetyStep5', testSafetyStep5],
+  ['testSdLoader', testSdLoader],
+  ['testFilmSims', testFilmSims],
+  ['testArtFilter', testArtFilter],
+  ['testEntrypointMatrix', testEntrypointMatrix],
+  ['testReleaseBuild', testReleaseBuild],
+  ['testVideoRot', testVideoRot],
+  ['testMovieLog', testMovieLog],
+  ['testXpan', testXpan],
+  ['testRsProbe', testRsProbe],
+  ['testLayout51', testLayout51],
+  ['testCrashLog', testCrashLog],
+  ['testPanapring', testPanapring],
+];
+// --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
+// Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
+// not listed in GROUPS runs in the first group; a failing group fails the run. Default: sequential.
+const JOBS = process.argv.includes('--jobs');
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? null;
+const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
+const GROUPS = [
+  ['testEntrypointMatrix'],
+  ['testLayout51'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring'],
+];
+async function runGroups() {
+  for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
+  const listed = [...SOLO, ...GROUPS.flat()];
+  for (const n of listed) assert.ok(TESTS.some(([t]) => t === n), `unknown test ${n}`);
+  const groups = [TESTS.map(([n]) => n).filter((n) => !listed.includes(n)), ...GROUPS];
+  const results = await Promise.all(groups.map((g, i) => new Promise((resolve) => {
+    const part = tp(`regress_part_${i}.md`);
+    const { E140_TMPDIR: _shared, ...env } = process.env;
+    const c = spawn('node', [process.argv[1], `--only=${g.join(',')}`], { cwd: ROOT, env: { ...env, E140_PART_LOG: part }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+    c.on('close', (code) => resolve({ g, code, text: fs.existsSync(part) ? fs.readFileSync(part, 'utf8') : out }));
+  })));
+  for (const r of results) log(`\n<!-- group ${r.g.join(', ')}: exit ${r.code} -->\n${r.text}`);
+  const bad = results.filter((r) => r.code !== 0);
+  if (bad.length) throw new Error(`group(s) failed: ${bad.map((r) => r.g.join(',')).join(' | ')}\n${bad.map((r) => r.text.slice(-3000)).join('\n')}`);
+}
+
 async function main() {
   log('# Phase 3 Regression Test Report (E140 v1.1)');
   log('');
@@ -1388,30 +1449,12 @@ async function main() {
     ensureTestCard();
     ensureLooksFixtures();
 
-    await testDeterministicBuild();
-    await testBinaryAudit();
-    await testSafetyStep3();
-    await testSafetyStep4();
-    await testRecLimit();
-    await testFilenameUs();
-    await testFocusRing();
-    await testEvIsoStep();
-    await testLensInfo();
-    await testPeakingPage();
-    await testNfLook();
-    await testSafetyStep5();
-    await testSdLoader();
-    await testFilmSims();
-    await testArtFilter();
-    await testEntrypointMatrix();
-    await testReleaseBuild();
-    await testVideoRot();
-    await testMovieLog();
-    await testXpan();
-    await testRsProbe();
-    await testLayout51();
-    await testCrashLog();
-    await testPanapring();
+    if (JOBS) await runGroups();
+    else for (const [name, fn] of TESTS) if (!ONLY || ONLY.includes(name)) await fn();
+    if (ONLY) {   // one group of a --jobs run: hand the detail to the parent, no summary / regression log
+      fs.writeFileSync(process.env.E140_PART_LOG, logLines.join('\n') + '\n');
+      process.exit(0);
+    }
 
     log('\n## Summary');
     log('- Deterministic build: **PASS**');
@@ -1446,6 +1489,7 @@ async function main() {
     process.exit(0);
   } catch (e) {
     log(`\n**REGRESSION FAILED: ${e.message}**`);
+    if (ONLY) { fs.writeFileSync(process.env.E140_PART_LOG, logLines.join('\n') + '\n'); process.exit(1); }
     fs.mkdirSync(LOG_DIR, { recursive: true });
     fs.writeFileSync(REGRESSION_LOG, logLines.join('\n') + '\n');
     if (!VERBOSE) console.log(logLines.slice(-20).join('\n') + `\nFull detail: ${REGRESSION_LOG} (Grep it; re-run with --verbose to stream)`);

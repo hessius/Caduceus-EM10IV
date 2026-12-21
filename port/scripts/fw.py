@@ -63,6 +63,7 @@ SEC6_EXT_SLOTS = [
     (0x6121D000, 0x6121F000, "feature_art_ux code"),
     (0x6121F000, 0x61227000, "feature_art_ux menu/popup tables"),
     (0x61227000, 0x61227610, "feature_gamma split-tone RAM headroom"),
+    (0x61227610, 0x61227800, "feature_art_ux menu-data spill, nf_look builds only (#146, 492 B; boot-diag log only reads 0x61227620/24)"),
     (0x61227800, 0x61227BC0, "cc_trim RAM (#117)"),
     (0x61227BC0, 0x61227C00, "cc_rec scratch RAM (#115/#117)"),
     (0x61227C00, 0x61228000, "feature_aspect_pano XPan/21:9 label row tables + bodies (docs/xpan_labels.md)"),

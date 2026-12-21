@@ -60,10 +60,11 @@ assert.equal(st.new, '8b01000005000000' + '6d030000' + '19000000' + '76000000' +
 const baseImm = need(0x60e89904, 'popup base imm');
 const tblAt = parseInt(Buffer.from(baseImm.new, 'hex').readUInt32LE(0));
 const cnt = parseInt(need(0x60e89919, 'popup count imm').new, 16);
-assert.equal(cnt, 116, 'popup table 115 + 1');
+const extra = 1 + ['feature_border', 'feature_nf_look'].filter((m) => spec.modules.includes(m)).length;   // #144 / #146
+assert.equal(cnt, 115 + extra, 'popup table 115 + Sharpness (+ Border, Noise Filter)');
 const tbl = Buffer.from(need(tblAt, 'relocated popup table').new, 'hex');
 assert.equal(tbl.length, cnt * 24);
-const last = tbl.subarray(115 * 24);
+const last = tbl.subarray(115 * 24, 116 * 24);
 assert.equal(last.readUInt32LE(0), 0x76, 'descriptor 0x76 appended');
 assert.equal(last.readUInt32LE(8), 5, 'descriptor 0x76: 5 values');
 console.log(`[PASS] bytes: sid 877 -> 0xF5F1[10], validator [0..4], state 0x18b -> popup 0x76, descriptor table @0x${tblAt.toString(16)} (${cnt})`);
