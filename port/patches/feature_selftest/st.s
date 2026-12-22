@@ -332,7 +332,7 @@ sid_find:
     add  2,a0
     add  -1,d1
     bne  sid_find
-    bra  sid_bad
+    bra  sid_notfound
 sid_bytes:                        /* u8 list; the offered values are all non-negative */
     mov  (4,a0),a0
 1:  movbu (a0),d0
@@ -344,6 +344,16 @@ sid_bytes:                        /* u8 list; the offered values are all non-neg
     inc  a0
     add  -1,d1
     bne  1b
+sid_notfound:                     /* 106 (Preview) stored in 572 / 573 by an older build: not offered any more, harmless */
+    mov  (L_GOTA,sp),d0
+    cmp  106,d0
+    bne  sid_bad
+    mov  (L_PTR,sp),a1
+    movhu (a1),d0
+    cmp  572,d0
+    beq  sid_ok
+    cmp  573,d0
+    beq  sid_ok
 sid_bad:
     mov  1,d0
     bra  sid_report

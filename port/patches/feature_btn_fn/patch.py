@@ -6,7 +6,7 @@ no section gate is needed for the Sec 6 vtable slot):
   1. bf_dispatch (btn_fn.s) wraps ca_dispatch through its vtable slot 0x60f57978;
   2. the Button Function page gets two rows, sids 572 ("Delete") and 573 ("SCP"): stock settings of buttons this body
      lacks, default Off, with stock transitions and picker states. Titles use stock (translated) strings;
-  3. both sids offer the 12 values this body offers for REC / Fn, instead of the 28 of other bodies
+  3. both sids offer the 12 values this body offers for REC / Fn (without Preview, which cannot start there), instead of the 28 of other bodies
      (stock shows 44 = REC in another row only while the REC button is not REC itself). All of them have entries in
      the picker's name / help tables (43 rows each, counts in the picker page records), so nothing is read past a table;
   4. the Caduceus actions are also offered on the stock buttons AEL/AFL (47), tele-con (49) and REC (48): same value
@@ -26,6 +26,9 @@ ROWS_STOCK = [47, 49, 48]
 SIDS = (572, 573)
 ROWS = ROWS_STOCK + list(SIDS)
 VALUES = [3453, 44, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, 3200]     # = stock list of sid 47 / 48 / 49
+# Delete / SCP are the virtual keys FN9 / FN10: getKeyState reads 0 for them, so Preview (106, action 27) can never start
+# there (port/docs/v0.5.2_peaking_buttons.md, "test9 camera result"). Their validator lists leave it out.
+NO_VIRTUAL_KEY = [106]
 STILL_ONLY = [106, 84, 3474]       # stock turns these to Off for REC in movie mode (emulator-only, all 12 values walked)
 VALUES_REF = 0x604CD5AC            # stock list of sid 48 (REC)
 VALIDATORS = {572: (0x604CFF8C, 0x604CD634), 573: (0x604CFF78, 0x604CD5FC)}   # {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes}
@@ -129,6 +132,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
     values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
+    btn_values = [v for v in values if v not in NO_VIRTUAL_KEY]          # sids 572 / 573 (bf_values)
     rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
     def table(src, n, extra, label, id_col=None):              # stock rows + one 12-byte row per action
@@ -159,6 +163,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels", 0)
     tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.byte " + ",".join(map(str, b)) for n, b in tables.items())
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
+            + ",".join(map(str, btn_values)) + ",0\n\t.global bf_fn_values\nbf_fn_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
             + ",".join(map(str, still_only)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
@@ -198,8 +203,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "")
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
-        put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(values)),
-            f"sid {sid} value list -> the 12 REC / Fn values + {extra}")
+        put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(btn_values)),
+            f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra}")
     if labels:
         for sid, pg in PICKER_PAGES.items():
             need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
@@ -220,7 +225,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             need(pg, struct.pack("<HHHH", page_id, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
             need(pg + 12, struct.pack("<I", PICKER_NAMES), f"picker page {sid} names")
             need(pg + 20, struct.pack("<I", PICKER_HELP), f"picker page {sid} help")
-            put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(values)), f"sid {sid} value list + actions")
+            put(rec + 4, struct.pack("<IIH", sym["bf_fn_values"], 0, 2 * len(values)), f"sid {sid} value list + actions")
             put(pg + 2, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: names count + actions")
             put(pg + 6, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: help count + actions")
             put(pg + 12, struct.pack("<I", sym["bf_names"]), f"picker page {sid}: names -> table with action labels")
@@ -275,4 +280,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         need(PICKER_TITLES[sid], struct.pack("<HH", 4, old_id), f"picker title {sid}")
         put(PICKER_TITLES[sid] + 2, struct.pack("<H", new_id), f"picker title of sid {sid} -> stock string {new_id}")
     return {"name": "feature_btn_fn", "edits": edits, "allowlisted_sites": allow,
-            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_rows", "bf_fnkeys", "bf_actions")}}
+            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_fn_values", "bf_rows", "bf_fnkeys", "bf_actions")}}

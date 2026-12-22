@@ -638,6 +638,11 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
   const gl = check(good.text, '00000002', 0, 0, false, BKT ? 1 : 0, MYSET ? 0x11 : 0);
   for (const sid of SIDS) assert.ok(gl.includes(`PASS sid ${hex8(sid)} = ${hex8(GOOD[sid])}`), `sid ${sid}:\n${good.text}`);
   log(`- valid non-default values on sids ${SIDS.join(' ')}: all PASS: PASS`);
+  // test9 cameras hold 106 (Preview) in 572 / 573: no longer offered there, must still PASS
+  const v106 = await run('stored106', { after: (st, rerun, s) => { for (const sid of [572, 573]) set(s, st, sid, 106); rerun(); } });
+  const l106 = check(v106.text, '00000002', 0, 0, false, 0, 0);
+  for (const sid of [572, 573]) assert.ok(l106.includes(`PASS sid ${hex8(sid)} = ${hex8(106)}`), v106.text);
+  log('- Delete / SCP holding 106 from an older build: PASS');
   for (const sid of SIDS.filter((x) => x in BAD)) {
     const r = await run(`bad_${sid}`, { after: (st, rerun, s) => {
       set(s, st, sid, BAD[sid]); rerun();
@@ -733,6 +738,17 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
     return a;
   };
 
+  // test9 stored 106 (Preview, no longer offered on Delete / SCP): boots, opens, the press does nothing extra
+  await withEmuSession('btn_fn_stored106', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn stored106 ${x} failed`); return r; };
+    st('wait:3000');
+    for (const i of [IDX[572], IDX[573]]) s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: i, a0: 0, a1: 106 } });
+    for (const x of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
+      'down', 'down', 'down', 'right', 'wait:500', 'menu', 'menu', 'menu', 'menu', 'menu', 'wait:600', 's1', 'wait:600']) st(x);
+    assert.deepEqual([st('setting:572').setting.value, st('setting:573').setting.value], [106, 106]);
+    st('trace:0x60cdbeb7');
+    assert.deepEqual([...DEL, ...SCP].flatMap((k) => (st(k).hits || []).map((h) => h.regs.d0)), [], 'stored 106 must run no action');
+  });
   // 1. menu rows, pickers and the values they store
   await withEmuSession('btn_fn_menu', [EDITS], {}, async (s) => {
     const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn menu ${x} failed`); return r; };
@@ -762,7 +778,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
       assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
-    const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, 3200];
+    const LIST = [3453, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, 3200];
     const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
     for (let i = 0; i < LIST.length + 1; i++) {
       for (const x of ['right', 'wait:500']) for (const id of ids([x])) drawn.add(id);
@@ -941,14 +957,15 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
   log('- movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS');
 
   // 4. every offered value acts as on REC (stock firmware, same value on sid 48)
-  for (const v of [3453, 44, 106, 84, 85, 88, 3461, 34, 3474, 568, 426]) {
+  await same('stored106_live', { sets: { 572: 106, 573: 106 }, keys: [...DEL, ...SCP] });   // Preview: not offered, = Off
+  for (const v of [3453, 44, 84, 85, 88, 3461, 34, 3474, 568, 426]) {
     const ref = await run(`rec_${v}`, { patched: false, sets: { 48: v }, keys: REC, events: false });
     for (const [b, sid, keys] of [['delete', 572, DEL], ['scp', 573, SCP]]) {
       const got = await run(`${b}_${v}`, { sets: { [sid]: v }, keys, events: false });
       assert.deepEqual(got, ref, `value ${v} on ${b} must act as on REC`);
     }
   }
-  log('- 11 values x Delete / SCP = the REC trace on stock: PASS');
+  log('- 10 values x Delete / SCP = the REC trace on stock; a stored 106 = stock trace: PASS');
 
   // 5. what must not change
   const both = { 572: 88, 573: 568 };
