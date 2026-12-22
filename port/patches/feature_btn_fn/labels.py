@@ -1,0 +1,30 @@
+"""English names and help lines of the Caduceus Button Function actions (docs/v0.5.2_button_labels.md).
+
+Pure data, read by both feature_btn_fn (string ids in its tables) and feature_art_ux (the strings, resolved by its
+osd_string_get hook). Ids are fixed per action (position k in LABELS), whether or not the action is offered:
+name = BF_XSTR_FIRST + 2k, help = name + 1. Keep help lines <= 28 characters (one line).
+"""
+
+BF_XSTR_FIRST = 0x7FD0
+LABELS = [
+    (0x7C01, "Border", "Border on / off"),
+    (0x7C02, "Log", "Video: Log on / off"),
+    (0x7C03, "Next Look", "Next Caduceus look"),
+    (0x7C04, "Prev Look", "Previous Caduceus look"),
+    (0x7C05, "IR Swap", "Swap red / blue (stills)"),
+    (0x7C06, "Save MySet 1", "Save settings to MySet 1"),
+    (0x7C07, "Save MySet 2", "Save settings to MySet 2"),
+    (0x7C08, "Save MySet 3", "Save settings to MySet 3"),
+    (0x7C09, "Save MySet 4", "Save settings to MySet 4"),
+]
+
+
+def ids(value: int) -> tuple[int, int]:
+    """(name string id, help string id) of an action value."""
+    k = [v for v, _n, _h in LABELS].index(value)
+    return BF_XSTR_FIRST + 2 * k, BF_XSTR_FIRST + 2 * k + 1
+
+
+def strings() -> list[str]:
+    """All strings in id order: entry i has id BF_XSTR_FIRST + i."""
+    return [s for _v, name, hlp in LABELS for s in (name, hlp)]
