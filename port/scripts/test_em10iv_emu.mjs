@@ -694,7 +694,7 @@ async function testBtnFn() {
   const ACTS = [0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs);  // Border, Log, next / previous look, IR swap (toggle builds)
   const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
-  const SHUTTER_ROW = btnEdits.some((e) => /sid 789 row labels/.test(e.why));
+  const SHUTTER_ROW = btnEdits.some((e) => /sid 789 Shutter Function record/.test(e.why));
   const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
   // docs/v0.5.2_button_labels.md: with feature_art_ux the action rows carry the custom ids of labels.py, without it the stock ids
   const BF = JSON.parse(runCmd('python3', ['-c', `
@@ -803,6 +803,50 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
   const pAddr = (st) => { const h = parseInt(st('read:0x622ca682:2').hex.match(/../g).reverse().join(''), 16);
     assert.ok(h > 0, 'btn_fn: state block P must exist (sd_loader)'); return 0xa1b00000 + h * 128; };
   const latchAt = (st) => `0x${(pAddr(st) + 252).toString(16)}`;
+  // 11. sid 789 "Shutter Function" row (feature_movie_s2): opens, stores 1 and 0, MENU cancels. P and Video run in
+  // separate sessions (om-emu event storm after a P picker then Video, also on stock; docs/v0.5.2_shutter_menu.md 7).
+  const shutEdits = process.env.E140_BTN_EDITS || path.join(BUILD_DIR, 'btn_fn_shutter/edits.json');
+  const shutList = JSON.parse(fs.readFileSync(shutEdits, 'utf8')).edits;
+  if (shutList.some((e) => /sid 789 Shutter Function record/.test(e.why))) {
+    const custom = shutList.some((e) => /sid 789 picker title/.test(e.why));
+    const S = (k) => BF.first + 2 * Object.keys(BF.ids).length + k;    // labels.py SHUTTER_STRINGS
+    const want = custom ? { title: S(0), names: [S(1), S(2)], help: [S(3), S(4)] }
+      : { title: 2515, names: [1675, 1676], help: [2517, 2518] };
+    for (const mode of ['P', 'V']) {
+      await withEmuSession(`btn_fn_shutter_${mode}`, [shutEdits], {}, async (s) => {
+        const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn shutter ${mode} ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+        const val = () => st('setting:789').setting.value;
+        const ids = (seq) => {
+          const o = new Set();
+          st('trace:0x60d0c550');
+          for (const x of seq) for (const h of st(x).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+          st('trace:off');
+          return o;
+        };
+        st('wait:3000');
+        if (mode === 'V') { st('switch:mode_dial=4'); st('wait:4000'); }
+        const page = ids(['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
+          'down', 'down', 'down', 'down', 'down', 'wait:500']);
+        assert.ok(page.has(want.title), `${mode}: row must draw title ${want.title}: ${[...page]}`);
+        if (custom) assert.ok(page.has(want.names[0]), `${mode}: row value 0 must draw ${want.names[0]}: ${[...page]}`);
+        assert.equal(val(), 0, 'stock default');
+        const open = ids(['right', 'wait:500']);
+        for (const id of [want.title, want.names[0], want.help[0]]) assert.ok(open.has(id), `${mode}: picker must draw ${id}: ${[...open]}`);
+        const next = ids(['down', 'wait:300']);      // only the highlighted entry's name / help are drawn
+        for (const id of [want.names[1], want.help[1]]) assert.ok(next.has(id), `${mode}: picker entry 2 must draw ${id}: ${[...next]}`);
+        const back = ids(['ok', 'wait:600']);
+        log(`  - shutter row ${mode}: page after storing 1 draws ${want.names[1]}: ${back.has(want.names[1]) ? 'yes' : 'no'} (${[...back]})`);
+        assert.equal(val(), 1, `${mode}: picker stores 1`);
+        for (const x of ['right', 'wait:500', 'up', 'wait:300', 'menu', 'wait:600']) st(x);
+        assert.equal(val(), 1, `${mode}: MENU cancels`);
+        for (const x of ['right', 'wait:500', 'up', 'wait:300', 'ok', 'wait:600']) st(x);
+        assert.equal(val(), 0, `${mode}: picker stores 0`);
+        for (const x of ['menu', 'menu', 'menu', 'menu', 'wait:600', 's1', 'wait:600']) st(x);
+      });
+    }
+    log(`- Shutter Function row: PASS (P and Video, own sessions; title ${want.title}; 0 -> 1, MENU cancels, 1 -> 0) (emulator-only)`);
+  }
+
   // 10. #46 MySet recall (feature_myset_recall): nothing for an unregistered slot, stock recall for a registered one
   if (MYSETS.length) {
     await withEmuSession('btn_fn_myset', [EDITS], {}, async (s) => {
@@ -962,7 +1006,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
       assert.notEqual(got[0], m0, 'Log action must change sid 111 in Video mode');
       assert.equal(got[1], m0, 'second Log press must restore the previous picture mode');
       assert.equal(st('read:0x61bfe2cc:2').hex, '0053', 'movie standby kept');
-      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = On');
+      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = stock');
     });
     log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
   }
@@ -1296,43 +1340,56 @@ async function testDelYes() {
   log('- del_yes: PASS (bytes ca04; single Erase + OK erased the JPG; All Erase + OK kept it) (emulator-only)');
 }
 
-// #156 feature_movie_s2: 3 x 2 B (c9 11 / c9 10 -> cb cb) in the movie trigger registration. om-emu cannot record video,
-// so only the patched bytes are checked here; start/stop by the shutter is a camera check.
+// #156 feature_movie_s2: Shutter Function (sid 789, stock meaning 0 = stock, 1 = shutter records). With KEEP_S1 + the
+// ReleaseMovie trampoline, 789 = 1 in Video registers (2, 0, 3) with msg+48 = 1; the noaf build registers the stock
+// (0, 0, 3) with msg+48 = 0. om-emu cannot record video, so start / stop is a camera check.
 async function testMovieS2() {
-  log('\n## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)');
-  const EDITS = process.env.E140_MS2_EDITS || path.join(BUILD_DIR, 'movie_s2/edits.json');
-  // sid 789 tests bne -> beq (stored 0 = On), key_1st stores -> nop nop
-  const SITES = { 0x60cce3ff: 'c811', 0x60ccea1a: 'c811', 0x60ccec10: 'c810', 0x60cce40a: 'cbcb', 0x60ccea25: 'cbcb', 0x60ccec1b: 'cbcb' };
-  // ctrlRelease 0x607895d1 at 0x607895f5: d2 = key_1st, d3 = key_2nd, a2 = key_movie (S1 = 2, S2 = 3, REC = 11)
-  let st789Value = null;
-  const regs = async (name, edits, pre = []) => {
-    const seen = new Set();
+  log('\n## 4e. feature_movie_s2 (#156: Shutter Function; registration arguments only, om-emu cannot record)');
+  const builds = process.env.E140_MS2_EDITS ? [process.env.E140_MS2_EDITS]
+    : ['movie_s2', 'movie_s2_noaf'].map((t) => path.join(BUILD_DIR, `${t}/edits.json`));
+  // ctrlRelease: at 0x607895f5 d2 = key_1st, d3 = key_2nd, a2 = key_movie (S1 = 2, S2 = 3, REC = 11); at 0x6078979c (after
+  // the msg+48 store) the third stack word is msg+48 = (12,sp)
+  const regs = async (name, edits, value) => {
+    const seen = { P: new Set(), V: new Set() };
     await withEmuSession(name, edits, {}, async (s) => {
       const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name} ${x} failed`); return r; };
       st('wait:1500');
-      if (edits.length && !pre.length) st789Value = st('setting:789').setting.value;
-      if (edits.length) for (const [a, b] of Object.entries(SITES)) assert.equal(st(`read:0x${(+a).toString(16)}:2`).hex, b, `bytes at 0x${(+a).toString(16)}`);
-      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', ...pre]) st(t);
-      st('trace:0x607895f5');
-      for (const t of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']) {
-        for (const h of st(t).hits || []) seen.add([h.regs.d2, h.regs.d3, h.regs.a2].map((v) => parseInt(v, 16)).join(','));
+      assert.equal(st('setting:789').setting.value, 0, 'sid 789 must start at its stock default 0');
+      if (value) { st('SET:789=1'); st('wait:300'); }
+      for (const t of ['menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500']) st(t);
+      st('trace:0x607895f5,0x6078979c:stack=12');
+      let last;
+      for (const [mode, steps] of [['V', ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']],
+        ['P', ['switch:mode_dial=2', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']]]) {
+        for (const t of steps) {
+          for (const h of st(t).hits || []) {
+            if ((parseInt(h.pc, 16) & 0xffffff) + E140_BASE === 0x607895f5) {
+              last = [h.regs.d2, h.regs.d3, h.regs.a2].map((v) => parseInt(v, 16)).join(',');
+            } else {
+              const w = h.stack[3];
+              seen[mode].add(`${last}/${typeof w === 'string' ? parseInt(w, 16) : w}`);
+            }
+          }
+        }
       }
     });
-    return [...seen];
+    return { P: [...seen.P].filter((x) => x !== '0,0,0/0').sort(), V: [...seen.V].filter((x) => x !== '0,0,0/0').sort() };
   };
-  const stock = await regs('movie_s2_stock', []), ours = await regs('movie_s2', [EDITS]);
-  assert.ok(stock.includes('2,3,11'), `stock Video registration must be (2,3,11), got ${stock}`);
-  // (0,0,0) is the stock "nothing registered" call (seen with and without the patch)
-  assert.ok(ours.includes('2,0,3') && !ours.includes('0,0,3'),
-    `Video registration must be (2,0,3), not (0,0,3): S1 half-press AF kept, S2 movie trigger; got ${ours} (stock ${stock})`);
-  assert.deepEqual(ours.filter((x) => x !== '2,0,3').sort(), stock.filter((x) => x !== '2,3,11').sort(),
-    `only the Video trigger registration may differ from stock: ours ${ours}, stock ${stock}`);
-  // option Off (stored 1 through the validator): stock registration, REC is the movie trigger again
-  assert.equal(st789Value, 0, 'sid 789 must start at its stock default 0 (= option On)');
-  const off = await regs('movie_s2_off', [EDITS], ['SET:789=1', 'wait:300']);
-  assert.deepEqual(off.sort(), [...stock].sort(), `option Off (789 = 1) must register as stock: ${off}, stock ${stock}`);
-  log(`- movie_s2 Off (789 = 1): stock registration ${off.join(' / ')}: PASS`);
-  log(`- movie_s2: PASS (6 sites read back; Video mode registers (key_1st, key_2nd, key_movie) = ${ours.join(' / ')}, stock ${stock.join(' / ')}; menu + S1/S2 ok) (emulator-only, no video recording)`);
+  const stock = await regs('movie_s2_stock', [], 0);
+  assert.ok(stock.V.includes('2,3,11/0') && stock.P.includes('2,3,11/0'), `stock registration: ${JSON.stringify(stock)}`);
+  for (const EDITS of builds) {
+    const edits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
+    const af = edits.some((e) => /ReleaseMovie trampoline/.test(e.why));
+    const tag = af ? 'movie_s2' : 'movie_s2_noaf';
+    const patch = edits.length ? [EDITS] : [];   // the noaf module alone has no edits (= stock registration)
+    const off = await regs(`${tag}_off`, patch, 0), on = await regs(`${tag}_on`, patch, 1);
+    assert.deepEqual(off, stock, `${tag} 789 = 0 must register as stock`);
+    const want = af ? '2,0,3/1' : '0,0,3/0';
+    assert.ok(on.V.includes(want), `${tag} 789 = 1 in Video must register ${want}, got ${JSON.stringify(on)}`);
+    assert.deepEqual(on.V.filter((x) => x !== want), stock.V.filter((x) => x !== '2,3,11/0'), `${tag}: only the trigger registration may differ`);
+    assert.deepEqual(on.P, stock.P, `${tag} 789 = 1 must leave P as stock`);
+    log(`- ${tag}: PASS (789 = 0 stock in P and Video; 789 = 1 Video ${want}, P ${on.P.join(' ')}) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)`);
+  }
 }
 
 async function testSafetyStep5() {

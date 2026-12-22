@@ -735,6 +735,7 @@ TARGETS = {
     "myset_recall": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall"],
     "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
+    "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
     "step5_noop": ["safety_step5_noop"],
