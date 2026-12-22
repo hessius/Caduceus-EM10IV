@@ -738,15 +738,6 @@ async function testBtnFn() {
       st('wait:3000');
       st('SET:270=3'); st('SET:878=3'); st('wait:500');
       const saved = bank();
-      for (const [sid, keys, pre] of [[572, DEL, ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']], [48, REC, []],
-        [572, DEL, ['switch:mode_dial=0', 'wait:4000', 's1', 'wait:1500', 'menu', 'wait:800']]]) {
-        for (const x of pre) st(x);
-        if (sid === 48 && !pre.length) continue;                        // movie REC: covered below
-        put(sid, 0x7c07); press(keys);
-        assert.equal(flags(), '00000000', `save must not run here (${pre.join(' ') || 'P'})`);
-        put(sid, 3200);
-      }
-      press(['menu', 'wait:800', 's1', 'wait:800']);
       put(572, 0x7c06); press(DEL); st('wait:500');
       assert.equal(flags(), '10001000', 'Delete = save MySet 1 sets flags 3000 and 3004');
       assert.equal(st('read:0x61bfe2cc:2').hex, '0051', 'save keeps live view');
@@ -759,6 +750,12 @@ async function testBtnFn() {
       st('write:0x60ccb23d=ca');                                        // as part 10
       put(48, 3200); put(572, 3470); press(['delete:down', 'wait:600', 'delete:up', 'wait:3000']);
       assert.deepEqual(bank(), saved, 'recall of the button-saved MySet 1 restores aspect + border');
+      // nothing is saved from the menu or from movie standby
+      for (const pre of [['menu', 'wait:800'], ['menu', 'menu', 'menu', 'wait:600', 'switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']]) {
+        for (const x of pre) st(x);
+        put(572, 0x7c09); press(DEL); st('wait:500');
+        assert.equal(flags(), '11101110', `save must not run here (${pre.join(' ')})`);
+      }
     });
     log('- MySet save 1..3 (Delete / SCP / REC): flags + recall PASS in still live view; nothing in movie standby or menu: PASS');
   }
