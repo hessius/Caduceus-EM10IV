@@ -734,6 +734,8 @@ TARGETS = {
     "myset_recall": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall"],
     "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
+    "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
+    "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
@@ -845,6 +847,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 # --from-edits accept recipes that carry it).
 TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
+TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
@@ -862,6 +865,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "ae_bkt": "feature_ae_bkt",   # #43, opt-in AE bracketing in P/A/S/M
     "myset_recall": "feature_myset_recall",   # opt-in experiment (#46), not a variant key
     "myset_save": "feature_myset_save",   # opt-in, writes NVRAM (#46), needs myset_recall; not a variant key
+    "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
+    "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
@@ -1624,6 +1629,12 @@ def main():
     ap.add_argument("--tl-looks", action="store_true",
                     help="With --release: add feature_tl_looks (#161: looks stay selected in time-lapse movie mode; "
                          "experimental, OFF by default)")
+    ap.add_argument("--mix-scale", action="store_true",
+                    help="With --release: wide colour mix, LOOKS.BIN matrixScale 1 (#35; experimental, OFF by default; "
+                         "port/docs/v0.5.2_mix_range.md)")
+    ap.add_argument("--mix-scale2", action="store_true",
+                    help="With --release --mix-scale: camera PROBE build (matrixScale 2, coefficient limit opened). "
+                         "Not for daily use")
     ap.add_argument("--myset-recall", action="store_true",
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
     ap.add_argument("--myset-save", action="store_true",
@@ -1722,6 +1733,8 @@ def main():
                 args.del_yes = True
             if not args.no_movie_s2:
                 args.movie_s2 = True
+    if args.mix_scale2 and not args.mix_scale:
+        ap.error("--mix-scale2 needs --mix-scale")
     if args.myset_save and not args.myset_recall:
         ap.error("--myset-save needs --myset-recall")
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]

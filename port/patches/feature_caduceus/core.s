@@ -58,6 +58,18 @@
     .equ ST_CB,      44
     .equ ST_CW,      48
     .equ ST_K,       52
+.if ENABLE_MIX_SCALE
+    /* --mix-scale (port/docs/v0.5.2_mix_range.md): ext[10] matrixScale 0 = 1/128, 1 = 1/64, 2 = 1/32 */
+    .equ ST_SHIFT,   100         /* 7 - scale */
+    .equ ST_RND,     104         /* 64 >> scale */
+.if ENABLE_MIX_SCALE2            /* camera PROBE build: scale 2, packed-coefficient limit opened */
+    .equ MIX_SCALE_MAX, 2
+    .equ MIX_HW_LIMIT,  32767
+.else
+    .equ MIX_SCALE_MAX, 1
+    .equ MIX_HW_LIMIT,  1023
+.endif
+.endif
 
 /* =========================================================================
  * Hook entries at _start (0x60210090)
@@ -573,6 +585,19 @@ fs_apply:
     add   d0,a1
     mov   a1,(ST_EXT,sp)
 
+.if ENABLE_MIX_SCALE
+    /* unknown / too large scale -> matrix off (stock M) */
+    movbu (10,a1),d0
+    cmp   MIX_SCALE_MAX+1,d0
+    bcc   stage_tone
+    mov   64,d1
+    lsr   d0,d1
+    mov   d1,(ST_RND,sp)
+    mov   7,d1
+    sub   d0,d1
+    mov   d1,(ST_SHIFT,sp)
+.endif
+
     /* Validate ext[1..6] in -64..64 and not all zero */
     add   1,a1
     mov   6,d2
@@ -656,8 +681,15 @@ nij_loop:
     extb  d2
     mul   d2,d3                  /* d3 = l_ib * (M_bj - M_ij) */
     add   d3,d1
+.if ENABLE_MIX_SCALE
+    mov   (ST_RND,sp),d2
+    add   d2,d1
+    mov   (ST_SHIFT,sp),d2
+    asr   d2,d1
+.else
     add   64,d1
     asr   7,d1
+.endif
     add   d1,d0
     movbu (0,a0),d1
     add   20,d1                  /* offset ST_N_MTX - ST_M */
@@ -672,6 +704,25 @@ nij_loop:
     add   ST_N_MTX,a1
     call  E140_CCM_PACK,[d2,a2,a3],12
 
+.if ENABLE_MIX_SCALE
+    /* scale > 0: any packed coefficient beyond +-MIX_HW_LIMIT -> keep stock M (no clamp) */
+    mov   (ST_SHIFT,sp),d0
+    cmp   7,d0
+    beq   mix_ok
+    mov   sp,a0
+    add   ST_P_MTX,a0
+    mov   9,d2
+mix_chk:
+    movhu (a0),d0
+    exth  d0
+    add   MIX_HW_LIMIT,d0
+    cmp   2*MIX_HW_LIMIT+1,d0
+    bcc   stage_tone
+    add   2,a0
+    add   -1,d2
+    bne   mix_chk
+mix_ok:
+.endif
     mov   (ST_OUT,sp),a1
     add   80,a1
     movhu (ST_P_MTX+0,sp),d0
