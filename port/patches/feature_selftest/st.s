@@ -413,6 +413,52 @@ st_info:                          /* read only; neither line counts in RESULT */
     mov  s_eol,a0
     call st_puts,[],4
 .endif
+.if ENABLE_MIX_INFO
+    /* largest matrixScale (ext +10) of the loaded v4 looks vs. what this build applies; read only */
+    clr  d0
+    mov  d0,(L_TMP,sp)
+    mov  (L_P,sp),a0
+    movbu (P_SD_STATE,a0),d0
+    cmp  1,d0
+    bne  4f
+    mov  (P_LOOKS_PTR,a0),d0
+    cmp  0,d0
+    beq  4f
+    mov  d0,a0
+    movhu (4,a0),d0               /* only v4 has extension records */
+    cmp  4,d0
+    bne  4f
+    movhu (24,a0),d1              /* n */
+    cmp  1,d1
+    bcs  4f
+    cmp  32,d1
+    bhi  4f
+    mov  d1,(L_BAD,sp)
+    mov  d1,d0
+    asl  6,d0
+    add  74,d0                    /* 64 + 64*n + 10 */
+    add  d0,a0
+1:  movbu (a0),d0
+    mov  (L_TMP,sp),d1
+    cmp  d1,d0
+    bls  2f
+    mov  d0,(L_TMP,sp)
+2:  add  16,a0
+    mov  (L_BAD,sp),d1
+    add  -1,d1
+    mov  d1,(L_BAD,sp)
+    bne  1b
+4:  mov  s_mix,a0
+    call st_puts,[],4
+    mov  (L_TMP,sp),d0
+    call st_hex8,[d2],8
+    mov  s_mixb,a0
+    call st_puts,[],4
+    mov  MIX_BUILD_MAX,d0
+    call st_hex8,[d2],8
+    mov  s_eol,a0
+    call st_puts,[],4
+.endif
 
 st_marks:
 .if ENABLE_CRASH_MARKS
@@ -645,6 +691,10 @@ s_looks:  .asciz "looks "
 s_lkinfo: .asciz "INFO looks not loaded, state "
 s_sid:    .asciz "sid "
 s_eq:     .asciz " = "
+.if ENABLE_MIX_INFO
+s_mix:    .asciz "INFO mix scale looks "
+s_mixb:   .asciz " build "
+.endif
 .if ENABLE_CRASH_MARKS
 s_marks:  .asciz "INFO crash marks "
 .endif
