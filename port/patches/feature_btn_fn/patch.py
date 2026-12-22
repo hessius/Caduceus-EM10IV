@@ -52,6 +52,8 @@ VAR_LISTS = {363: 0x604CE067, 364: 0x604CE069, 365: 0x604CE06B, 366: 0x604CE06E,
 # ShootingFuncDirectMyset); value -> (module, stock label string id "Myset1".."Myset4"; 604..607 hold the same text).
 MYSETS = {3470: ("feature_myset_recall", 357), 3471: ("feature_myset_recall", 358),
           3472: ("feature_myset_recall", 359), 3473: ("feature_myset_recall", 360)}
+# feature_myset_save (#46): Caduceus actions "save MySet n"; labels = stock "Custom Mode C1".."C4" (no "Save Myset" string).
+MYSET_SAVES = {0x7C06 + k: ("feature_myset_save", 2782 + k) for k in range(4)}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
 # AEL/AFL, tele-con and REC (stock sids) take the Caduceus actions too:
 # sid -> (validator record, stock value list = VALUES, picker page record, page id, row records (2 trees), stock title id)
@@ -75,9 +77,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     selected = set(helpers.get("selected_modules", ()))
     actions = {v: a for v, a in ACTIONS.items()
                if a[0] in selected and (v != VAL_IR or "feature_art_ux" in selected)}
-    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else [])
     shutter = "feature_movie_s2" in selected
     mysets = MYSETS if "feature_myset_recall" in selected else {}
+    saves = MYSET_SAVES if "feature_myset_save" in selected else {}
+    if saves and not mysets:
+        raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
+    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else []) + list(saves)
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -93,8 +98,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     vals = struct.pack(f"<{len(VALUES)}H", *VALUES)
     need(VALUES_REF, vals, "REC value list")
     fn_vals = {struct.unpack("<I", stock(FN_TABLE + 12 * i, 4))[0] & 0xFFFF for i in range(FN_ROWS)}
-    if fn_vals & set(ACTIONS):
-        raise RuntimeError(f"feature_btn_fn: action values {fn_vals & set(ACTIONS)} are stock function values")
+    if fn_vals & (set(ACTIONS) | set(MYSET_SAVES)):
+        raise RuntimeError(f"feature_btn_fn: action values {fn_vals & (set(ACTIONS) | set(MYSET_SAVES))} are stock function values")
     for t in (PICKER_NAMES, PICKER_HELP):
         have = {struct.unpack("<I", stock(t + 12 * i, 4))[0] for i in range(PICKER_ROWS)}
         if not set(VALUES) <= have:
@@ -113,7 +118,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + list(mysets) + VALUES[-1:]          # Off stays last
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
     rows = ROWS + ([SID_SHUTTER] if shutter else [])
 
     def table(src, n, extra, label):                            # stock rows + one 12-byte row per action
@@ -125,7 +130,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_btn_fn: {label} already has an action value")
         return bytes(out)
 
-    labels = {**actions, **mysets}
+    labels = {**actions, **saves, **mysets}
     tables = {}
     if labels:
         tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names")
@@ -147,12 +152,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
             + "\n\t.balign 4\n\t.global bf_fnkeys\nbf_fnkeys:\n\t.long "
             + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
-            + ",".join(map(str, list(actions) + [0]))
+            + ",".join(map(str, list(actions) + list(saves) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
-    src = f"\t.equ MYSET, {int(bool(mysets))}\n" + (HERE / "btn_fn.s").read_text() + data
+    src = f"\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5, "E140_ME_BUSY": 0x60CC9ECF,
-            "E140_ME_ACTIVE": 0x60CCC46B, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
+            "E140_ME_ACTIVE": 0x60CCC46B, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
@@ -178,7 +183,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
     n = len(labels)
-    extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "")
+    extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "")
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(values)),

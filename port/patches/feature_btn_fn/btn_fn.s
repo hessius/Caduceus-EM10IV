@@ -42,6 +42,7 @@
 	.equ VAL_LOOK_PREV, 0x7C04
 	.equ VAL_IR,        0x7C05
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
+	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
@@ -138,6 +139,14 @@ bf_dispatch:
 	bne	.Lstill
 	bra	.Lstock
 .Lassigned:
+.if MYSAVE
+	/* still live view only: the save values are in bf_still_only, so movie standby took the stock path above */
+	cmp	VAL_SAVE1,d0
+	bcs	1f
+	cmp	VAL_SAVE1+3,d0
+	bls	.Lmysave
+1:
+.endif
 	/* Caduceus actions: run the setter here (CA task, state 0x5100 / 0x5300), then swallow the press like an
 	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
 	cmp	VAL_BORDER,d0
@@ -333,6 +342,20 @@ bf_dispatch:
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	rets
+.endif
+
+.if MYSAVE
+/* Save MySet n: stock myset_save writes bank slot n and its flag 2999+n. Recall loads bank slot n+4 and needs both
+ * flags, so save slot n+4 (first) and slot n. d0 = value. myset_save: d0 slot, call [d3],8, keeps d2 / a2 / a3. */
+.Lmysave:
+	mov	d0,d3
+	add	-(VAL_SAVE1-1),d3             /* slot 1..4 */
+	mov	d3,d0
+	add	4,d0
+	call	E140_MYSET_SAVE,[d3],8
+	mov	d3,d0
+	call	E140_MYSET_SAVE,[d3],8
+	bra	.Lmark
 .endif
 
 /* Next / previous look. d0 = value, d2 = button bit, a2 = CA, a3 = record, P at (4,sp); d3 is free here.
