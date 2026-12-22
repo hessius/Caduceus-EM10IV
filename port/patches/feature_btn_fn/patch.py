@@ -33,8 +33,17 @@ PICKER_NAMES, PICKER_HELP, PICKER_ROWS = 0x611B8594, 0x611B8864, 43
 PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
 PICKER_PAGES = {572: 0x611B8BB0, 573: 0x611B8BCC}   # 28 B {u16 id, u16 names, u16 icons, u16 help, title, names, icons, help, ..}
 # Caduceus actions (test 2): value -> (module that must be selected, stock label string id). Values below 0x8000 (u16 settings).
-ACTIONS = {0x7C01: ("feature_border", 763),          # Border on/off (sid 878); 763 = stock title of the sid 878 row
-           0x7C02: ("feature_movie_log", 246)}       # movie Log on/off (sid 111 index 2); 246 = "Picture Mode"
+ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 767 = "Frame Effect"
+           0x7C02: ("feature_movie_log", 636),       # movie Log on/off (sid 111 index 2); 636 = "Flat & Muted"
+           0x7C03: ("feature_caduceus", 2122),       # next look; 2122 = "Next" + glyph @A016@
+           0x7C04: ("feature_caduceus", 796)}        # previous look; 796 = "Back"
+# Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as
+# art_slot_tbl in feature_caduceus/core.s. var 0 = the filter has no variation.
+LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), (13, 3, 365), (14, 2, 595), (15, 2, 367),
+                (16, 0, 0), (17, 2, 368), (18, 2, 369), (19, 2, 468), (26, 3, 661), (27, 3, 663), (60, 2, 1454), (63, 0, 0)]
+LOOK_SLOTS = [(ui, v, sid) for ui, n, sid in LOOK_FILTERS for v in (range(1, n + 1) if n else [0])]
+VAR_LISTS = {363: 0x604CE067, 364: 0x604CE069, 365: 0x604CE06B, 366: 0x604CE06E, 367: 0x604CE070, 368: 0x604CE072,
+             369: 0x604CE074, 468: 0x604CE076, 595: 0x604CE328, 661: 0x604CE078, 663: 0x604CE07B, 1454: 0x604CE07E}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
 # sid 789 "Shutter Function" row (only with feature_movie_s2, which inverts the stored meaning: 0 = On)
 SID_SHUTTER = 789
@@ -78,6 +87,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not set(VALUES) <= have:
             raise RuntimeError(f"feature_btn_fn: page label table {t:#x} lacks {set(VALUES) - have}")
 
+    assert len(LOOK_SLOTS) == 31
+    for _ui, n, sid in LOOK_FILTERS:
+        if n:
+            need(VAR_LISTS[sid], bytes(range(1, n + 1)), f"variation validator list of sid {sid}")
+
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
     values = VALUES[:-1] + list(actions) + VALUES[-1:]          # Off stays last
@@ -109,7 +123,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.byte " + ",".join(map(str, b)) for n, b in tables.items())
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
-            + ",".join(map(str, STILL_ONLY)) + ",0\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
+            + ",".join(map(str, STILL_ONLY)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
+            + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
+            + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     src = (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5, "E140_ME_BUSY": 0x60CC9ECF,

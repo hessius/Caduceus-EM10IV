@@ -553,7 +553,7 @@ async function testBtnFn() {
   // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
-  const ACTS = [0x7c01, 0x7c02].slice(0, nActs);                // Border, Log (both modules in the test recipe)
+  const ACTS = [0x7c01, 0x7c02, 0x7c03, 0x7c04].slice(0, nActs);  // Border, Log, next / previous look (all three modules in the test recipe)
   const SHUTTER_ROW = btnEdits.some((e) => /sid 789 row labels/.test(e.why));
   const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
@@ -614,15 +614,20 @@ async function testBtnFn() {
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
     const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, 3200];
-    const seen = new Set();                                       // walk the whole Delete picker, one OK per entry
-    for (let i = 0; i < LIST.length + 1; i++) seen.add(set(572, ['down']));
+    const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
+    for (let i = 0; i < LIST.length + 1; i++) {
+      for (const x of ['right', 'wait:500']) for (const id of ids([x])) drawn.add(id);
+      for (const x of ['down', 'wait:300', 'ok', 'wait:600']) for (const id of ids([x])) drawn.add(id);
+      seen.add(val(572));
+    }
+    for (const id of [767, 636, 2122, 796].slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
     assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
     let v = val(572);
-    for (let i = 0; i < 12 && v !== 88; i++) v = set(572, ['down']);
+    for (let i = 0; i < LIST.length && v !== 88; i++) v = set(572, ['down']);
     assert.equal(v, 88, 'Delete = MF through the menu');
     for (const x of ['down', 'wait:300']) st(x);
     v = val(573);
-    for (let i = 0; i < 12 && v !== 568; i++) v = set(573, ['down']);
+    for (let i = 0; i < LIST.length && v !== 568; i++) v = set(573, ['down']);
     assert.equal(v, 568, 'SCP = Peaking through the menu');
     for (const x of ['menu', 'menu', 'menu', 'menu', 'wait:600', 's1', 'wait:600']) st(x);
     st('trace:0x60cdbeb7');
@@ -710,7 +715,7 @@ async function testBtnFn() {
   assert.ok(me[0].includes('0x60cec03a') && !me[0].includes('0x60cdbeb7'), `multiple exposure: Delete must stay stock: ${me[0]}`);
   assert.ok(me[4].includes('0x60cdbeb7:0x0000001e'), 'multiple exposure: SCP assignment still runs');
   // 6. test2 Caduceus actions (Delete / SCP): each press toggles its setting and back; the press is swallowed (no SCP, no stock Delete)
-  if (nActs === 2) {
+  if (nActs >= 2) {
     await withEmuSession('btn_fn_actions', [EDITS], {}, async (s) => {
       const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn actions ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
       const val = (n) => st(`setting:${n}`).setting.value;
@@ -739,6 +744,57 @@ async function testBtnFn() {
       if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = On');
     });
     log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
+  }
+  // 7. next / previous look: (sid 111, variation) walks the populated Caduceus ART slots; P poked as sd_loader leaves it
+  if (nActs === 4) {
+    const looks = { 572: 0x7c03, 573: 0x7c04 };
+    await same('look_menu', { pre: ['menu', 'wait:800'], sets: looks, keys: [...DEL, ...SCP] });
+    await same('look_play', { pre: ['s1', 's2', 'wait:2500', 'play', 'wait:1500'], sets: looks, keys: [...DEL, 'menu', 'wait:500', ...SCP] });
+    await same('look_ok', { sets: looks, keys: OK });
+    await same('look_nolooks', { sets: looks, keys: [...DEL, ...SCP], poke: [(st) => `write:0x${(pAddr(st) + 6).toString(16)}=00`] }, { poke: [] });
+    await withEmuSession('btn_fn_looks', [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn looks ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const put = (sid, v) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
+      st('wait:3000');
+      put(572, 0x7c03); put(573, 0x7c04);
+      const p = pAddr(st);
+      const looksN = (state, n) => { st(`write:0x${(p + 6).toString(16)}=0${state}`); st(`write:0x${(p + 8).toString(16)}=01000000`);
+        st(`write:0x${(p + 12).toString(16)}=${n.toString(16).padStart(2, '0')}00`); };
+      const VARSID = { 8: 363, 10: 366 };
+      const cur = () => { const ui = val(111); return VARSID[ui] ? `${ui}.${val(VARSID[ui])}` : `${ui}`; };
+      const press = (keys) => { st('trace:0x602fbd74,0x60cec03a,0x60cec66f,0x60ce8c83'); const h = [];
+        for (const k of keys) h.push(...(st(k).hits || []).map((x) => (parseInt(x.pc, 16) & 0xffffff).toString(16)));
+        st('trace:off'); return h; };
+      const step = (keys) => { const h = press(keys); assert.ok(h.length > 0 && h.every((x) => x === '2dbd54'), `look step must rebuild live view and run no stock handler: ${h}`);
+        assert.equal(st('read:0x61bfe2cc:2').hex, keys === DEL || keys === SCP ? state : '', 'state kept'); return cur(); };
+      let state = '0051';
+      looksN(1, 5);
+      assert.equal(val(111), 1, 'start picture mode');
+      const next = [];
+      for (let i = 0; i < 6; i++) next.push(step(DEL));
+      log(`  next look (n=5): ${next}`);
+      assert.deepEqual(next, ['8.1', '8.2', '9', '10.1', '10.2', '8.1'], 'Next look steps through the 5 slots and wraps');
+      const prev = [step(SCP), step(SCP)];
+      assert.deepEqual(prev, ['10.2', '10.1'], 'Previous look wraps and steps back');
+      looksN(1, 1);
+      assert.equal(step(DEL), '8.1', 'a current look past the populated slots: Next = slot 0');
+      looksN(1, 31);
+      assert.equal(step(SCP), '63', 'Previous from slot 0 with 31 looks = Instant Film');
+      assert.equal(step(DEL), '8.1', 'Next from the last slot = slot 0');
+      looksN(0, 5);
+      const before = cur();
+      press(DEL);
+      assert.equal(cur(), before, 'without LOOKS.BIN the look must not change');
+      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
+      looksN(1, 5);
+      put(572, 0x7c03);
+      state = '0053';
+      const m0 = val(111), m1 = step(DEL), m2 = step(DEL);
+      log(`  next look movie standby: ${m0} -> ${m1}, ${m2}`);
+      assert.ok(m1 !== `${m0}` && m2 !== m1, 'Next look changes sid 111 in movie standby');
+    });
+    log('- next / previous look: order, wrap, variation, Previous from slot 0, no LOOKS.BIN = no change, movie standby; menu / playback / OK = stock: PASS');
   }
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
