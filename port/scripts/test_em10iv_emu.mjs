@@ -1827,6 +1827,31 @@ async function testIsoFloor() {
 
 // #161 feature_tl_looks (--tl-looks): walk the ART Picture Mode rows and set sid 1438 = 4. Slot values 8..13, 15, 16
 // must survive, 14 (Diorama) and stock ART filters above 16 still go to 1; stock sends all to 1. emulator-only.
+// #164 part 2 feature_play_name (--play-name, opt-in): the v0.5.2-test2 release module set + the module, then
+// verify_play_name_emu.mjs (hook B, pn_parse, the 0x7ff2 text; hook A cannot run in om-emu). emulator-only.
+async function testPlayName() {
+  log('\n## 4k. feature_play_name (#164: look name in PLAY/INFO)');
+  const out = tp('e140_play_name.json');
+  const mods = ['safety_step3_text', 'feature_sd_loader', 'feature_caduceus', 'feature_gamma', 'feature_lcd_tint', 'feature_sec6_ext',
+    'feature_art_atlas', 'feature_art_ux', 'feature_grain', 'feature_halation', 'feature_border', 'feature_halation_cpu', 'feature_min_ss',
+    'feature_sharp_off', 'feature_video_rot', 'feature_aspect_pano', 'feature_movie_log', 'feature_movie_rate', 'feature_movie_still_fx',
+    'feature_exif_name', 'feature_rec_limit', 'feature_filename_us', 'feature_focus_ring', 'feature_lens_info', 'feature_ev_iso_step',
+    'feature_peaking_page', 'feature_nf_look', 'feature_del_yes', 'feature_movie_s2', 'feature_sec1_ext', 'feature_btn_fn',
+    'feature_selftest', 'feature_crash_log', 'feature_panapring', 'feature_play_name'];
+  const b = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+spec, _, _ = b.build_dev_modules(cfg, bk[0x100]['dec'], ${JSON.stringify(mods)}, version='0.5', film_entry='both', layout='v2')
+json.dump(spec, open('${out}', 'w'))
+`], { timeout: 600000 });
+  if (b.status !== 0) throw new Error(`play_name build failed:\n${b.stdout}\n${b.stderr}`);
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_play_name_emu.mjs', out], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_play_name_emu failed:\n${r.stdout}\n${r.stderr}`);
+  log('- play_name: PASS (release set + module builds; INFO keeps stock text without a name; parser; injected name -> 0x7ff2 text) (emulator-only)');
+}
+
 async function testTlLooks() {
   log('\n## 4j. feature_tl_looks (#161: looks survive sid 1438 = 4)');
   const KEEP = [8, 9, 10, 11, 12, 13, 15, 16];
@@ -1872,6 +1897,7 @@ const TESTS = [
   ['testDelYes', testDelYes],
   ['testIsoFloor', testIsoFloor],
   ['testTlLooks', testTlLooks],
+  ['testPlayName', testPlayName],
   ['testMovieS2', testMovieS2],
   ['testFocusRing', testFocusRing],
   ['testEvIsoStep', testEvIsoStep],

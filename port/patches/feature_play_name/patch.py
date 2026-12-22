@@ -94,4 +94,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "edits": edits,
         "allowlisted_sites": [(int(h["site"], 16), int(h["site"], 16) + h["length"]) for h in (ha, hb)],
         "symbols": {"play_name." + k: hex(v) for k, v in out.items()},
+        # emulator test entry points (test_em10iv_emu.mjs testPlayName)
+        "metadata": {"play_name": {k: hex(out[k]) for k in ("pn_a", "pn_b", "pn_parse")} | {"strid": hex(PN_STRID), "p_get": hex(int(str(syms_in["p_get"]), 0))}},
     }
