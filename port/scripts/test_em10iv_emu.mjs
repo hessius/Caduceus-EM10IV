@@ -431,8 +431,8 @@ async function testPeakingPage() {
 // v0.5.2: on-camera self-test (feature_selftest, --selftest). Dev build of the full v2 release module set + selftest.
 async function testSelftest() {
   log('\n## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)');
-  const EDITS = tp('selftest_full.json');
-  const b = runCmd('python3', ['-c', `
+  const EDITS = process.env.E140_ST_EDITS || tp('selftest_full.json');   // override: run it on a release recipe
+  const b = process.env.E140_ST_EDITS ? { status: 0 } : runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
@@ -477,7 +477,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
   const check = (text, runNo, fails) => {
     assert.ok(text, 'SELFTEST.TXT missing');
     const lines = text.split('\r\n').filter(Boolean);
-    assert.match(lines[0], new RegExp(`^CADUCEUS SELFTEST RUN ${runNo} BUILD dev E140 1\\.1$`), lines[0]);
+    assert.match(lines[0], new RegExp(`^CADUCEUS SELFTEST RUN ${runNo} BUILD ${process.env.E140_ST_TAG || 'dev'} E140 1\\.1$`), lines[0]);
     for (const l of lines.slice(1, -1)) assert.match(l, /^(PASS|FAIL|INFO) /, `bad line ${l}`);
     assert.equal(lines.filter((l) => l.startsWith('FAIL ')).length, fails, `FAIL lines:\n${text}`);
     assert.match(lines.at(-1), new RegExp(`^RESULT pass [0-9a-f]{8} fail ${fails.toString(16).padStart(8, '0')}$`), lines.at(-1));
