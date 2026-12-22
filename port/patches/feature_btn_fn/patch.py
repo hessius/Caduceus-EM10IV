@@ -8,7 +8,9 @@ no section gate is needed for the Sec 6 vtable slot):
      lacks, default Off, with stock transitions and picker states. Titles use stock (translated) strings;
   3. both sids offer the 12 values this body offers for REC / Fn, instead of the 28 of other bodies
      (stock shows 44 = REC in another row only while the REC button is not REC itself). All of them have entries in
-     the picker's name / help tables (43 rows each, counts in the picker page records), so nothing is read past a table.
+     the picker's name / help tables (43 rows each, counts in the picker page records), so nothing is read past a table;
+  4. the Caduceus actions are also offered on the stock buttons AEL/AFL (47), tele-con (49) and REC (48): same value
+     list, name / help / label tables; bf_dispatch acts on their assignable press.
 """
 from __future__ import annotations
 
@@ -47,6 +49,12 @@ LOOK_SLOTS = [(ui, v, sid) for ui, n, sid in LOOK_FILTERS for v in (range(1, n +
 VAR_LISTS = {363: 0x604CE067, 364: 0x604CE069, 365: 0x604CE06B, 366: 0x604CE06E, 367: 0x604CE070, 368: 0x604CE072,
              369: 0x604CE074, 468: 0x604CE076, 595: 0x604CE328, 661: 0x604CE078, 663: 0x604CE07B, 1454: 0x604CE07E}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
+# AEL/AFL, tele-con and REC (stock sids) take the Caduceus actions too:
+# sid -> (validator record, stock value list = VALUES, picker page record, page id, row records (2 trees), stock title id)
+FN_SIDS = {47: (0x604CFF28, 0x604CD57C, 0x611B8B5C, 10, (0x611A13E4, 0x611AE01C), 1267),
+           49: (0x604CFF3C, 0x604CD594, 0x611B8B78, 11, (0x611A1408, 0x611AE040), 3602),
+           48: (0x604CFF50, 0x604CD5AC, 0x611B8B40, 2, (0x611A142C, 0x611AE064), 379)}
+FN_KEYS = [(0x0100002E, 47), (0x01000006, 48), (0x01000032, 49)]   # original event of an assignable press -> sid
 # sid 789 "Shutter Function" row (only with feature_movie_s2, which inverts the stored meaning: 0 = On)
 SID_SHUTTER = 789
 SHUTTER_ROWS = {0x611A09BC: 0x6119B678, 0x611AD5F4: 0x611A8238}     # row record -> its 2-row label table {0, 1}
@@ -129,6 +137,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
             + ",".join(map(str, still_only)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
+            + "\n\t.balign 4\n\t.global bf_fnkeys\nbf_fnkeys:\n\t.long "
+            + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
+            + ",".join(map(str, list(actions) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     src = (HERE / "btn_fn.s").read_text() + data
@@ -176,6 +187,22 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             for k, r in enumerate(recs):
                 need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
                 put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
+    if actions:
+        for sid, (rec, lst, pg, page_id, recs, title) in FN_SIDS.items():
+            need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 24), f"validator record {sid}")
+            need(lst, vals, f"value list {sid}")
+            need(pg, struct.pack("<HHHH", page_id, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
+            need(pg + 12, struct.pack("<I", PICKER_NAMES), f"picker page {sid} names")
+            need(pg + 20, struct.pack("<I", PICKER_HELP), f"picker page {sid} help")
+            put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(values)), f"sid {sid} value list + actions")
+            put(pg + 2, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: names count + actions")
+            put(pg + 6, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: help count + actions")
+            put(pg + 12, struct.pack("<I", sym["bf_names"]), f"picker page {sid}: names -> table with action labels")
+            put(pg + 20, struct.pack("<I", sym["bf_help"]), f"picker page {sid}: help -> table with action labels")
+            for k, r in enumerate(recs):
+                need(r, struct.pack("<IHH", sid, 4, title), f"row record {sid}")
+                need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
+                put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
     if shutter:
         for k, rec in enumerate(SHUTTER_ROWS):
             put(rec + 12, struct.pack("<I", sym[f"bf_shutter{k}"]), "sid 789 row labels -> swapped (stored 0 = On, feature_movie_s2)")
@@ -186,4 +213,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         need(PICKER_TITLES[sid], struct.pack("<HH", 4, old_id), f"picker title {sid}")
         put(PICKER_TITLES[sid] + 2, struct.pack("<H", new_id), f"picker title of sid {sid} -> stock string {new_id}")
     return {"name": "feature_btn_fn", "edits": edits, "allowlisted_sites": allow,
-            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_rows")}}
+            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_rows", "bf_fnkeys", "bf_actions")}}

@@ -877,6 +877,133 @@ for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.string
   assert.deepEqual(await run('ir_movie', { ...irMovie, sets: { 572: 0x7c05, 573: 0x7c05 } }), await run('ir_movie_off', irMovie),
     'movie standby: Channel on Delete / SCP must act like Off');
   log('- IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; movie standby = Off, 880 unchanged)');
+  // 9. #159 Caduceus actions on AEL/AFL (47), tele-con (49) and REC (48): the assignable press 0x0100006d is handled,
+  // then goes on to stock unchanged (unknown value -> action 0). Only REC is wired in om-emu.
+  if (nActs >= 1) {
+    const STOCK12 = [3453, 44, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, 3200];
+    const PAGE = ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500'];
+    const STEP = ['right', 'wait:500', 'down', 'wait:300', 'ok', 'wait:600'];
+    const session = (name, fn) => withEmuSession(`btn_fn_${name}`, [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn ${name}: ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const put = (sid, v) => { s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
+        assert.equal(val(sid), v, `${name}: setting ${sid} not stored`); };
+      st('wait:3000');
+      await fn({ st, val, put, s });
+    });
+    // press REC once; returns the actions btn_dispatch saw and the CA state afterwards
+    const press = (st) => { st('trace:0x60cdbeb7'); const a = REC.flatMap((k) => (st(k).hits || []).map((h) => parseInt(h.regs.d0, 16)));
+      st('trace:off'); return { a, state: st('read:0x61bfe2cc:2').hex }; };
+    // menu: the three pickers offer the stock values (44 only in the REC row while REC = REC) plus the actions
+    await session('fn_menu', ({ st, val }) => {
+      for (const x of PAGE) st(x);
+      const drawn = new Set();
+      for (const [sid, list, move] of [[47, STOCK12.filter((v) => v !== 44), 'down'], [49, STOCK12.filter((v) => v !== 44), 'down'], [48, STOCK12, null]]) {
+        const want = [...list.slice(0, -1), ...ACTS, 3200], seen = new Set();
+        const others = () => [47, 48, 49, 572, 573].filter((n) => n !== sid).map(val), before = others();
+        st('trace:0x60d0c550');
+        for (let i = 0; i < want.length + 1; i++) {
+          for (const x of STEP) for (const h of st(x).hits || []) drawn.add(parseInt(h.regs.d0, 16) & 0xffff);
+          seen.add(val(sid));
+        }
+        st('trace:off');
+        assert.deepEqual([...seen].sort(), [...want].sort(), `picker of sid ${sid}: stock values + actions, got ${[...seen]}`);
+        assert.deepEqual(others(), before, `row ${sid} must change its own setting only`);
+        if (move) for (const x of [move, 'wait:300']) st(x);
+      }
+      for (const id of [767, 636, 2122, 796, 1063].slice(0, nActs)) assert.ok(drawn.has(id), `Fn / REC pickers must draw action label ${id}`);
+    });
+    log('- AEL/AFL, tele-con, REC pickers: stock values + actions: PASS');
+
+    // REC = each stock value and Off: trace identical to stock, P and movie standby
+    for (const [n, pre] of [['P', []], ['movie', movie]]) {
+      for (const v of STOCK12) await same(`fn_${n}_${v}`, { pre, sets: { 48: v }, keys: REC }, { sets: { 48: v } });
+    }
+    const mf = await run('fn_mf', { sets: { 48: 88 }, keys: REC, events: false });
+    assert.equal(parseInt(mf[0].match(/0x60cdbeb7:(0x[0-9a-f]+)/)?.[1], 16), 12, 'REC = MF must run stock action 12');
+    log('- REC = each of the 12 stock values incl. Off: trace identical to stock (P, movie standby), MF = action 12: PASS');
+
+    // REC = Border (raw-set): toggles 878 in P and movie standby; the events reach stock unchanged, action 0
+    for (const [n, pre, state] of [['P', [], '0051'], ['movie', movie, '0053']]) {
+      const ev = await run(`fn_border_ev_${n}`, { pre, sets: { 48: 0x7c01 }, keys: REC });
+      const evStock = await run(`fn_border_ev_${n}_stock`, { pre, sets: { 48: 0x7c01 }, keys: REC, patched: false });
+      assert.deepEqual(ev, evStock, `REC = Border ${n}: events must reach ca_dispatch unchanged`);
+      await session(`fn_border_${n}`, ({ st, val, put }) => {
+        for (const x of pre) st(x);
+        put(48, 0x7c01);
+        st('SET:878=3'); st('wait:300');
+        const seq = [press(st), val(878), press(st), val(878)];
+        assert.deepEqual([seq[1], seq[3]], [0, 3], `REC = Border ${n}: 878 3 -> 0 -> 3`);
+        for (const r of [seq[0], seq[2]]) assert.ok(r.a.every((x) => x === 0) && r.state === state, `REC = Border ${n}: ${JSON.stringify(r)}`);
+        assert.equal(val(48), 0x7c01);
+      });
+    }
+    log('- REC = Border: 878 toggles in P and movie standby, action 0, state kept: PASS');
+
+    // menu-set REC action (the real path: survives the dial and the refresh a setter triggers)
+    const menuSet = (st, val, v) => { for (const x of [...PAGE, 'down', 'wait:300', 'down', 'wait:300']) st(x);
+      for (let i = 0; i < 20 && val(48) !== v; i++) for (const x of STEP) st(x);
+      assert.equal(val(48), v, `REC = ${v} through the menu`);
+      for (const x of ['menu', 'menu', 'menu', 'wait:600', 's1', 'wait:600']) st(x); };
+    if (nActs >= 2) {
+      await session('fn_log', ({ st, val }) => {
+        menuSet(st, val, 0x7c02);
+        const p0 = val(111), rp = press(st);
+        assert.equal(val(111), p0, 'REC = Log in P: no change (Video only)');
+        assert.ok(rp.a.every((x) => x === 0), `REC = Log in P: no stock action ${rp.a}`);
+        for (const x of movie) st(x);
+        assert.equal(val(48), 0x7c02, 'menu-set REC action survives dial P -> movie');
+        const m0 = val(111), got = [], rs = [];
+        for (let i = 0; i < 2; i++) { rs.push(press(st)); got.push(val(111)); }
+        log(`  REC = Log movie: start ${m0} -> ${got}`);
+        assert.ok(got[0] !== m0 && got[1] === m0, 'REC = Log toggles sid 111 in movie standby and back');
+        assert.ok(rs.every((r) => r.a.every((x) => x === 0) && r.state === '0053'), `REC = Log must not record: ${JSON.stringify(rs)}`);
+        assert.equal(val(48), 0x7c02);
+      });
+      log('- REC = Log (menu-set): P no change, movie standby toggles 111 and back without recording: PASS');
+    }
+    if (nActs >= 4) {
+      await session('fn_look', ({ st, val }) => {
+        menuSet(st, val, 0x7c03);
+        const p = pAddr(st);
+        for (const [o, h] of [[6, '01'], [8, '01000000'], [12, '0500']]) st(`write:0x${(p + o).toString(16)}=${h}`);
+        const before = val(111), r = press(st);
+        assert.ok(val(111) !== before && r.a.every((x) => x === 0) && r.state === '0051', `REC = Next look: ${before} -> ${val(111)} ${JSON.stringify(r)}`);
+        assert.equal(st(`read:0x${(p + 252).toString(16)}:1`).hex, '00', 'REC action must not set the Delete / SCP latch');
+      });
+      log('- REC = Next look (menu-set): changes the look, action 0, no latch: PASS');
+    }
+    if (ACTS.includes(0x7c05)) {
+      await session('fn_ir', ({ st, val, put }) => {
+        put(48, 0x7c05);
+        press(st); const a = val(880); press(st);
+        assert.deepEqual([a, val(880)], [1, 0], 'REC = Channel toggles sid 880 in P');
+        for (const x of movie) st(x);
+        put(48, 0x7c05);
+        press(st);
+        assert.equal(val(880), 0, 'movie standby: REC = Channel must not change sid 880');
+      });
+      log('- REC = IR swap: toggles 880 in P, nothing in movie standby: PASS');
+    }
+    // AEL/AFL and tele-con are not wired in om-emu: point the REC entry of bf_fnkeys at sid 47 / 49 (RAM edit)
+    const blob = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.find((e) => /btn_fn: Delete/.test(e.why));
+    const tbl = Buffer.alloc(16); [0x0100002e, 47, 0x01000006, 48].forEach((w, i) => tbl.writeUInt32LE(w, 4 * i));
+    const off = Buffer.from(blob.new, 'hex').indexOf(tbl);
+    assert.ok(off >= 0, 'bf_fnkeys not found in the blob');
+    const sidAt = `0x${(Number(blob.addr) + off + 12).toString(16)}`;
+    for (const sid of [47, 49]) {
+      await session(`fn_sid${sid}`, ({ st, val, put }) => {
+        st(`write:${sidAt}=${sid.toString(16)}000000`);
+        put(48, 3200); put(sid, 0x7c01);
+        st('SET:878=3'); st('wait:300');
+        press(st); const a = val(878); press(st);
+        assert.deepEqual([a, val(878)], [0, 3], `sid ${sid} = Border (through the REC key): 878 toggles`);
+        put(sid, 3200); press(st);
+        assert.equal(val(878), 3, `sid ${sid} = Off: nothing`);
+      });
+    }
+    log('- AEL/AFL (47) and tele-con (49) = Border through a RAM-edited bf_fnkeys: PASS (the keys themselves are not wired in om-emu)');
+  }
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
 

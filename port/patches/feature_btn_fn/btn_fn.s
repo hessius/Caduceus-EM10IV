@@ -10,6 +10,7 @@
  * stock gives REC and Fn. Anything else goes to ca_dispatch untouched. A latch pairs the release with the press.
  * The latch is the byte P+252 of the Caduceus heap state block P (sd_loader), never module memory: v0.5.2-test1 kept it
  * in the Section 1 extension and the camera crashed (EXT_NMI) on the press. Without a valid P every event goes to stock.
+ * AEL/AFL, REC and tele-con take the same actions through their assignable press (.Lfnkey).
  * OK has its own event (0x0100001a) and is never tested here.
  *
  * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
@@ -63,6 +64,8 @@ bf_dispatch:
 	beq	.Lpress
 	cmp	EV_SCP+1,d0
 	beq	.Lrelease
+	cmp	EV_ASSIGN,d0
+	beq	.Lfnkey
 	bra	.Lstock
 
 .Lpress:
@@ -105,6 +108,7 @@ bf_dispatch:
 	add	2,a0
 	cmp	d0,d1
 	bne	.Lscan
+.Lfound:
 	/* movie standby: stock turns still-only values of REC / Fn to Off there; same here */
 	mov	(CA_STATE,a2),d1
 	exthu	d1
@@ -183,6 +187,8 @@ bf_dispatch:
 	mov	SID_BORDER,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
 .Lmark:
+	cmp	0,d2
+	beq	.Lstock                      /* d2 = 0: AEL / REC / tele-con, nothing to latch or rewrite */
 	mov	(4,sp),a0
 	movbu	(P_BTN_LATCH,a0),d0
 	or	d2,d0
@@ -218,6 +224,41 @@ bf_dispatch:
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	jmp	E140_CA_DISPATCH
+
+/* AEL/AFL, REC, tele-con (sids 47 / 48 / 49): assignable press 0x0100006d, original event in record+4.
+ * Only a Caduceus action value of this build is handled (stock values and Off never enter); the 6d event then goes
+ * to ca_dispatch unchanged (stock: unknown value -> action 0). No rewrite, no latch: release / long stay stock. */
+.Lfnkey:
+	mov	(4,a3),d1                    /* original event */
+	mov	bf_fnkeys,a0
+1:	mov	(a0),d0
+	cmp	0,d0
+	beq	.Lstock
+	add	8,a0
+	cmp	d1,d0
+	bne	1b
+	mov	(-4,a0),d3                   /* sid */
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	.Lstock
+	mov	a0,(4,sp)
+	mov	(CA_STATE,a2),d0
+	exthu	d0
+	cmp	0x5300,d0
+	beq	2f
+	cmp	0x5100,d0
+	bne	.Lstock
+2:	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	mov	bf_actions,a0
+3:	movhu	(a0),d1
+	cmp	0,d1
+	beq	.Lstock                      /* stock value, Off, or an action this build lacks */
+	add	2,a0
+	cmp	d0,d1
+	bne	3b
+	mov	0,d2
+	jmp	.Lfound
 
 /* Next / previous look. d0 = value, d2 = button bit, a2 = CA, a3 = record, P at (4,sp); d3 is free here.
  * The current slot is derived from the settings (sid 111 + variation sid); no state is kept. */
