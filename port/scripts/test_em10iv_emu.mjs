@@ -614,8 +614,13 @@ async function testBtnFn() {
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
     const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, 3200];
-    const seen = new Set();                                       // walk the whole Delete picker, one OK per entry
-    for (let i = 0; i < LIST.length + 1; i++) seen.add(set(572, ['down']));
+    const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
+    for (let i = 0; i < LIST.length + 1; i++) {
+      for (const x of ['right', 'wait:500']) for (const id of ids([x])) drawn.add(id);
+      for (const x of ['down', 'wait:300', 'ok', 'wait:600']) for (const id of ids([x])) drawn.add(id);
+      seen.add(val(572));
+    }
+    for (const id of [767, 636, 2122, 796].slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
     assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
     let v = val(572);
     for (let i = 0; i < LIST.length && v !== 88; i++) v = set(572, ['down']);
@@ -758,10 +763,10 @@ async function testBtnFn() {
         st(`write:0x${(p + 12).toString(16)}=${n.toString(16).padStart(2, '0')}00`); };
       const VARSID = { 8: 363, 10: 366 };
       const cur = () => { const ui = val(111); return VARSID[ui] ? `${ui}.${val(VARSID[ui])}` : `${ui}`; };
-      const press = (keys) => { st('trace:0x603570f3,0x60cec03a,0x60cec66f,0x60ce8c83'); const h = [];
+      const press = (keys) => { st('trace:0x602fbd74,0x60cec03a,0x60cec66f,0x60ce8c83'); const h = [];
         for (const k of keys) h.push(...(st(k).hits || []).map((x) => (parseInt(x.pc, 16) & 0xffffff).toString(16)));
         st('trace:off'); return h; };
-      const step = (keys) => { const h = press(keys); assert.equal(h.length > 0, true, 'look step must rebuild live view');
+      const step = (keys) => { const h = press(keys); assert.ok(h.length > 0 && h.every((x) => x === '2dbd54'), `look step must rebuild live view and run no stock handler: ${h}`);
         assert.equal(st('read:0x61bfe2cc:2').hex, keys === DEL || keys === SCP ? state : '', 'state kept'); return cur(); };
       let state = '0051';
       looksN(1, 5);
@@ -772,8 +777,9 @@ async function testBtnFn() {
       assert.deepEqual(next, ['8.1', '8.2', '9', '10.1', '10.2', '8.1'], 'Next look steps through the 5 slots and wraps');
       const prev = [step(SCP), step(SCP)];
       assert.deepEqual(prev, ['10.2', '10.1'], 'Previous look wraps and steps back');
+      looksN(1, 1);
+      assert.equal(step(DEL), '8.1', 'a current look past the populated slots: Next = slot 0');
       looksN(1, 31);
-      for (const x of ['SET:111=8', 'wait:300', 'SET:363=1', 'wait:500']) st(x);
       assert.equal(step(SCP), '63', 'Previous from slot 0 with 31 looks = Instant Film');
       assert.equal(step(DEL), '8.1', 'Next from the last slot = slot 0');
       looksN(0, 5);
