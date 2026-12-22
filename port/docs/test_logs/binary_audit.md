@@ -193,8 +193,8 @@
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 
 ### Target `btn_fn` (feature_sec1_ext, feature_sd_loader, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `79621291586be407fa2f267948e891d1906853791e01f9763b403ce8ddcd587e`)
-- **Edits:** `16` spans, `2269` bytes modified in `0x100` (`2259` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `04e1e2d9125d58fb7614e65090c92ae77eba32d05489fdb3498a72c2b25329af`)
+- **Edits:** `16` spans, `2304` bytes modified in `0x100` (`2295` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -204,7 +204,7 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211368` | 872 | 870 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (872 B) |
+| `0x60211000..0x6021138c` | 908 | 905 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (908 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions |
@@ -570,7 +570,7 @@
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7e4] |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602107d8] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
@@ -626,7 +626,7 @@
 | `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7e4] |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602107d8] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b754..0x6055b772` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
@@ -2675,7 +2675,7 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae4b` | 75 | 71 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (75 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100bd] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100d7] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -3022,7 +3022,7 @@
 | `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
 | `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
 | `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100dc] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -3722,7 +3722,7 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae4b` | 75 | 71 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (75 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100bd] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100d7] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -4431,7 +4431,7 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100dc] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100f6] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -4792,7 +4792,7 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100dc] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100f6] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -5313,7 +5313,7 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100dc] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100f6] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -5675,7 +5675,7 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602100dc] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, always, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602100f6] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -6933,8 +6933,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `1dd31eab7fcebf96a5d0fe7b1d5cc1d7b631e83a9ef46fafb7fd200b89019bc0`)
-- **Edits:** `612` spans, `70639` bytes modified in `0x100` (`68453` B in proven section tails, `10012` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `6a42ecfbccb2b69d0fc6ff459b34b5b43f15b9e33419d0e2ae55c46954bd2e72`)
+- **Edits:** `614` spans, `70754` bytes modified in `0x100` (`68563` B in proven section tails, `10026` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7270,8 +7270,10 @@
 | `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
 | `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
 | `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602108e4] |
-| `0x6122ad80..0x6122adae` | 46 | 43 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (46 B, ir_e=0x6122ad80, ir_swap_matrix=0x6122ad98) |
+| `0x6122ad80..0x6122adc4` | 68 | 65 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (68 B, toggle, ir_e=0x6122ad80, ir_swap_matrix=0x6122adae) |
 | `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602108fe] |
+| `0x604d95d4..0x604d95d8` | 4 | 2 | `allowlisted_hook_or_data` | feature_ir_swap: #158 sid 880 (dropped Add Effect) -> {0xF5F1, 13}: IR swap toggle |
+| `0x604d191c..0x604d1926` | 10 | 3 | `allowlisted_hook_or_data` | feature_ir_swap: #158 validator record 541 (sid 880) -> stock [0, 1] |
 | `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
 | `0x60537558..0x6053755c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 24p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
@@ -7487,11 +7489,11 @@
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60212a20..0x602136a8` | 3208 | 3202 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3208 B) |
+| `0x60212a20..0x60213700` | 3296 | 3289 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3296 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
-| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 4 Caduceus actions |
-| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 4 Caduceus actions |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 5 Caduceus actions |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 5 Caduceus actions |
 | `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
 | `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
 | `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
@@ -7504,7 +7506,7 @@
 | `0x611ae0b8..0x611ae0c0` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
 | `0x611a14a4..0x611a14ac` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
 | `0x611ae0dc..0x611ae0e4` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
-| `0x611a09c8..0x611a09cc` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row labels -> swapped (stored 0 = On, feature_movie_s2) |
+| `0x611a09c8..0x611a09cc` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row labels -> swapped (stored 0 = On, feature_movie_s2) |
 | `0x611ad600..0x611ad604` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row labels -> swapped (stored 0 = On, feature_movie_s2) |
 | `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
 | `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
