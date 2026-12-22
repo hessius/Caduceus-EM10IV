@@ -48,6 +48,12 @@ LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), 
 LOOK_SLOTS = [(ui, v, sid) for ui, n, sid in LOOK_FILTERS for v in (range(1, n + 1) if n else [0])]
 VAR_LISTS = {363: 0x604CE067, 364: 0x604CE069, 365: 0x604CE06B, 366: 0x604CE06E, 367: 0x604CE070, 368: 0x604CE072,
              369: 0x604CE074, 468: 0x604CE076, 595: 0x604CE328, 661: 0x604CE078, 663: 0x604CE07B, 1454: 0x604CE07E}
+# feature_myset_recall (#46): stock button values MYSET_1..4 (function rows 3470..3473 -> actions 3..6, stock state
+# ShootingFuncDirectMyset); value -> (module, stock label string id "Myset1".."Myset4"; 604..607 hold the same text).
+MYSETS = {3470: ("feature_myset_recall", 357), 3471: ("feature_myset_recall", 358),
+          3472: ("feature_myset_recall", 359), 3473: ("feature_myset_recall", 360)}
+# feature_myset_save (#46): Caduceus actions "save MySet n"; labels = stock "Custom Mode C1".."C4" (no "Save Myset" string).
+MYSET_SAVES = {0x7C06 + k: ("feature_myset_save", 2782 + k) for k in range(4)}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
 # AEL/AFL, tele-con and REC (stock sids) take the Caduceus actions too:
 # sid -> (validator record, stock value list = VALUES, picker page record, page id, row records (2 trees), stock title id)
@@ -71,8 +77,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     selected = set(helpers.get("selected_modules", ()))
     actions = {v: a for v, a in ACTIONS.items()
                if a[0] in selected and (v != VAL_IR or "feature_art_ux" in selected)}
-    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else [])
     shutter = "feature_movie_s2" in selected
+    mysets = MYSETS if "feature_myset_recall" in selected else {}
+    saves = MYSET_SAVES if "feature_myset_save" in selected else {}
+    if saves and not mysets:
+        raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
+    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else []) + list(saves)
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -88,8 +98,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     vals = struct.pack(f"<{len(VALUES)}H", *VALUES)
     need(VALUES_REF, vals, "REC value list")
     fn_vals = {struct.unpack("<I", stock(FN_TABLE + 12 * i, 4))[0] & 0xFFFF for i in range(FN_ROWS)}
-    if fn_vals & set(ACTIONS):
-        raise RuntimeError(f"feature_btn_fn: action values {fn_vals & set(ACTIONS)} are stock function values")
+    if fn_vals & (set(ACTIONS) | set(MYSET_SAVES)):
+        raise RuntimeError(f"feature_btn_fn: action values {fn_vals & (set(ACTIONS) | set(MYSET_SAVES))} are stock function values")
     for t in (PICKER_NAMES, PICKER_HELP):
         have = {struct.unpack("<I", stock(t + 12 * i, 4))[0] for i in range(PICKER_ROWS)}
         if not set(VALUES) <= have:
@@ -99,6 +109,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not set(VALUES) <= have:
             raise RuntimeError(f"feature_btn_fn: page label table {t:#x} lacks {set(VALUES) - have}")
 
+    if not set(mysets) <= fn_vals:
+        raise RuntimeError("feature_btn_fn: MySet values are not stock function values")
     assert len(LOOK_SLOTS) == 31
     for _ui, n, sid in LOOK_FILTERS:
         if n:
@@ -106,7 +118,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + VALUES[-1:]          # Off stays last
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
     rows = ROWS + ([SID_SHUTTER] if shutter else [])
 
     def table(src, n, extra, label):                            # stock rows + one 12-byte row per action
@@ -118,12 +130,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_btn_fn: {label} already has an action value")
         return bytes(out)
 
+    labels = {**actions, **saves, **mysets}
     tables = {}
-    if actions:
-        tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, actions, "picker names")
-        tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, actions, "picker help")
+    if labels:
+        tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names")
+        tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help")
         for k, t in enumerate(PAGE_LABELS):
-            tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, actions, "page labels")
+            tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels")
     if shutter:
         for k, (rec, lt) in enumerate(SHUTTER_ROWS.items()):
             need(rec, struct.pack("<IHH", SID_SHUTTER, 4, 2515), "sid 789 row record")
@@ -139,12 +152,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
             + "\n\t.balign 4\n\t.global bf_fnkeys\nbf_fnkeys:\n\t.long "
             + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
-            + ",".join(map(str, list(actions) + [0]))
+            + ",".join(map(str, list(actions) + list(saves) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
-    src = (HERE / "btn_fn.s").read_text() + data
+    src = f"\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5, "E140_ME_BUSY": 0x60CC9ECF,
-            "E140_ME_ACTIVE": 0x60CCC46B, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
+            "E140_ME_ACTIVE": 0x60CCC46B, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
@@ -169,12 +182,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
+    n = len(labels)
+    extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "")
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(values)),
-            f"sid {sid} value list -> the 12 REC / Fn values + {len(actions)} Caduceus actions")
-    n = len(actions)
-    if actions:
+            f"sid {sid} value list -> the 12 REC / Fn values + {extra}")
+    if labels:
         for sid, pg in PICKER_PAGES.items():
             need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
             need(pg + 12, struct.pack("<I", PICKER_NAMES, ), f"picker page {sid} names")
@@ -187,7 +201,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             for k, r in enumerate(recs):
                 need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
                 put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
-    if actions:
+    if labels:
         for sid, (rec, lst, pg, page_id, recs, title) in FN_SIDS.items():
             need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 24), f"validator record {sid}")
             need(lst, vals, f"value list {sid}")
