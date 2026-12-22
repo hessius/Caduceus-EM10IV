@@ -110,6 +110,44 @@
 | `0x604d0714..0x604d0718` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 display list -> 0x604b23e0 (sid 6 labels from LOW) |
 | `0x604d0718..0x604d071a` | 2 | 1 | `allowlisted_hook_or_data` | #42 sid 172 list size 22 -> 23 entries |
 
+### Target `ae_bkt` (feature_sec1_ext, feature_ae_bkt)
+- **Package:** `firmware/builds/ae_bkt/E140_ae_bkt.pkg.bin` (`26,214,400` B, SHA-256 `b8ccae771faa4d48f7aef3c7ac7d7ec992a9d2be05af2bb8c41876686b8ebc63`)
+- **Edits:** `29` spans, `310` bytes modified in `0x100` (`230` B in proven section tails, `196` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60211000..0x602110d6` | 214 | 205 | `section_1_tail` | feature_ae_bkt: AE BKT stubs + C2 row list in the Section 1 extension (214 B) |
+| `0x6042e36f..0x6042e373` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x6042e36e (key 0x85f1) -> bk_get |
+| `0x60432b21..0x60432b25` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60432b20 (key 0x85f1) -> bk_get |
+| `0x60432faa..0x60432fae` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60432fa9 (key 0x85f1) -> bk_get |
+| `0x604339d8..0x604339dc` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x604339d7 (key 0x85f1) -> bk_get |
+| `0x60433fa1..0x60433fa5` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60433fa0 (key 0x85f1) -> bk_get |
+| `0x60434e35..0x60434e39` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60434e34 (key 0x85f1) -> bk_get |
+| `0x604363b2..0x604363b6` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x604363b1 (key 0x85f1) -> bk_get |
+| `0x60432b40..0x60432b44` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60432b3f (key 0x8281) -> bk_get |
+| `0x60432fcf..0x60432fd3` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60432fce (key 0x8281) -> bk_get |
+| `0x6043393b..0x6043393f` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x6043393a (key 0x8281) -> bk_get |
+| `0x604339f9..0x604339fd` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x604339f8 (key 0x8281) -> bk_get |
+| `0x60433fca..0x60433fce` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60433fc9 (key 0x8281) -> bk_get |
+| `0x604340f5..0x604340f9` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x604340f4 (key 0x8281) -> bk_get |
+| `0x6043300a..0x6043300e` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60433009 (key 0x80ea) -> bk_get |
+| `0x6043412c..0x60434130` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x6043412b (key 0x80ea) -> bk_get |
+| `0x60432f2e..0x60432f32` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x60432f2d (key 0x8bea) -> bk_evs |
+| `0x604340a9..0x604340ad` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x604340a8 (key 0x8bea) -> bk_evs |
+| `0x602b8254..0x602b8258` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x602b8253 (key 0x8bea) -> bk_evs |
+| `0x602b82cb..0x602b82cf` | 4 | 3 | `allowlisted_hook_or_data` | feature_ae_bkt: call at 0x602b82ca (key 0x8bea) -> bk_evs |
+| `0x61137a08..0x61137a10` | 8 | 4 | `allowlisted_hook_or_data` | feature_ae_bkt: Custom Menu C2: 4th row = sid 605 |
+| `0x61132000..0x61132004` | 4 | 2 | `allowlisted_hook_or_data` | feature_ae_bkt: CM list A entry 271 -> 605 |
+| `0x611462b4..0x611462b8` | 4 | 2 | `allowlisted_hook_or_data` | feature_ae_bkt: value-column type {271,1} -> {605,1} |
+| `0x6112f83c..0x6112f854` | 24 | 5 | `allowlisted_hook_or_data` | feature_ae_bkt: RIGHT on row 605 = 1 -> Bracketing page (14,31) |
+| `0x61145318..0x6114533c` | 36 | 8 | `allowlisted_hook_or_data` | feature_ae_bkt: row record tree 1: 271 -> 605 Bracketing Off/On |
+| `0x61162958..0x6116297c` | 36 | 9 | `allowlisted_hook_or_data` | feature_ae_bkt: row record tree 2: 271 -> 605 Bracketing Off/On |
+| `0x611373f4..0x611373f8` | 4 | 1 | `allowlisted_hook_or_data` | feature_ae_bkt: Bracketing page row count 6 -> 1 (AE BKT only) |
+
 ### Target `tl_looks` (feature_tl_looks)
 - **Package:** `firmware/builds/tl_looks/E140_tl_looks.pkg.bin` (`26,214,400` B, SHA-256 `bdd70333e6ee73156ef446c602de64d8b5f199b46da6b3f2d45c356dc5690af1`)
 - **Edits:** `8` spans, `8` bytes modified in `0x100` (`0` B in proven section tails, `8` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -209,6 +247,122 @@
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions |
+| `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |
+| `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+
+### Target `myset_recall` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall)
+- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `8662b840acb9b3ab0f4be5bf7282863d6ade394986b777a731a3b16ce86c03a0`)
+- **Edits:** `49` spans, `4973` bytes modified in `0x100` (`4855` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60211000..0x60211d8c` | 3468 | 3462 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3468 B) |
+| `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall |
+| `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
+| `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
+| `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
+| `0x611b8bc4..0x611b8bc8` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help -> table with action labels |
+| `0x611b8bce..0x611b8bd0` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names count + actions |
+| `0x611b8bd2..0x611b8bd4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help count + actions |
+| `0x611b8bd8..0x611b8bdc` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names -> table with action labels |
+| `0x611b8be0..0x611b8be4` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help -> table with action labels |
+| `0x611a1480..0x611a1488` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611ae0b8..0x611ae0c0` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611a14a4..0x611a14ac` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x611ae0dc..0x611ae0e4` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x604cff2c..0x604cff36` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 47 value list + actions |
+| `0x611b8b5e..0x611b8b60` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names count + actions |
+| `0x611b8b62..0x611b8b64` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help count + actions |
+| `0x611b8b68..0x611b8b6c` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names -> table with action labels |
+| `0x611b8b70..0x611b8b74` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help -> table with action labels |
+| `0x611a13f0..0x611a13f8` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x611ae028..0x611ae030` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x604cff40..0x604cff4a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 49 value list + actions |
+| `0x611b8b7a..0x611b8b7c` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names count + actions |
+| `0x611b8b7e..0x611b8b80` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help count + actions |
+| `0x611b8b84..0x611b8b88` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names -> table with action labels |
+| `0x611b8b8c..0x611b8b90` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help -> table with action labels |
+| `0x611a1414..0x611a141c` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x611ae04c..0x611ae054` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x604cff54..0x604cff5e` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 48 value list + actions |
+| `0x611b8b42..0x611b8b44` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names count + actions |
+| `0x611b8b46..0x611b8b48` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help count + actions |
+| `0x611b8b4c..0x611b8b50` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names -> table with action labels |
+| `0x611b8b54..0x611b8b58` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help -> table with action labels |
+| `0x611a1438..0x611a1440` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611ae070..0x611ae078` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |
+| `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+
+### Target `myset_save` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall, feature_myset_save)
+- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `ffada3c53a49e34d332da2363cb6e62515470dd264858bb330c8a735ef248078`)
+- **Edits:** `49` spans, `5229` bytes modified in `0x100` (`5111` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60211000..0x60211e8c` | 3724 | 3718 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3724 B) |
+| `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall + 4 MySet save |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall + 4 MySet save |
+| `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
+| `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
+| `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
+| `0x611b8bc4..0x611b8bc8` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help -> table with action labels |
+| `0x611b8bce..0x611b8bd0` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names count + actions |
+| `0x611b8bd2..0x611b8bd4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help count + actions |
+| `0x611b8bd8..0x611b8bdc` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names -> table with action labels |
+| `0x611b8be0..0x611b8be4` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help -> table with action labels |
+| `0x611a1480..0x611a1488` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611ae0b8..0x611ae0c0` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611a14a4..0x611a14ac` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x611ae0dc..0x611ae0e4` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x604cff2c..0x604cff36` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 47 value list + actions |
+| `0x611b8b5e..0x611b8b60` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names count + actions |
+| `0x611b8b62..0x611b8b64` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help count + actions |
+| `0x611b8b68..0x611b8b6c` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names -> table with action labels |
+| `0x611b8b70..0x611b8b74` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help -> table with action labels |
+| `0x611a13f0..0x611a13f8` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x611ae028..0x611ae030` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x604cff40..0x604cff4a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 49 value list + actions |
+| `0x611b8b7a..0x611b8b7c` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names count + actions |
+| `0x611b8b7e..0x611b8b80` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help count + actions |
+| `0x611b8b84..0x611b8b88` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names -> table with action labels |
+| `0x611b8b8c..0x611b8b90` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help -> table with action labels |
+| `0x611a1414..0x611a141c` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x611ae04c..0x611ae054` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x604cff54..0x604cff5e` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 48 value list + actions |
+| `0x611b8b42..0x611b8b44` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names count + actions |
+| `0x611b8b46..0x611b8b48` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help count + actions |
+| `0x611b8b4c..0x611b8b50` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names -> table with action labels |
+| `0x611b8b54..0x611b8b58` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help -> table with action labels |
+| `0x611a1438..0x611a1440` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611ae070..0x611ae078` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
 | `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
 | `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
 | `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |

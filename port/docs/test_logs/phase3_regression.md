@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T02:52:43.706Z
+**Date:** 2026-12-22T07:28:37.177Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: b898d5d2347bc7aa3f3cbf715481765bb1d78043b7fe26d3dfb3aaa286ffa3cc
-- Build 2 SHA256SUMS hash: b898d5d2347bc7aa3f3cbf715481765bb1d78043b7fe26d3dfb3aaa286ffa3cc
+- Build 1 SHA256SUMS hash: 32b2f24504bef4f42ff6bbb36ec209d3e2013dab296dea8198886a1ad854f20d
+- Build 2 SHA256SUMS hash: 32b2f24504bef4f42ff6bbb36ec209d3e2013dab296dea8198886a1ad854f20d
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 57 targets (PASS)
-- clr aN instructions: 0 (PASS across 57 targets)
-- OE re-parse & checksum: PASS across 57 targets
+- Inter-section gap bytes: 0 across all 60 targets (PASS)
+- clr aN instructions: 0 (PASS across 60 targets)
+- OE re-parse & checksum: PASS across 60 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T02:54:59.100Z
+**Date:** 2026-12-22T07:30:59.464Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -85,6 +85,11 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] S1/S2 after menu use
 - nf_look: PASS (bytes; Look/Off/Low/Std/Camera x NR byte 0/1/2/6/7; stock for non-ART, no LOOKS.BIN, Color Creator; popup commits 0xF5F1[12]; menu + S1/S2)
 
+## 4k. feature_ae_bkt (#43: AE bracketing in P/A/S/M)
+- frame index (key 0x8291) before / after 4 releases in om-emu: 0 0 0 0 0
+- sid 24 property sweep: 1 2 3 4 5 6 7 8 9 10 11 12
+- ae_bkt: PASS (C2 row, 605 toggle, AE-only page, picker (7,85), stubs in P/A/S/M only, stock with 605 = 0) (emulator-only)
+
 ## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)
 - rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)
 - Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)
@@ -97,7 +102,7 @@ Generating canonical LOOKS.BIN fixtures...
 CADUCEUS SELFTEST RUN 00000001 BUILD dev E140 1.1
 PASS copied 000001ff
 INFO P a1f93300
-PASS ranges 00000122 bad 00000000
+PASS ranges 00000139 bad 00000000
 PASS looks 00040004
 PASS sid 0000023c = 00000c80
 PASS sid 0000023d = 00000c80
@@ -105,19 +110,36 @@ PASS sid 00000315 = 00000000
 PASS sid 0000036e = 00000000
 PASS sid 00000370 = 00000000
 PASS sid 000000ac = 00000600
+PASS sid 0000025d = 00000000
+PASS sid 000001dc = 00000003
+PASS sid 000001dd = 00000100
+PASS sid 00000bb8 = 00000000
+PASS sid 00000bb9 = 00000000
+PASS sid 00000bba = 00000000
+PASS sid 00000bbb = 00000000
+PASS sid 00000bbc = 00000000
+PASS sid 00000bbd = 00000000
+PASS sid 00000bbe = 00000000
+PASS sid 00000bbf = 00000000
+INFO bkt armed 00000000
+INFO myset set 00000000
 INFO crash marks 00000000
 PASS card readback
-RESULT pass 0000000a fail 00000000
+RESULT pass 00000015 fail 00000000
 - boot with SELFTEST.TXT on the card: all PASS: PASS
 - second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS
-- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+000006c4 a=1d67709a/1c67709a b=d3e35006/ade35006): PASS
-- valid non-default values on sids 572 573 789 878 880 172: all PASS: PASS
+- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+000008a4 a=ec8c7366/eb8c7366 b=6c14f230/ee14f230): PASS
+- valid non-default values on sids 572 573 789 878 880 172 605 476 477 3000 3001 3002 3003 3004 3005 3006 3007: all PASS: PASS
 - out-of-range 31759 on sid 572: only that line fails (FAIL sid 0000023c = 00007c0f), value kept: PASS
 - out-of-range 31759 on sid 573: only that line fails (FAIL sid 0000023d = 00007c0f), value kept: PASS
 - out-of-range 5 on sid 789: only that line fails (FAIL sid 00000315 = 00000005), value kept: PASS
 - out-of-range 99 on sid 878: only that line fails (FAIL sid 0000036e = 00000063), value kept: PASS
 - out-of-range 7 on sid 880: only that line fails (FAIL sid 00000370 = 00000007), value kept: PASS
 - out-of-range 512 on sid 172: only that line fails (FAIL sid 000000ac = 00000200), value kept: PASS
+- out-of-range 2 on sid 605: only that line fails (FAIL sid 0000025d = 00000002), value kept: PASS
+- out-of-range 2 on sid 476: only that line fails (FAIL sid 000001dc = 00000002), value kept: PASS
+- out-of-range 100 on sid 477: only that line fails (FAIL sid 000001dd = 00000064), value kept: PASS
+- MySet flag outside the accepted list: that line fails (plus the poked range) (FAIL sid 00000bbf = 00000000): PASS
 - no SELFTEST.TXT on the card: nothing written: PASS
 - no LOOKS.BIN: INFO line, fail 0: PASS
 - build without crash_log: stub runs the test and goes on to debug_log: PASS
@@ -228,7 +250,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T02:54:59.099Z
+**Date:** 2026-12-22T07:30:59.463Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -295,7 +317,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T02:54:59.099Z
+**Date:** 2026-12-22T07:30:59.465Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -359,7 +381,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T02:54:59.099Z
+**Date:** 2026-12-22T07:30:59.463Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
