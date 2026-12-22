@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T00:11:27.432Z
+**Date:** 2026-12-22T00:38:09.434Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: bf67f9d4fbd30b56faac5dc3d33454b61f4ecf9e4b32a0c84ebfd5607677061b
-- Build 2 SHA256SUMS hash: bf67f9d4fbd30b56faac5dc3d33454b61f4ecf9e4b32a0c84ebfd5607677061b
+- Build 1 SHA256SUMS hash: 0747099b15c1a990c2145e3db54d2adb7d9ca2bf43b0461cea2363eb265c41cd
+- Build 2 SHA256SUMS hash: 0747099b15c1a990c2145e3db54d2adb7d9ca2bf43b0461cea2363eb265c41cd
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -19,10 +19,10 @@ Generating canonical LOOKS.BIN fixtures...
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T00:13:43.591Z
+**Date:** 2026-12-22T00:40:22.333Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -50,6 +50,9 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 4j. feature_tl_looks (#161: looks survive sid 1438 = 4)
 - tl_looks: PASS (map: 8 bytes differ; 8..13/15/16 kept at sid 1438 = 4, Diorama 14 and others -> 1; stock all -> 1) (emulator-only)
+
+## 4k. feature_play_name (#164: look name in PLAY/INFO)
+- play_name: PASS (release set + module builds; INFO keeps stock text without a name; parser; injected name -> 0x7ff2 text) (emulator-only)
 
 ## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)
 - movie_s2 Off (789 = 1): stock registration 0,0,0 / 2,3,11: PASS
@@ -213,7 +216,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T00:13:43.591Z
+**Date:** 2026-12-22T00:40:22.330Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -279,7 +282,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T00:13:43.591Z
+**Date:** 2026-12-22T00:40:22.330Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -287,7 +290,7 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 33 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 34 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 2 committed recipes rebuild byte-identically from source
@@ -343,7 +346,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T00:13:43.591Z
+**Date:** 2026-12-22T00:40:22.330Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
