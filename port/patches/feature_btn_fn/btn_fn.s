@@ -14,6 +14,8 @@
  *
  * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
  * run ca_set_setting from here; their previous values live in P+253 / P+254 (never in the image).
+ * Next / previous look (0x7C03 / 0x7C04): steps through the populated Caduceus ART slots (bf_look_tbl, emitted by
+ * patch.py; count from P, set by sd_loader from LOOKS.BIN, read only). No LOOKS.BIN: stock.
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
  * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
  */
@@ -34,6 +36,8 @@
 	.equ P_LOOK_PREV, 254                /* u8 in P: sid 111 UI index before the Log action */
 	.equ VAL_BORDER,  0x7C01             /* Caduceus action values (not in any stock function table) */
 	.equ VAL_LOG,     0x7C02
+	.equ VAL_LOOK_NEXT, 0x7C03
+	.equ VAL_LOOK_PREV, 0x7C04
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
@@ -117,6 +121,10 @@ bf_dispatch:
 	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
 	cmp	VAL_BORDER,d0
 	beq	.Lborder
+	cmp	VAL_LOOK_NEXT,d0
+	beq	.Llook
+	cmp	VAL_LOOK_PREV,d0
+	beq	.Llook
 	cmp	VAL_LOG,d0
 	bne	.Lmark
 	mov	(CA_STATE,a2),d1
@@ -195,6 +203,95 @@ bf_dispatch:
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	jmp	E140_CA_DISPATCH
+
+/* Next / previous look. d0 = value, d2 = button bit, a2 = CA, a3 = record, P at (4,sp); d3 is free here.
+ * The current slot is derived from the settings (sid 111 + variation sid); no state is kept. */
+.Llook:
+	mov	(4,sp),a0
+	movbu	(6,a0),d1                    /* P_SD_STATE: 1 = LOOKS.BIN loaded */
+	cmp	1,d1
+	bne	.Lstock
+	mov	(8,a0),d1
+	cmp	0,d1
+	beq	.Lstock
+	movhu	(12,a0),d1                   /* n = look count */
+	cmp	1,d1
+	bcs	.Lstock
+	cmp	31,d1
+	bls	1f
+	mov	31,d1
+1:	add	-16,sp                       /* (0) call ret, (4) n, (8) ui, (12) button bit; P now at (20,sp) */
+	mov	d1,(4,sp)
+	mov	d2,(12,sp)
+	mov	1,d2
+	cmp	VAL_LOOK_NEXT,d0
+	beq	2f
+	mov	-1,d2                        /* d2 = direction */
+2:	mov	SID_LOOK,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	mov	d0,(8,sp)
+	mov	0,d3                         /* d3 = slot */
+.Lls_scan:
+	mov	(4,sp),d0
+	cmp	d0,d3
+	bcc	.Lls_none
+	mov	d3,d1
+	asl	2,d1
+	mov	bf_look_tbl,a0
+	add	d1,a0
+	movbu	(a0),d1
+	mov	(8,sp),d0
+	cmp	d0,d1
+	bne	.Lls_next
+	movhu	(2,a0),d0                    /* variation sid, 0 = none */
+	cmp	0,d0
+	beq	.Lls_found
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	mov	d3,d1
+	asl	2,d1
+	mov	bf_look_tbl,a0
+	add	d1,a0
+	movbu	(1,a0),d1
+	cmp	d0,d1
+	beq	.Lls_found
+.Lls_next:
+	add	1,d3
+	bra	.Lls_scan
+.Lls_none:
+	mov	0,d3                         /* not a populated look: Next -> 0, Previous -> n-1 */
+	cmp	1,d2
+	beq	.Lls_set
+	bra	.Lls_last
+.Lls_found:
+	add	d2,d3
+	cmp	0,d3
+	blt	.Lls_last
+	mov	(4,sp),d0
+	cmp	d0,d3
+	bcs	.Lls_set
+	mov	0,d3
+	bra	.Lls_set
+.Lls_last:
+	mov	(4,sp),d3
+	add	-1,d3
+.Lls_set:
+	mov	d3,d1
+	asl	2,d1
+	mov	bf_look_tbl,a0
+	add	d1,a0
+	movbu	(a0),d1
+	mov	d1,(8,sp)                    /* ui to set */
+	movhu	(2,a0),d0
+	cmp	0,d0
+	beq	4f
+	movbu	(1,a0),d1
+	call	E140_CA_SET_SETTING,[d2,a2],20   /* variation first (no rebuild while its filter is inactive) */
+4:	mov	(8,sp),d1
+	mov	SID_LOOK,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20   /* then the look: rebuilds, also for the same index */
+	mov	(12,sp),d2
+	add	16,sp
+	jmp	.Lmark
 
 /* bf_p: a0 = state block P, or 0 if it is not (yet) there; same checks as p_get in sd_loader.s.
  * call bf_p,[],0 -> ret [],0. Clobbers d0, d1, a0. */
