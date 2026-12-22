@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T22:23:40.033Z
+**Date:** 2026-12-21T23:39:31.593Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 66aef7525890edb22622bc2b16832d52d8143301b48c2a689efc271e55d3c408
-- Build 2 SHA256SUMS hash: 66aef7525890edb22622bc2b16832d52d8143301b48c2a689efc271e55d3c408
+- Build 1 SHA256SUMS hash: c07de1ea7bd57fb58c4434deb5a35a56aba530fa21c500894744a3598de5f661
+- Build 2 SHA256SUMS hash: c07de1ea7bd57fb58c4434deb5a35a56aba530fa21c500894744a3598de5f661
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 53 targets (PASS)
-- clr aN instructions: 0 (PASS across 53 targets)
-- OE re-parse & checksum: PASS across 53 targets
+- Inter-section gap bytes: 0 across all 54 targets (PASS)
+- clr aN instructions: 0 (PASS across 54 targets)
+- OE re-parse & checksum: PASS across 54 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T22:25:48.090Z
+**Date:** 2026-12-21T23:41:45.025Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -46,7 +46,8 @@ Generating canonical LOOKS.BIN fixtures...
 - del_yes: PASS (bytes ca04; single Erase + OK erased the JPG; All Erase + OK kept it) (emulator-only)
 
 ## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)
-- movie_s2: PASS (6 sites read back cb cb; Video mode registers (key_1st, key_2nd, key_movie) = 0,0,0 / 2,0,3, stock 0,0,0 / 2,3,11; menu + S1/S2 ok) (emulator-only, no video recording)
+- movie_s2 Off (789 = 1): stock registration 0,0,0 / 2,3,11: PASS
+- movie_s2: PASS (6 sites read back; Video mode registers (key_1st, key_2nd, key_movie) = 0,0,0 / 2,0,3, stock 0,0,0 / 2,3,11; menu + S1/S2 ok) (emulator-only, no video recording)
 
 ## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
 - focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
@@ -81,6 +82,25 @@ Generating canonical LOOKS.BIN fixtures...
 - movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS
 - 11 values x Delete / SCP = the REC trace on stock: PASS
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
+
+## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)
+CADUCEUS SELFTEST RUN 00000001 BUILD dev E140 1.1
+PASS copied 000001ff
+INFO P a1f93300
+PASS ranges 00000116 bad 00000000
+PASS looks 00040004
+PASS sid 0000023c = 00000c80
+PASS sid 0000023d = 00000c80
+INFO crash marks 00000000
+PASS card readback
+RESULT pass 00000006 fail 00000000
+- boot with SELFTEST.TXT on the card: all PASS: PASS
+- second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS
+- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+0000066c a=be05bcf0/bd05bcf0 b=f4f600db/d6f600db): PASS
+- no SELFTEST.TXT on the card: nothing written: PASS
+- no LOOKS.BIN: INFO line, fail 0: PASS
+- build without crash_log: stub runs the test and goes on to debug_log: PASS
+- **feature_selftest: PASS** (emulator-only)
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
 - safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
@@ -187,7 +207,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T22:25:48.090Z
+**Date:** 2026-12-21T23:41:45.025Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -253,7 +273,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T22:25:48.090Z
+**Date:** 2026-12-21T23:41:45.025Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -317,7 +337,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T22:25:48.091Z
+**Date:** 2026-12-21T23:41:45.025Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
