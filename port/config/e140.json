@@ -1549,6 +1549,24 @@
       "only_with": "feature_exif_name",
       "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
     },
+    "play_name_a": {
+      "site": "0x602f3163",
+      "resume": "0x602f3168",
+      "length": 5,
+      "stock_hex": "cd5ceaf02c",
+      "callee": "0x602f1bbf",
+      "only_with": "feature_play_name",
+      "note": "Playback look name hook A (feature_play_name, --play-name): still-info filler 0x602f2d76 after its first call -> pn_a (gated Sec 2 site -> Sec 6 ext reloc window); v0.5.2_exif_recipe.md section 8"
+    },
+    "play_name_b": {
+      "site": "0x60d290ed",
+      "resume": "0x60d290f2",
+      "length": 5,
+      "stock_hex": "cda120e00c",
+      "callee": "0x60d2b18e",
+      "only_with": "feature_play_name",
+      "note": "Playback look name hook B (feature_play_name): detail-view GUI 0x60d289d0 picture-mode string id call -> pn_b (Sec 6 site, Sec 6 ext code, no gate)"
+    },
     "panapring_init_clr": {
       "site": "0x601f3e68",
       "resume": "0x601f3e70",

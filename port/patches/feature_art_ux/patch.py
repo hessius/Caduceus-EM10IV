@@ -488,6 +488,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
         "ENABLE_BORDER": int(border_row),
         "ENABLE_NF_LOOK": int(nf_row),
+        "ENABLE_PLAY_NAME": int("feature_play_name" in selected),   # docs/v0.5.2_exif_recipe.md section 8
+        "PN_STRID": 0x7FF2,
         "ENABLE_EXT_SB": int(ext_sb),
     }
 

@@ -94,6 +94,23 @@ osd_str_hook:
 /* osd_str_resolve(d0 = str_id) -> a0 = wchar* or 0 for stock fallback */
 osd_str_resolve:
     mov     d0, d2                   /* d2 = str_id */
+.if ENABLE_PLAY_NAME
+    /* feature_play_name: 0x7ff2 -> the shown look name in its block (P+44 -> block+40), else stock */
+    cmp     PN_STRID, d2
+    bne     .Lpn_done
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lres_null
+    mov     (44, a0), a0
+    cmp     0, a0
+    beq     .Lres_null
+    add     40, a0
+    movhu   (a0), d0
+    cmp     0, d0
+    beq     .Lres_null
+    ret     [d2, d3, a2, a3], 24
+.Lpn_done:
+.endif
     /* 1a-pre. Custom Halo Color IDs (0x7f00..0x7f05) active even without LOOKS.BIN */
     mov     ux_custom_str_tbl, a0
 .Lcust_loop:
