@@ -852,6 +852,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
+    "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1603,6 +1604,9 @@ def main():
                     help="With --release: add feature_selftest (on-camera self-test, runs only if EM10MOD/SELFTEST.TXT exists, "
                          "needs feature_sec1_ext). On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-selftest", action="store_true", help="With --release: leave out feature_selftest")
+    ap.add_argument("--play-name", action="store_true",
+                    help="With --release: add feature_play_name (#164: PLAY -> INFO shows the look name from the picture's "
+                         "EXIF UserComment; experimental, OFF by default; needs full-art/full-ux, layout v2)")
     ap.add_argument("--iso-floor", action="store_true",
                     help="With --release: add feature_iso_floor (#42: ISO-Auto Default offers LOW; experimental, OFF by default)")
     ap.add_argument("--tl-looks", action="store_true",

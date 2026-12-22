@@ -611,6 +611,27 @@
       "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <version>|<name>|<recipe>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
       "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
     },
+    "feature_play_name": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sd_loader",
+        "feature_caduceus",
+        "feature_sec6_ext",
+        "feature_art_ux"
+      ],
+      "conflicts": [],
+      "sections": [
+        2,
+        6
+      ],
+      "estimated_bytes": 420,
+      "hooks": [
+        "0x602f3163",
+        "0x60d290ed"
+      ],
+      "description": "Playback look name (#164 part 2, build option --play-name, OFF by default): PLAY -> INFO shows the look name from the picture's EXIF UserComment ('Caduceus <ver>|<name>|...'). Hook A 0x602f3163 (still-info filler, gated Sec 2 site) reads the comment only while hook B 0x60d290ed (detail view, Sec 6) has armed a malloc_unc_128 block (pointer at P+44) with its task id; id 0x7ff2 is resolved by feature_art_ux. docs/v0.5.2_exif_recipe.md section 8.",
+      "reloc_v2": "code -> Sec 6 ext #51 window (allocator)"
+    },
     "feature_rec_limit": {
       "kind": "feature",
       "depends_on": [],
