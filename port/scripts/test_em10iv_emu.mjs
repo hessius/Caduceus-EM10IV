@@ -565,14 +565,17 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
   const GOOD = { 572: SIDS.includes(880) ? 0x7c05 : 88, 573: SIDS.includes(878) ? 0x7c01 : 44, 789: 1, 878: 1, 880: 1, 172: 1280,
     605: 1, 476: 5, 477: 85, 3000: 1, 3001: 0, 3002: 0, 3003: 0, 3004: 1, 3005: 0, 3006: 0, 3007: 0 };
   const BAD = { 572: 0x7c0f, 573: 0x7c0f, 789: 5, 878: 99, 880: 7, 172: 512,
-    605: 2, 476: 2, 477: 100, 3000: 2, 3007: 2 };   // one negative run per sid listed here (MySet: first and last)
+    605: 2, 476: 2, 477: 100 };   // one negative run per sid listed here (MySet flags: separate run below)
   const BKT = SIDS.includes(605), MYSET = SIDS.includes(3000);
   const hex8 = (v) => v.toString(16).padStart(8, '0');
   // sid 172: the setting getter returns a display code, so compare the raw property
   const get = (st, sid) => [172, 476, 477].includes(sid)
     ? parseInt(st(`call:0x6005e96f:d0=0x${KEY[sid][0].toString(16)},d1=0,a0=0`).d0, 16) & 0xffff : st(`setting:${sid}`).setting.value;
   const set = (s, st, sid, v) => {
-    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: KEY[sid][0], d1: KEY[sid][1], a0: 0, a1: v } });
+    // MySet flags: a raw property write does not stick; set them the stock way, myset_save(slot = sid - 2999) (emulator RAM only)
+    if (sid >= 3000) {
+      if (v) s.input({ type: 'debug', op: 'call', fn: 0x602c3338, frame: [0x40, 8], regs: { d0: sid - 2999 } });
+    } else s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: KEY[sid][0], d1: KEY[sid][1], a0: 0, a1: v } });
     st('wait:500');
     assert.equal(get(st, sid), v, `setting ${sid} not stored`);
   };
@@ -643,6 +646,17 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     const l = check(r.text, '00000002', 1, 0, false).filter((x) => x.startsWith('FAIL '));
     assert.deepEqual(l, [`FAIL sid ${hex8(sid)} = ${hex8(BAD[sid])}`], r.text);
     log(`- out-of-range ${BAD[sid]} on sid ${sid}: only that line fails (${l[0]}), value kept: PASS`);
+  }
+
+  if (MYSET) {   // a flag cannot be written out of range: take 0 out of the accepted list of sid 3007 in RAM instead
+    const base = Number(blobEdit.addr);
+    let i = 0;
+    while ((i = blob.indexOf(Buffer.from([0xbf, 0x0b, 0, 0]), i)) >= 0 && blob.readUInt32LE(i + 4) !== base + i + 16) i++;
+    assert.ok(i >= 0, 'record of sid 3007 not found in the blob');
+    const r = await run('bad_myset', { after: (st, rerun) => { st(`write:0x${(base + i + 16).toString(16)}=07`); rerun(); } });
+    const l = check(r.text, '00000002', 3, 1, false).filter((x) => x.startsWith('FAIL sid'));
+    assert.deepEqual(l, [`FAIL sid ${hex8(3007)} = ${hex8(0)}`], r.text);
+    log(`- MySet flag outside the accepted list: that line fails (plus the poked range) (${l[0]}): PASS`);
   }
 
   const none = await run('absent', { input: null });
