@@ -264,6 +264,11 @@
       "only_with": "feature_btn_fn",
       "extra_sites": [{"site": "0x60f57978", "length": 4}, {"site": "0x6113745c", "length": 8}, {"site": "0x604cff90", "length": 10}, {"site": "0x604cff7c", "length": 10}, {"site": "0x611a147a", "length": 2}, {"site": "0x611ae0b2", "length": 2}, {"site": "0x611a149e", "length": 2}, {"site": "0x611ae0d6", "length": 2}, {"site": "0x611b852e", "length": 2}, {"site": "0x611b8536", "length": 2}, {"site": "0x611b8bb2", "length": 2}, {"site": "0x611b8bb6", "length": 2}, {"site": "0x611b8bbc", "length": 4}, {"site": "0x611b8bc4", "length": 4}, {"site": "0x611b8bce", "length": 2}, {"site": "0x611b8bd2", "length": 2}, {"site": "0x611b8bd8", "length": 4}, {"site": "0x611b8be0", "length": 4}, {"site": "0x611a1480", "length": 8}, {"site": "0x611ae0b8", "length": 8}, {"site": "0x611a14a4", "length": 8}, {"site": "0x611ae0dc", "length": 8}, {"site": "0x611a09c8", "length": 4}, {"site": "0x611ad600", "length": 4}]
     },
+    "ir_toggle_sites": {
+      "note": "#158 feature_ir_swap toggle build (with feature_btn_fn + feature_art_ux): sid 880 -> 0xF5F1 idx 13 (0x604d95d4), validator record 541 -> [0,1] (0x604d191c)",
+      "only_with": "feature_ir_swap",
+      "extra_sites": [{"site": "0x604d95d4", "length": 4}, {"site": "0x604d191c", "length": 10}]
+    },
     "del_yes_site": {
       "note": "#155 feature_del_yes: beq -> bra in the wizard default-cursor helper (1 changed byte)",
       "only_with": "feature_del_yes",

@@ -14,6 +14,7 @@
  *
  * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
  * run ca_set_setting from here; their previous values live in P+253 / P+254 (never in the image).
+ * IR swap (0x7C05, "Channel", sid 880, still only): only with feature_ir_swap + feature_art_ux.
  * Next / previous look (0x7C03 / 0x7C04): steps through the populated Caduceus ART slots (bf_look_tbl, emitted by
  * patch.py; count from P, set by sd_loader from LOOKS.BIN, read only). No LOOKS.BIN: stock.
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
@@ -38,6 +39,8 @@
 	.equ VAL_LOG,     0x7C02
 	.equ VAL_LOOK_NEXT, 0x7C03
 	.equ VAL_LOOK_PREV, 0x7C04
+	.equ VAL_IR,        0x7C05
+	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
@@ -125,6 +128,8 @@ bf_dispatch:
 	beq	.Llook
 	cmp	VAL_LOOK_PREV,d0
 	beq	.Llook
+	cmp	VAL_IR,d0
+	beq	.Lir
 	cmp	VAL_LOG,d0
 	bne	.Lmark
 	mov	(CA_STATE,a2),d1
@@ -147,6 +152,16 @@ bf_dispatch:
 2:	mov	1,d1
 .Lset_look:
 	mov	SID_LOOK,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	bra	.Lmark
+.Lir:
+	mov	SID_IR,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	mov	0,d1
+	cmp	0,d0
+	bne	1f
+	mov	1,d1                         /* Off -> On; On / anything else (3200 = failed get) -> Off */
+1:	mov	SID_IR,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
 	bra	.Lmark
 .Lborder:
