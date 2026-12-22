@@ -4,7 +4,8 @@
 	.text
 	.global _start
 _start:
-# d0 = AE BKT frames (3 / 5) when sid 24 = P/A/S/M, sid 605 = 1 and sid 476 = code 4..9, else 0
+# d0 = AE BKT frames (3 / 5) when sid 24 = P/A/S/M, sid 605 = 1 and property 0xddf1 = 3 or 5
+# (the property holds the frame count, setting:476 shows a code 4..9 derived from it and the step), else 0
 bk_on:
 	mov 0xc011,d0
 	mov 0,a0
@@ -26,15 +27,11 @@ bk_on:
 	clr d1
 	call E140_PROP_GET,[d2,d3],12
 	extbu d0
-	add -4,d0
-	cmp 5,d0
-	bhi bk_off
 	cmp 3,d0
-	bcs bk_three
-	mov 5,d0
-	ret [d2,d3],12
-bk_three:
-	mov 3,d0
+	beq bk_frames
+	cmp 5,d0
+	bne bk_off
+bk_frames:
 	ret [d2,d3],12
 bk_off:
 	clr d0

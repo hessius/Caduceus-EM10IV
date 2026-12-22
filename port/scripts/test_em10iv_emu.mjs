@@ -425,6 +425,87 @@ async function testPeakingPage() {
   log('- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)');
 }
 
+// #43 feature_ae_bkt (opt-in, --ae-bkt): C2 row -> sid 605, RIGHT -> Bracketing page with AE BKT only, stubs answer the
+// exposure code's reads in P/A/S/M with 605 = 1, stock otherwise (docs/v0.5.2_ap_drive.md section D, R6).
+async function testAeBkt() {
+  log('\n## 4k. feature_ae_bkt (#43: AE bracketing in P/A/S/M)');
+  const EDITS = tp('ae_bkt_edits.json');
+  const b = runCmd('python3', ['port/scripts/build_em10iv.py', '--module', 'safety_step3_text', 'feature_sec1_ext', 'feature_ae_bkt', '--emit-edits', EDITS]);
+  assert.equal(b.status, 0, `ae_bkt build failed: ${b.stderr.slice(-1500)}`);
+  const edits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
+  const stubAt = (site) => {
+    const e = edits.find((x) => parseInt(x.addr, 16) === site + 1);
+    return site + Buffer.from(e.new, 'hex').readInt32LE(0);
+  };
+  const GET = stubAt(0x6042e36e), EVS = stubAt(0x60432f2d), PROP_GET = 0x6005e96f, PROP_SET = 0x6005ea20;
+  await withEmuSession('ae_bkt', [EDITS], {}, async (s) => {
+    const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `ae_bkt ${t} failed`); return r; };
+    const call = (fn, d0, d1 = 0) => {
+      const r = s.input({ type: 'debug', op: 'call', fn, frame: [0xc0, 12], regs: { d0, d1, a0: 0 } });
+      assert.equal(r.debug?.ok, true, `ae_bkt call ${fn.toString(16)} failed`);
+      return parseInt(r.debug.regs.d0, 16);
+    };
+    const put = (d0, v) => {
+      s.input({ type: 'debug', op: 'call', fn: PROP_SET, frame: [0xf0, 40], regs: { d0, d1: 0, a0: 0, a1: v } });
+      st('wait:300');
+    };
+    const val = (n) => st(`setting:${n}`).setting.value;
+    const ids = (seq) => {
+      const o = new Set();
+      st('trace:0x60d0c550');
+      for (const t of seq) for (const h of st(t).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+      st('trace:off');
+      return o;
+    };
+    const KEYS = [0x85f1, 0x8281, 0x80ea];
+    const got = () => [...KEYS.map((k) => call(GET, k)), call(EVS, 0x8bea)];
+    const stock = () => [...KEYS.map((k) => call(PROP_GET, k)), call(PROP_GET, 0x8bea)];
+    st('wait:3000');
+    assert.deepEqual([val(24), val(605)], [3, 0], 'boot: P, Bracketing off');
+    assert.deepEqual(got(), stock(), '605 = 0: every read is stock');
+
+    for (const t of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'down']) st(t);
+    const c2 = ids(['right', 'wait:600']);
+    assert.ok(c2.has(76), `C2 page must draw string 76 (Bracketing): ${[...c2]}`);
+    for (const t of ['down', 'down', 'down', 'wait:300', 'ok', 'wait:600', 'down', 'wait:300', 'ok', 'wait:800']) st(t);
+    assert.equal(val(605), 1, 'OK on the Bracketing row must switch sid 605 on');
+    // the first RIGHT after the inline list only redraws C2 in om-emu; the second opens the page
+    const page = ids(['right', 'wait:2000', 'right', 'wait:1000']);
+    assert.ok(page.has(1695) && !page.has(2664), `RIGHT opens the page with AE BKT only: ${[...page]}`);
+    for (const t of ['right', 'wait:800', 'down', 'wait:300', 'ok', 'wait:800']) st(t);
+    assert.deepEqual([val(476), val(477)], [7, 85], 'AE BKT picker must write 5f 0.3EV = (7, 85)');
+    for (const t of ['menu', 'wait:500', 'menu', 'wait:500', 'menu', 'wait:500', 's1', 'wait:800']) st(t);
+    assert.equal(val(605), 1);
+    assert.deepEqual(got(), [1, 5, 85, 85], 'P, 605 = 1, 5f 0.3EV: type 1, 5 frames, step 85, EV step 85');
+    put(0xddf1, 3); put(0xde0a, 256);
+    assert.equal(val(476), 6);
+    assert.deepEqual(got(), [1, 3, 256, call(PROP_GET, 0x8bea)], '3f 1.0EV: 1 / 3 / 256, EV step stock');
+    put(0xde0a, 128);
+    assert.deepEqual(got(), [1, 3, 128, 128], '477 = 128: EV step 128');
+    put(0xddf1, 2);
+    assert.deepEqual(got(), stock(), 'frame count other than 3 / 5: stock');
+    put(0xddf1, 3); put(0xde0a, 256);
+    const idx = [call(PROP_GET, 0x8291)];
+    for (let i = 0; i < 4; i++) { for (const t of ['s1:down', 'wait:600', 's2:down', 'wait:600', 's2:up', 's1:up', 'wait:2500']) st(t); idx.push(call(PROP_GET, 0x8291)); }
+    log(`- frame index (key 0x8291) before / after 4 releases in om-emu: ${idx.join(' ')}`);
+
+    // sid 24 gate: poke the property the stub reads (dial switching is unreliable inside one om-emu session)
+    const modes = [];
+    for (let m = 1; m <= 12; m++) {
+      put(0xc011, m);
+      put(0x93f1, 1);
+      const mode = call(PROP_GET, 0xc011) & 0xff;
+      const on = call(PROP_GET, 0x93f1) & 0xff;
+      modes.push(mode);
+      const pasm = mode >= 3 && mode <= 6 && on === 1;
+      assert.deepEqual(got(), pasm ? [1, 3, 256, call(PROP_GET, 0x8bea)] : stock(), `sid 24 = ${mode}, 605 = ${on}`);
+    }
+    log(`- sid 24 property sweep: ${modes.join(' ')}`);
+    for (const m of [3, 4, 5, 6, 7]) assert.ok(modes.includes(m), `mode ${m} not reached: ${modes}`);
+  });
+  log('- ae_bkt: PASS (C2 row, 605 toggle, AE-only page, picker (7,85), stubs in P/A/S/M only, stock with 605 = 0) (emulator-only)');
+}
+
 // #159/#158 feature_btn_fn: Delete and SCP buttons as rows of Button Function (sids 572/573). Off = the stock trace; an assigned
 // value = the trace REC gives with the same value on stock; OK, playback, menus and unknown values stay stock (docs/v0.5.2_buttons.md).
 // Values written past the menu (REC too) go back to the default when the dial turns, so `run` sets them after the turn.
@@ -2168,6 +2249,7 @@ const TESTS = [
   ['testLensInfo', testLensInfo],
   ['testPeakingPage', testPeakingPage],
   ['testNfLook', testNfLook],
+  ['testAeBkt', testAeBkt],
   ['testBtnFn', testBtnFn],
   ['testSelftest', testSelftest],
   ['testSafetyStep5', testSafetyStep5],
