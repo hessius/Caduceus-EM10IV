@@ -243,6 +243,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             need(donor, struct.pack("<IHH", 1269, 4, 3176), "sid 1269 donor record")
             need(donor + 12, struct.pack("<II", SHUT_DONOR_LABELS[donor], 44), "sid 1269 donor labels")
             data = bytearray(stock(rec, 36))
+            # second view (+20 {kind, help id}, +28 labels, +32 count) is drawn as two-line text over the row value on
+            # this page (camera-tested on test9). The page's own rows (sid 47) have it zeroed, +24 kept.
+            need(rec + 20, struct.pack("<HH", 4, 2516), "sid 789 second view")
+            data[20:24] = bytes(4)
+            data[28:36] = bytes(8)
             if xid:
                 data[6:8] = xid[0]
             put(donor, bytes(data), "1269 row record slot -> sid 789 Shutter Function record")

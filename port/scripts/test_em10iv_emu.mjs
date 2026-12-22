@@ -829,6 +829,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
           'down', 'down', 'down', 'down', 'down', 'wait:500']);
         assert.ok(page.has(want.title), `${mode}: row must draw title ${want.title}: ${[...page]}`);
         if (custom) assert.ok(page.has(want.names[0]), `${mode}: row value 0 must draw ${want.names[0]}: ${[...page]}`);
+        assert.ok(!page.has(2516), `${mode}: the 789 second view (help 2516) must not draw over the row value`);
         assert.equal(val(), 0, 'stock default');
         const open = ids(['right', 'wait:500']);
         for (const id of [want.title, want.names[0], want.help[0]]) assert.ok(open.has(id), `${mode}: picker must draw ${id}: ${[...open]}`);
