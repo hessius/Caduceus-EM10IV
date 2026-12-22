@@ -687,6 +687,15 @@
       "hooks": [],
       "description": "Peaking page (#145 row 4, build option --peaking-page, default on in layout v2 full releases): data-only, the Peaking Color row transitions in Custom Menu C (2 x 8 B) open screen (14,84) = page kind 0x72 (Peaking Color / Highlight Intensity / Image Brightness Adj.) instead of the colour picker."
     },
+    "feature_ae_bkt": {
+      "kind": "feature",
+      "depends_on": ["feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 200,
+      "hooks": [],
+      "description": "AE bracketing in P/A/S/M (#43, build option --ae-bkt, OFF by default): Custom Menu C2 row Bracketing, RIGHT opens the AE BKT page; 19 rel32 call-target edits in the Sec 2 exposure code to read-only stubs in the Section 1 extension. No Focus BKT; a held sequential release keeps cycling the bracket."
+    },
     "feature_filename_us": {
       "kind": "feature",
       "depends_on": [],

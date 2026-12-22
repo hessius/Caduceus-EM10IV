@@ -724,6 +724,7 @@ TARGETS = {
     "del_yes": ["feature_del_yes"],
     "movie_s2": ["feature_movie_s2"],
     "iso_floor": ["feature_iso_floor"],
+    "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
     "tl_looks": ["feature_tl_looks"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
@@ -856,6 +857,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
+    "ae_bkt": "feature_ae_bkt",   # #43, opt-in AE bracketing in P/A/S/M
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
@@ -1514,6 +1516,8 @@ def main():
                                       "e.g. full-ux:ir_swap,video_rot or full-art:video_rot")
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
+    ap.add_argument("--ae-bkt", action="store_true",
+                    help="With --release: add feature_ae_bkt (#43: AE bracketing in P/A/S/M; experimental, OFF by default)")
     ap.add_argument("--sharp-off", action="store_true",
                     help="With --release: add feature_sharp_off (zero sharpening on Caduceus looks, #38)")
     ap.add_argument("--ir-swap", action="store_true",

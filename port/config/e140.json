@@ -274,6 +274,11 @@
       "only_with": "feature_del_yes",
       "extra_sites": [{"site": "0x60ec5743", "length": 2}]
     },
+    "ae_bkt_sites": {
+      "note": "#43 feature_ae_bkt: rel32 of 19 prop_getter calls (type/frames/step/EV step) + Custom Menu C2 row and Bracketing page menu data",
+      "only_with": "feature_ae_bkt",
+      "extra_sites": [{"site": "0x6042e36f", "length": 4}, {"site": "0x60432b21", "length": 4}, {"site": "0x60432faa", "length": 4}, {"site": "0x604339d8", "length": 4}, {"site": "0x60433fa1", "length": 4}, {"site": "0x60434e35", "length": 4}, {"site": "0x604363b2", "length": 4}, {"site": "0x60432b40", "length": 4}, {"site": "0x60432fcf", "length": 4}, {"site": "0x6043393b", "length": 4}, {"site": "0x604339f9", "length": 4}, {"site": "0x60433fca", "length": 4}, {"site": "0x604340f5", "length": 4}, {"site": "0x6043300a", "length": 4}, {"site": "0x6043412c", "length": 4}, {"site": "0x60432f2e", "length": 4}, {"site": "0x604340a9", "length": 4}, {"site": "0x602b8254", "length": 4}, {"site": "0x602b82cb", "length": 4}, {"site": "0x61137a08", "length": 8}, {"site": "0x61132000", "length": 4}, {"site": "0x611462b4", "length": 4}, {"site": "0x6112f83c", "length": 24}, {"site": "0x61145318", "length": 36}, {"site": "0x61162958", "length": 36}, {"site": "0x611373f4", "length": 4}]
+    },
     "iso_floor_sites": {
       "note": "#42 feature_iso_floor: sid 172 (ISO-Auto Default) validator record value ptr, display ptr, size",
       "only_with": "feature_iso_floor",
