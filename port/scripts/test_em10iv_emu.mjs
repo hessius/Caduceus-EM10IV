@@ -824,7 +824,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
           return o;
         };
         st('wait:3000');
-        if (mode === 'V') { st('switch:mode_dial=4'); st('wait:4000'); }
+        if (mode === 'V') for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
         const page = ids(['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
           'down', 'down', 'down', 'down', 'down', 'wait:500']);
         assert.ok(page.has(want.title), `${mode}: row must draw title ${want.title}: ${[...page]}`);
