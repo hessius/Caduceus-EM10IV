@@ -696,6 +696,15 @@ async function testBtnFn() {
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
   const SHUTTER_ROW = btnEdits.some((e) => /sid 789 row labels/.test(e.why));
   const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
+  // docs/v0.5.2_button_labels.md: with feature_art_ux the action rows carry the custom ids of labels.py, without it the stock ids
+  const BF = JSON.parse(runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/patches/feature_btn_fn')
+import labels as l
+print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l.ids(v) for v, _n, _h in l.LABELS}}))
+`]).stdout);
+  const STOCK_LABELS = [767, 636, 2122, 796, 1063];
+  const custom = btnEdits.some((e) => /Button Function label strings/.test(e.why));
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
   const run = async (name, { patched = true, edits = EDITS, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
     let out = [];
@@ -760,7 +769,8 @@ async function testBtnFn() {
       for (const x of ['down', 'wait:300', 'ok', 'wait:600']) for (const id of ids([x])) drawn.add(id);
       seen.add(val(572));
     }
-    for (const id of [767, 636, 2122, 796, 1063].slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
+    for (const id of custom ? ACTS.map((v) => BF.ids[v][0]) : STOCK_LABELS.slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
+    if (!custom) assert.ok(![...drawn].some((id) => id >= BF.first && id < BF.first + BF.strings.length), 'without art_ux: no custom label ids');
     assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
     let v = val(572);
     for (let i = 0; i < LIST.length && v !== 88; i++) v = set(572, ['down']);
@@ -1009,7 +1019,7 @@ async function testBtnFn() {
   }
   // 8. #158 IR swap action (0x7C05): offered only with feature_ir_swap, toggles sid 880 in still mode, nothing in movie standby.
   // The full v0.5.2-test3 module set, with and without feature_ir_swap.
-  const IR = tp('btn_fn_ir.json'), NOIR = tp('btn_fn_noir.json');
+  const IR = tp('btn_fn_ir.json'), NOIR = tp('btn_fn_noir.json'), LBL = tp('btn_fn_labels.json');
   const b = runCmd('python3', ['-c', `
 import sys, json
 sys.path.insert(0, 'port/scripts')
@@ -1022,6 +1032,8 @@ flags = ['sharp_off','video_rot','xpan','movie_log','border','movie_rate','movie
 mods += [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in mods]
 for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.stringify(NOIR)}, [])):
     json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5', film_entry='both', layout='v2')[0], open(path, 'w'))
+extra = ['feature_ir_swap', 'feature_myset_recall', 'feature_myset_save']
+json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5', film_entry='both', layout='v2')[0], open(${JSON.stringify(LBL)}, 'w'))
 `], { timeout: 600000 });
   if (b.status !== 0) throw new Error(`btn_fn IR builds failed:\n${b.stdout}\n${b.stderr}`);
   const valueList = (file) => {
@@ -1053,6 +1065,40 @@ for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.string
   const irMovie = { pre: ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'], keys: [...DEL, ...SCP], edits: IR };
   assert.deepEqual(await run('ir_movie', { ...irMovie, sets: { 572: 0x7c05, 573: 0x7c05 } }), await run('ir_movie_off', irMovie),
     'movie standby: Channel on Delete / SCP must act like Off');
+  // English labels (art_ux + btn_fn, all actions + MySet save); the card is blank, so no LOOKS.BIN
+  await withEmuSession('btn_fn_labels', [LBL], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn labels ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+    st('wait:3000');
+    BF.strings.forEach((want, i) => {
+      const r = s.input({ type: 'debug', op: 'call', fn: 0x60d0c550, frame: [0x80, 8], regs: { d0: BF.first + i } });
+      assert.equal(r.debug?.end, 'return', `osd_str_get(0x${(BF.first + i).toString(16)}) failed: ${JSON.stringify(r.debug?.error)}`);
+      const raw = Buffer.from(st(`read:0x${(parseInt(r.debug.regs.a0, 16) >>> 0).toString(16)}:${(want.length + 1) * 2}`).hex, 'hex');
+      assert.equal(raw.toString('utf16le'), `${want}\0`, `string 0x${(BF.first + i).toString(16)}`);
+      assert.ok(i % 2 === 0 || want.length <= 28, `help line too long: ${want}`);
+    });
+    const ids = (seq) => {
+      const o = new Set();
+      st('trace:0x60d0c550');
+      for (const x of seq) for (const h of st(x).hits || []) o.add(parseInt(h.regs.d0, 16) & 0xffff);
+      st('trace:off');
+      return o;
+    };
+    for (const x of ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500',
+      'down', 'down', 'down', 'wait:300']) st(x);
+    const acts = [0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05, 0x7c06, 0x7c07, 0x7c08, 0x7c09];
+    const drawn = new Set(), chosen = new Set();
+    for (let i = 0; i < 25; i++) {                                // more than the list: every entry is opened and confirmed
+      for (const id of ids(['right', 'wait:500', 'down', 'wait:300'])) drawn.add(id);
+      const page = ids(['ok', 'wait:600']), v = st('setting:572').setting.value;
+      for (const id of page) drawn.add(id);
+      if (acts.includes(v)) { chosen.add(v); assert.ok(page.has(BF.ids[v][0]), `page must draw the label of 0x${v.toString(16)}: ${[...page]}`); }
+    }
+    assert.deepEqual([...chosen].sort(), acts, 'every action must be selectable on Delete');
+    for (const v of acts) for (const id of BF.ids[v]) assert.ok(drawn.has(id), `Delete picker must draw 0x${id.toString(16)}: ${[...drawn]}`);
+    const stale = [...STOCK_LABELS, 2782, 2783, 2784, 2785].filter((id) => drawn.has(id));
+    assert.deepEqual(stale, [], 'no stock action label ids');
+  });
+  log('- English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS');
   log('- IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; movie standby = Off, 880 unchanged)');
   // 9. #159 Caduceus actions on AEL/AFL (47), tele-con (49) and REC (48): the assignable press 0x0100006d is handled,
   // then goes on to stock unchanged (unknown value -> action 0). Only REC is wired in om-emu.
@@ -1088,7 +1134,7 @@ for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.string
         assert.deepEqual(others(), before, `row ${sid} must change its own setting only`);
         if (move) for (const x of [move, 'wait:300']) st(x);
       }
-      for (const id of [767, 636, 2122, 796, 1063].slice(0, nActs)) assert.ok(drawn.has(id), `Fn / REC pickers must draw action label ${id}`);
+      for (const id of custom ? ACTS.map((v) => BF.ids[v][0]) : STOCK_LABELS.slice(0, nActs)) assert.ok(drawn.has(id), `Fn / REC pickers must draw action label ${id}`);
     });
     log('- AEL/AFL, tele-con, REC pickers: stock values + actions: PASS');
 
