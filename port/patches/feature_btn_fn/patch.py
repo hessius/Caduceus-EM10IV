@@ -63,9 +63,17 @@ FN_SIDS = {47: (0x604CFF28, 0x604CD57C, 0x611B8B5C, 10, (0x611A13E4, 0x611AE01C)
            49: (0x604CFF3C, 0x604CD594, 0x611B8B78, 11, (0x611A1408, 0x611AE040), 3602),
            48: (0x604CFF50, 0x604CD5AC, 0x611B8B40, 2, (0x611A142C, 0x611AE064), 379)}
 FN_KEYS = [(0x0100002E, 47), (0x01000006, 48), (0x01000032, 49)]   # original event of an assignable press -> sid
-# sid 789 "Shutter Function" row (only with feature_movie_s2, which inverts the stored meaning: 0 = On)
+# sid 789 "Shutter Function" row (only with feature_movie_s2; stock meaning 0 = photo, 1 = shutter records). The record
+# is copied over the never row-listed sid 1269 record, and the unused transition 15 of the page is retargeted to it and
+# to the dormant stock picker state 326 (port/docs/v0.5.2_shutter_menu.md sections 4, 7-9).
 SID_SHUTTER = 789
-SHUTTER_ROWS = {0x611A09BC: 0x6119B678, 0x611AD5F4: 0x611A8238}     # row record -> its 2-row label table {0, 1}
+SHUT_REC = {0x611A09BC: 0x611A15DC, 0x611AD5F4: 0x611AE214}      # stock 789 record -> 1269 donor slot (2 trees)
+SHUT_DONOR_LABELS = {0x611A15DC: 0x6119D254, 0x611AE214: 0x611A9E8C}
+SHUT_LABELS = {0x611A09BC: 0x6119B678, 0x611AD5F4: 0x611A8238}   # 789 record -> value label table {0, 1}, 12 B rows
+SHUT_TRANS, SHUT_STATE = 0x6112DE14, 0x6117F454                  # {1, sid, 0, group 8, state, 0}; {state, 5, sid, 25, page, 0}
+TRANS_CNL = ((0x61132F2C, 0x2F), (0x61132F50, 0xA5))             # page 42 CNL records: transition list + count
+SHUT_PAGE = 0x611BDBC8                                           # kind-25 picker page 75
+SHUT_TITLE, SHUT_NAMES, SHUT_HELP = 0x611BB638, 0x611BB658, 0x611BB6D0
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -121,7 +129,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
     values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
-    rows = ROWS + ([SID_SHUTTER] if shutter else [])
+    rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
     def table(src, n, extra, label, id_col=None):              # stock rows + one 12-byte row per action
         out = bytearray(stock(src, 12 * n))
@@ -149,14 +157,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help", 1)
         for k, t in enumerate(PAGE_LABELS):
             tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels", 0)
-    if shutter:
-        for k, (rec, lt) in enumerate(SHUTTER_ROWS.items()):
-            need(rec, struct.pack("<IHH", SID_SHUTTER, 4, 2515), "sid 789 row record")
-            need(rec + 12, struct.pack("<II", lt, 2), "sid 789 row labels")
-            r0, r1 = stock(lt, 12), stock(lt + 12, 12)
-            if struct.unpack("<I", r0[:4])[0] != 0 or struct.unpack("<I", r1[:4])[0] != 1:
-                raise RuntimeError("feature_btn_fn: sid 789 label table is not {0, 1}")
-            tables[f"bf_shutter{k}"] = r0[:4] + r1[4:] + r1[:4] + r0[4:]    # 0 shows the "On" label, 1 the "Off" label
     tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.byte " + ",".join(map(str, b)) for n, b in tables.items())
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
@@ -230,8 +230,39 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
                 put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
     if shutter:
-        for k, rec in enumerate(SHUTTER_ROWS):
-            put(rec + 12, struct.pack("<I", sym[f"bf_shutter{k}"]), "sid 789 row labels -> swapped (stored 0 = On, feature_movie_s2)")
+        xid = ({k: struct.pack("<H", bf.shutter_id(k)) for k in range(len(bf.SHUTTER_STRINGS))}
+               if "feature_art_ux" in selected else {})          # custom ids need art_ux's string hook
+        for cnl, kind in TRANS_CNL:
+            need(cnl, struct.pack("<9I", kind, 3, 42, 0, 0, 0x6112DCAC, 16, 0, 0), "Button Function CNL record")
+        need(SHUT_TRANS, struct.pack("<6I", 1, 1269, 0, 8, 192, 0), "Button Function transition 15")
+        need(SHUT_STATE, struct.pack("<6I", 326, 5, SID_SHUTTER, 25, 75, 0), "picker state 326")
+        for rec, donor in SHUT_REC.items():
+            lt = SHUT_LABELS[rec]
+            need(rec, struct.pack("<IHH", SID_SHUTTER, 4, 2515), "sid 789 row record")
+            need(rec + 12, struct.pack("<II", lt, 2), "sid 789 row labels")
+            need(donor, struct.pack("<IHH", 1269, 4, 3176), "sid 1269 donor record")
+            need(donor + 12, struct.pack("<II", SHUT_DONOR_LABELS[donor], 44), "sid 1269 donor labels")
+            data = bytearray(stock(rec, 36))
+            if xid:
+                data[6:8] = xid[0]
+            put(donor, bytes(data), "1269 row record slot -> sid 789 Shutter Function record")
+        put(SHUT_TRANS + 4, struct.pack("<I", SID_SHUTTER), "Button Function transition 15: sid 1269 -> 789")
+        put(SHUT_TRANS + 16, struct.pack("<I", 326), "Button Function transition 15: picker state 192 -> 326")
+        if xid:
+            need(SHUT_PAGE, struct.pack("<6I", 0x611BBA20, 75, SHUT_TITLE, 2, SHUT_NAMES, SHUT_HELP), "picker page 75")
+            need(SHUT_TITLE, struct.pack("<HH", 4, 2515), "picker title of sid 789")
+            put(SHUT_TITLE + 2, xid[0], "sid 789 picker title -> Shutter in Video")
+            for table, old, new, what in ((SHUT_NAMES, (1675, 1676), (1, 2), "picker name"),
+                                          (SHUT_HELP, (2517, 2518), (3, 4), "picker help")):
+                for row in range(2):
+                    at_row = table + 12 * row
+                    need(at_row, struct.pack("<IHH", row, 4, old[row]), f"sid 789 {what} {row}")
+                    put(at_row + 6, xid[new[row]], f"sid 789 {what} of value {row} -> English string")
+            for lt in SHUT_LABELS.values():
+                need(lt, struct.pack("<IHH", 0, 3, 0x6B9), "sid 789 value label 0")
+                need(lt + 12, struct.pack("<IHH", 1, 4, 1756), "sid 789 value label 1")
+                put(lt + 4, struct.pack("<H", 4) + xid[1], "sid 789 row value 0: glyph -> string Stock")
+                put(lt + 18, xid[2], "sid 789 row value 1 -> Shutter records")
     for sid, (new_id, old_id, recs) in TITLES.items():
         for r in recs:
             need(r, struct.pack("<IHH", sid, 4, old_id), f"row record {sid}")

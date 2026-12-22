@@ -18,6 +18,15 @@ LABELS = [
     (0x7C09, "Save MySet 4", "Save settings to MySet 4"),
 ]
 
+# sid 789 "Shutter Function" row (feature_movie_s2): picker title, names of values 0 / 1, help of values 0 / 1.
+# Ids follow the action block.
+SHUTTER_STRINGS = ["Shutter in Video", "Stock", "Shutter records",
+                   "REC records, half-press AF", "Shutter starts/stops video"]
+
+
+def shutter_id(k: int) -> int:
+    return BF_XSTR_FIRST + 2 * len(LABELS) + k
+
 
 def ids(value: int) -> tuple[int, int]:
     """(name string id, help string id) of an action value."""
@@ -27,4 +36,4 @@ def ids(value: int) -> tuple[int, int]:
 
 def strings() -> list[str]:
     """All strings in id order: entry i has id BF_XSTR_FIRST + i."""
-    return [s for _v, name, hlp in LABELS for s in (name, hlp)]
+    return [s for _v, name, hlp in LABELS for s in (name, hlp)] + SHUTTER_STRINGS

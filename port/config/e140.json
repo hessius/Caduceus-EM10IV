@@ -290,9 +290,14 @@
       "extra_sites": [{"site": "0x6044832e", "length": 1}, {"site": "0x60448332", "length": 1}, {"site": "0x60448336", "length": 1}, {"site": "0x6044833a", "length": 1}, {"site": "0x6044833e", "length": 1}, {"site": "0x60448342", "length": 1}, {"site": "0x6044834a", "length": 1}, {"site": "0x6044834e", "length": 1}]
     },
     "movie_s2_sites": {
-      "note": "#156 feature_movie_s2: three 2-byte sid 789 tests bne -> beq (stored 0 = shutter records), plus the three key_1st = 0 stores (half-press AF)",
+      "note": "#156 feature_movie_s2: three key_1st = 0 stores (half-press AF) and the ctrlRelease msg+48 hook (ReleaseMovie probe)",
       "only_with": "feature_movie_s2",
-      "extra_sites": [{"site": "0x60cce3ff", "length": 2}, {"site": "0x60ccea1a", "length": 2}, {"site": "0x60ccec10", "length": 2}, {"site": "0x60cce40a", "length": 2}, {"site": "0x60ccea25", "length": 2}, {"site": "0x60ccec1b", "length": 2}]
+      "extra_sites": [{"site": "0x60cce40a", "length": 2}, {"site": "0x60ccea25", "length": 2}, {"site": "0x60ccec1b", "length": 2}, {"site": "0x60789797", "length": 5}]
+    },
+    "shutter_row_sites": {
+      "note": "sid 789 row of Button Function (feature_btn_fn with feature_movie_s2): record copy, transition 15, English string ids (art_ux)",
+      "only_with": "feature_movie_s2",
+      "extra_sites": [{"site": "0x611a15dc", "length": 36}, {"site": "0x611ae214", "length": 36}, {"site": "0x6112de18", "length": 4}, {"site": "0x6112de24", "length": 4}, {"site": "0x611bb63a", "length": 2}, {"site": "0x611bb65e", "length": 2}, {"site": "0x611bb66a", "length": 2}, {"site": "0x611bb6d6", "length": 2}, {"site": "0x611bb6e2", "length": 2}, {"site": "0x6119b67c", "length": 4}, {"site": "0x6119b68a", "length": 2}, {"site": "0x611a823c", "length": 4}, {"site": "0x611a824a", "length": 2}]
     },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",

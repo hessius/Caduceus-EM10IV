@@ -722,7 +722,8 @@ TARGETS = {
     "rec_limit": ["feature_rec_limit"],
     "filename_us": ["feature_filename_us"],
     "del_yes": ["feature_del_yes"],
-    "movie_s2": ["feature_movie_s2"],
+    "movie_s2": ["feature_sec1_ext", "feature_movie_s2"],
+    "movie_s2_noaf": ["feature_movie_s2", "feature_movie_s2_noaf"],
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
     "tl_looks": ["feature_tl_looks"],
@@ -859,6 +860,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "focus_ring": "feature_focus_ring", "lens_info": "feature_lens_info", "ev_iso_step": "feature_ev_iso_step",
     "peaking_page": "feature_peaking_page", "nf_look": "feature_nf_look",
     "del_yes": "feature_del_yes", "movie_s2": "feature_movie_s2",
+    "movie_s2_noaf": "feature_movie_s2_noaf",   # opt-in fallback of movie_s2 (no half-press AF)
     "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
@@ -1651,6 +1653,9 @@ def main():
                     help="With --release: add feature_movie_s2 (#156: shutter button always starts/stops recording in Video mode, "
                          "REC no longer does there; 3 x 2 B in place). On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-movie-s2", action="store_true", help="With --release: leave out feature_movie_s2")
+    ap.add_argument("--movie-s2-noaf", action="store_true",
+                    help="With --release --movie-s2: Shutter Function without half-press AF (no ReleaseMovie probe, "
+                         "registration (0,0,3))")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1733,6 +1738,8 @@ def main():
                 args.del_yes = True
             if not args.no_movie_s2:
                 args.movie_s2 = True
+    if args.movie_s2_noaf and not args.movie_s2:
+        ap.error("--movie-s2-noaf needs --movie-s2 (on by default for full-art / full-ux)")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
     if args.myset_save and not args.myset_recall:

@@ -757,10 +757,26 @@
       "kind": "feature",
       "depends_on": [],
       "conflicts": [],
+      "sections": [
+        1,
+        5
+      ],
+      "estimated_bytes": 48,
+      "hooks": [
+        "0x60789797"
+      ],
+      "description": "Shutter Function option of Video mode (#156, --movie-s2, default on in layout v2 full releases): stored 789 keeps the stock meaning (0 = stock, 1 = shutter records); with 1, key_1st = S1 is kept (2, 0, 3) and a ReleaseMovie probe sets msg+48 in ctrlRelease. The menu row is in feature_btn_fn. Emulator-only."
+    },
+    "feature_movie_s2_noaf": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2"
+      ],
+      "conflicts": [],
       "sections": [],
-      "estimated_bytes": 6,
+      "estimated_bytes": 0,
       "hooks": [],
-      "description": "Shutter starts/stops recording in Video mode (#156, build option --movie-s2, default on in layout v2 full releases): 6 x 2 B in place skip the sid 789 test in the movie trigger registration and keep key_1st = S1 (half-press AF), so Video mode registers (2, 0, 3); REC no longer starts/stops in Video mode."
+      "description": "Fallback (--movie-s2-noaf): feature_movie_s2 without KEEP_S1 and the ReleaseMovie probe, so 789 = 1 registers (0, 0, 3). Marker module."
     },
     "feature_selftest": {
       "kind": "feature",
