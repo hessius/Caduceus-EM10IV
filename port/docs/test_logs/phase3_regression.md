@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T10:49:03.379Z
+**Date:** 2026-12-22T11:30:17.680Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -19,10 +19,10 @@ Generating canonical LOOKS.BIN fixtures...
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 1 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T10:51:32.116Z
+**Date:** 2026-12-22T11:32:46.330Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -92,14 +92,169 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)
 - rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)
+  - shutter row P: page after storing 1 draws 1676: no (96,192,196,197,1267,3602,379,828,807,2515,1755,1756,1454)
+  - shutter row V: page after storing 1 draws 1676: no (96,192,196,197,1267,3602,379,828,807,2515,1755,1756,1454)
+- Shutter Function row: PASS (P and Video, own sessions; title 2515; 0 -> 1, MENU cancels, 1 -> 0) (emulator-only)
+- Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)
+- movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS
+- 11 values x Delete / SCP = the REC trace on stock: PASS
+- English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
+- IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
+- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
-**REGRESSION FAILED: P: picker must draw 1676: 2515,192,197,1675,2517**
+## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)
+CADUCEUS SELFTEST RUN 00000001 BUILD dev E140 1.1
+PASS copied 000001ff
+INFO P a1f93300
+PASS ranges 00000140 bad 00000000
+PASS looks 00040004
+PASS sid 0000023c = 00000c80
+PASS sid 0000023d = 00000c80
+PASS sid 00000315 = 00000000
+PASS sid 0000036e = 00000000
+PASS sid 00000370 = 00000000
+PASS sid 000000ac = 00000600
+PASS sid 0000025d = 00000000
+PASS sid 000001dc = 00000003
+PASS sid 000001dd = 00000100
+PASS sid 00000bb8 = 00000000
+PASS sid 00000bb9 = 00000000
+PASS sid 00000bba = 00000000
+PASS sid 00000bbb = 00000000
+PASS sid 00000bbc = 00000000
+PASS sid 00000bbd = 00000000
+PASS sid 00000bbe = 00000000
+PASS sid 00000bbf = 00000000
+INFO bkt armed 00000000
+INFO myset set 00000000
+INFO crash marks 00000000
+PASS card readback
+RESULT pass 00000015 fail 00000000
+- boot with SELFTEST.TXT on the card: all PASS: PASS
+- second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS
+- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+000008a4 a=ec8c7366/eb8c7366 b=6c14f230/ee14f230): PASS
+- valid non-default values on sids 572 573 789 878 880 172 605 476 477 3000 3001 3002 3003 3004 3005 3006 3007: all PASS: PASS
+- out-of-range 31759 on sid 572: only that line fails (FAIL sid 0000023c = 00007c0f), value kept: PASS
+- out-of-range 31759 on sid 573: only that line fails (FAIL sid 0000023d = 00007c0f), value kept: PASS
+- out-of-range 5 on sid 789: only that line fails (FAIL sid 00000315 = 00000005), value kept: PASS
+- out-of-range 99 on sid 878: only that line fails (FAIL sid 0000036e = 00000063), value kept: PASS
+- out-of-range 3 on sid 880: only that line fails (FAIL sid 00000370 = 00000003), value kept: PASS
+- out-of-range 512 on sid 172: only that line fails (FAIL sid 000000ac = 00000200), value kept: PASS
+- out-of-range 2 on sid 605: only that line fails (FAIL sid 0000025d = 00000002), value kept: PASS
+- out-of-range 2 on sid 476: only that line fails (FAIL sid 000001dc = 00000002), value kept: PASS
+- out-of-range 100 on sid 477: only that line fails (FAIL sid 000001dd = 00000064), value kept: PASS
+- MySet flag outside the accepted list: that line fails (plus the poked range) (FAIL sid 00000bbf = 00000000): PASS
+- no SELFTEST.TXT on the card: nothing written: PASS
+- no LOOKS.BIN: INFO line, fail 0: PASS
+- build without crash_log: stub runs the test and goes on to debug_log: PASS
+- **feature_selftest: PASS** (emulator-only)
+
+## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
+- safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
+
+## 6. Stage 4: feature_sd_loader (9 Edge/Autoload Cases + CADLOG Refresh + Opt-In Logger)
+- sd_loader_autoload_no_s1: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000000
+- sd_loader_valid_v4: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000000
+- sd_loader_valid_v3: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00030004 A=00000000
+- sd_loader_missing: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=000008FF P=00000000 N=00000000 A=00000000
+- sd_loader_empty: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
+- sd_loader_truncated: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
+- sd_loader_bad_magic: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
+- sd_loader_bad_crc: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
+- sd_loader_bad_count: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=000001FF P=00000000 N=00000000 A=00000000
+- sd_loader_apply_refresh: PASS
+  CADLOG: E140 C=000001FF M=0000F000 S=00000101 P=A1F94340 N=00040004 A=00000003
+
+### DEBUG.TXT Absent Check (0 SD writes & one-shot P_LGON == 2)
+- sd_loader_no_debug: PASS (0 CADLOG.TXT writes, P_LGON=2)
+- **feature_sd_loader: PASS** (9/9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent check)
+
+## 7. Stage 5: feature_film_sims (Direct MN10300 Verifier + End-to-End Session)
+  Direct film_sims om-emu verification (fs_apply=0x602102a8)
+    [PASS] Scenario 1: Natural mode (sid 111=1) -> 100% stock
+    [PASS] Scenario 2: Color Creator + Look 0 (HSL + v4 CCM + Tone LUT)
+    [PASS] Scenario 3: LV Tone idempotency (zero compounding)
+    [PASS] Scenario 4: Color Creator + Look 1 (Velvia Pop)
+    [PASS] Scenario 5: Color Creator + Out-of-range (sid 617=25) -> stock fallback
+    [PASS] Scenario 8: Color Creator + Look 1 -> neutral WB (wheel tint bypassed)
+    [PASS] Scenario 9: Color Creator + Look 1 + user WB shift -> preserved verbatim
+    [PASS] Scenario 10: Color Creator + Out-of-range (sid 617=25) -> stock WB tint active
+    [PASS] Scenario 6: v3 non-tone (raw +33..44 sat, HSL, stock CCM/LUT)
+    [PASS] Scenario 7: Missing LOOKS.BIN -> 100% stock fallback
+    [PASS] Scenario 11: Missing LOOKS.BIN -> stock Color Creator WB tint preserved
+    [PASS] 12-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 12-look pack: hue 3 -> look 3 (Synthetic 03)
+    [PASS] 12-look pack: hue 4 -> look 4 (Synthetic 04)
+    [PASS] 12-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 12-look pack: hue 11 -> look 11 (Synthetic 11)
+    [PASS] 12-look pack: hue 12 (>= n) -> 100% stock fallback
+    [PASS] 12-look pack: returned to look 0 after fallback (no stale state)
+    [PASS] 30-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 30-look pack: hue 3 -> look 3 (Synthetic 03)
+    [PASS] 30-look pack: hue 4 -> look 4 (Synthetic 04)
+    [PASS] 30-look pack: hue 9 -> look 9 (Synthetic 09)
+    [PASS] 30-look pack: hue 12 -> look 12 (Synthetic 12)
+    [PASS] 30-look pack: hue 15 -> look 15 (Synthetic 15)
+    [PASS] 30-look pack: hue 29 -> look 29 (Synthetic 29)
+    [PASS] 32-look pack: hue 0 -> look 0 (Synthetic 00)
+    [PASS] 32-look pack: hue 12 -> look 12 (Synthetic 12)
+    [PASS] 32-look pack: hue 29 -> look 29 (Synthetic 29)
+    [PASS] mono look Tri-X 400: CCM rows equal within 2/128 [42,64,22] (emulator-only)
+    [PASS] 32-look pack: hue 7 -> look 7 (Tri-X 400)
+    [PASS] mono look HP5 Plus: CCM rows equal within 2/128 [45,38,45] (emulator-only)
+    [PASS] 32-look pack: hue 8 -> look 8 (HP5 Plus)
+  ALL 11 CORE + 12/30/32-LOOK MULTI-SLOT SCENARIOS PASSED (emulator-only)
+- **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)
+
+## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)
+  Direct art_filter om-emu verification (fs_apply=0x60210498)
+    [PASS] Auto-load without S1 & 0x622caa00..0x622caa0c untouched
+    [PASS] effect_key_map: active slots 0..3 -> {0,0,2}, unassigned Pale II/ART5+/non-ART -> stock
+    [PASS] Label Builder A & B: 31-slot picker/menu names + kind=3 initials (PW/VP/CC/DS) + fallbacks
+    [PASS] Pop Art I (slot 0) -> Look 0 full HSL + v4 CCM + Tone + LV idempotency
+    [PASS] Pop Art II (slot 1, sid 111=8) -> Look 1
+    [PASS] Soft Focus (slot 2, sid 111=9) -> Look 2
+    [PASS] Pale I (slot 3, sid 111=10) -> Look 3
+    [PASS] Unassigned Pale II (slot 4), Color Creator & Natural -> 100% stock untouched
+    [PASS] 31-look pack: slots 0..30, is_lv_mono bypass, menu/picker labels, initials ("AC"/"A") & pipeline OK
+    [PASS] Missing LOOKS.BIN -> 100% stock ART effects, labels & pipeline
+  
+  ## verifyArtAtlasHook (emulator-only)
+    Hook edit found at 0x0x61378c80: ART atlas #3 tile drawer in proven sec-7 tail (748 B, art_atlas_hook=0x61378c80 art_atlas_draw=0x61378cb5)
+    Hook edit found at 0x0x60c50d86: Hook c3d_load_atlas vgCreateImageDataDMP call -> sec-7 art_atlas_hook (jmp + movm trampoline preserves SP for correct stack args) [via section gate 0x6055b6e7]
+    Hook edit found at 0x0x6055b6e7: section gate (atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)): wait for all sections before 0x61378c80
+    art_atlas_draw at 0x61378cb5
+    Hook site (0x60c50d86) after patch: dc61a990ffcbcb
+    [PASS] verifyArtAtlasHook (edit verification)
+    Note: Full guard logic & drawing verified by verify_art_thumbnails.py (software)
+    and code inspection (hook guards: id==3, w==1024, h==512, buf!=0, size==2MiB)
+    [PASS] build_em10iv.py --ux {color_creator,art_filter} (+ --no-art-thumbnails) CLI preset selection
+  ALL ART_FILTER VERIFICATION CHECKS PASSED (emulator-only)
+  ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
+- **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
+
+## Section 1 extension probe (docs/v0.5.2_sec1_ext_probe.md)
+[PASS] A/D: X:Y E:Y2 002; is_lv_mono 68 inputs and effect_key_map 5 inputs equal stock
+  [PASS] A: one changed word -> X:N B09, sticky
+  [PASS] last word erased -> X:N E:L9 B15
+  [PASS] B: late first call -> X:Y E:L9
+  [PASS] C: extension not loaded -> X:X E:N-, stock path only, capture and playback work
+sec1 probe: PASS (emulator-only)
 
 
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T10:51:32.117Z
+**Date:** 2026-12-22T11:32:46.330Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -166,7 +321,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T10:51:32.116Z
+**Date:** 2026-12-22T11:32:46.329Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -230,7 +385,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T10:51:32.116Z
+**Date:** 2026-12-22T11:32:46.330Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -325,47 +480,31 @@ Generating canonical LOOKS.BIN fixtures...
 - **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)
 
 
-**REGRESSION FAILED: group(s) failed: testSafetyStep3,testSafetyStep4,testRecLimit,testFilenameUs,testDelYes,testIsoFloor,testTlLooks,testPlayName,testMovieS2,testFocusRing,testEvIsoStep,testLensInfo,testPeakingPage,testNfLook,testAeBkt,testBtnFn,testSelftest,testSafetyStep5,testSdLoader,testFilmSims,testArtFilter,testSec1Probe
- injected name -> 0x7ff2 text) (emulator-only)
+## Summary
+- Deterministic build: **PASS**
+- Binary audit (0 gap bytes across all targets, 0 clr aN, OE checksums, bootloader intact): **PASS**
+- safety_step3_text (fw_val hit + descriptor/string verified): **PASS**
+- safety_step4_data (rec_limit(6)==7200 verified + menu/S1/S2): **PASS**
+- feature_rec_limit (#143: rec_limit 3/6/8/9/4 == 32400 + estimate clamp + menu/S1/S2): **PASS**
+- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**
+- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**
+- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**
+- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)
+- feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)
+- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**
+- feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**
+- feature_iso_floor (#42 --iso-floor) and feature_tl_looks (#161 --tl-looks): **PASS** (emulator-only)
+- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
+- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
+- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
+- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**
+- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**
+- feature_sec6_ext (+64 KiB loaded Sec 6 extension): **PASS** (emulator-only)
+- feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` live-view tiles + OSD GetString + 3 sliders): **PASS** (emulator-only)
+- release build (deterministic `dist/`, 0x100-only, `--from-edits` toolchain-free path identical): **PASS**
+- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
+- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
+- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)
+- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)
 
-## 4e. feature_movie_s2 (#156: Shutter Function; registration arguments only, om-emu cannot record)
-- movie_s2: PASS (789 = 0 stock in P and Video; 789 = 1 Video 2,0,3/1, P 2,3,11/0) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)
-- movie_s2_noaf: PASS (789 = 0 stock in P and Video; 789 = 1 Video 0,0,3/0, P 2,3,11/0) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)
-
-## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
-- focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
-
-## 4e. feature_ev_iso_step (#145: EV Step row in Custom Menu D1)
-- ev_iso_step: PASS (D1 count 6 + list @0x612295b8; EV Step row changes setting:64 and back; menu + S1/S2 ok)
-
-## 4f. feature_lens_info (#145: Lens Info Settings row in Custom Menu A)
-- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)
-
-## 4g. feature_peaking_page (#145: Peaking page, rows 566/756/757)
-- peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)
-
-## 4h. feature_nf_look (#146: per-look Noise Filter row, capture getter site 0x602b7141)
-  [PASS] bytes: sid 879 -> 0xF5F1[12], validator [0..4], state 0x18d -> popup 0x78, site 0x602b7141 -> gate 0x602100f6 -> nf_get 0x6122af00
-  [PASS] nr0_art1: Look/Off/Low/Std/Camera -> 1/-2/-1/0/1
-  [PASS] nr1_art1: Look/Off/Low/Std/Camera -> -1/-2/-1/0/1
-  [PASS] nr2_art1: Look/Off/Low/Std/Camera -> -2/-2/-1/0/1
-  [PASS] nr6_art1: Look/Off/Low/Std/Camera -> 0/-2/-1/0/1
-  [PASS] nr7_art1: Look/Off/Low/Std/Camera -> 1/-2/-1/0/1
-  [PASS] boot_mode: Look/Off/Low/Std/Camera -> 1/1/1/1/1
-  [PASS] art1_nolooks: Look/Off/Low/Std/Camera -> 1/1/1/1/1
-  [PASS] cc_hue0: Look/Off/Low/Std/Camera -> 1/1/1/1/1
-  [PASS] ART submenu draws "Noise Filter: Look" (9 rows down, last row)
-  [PASS] popup Look/Off/Low/Std/Camera -> sid 879 = 0xF5F1[12]; capture -2/-1/0/stock/-1 (Look + NR byte 1); [10]/[11] untouched
-  [PASS] S1/S2 after menu use
-- nf_look: PASS (bytes; Look/Off/Low/Std/Camera x NR byte 0/1/2/6/7; stock for non-ART, no LOOKS.BIN, Color Creator; popup commits 0xF5F1[12]; menu + S1/S2)
-
-## 4k. feature_ae_bkt (#43: AE bracketing in P/A/S/M)
-- frame index (key 0x8291) before / after 4 releases in om-emu: 0 0 0 0 0
-- sid 24 property sweep: 1 2 3 4 5 6 7 8 9 10 11 12
-- ae_bkt: PASS (C2 row, 605 toggle, AE-only page, picker (7,85), stubs in P/A/S/M only, stock with 605 = 0) (emulator-only)
-
-## 4i. feature_btn_fn (#159: Delete / SCP rows in Button Function)
-- rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)
-
-**REGRESSION FAILED: P: picker must draw 1676: 2515,192,197,1675,2517**
-**
+**ALL PHASE 3 TESTS PASSED (emulator-only)**
