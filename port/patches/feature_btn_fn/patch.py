@@ -14,6 +14,7 @@ no section gate is needed for the Sec 6 vtable slot):
 """
 from __future__ import annotations
 
+import importlib.util
 import struct
 from pathlib import Path
 
@@ -35,6 +36,7 @@ PICKER_NAMES, PICKER_HELP, PICKER_ROWS = 0x611B8594, 0x611B8864, 43
 PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
 PICKER_PAGES = {572: 0x611B8BB0, 573: 0x611B8BCC}   # 28 B {u16 id, u16 names, u16 icons, u16 help, title, names, icons, help, ..}
 # Caduceus actions (test 2): value -> (module that must be selected, stock label string id). Values below 0x8000 (u16 settings).
+# The stock label ids below are used only without feature_art_ux; with it, the English strings of labels.py (ids 0x7FD0..).
 VAL_IR = 0x7C05
 ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 767 = "Frame Effect"
            0x7C02: ("feature_movie_log", 636),       # movie Log on/off (sid 111 index 2); 636 = "Flat & Muted"
@@ -121,22 +123,32 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
     rows = ROWS + ([SID_SHUTTER] if shutter else [])
 
-    def table(src, n, extra, label):                            # stock rows + one 12-byte row per action
+    def table(src, n, extra, label, id_col=None):              # stock rows + one 12-byte row per action
         out = bytearray(stock(src, 12 * n))
         tail = stock(src, 12)[8:12]
         for v, (_m, sid_str) in extra.items():
+            if id_col is not None and v in label_ids:          # English custom string (art_ux resolves it)
+                sid_str = label_ids[v][id_col]
             out += struct.pack("<IHH", v, 4, sid_str) + tail
         if any(struct.unpack("<I", out[i:i + 4])[0] in extra for i in range(0, 12 * n, 12)):
             raise RuntimeError(f"feature_btn_fn: {label} already has an action value")
         return bytes(out)
 
     labels = {**actions, **saves, **mysets}
+    # Custom ids only with feature_art_ux: the stock getter has no bounds check. MySet recall keeps the stock strings.
+    spec = importlib.util.spec_from_file_location("bf_labels", HERE / "labels.py")
+    bf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bf)
+    missing = (set(ACTIONS) | set(MYSET_SAVES)) - {v for v, _n, _h in bf.LABELS}
+    if missing:
+        raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
+    label_ids = {v: bf.ids(v) for v in (*actions, *saves)} if "feature_art_ux" in selected else {}
     tables = {}
     if labels:
-        tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names")
-        tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help")
+        tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names", 0)
+        tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help", 1)
         for k, t in enumerate(PAGE_LABELS):
-            tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels")
+            tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels", 0)
     if shutter:
         for k, (rec, lt) in enumerate(SHUTTER_ROWS.items()):
             need(rec, struct.pack("<IHH", SID_SHUTTER, 4, 2515), "sid 789 row record")

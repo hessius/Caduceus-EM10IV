@@ -122,6 +122,19 @@ osd_str_resolve:
     add     4, a0
     bra     .Lcust_loop
 .Lcust_xstr:
+.if ENABLE_BF_XSTR
+    mov     d2, d0                  /* Button Function action labels; works without LOOKS.BIN */
+    mov     BF_XSTR_FIRST, d1
+    sub     d1, d0
+    cmp     BF_XSTR_CNT, d0
+    bcc     .Lbf_xstr_done          /* unsigned: id outside the range */
+    asl2    d0
+    mov     E140_BF_XSTR_PTRS, a0
+    add     d0, a0
+    mov     (a0), a0                /* never 0: the array is dense */
+    ret     [d2, d3, a2, a3], 24
+.Lbf_xstr_done:
+.endif
 .if ENABLE_EXT_SB
     mov     d2, d0
     mov     SB_XSTR_FIRST, d1
