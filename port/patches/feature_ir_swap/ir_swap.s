@@ -13,7 +13,7 @@
  * (`mov d3,a0; call ...`).
  *
  * Toggle build (ENABLE_IR_TOGGLE, chosen by patch.py when feature_btn_fn and feature_art_ux are in the build):
- * the swap only runs while sid 880 (re-pointed to {0xF5F1, 13}) is non-zero; read with the lock-free prop_getter,
+ * the swap only runs while sid 880 (re-pointed to {0xF5F1, 13}) is exactly 1; read with the lock-free prop_getter,
  * which keeps d2/d3. No stores. Legacy builds (no btn_fn) swap always, byte for byte as before.
  *
  * Placement: Sec 6 extension 0x6122ad80..<0x6122ae00.
@@ -35,8 +35,8 @@ ir_e:
     mov   0,a0
     call  E140_PROP_GETTER,[d2,d3],12  /* d3 = stage list survives */
     extbu d0
-    cmp   0,d0
-    beq   ir_out
+    cmp   1,d0                         /* exactly 1: a stale stock value (2..7) means Off */
+    bne   ir_out
 .endif
     mov   d3,a0
     mov   (12,a0),a0

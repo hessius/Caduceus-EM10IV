@@ -564,7 +564,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     3004: [0x12f, 0], 3005: [0xf0, 0], 3006: [0x1aa, 8], 3007: [0xe8, 0] };
   const GOOD = { 572: SIDS.includes(880) ? 0x7c05 : 88, 573: SIDS.includes(878) ? 0x7c01 : 44, 789: 1, 878: 1, 880: 1, 172: 1280,
     605: 1, 476: 5, 477: 85, 3000: 1, 3001: 0, 3002: 0, 3003: 0, 3004: 1, 3005: 0, 3006: 0, 3007: 0 };
-  const BAD = { 572: 0x7c0f, 573: 0x7c0f, 789: 5, 878: 99, 880: 7, 172: 512,
+  const BAD = { 572: 0x7c0f, 573: 0x7c0f, 789: 5, 878: 99, 880: 3, 172: 512,
     605: 2, 476: 2, 477: 100 };   // one negative run per sid listed here (MySet flags: separate run below)
   const BKT = SIDS.includes(605), MYSET = SIDS.includes(3000);
   const hex8 = (v) => v.toString(16).padStart(8, '0');
@@ -1045,6 +1045,14 @@ for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.string
     const seq = [];
     for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(), h, st('read:0x61bfe2cc:2').hex]); }
     assert.deepEqual(seq, [[1, 0, '0051'], [0, 0, '0051'], [1, 0, '0051'], [0, 0, '0051']], `IR toggle in P: ${JSON.stringify(seq)}`);
+    // stale stock Add-Effect value 3 (mode / MySet bank apply): shown as Off, so the first press must set 1
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xf5f1, d1: 13, a0: 0, a1: 3 } });
+    st('wait:300');
+    assert.equal(val(), 3, 'stale sid 880 not stored');
+    for (const k of DEL) st(k);
+    assert.equal(val(), 1, 'IR toggle from a stale 3 must set 1');
+    for (const k of DEL) st(k);
+    assert.equal(val(), 0);
     for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
     put(572); put(573); st('wait:300');
     for (const k of [...DEL, ...SCP]) st(k);
@@ -1053,7 +1061,7 @@ for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.string
   const irMovie = { pre: ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'], keys: [...DEL, ...SCP], edits: IR };
   assert.deepEqual(await run('ir_movie', { ...irMovie, sets: { 572: 0x7c05, 573: 0x7c05 } }), await run('ir_movie_off', irMovie),
     'movie standby: Channel on Delete / SCP must act like Off');
-  log('- IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; movie standby = Off, 880 unchanged)');
+  log('- IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)');
   // 9. #159 Caduceus actions on AEL/AFL (47), tele-con (49) and REC (48): the assignable press 0x0100006d is handled,
   // then goes on to stock unchanged (unknown value -> action 0). Only REC is wired in om-emu.
   if (nActs >= 1) {

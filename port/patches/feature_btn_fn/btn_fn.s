@@ -185,9 +185,11 @@ bf_dispatch:
 	mov	SID_IR,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	mov	0,d1
-	cmp	0,d0
-	bne	1f
-	mov	1,d1                         /* Off -> On; On / anything else (3200 = failed get) -> Off */
+	cmp	1,d0
+	beq	1f
+	cmp	VAL_OFF,d0                   /* failed get -> Off */
+	beq	1f
+	mov	1,d1                         /* 0 or a stale stock value (shown as Off) -> On */
 1:	mov	SID_IR,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
 	bra	.Lmark

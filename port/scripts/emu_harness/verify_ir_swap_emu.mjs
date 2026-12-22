@@ -106,6 +106,13 @@ try {
     assert.deepEqual(s16(c.reads[0].hex), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'C: sid 880 = 0, matrix changed');
     for (const k of ['d2', 'd3', 'a2', 'a3', 'sp']) assert.equal(c.regs[k], a.regs[k], `C ${k}: ${c.regs[k]} != ${a.regs[k]}`);
     console.log('[PASS] C sid 880 = 0: stock matrix, d2/d3/a2/a3/sp equal');
+    // stale stock Add-Effect value from the mode / MySet bank apply: raw property write, past the [0, 1] validator
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xf5f1, d1: 13, a0: 0, a1: 3 } });
+    assert.equal(s.step('wait:100').ok, true);
+    assert.equal(s.step('setting:880').setting.value, 3, 'stale value not stored');
+    const d = hookRun(true);
+    assert.deepEqual(s16(d.reads[0].hex), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'D: sid 880 = 3, matrix changed');
+    console.log('[PASS] D stale sid 880 = 3: stock matrix');
   }
   const sum = s.close();
   assert.equal(sum.ok, true, `session errors ${JSON.stringify(sum.errors)}`);
