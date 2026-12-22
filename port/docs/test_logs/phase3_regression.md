@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T08:14:42.829Z
+**Date:** 2026-12-22T09:34:44.669Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 9f94b1f62170de734e9f8186648c1e7bf48a1eb51a1b868b742e5c2e7d6bb25a
-- Build 2 SHA256SUMS hash: 9f94b1f62170de734e9f8186648c1e7bf48a1eb51a1b868b742e5c2e7d6bb25a
+- Build 1 SHA256SUMS hash: 025357cee2491ed623866f4a93d0f5f0091cd6d7050cb38f301635429d11da7e
+- Build 2 SHA256SUMS hash: 025357cee2491ed623866f4a93d0f5f0091cd6d7050cb38f301635429d11da7e
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -22,7 +22,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T08:17:07.240Z
+**Date:** 2026-12-22T09:39:58.704Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -95,6 +95,7 @@ Generating canonical LOOKS.BIN fixtures...
 - Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)
 - movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS
 - 11 values x Delete / SCP = the REC trace on stock: PASS
+- English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; movie standby = Off, 880 unchanged)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
@@ -250,7 +251,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T08:17:07.241Z
+**Date:** 2026-12-22T09:39:58.735Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -317,7 +318,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T08:17:07.239Z
+**Date:** 2026-12-22T09:39:58.744Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -381,7 +382,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T08:17:07.239Z
+**Date:** 2026-12-22T09:39:58.770Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
