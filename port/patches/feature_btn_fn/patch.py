@@ -33,10 +33,12 @@ PICKER_NAMES, PICKER_HELP, PICKER_ROWS = 0x611B8594, 0x611B8864, 43
 PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
 PICKER_PAGES = {572: 0x611B8BB0, 573: 0x611B8BCC}   # 28 B {u16 id, u16 names, u16 icons, u16 help, title, names, icons, help, ..}
 # Caduceus actions (test 2): value -> (module that must be selected, stock label string id). Values below 0x8000 (u16 settings).
+VAL_IR = 0x7C05
 ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 767 = "Frame Effect"
            0x7C02: ("feature_movie_log", 636),       # movie Log on/off (sid 111 index 2); 636 = "Flat & Muted"
            0x7C03: ("feature_caduceus", 2122),       # next look; 2122 = "Next" + glyph @A016@
-           0x7C04: ("feature_caduceus", 796)}        # previous look; 796 = "Back"
+           0x7C04: ("feature_caduceus", 796),        # previous look; 796 = "Back"
+           0x7C05: ("feature_ir_swap", 1063)}        # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
 # Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as
 # art_slot_tbl in feature_caduceus/core.s. var 0 = the filter has no variation.
 LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), (13, 3, 365), (14, 2, 595), (15, 2, 367),
@@ -59,7 +61,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_btn_fn: needs feature_sd_loader (latch in state block P)")
     ram = cfg["ram_slots"]
     selected = set(helpers.get("selected_modules", ()))
-    actions = {v: a for v, a in ACTIONS.items() if a[0] in selected}
+    actions = {v: a for v, a in ACTIONS.items()
+               if a[0] in selected and (v != VAL_IR or "feature_art_ux" in selected)}
+    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else [])
     shutter = "feature_movie_s2" in selected
 
     def stock(a, n):
@@ -123,7 +127,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.byte " + ",".join(map(str, b)) for n, b in tables.items())
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
-            + ",".join(map(str, STILL_ONLY)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
+            + ",".join(map(str, still_only)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")

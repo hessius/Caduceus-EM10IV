@@ -553,13 +553,13 @@ async function testBtnFn() {
   // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
-  const ACTS = [0x7c01, 0x7c02, 0x7c03, 0x7c04].slice(0, nActs);  // Border, Log, next / previous look (all three modules in the test recipe)
+  const ACTS = [0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs);  // Border, Log, next / previous look, IR swap (toggle builds)
   const SHUTTER_ROW = btnEdits.some((e) => /sid 789 row labels/.test(e.why));
   const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
-  const run = async (name, { patched = true, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
+  const run = async (name, { patched = true, edits = EDITS, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
     let out = [];
-    await withEmuSession(`btn_fn_${name}`, patched ? [EDITS] : [], {}, async (s) => {
+    await withEmuSession(`btn_fn_${name}`, patched ? [edits] : [], {}, async (s) => {
       const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn ${name}: ${x} failed: ${JSON.stringify(r).slice(0, 300)}`); return r; };
       st('wait:3000');
       for (const x of pre) st(x);
@@ -620,7 +620,7 @@ async function testBtnFn() {
       for (const x of ['down', 'wait:300', 'ok', 'wait:600']) for (const id of ids([x])) drawn.add(id);
       seen.add(val(572));
     }
-    for (const id of [767, 636, 2122, 796].slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
+    for (const id of [767, 636, 2122, 796, 1063].slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
     assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
     let v = val(572);
     for (let i = 0; i < LIST.length && v !== 88; i++) v = set(572, ['down']);
@@ -746,7 +746,7 @@ async function testBtnFn() {
     log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
   }
   // 7. next / previous look: (sid 111, variation) walks the populated Caduceus ART slots; P poked as sd_loader leaves it
-  if (nActs === 4) {
+  if (nActs >= 4) {
     const looks = { 572: 0x7c03, 573: 0x7c04 };
     await same('look_menu', { pre: ['menu', 'wait:800'], sets: looks, keys: [...DEL, ...SCP] });
     await same('look_play', { pre: ['s1', 's2', 'wait:2500', 'play', 'wait:1500'], sets: looks, keys: [...DEL, 'menu', 'wait:500', ...SCP] });
@@ -796,6 +796,53 @@ async function testBtnFn() {
     });
     log('- next / previous look: order, wrap, variation, Previous from slot 0, no LOOKS.BIN = no change, movie standby; menu / playback / OK = stock: PASS');
   }
+  // 8. #158 IR swap action (0x7C05): offered only with feature_ir_swap, toggles sid 880 in still mode, nothing in movie standby.
+  // The full v0.5.2-test3 module set, with and without feature_ir_swap.
+  const IR = tp('btn_fn_ir.json'), NOIR = tp('btn_fn_noir.json');
+  const b = runCmd('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
+mods = list(b.TARGETS['caduceus_both_full_ux'])
+flags = ['sharp_off','video_rot','xpan','movie_log','border','movie_rate','movie_still_fx','exif_name','rec_limit','filename_us',
+         'focus_ring','lens_info','ev_iso_step','peaking_page','nf_look','del_yes','movie_s2','sec1_ext','btn_fn','selftest',
+         'crash_log','panapring','iso_floor','tl_looks','play_name']
+mods += [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in mods]
+for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.stringify(NOIR)}, [])):
+    json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5', film_entry='both', layout='v2')[0], open(path, 'w'))
+`], { timeout: 600000 });
+  if (b.status !== 0) throw new Error(`btn_fn IR builds failed:\n${b.stdout}\n${b.stderr}`);
+  const valueList = (file) => {
+    const es = JSON.parse(fs.readFileSync(file, 'utf8')).edits;
+    const ptr = es.find((e) => /sid 572 value list/.test(e.why)).new;
+    const blob = es.find((e) => /btn_fn: Delete/.test(e.why));
+    const at = Buffer.from(ptr, 'hex').readUInt32LE(0) - Number(blob.addr), bytes = Buffer.from(blob.new, 'hex');
+    return Array.from({ length: Buffer.from(ptr, 'hex').readUInt16LE(8) / 2 }, (_v, i) => bytes.readUInt16LE(at + 2 * i));
+  };
+  assert.ok(valueList(IR).includes(0x7c05), 'IR swap action must be offered with feature_ir_swap');
+  assert.ok(!valueList(NOIR).includes(0x7c05), 'IR swap action must not be offered without feature_ir_swap');
+  assert.ok(!JSON.parse(fs.readFileSync(NOIR, 'utf8')).edits.some((e) => /feature_ir_swap/.test(e.why)), 'no IR edits without the module');
+  await withEmuSession('btn_fn_ir', [IR], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn ir ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+    const val = () => st('setting:880').setting.value;
+    const put = (sid) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: 0x7c05 } });
+    st('wait:3000');
+    assert.equal(val(), 0, 'sid 880 must default to 0 = Off');
+    put(572); put(573); st('wait:300');
+    assert.equal(st('setting:572').setting.value, 0x7c05, 'Delete = Channel stored');
+    const seq = [];
+    for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(), h, st('read:0x61bfe2cc:2').hex]); }
+    assert.deepEqual(seq, [[1, 0, '0051'], [0, 0, '0051'], [1, 0, '0051'], [0, 0, '0051']], `IR toggle in P: ${JSON.stringify(seq)}`);
+    for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
+    put(572); put(573); st('wait:300');
+    for (const k of [...DEL, ...SCP]) st(k);
+    assert.equal(val(), 0, 'movie standby: sid 880 must not change');
+  });
+  const irMovie = { pre: ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'], keys: [...DEL, ...SCP], edits: IR };
+  assert.deepEqual(await run('ir_movie', { ...irMovie, sets: { 572: 0x7c05, 573: 0x7c05 } }), await run('ir_movie_off', irMovie),
+    'movie standby: Channel on Delete / SCP must act like Off');
+  log('- IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; movie standby = Off, 880 unchanged)');
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
 
