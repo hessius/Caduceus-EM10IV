@@ -287,7 +287,7 @@ st_sid:
     mov  (L_PTR,sp),a1
     movhu (a1),d0
     cmp  0,d0
-    beq  st_marks
+    beq  st_info
     movhu (2,a1),d1               /* property key: read the raw value (index 0), not the display code */
     cmp  0,d1
     beq  1f
@@ -366,6 +366,53 @@ sid_report:
     add  8,a0
     mov  a0,(L_PTR,sp)
     jmp  st_sid
+
+st_info:                          /* read only; neither line counts in RESULT */
+.if ENABLE_BKT_INFO
+    mov  605,d0                   /* sid 605 = 1: AE bracketing armed */
+    call E140_CA_GET_SETTING,[d2,a2],24
+    mov  0,d1
+    cmp  1,d0
+    bne  1f
+    mov  1,d1
+1:  mov  d1,(L_TMP,sp)
+    mov  s_armed,a0
+    call st_puts,[],4
+    mov  (L_TMP,sp),d0
+    call st_hex8,[d2],8
+    mov  s_eol,a0
+    call st_puts,[],4
+.endif
+.if ENABLE_MYSET_INFO
+    clr  d0                       /* bit i = MySet flag sid 3000+i reads 1 */
+    mov  d0,(L_BAD,sp)
+    mov  d0,(L_IDX,sp)
+    mov  1,d0
+    mov  d0,(L_TMP,sp)            /* bit */
+1:  mov  (L_IDX,sp),d0
+    add  3000,d0
+    call E140_CA_GET_SETTING,[d2,a2],24
+    cmp  1,d0
+    bne  2f
+    mov  (L_BAD,sp),d0
+    mov  (L_TMP,sp),d1
+    or   d1,d0
+    mov  d0,(L_BAD,sp)
+2:  mov  (L_TMP,sp),d0
+    add  d0,d0
+    mov  d0,(L_TMP,sp)
+    mov  (L_IDX,sp),d0
+    inc  d0
+    mov  d0,(L_IDX,sp)
+    cmp  8,d0
+    bne  1b
+    mov  s_myset,a0
+    call st_puts,[],4
+    mov  (L_BAD,sp),d0
+    call st_hex8,[d2],8
+    mov  s_eol,a0
+    call st_puts,[],4
+.endif
 
 st_marks:
 .if ENABLE_CRASH_MARKS
@@ -601,6 +648,12 @@ s_eq:     .asciz " = "
 .if ENABLE_CRASH_MARKS
 s_marks:  .asciz "INFO crash marks "
 .endif
+.if ENABLE_BKT_INFO
+s_armed:  .asciz "INFO bkt armed "
+.endif
+.if ENABLE_MYSET_INFO
+s_myset:  .asciz "INFO myset set "
+.endif
 s_card:   .asciz "card readback\r\n"
 s_result: .asciz "RESULT pass "
 s_fail_n: .asciz " fail "
@@ -608,6 +661,7 @@ s_fail_n: .asciz " fail "
 st_sids:
 @SIDS@
     .long 0, 0
+@RECS@
 st_tab:
     .long 0
     .space 16*TAB_MAX

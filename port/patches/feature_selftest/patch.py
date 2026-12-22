@@ -16,15 +16,20 @@ BASE = 0x60020020
 CA_GET_SETTING = 0x60CCC25C
 PROP_GETTER = 0x6005E96F                  # d0 key, d1 idx, a0 0; lock-free (feature_nf_look uses it)
 # sids whose setting getter returns a display code, not a list value: read the raw property (key, index 0) instead
-RAW_PROP = {172: 0x9A9A}
-# (sid, stock validator record {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes, u16 elem size 1|2}, modules the
-# line needs). Feature modules repoint the record lists (btn_fn actions, border, ir_swap, iso_floor); the list is read
+# 476 = property 0xddf1 holds the AE BKT frame count (the setting getter shows a code), 477 = step in 1/256 EV
+RAW_PROP = {172: 0x9A9A, 476: 0xDDF1, 477: 0xDE0A}
+# (sid, stock validator record {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes, u16 elem size 1|2} or the tuple of
+# accepted values for a record the module carries itself, modules the line needs). Feature modules repoint the record lists (btn_fn actions, border, ir_swap, iso_floor); the list is read
 # from RAM at run time, so the accepted values are whatever this build offers.
 SIDS = ((572, 0x604CFF8C, ()), (573, 0x604CFF78, ()),
         (789, 0x604D2DE0, ("feature_movie_s2",)),          # Shutter Function, 0/1
         (878, 0x604D19CC, ("feature_border",)),            # Frame Effect
         (880, 0x604D1918, ("feature_ir_swap", "feature_btn_fn", "feature_art_ux")),   # IR toggle build only, 0/1
-        (172, 0x604D070C, ("feature_iso_floor",)))         # ISO-Auto Default, sid 6 list from LOW
+        (172, 0x604D070C, ("feature_iso_floor",)),          # ISO-Auto Default, sid 6 list from LOW
+        (605, (0, 1), ("feature_ae_bkt",)),                # Bracketing on/off
+        (476, (0, 3, 5), ("feature_ae_bkt",)),             # AE BKT frames (3 at boot; reads 0 outside P/A/S/M)
+        (477, (0, 85, 128, 170, 256), ("feature_ae_bkt",)),  # step: picker values, 1/2 EV (analysis/guess), 0 as 476
+        *((s, (0, 1), ("feature_myset_recall",)) for s in range(3000, 3008)))   # MySet registered flags
 TAB_MAX = 320
 MAX_FAIL = 16            # st.s: range FAIL lines printed
 TEXT_MAX = 4095          # st.s RB - 1
@@ -78,9 +83,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9._+-]{1,48}", tag):
         raise RuntimeError(f"feature_selftest: unusable build tag {tag!r}")
     checked = [(s, rec) for s, rec, need in SIDS if set(need) <= set(selected)]
-    sids = "\n".join(f"    .short {s}, {RAW_PROP.get(s, 0):#x}\n    .long {rec:#x}" for s, rec in checked)
-    src = (HERE / "st.s").read_text().replace("@BUILD@", tag).replace("@SIDS@", sids)
+    sids, recs = [], []
+    for s, rec in checked:
+        if isinstance(rec, tuple):                 # own record, same layout as the stock ones, u16 list
+            recs.append(f"    .balign 4\nst_r{s}: .short {s}, 0\n    .long st_l{s}, 0\n    .short {2 * len(rec)}, 2\n"
+                        f"st_l{s}: .short {', '.join(map(str, rec))}")
+            rec = f"st_r{s}"
+        else:
+            rec = f"{rec:#x}"
+        sids.append(f"    .short {s}, {RAW_PROP.get(s, 0):#x}\n    .long {rec}")
+    sids, recs = "\n".join(sids), "\n".join(recs)
+    src = (HERE / "st.s").read_text().replace("@BUILD@", tag).replace("@SIDS@", sids).replace("@RECS@", recs)
     for sid, rec in checked:
+        if isinstance(rec, tuple):
+            continue
         if struct.unpack_from("<H", main_dec, rec - BASE)[0] != sid:
             raise RuntimeError(f"feature_selftest: validator record {sid} at {rec:#x} is not stock")
     ram, svc = cfg["ram_slots"], cfg["services"]
@@ -92,6 +108,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_LOOKS_CHECK": 0x605B1900,
         "E140_NEXT": 0x61228C00 if "feature_crash_log" in selected else 0x605B1900,
         "ENABLE_CRASH_MARKS": int("feature_crash_log" in selected),
+        "ENABLE_BKT_INFO": int("feature_ae_bkt" in selected),
+        "ENABLE_MYSET_INFO": int("feature_myset_recall" in selected),
     }
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
@@ -145,7 +163,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         table = struct.pack("<I", len(rows)) + b"".join(struct.pack("<4I", *r) for r in rows)
         table = table.ljust(4 + 16 * TAB_MAX, b"\0")
         # worst case report: header + fixed lines + every range failing + sid lines + readback + RESULT
-        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60
+        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60 + 2 * 32
         if worst > TEXT_MAX:
             raise RuntimeError(f"feature_selftest: report could reach {worst} B")
         mine[0]["new"] = (linked[:tab - at] + table).hex()
