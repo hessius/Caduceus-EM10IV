@@ -241,8 +241,8 @@
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 
 ### Target `btn_fn` (feature_sec1_ext, feature_sd_loader, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `ed5423868f3c7b24909b9fdb21c24b1b05405aeb078222de92ce598e9097718b`)
-- **Edits:** `16` spans, `2440` bytes modified in `0x100` (`2431` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `7a3b74f953372c7b63c46ec301f9ce92927078b1f386f1eed345a03d80f12c26`)
+- **Edits:** `16` spans, `2464` bytes modified in `0x100` (`2455` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -252,11 +252,11 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211414` | 1044 | 1041 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1044 B) |
+| `0x60211000..0x6021142c` | 1068 | 1065 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1068 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
-| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions |
-| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
 | `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
 | `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
 | `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |
@@ -266,8 +266,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_recall` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall)
-- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `58feea5a16cc79fd9e63cf67915dba61475c38e65cec5584321c6964de208d4a`)
-- **Edits:** `49` spans, `4981` bytes modified in `0x100` (`4863` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `7a250e8abd1186ab0841176f1bace6423136edd9bd7dc60402f9b651ef50810e`)
+- **Edits:** `49` spans, `5013` bytes modified in `0x100` (`4895` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -277,11 +277,11 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211d94` | 3476 | 3470 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3476 B) |
+| `0x60211000..0x60211db4` | 3508 | 3502 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3508 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
-| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall |
-| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions + 4 MySet recall |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions + 4 MySet recall |
 | `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
 | `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
 | `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
@@ -324,8 +324,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_save` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall, feature_myset_save)
-- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `af03ce1736c0d9d8b5f192c6735a15f88ef80539363e0ae44aa90bece7ef77f8`)
-- **Edits:** `49` spans, `5237` bytes modified in `0x100` (`5119` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `0274ac8fb5449ea85300c0163183951babf5d9a10c766d77b4ac895bb8f9be67`)
+- **Edits:** `49` spans, `5277` bytes modified in `0x100` (`5159` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -335,11 +335,11 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211e94` | 3732 | 3726 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3732 B) |
+| `0x60211000..0x60211ebc` | 3772 | 3766 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3772 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
-| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall + 4 MySet save |
-| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions + 4 MySet recall + 4 MySet save |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions + 4 MySet recall + 4 MySet save |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions + 4 MySet recall + 4 MySet save |
 | `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
 | `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
 | `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
@@ -382,8 +382,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `selftest` (feature_sec1_ext, feature_sd_loader, feature_selftest)
-- **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `9ca90e05208390d7fce672f47faba765b2feec55b662a28f4070c3fbb8efb542`)
-- **Edits:** `6` spans, `8073` bytes modified in `0x100` (`8111` B in proven section tails, `12` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `17658b8b16946730a8a21573874c084c66e3d5b47a9a234e21ceb36699935c29`)
+- **Edits:** `6` spans, `8095` bytes modified in `0x100` (`8131` B in proven section tails, `12` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -391,14 +391,14 @@
 |---|---|---|---|---|
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60211000..0x60212a44` | 6724 | 6703 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (6724 B) |
+| `0x60211000..0x60212a58` | 6744 | 6725 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (6744 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1320 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `btn_fn_shutter` (feature_sec1_ext, feature_sd_loader, feature_movie_s2, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `70251405e1118c635d96ae04540258c5f408d50ab466e2ded6bda5ea47f0d5e2`)
-- **Edits:** `25` spans, `2516` bytes modified in `0x100` (`2462` B in proven section tails, `147` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `681c128b225ca789a8f73f565992280d068c8b9cf803bce76db8f38eb3bc0aab`)
+- **Edits:** `25` spans, `2524` bytes modified in `0x100` (`2486` B in proven section tails, `147` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -413,13 +413,13 @@
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60211000..0x6021101f` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
-| `0x60211020..0x60211434` | 1044 | 1041 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1044 B) |
+| `0x60211020..0x6021144c` | 1068 | 1065 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1068 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
-| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 0 Caduceus actions |
-| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 0 Caduceus actions |
-| `0x611a15dc..0x611a1600` | 36 | 15 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
-| `0x611ae214..0x611ae238` | 36 | 15 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
+| `0x611a15dc..0x611a1600` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
+| `0x611ae214..0x611ae238` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
 | `0x6112de18..0x6112de1c` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: sid 1269 -> 789 |
 | `0x6112de24..0x6112de28` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: picker state 192 -> 326 |
 | `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
@@ -7201,8 +7201,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `c4046223084d1bc8b3d1fb479113816e4d555eba39eb9f520abc1392a5d67148`)
-- **Edits:** `646` spans, `71990` bytes modified in `0x100` (`69680` B in proven section tails, `10233` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `2e9d2a4a82bc13f48558b3177c06ea2c5df6c49b36b8c08d90b94df5aa79d76f`)
+- **Edits:** `646` spans, `72028` bytes modified in `0x100` (`69732` B in proven section tails, `10233` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7214,7 +7214,7 @@
 | `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
 | `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x60211000..0x60212a64` | 6756 | 6724 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (6756 B) |
+| `0x60211000..0x60212a78` | 6776 | 6746 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (6776 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1320 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x61225000..0x61225744` | 1860 | 1825 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1860 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
@@ -7490,7 +7490,7 @@
 | `0x6122a100..0x6122ac10` | 2832 | 2832 | `section_6_tail` | #119 relocated popup descriptor table (115 stock + 3 extra, 2832 B, Sec 6 ext) |
 | `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
 | `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 118 |
-| `0x60212a64..0x60212dc6` | 866 | 866 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (866 B) |
+| `0x60212a78..0x60212dda` | 866 | 866 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (866 B) |
 | `0x61227610..0x612277fc` | 492 | 492 | `section_6_tail` | feature_art_ux nf_look menu data spill in free Sec 6 ext window (492 B of 496) |
 | `0x6121f000..0x61223ef8` | 20216 | 20195 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (20216 B) |
 | `0x60b8ee50..0x60b8efb8` | 360 | 347 | `section_5_tail` | feature_grain code (360 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eec8 gr_free=0x60b8ef1a gr_sel=0x60b8ef31 gr_c1=0x60b8ef5a) |
@@ -7753,15 +7753,15 @@
 | `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
-| `0x60212dc8..0x60212de7` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
+| `0x60212ddc..0x60212dfb` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60212e00..0x60213b40` | 3392 | 3389 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3392 B) |
+| `0x60212e00..0x60213b60` | 3424 | 3421 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3424 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
-| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 12 REC / Fn values + 5 Caduceus actions |
-| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 12 REC / Fn values + 5 Caduceus actions |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 5 Caduceus actions |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 5 Caduceus actions |
 | `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
 | `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
 | `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
@@ -7795,8 +7795,8 @@
 | `0x611b8b54..0x611b8b58` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help -> table with action labels |
 | `0x611a1438..0x611a1440` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
 | `0x611ae070..0x611ae078` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
-| `0x611a15dc..0x611a1600` | 36 | 15 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
-| `0x611ae214..0x611ae238` | 36 | 15 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
+| `0x611a15dc..0x611a1600` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
+| `0x611ae214..0x611ae238` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
 | `0x6112de18..0x6112de1c` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: sid 1269 -> 789 |
 | `0x6112de24..0x6112de28` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: picker state 192 -> 326 |
 | `0x611bb63a..0x611bb63c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 picker title -> Shutter in Video |
