@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T01:28:28.176Z
+**Date:** 2026-12-22T02:02:26.104Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: e572176063e708ebfbea3889a75f72f87e0ac3c2728f6cf2638868058cad4b10
-- Build 2 SHA256SUMS hash: e572176063e708ebfbea3889a75f72f87e0ac3c2728f6cf2638868058cad4b10
+- Build 1 SHA256SUMS hash: cf5e61cb2e40b962fbe7c0270908b34cd1dcf5dc667ab0cd29468b698774dcd8
+- Build 2 SHA256SUMS hash: cf5e61cb2e40b962fbe7c0270908b34cd1dcf5dc667ab0cd29468b698774dcd8
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -22,7 +22,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T01:30:45.106Z
+**Date:** 2026-12-22T02:04:43.017Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -97,16 +97,27 @@ Generating canonical LOOKS.BIN fixtures...
 CADUCEUS SELFTEST RUN 00000001 BUILD dev E140 1.1
 PASS copied 000001ff
 INFO P a1f93300
-PASS ranges 00000116 bad 00000000
+PASS ranges 0000011a bad 00000000
 PASS looks 00040004
 PASS sid 0000023c = 00000c80
 PASS sid 0000023d = 00000c80
+PASS sid 00000315 = 00000000
+PASS sid 0000036e = 00000000
+PASS sid 00000370 = 00000000
+PASS sid 000000ac = 00000600
 INFO crash marks 00000000
 PASS card readback
-RESULT pass 00000006 fail 00000000
+RESULT pass 0000000a fail 00000000
 - boot with SELFTEST.TXT on the card: all PASS: PASS
 - second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS
-- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+0000066c a=be05bcf0/bd05bcf0 b=f4f600db/d6f600db): PASS
+- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+000006c4 a=1d67709a/1c67709a b=d3e35006/ade35006): PASS
+- valid non-default values on sids 572 573 789 878 880 172: all PASS: PASS
+- out-of-range 31759 on sid 572: only that line fails (FAIL sid 0000023c = 00007c0f), value kept: PASS
+- out-of-range 31759 on sid 573: only that line fails (FAIL sid 0000023d = 00007c0f), value kept: PASS
+- out-of-range 5 on sid 789: only that line fails (FAIL sid 00000315 = 00000005), value kept: PASS
+- out-of-range 99 on sid 878: only that line fails (FAIL sid 0000036e = 00000063), value kept: PASS
+- out-of-range 7 on sid 880: only that line fails (FAIL sid 00000370 = 00000007), value kept: PASS
+- out-of-range 512 on sid 172: only that line fails (FAIL sid 000000ac = 00000200), value kept: PASS
 - no SELFTEST.TXT on the card: nothing written: PASS
 - no LOOKS.BIN: INFO line, fail 0: PASS
 - build without crash_log: stub runs the test and goes on to debug_log: PASS
@@ -217,7 +228,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T01:30:45.107Z
+**Date:** 2026-12-22T02:04:43.017Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -284,7 +295,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T01:30:45.107Z
+**Date:** 2026-12-22T02:04:43.018Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -348,7 +359,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T01:30:45.107Z
+**Date:** 2026-12-22T02:04:43.018Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
