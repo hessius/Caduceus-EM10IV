@@ -45,6 +45,9 @@
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
+	.equ VAL_MYSET1,  3470               /* stock values 3470..3473 = MYSET_1..4 (feature_myset_recall) */
+	.equ SID_MYFLAG1, 3000               /* 3000..3003: the flag stock's recall state checks; it then loads bank 5..8, */
+	                                     /* whose flags are 3004..3007 (+4). Both must be 1 (emulator-only) */
 _start:
 bf_dispatch:
 	movm	[d2,d3,a2,a3],(sp)
@@ -76,6 +79,10 @@ bf_dispatch:
 	/* a press always starts clean: a release lost to another state must not rewrite a later one */
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d2,d1
+.if MYSET
+	asl	2,d1                         /* bits 2, 3: swallowed press */
+	or	d2,d1
+.endif
 	not	d1
 	and	d1,d0
 	movbu	d0,(P_BTN_LATCH,a0)
@@ -109,6 +116,13 @@ bf_dispatch:
 	cmp	d0,d1
 	bne	.Lscan
 .Lfound:
+.if MYSET
+	cmp	VAL_MYSET1,d0
+	bcs	1f
+	cmp	VAL_MYSET1+3,d0
+	bls	.Lmyset
+1:
+.endif
 	/* movie standby: stock turns still-only values of REC / Fn to Off there; same here */
 	mov	(CA_STATE,a2),d1
 	exthu	d1
@@ -204,7 +218,20 @@ bf_dispatch:
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d0,d1
 	and	d2,d1
+.if MYSET
+	bne	2f
+	mov	d2,d1                        /* swallowed press: swallow its release too */
+	asl	2,d1
+	mov	d1,d3
+	and	d0,d1
 	beq	.Lstock
+	xor	d3,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+	bra	.Lret
+2:
+.else
+	beq	.Lstock
+.endif
 	xor	d2,d0
 	movbu	d0,(P_BTN_LATCH,a0)
 	mov	EV_ASSIGN+1,d0
@@ -238,6 +265,18 @@ bf_dispatch:
 	cmp	d1,d0
 	bne	1b
 	mov	(-4,a0),d3                   /* sid */
+.if MYSET
+	/* MySet values are guarded in every state and without P: stock would recall from any of them */
+	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	VAL_MYSET1,d0
+	bcs	4f
+	cmp	VAL_MYSET1+3,d0
+	bhi	4f
+	mov	0,d2
+	bra	.Lmyset
+4:
+.endif
 	call	bf_p,[],0
 	cmp	0,a0
 	beq	.Lstock
@@ -259,6 +298,42 @@ bf_dispatch:
 	bne	3b
 	mov	0,d2
 	jmp	.Lfound
+
+.if MYSET
+/* MySet recall (stock values 3470..3473). Nothing may run for a slot that was never registered (flag != 1), nor
+ * in movie standby: the press is then dropped without ca_dispatch. Otherwise the stock path does the recall
+ * (Delete / SCP: rewritten to FN9 / FN10 at .Lmark; AEL / REC / tele-con, d2 = 0: unchanged).
+ * d0 = value, d2 = button bit, a2 = CA, a3 = record; P at (4,sp) when d2 != 0. */
+.Lmyset:
+	mov	d0,d3
+	add	SID_MYFLAG1-VAL_MYSET1,d3
+	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	1,d0
+	bne	.Lswallow
+	mov	d3,d0
+	add	4,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	1,d0
+	bne	.Lswallow
+	mov	(CA_STATE,a2),d0
+	exthu	d0
+	cmp	0x5300,d0
+	bne	.Lmark
+.Lswallow:
+	cmp	0,d2
+	beq	.Lret
+	mov	(4,sp),a0
+	movbu	(P_BTN_LATCH,a0),d0
+	asl	2,d2
+	or	d2,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+.Lret:
+	clr	d0
+	add	12,sp
+	movm	(sp),[d2,d3,a2,a3]
+	rets
+.endif
 
 /* Next / previous look. d0 = value, d2 = button bit, a2 = CA, a3 = record, P at (4,sp); d3 is free here.
  * The current slot is derived from the settings (sid 111 + variation sid); no state is kept. */

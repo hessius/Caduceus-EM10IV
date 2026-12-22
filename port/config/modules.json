@@ -784,6 +784,17 @@
         "0x60f57978"
       ],
       "description": "#159/#158: Delete and SCP buttons as rows of Custom Menu B -> Button Function (sids 572/573, default Off = stock); ca_dispatch wrapper + lists in the Section 1 extension. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_buttons.md)."
+    },
+    "feature_myset_recall": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_btn_fn"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "#46 experiment (--myset-recall, opt-in): stock MYSET_1..4 recall values in the Button Function pickers, guarded so an unregistered slot does nothing. Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_mysets.md)."
     }
   }
 }

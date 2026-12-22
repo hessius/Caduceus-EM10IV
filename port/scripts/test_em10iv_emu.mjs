@@ -588,6 +588,7 @@ async function testBtnFn() {
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
   const ACTS = [0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs);  // Border, Log, next / previous look, IR swap (toggle builds)
+  const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SHUTTER_ROW = btnEdits.some((e) => /sid 789 row labels/.test(e.why));
   const rt = (pc) => `0x${((parseInt(pc, 16) & 0xffffff) + E140_BASE).toString(16)}`;                 // traced pc is in image notation
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
@@ -647,7 +648,7 @@ async function testBtnFn() {
       assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
-    const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, 3200];
+    const LIST = [3453, 106, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...MYSETS, 3200];
     const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
     for (let i = 0; i < LIST.length + 1; i++) {
       for (const x of ['right', 'wait:500']) for (const id of ids([x])) drawn.add(id);
@@ -683,6 +684,45 @@ async function testBtnFn() {
     }
   });
   log('- rows + pickers: PASS (5 titles drawn, the 11 values stock shows for Fn, own setting only, menu-set values run in live view and survive the dial; REC selectable once the REC button is reassigned)');
+
+  const pAddr = (st) => { const h = parseInt(st('read:0x622ca682:2').hex.match(/../g).reverse().join(''), 16);
+    assert.ok(h > 0, 'btn_fn: state block P must exist (sd_loader)'); return 0xa1b00000 + h * 128; };
+  const latchAt = (st) => `0x${(pAddr(st) + 252).toString(16)}`;
+  // 10. #46 MySet recall (feature_myset_recall): nothing for an unregistered slot, stock recall for a registered one
+  if (MYSETS.length) {
+    await withEmuSession('btn_fn_myset', [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn myset ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const call = (fn, regs, frame) => s.input({ type: 'debug', op: 'call', fn, regs, frame, limit: 50000000 });
+      const put = (key, i, v) => call(0x6005ea20, { d0: key, d1: i, a0: 0, a1: v }, [0xf0, 40]);
+      const SEEN = ['0x60cdbeb7', '0x602dad70'];                        // btn_dispatch action, snapshot_load(slot)
+      const press = (keys) => { st(`trace:${SEEN}`); const h = keys.flatMap((k) => st(k).hits || []); st('trace:off'); return h; };
+      st('wait:3000');
+      put(0x9481, 0, 3); st('wait:500');
+      const pm = val(111);
+      for (const [sid, keys] of [[572, DEL], [573, SCP], [48, REC]]) {
+        for (const v of MYSETS) {
+          put(0xecc2, IDX[sid], v); assert.equal(val(sid), v);
+          assert.deepEqual(press(keys), [], `unregistered ${v} on sid ${sid}: no action, no bank load`);
+          assert.deepEqual([val(111), st('read:0x61bfe2cc:2').hex], [pm, '0051'], `unregistered ${v} on sid ${sid}: nothing changes`);
+        }
+      }
+      assert.equal(st(`read:${latchAt(st)}:1`).hex, '00', 'swallowed releases must clear the latch');
+      st('write:0x60ccb23d=ca');   // om-emu only: stock action condition "key state 26" reads 0 here (unimplemented key read)
+      call(0x602c3338, { d0: 1 }, [0x40, 8]); st('wait:500');          // slot 1 only: bank 5 still unregistered
+      put(0xecc2, IDX[572], 3470);
+      assert.deepEqual(press(DEL), [], 'only flag 3000: stock would load the empty bank 5, so nothing');
+      call(0x602c3338, { d0: 5 }, [0x40, 8]); st('wait:500');
+      assert.deepEqual([val(3000), val(3004)], [1, 1], 'flags set by the debug save');
+      put(0x9481, 0, 2); st('wait:500'); put(0xecc2, IDX[572], 3470);
+      const changed = val(111);
+      const h = press(['delete:down', 'wait:600', 'delete:up', 'wait:3000']);
+      assert.ok(h.some((x) => parseInt(x.regs.d0, 16) === 3) && h.some((x) => parseInt(x.regs.d0, 16) === 5), `registered: action 3 and bank 5 load: ${JSON.stringify(h.map((x) => x.regs.d0))}`);
+      log(`  MySet 1 recall: sid 111 ${pm} saved, ${changed} before, ${val(111)} after`);
+      assert.equal(val(111), pm, 'registered recall restores sid 111');
+    });
+    log('- MySet 1..4 on Delete / SCP / REC: unregistered = nothing; registered (flags 3000 + 3004) = stock recall, sid 111 restored (stock key-state condition forced): PASS');
+  }
 
   // 2. Off = stock, in P / S / movie standby
   for (const [n, pre] of [['P', []], ['S', ['switch:mode_dial=2', 'wait:3000', 's1', 'wait:1500']],
@@ -724,9 +764,6 @@ async function testBtnFn() {
   await same('unknown', { sets: { 572: 4001, 573: 1 }, keys: [...DEL, ...SCP] });
   // a release lost to another state leaves the latch set: the next press clears it, so playback stays stock
   // The latch is byte P+252 of the state block P (v0.5.2-test1 crashed on camera with it in the Section 1 extension).
-  const pAddr = (st) => { const h = parseInt(st('read:0x622ca682:2').hex.match(/../g).reverse().join(''), 16);
-    assert.ok(h > 0, 'btn_fn: state block P must exist (sd_loader)'); return 0xa1b00000 + h * 128; };
-  const latchAt = (st) => `0x${(pAddr(st) + 252).toString(16)}`;
   await same('stale_latch', { pre: ['s1', 's2', 'wait:2500', 'play', 'wait:1500'], sets: both, keys: DEL,
     poke: [(st) => `write:${latchAt(st)}=03`] }, { poke: [] });
   // press sets the bit, release clears it; nothing is written into the module blob
@@ -899,7 +936,7 @@ for path, extra in ((${JSON.stringify(IR)}, ['feature_ir_swap']), (${JSON.string
       for (const x of PAGE) st(x);
       const drawn = new Set();
       for (const [sid, list, move] of [[47, STOCK12.filter((v) => v !== 44), 'down'], [49, STOCK12.filter((v) => v !== 44), 'down'], [48, STOCK12, null]]) {
-        const want = [...list.slice(0, -1), ...ACTS, 3200], seen = new Set();
+        const want = [...list.slice(0, -1), ...ACTS, ...MYSETS, 3200], seen = new Set();
         const others = () => [47, 48, 49, 572, 573].filter((n) => n !== sid).map(val), before = others();
         st('trace:0x60d0c550');
         for (let i = 0; i < want.length + 1; i++) {

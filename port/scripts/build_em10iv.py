@@ -730,6 +730,7 @@ TARGETS = {
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
     "peaking_page": ["feature_peaking_page"],
     "btn_fn": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn"],
+    "myset_recall": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
@@ -856,6 +857,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
+    "myset_recall": "feature_myset_recall",   # opt-in experiment (#46), not a variant key
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
@@ -1616,6 +1618,8 @@ def main():
     ap.add_argument("--tl-looks", action="store_true",
                     help="With --release: add feature_tl_looks (#161: looks stay selected in time-lapse movie mode; "
                          "experimental, OFF by default)")
+    ap.add_argument("--myset-recall", action="store_true",
+                    help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
     ap.add_argument("--panapring", action="store_true",
                     help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
                          "On by default for full-art / full-ux in layout v2 from v0.5.2 (camera-tested only with the DJI 15 mm, #127)")
