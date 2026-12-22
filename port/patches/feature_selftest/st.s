@@ -288,19 +288,33 @@ st_sid:
     movhu (a1),d0
     cmp  0,d0
     beq  st_marks
-    call E140_CA_GET_SETTING,[d2,a2],24
-    mov  d0,(L_GOTA,sp)
+    movhu (2,a1),d1               /* property key: read the raw value (index 0), not the display code */
+    cmp  0,d1
+    beq  1f
+    mov  d1,d0
+    mov  0,d1
+    mov  0,a0
+    call E140_PROP_GETTER,[d2,d3],12
+    and  0xffff,d0
+    bra  2f
+1:  call E140_CA_GET_SETTING,[d2,a2],24
+2:  mov  d0,(L_GOTA,sp)
     mov  (L_PTR,sp),a1
     mov  (4,a1),a0                /* record {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes} */
     movhu (a0),d0
     movhu (a1),d1
     cmp  d1,d0
     bne  sid_bad
-    movhu (12,a0),d1              /* list bytes: even, 2..256 */
-    cmp  2,d1
+    movhu (12,a0),d1              /* list bytes: 1..256 */
+    cmp  1,d1
     bcs  sid_bad
     cmp  256,d1
     bhi  sid_bad
+    movhu (14,a0),d0              /* element size */
+    cmp  1,d0
+    beq  sid_bytes
+    cmp  2,d0
+    bne  sid_bad
     btst 1,d1
     bne  sid_bad
     mov  (4,a0),a0
@@ -318,6 +332,18 @@ sid_find:
     add  2,a0
     add  -1,d1
     bne  sid_find
+    bra  sid_bad
+sid_bytes:                        /* u8 list; the offered values are all non-negative */
+    mov  (4,a0),a0
+1:  movbu (a0),d0
+    mov  d1,(L_TMP,sp)
+    mov  (L_GOTA,sp),d1
+    cmp  d1,d0
+    beq  sid_ok
+    mov  (L_TMP,sp),d1
+    inc  a0
+    add  -1,d1
+    bne  1b
 sid_bad:
     mov  1,d0
     bra  sid_report

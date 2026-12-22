@@ -439,7 +439,7 @@ import build_em10iv as b
 cfg = b.load_cfg(); _, _, by = b.check_stock_and_decode(cfg)
 flags = ["video_rot","xpan","movie_log","border","movie_rate","movie_still_fx","exif_name","rec_limit","filename_us",
          "focus_ring","lens_info","ev_iso_step","peaking_page","nf_look","del_yes","movie_s2","sec1_ext","btn_fn","selftest",
-         "crash_log","panapring"]
+         "crash_log","panapring","ir_swap","iso_floor"]
 base = list(b.TARGETS["caduceus_both_full_ux"])
 mods = base + [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in base]
 spec = b.build_modules(cfg, by[0x100]["dec"], mods, film_entry="both")[0]
@@ -474,7 +474,22 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     const onCard = sum.card.some((e) => e.path.toUpperCase() === 'EM10MOD/SELFTEST.TXT');
     return { text: input && fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : null, onCard };
   };
-  const check = (text, runNo, fails) => {
+  // sids this build checks, their storage {property, index}, a valid non-default value and an out-of-range one
+  const SIDS = spec.selftest.sids;
+  if (!process.env.E140_ST_EDITS) assert.deepEqual(SIDS, [572, 573, 789, 878, 880, 172]);
+  const KEY = { 572: [0xecc2, 5], 573: [0xecc2, 3], 789: [0xf231, 0], 878: [0xf5f1, 11], 880: [0xf5f1, 13], 172: [0x9a9a, 0] };
+  const GOOD = { 572: SIDS.includes(880) ? 0x7c05 : 88, 573: SIDS.includes(878) ? 0x7c01 : 44, 789: 1, 878: 1, 880: 1, 172: 1280 };
+  const BAD = { 572: 0x7c0f, 573: 0x7c0f, 789: 5, 878: 99, 880: 7, 172: 512 };
+  const hex8 = (v) => v.toString(16).padStart(8, '0');
+  // sid 172: the setting getter returns a display code, so compare the raw property
+  const get = (st, sid) => sid === 172 ? parseInt(st('call:0x6005e96f:d0=0x9a9a,d1=0,a0=0').d0, 16) & 0xffff
+    : st(`setting:${sid}`).setting.value;
+  const set = (s, st, sid, v) => {
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: KEY[sid][0], d1: KEY[sid][1], a0: 0, a1: v } });
+    st('wait:500');
+    assert.equal(get(st, sid), v, `setting ${sid} not stored`);
+  };
+  const check = (text, runNo, fails, badRanges = fails ? 1 : 0, defaults = !fails) => {
     assert.ok(text, 'SELFTEST.TXT missing');
     const lines = text.split('\r\n').filter(Boolean);
     assert.match(lines[0], new RegExp(`^CADUCEUS SELFTEST RUN ${runNo} BUILD ${process.env.E140_ST_TAG || 'dev'} E140 1\\.1$`), lines[0]);
@@ -483,10 +498,15 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     assert.match(lines.at(-1), new RegExp(`^RESULT pass [0-9a-f]{8} fail ${fails.toString(16).padStart(8, '0')}$`), lines.at(-1));
     for (const want of [/^PASS copied 000001ff$/, /^PASS looks 00040004$/, /^PASS sid 0000023c = 00000c80$/,
       /^PASS sid 0000023d = 00000c80$/, /^INFO crash marks 00000000$/, /^PASS card readback$/]) {
-      if (!fails) assert.ok(lines.some((l) => want.test(l)), `missing ${want} in:\n${text}`);
+      if (defaults) assert.ok(lines.some((l) => want.test(l)), `missing ${want} in:\n${text}`);
     }
-    const n = ranges.length.toString(16).padStart(8, '0'), badN = (fails ? 1 : 0).toString(16).padStart(8, '0');
-    assert.ok(lines.includes(`${fails ? 'FAIL' : 'PASS'} ranges ${n} bad ${badN}`), `range summary:\n${text}`);
+    const n = hex8(ranges.length);
+    assert.ok(lines.includes(`${badRanges ? 'FAIL' : 'PASS'} ranges ${n} bad ${hex8(badRanges)}`), `range summary:\n${text}`);
+    // one line per checked setting, and RESULT counts exactly the PASS / FAIL lines
+    assert.deepEqual(lines.filter((l) => /^(PASS|FAIL) sid /.test(l)).map((l) => parseInt(l.split(' ')[2], 16)), SIDS, text);
+    const [, p, f] = lines.at(-1).match(/pass (\w+) fail (\w+)/);
+    assert.deepEqual([parseInt(p, 16), parseInt(f, 16)],
+      ['PASS ', 'FAIL '].map((w) => lines.filter((l) => l.startsWith(w)).length), `counts:\n${text}`);
     return lines;
   };
 
@@ -520,6 +540,20 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
   const fl = check(bad.text, '00000002', 2).find((l) => l.startsWith('FAIL r'));
   assert.ok(fl.startsWith(`FAIL r${hit.toString(16).padStart(4, '0')} ${ranges[hit][0].slice(2)}+`), fl);
   log(`- one byte changed in RAM: exactly that range fails (${fl}): PASS`);
+
+  const good = await run('values', { after: (st, rerun, s) => { for (const sid of SIDS) set(s, st, sid, GOOD[sid]); rerun(); } });
+  const gl = check(good.text, '00000002', 0, 0, false);
+  for (const sid of SIDS) assert.ok(gl.includes(`PASS sid ${hex8(sid)} = ${hex8(GOOD[sid])}`), `sid ${sid}:\n${good.text}`);
+  log(`- valid non-default values on sids ${SIDS.join(' ')}: all PASS: PASS`);
+  for (const sid of SIDS) {
+    const r = await run(`bad_${sid}`, { after: (st, rerun, s) => {
+      set(s, st, sid, BAD[sid]); rerun();
+      assert.equal(get(st, sid), BAD[sid], `self-test changed setting ${sid}`);
+    } });
+    const l = check(r.text, '00000002', 1, 0).filter((x) => x.startsWith('FAIL '));
+    assert.deepEqual(l, [`FAIL sid ${hex8(sid)} = ${hex8(BAD[sid])}`], r.text);
+    log(`- out-of-range ${BAD[sid]} on sid ${sid}: only that line fails (${l[0]}), value kept: PASS`);
+  }
 
   const none = await run('absent', { input: null });
   assert.equal(none.onCard, false, 'no SELFTEST.TXT must be created');

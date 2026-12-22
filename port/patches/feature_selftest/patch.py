@@ -14,8 +14,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BASE = 0x60020020
 CA_GET_SETTING = 0x60CCC25C
-# (sid, stock validator record {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes}); feature_btn_fn repoints the lists
-SIDS = ((572, 0x604CFF8C), (573, 0x604CFF78))
+PROP_GETTER = 0x6005E96F                  # d0 key, d1 idx, a0 0; lock-free (feature_nf_look uses it)
+# sids whose setting getter returns a display code, not a list value: read the raw property (key, index 0) instead
+RAW_PROP = {172: 0x9A9A}
+# (sid, stock validator record {u16 sid, u16 attr, u32 list, u32 alt, u16 bytes, u16 elem size 1|2}, modules the
+# line needs). Feature modules repoint the record lists (btn_fn actions, border, ir_swap, iso_floor); the list is read
+# from RAM at run time, so the accepted values are whatever this build offers.
+SIDS = ((572, 0x604CFF8C, ()), (573, 0x604CFF78, ()),
+        (789, 0x604D2DE0, ("feature_movie_s2",)),          # Shutter Function, 0/1
+        (878, 0x604D19CC, ("feature_border",)),            # Frame Effect
+        (880, 0x604D1918, ("feature_ir_swap", "feature_btn_fn", "feature_art_ux")),   # IR toggle build only, 0/1
+        (172, 0x604D070C, ("feature_iso_floor",)))         # ISO-Auto Default, sid 6 list from LOW
 TAB_MAX = 320
 MAX_FAIL = 16            # st.s: range FAIL lines printed
 TEXT_MAX = 4095          # st.s RB - 1
@@ -68,16 +77,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     tag = helpers.get("release_tag") or "dev"
     if not re.fullmatch(r"[A-Za-z0-9._+-]{1,48}", tag):
         raise RuntimeError(f"feature_selftest: unusable build tag {tag!r}")
-    sids = "\n".join(f"    .short {s}, 0\n    .long {rec:#x}" for s, rec in SIDS)
+    checked = [(s, rec) for s, rec, need in SIDS if set(need) <= set(selected)]
+    sids = "\n".join(f"    .short {s}, {RAW_PROP.get(s, 0):#x}\n    .long {rec:#x}" for s, rec in checked)
     src = (HERE / "st.s").read_text().replace("@BUILD@", tag).replace("@SIDS@", sids)
-    for sid, rec in SIDS:
+    for sid, rec in checked:
         if struct.unpack_from("<H", main_dec, rec - BASE)[0] != sid:
             raise RuntimeError(f"feature_selftest: validator record {sid} at {rec:#x} is not stock")
     ram, svc = cfg["ram_slots"], cfg["services"]
     syms = {
         "E140_COPIED": ram["copied_bitmask"], "E140_MALLOC": svc["malloc"], "E140_FREE": svc["free"],
         "E140_FOPEN": svc["fopen"], "E140_FCLOSE": svc["fclose"], "E140_FREAD": svc["fread"],
-        "E140_FWRITE": svc["fwrite"], "E140_CA_GET_SETTING": CA_GET_SETTING,
+        "E140_FWRITE": svc["fwrite"], "E140_CA_GET_SETTING": CA_GET_SETTING, "E140_PROP_GETTER": PROP_GETTER,
         # placeholders; finalize() links the real sd_loader labels
         "E140_LOOKS_CHECK": 0x605B1900,
         "E140_NEXT": 0x61228C00 if "feature_crash_log" in selected else 0x605B1900,
@@ -135,13 +145,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         table = struct.pack("<I", len(rows)) + b"".join(struct.pack("<4I", *r) for r in rows)
         table = table.ljust(4 + 16 * TAB_MAX, b"\0")
         # worst case report: header + fixed lines + every range failing + sid lines + readback + RESULT
-        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(SIDS) * 32 + 40 + 60
+        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60
         if worst > TEXT_MAX:
             raise RuntimeError(f"feature_selftest: report could reach {worst} B")
         mine[0]["new"] = (linked[:tab - at] + table).hex()
         meta["ranges"] = [[f"0x{a:08x}", 4 * n, f"0x{s:08x}", f"0x{t:08x}"] for a, n, s, t in rows]
         meta["skipped"] = skipped
         meta["table"] = f"0x{tab:08x}"
+        meta["sids"] = [s for s, _rec in checked]
         return all_edits
 
     return {
