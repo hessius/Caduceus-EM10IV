@@ -838,6 +838,10 @@ TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
+# #164 part 2: playback look name (opt-in) needs sd_loader + art_ux + sec6_ext: built on the full-ux stack (also makes
+# --from-edits accept recipes that carry it).
+TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
