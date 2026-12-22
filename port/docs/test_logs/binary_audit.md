@@ -98,6 +98,35 @@
 | `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 
+### Target `iso_floor` (feature_iso_floor)
+- **Package:** `firmware/builds/iso_floor/E140_iso_floor.pkg.bin` (`26,214,400` B, SHA-256 `a31e8b3228dd84552c9a88d32e698bd28e1395af683fe311b5ec7f0d74da8e75`)
+- **Edits:** `3` spans, `5` bytes modified in `0x100` (`0` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x604d0710..0x604d0714` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 value list -> 0x604cd43e (sid 6 list from LOW) |
+| `0x604d0714..0x604d0718` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 display list -> 0x604b23e0 (sid 6 labels from LOW) |
+| `0x604d0718..0x604d071a` | 2 | 1 | `allowlisted_hook_or_data` | #42 sid 172 list size 22 -> 23 entries |
+
+### Target `tl_looks` (feature_tl_looks)
+- **Package:** `firmware/builds/tl_looks/E140_tl_looks.pkg.bin` (`26,214,400` B, SHA-256 `bdd70333e6ee73156ef446c602de64d8b5f199b46da6b3f2d45c356dc5690af1`)
+- **Edits:** `8` spans, `8` bytes modified in `0x100` (`0` B in proven section tails, `8` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x6044832e..0x6044832f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 8 -> 8 (was -> 1) |
+| `0x60448332..0x60448333` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 9 -> 9 (was -> 1) |
+| `0x60448336..0x60448337` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 10 -> 10 (was -> 1) |
+| `0x6044833a..0x6044833b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 11 -> 11 (was -> 1) |
+| `0x6044833e..0x6044833f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 12 -> 12 (was -> 1) |
+| `0x60448342..0x60448343` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 13 -> 13 (was -> 1) |
+| `0x6044834a..0x6044834b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 15 -> 15 (was -> 1) |
+| `0x6044834e..0x6044834f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 16 -> 16 (was -> 1) |
+
 ### Target `focus_ring` (feature_sec6_ext, feature_focus_ring)
 - **Package:** `firmware/builds/focus_ring/E140_focus_ring.pkg.bin` (`26,214,400` B, SHA-256 `1cf54d9ad29615f2e599e575073af15ced8fd2397225cbaf56e3fe58fd2dc32b`)
 - **Edits:** `4` spans, `33` bytes modified in `0x100` (`28` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -6556,9 +6585,9 @@
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
-### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `75195fed824c95e2630b8bd97e1a3a287f309efc4c94fc7950ecf7df9476a35c`)
-- **Edits:** `601` spans, `70193` bytes modified in `0x100` (`68013` B in proven section tails, `9994` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks)
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `d4cb38ad140ae70f7d7911860c5fe96ede2421333e2a336f11616ae6e0b2463e`)
+- **Edits:** `612` spans, `70206` bytes modified in `0x100` (`68013` B in proven section tails, `10012` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -7136,6 +7165,17 @@
 | `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
 | `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
 | `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
+| `0x604d0710..0x604d0714` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 value list -> 0x604cd43e (sid 6 list from LOW) |
+| `0x604d0714..0x604d0718` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 display list -> 0x604b23e0 (sid 6 labels from LOW) |
+| `0x604d0718..0x604d071a` | 2 | 1 | `allowlisted_hook_or_data` | #42 sid 172 list size 22 -> 23 entries |
+| `0x6044832e..0x6044832f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 8 -> 8 (was -> 1) |
+| `0x60448332..0x60448333` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 9 -> 9 (was -> 1) |
+| `0x60448336..0x60448337` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 10 -> 10 (was -> 1) |
+| `0x6044833a..0x6044833b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 11 -> 11 (was -> 1) |
+| `0x6044833e..0x6044833f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 12 -> 12 (was -> 1) |
+| `0x60448342..0x60448343` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 13 -> 13 (was -> 1) |
+| `0x6044834a..0x6044834b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 15 -> 15 (was -> 1) |
+| `0x6044834e..0x6044834f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 16 -> 16 (was -> 1) |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |

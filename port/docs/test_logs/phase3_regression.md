@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T23:39:31.593Z
+**Date:** 2026-12-22T00:11:27.432Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: c07de1ea7bd57fb58c4434deb5a35a56aba530fa21c500894744a3598de5f661
-- Build 2 SHA256SUMS hash: c07de1ea7bd57fb58c4434deb5a35a56aba530fa21c500894744a3598de5f661
+- Build 1 SHA256SUMS hash: bf67f9d4fbd30b56faac5dc3d33454b61f4ecf9e4b32a0c84ebfd5607677061b
+- Build 2 SHA256SUMS hash: bf67f9d4fbd30b56faac5dc3d33454b61f4ecf9e4b32a0c84ebfd5607677061b
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 54 targets (PASS)
-- clr aN instructions: 0 (PASS across 54 targets)
-- OE re-parse & checksum: PASS across 54 targets
+- Inter-section gap bytes: 0 across all 56 targets (PASS)
+- clr aN instructions: 0 (PASS across 56 targets)
+- OE re-parse & checksum: PASS across 56 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T23:41:45.025Z
+**Date:** 2026-12-22T00:13:43.591Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -44,6 +44,12 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 4d. feature_del_yes (#155: single Erase default Yes, All Erase stays No)
 - del_yes: PASS (bytes ca04; single Erase + OK erased the JPG; All Erase + OK kept it) (emulator-only)
+
+## 4i. feature_iso_floor (#42: ISO-Auto Default offers LOW)
+- iso_floor: PASS (record bytes; Default one step below 200 = LOW, raw Sv 1280; stock wraps to 25600; Upper Limit list stock) (emulator-only)
+
+## 4j. feature_tl_looks (#161: looks survive sid 1438 = 4)
+- tl_looks: PASS (map: 8 bytes differ; 8..13/15/16 kept at sid 1438 = 4, Diorama 14 and others -> 1; stock all -> 1) (emulator-only)
 
 ## 4e. feature_movie_s2 (#156: shutter always the movie trigger in Video mode; bytes only, om-emu cannot record)
 - movie_s2 Off (789 = 1): stock registration 0,0,0 / 2,3,11: PASS
@@ -207,7 +213,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T23:41:45.025Z
+**Date:** 2026-12-22T00:13:43.591Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -273,7 +279,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T23:41:45.025Z
+**Date:** 2026-12-22T00:13:43.591Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -337,7 +343,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-21T23:41:45.025Z
+**Date:** 2026-12-22T00:13:43.591Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -445,6 +451,7 @@ Generating canonical LOOKS.BIN fixtures...
 - feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)
 - feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**
 - feature_filename_us (#42: Edit Filename list ...XYZ_ + counts 38, padding byte unread): **PASS**
+- feature_iso_floor (#42 --iso-floor) and feature_tl_looks (#161 --tl-looks): **PASS** (emulator-only)
 - safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**
 - feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**
 - feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**
