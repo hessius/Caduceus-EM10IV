@@ -2,7 +2,7 @@
  *
  * Placement: Section 7 free tail 0x61378c80 .. <0x61378fe0 (max 864 B).
  * Rules: zero clr aN; zero writes into .text; preserve caller ABI at every hook.
- * Live view (#113, ENABLE_LV_BLOOM): stills-LV jobs (type 0x0030) whose look/Glow row
+ * Live view (#113, ENABLE_LV_BLOOM = build option --lv-bloom): stills-LV jobs (type 0x0030) whose look/Glow row
  * resolves to Bloom get job+16 |= 0x80, so the stock LV Soft Focus entry (job classes
  * 4..8, 0x6036ae94, Combiner 12) previews the glow. Clarity is invisible on C12 (w=1024)
  * and halation/grain are CPU/still passes, so neither runs in live view.

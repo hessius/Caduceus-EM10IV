@@ -183,6 +183,10 @@ JMP_TEMPLATES = {
     0x60314C39: ("movie recorder kind pm 106 test -> movie_rate mr_k",
                  "extbu d2\n cmp 106,d2\n bne 0x60314c42",
                  "extbu d2\n cmp 106,d2\n beq 1f\n jmp 0x60314c42\n1:\n jmp 0x60314c3e"),
+    # lv_bloom_jitter.md (feature_lv_bloom): stills live-view rate, change check. d0 and flags are dead at the resume.
+    0x6031871A: ("live-view rate change check -> movie_rate mr_c",
+                 "mov (16,sp),d0\n mov d0,(0x62669390)",
+                 "mov (16,sp),d0\n mov d0,(0x62669390)\n jmp 0x60318722"),
     0x60DEAF1E: ("label_by_value -> hookA",
                  "movhu (a3),d0\n cmp 1,d0\n beq 0x60deaf48",
                  "movhu (a3),d0\n cmp 1,d0\n bne 1f\n jmp 0x60deaf48\n1:\n jmp 0x60deaf24"),

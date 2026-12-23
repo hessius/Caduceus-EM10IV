@@ -1547,6 +1547,16 @@
       "sound": "0x60314c52",
       "user_sid_get": "0x602dae6e"
     },
+    "lv_bloom_rate": {
+      "note": "lv_bloom_jitter.md (feature_lv_bloom, code in feature_movie_rate): frame_skip_decide 0x60318674 after the stock change check 0x6031a666, `mov (16,sp),d0; mov d0,(0x62669390)`; mr_c sets (29,sp) when the live-view Bloom state changed. `last` = state byte in alignment padding of the stock statics (no reference in the image). emulator-only",
+      "site": "0x6031871a",
+      "length": 8,
+      "stock_hex": "5810fc8190936662",
+      "resume": "0x60318722",
+      "mode": "0x62669390",
+      "last": "0x62669395",
+      "only_with": "feature_lv_bloom"
+    },
     "crash_log_nmi": {
       "site": "0x60059aab",
       "resume": "0x60059ac5",
