@@ -36,10 +36,11 @@
 	.equ SID_SCP,    573
 	.equ VAL_OFF,    3200
 	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
-	.equ P_BDR_PREV,  253                /* u8 in P: border style before the Border action turned it off */
 	.equ PREV_KEY,    0xF5F1             /* 25-byte per-ART settings array; idx 15 has no sid (FACTS.md) */
 	.equ LOOK_PREV_IDX, 15              /* sid 111 UI index + 1 before the Log action, 0 = none */
 	.equ PICMODE_KEY, 0x9481             /* live picture mode (pm): ART filters are >= 100 */
+	.equ BDR_PREV_IDX, 14                /* border style before the Border action turned it off, 0 = none */
+	.equ BDR_DEFAULT, 10                 /* White +1, the menu's first step (1..5 = Black, 10..6 = White) */
 	.equ VAL_BORDER,  0x7C01             /* Caduceus action values (not in any stock function table) */
 	.equ VAL_LOG,     0x7C02
 	.equ VAL_LOOK_NEXT, 0x7C03
@@ -210,20 +211,33 @@ bf_dispatch:
 	call	E140_CA_SET_SETTING,[d2,a2],20
 	bra	.Lmark
 .Lborder:
+	/* ART looks only: elsewhere (picture modes, Color Creator) nothing is drawn, so the press stays stock */
+	mov	PICMODE_KEY,d0
+	clr	d1
+	mov	0,a0
+	call	E140_PROP_GETTER,[d2,d3],12
+	extbu	d0
+	cmp	100,d0
+	bcs	.Lstock
 	mov	SID_BORDER,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
-	mov	(4,sp),a0
 	cmp	0,d0
 	beq	1f
-	movbu	d0,(P_BDR_PREV,a0)
+	mov	d0,a1
+	mov	PREV_KEY,d0
+	mov	BDR_PREV_IDX,d1
+	mov	0,a0
+	call	E140_PROP_SETTER,[d2,d3,a2,a3],40
 	mov	0,d1
 	bra	.Lset_border
-1:	movbu	(P_BDR_PREV,a0),d1
+1:	mov	BDR_PREV_IDX,d1
+	call	bf_prev_get,[],0
+	mov	d0,d1
 	cmp	0,d1
 	beq	2f
 	cmp	11,d1
 	bcs	.Lset_border                 /* feature_border styles 1..10 */
-2:	mov	1,d1
+2:	mov	BDR_DEFAULT,d1
 .Lset_border:
 	mov	SID_BORDER,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20

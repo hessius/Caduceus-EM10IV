@@ -1114,11 +1114,27 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       put(572, 0x7c01); put(573, 0x7c01);
       st('SET:878=3'); st('wait:300');
       assert.equal(val(878), 3, 'border style 3 set');
+      // The SET token refuses the SET token for sid 111: call ca_set_setting itself, which rebuilds as a menu choice does
+      const sel = (sid, v) => { s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: sid, d1: v }, limit: 50000000 }); st('wait:700'); };
       const seq = [];
-      for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(878), h, st('read:0x61bfe2cc:2').hex]); }
-      log(`  border action P: ${JSON.stringify(seq)}`);
-      assert.deepEqual(seq.map((x) => x[0]), [0, 3, 0, 3], 'Border action: Delete / SCP toggle sid 878 off and back to the previous style');
+      const pass = (keys) => { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; return [val(878), h, st('read:0x61bfe2cc:2').hex]; };
+      // P picture mode: nothing is drawn there, so the press is stock and 878 stays
+      assert.ok(val(111) < 8, 'starts in a picture mode');
+      const p = pass(DEL);
+      assert.ok(p[0] === 3 && p[1] > 0, `Border in P must pass Delete to stock: ${p}`);
+      for (const x of ['menu', 'menu', 'wait:600']) st(x);
+      // ART look, fresh state (no saved style): on = White +1, off, on again = the same style
+      sel(111, 8); st('SET:878=0'); st('wait:500');
+      const tag = () => st(`read:0x${(pAddr(st) + 250).toString(16)}:2`).hex;
+      for (const keys of [DEL, DEL, SCP]) seq.push(pass(keys));
+      log(`  border action ART: ${JSON.stringify(seq)}, saved ${st('read:0x6250cc21:1').hex}, LV tag ${tag()}`);
+      assert.deepEqual(seq.map((x) => x[0]), [10, 0, 10], 'Border action: default White +1, off, back on');
+      assert.equal(st('read:0x6250cc21:1').hex, '0a', 'style kept in 0xF5F1[14]');
       assert.ok(seq.every((x) => x[1] === 0 && x[2] === '0051'), 'Border action: stock Delete / SCP handlers must not run, live view stays (0x5100)');
+      // a manually chosen style comes back
+      st('SET:878=3'); st('wait:300');
+      assert.deepEqual([pass(SCP)[0], pass(DEL)[0]], [0, 3], 'Border action restores style 3');
+      sel(111, 1);
       put(572, 0x7c02);
       const v111 = val(111);
       for (const k of DEL) st(k);
@@ -1133,8 +1149,6 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       assert.equal(st('read:0x61bfe2cc:2').hex, '0053', 'movie standby kept');
       if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = stock');
       // previous look kept as index + 1 in 0xF5F1[15] (byte 0x6250cc22): every kind of look comes back
-      // Video standby refuses the SET token for sid 111: call ca_set_setting itself, which rebuilds as a menu choice does
-      const sel = (sid, v) => { s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: sid, d1: v }, limit: 50000000 }); st('wait:700'); };
       const prevLook = () => st('read:0x6250cc22:1').hex;
       const press = () => { for (const k of DEL) st(k); return val(111); };
       for (const start of [7, 8, 21, 0, 5]) {
@@ -1151,8 +1165,18 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       sel(111, 2);
       assert.equal(press(), 1, 'Log with no saved look goes to Natural');
       sel(111, 0);
+      // Border in movie standby: stock press, 878 unchanged (ART look too)
+      put(572, 0x7c01);
+      for (const look of [1, 8]) {
+        sel(111, look);
+        const b0 = val(878);
+        for (const k of DEL) st(k);
+        assert.equal(val(878), b0, `Border in Video (look ${look}) must not change 878`);
+        for (const x of ['menu', 'menu', 'wait:600']) st(x);
+      }
+      sel(111, 0);
     });
-    log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
+    log('- test2 actions: Border on ART only (P / Video pass to stock), default 10, previous style in 0xF5F1[14]; Log restores any previous look (7, 8, 21, 0, 5), Video only: PASS');
   }
   // English labels (art_ux + btn_fn, all actions + MySet save); the card is blank, so no LOOKS.BIN
   await withEmuSession('btn_fn_labels', [LBL], {}, async (s) => {
