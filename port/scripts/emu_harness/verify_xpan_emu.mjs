@@ -39,7 +39,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-xpan-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'xpan.json');
 const BASE = process.env.E140_EDITS_BASE || path.join(TMP, 'base.json');

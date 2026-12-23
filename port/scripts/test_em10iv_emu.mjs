@@ -23,7 +23,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const BUILD_DIR = path.join(ROOT, 'firmware/builds');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
@@ -2057,14 +2057,14 @@ async function testEntrypointMatrix() {
   }
   for (const line of ccVer.stdout.trim().split('\n')) log(`  ${line}`);
   log('- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)');
-  // #114: section-load gates. COPIED bit 8 cleared -> hooked paths must run stock code only.
+  // #114: section-load gates. READY bit 8 cleared -> hooked paths must run stock code only.
   const gateVer = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },
   });
   if (gateVer.status !== 0) {
     throw new Error(`verify_section_gate_emu failed:\n${gateVer.stdout}\n${gateVer.stderr}`);
   }
-  log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)');
+  log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 not READY, feature path after; S1/S2 PASS** (emulator-only)');
   // #38 Tier 0: --sharp-off (feature_sharp_off) on the full-art build: capture Sharpness -5 only with a look.
   const sharpVer = runCmd('node', ['port/scripts/emu_harness/verify_sharp_off_emu.mjs'], { timeout: 600000 });
   if (sharpVer.status !== 0) {

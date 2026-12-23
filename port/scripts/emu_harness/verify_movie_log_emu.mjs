@@ -23,11 +23,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-movielog-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'movie_log.json');
 const SITE = 0x6031c64e, MAPPER = 0x603570f3, GAMMA_SELECT = 0x603bb8fd;
-const COPIED_HI = 0xa272e475;
+const READY_HI = 0xa272e471;
 const CURVE_STD = 0x604ef3a8, CURVE_FLAT = 0x604f57a8, CURVE_LOG = 0x604f59a8;
 const hex = (n) => `0x${n.toString(16)}`;
 
@@ -90,7 +90,7 @@ function runCase(s, c, closed, savedCopied) {
   rec[13] = 0xaa;                       // result byte (stock always writes it)
   rec[32] = pm;
   const mem = [['scratch', A.toString('hex')], ['scratch+0x200', rec.toString('hex')]];
-  if (closed) mem.push([hex(COPIED_HI), (parseInt(savedCopied, 16) & 0xfe).toString(16).padStart(2, '0')]);
+  if (closed) mem.push([hex(READY_HI), (parseInt(savedCopied, 16) & 0xfe).toString(16).padStart(2, '0')]);
   const r = s.input({
     type: 'debug', op: 'call', fn: SITE, frame: [0x20, 4],
     regs: { a0: 'scratch', a1: 'scratch+0x20d', d1: 0x11223344, d2: 0x55667788, d3: 0x99aabbcc, a2: 0x0badf00d, a3: 0x0cafe000 },
@@ -106,10 +106,10 @@ async function matrix(patch, label) {
   const s = await openSession({ model: 'E140', patch, say: () => {} });
   try {
     assert.equal(s.step('wait:600').ok, true);
-    const savedCopied = s.step(`read:${hex(COPIED_HI)}:1`).hex;
+    const savedCopied = s.step(`read:${hex(READY_HI)}:1`).hex;
     const open = CASES.map((c) => runCase(s, c, false, savedCopied));
     const closed = null;
-    assert.equal(s.step(`read:${hex(COPIED_HI)}:1`).hex, savedCopied, `${label}: COPIED not restored`);
+    assert.equal(s.step(`read:${hex(READY_HI)}:1`).hex, savedCopied, `${label}: READY not restored`);
     let chain = null;
     if (!patch.length) chain = stockChain(s);
     const sum = s.close();

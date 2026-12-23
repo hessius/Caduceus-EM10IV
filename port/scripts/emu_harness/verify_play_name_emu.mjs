@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 const edits=process.argv[2];
 const meta=JSON.parse(fs.readFileSync(edits,'utf8')).play_name;
-const { openSession } = await import(new URL('../../../refs/om-emu/emu/host/session.mjs', import.meta.url).pathname);
+const { openSession } = await import(new URL('./e140_session.mjs', import.meta.url).pathname);
 const stopQueue=[], stopReads=[];
 const s = await openSession({ model:'E140', patch:[edits], say:()=>{}, atStop:(rec)=>{ if (rec?.token?.startsWith('read:')) { const m=/"hex":"([0-9a-f]+)"/.exec(JSON.stringify(rec)); stopReads.push(m?m[1]:JSON.stringify(rec).slice(0,300)); } return stopQueue.shift() ?? 'resume'; }, out:path.join(os.tmpdir(),'e140_play_name') });
 const st=(t)=>{ const r=s.step(t); if(!r.ok) throw new Error(`${t}: ${JSON.stringify(r).slice(0,400)}`); return r; };

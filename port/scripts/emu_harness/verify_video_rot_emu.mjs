@@ -4,7 +4,7 @@
  *
  * om-emu records no movie and does not run the orientation module (its statics stay 0 after boot), so every
  * check drives the real code with debug calls, after a full boot of the patched image. "Stock" = the same
- * site with the section gate closed (COPIED bit 8 cleared): the gate then runs the relocated stock bytes, which
+ * site with the section gate closed (READY bit 8 cleared): the gate then runs the relocated stock bytes, which
  * section_gate.py proved re-assemble to the site's stock bytes.
  *
  *  S  REC_START: dispatcher 0x603e0eec entered at the hook site 0x603e0f40 with a0 = the real table entry (id 2),
@@ -33,7 +33,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-videorot-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'rot.json');
 const hex = (n) => `0x${(n >>> 0).toString(16)}`;
@@ -46,7 +46,7 @@ const SER = 0x61308ab6, M_SITE = 0x61308ad0;
 const LATCH = 0x6203c8ba, MUTE = 0x6203c89c, STATE = 0x6203c8a0, TABLE = 0x61b21834;
 const RAM0 = 0x6203c8b0, RAM_LEN = 0x10;        // latch neighbourhood checked byte for byte
 const REC = 0x6122bf00;                          // fake-callee record (unused Sec 6 ext flash; RAM in om-emu; restored)
-const COPIED_HI = 0xa272e475;
+const READY_HI = 0xa272e471;
 const ID = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000];
 const N = (v) => v >>> 0;
 const expectMatrix = (code, w, h) => ({
@@ -108,7 +108,7 @@ for (const [site, exp] of [[D_SITE, 'f82004f0f4'], [M_SITE, 'fad090004304']]) {
   const e = spec.edits.find((x) => Number(x.addr) === site);
   assert.ok(e && e.expect === exp, `hook ${hex(site)} missing or not stock-expecting`);
   gates[site] = Number(/section gate (0x[0-9a-f]+)/.exec(e.why)?.[1]);
-  assert.ok(spec.edits.find((x) => Number(x.addr) === gates[site])?.new.startsWith('fe0275e472a201'), `gate for ${hex(site)} missing`);
+  assert.ok(spec.edits.find((x) => Number(x.addr) === gates[site])?.new.startsWith('fe0271e472a201'), `gate for ${hex(site)} missing`);
 }
 console.log(`[PASS] bytes: stubs ${stub.addr} (${stub.new.length / 2} B); gates ${Object.entries(gates).map(([s, g]) => `${hex(+s)}->${hex(g)}`).join(', ')}`);
 
@@ -124,8 +124,8 @@ const neighbours = (latch) => {
 };
 try {
   assert.equal(s.step('wait:1500').ok, true);
-  const copied = parseInt(s.step(`read:${hex(COPIED_HI)}:1`).hex, 16);
-  const gateMem = (open) => (open ? [] : [[hex(COPIED_HI), (copied & 0xfe).toString(16).padStart(2, '0')]]);
+  const copied = parseInt(s.step(`read:${hex(READY_HI)}:1`).hex, 16);
+  const gateMem = (open) => (open ? [] : [[hex(READY_HI), (copied & 0xfe).toString(16).padStart(2, '0')]]);
   const call = (q) => {
     const r = s.input({ type: 'debug', op: 'call', restore: true, ...q });
     assert.equal(r.debug?.ok, true, r.debug?.error?.message || JSON.stringify(r.debug).slice(0, 400));

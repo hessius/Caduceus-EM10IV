@@ -34,7 +34,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-crashlog-'));
