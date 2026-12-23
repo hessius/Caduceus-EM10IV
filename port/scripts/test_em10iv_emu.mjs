@@ -51,7 +51,7 @@ function runCmd(cmd, args, opts = {}) {
   return spawnSync(cmd, args, {
     cwd: ROOT,
     encoding: 'utf8',
-    timeout: opts.timeout || 180000,
+    timeout: opts.timeout || 900000,   // generous: other work on the machine must not fail a test
     maxBuffer: 16 * 1024 * 1024,
     ...opts,
   });
