@@ -2539,6 +2539,22 @@ async function testTlLooks() {
   log('- tl_looks: PASS (map: 8 bytes differ; 8..13/15/16 kept at sid 1438 = 4, Diorama 14 and others -> 1; stock all -> 1) (emulator-only)');
 }
 
+async function testLensCorr() {
+  log('\n## Lens correction button (feature_lens_corr, --lens-corr)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_lens_corr_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_lens_corr_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Lens correction button (`feature_lens_corr`, `--lens-corr`): button action, value lists, live view and photo hooks, live view sign PASS** (emulator-only)');
+}
+
+async function testScreenshot() {
+  log('\n## Screenshot button (feature_screenshot, --screenshot)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_screenshot_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -2575,6 +2591,8 @@ const TESTS = [
   ['testPanapring', testPanapring],
   ['testSec1Probe', testSec1Probe],
   ['testLvBloom', testLvBloom],
+  ['testLensCorr', testLensCorr],
+  ['testScreenshot', testScreenshot],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -2585,7 +2603,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testScreenshot'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -2651,6 +2669,8 @@ async function main() {
     log('- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)');
     log('- #166 live-view Bloom (`--lv-bloom`): Bloom 30 fps like stock Soft Focus, option off = no preview pass: **PASS** (emulator-only)');
     log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
+    log('- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)');
+    log('- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 
