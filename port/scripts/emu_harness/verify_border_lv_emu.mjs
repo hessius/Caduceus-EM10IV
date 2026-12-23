@@ -23,7 +23,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS_BORDER = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_border/edits.json');
 const EDITS_MAX = process.env.E140_EDITS_MAX || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_max/edits.json');

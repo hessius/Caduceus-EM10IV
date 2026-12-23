@@ -1,0 +1,23 @@
+/**
+ * om-emu openSession() for E140 with section 9 marked READY (emulator-only).
+ *
+ * om-emu runs the section copies (COPIED 0xa272e474 = 0x1ff) but of the stock wait_section_loaded calls only
+ * wait(1) takes effect there: READY 0xa272e470 stays 0x00000001. The section gates test READY bit 8
+ * (byte 0xa272e471 bit 0), so without this every gate would stay closed. On the camera USRSTART5 calls
+ * wait(9) during boot (analysis/guess). Boot code run inside openSession still sees the gates closed.
+ */
+import assert from 'node:assert/strict';
+import { openSession as omOpenSession } from '../../../refs/om-emu/emu/host/session.mjs';
+
+export * from '../../../refs/om-emu/emu/host/session.mjs';
+
+export const READY_HI = 0xa272e471;
+
+export async function openSession(opts) {
+  const s = await omOpenSession(opts);
+  if (opts.model === 'E140') {
+    const r = s.step(`write:0x${READY_HI.toString(16)}=01`);
+    assert.equal(r.ok, true, `mark section 9 READY: ${r.error}`);
+  }
+  return s;
+}

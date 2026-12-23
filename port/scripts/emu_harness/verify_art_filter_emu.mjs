@@ -29,7 +29,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const ART_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_art_filter/edits.json');
 const TEST_CARD = tp('e140_test_card.bin');
