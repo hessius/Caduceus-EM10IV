@@ -1595,6 +1595,78 @@
       "callee": "0x6005e96f",
       "only_with": "feature_panapring",
       "note": "feature_panapring: wrap AE prop_getter(0x80ca) in A/M/C(A/M) with Panasonic ring Av"
+    },
+    "lens_corr_live": {
+      "site": "0x601f8b21",
+      "resume": "0x601f8b26",
+      "length": 5,
+      "stock_hex": "c805cc9200",
+      "extra_sites": [
+        { "site": "0x60f34f3c", "length": 4 },
+        { "site": "0x6119d3b0", "length": 12 },
+        { "site": "0x611a9fe8", "length": 12 },
+        { "site": "0x611b86fc", "length": 12 },
+        { "site": "0x611b89cc", "length": 12 },
+        { "site": "0x604cd5c4", "length": 336 },
+        { "site": "0x604cff2c", "length": 12 },
+        { "site": "0x604cff40", "length": 12 },
+        { "site": "0x604cff54", "length": 12 },
+        { "site": "0x604cff68", "length": 12 },
+        { "site": "0x604cff7c", "length": 12 },
+        { "site": "0x604cff90", "length": 12 },
+        { "site": "0x604cffa4", "length": 12 },
+        { "site": "0x604cffb8", "length": 12 },
+        { "site": "0x604cffcc", "length": 12 },
+        { "site": "0x604cffe0", "length": 12 },
+        { "site": "0x604cfff4", "length": 12 },
+        { "site": "0x604d0008", "length": 12 }
+      ],
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: live view distortion data: no change while the switch is off; button action 28, menu and help rows of function 285; value lists of the button settings and their records"
+    },
+    "lens_corr_dist": {
+      "site": "0x603f802a",
+      "resume": "0x603f802f",
+      "length": 5,
+      "stock_hex": "f042f8e007",
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: photo and raw development: distortion off while the switch is off"
+    },
+    "lens_corr_ca": {
+      "site": "0x603f809b",
+      "resume": "0x603f80a0",
+      "length": 5,
+      "stock_hex": "f042f8e020",
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: photo and raw development: colour fringe correction off while the switch is off"
+    },
+    "screenshot_key_filter": {
+      "site": "0x602d70b4",
+      "resume": "0x602d70bb",
+      "length": 7,
+      "stock_hex": "dd5c4103008008",
+      "callee": "0x6030b210",
+      "extra_sites": [
+        { "site": "0x6119d44c", "length": 12 },
+        { "site": "0x611aa084", "length": 12 },
+        { "site": "0x611b8780", "length": 12 },
+        { "site": "0x611b8a50", "length": 12 },
+        { "site": "0x604cd5c4", "length": 336 },
+        { "site": "0x604cff2c", "length": 12 },
+        { "site": "0x604cff40", "length": 12 },
+        { "site": "0x604cff54", "length": 12 },
+        { "site": "0x604cff68", "length": 12 },
+        { "site": "0x604cff7c", "length": 12 },
+        { "site": "0x604cff90", "length": 12 },
+        { "site": "0x604cffa4", "length": 12 },
+        { "site": "0x604cffb8", "length": 12 },
+        { "site": "0x604cffcc", "length": 12 },
+        { "site": "0x604cffe0", "length": 12 },
+        { "site": "0x604cfff4", "length": 12 },
+        { "site": "0x604d0008", "length": 12 }
+      ],
+      "only_with": "feature_screenshot",
+      "note": "feature_screenshot: takes the key events of a Screenshot button out; menu and help rows of function 3265; value lists of the button settings and their records"
     }
   },
   "ui": {

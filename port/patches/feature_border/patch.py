@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import importlib.util
 import struct
 
 SID_BORDER = 878
@@ -100,6 +101,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     }
 
     src = (Path(__file__).resolve().parent / "border.s").read_text()
+    if "feature_lens_corr" in helpers.get("selected_modules", ()):   # its sign in live view shares widget 29 with the border
+        spec = importlib.util.spec_from_file_location("lens_corr_patch", Path(__file__).resolve().parents[1] / "feature_lens_corr/patch.py")
+        lens_corr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(lens_corr)
+        src = lens_corr.with_sign(src)
     # size at the aligned base: the .balign padding before the data depends on it
     sized, _ = assemble_asm(src, (reloc.cursor + reloc.align - 1) & ~(reloc.align - 1), syms, audit=False)
     code_at = reloc.allocate("feature_border", len(sized))
