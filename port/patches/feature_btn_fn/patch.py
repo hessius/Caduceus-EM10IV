@@ -40,7 +40,7 @@ PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
 PICKER_PAGES = {572: 0x611B8BB0, 573: 0x611B8BCC}   # 28 B {u16 id, u16 names, u16 icons, u16 help, title, names, icons, help, ..}
 # Caduceus actions (test 2): value -> (module that must be selected, stock label string id). Values below 0x8000 (u16 settings).
 # The stock label ids below are used only without feature_art_ux; with it, the English strings of labels.py (ids 0x7FD0..).
-VAL_IR = 0x7C05
+VAL_BORDER, VAL_IR = 0x7C01, 0x7C05
 ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 767 = "Frame Effect"
            0x7C02: ("feature_movie_log", 636),       # movie Log on/off (sid 111 index 2); 636 = "Flat & Muted"
            0x7C03: ("feature_caduceus", 2122),       # next look; 2122 = "Next" + glyph @A016@
@@ -95,7 +95,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     saves = MYSET_SAVES if "feature_myset_save" in selected else {}
     if saves and not mysets:
         raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
-    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else []) + list(saves)
+    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -173,7 +173,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     src = f"\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
-    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5, "E140_ME_BUSY": 0x60CC9ECF,
+    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
+            "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]

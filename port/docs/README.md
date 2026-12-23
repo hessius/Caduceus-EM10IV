@@ -10,6 +10,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md) | v0.5.2 Section 1 extension: evidence, camera boot probe, how to read it |
 | [v0.5.2_camera_checklist.md](v0.5.2_camera_checklist.md) | v0.5.2 camera tests (test1) |
 | [v0.5.2_plan.md](v0.5.2_plan.md), [v0.5.2_buttons.md](v0.5.2_buttons.md), [v0.5.2_rec_delete_actions.md](v0.5.2_rec_delete_actions.md), [v0.5.2_exif_recipe.md](v0.5.2_exif_recipe.md) | v0.5.2 plan (start here) and its research |
+| [lv_bloom_jitter.md](lv_bloom_jitter.md) | Live-view jitter with Glow = Bloom (#166): cause, fix, `--lv-bloom` option, camera checklist |
 | [architecture.md](architecture.md) | Module layout and data flow |
 | [known_issues.md](known_issues.md) | Open and fixed issues |
 | [hardware_release_checklist.md](hardware_release_checklist.md) | Camera gate for a release; results go in [test_logs/phase4_hardware.md](test_logs/phase4_hardware.md) |

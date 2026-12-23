@@ -41,6 +41,12 @@ p=parse('Caduceus 0.5.2|FifteenCharNameXYZ|x'); ok(p.valid===1 && p.name==='Fift
 p=parse('OLYMPUS DIGITAL CAMERA         '); ok(p.valid===0 && p.name==='', `no prefix -> ${JSON.stringify(p)}`);
 p=parse('Caduceus 0.5.2||Gr1'); ok(p.valid===0, `empty name -> ${JSON.stringify(p)}`);
 p=parse('Caduceus 0.5.2|Portra 400|x', 20); ok(p.valid===1 && p.name==='0.5', `count bound (20 B: only "Caduceus 0.5" read) -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|Vivid|CC V+1 H-2 S0   '); ok(p.valid===1 && p.name==='Vivid CC', `Color Creator marker -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|FifteenCharName|CC V0 H0 S0'); ok(p.valid===1 && p.name==='FifteenCharN CC', `marker keeps 15 chars -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|Portra Warm 400|CC V0 H0 S0'); ok(p.valid===1 && p.name==='Portra Warm CC', `no double space after the cut -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|CC V|Gr2 Ha1r Sh1'); ok(p.valid===1 && p.name==='CC V', `ART look without a CC item is unchanged -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2||CC V0 H0 S0'); ok(p.valid===0, `empty name with CC item -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|Vivid|CC V0', 32); ok(p.valid===1 && p.name==='Vivid', `count bound cuts the CC item -> ${JSON.stringify(p)}`);
 // 3. pn_b end to end with hook A's effect injected inside the stock call (after the getter returns, 0x60d2b3a5)
 for (const k of ['info','wait:300','info','wait:300']) st(k);   // cycle the INFO views back to the detail view
 const name=Buffer.from('Portra 400\0','utf16le').toString('hex');
