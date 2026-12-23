@@ -40,7 +40,7 @@ def _region(a: int, b: int, regions):
     return next((i for i, (lo, hi) in enumerate(regions) if lo <= a and b <= hi), None)
 
 
-def _spans(img_edits: list[tuple[int, int]], regions, barrier: int) -> list[list[int]]:
+def _spans(img_edits: list[tuple[int, int]], regions, barriers) -> list[list[int]]:
     """4-aligned [start, end, region] spans: merged within one loaded region only (gaps are not loaded)."""
     out: list[list[int]] = []
     for a, b in sorted(img_edits):
@@ -48,12 +48,13 @@ def _spans(img_edits: list[tuple[int, int]], regions, barrier: int) -> list[list
         if reg is None:
             raise RuntimeError(f"feature_selftest: edit {a:#x}..{b:#x} is outside every loaded section")
         a, b = a & ~3, (b + 3) & ~3
-        if out and out[-1][2] == reg and a - out[-1][1] <= MERGE_GAP and not out[-1][1] <= barrier < a:
+        if out and out[-1][2] == reg and a - out[-1][1] <= MERGE_GAP and not any(out[-1][1] <= x < a for x in barriers):
             out[-1][1] = max(out[-1][1], b)
         else:
             out.append([a, b, reg])
     while len(out) > TAB_MAX:
-        gaps = [(out[i + 1][0] - out[i][1], i) for i in range(len(out) - 1) if out[i][2] == out[i + 1][2] and not out[i][1] <= barrier < out[i + 1][0]]
+        gaps = [(out[i + 1][0] - out[i][1], i) for i in range(len(out) - 1) if out[i][2] == out[i + 1][2]
+                and not any(out[i][1] <= x < out[i + 1][0] for x in barriers)]
         if not gaps:
             raise RuntimeError("feature_selftest: cannot reduce the range table")
         _, i = min(gaps)
@@ -143,6 +144,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             (lo, max([hi] + [x[1] for x in exts if x[0] == hi])) for lo, hi in g.SECTIONS.values()]
         img = bytearray(main)
         spans, skipped = [], []
+        runtime = helpers.get("runtime_ranges", [])            # a module's own variables: they change, so they are not checked
         for e in all_edits:
             if e["kind"] != "0x100":
                 continue
@@ -150,6 +152,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             if a == at:
                 new = linked
                 spans.append((a, tab))             # everything but the table
+            elif (a, a + len(new)) in runtime:
+                skipped.append([f"0x{a:08x}", len(new)])
             elif _region(a, a + len(new), regions) is not None:
                 spans.append((a, a + len(new)))
             elif set(bytes.fromhex(e["expect"])) != {0xFF}:
@@ -159,9 +163,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             else:
                 raise RuntimeError(f"feature_selftest: new code/data at {a:#x} is outside every loaded section")
             img[a - BASE:a - BASE + len(new)] = new
-        rows = [(a, (b - a) // 4, *_sum(bytes(img), a, b)) for a, b, _r in _spans(spans, regions, tab)]
+        rows = [(a, (b - a) // 4, *_sum(bytes(img), a, b)) for a, b, _r in _spans(spans, regions, [tab, *(lo for lo, _hi in runtime)])]
         if any(a < tab + 4 + 16 * TAB_MAX and a + 4 * n > tab for a, n, _s, _t in rows):
             raise RuntimeError("feature_selftest: a range covers the table")
+        if any(a < hi and a + 4 * n > lo for a, n, _s, _t in rows for lo, hi in runtime):
+            raise RuntimeError("feature_selftest: a range covers a module's variables")
         table = struct.pack("<I", len(rows)) + b"".join(struct.pack("<4I", *r) for r in rows)
         table = table.ljust(4 + 16 * TAB_MAX, b"\0")
         # worst case report: header + fixed lines + every range failing + sid lines + readback + RESULT

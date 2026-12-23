@@ -833,6 +833,35 @@
       "estimated_bytes": 0,
       "hooks": [],
       "description": "#46 experiment (--myset-save, opt-in): 'save MySet 1..4' button actions that call stock myset_save from still live view (writes NVRAM banks). Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_mysets.md)."
+    },
+    "feature_lens_corr": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext", "feature_border"],
+      "conflicts": [],
+      "sections": [
+        1,
+        6
+      ],
+      "estimated_bytes": 160,
+      "hooks": [
+        "0x601f8b21",
+        "0x603f802a",
+        "0x603f809b"
+      ],
+      "description": "Button function 'Lens Corr.' (build option --lens-corr, docs/lens_correction.md): distortion (live view, photos, raw development) and colour fringe correction (photos, raw development) off for every lens. Reuses the unused stock button function 285 (TFT_BACKLIGHT, action 28); state byte 0xa2682cd8, 0 at every start."
+    },
+    "feature_screenshot": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext"],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 4400,
+      "hooks": [
+        "0x602d70b4"
+      ],
+      "description": "Button function 'Screenshot' (build option --screenshot, docs/screenshot.md): saves what the display shows as C:\\SHOTnnnn.PNG. Reuses the unused stock button function 3265; own task, state at 0x61229e10."
     }
   }
 }

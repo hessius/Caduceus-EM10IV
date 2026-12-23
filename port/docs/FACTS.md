@@ -130,3 +130,15 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Everything does nothing (stock behaviour) with Border Off, Color Creator (pm 9), no LOOKS.BIN, movie.
 - Camera: `camera-tested` in v0.5.0 (`test_logs/phase4_hardware.md` §35 to §41).
 
+
+## Lens correction button (`feature_lens_corr`, `--lens-corr`; `camera-tested` as a whole in a local test build, detail in `lens_correction.md`)
+- Live view distortion getter `0x601f8ac1` (hook `0x601f8b21`), photo/raw copy `0x603f8015` (hooks `0x603f802a`, `0x603f809b`). Switch byte `0xa2682cd8` (0 = stock).
+- Used: Sec 1 tail `0x60210768..0x602107b0`; button function 285 / action 28 (unused stock TFT_BACKLIGHT); value lists rewritten from `0x604cd5c4` (to `0x604cd666`, longer with `feature_screenshot`; room to `0x604cd714`).
+- Button action switch: table `0x60f34ed0` (action 1..89, index action-1), dispatch `0x60f25a24` (55 x `{value, action, 69}`), permission records `0x60f2c380` (79 x 24 B).
+
+## Screenshot button (`feature_screenshot`, `--screenshot`; `camera-tested` in a local test build: menu, live view, photo and burst afterwards; detail in `screenshot.md`)
+- Display unit: latched layer addresses (`0x9c000438..`) lack the top bit on the camera (`camera-tested`: `5f02e000` = `0xdf02e000`); om-emu gives the full address.
+- Key filter hook `0x602d70b4` (Sec 2, gated). Key codes: AEL/AFL `0x1208` = sid 47, magnifier `0x1209` = 49, movie button `0x120a` = 48, L-Fn `0x2202` = 56. Button function 3265 (stock name, no action).
+- Task calls: create `0x60051d66`, sleep `0x60051a35`, wait `0x60036e23`, wake from a task `0x600519c5` (`0x600519fd` is the interrupt one), file remove `0x60635130`, card status `0x60635f50` (`& 0x4100 == 0x100` = ready), key state `0x60116927`.
+- Picture memory pools: table `0x60537b94` {id, pool} x 90 (pool +8 base, +0xc size, +0x14 free, +0x18 total); get `0x603e86d4`, address `0x603e89c9`, free `0x603e87e0`. Pool 0 = 20 blocks of `0x1efa000` from `0xb0000000`.
+- Sec 6 ext used: `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00`, about 1.2 KB of the relocation window.

@@ -95,7 +95,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     saves = MYSET_SAVES if "feature_myset_save" in selected else {}
     if saves and not mysets:
         raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
-    still_only = STILL_ONLY + ([VAL_IR] if VAL_IR in actions else []) + list(saves)
+    # button functions of other modules (stock values without a stock use): value -> that module. Screenshot takes the key
+    # events of real buttons, so Delete / SCP (which must keep their job in playback and menus) do not get it.
+    funcs = {m.FUNC: m for m in (helpers["load_module"](n) for n in ("feature_lens_corr", "feature_screenshot") if n in selected)}
+    no_virtual = NO_VIRTUAL_KEY + [v for v, m in funcs.items() if not getattr(m, "ON_DELETE", False)]
+    still_only = STILL_ONLY + [v for v in funcs if v not in no_virtual] + ([VAL_IR] if VAL_IR in actions else []) + list(saves)
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -131,8 +135,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
-    btn_values = [v for v in values if v not in NO_VIRTUAL_KEY]          # sids 572 / 573 (bf_values)
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + list(funcs) + VALUES[-1:]          # Off stays last
+    btn_values = [v for v in values if v not in no_virtual]          # sids 572 / 573 (bf_values)
     rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
     def table(src, n, extra, label, id_col=None):              # stock rows + one 12-byte row per action
@@ -171,7 +175,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
             + ",".join(map(str, list(actions) + list(saves) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
-            + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
+            + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n"
+            + "".join(f"\n\t.global bf_fn{v}_{k}\nbf_fn{v}_{k}:\n\t.byte " + ",".join(map(str, t + b"\0"))
+                      for v, m in (funcs if labels else {}).items() for k, t in (("label", m.LABEL), ("help", m.HELP)))
+            + "\n\t.balign 4\n")
     src = f"\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
@@ -180,6 +187,23 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     size = len(asm(src, alloc.start, syms, audit=False)[0])
     at = alloc.allocate("feature_btn_fn", size, align=32)
     blob, sym = asm(src, at, syms, audit=False)
+    if labels:                                                 # the copied tables get the new texts of those functions
+        blob = bytearray(blob)
+        copies = (("bf_names", PICKER_NAMES, PICKER_ROWS), ("bf_help", PICKER_HELP, PICKER_ROWS),
+                  *((f"bf_labels{k}", t, PAGE_LABEL_ROWS) for k, t in enumerate(PAGE_LABELS)))
+        for v, m in funcs.items():
+            hit = 0
+            for row, kind, ident, text, _why in m.ROWS:
+                for name, t, count in copies:
+                    if t <= row < t + 12 * count:
+                        o = sym[name] - at + row - t
+                        if blob[o:o + 8] != struct.pack("<IHH", v, kind, ident):
+                            raise RuntimeError(f"feature_btn_fn: row of function {v} in {name} is not stock")
+                        blob[o:o + 12] = struct.pack("<IHHI", v, 5, 0, sym[f"bf_fn{v}_{'help' if text == m.HELP else 'label'}"])
+                        hit += 1
+            if hit != 4:
+                raise RuntimeError(f"feature_btn_fn: function {v} has {hit} of 4 text rows")
+        blob = bytes(blob)
     code = blob[:sym["bf_values"] - at]
     helpers["audit_mn10300_code"](code, at, "feature_btn_fn")
     helpers["audit_forbidden_ext_forms"](code, at, "feature_btn_fn")
@@ -201,10 +225,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
     n = len(labels)
     extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "")
+    more = "".join(f" + {m.LABEL.decode()}" for m in funcs.values())
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(btn_values)),
-            f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra}")
+            f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra}{more}")
     if labels:
         for sid, pg in PICKER_PAGES.items():
             need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
