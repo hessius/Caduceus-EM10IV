@@ -997,37 +997,6 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
   const me = await run('multi_exp', { sets: both, keys: [...DEL, ...SCP], events: false, poke: ['write:0x60ccc46b=8001dfe01c'] });
   assert.ok(me[0].includes('0x60cec03a') && !me[0].includes('0x60cdbeb7'), `multiple exposure: Delete must stay stock: ${me[0]}`);
   assert.ok(me[4].includes('0x60cdbeb7:0x0000001e'), 'multiple exposure: SCP assignment still runs');
-  // 6. test2 Caduceus actions (Delete / SCP): each press toggles its setting and back; the press is swallowed (no SCP, no stock Delete)
-  if (nActs >= 2) {
-    await withEmuSession('btn_fn_actions', [EDITS], {}, async (s) => {
-      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn actions ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
-      const val = (n) => st(`setting:${n}`).setting.value;
-      const put = (sid, v) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
-      st('wait:3000');
-      put(572, 0x7c01); put(573, 0x7c01);
-      st('SET:878=3'); st('wait:300');
-      assert.equal(val(878), 3, 'border style 3 set');
-      const seq = [];
-      for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(878), h, st('read:0x61bfe2cc:2').hex]); }
-      log(`  border action P: ${JSON.stringify(seq)}`);
-      assert.deepEqual(seq.map((x) => x[0]), [0, 3, 0, 3], 'Border action: Delete / SCP toggle sid 878 off and back to the previous style');
-      assert.ok(seq.every((x) => x[1] === 0 && x[2] === '0051'), 'Border action: stock Delete / SCP handlers must not run, live view stays (0x5100)');
-      put(572, 0x7c02);
-      const v111 = val(111);
-      for (const k of DEL) st(k);
-      assert.equal(val(111), v111, 'Log action in still mode: no change (Video only)');
-      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
-      put(572, 0x7c02);
-      const m0 = val(111), got = [];
-      for (let i = 0; i < 2; i++) { for (const k of DEL) st(k); got.push(val(111)); }
-      log(`  log action movie: start ${m0} -> ${got}`);
-      assert.notEqual(got[0], m0, 'Log action must change sid 111 in Video mode');
-      assert.equal(got[1], m0, 'second Log press must restore the previous picture mode');
-      assert.equal(st('read:0x61bfe2cc:2').hex, '0053', 'movie standby kept');
-      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = stock');
-    });
-    log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
-  }
   // 7. next / previous look: (sid 111, variation) walks the populated Caduceus ART slots; P poked as sd_loader leaves it
   if (nActs >= 4) {
     const looks = { 572: 0x7c03, 573: 0x7c04 };
@@ -1135,6 +1104,56 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
   const irMovie = { pre: ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'], keys: [...DEL, ...SCP], edits: IR };
   assert.deepEqual(await run('ir_movie', { ...irMovie, sets: { 572: 0x7c05, 573: 0x7c05 } }), await run('ir_movie_off', irMovie),
     'movie standby: Channel on Delete / SCP must act like Off');
+  // 6. (runs on the full-module IR build: the plain btn_fn recipe has no Caduceus actions) test2 Caduceus actions (Delete / SCP): each press toggles its setting and back; the press is swallowed (no SCP, no stock Delete)
+  {
+    await withEmuSession('btn_fn_actions', [IR], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn actions ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const put = (sid, v) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
+      st('wait:3000');
+      put(572, 0x7c01); put(573, 0x7c01);
+      st('SET:878=3'); st('wait:300');
+      assert.equal(val(878), 3, 'border style 3 set');
+      const seq = [];
+      for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(878), h, st('read:0x61bfe2cc:2').hex]); }
+      log(`  border action P: ${JSON.stringify(seq)}`);
+      assert.deepEqual(seq.map((x) => x[0]), [0, 3, 0, 3], 'Border action: Delete / SCP toggle sid 878 off and back to the previous style');
+      assert.ok(seq.every((x) => x[1] === 0 && x[2] === '0051'), 'Border action: stock Delete / SCP handlers must not run, live view stays (0x5100)');
+      put(572, 0x7c02);
+      const v111 = val(111);
+      for (const k of DEL) st(k);
+      assert.equal(val(111), v111, 'Log action in still mode: no change (Video only)');
+      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
+      put(572, 0x7c02);
+      const m0 = val(111), got = [];
+      for (let i = 0; i < 2; i++) { for (const k of DEL) st(k); got.push(val(111)); }
+      log(`  log action movie: start ${m0} -> ${got}`);
+      assert.notEqual(got[0], m0, 'Log action must change sid 111 in Video mode');
+      assert.equal(got[1], m0, 'second Log press must restore the previous picture mode');
+      assert.equal(st('read:0x61bfe2cc:2').hex, '0053', 'movie standby kept');
+      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = stock');
+      // previous look kept as index + 1 in 0xF5F1[15] (byte 0x6250cc22): every kind of look comes back
+      // Video standby refuses the SET token for sid 111: call ca_set_setting itself, which rebuilds as a menu choice does
+      const sel = (sid, v) => { s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: sid, d1: v }, limit: 50000000 }); st('wait:700'); };
+      const prevLook = () => st('read:0x6250cc22:1').hex;
+      const press = () => { for (const k of DEL) st(k); return val(111); };
+      for (const start of [7, 8, 21, 0, 5]) {
+        sel(111, start);
+        assert.equal(val(111), start, `look ${start} selectable in Video`);
+        if (start === 8) { sel(363, 2); }
+        const variation = st('read:0x624ea441:1').hex;
+        assert.equal(press(), 2, `Log from look ${start}`);
+        assert.equal(prevLook(), (start + 1).toString(16).padStart(2, '0'), `previous look ${start} saved`);
+        assert.equal(press(), start, `second Log press restores look ${start}`);
+        assert.equal(prevLook(), '00', 'saved look cleared');
+        if (start === 8) assert.equal(st('read:0x624ea441:1').hex, variation, 'ART variation kept');
+      }
+      sel(111, 2);
+      assert.equal(press(), 1, 'Log with no saved look goes to Natural');
+      sel(111, 0);
+    });
+    log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
+  }
   // English labels (art_ux + btn_fn, all actions + MySet save); the card is blank, so no LOOKS.BIN
   await withEmuSession('btn_fn_labels', [LBL], {}, async (s) => {
     const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn labels ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
