@@ -14,7 +14,7 @@
  * pn_a (site 0x602f3163, Sec 2, through a section gate): replays `call 0x602f1bbf,[d2,d3,a2,a3],44`, then only if
  *   the block is armed by the running task: reads UserComment (ExifIFD 0x9286) of the current play handle with
  *   0x60c6421a and, for "Caduceus <ver>|<name>|..." (or the old "Caduceus <name>"), writes <name> to pending and
- *   sets valid. Resumes at 0x602f3168 (d0, d1, a0, a1 dead there). Preserves d2, d3, a2, a3.
+ *   sets valid. A Color Creator picture ("CC V" item) shows "<name up to 12> CC". Resumes at 0x602f3168 (d0, d1, a0, a1 dead there). Preserves d2, d3, a2, a3.
  *
  * Rules: zero clr aN, zero 0xf9/0xfb forms, zero mul/div/setlb, zero stores into the image.
  * ============================================================================ */
@@ -32,6 +32,7 @@
     .equ PN_PEND,   4
     .equ PN_SHOWN,  40
     .equ PN_MAXCH,  15
+    .equ PN_CCCH,   12                   /* name characters kept in front of " CC" */
 
     /* query of 0x60c6421a: +0 u16 ifd, +2 u16 tag, +4 index, +8 value, +12 count, +16 data pointer, +20 u16 type */
     .equ Q_COUNT,   12
@@ -236,6 +237,47 @@ pn_parse:
     add   -1,d3
     bra   .Lp_copy
 .Lp_end:
+    /* Color Creator: "CC V" in the items (after the next '|') -> d3 = 1, name cut to 12 so " CC" fits in 15 */
+    mov   a2,a0
+    mov   d3,d1
+    clr   d3
+.Lp_sk:
+    cmp   0,d1
+    beq   .Lp_trim
+    movbu (a0),d0
+    cmp   0,d0
+    beq   .Lp_trim
+    inc   a0
+    add   -1,d1
+    cmp   0x7c,d0
+    bne   .Lp_sk
+.Lp_cc:
+    cmp   4,d1
+    bcs   .Lp_trim
+    movbu (a0),d0
+    cmp   0x43,d0                         /* 'C' */
+    bne   .Lp_ccn
+    movbu (1,a0),d0
+    cmp   0x43,d0
+    bne   .Lp_ccn
+    movbu (2,a0),d0
+    cmp   0x20,d0
+    bne   .Lp_ccn
+    movbu (3,a0),d0
+    cmp   0x56,d0                         /* 'V' */
+    beq   .Lp_isc
+.Lp_ccn:
+    inc   a0
+    add   -1,d1
+    bra   .Lp_cc
+.Lp_isc:
+    mov   1,d3
+.Lp_cut:
+    cmp   PN_CCCH,d2
+    bls   .Lp_trim
+    add   -2,a1
+    add   -1,d2
+    bra   .Lp_cut
     /* trim trailing spaces */
 .Lp_trim:
     cmp   0,d2
@@ -251,6 +293,16 @@ pn_parse:
     movhu d0,(a1)
     cmp   0,d2
     beq   .Lp_ret
+    cmp   0,d3
+    beq   .Lp_valid
+    mov   0x20,d0                         /* append " CC" (U+00B7 is not confirmed in the camera font) */
+    movhu d0,(a1)
+    mov   0x43,d0
+    movhu d0,(2,a1)
+    movhu d0,(4,a1)
+    clr   d0
+    movhu d0,(6,a1)
+.Lp_valid:
     mov   1,d0
     movhu d0,(PN_VALID,a3)
 .Lp_ret:
