@@ -1407,7 +1407,7 @@ async function testDelYes() {
 async function testMovieS2() {
   log('\n## 4e. feature_movie_s2 (#156: Shutter Function; registration arguments only, om-emu cannot record)');
   const builds = process.env.E140_MS2_EDITS ? [process.env.E140_MS2_EDITS]
-    : ['movie_s2', 'movie_s2_noaf'].map((t) => path.join(BUILD_DIR, `${t}/edits.json`));
+    : ['movie_s2', 'movie_s2_noaf', 'movie_s2_af'].map((t) => path.join(BUILD_DIR, `${t}/edits.json`));
   // ctrlRelease: at 0x607895f5 d2 = key_1st, d3 = key_2nd, a2 = key_movie (S1 = 2, S2 = 3, REC = 11); at 0x6078979c (after
   // the msg+48 store) the third stack word is msg+48 = (12,sp)
   const regs = async (name, edits, value) => {
@@ -1451,6 +1451,36 @@ async function testMovieS2() {
     assert.deepEqual(on.P, stock.P, `${tag} 789 = 1 must leave P as stock`);
     log(`- ${tag}: PASS (789 = 0 stock in P and Video; 789 = 1 Video ${want}, P ${on.P.join(' ')}) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)`);
   }
+}
+
+// Video half-press AF probe (opt-in feature_movie_s2_af): bytes as designed, and boot, Video standby (Shutter
+// records), P live view and REC press twice without a fault. The CmpSts sequence code never runs in om-emu, so the two
+// MOV_READY hooks are never executed here; AF behaviour is a camera check.
+async function testMovieS2Af() {
+  log('\n## 4e2. feature_movie_s2_af (Video half-press AF probe; bytes + smoke only, hooks do not run in om-emu)');
+  const EDITS = process.env.E140_MS2_EDITS || path.join(BUILD_DIR, 'movie_s2_af/edits.json');
+  const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+  const af = spec.edits.filter((e) => /half-press AF( (entry|exit) trampoline|: MOV_READY)/.test(e.why));
+  if (!af.length) { log('- movie_s2_af: SKIP (not in this recipe)'); return; }
+  assert.equal(af.length, 4, 'two trampolines and two hooks');
+  const sites = { '0x6092a182': [8, '0x60947e63'], '0x6092d117': [5, '0x6094769d'] };
+  await withEmuSession('movie_s2_af', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `movie_s2_af ${x} failed`); return r; };
+    st('wait:1500');
+    for (const e of af) assert.equal(st(`read:${e.addr}:${e.new.length / 2}`).hex, e.new, `bytes at ${e.addr}`);
+    for (const [site, [len]] of Object.entries(sites)) {
+      const b = Buffer.from(st(`read:${site}:${len}`).hex, 'hex');
+      const to = `0x${(Number(site) + b.readInt32LE(1)).toString(16)}`;
+      assert.equal(b[0], 0xdc, `${site} is a jmp`);
+      assert.ok(b.subarray(5).every((x) => x === 0xcb), `${site} is nop padded`);
+      assert.ok(af.some((e) => e.addr === to), `${site} jumps to a trampoline (${to})`);
+    }
+    st('SET:789=1'); st('wait:300');
+    for (const t of ['menu', 'wait:300', 'menu', 'wait:500']) st(t);
+    for (const t of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500', 'rec', 'wait:1500', 'rec', 'wait:1500',
+      'switch:mode_dial=2', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']) st(t);
+  });
+  log('- movie_s2_af: PASS (hook/trampoline bytes; boot, Video standby with Shutter records, S1/S2/REC twice, P live view: no fault) (emulator-only)');
 }
 
 async function testSafetyStep5() {
@@ -2521,6 +2551,7 @@ const TESTS = [
   ['testTlLooks', testTlLooks],
   ['testPlayName', testPlayName],
   ['testMovieS2', testMovieS2],
+  ['testMovieS2Af', testMovieS2Af],
   ['testFocusRing', testFocusRing],
   ['testEvIsoStep', testEvIsoStep],
   ['testLensInfo', testLensInfo],

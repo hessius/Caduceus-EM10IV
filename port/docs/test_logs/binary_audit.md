@@ -108,6 +108,26 @@
 | Address Range | Bytes | Changed | Placement | Purpose |
 |---|---|---|---|---|
 
+### Target `movie_s2_af` (feature_sec1_ext, feature_movie_s2, feature_movie_s2_af)
+- **Package:** `firmware/builds/movie_s2_af/E140_movie_s2_af.pkg.bin` (`26,214,400` B, SHA-256 `c073fb8892a62f84cabad455baf9f94c2e7c13f4a935c22ba46a750578999d98`)
+- **Edits:** `11` spans, `136` bytes modified in `0x100` (`111` B in proven section tails, `28` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60211000..0x6021101f` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
+| `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
+| `0x60211020..0x6021103f` | 31 | 31 | `section_1_tail` | Video half-press AF entry trampoline in the Section 1 extension (31 B) |
+| `0x6092a182..0x6092a18a` | 8 | 8 | `allowlisted_hook_or_data` | Video half-press AF: MOV_READY entry hook |
+| `0x60211040..0x60211061` | 33 | 33 | `section_1_tail` | Video half-press AF exit trampoline in the Section 1 extension (33 B) |
+| `0x6092d117..0x6092d11c` | 5 | 5 | `allowlisted_hook_or_data` | Video half-press AF: MOV_READY exit hook |
+
 ### Target `iso_floor` (feature_iso_floor)
 - **Package:** `firmware/builds/iso_floor/E140_iso_floor.pkg.bin` (`26,214,400` B, SHA-256 `a31e8b3228dd84552c9a88d32e698bd28e1395af683fe311b5ec7f0d74da8e75`)
 - **Edits:** `3` spans, `5` bytes modified in `0x100` (`0` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
