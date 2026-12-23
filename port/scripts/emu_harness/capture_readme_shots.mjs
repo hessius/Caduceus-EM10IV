@@ -12,13 +12,14 @@
  * The images are the emulator's TFT frame (720x480) for the exact v0.3.0
  * release edits; they are emulator-only, not camera photographs.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -29,7 +30,7 @@ const EDITS = path.resolve(arg('edits', path.join(ROOT, 'port/releases/v0.3.0/ed
 const LOOKS = path.resolve(arg('looks', path.join(ROOT, 'dist/v0.3.0/EM10MOD/LOOKS.BIN')));
 const OUT = path.resolve(arg('out', path.join(ROOT, 'docs/images/v0.3.0')));
 const CARD = arg('card', tp('e140_readme_card.bin'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 
 for (const f of [EDITS, LOOKS]) {
   if (!fs.existsSync(f)) {

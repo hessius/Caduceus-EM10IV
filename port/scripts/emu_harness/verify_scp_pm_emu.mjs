@@ -28,6 +28,7 @@
  *
  * E140_EDITS = edits.json of a build with feature_art_ux (auto-detects feature_border).
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,7 +36,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
 if (!fs.existsSync(EDITS)) {
@@ -45,7 +46,7 @@ if (!fs.existsSync(EDITS)) {
 const editsSpec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
 const HAS_BORDER = (editsSpec.modules || []).includes('feature_border');
 
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_scp_pm_base_card.bin');
 const CARD = tp('e140_scp_pm_card.bin');
 const LOOKS = tp('e140_scp_pm_looks.bin');

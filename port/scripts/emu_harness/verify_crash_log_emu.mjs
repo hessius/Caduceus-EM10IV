@@ -25,6 +25,7 @@
  *     build tag, symbolization (atlas + Caduceus edits), rings, P block, BRSH & checksum mismatch,
  *     and verifies TASKS matches stock 0x100 tables (0x613feff0, 0x614000b2, 0x614008aa).
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,8 +35,8 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-crashlog-'));
 const EDITS_V2 = process.env.E140_EDITS || path.join(TMP, 'crash_log_v2.json');

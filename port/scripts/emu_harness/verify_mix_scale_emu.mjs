@@ -9,6 +9,7 @@
  *   - d2/d3/a2/a3: the call op fails with 'bad return state' if fs_apply changes them
  *   - selftest INFO line reports the loaded looks' max matrixScale and the build's
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const PY = `
 import sys, json, struct, zlib
@@ -94,7 +95,7 @@ function fsApplyAddr(edits) {
 }
 
 const card = path.join(DIR, 'card.bin');
-const made = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', card], { cwd: ROOT, encoding: 'utf8' });
+const made = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', card], { cwd: ROOT, encoding: 'utf8' });
 assert.equal(made.status, 0, made.stderr);
 
 async function session(name, cardPut, cardGet, fn) {

@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T21:43:13.894Z
+**Date:** 2026-12-23T10:45:21.158Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: b6ae50bec0f6ff9fc538becc60c52b811343ad609066b987b8b4bebae633621e
-- Build 2 SHA256SUMS hash: b6ae50bec0f6ff9fc538becc60c52b811343ad609066b987b8b4bebae633621e
+- Build 1 SHA256SUMS hash: ac578b58ae36f802b3f5a309f1444066a5e2c366f970908ef4a9dab673d14855
+- Build 2 SHA256SUMS hash: ac578b58ae36f802b3f5a309f1444066a5e2c366f970908ef4a9dab673d14855
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 64 targets (PASS)
-- clr aN instructions: 0 (PASS across 64 targets)
-- OE re-parse & checksum: PASS across 64 targets
+- Inter-section gap bytes: 0 across all 67 targets (PASS)
+- clr aN instructions: 0 (PASS across 67 targets)
+- OE re-parse & checksum: PASS across 67 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T21:45:48.741Z
+**Date:** 2026-12-23T10:48:44.886Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -255,7 +255,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T21:45:48.741Z
+**Date:** 2026-12-23T10:48:44.887Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -322,7 +322,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T21:45:48.741Z
+**Date:** 2026-12-23T10:48:44.886Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -330,7 +330,7 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 34 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 35 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 2 committed recipes rebuild byte-identically from source
@@ -359,6 +359,14 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 580 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + lens_corr: 558 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 630 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 690 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
@@ -383,10 +391,10 @@ Generating canonical LOOKS.BIN fixtures...
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 
-<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring: exit 0 -->
+<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLensCorr, testScreenshot, testButtonMix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-22T21:45:48.741Z
+**Date:** 2026-12-23T10:48:44.886Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -404,7 +412,7 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] M tkhd: 36 cases (real serialiser; only the 36 matrix bytes differ from stock)
   [PASS] Q sequence: start(6) -> 2x rotated tkhd -> free -> identity; start(level) -> identity
   [PASS] W write-probe: no write to 0x6203c8ba over boot, LV, menu, mode dial 0..8, a still (orientation module not run by om-emu)
-  [PASS] X ffprobe/ffmpeg: {"1": {"ffprobe": 0, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}, "6": {"ffprobe": -90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "8": {"ffprobe": 90, "frame": [270, 480], "rms": 0.27, "rms_opposite": 129.1}, "3": {"ffprobe": -180, "frame": [480, 270], "rms": 0.27, "rms_opposite": 129.1}}
+  [SKIP] X ffprobe/ffmpeg: ffmpeg/ffprobe not installed
   [PASS] `caduceus_art_ux_tier1_rot` (--ir-swap --movie-4k-150 --video-rot stacked): video-rot and IR verifiers PASS
 - **#125 vertical video (`caduceus_art_ux_video_rot` = v0.4.0 set + --video-rot): AVM dispatch latch (REC_START/REC_FREE) + tkhd matrix through gates, all jump-table entries stock, ffprobe direction, stacked with all Tier 1 flags, boot/menu/S1/S2 PASS** (emulator-only)
 
@@ -480,6 +488,38 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock
 - **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)
 
+## Lens correction button (feature_lens_corr, --lens-corr)
+  [PASS] points: off: focus point positions are not shifted
+  [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
+  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
+  [PASS] values: every button keeps all its stock choices, plus the new one before Off
+  [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
+  [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
+  [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
+  [PASS] sign_monitor: tft: shown while off (4 of 4 information screens, also after menu and playback), not in menus or playback, gone when on again; nothing else changes
+  [PASS] sign_viewfinder: evf: shown while off (4 of 4 information screens, also after menu and playback), not in menus or playback, gone when on again; nothing else changes
+- **Lens correction button (`feature_lens_corr`, `--lens-corr`): button action, value lists, live view and photo hooks, live view sign PASS** (emulator-only)
+
+## Screenshot button (feature_screenshot, --screenshot)
+  [PASS] lists: the four buttons keep all their stock choices and Lens Corr., plus Screenshot before Off; the arrow buttons do not get it
+  [PASS] menu: chosen by key presses for AEL/AFL and the movie button, just before Off; the first press saves the button page
+  [PASS] screens_monitor: 720 x 480: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
+  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display
+  [PASS] stack: less than half of the 6 KB stack is used
+  [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
+  [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
+  [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
+- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)
+
+## Button Function: feature_btn_fn, feature_lens_corr and feature_screenshot together
+  [PASS] mix: Border, Lens Corr. and Screenshot on four buttons at the same time: every press does only its own job
+  [PASS] names: Lens Corr. and Screenshot have their names and help lines in all five pickers and the page; chosen by key presses for Delete and SCP
+  [PASS] delete_scp: Lens Corr. on Delete and SCP: each press changes it once in live view; not in the menu, not in movie mode, not when Off
+  [PASS] playback: with Lens Corr. chosen, Delete and SCP do in playback what the stock camera does
+  [PASS] selftest: the on-camera self-test has no failures at the start, nor after a screenshot with Lens Corr. on Delete and SCP
+- **Button actions of three modules in one build: lists, names, buttons, playback, on-camera self-test PASS** (emulator-only)
+
 
 ## Summary
 - Deterministic build: **PASS**
@@ -507,5 +547,7 @@ Generating canonical LOOKS.BIN fixtures...
 - #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
 - Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)
 - v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)
+- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)
+- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

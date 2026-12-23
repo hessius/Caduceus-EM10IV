@@ -31,6 +31,7 @@
  * E140_EDITS / E140_EDITS_BASE: specs to verify (default: build caduceus_both_full_ux_xpan and
  * caduceus_both_full_ux_all).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,7 +40,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-xpan-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'xpan.json');
 const BASE = process.env.E140_EDITS_BASE || path.join(TMP, 'base.json');

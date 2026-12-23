@@ -15,6 +15,7 @@
  * 8. Stage 6: feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look & missing fallbacks + CLI --ux flags)
  */
 
+import { omEmu } from './emu_harness/om_emu.mjs';
 import { tp } from './emu_harness/tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,10 +24,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const BUILD_DIR = path.join(ROOT, 'firmware/builds');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const LOG_DIR = path.join(ROOT, 'port/docs/test_logs');
 const REGRESSION_LOG = path.join(LOG_DIR, 'phase3_regression.md');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
@@ -1108,6 +1109,16 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
   assert.ok(valueList(IR).includes(0x7c05), 'IR swap action must be offered with feature_ir_swap');
   assert.ok(!valueList(NOIR).includes(0x7c05), 'IR swap action must not be offered without feature_ir_swap');
   assert.ok(!JSON.parse(fs.readFileSync(NOIR, 'utf8')).edits.some((e) => /feature_ir_swap/.test(e.why)), 'no IR edits without the module');
+  // the shooting state is at +172 of the object that gets the shooting events (0x60cf1535: a0). Its place on the heap differs from
+  // build to build and between om-emu versions, so it is looked up here (one half-press) instead of a fixed address
+  const caState = (st) => {
+    st('trace:0x60cf1535');
+    const hit = st('s1').hits?.[0];
+    assert.ok(hit, 'no shooting event seen');
+    st('trace:off'); st('wait:500');
+    const at = `read:0x${(parseInt(hit.regs.a0, 16) + 172).toString(16)}:2`;
+    return () => st(at).hex;
+  };
   await withEmuSession('btn_fn_ir', [IR], {}, async (s) => {
     const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn ir ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
     const val = () => st('setting:880').setting.value;
@@ -1116,8 +1127,9 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     assert.equal(val(), 0, 'sid 880 must default to 0 = Off');
     put(572); put(573); st('wait:300');
     assert.equal(st('setting:572').setting.value, 0x7c05, 'Delete = Channel stored');
+    const state = caState(st);
     const seq = [];
-    for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(), h, st('read:0x61bfe2cc:2').hex]); }
+    for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(), h, state()]); }
     assert.deepEqual(seq, [[1, 0, '0051'], [0, 0, '0051'], [1, 0, '0051'], [0, 0, '0051']], `IR toggle in P: ${JSON.stringify(seq)}`);
     // stale stock Add-Effect value 3 (mode / MySet bank apply): shown as Off, so the first press must set 1
     s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xf5f1, d1: 13, a0: 0, a1: 3 } });
@@ -2473,6 +2485,14 @@ async function testScreenshot() {
   log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
 }
 
+async function testButtonMix() {
+  log('\n## Button Function: feature_btn_fn, feature_lens_corr and feature_screenshot together');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_button_mix_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_button_mix_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Button actions of three modules in one build: lists, names, buttons, playback, on-camera self-test PASS** (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -2509,6 +2529,7 @@ const TESTS = [
   ['testSec1Probe', testSec1Probe],
   ['testLensCorr', testLensCorr],
   ['testScreenshot', testScreenshot],
+  ['testButtonMix', testButtonMix],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -2519,7 +2540,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLensCorr', 'testScreenshot'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLensCorr', 'testScreenshot', 'testButtonMix'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();

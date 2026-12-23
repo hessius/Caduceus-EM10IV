@@ -2,12 +2,13 @@
 // om-emu answers getStillInfo at the wrapper 0x60781ebb (S-PLAYCOMP), so hook A never runs here: (1) INFO through pn_b keeps
 // the stock id and leaves an uncached block at P+44, disarmed; (2) pn_parse on comment bytes; (3) hook A's effect injected
 // at a debug stop inside B's stock call (0x60d2b3a5) -> pn_b returns 0x7ff2, shown = name, osd_string_get(0x7ff2) = block+40.
+import { omEmu } from './om_emu.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const edits=process.argv[2];
 const meta=JSON.parse(fs.readFileSync(edits,'utf8')).play_name;
-const { openSession } = await import(new URL('../../../refs/om-emu/emu/host/session.mjs', import.meta.url).pathname);
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const stopQueue=[], stopReads=[];
 const s = await openSession({ model:'E140', patch:[edits], say:()=>{}, atStop:(rec)=>{ if (rec?.token?.startsWith('read:')) { const m=/"hex":"([0-9a-f]+)"/.exec(JSON.stringify(rec)); stopReads.push(m?m[1]:JSON.stringify(rec).slice(0,300)); } return stopQueue.shift() ?? 'resume'; }, out:path.join(os.tmpdir(),'e140_play_name') });
 const st=(t)=>{ const r=s.step(t); if(!r.ok) throw new Error(`${t}: ${JSON.stringify(r).slice(0,400)}`); return r; };

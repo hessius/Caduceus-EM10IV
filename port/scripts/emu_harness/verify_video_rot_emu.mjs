@@ -26,6 +26,7 @@
  *     positions and a still shot (weak: the orientation module itself does not run in om-emu).
  * E140_EDITS: verify a given edits.json (default: build caduceus_art_ux_video_rot).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -33,7 +34,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-videorot-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'rot.json');
 const hex = (n) => `0x${(n >>> 0).toString(16)}`;

@@ -16,6 +16,7 @@
  *      0x0031 / 0x0130, a prior flag and a missing LOOKS.BIN stay stock. No grain handoff in LV.
  *   5. Live Picture Mode -> right -> Glow row picker writes sid 890.
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,10 +24,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux/edits.json');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-glow-'));
 const BASE_CARD = path.join(TMP, 'base_card.bin');
 const CARD = path.join(TMP, 'glow_card.bin');

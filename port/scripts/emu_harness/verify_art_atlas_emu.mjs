@@ -18,6 +18,7 @@
  *        - Atlas #3: A3[0..36] 0 bytes modified; A3[37..79] painted with numbered tiles ("1.1".."16").
  *   4. Zero writes in 4 KiB guard bands immediately before and after every atlas buffer.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,14 +26,14 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || tp('test_art_atlas.json');
 if (!fs.existsSync(EDITS)) {
   console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
   process.exit(2);
 }
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_art_atlas_card.bin');
 const LOOKS = tp('e140_art_atlas_looks.bin');

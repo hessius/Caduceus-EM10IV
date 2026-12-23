@@ -16,6 +16,7 @@
  *     stock run (only d0/flags are clobbered).
  * E140_EDITS: verify a given edits.json (default: build full-ux + sharp-off + movie-log (legacy layout)).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,7 +24,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-movielog-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'movie_log.json');
 const SITE = 0x6031c64e, MAPPER = 0x603570f3, GAMMA_SELECT = 0x603bb8fd;

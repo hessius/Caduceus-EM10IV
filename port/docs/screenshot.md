@@ -40,6 +40,10 @@ Memory from `0xc4000000` on is not in the CPU's own view. It is read through the
 - Code and data: Sec 6 extension `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00` (end of the sidebar icon data's budget), the rest in the relocation window. Layout v2 only.
 - State: `0x61229e10` (96 B): task, busy, USB seen, buffer, next number, searched, files written, last result, copied.
 - Last result: 0 written; 1, 3, 14 card write failed; 2 card, USB or memory changed in the middle; 10 no card; 11 no free number; 12 unknown display; 13 file not opened.
+- With `feature_btn_fn` (0.5.2) that module writes the lists of AEL/AFL, magnifier and movie button, with Screenshot in them. Delete and SCP do not
+  get it: Screenshot takes the button's events on every screen, and Delete must keep deleting in playback.
+- When the relocation window is full, the rest goes to the Section 1 extension (`feature_sec1_ext`): code and constants only. The variables stay at
+  `0x61229e10` in the Sec 6 extension (stores there are `camera-tested`); the on-camera self-test does not check those 96 bytes, because they change.
 - With `feature_lens_corr` that module writes the value lists for both (`value_lists` in its `patch.py`); a build without this module is byte-identical to before.
 - `shot.gen.s` is the compiled `shot.c`: run `regen.sh` after a change. The builder needs only the assembler.
 

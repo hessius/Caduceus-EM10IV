@@ -12,6 +12,13 @@ Off means: no distortion correction in live view, no distortion or colour fringe
 Not changed: lens-dependent sharpening, Shading Comp. (own menu setting), the correction data in the EXIF and raw file (a raw program may
 still correct the picture), and the button functions of movie mode, which have their own lists.
 
+## With `feature_btn_fn` (0.5.2)
+
+That module gives AEL/AFL, magnifier, movie button, Delete and SCP lists and name tables of its own. It adds Lens Corr. to all five (and
+Screenshot to the first three), with our texts; this module then leaves those five lists alone. Lens Corr. on Delete and SCP works in still live
+view; in movie standby, playback and menus the two buttons keep their normal job. `emulator-only`:
+`node port/scripts/emu_harness/verify_button_mix_emu.mjs`.
+
 ## Where the corrections come from (`analysis/guess`, routines called in om-emu)
 
 | What | Where |

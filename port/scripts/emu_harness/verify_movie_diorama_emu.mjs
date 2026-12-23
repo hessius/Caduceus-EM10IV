@@ -13,6 +13,7 @@
  * without a look the kind stays 3 (muted) for every choice.
  * E140_EDITS=<edits.json[,..]> uses given recipes (e.g. port/releases/v0.5.0-rc8/edits.json) instead of building.
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,10 +21,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-diorama-'));
 const tp = (n) => path.join(TMP, n);
-const CARD = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD = omEmu('emu/bin/card.mjs');
 const hex = (n) => `0x${n.toString(16)}`;
 const SITE = 0x60314c39, COPIED_HI = 0xa272e475;
 const SID = [8, 8, 9, 10, 10, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16], PM = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 106, 106, 111, 112, 113];

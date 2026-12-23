@@ -15,6 +15,7 @@
  *
  * All results emulator-only.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const EDITS_BORDER = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_border/edits.json');
 const EDITS_MAX = process.env.E140_EDITS_MAX || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_max/edits.json');
@@ -31,7 +32,7 @@ assert.ok(fs.existsSync(EDITS_BORDER), `missing ${EDITS_BORDER}; build caduceus_
 assert.ok(fs.existsSync(EDITS_MAX), `missing ${EDITS_MAX}; build caduceus_both_full_ux_max first`);
 
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_border_lv_card.bin');
 const EMPTY_CARD = tp('e140_border_lv_empty_card.bin');
 const FIX = tp('e140_border_lv_fixtures');
