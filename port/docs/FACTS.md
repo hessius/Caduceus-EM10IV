@@ -79,6 +79,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Job types / classes (`analysis/guess`, shape-matched to E-P7)
 - Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.
+- Photo live-view rate (`emulator-only`, #166, `lv_bloom_jitter.md`): `0x60318674` -> `0x60315d8b` -> table `0x604e0f70` byte 0 (rec+276 bits 0-1 clear) = 60 fps in most ART slots, 30 whenever the Soft Focus pass runs. Hook sites `0x60315de6`, `0x6031871a` (8 B). State byte `0x62669395` (padding, real RAM; `0x6266939d` is in use).
 - Constructor strip `0x60361941` (= E-P7 `0x60353b15`) clears 0x80 for `0x1xx`/`0x4x` only. With 0x80 the ART builder pushes LV Soft Focus `0x6036b00d`/`0x6036ae94` (C12) for job classes 4..8 (`job+11341`) and the 3-pass still route `0x6036ac36`/`0x6036aca8`/`0x6036ae23` for classes 0..3.
 
 ## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — tile `camera-tested` 2026-12-13; addresses below `emulator-only`
