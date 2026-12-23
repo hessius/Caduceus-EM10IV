@@ -519,7 +519,7 @@ sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, by = b.check_stock_and_decode(cfg)
 flags = ["video_rot","xpan","movie_log","border","movie_rate","movie_still_fx","exif_name","rec_limit","filename_us",
-         "focus_ring","lens_info","ev_iso_step","peaking_page","nf_look","del_yes","movie_s2","sec1_ext","btn_fn","selftest",
+         "focus_ring","lens_info","ev_iso_step","peaking_page","nf_look","del_yes","movie_s2","sec1_ext","btn_fn","selftest","lv_bloom",
          "crash_log","panapring","ir_swap","iso_floor","ae_bkt","myset_recall","myset_save"]
 base = list(b.TARGETS["caduceus_both_full_ux"])
 mods = base + [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in base]
@@ -1785,30 +1785,31 @@ async function testEntrypointMatrix() {
     const rel = runCmd('python3', [
       'port/scripts/build_em10iv.py', '--release', instTag, '--film-entry', 'full-ux', '--sharp-off',
       '--fw-version', '0.5', '--dist', instRef,
-    ], { timeout: 1800000 });   // builds all 255 stored option combinations (about 4 min on 8 cores)
+    ], { timeout: 5400000 });   // builds all 1023 stored option combinations
     if (rel.status !== 0) throw new Error(`installer test release failed:\n${rel.stdout}\n${rel.stderr}`);
     const relSpec = JSON.parse(fs.readFileSync(instRecipe, 'utf8'));
     assert.ok(relSpec.modules.includes('feature_video_rot'), '--release must include feature_video_rot by default');
     for (const m of ['feature_border', 'feature_crash_log', 'feature_movie_rate', 'feature_movie_still_fx', 'feature_aspect_pano', 'feature_movie_log', 'feature_exif_name']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.0)`);
     }
-    for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring']) {
+    for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring', 'feature_lv_bloom']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.2)`);
     }
     for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
-    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe], { timeout: 1800000 });
+    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe], { timeout: 5400000 });
     if (vcheck.status !== 0) throw new Error(`variants.json check failed:\n${vcheck.stdout}\n${vcheck.stderr}`);
     log(`- ${vcheck.stdout.trim().split('\n').pop()} (each == a direct source build)`);
     const same = (a, b) => ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN']
       .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
     const cases = [
       [[], null],
-      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log', '--no-panapring'], 'full-art:'],
-      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log,panapring'],
-      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log,panapring'],
-      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log,panapring'],
+      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log', '--no-panapring', '--no-lv-bloom'], 'full-art:'],
+      [['--no-lv-bloom'], 'full-ux:video_rot,xpan,movie_log,border,crash_log,panapring'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log,panapring,lv_bloom'],
+      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log,panapring,lv_bloom'],
+      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log,panapring,lv_bloom'],
     ];
     for (const [opts, variant] of cases) {
       // HOME without the toolchain: options must not need it.
@@ -1970,13 +1971,13 @@ async function testEntrypointMatrix() {
   }
   // #113: Bloom / Clarity "Glow" row (sid 890 / page 412), Glow x Halation stacking, live-view Bloom.
   const glowVer = runCmd('node', ['port/scripts/emu_harness/verify_glow_emu.mjs'], {
-    env: { ...process.env, E140_EDITS: fullUxEdits },
+    env: { ...process.env, E140_EDITS: path.join(BUILD_DIR, 'caduceus_both_full_ux_movie_rate/edits.json') },   // has feature_lv_bloom
     timeout: 600000,
   });
   if (glowVer.status !== 0) {
     throw new Error(`verify_glow_emu failed:\n${glowVer.stdout}\n${glowVer.stderr}`);
   }
-  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)');
+  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux_movie_rate`): verify_glow_emu PASS** (emulator-only)');
   // LV Super Control Panel Picture Mode tile: slot badge + look-name header (P/A/S/M, LV-SCP).
   const scpVer = runCmd('node', ['port/scripts/emu_harness/verify_scp_pm_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },
@@ -2392,6 +2393,14 @@ async function testPanapring() {
   log('- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)');
 }
 
+// #166 feature_lv_bloom (--lv-bloom / --no-lv-bloom, port/docs/lv_bloom_jitter.md): live-view Bloom at the Soft Focus rate.
+async function testLvBloom() {
+  log('\n## Live-view Bloom preview (feature_lv_bloom)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_lv_bloom_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_lv_bloom_emu failed:\n${r.stdout}\n${r.stderr}`);
+  log(r.stdout.trim());
+}
+
 // ---------------------------------------------------------------------------
 // v0.5.2: Section 1 extension boot probe (feature_sec1_ext + feature_sec1_probe)
 // ---------------------------------------------------------------------------
@@ -2534,6 +2543,7 @@ const TESTS = [
   ['testCrashLog', testCrashLog],
   ['testPanapring', testPanapring],
   ['testSec1Probe', testSec1Probe],
+  ['testLvBloom', testLvBloom],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -2544,7 +2554,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -2608,6 +2618,7 @@ async function main() {
     log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)');
     log('- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)');
+    log('- #166 live-view Bloom (`--lv-bloom`): Bloom 30 fps like stock Soft Focus, option off = no preview pass: **PASS** (emulator-only)');
     log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
