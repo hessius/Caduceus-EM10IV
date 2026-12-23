@@ -66,6 +66,17 @@ def main() -> int:
         ("v2 v0.5.0 defaults + panapring", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "panapring"], "feature_panapring"),
+        ("v2 v0.5.0 defaults + screenshot", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
+          "movie_still_fx", "crash_log", "border", "exif_name", "screenshot"], "feature_screenshot"),
+        ("v2 v0.5.0 defaults + lens_corr", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
+          "movie_still_fx", "crash_log", "border", "exif_name", "lens_corr"], "feature_lens_corr"),
+        # the v0.5.1 options with the aperture ring and both button functions (one shared set of value lists)
+        ("v2 v0.5.1 options + panapring + lens_corr + screenshot", "v2", "full-ux",
+         ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "crash_log", "border", "exif_name", "rec_limit",
+          "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "lens_corr",
+          "screenshot"], "feature_screenshot"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
@@ -115,6 +126,15 @@ def main() -> int:
                     raise SystemExit(f"FAIL {label}: 0x60310cb4 accepted without feature_exif_name")
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
+            # the sites of the button functions are allowed only with their own module
+            for mod in {"feature_lens_corr", "feature_screenshot"} & set(spec["modules"]):
+                try:
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"],
+                                                B.cfg_allow_sites(cfg, [m for m in spec["modules"] if m != mod]), sec6_ext_end=sec6)
+                except RuntimeError as exc:
+                    assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
+                else:
+                    raise RuntimeError(f"sites accepted without {mod}")
             print(f"PASS {label}: {len(spec['edits'])} edits pass both audits")
             # every SCP tile / LV icon / AF-frame site must be covered by its own registration: drop exactly those
             # entries from the config allowlist and the audit has to refuse the build

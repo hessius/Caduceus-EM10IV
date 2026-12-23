@@ -53,6 +53,9 @@ you make your own.
   (stills in Muted stay stock).
 - **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
   cameras only).
+- **New, in the test build only:** two functions you can put on a camera button.
+  **[Lens Corr.](#new-button-functions-test-build)** switches the lens distortion and colour-fringe corrections off and on, and
+  **[Screenshot](#new-button-functions-test-build)** saves what is on the screen as a PNG file.
 - **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
 - **You can go back.** Every build includes a file that restores the official firmware.
 
@@ -159,6 +162,34 @@ colours, for a cleaner JPEG.
   [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
+
+## New button functions (test build)
+
+These two are not in version 0.5.1. They are in the test build `v0.5.2-test-buttons2`. To build it, use this command in
+[step 3](#3-build-your-update) and take the files from its folder in step 4 (*Setup → Firmware* then reads 0.5.2):
+
+```bash
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.2-test-buttons2/edits.json --dist dist/v0.5.2-test-buttons2
+```
+
+Then open **Custom Menu B → Button Function**, pick a button, and choose the function near the end of the list, before *Off*.
+
+**Lens Corr.** (AEL/AFL, magnifier, movie or arrow buttons, or the lens's L-Fn button)
+- Each press in live view turns the corrections for distortion and colour fringes off or on, for every lens. Live view
+  shows the difference in distortion; photos leave out both corrections.
+- While they are off, the screen shows **LENS CORR OFF**. They are always on again after switching the camera on.
+
+**Screenshot** (AEL/AFL, magnifier or movie button, or the lens's L-Fn button)
+- Each press saves the screen as `SHOT0000.PNG`, `SHOT0001.PNG` and so on, in the top folder of the card. It works in menus and
+  live view.
+- There is no sound or message. Wait about 10 seconds before you switch off or take the card out.
+- While the movie button is set to Screenshot, it does not start a video in photo mode.
+
+Both work on a real E-M10 IV. For Screenshot, that was checked in a menu and in live view, with a photo and a burst afterwards; the
+viewfinder, playback, ART modes, focus peaking and Live Composite have not been checked one by one. The test build also includes support
+for the aperture ring on Panasonic lenses, which has only been confirmed in the emulator.
+More: [Lens Corr.](port/docs/lens_correction.md), [Screenshot](port/docs/screenshot.md),
+[test checklist](port/docs/v0.5.2-test-buttons2_checklist.md).
 
 ## Going back to normal
 

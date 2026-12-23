@@ -34,6 +34,12 @@
     .equ P_LV_BDR_TAG,       250     /* u16 in P block (bytes 48..248 used by ring/scp) */
     .equ LV_BDR_TAG_PREFIX,  0xB000
     .equ LV_BDR_TAG_HI6,     0x2C    /* (0xB000 >> 10) */
+.ifdef ENABLE_LENS_CORR
+    .equ LV_SIGN_BIT,        0x80    /* the lens-correction sign is on (feature_lens_corr) */
+    .equ LV_SIGN_ONLY,       0xB087
+    .equ LC_SIGN_X,          100     /* free on the live view screens */
+    .equ LC_SIGN_Y,          50
+.endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
     .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */
     .equ LV_PAL_BAND_BLACK,  0x2B    /* 80% translucent black */
@@ -548,6 +554,9 @@ lv_bdr_build:
     clr   d0
     movhu d0, (1820, a3)             /* default Topic 39 +260 = 0 (Off) */
     mov   d0, (4, sp)
+.ifdef ENABLE_LENS_CORR
+    mov   d0, (8, sp)                /* 1 = a live view screen: the lens-correction sign may show without a border */
+.endif
 
     /* 1. Stills / Photo mode ONLY (reject Movie & S&Q) */
     mov   (1400, a3), d0             /* *(obj + 1392 + 8) == 0 */
@@ -605,6 +614,10 @@ lv_bdr_build:
     bra   .Llv_bail
 
 .Llv_scr_ok:
+.ifdef ENABLE_LENS_CORR
+    mov   1, d0
+    mov   d0, (8, sp)
+.endif
     /* 3. LOOKS.BIN loaded + active ART look ONLY (excludes CC pm==9 & unassigned) */
     call  E140_RESOLVE_LOOK, [d2, d3, a2, a3], 32
     cmp   0, a0
@@ -690,16 +703,48 @@ lv_bdr_build:
     mov   LV_BDR_TAG_HI6, d0
     asl   10, d0
     or    d0, d2
+.ifdef ENABLE_LENS_CORR
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   6f
+    or    LV_SIGN_BIT, d2
+6:
+.endif
     movhu d2, (1820, a3)
     movhu d2, (P_LV_BDR_TAG, a2)
     ret   [d2, d3, a2, a3], 40
 
 .Llv_bail:
+.ifdef ENABLE_LENS_CORR
+    mov   (8, sp), d0
+    cmp   0, d0
+    beq   7f
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   7f
+    mov   LV_SIGN_ONLY, d0           /* level 7 = no border */
+    movhu d0, (1820, a3)
+7:
+.endif
     call  E140_P_GET, [d2], 8
     cmp   0, a0
     beq   9f
     mov   a0, a2
 .Llv_bail_p:
+.ifdef ENABLE_LENS_CORR
+    mov   (8, sp), d0
+    cmp   0, d0
+    beq   8f
+    clr   d0
+    movhu d0, (P_LV_BDR_TAG, a2)
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   9f
+    mov   LV_SIGN_ONLY, d0
+    movhu d0, (1820, a3)
+    bra   9f
+8:
+.endif
     clr   d0
     movhu d0, (P_LV_BDR_TAG, a2)
 9:
@@ -740,6 +785,14 @@ lv_bdr_draw:
     bne   .Ldraw_stock
     mov   a3, a0                     /* a0 = gc */
     call  lv_bdr_paint, [d2, d3, a2, a3], 48
+.ifdef ENABLE_LENS_CORR
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   1f
+    mov   a3, a0
+    call  lc_sign_paint, [d2, d3, a2, a3], 36
+1:
+.endif
     ret   [d2, d3, a2, a3], 40
 .Ldraw_stock:
     mov   (a1), d0
@@ -1064,6 +1117,39 @@ lv_bdr_fill_rect:
     call  E140_GD_FILL_RECT, [d2, d3, a2, a3], 60
 .Lfr_done:
     ret   [d2, d3, a2, a3], 48
+
+.ifdef ENABLE_LENS_CORR
+/* lc_sign_paint(a0 = gc): "LENS CORR OFF" (feature_lens_corr) from the rectangles in lc_sign_tbl; the first is the box.
+ * Frame [d2,d3,a2,a3],36 -> (8..15,sp) r{x0,y0,x1,y1} */
+lc_sign_paint:
+    mov   a0, a3
+    mov   lc_sign_tbl, a2
+    mov   LC_SIGN_N, d3
+    mov   LV_PAL_BAND_BLACK, d2
+1:
+    movbu (0, a2), d0
+    add   LC_SIGN_X, d0
+    movhu d0, (8, sp)
+    movbu (1, a2), d0
+    add   LC_SIGN_Y, d0
+    movhu d0, (10, sp)
+    movbu (2, a2), d0
+    add   LC_SIGN_X, d0
+    movhu d0, (12, sp)
+    movbu (3, a2), d0
+    add   LC_SIGN_Y, d0
+    movhu d0, (14, sp)
+    mov   a3, a0
+    mov   sp, a1
+    add   8, a1
+    mov   d2, d0
+    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
+    mov   LV_PAL_EDGE_WHITE, d2
+    add   4, a2
+    add   -1, d3
+    bne   1b
+    ret   [d2, d3, a2, a3], 36
+.endif
 
 /* ============================================================================
  * Read-only Data Tables (never executed)

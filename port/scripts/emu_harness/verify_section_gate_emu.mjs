@@ -9,6 +9,7 @@
  *  - bit 8 clear:  same look  -> stock curve (gate took the stock path), no crash; S1/S2 pass
  *  - bit 8 again:  feature active again
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,9 +17,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const EDITS = process.env.E140_EDITS;
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_gate_card.bin');
 const LOOKS = tp('e140_gate_looks.bin');

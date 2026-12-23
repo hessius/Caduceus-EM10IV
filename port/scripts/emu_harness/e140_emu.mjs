@@ -3,12 +3,13 @@
  * Programmatic wrapper around `refs/om-emu/emu/bin/session.mjs --model E140`.
  * Parses NDJSON step lines and returns `{ ok, steps, summary, cardGetData, stdout, stderr }`.
  */
+import { omEmu } from './om_emu.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 export const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const SESSION_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/session.mjs');
+const SESSION_MJS = omEmu('emu/bin/session.mjs');
 
 export function runEmu({
   patches = [],

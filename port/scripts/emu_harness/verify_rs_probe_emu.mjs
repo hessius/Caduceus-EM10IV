@@ -17,6 +17,7 @@
  *
  * E140_EDITS: verify a given edits.json (default: build caduceus_both_full_ux_rs_probe).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,7 +25,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-rsprobe-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'rs_probe.json');
 const FN = 0x602ac09c, SITE = 0x602ac1c2, RESUME = 0x602ac1c9;
