@@ -159,6 +159,7 @@ const CASES = {
     }
     /* feature_screenshot adds its function to four of the same lists (docs/screenshot.md) */
     const shot = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_screenshot') ? ['47', '48', '49', '56'] : [];
+    assert.ok(!JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), 'a build with feature_btn_fn: see lists in verify_screenshot_emu.mjs');
     for (const [sid, [stock, build]] of Object.entries(seen)) assert.deepEqual(build, [...stock.slice(0, -1), FUNC, ...(shot.includes(sid) ? [3265] : []), NONE], `setting ${sid}`);
     return `every button keeps all its stock choices, plus the new one${shot.length ? ' (and Screenshot on four of them)' : ''} before Off`;
   },

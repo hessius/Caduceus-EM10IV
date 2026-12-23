@@ -23,7 +23,7 @@ const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
-const ST = 0x61229e10, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const ST = 0xa2aea600, READY = 0xa2682cd9, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
 const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; };
@@ -176,7 +176,16 @@ const CASES = {
       q.close(); return all;
     };
     const stock = await lists('stock', { patch: [] }), build = await lists('build');
-    SIDS.forEach((sid, i) => assert.deepEqual(build[i], [...stock[i].slice(0, -1), ...(lens ? [LENS] : []), ...([47, 48, 49, 56].includes(sid) ? [FUNC] : []), OFF], `setting ${sid}`));
+    /* feature_btn_fn owns 47, 48, 49, 572, 573: Caduceus actions (0x7c01..) and MySet recall (3470..3473) before ours; Delete and SCP
+     * (572, 573) have the movie button's choices without Preview (106) and without Screenshot */
+    const btn = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
+    const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473);
+    SIDS.forEach((sid, i) => {
+      const virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
+      const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter(own) : [];
+      if (extra.length || virtual) assert.ok(extra.length >= 4, `setting ${sid}: the Caduceus actions stay`);
+      assert.deepEqual(build[i], [...first.slice(0, -1), ...extra, ...(lens ? [LENS] : []), ...([47, 48, 49, 56].includes(sid) ? [FUNC] : []), OFF], `setting ${sid}`);
+    });
     return `the four buttons keep all their stock choices${lens ? ' and Lens Corr.' : ''}, plus Screenshot before Off; the arrow buttons do not get it`;
   },
   screens_monitor: (n) => screens(n, 'tft', [720, 480]),
@@ -262,6 +271,26 @@ const CASES = {
     o.takes(2, 1, 'with the sign'); assert.equal(off(), 1); o.do('exp', 'wait:400'); assert.equal(off(), 0);
     o.do(`SET:48=${LENS}`, `SET:49=${FUNC}`, 'rec', 'wait:400'); assert.equal(off(), 1); o.takes(3, 1, 'the other way round', 'exp'); assert.equal(off(), 1);
     o.do('s1', 's2', 'wait:1500'); o.takes(4, 1, 'after a photo', 'exp'); o.close(); return 'Lens Corr. on one button and Screenshot on the other, both ways round';
+  },
+  async memory(n) {
+    /* AGENTS.md rule 7: the stock firmware leaves the state's RAM and the ready byte alone, and clears the ready byte at a start */
+    const o = await open(n, { patch: [] }), fill = Buffer.alloc(80, 0xa5);
+    assert.equal(o.read(READY, 1)[0], 0, 'the ready byte is 0 after a start'); o.write(ST, fill); o.write(READY, Buffer.from([0xa5]));
+    o.do('s1', 's2', 'wait:800', 'info', 'wait:300', 'menu', 'wait:300', 'down', 'menu', 'wait:300', 'play', 'wait:500', 'play', 'wait:300', 's1', 's2', 'wait:800');
+    assert.ok(o.read(ST, 80).equals(fill) && o.read(ST - 0x40000000, 80).equals(fill), 'state RAM untouched'); assert.equal(o.read(READY, 1)[0], 0xa5); o.close();
+    /* that RAM may hold anything at a start: the first key event clears it */
+    const p = await open(`${n}_junk`); p.do(`SET:48=${FUNC}`); p.write(ST, fill); p.write(READY, Buffer.from([0])); p.takes(1, 1, 'junk in the state RAM');
+    const img = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.filter((e) => /^screenshot: \.(sh_|rodata)/.test(e.why)).map((e) => [parseInt(e.addr, 16), e.new.length / 2]), all = () => img.map(([a, l]) => p.read(a, l).toString('hex')).join();
+    const before = all(); p.takes(2, 1, 'once more'); assert.equal(all(), before, 'our part of the image is never written'); p.close();
+    return 'state RAM and ready byte untouched by the stock firmware; junk there is cleared by the first key event; nothing is written into the image';
+  },
+  async delete_scp(n) {
+    const m = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules; if (!m.includes('feature_btn_fn') || !m.includes('feature_lens_corr')) return 'skipped: no btn_fn or lens_corr in this build';
+    const o = await open(n), off = () => o.read(LENS_OFF, 1)[0], DEL = ['delete:down', 'wait:250', 'delete:up', 'wait:400'], SCP = ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:400'];
+    o.do(`SET:572=${LENS}`, `SET:573=${LENS}`); let want = 0;
+    for (const k of [DEL, SCP, DEL, DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `${k[0]} flips it once`); }
+    o.do('SET:572=3200', ...DEL); assert.equal(off(), want, 'Off'); assert.equal(o.files().length, 0); o.close();
+    return 'Lens Corr. on Delete and SCP flips once per press';
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

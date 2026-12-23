@@ -59,6 +59,11 @@ MYSETS = {3470: ("feature_myset_recall", 357), 3471: ("feature_myset_recall", 35
           3472: ("feature_myset_recall", 359), 3473: ("feature_myset_recall", 360)}
 # feature_myset_save (#46): Caduceus actions "save MySet n"; labels = stock "Custom Mode C1".."C4" (no "Save Myset" string).
 MYSET_SAVES = {0x7C06 + k: ("feature_myset_save", 2782 + k) for k in range(4)}
+# PR #167: stock functions nobody can choose, with a new text and action from their own module. This module owns the value
+# lists and picker tables of its five buttons, so it offers them there; feature_lens_corr.value_lists does the other buttons.
+# function -> (module, offered on Delete / SCP). Screenshot takes the key events of 47 / 48 / 49 by key code before any screen
+# sees them and does not know the Delete / SCP keys, so it is not offered on those two.
+SHARED_FNS = {285: ("feature_lens_corr", True), 3265: ("feature_screenshot", False)}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
 # AEL/AFL, tele-con and REC (stock sids) take the Caduceus actions too:
 # sid -> (validator record, stock value list = VALUES, picker page record, page id, row records (2 trees), stock title id)
@@ -95,7 +100,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     saves = MYSET_SAVES if "feature_myset_save" in selected else {}
     if saves and not mysets:
         raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
-    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
+    shared = {v: f for v, f in SHARED_FNS.items() if f[0] in selected}
+    texts = {v: helpers["load_module"](mod) for v, (mod, _d) in shared.items()}      # .LABEL, .HELP
+    still_only = STILL_ONLY + [v for v, (_m, on_del) in shared.items() if on_del] + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
@@ -131,8 +138,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + VALUES[-1:]          # Off stays last
-    btn_values = [v for v in values if v not in NO_VIRTUAL_KEY]          # sids 572 / 573 (bf_values)
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + list(shared) + VALUES[-1:]          # Off stays last
+    btn_values = [v for v in values if v not in NO_VIRTUAL_KEY and shared.get(v, (0, True))[1]]          # sids 572 / 573 (bf_values)
     rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
     def table(src, n, extra, label, id_col=None):              # stock rows + one 12-byte row per action
@@ -144,7 +151,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             out += struct.pack("<IHH", v, 4, sid_str) + tail
         if any(struct.unpack("<I", out[i:i + 4])[0] in extra for i in range(0, 12 * n, 12)):
             raise RuntimeError(f"feature_btn_fn: {label} already has an action value")
-        return bytes(out)
+        # rows of the shared functions: stock rows of this table, now plain text (kind 5) from the blob's own copy
+        words, col = [], "help" if id_col == 1 else "name"
+        for i in range(0, len(out), 12):
+            v, a, b = struct.unpack("<III", out[i:i + 12])
+            words += [str(v), "5", f"bf_text_{col}_{v}"] if v in shared else [str(v), str(a), str(b)]
+        if sum(v in shared for v in struct.unpack(f"<{n * 3}I", bytes(out[:12 * n]))[::3]) != len(shared):
+            raise RuntimeError(f"feature_btn_fn: {label} lacks a row of {sorted(shared)}")
+        return ",".join(words)
 
     labels = {**actions, **saves, **mysets}
     # Custom ids only with feature_art_ux: the stock getter has no bounds check. MySet recall keeps the stock strings.
@@ -156,12 +170,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
     label_ids = {v: bf.ids(v) for v in (*actions, *saves)} if "feature_art_ux" in selected else {}
     tables = {}
-    if labels:
+    if labels or shared:
         tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names", 0)
         tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help", 1)
         for k, t in enumerate(PAGE_LABELS):
             tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels", 0)
-    tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.byte " + ",".join(map(str, b)) for n, b in tables.items())
+    tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.long {words}" for n, words in tables.items())
+    tdata += "".join(f'\n\t.balign 4\nbf_text_{col}_{v}:\n\t.asciz "{text.decode("ascii")}"'
+                     for v, m in texts.items() for col, text in (("name", m.LABEL), ("help", m.HELP)))
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, btn_values)) + ",0\n\t.global bf_fn_values\nbf_fn_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
@@ -201,12 +217,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
     n = len(labels)
-    extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "")
+    extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(btn_values)),
             f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra}")
-    if labels:
+    if labels or shared:
         for sid, pg in PICKER_PAGES.items():
             need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
             need(pg + 12, struct.pack("<I", PICKER_NAMES, ), f"picker page {sid} names")
@@ -219,7 +235,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             for k, r in enumerate(recs):
                 need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
                 put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
-    if labels:
+    if labels or shared:
         for sid, (rec, lst, pg, page_id, recs, title) in FN_SIDS.items():
             need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 24), f"validator record {sid}")
             need(lst, vals, f"value list {sid}")

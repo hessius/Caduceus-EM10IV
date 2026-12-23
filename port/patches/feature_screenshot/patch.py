@@ -3,6 +3,7 @@ port/docs/screenshot.md. E140 has an unused function 3265 (a name in every menu 
 allowed values); this module gives it new texts and a place in the lists of the buttons, and takes its key events out."""
 from __future__ import annotations
 
+import base64
 import re
 import struct
 from pathlib import Path
@@ -21,9 +22,14 @@ DISPATCH, DISPATCH_END = 0x60F25A24, 0x60F26000    # {function, action, group}: 
 SITE, SITE_OLD, RESUME = 0x602D70B4, "dd5c4103008008", 0x602D70BB          # call 0x6030b210,[d2],8
 
 # Fixed room in the Sec 6 extension (module_layout.SEC6_EXT_WINDOWS); what does not fit goes to the relocation window.
-WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E70, 0x6122A000),
+WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x6122A000),
            (0x61224D80, 0x61224F00))
-STATE_AT, STATE_LEN = 0x61229E10, 0x60
+# State in RAM, never in the loaded image (v0.5.2-test1 crashed on such a store, docs/v0.5.2_buttons.md): uncached, 0x4c bytes
+# behind feature_crash_log's record and guard word (0xa2ae8100..0xa2aea5b8), in the same range no stock code refers to
+# (docs/crash_log.md section 7). That RAM is not cleared at a start, so sh_hook clears it when READY is still 0; READY is in
+# the .bss gap of feature_lens_corr's switch, which the camera clears at every start.
+STATE_AT, STATE_LEN = 0xA2AEA600, 0x50
+READY = 0xA2682CD9
 
 # Stock calls that take and return their values as the C compiler does: name -> address, saved registers, frame.
 CALLS = {
@@ -41,6 +47,8 @@ def source() -> str:
         c, n = re.subn(rf"\bcall _{name},\[\],0", f"call E140_{name},[{regs}],{frame}", c)
         if not n:
             raise RuntimeError(f"feature_screenshot: {name} is not used")
+    # newer compilers write byte strings as .base64, which older assemblers do not know
+    c = re.sub(r'\.base64\s+"([^"]*)"', lambda m: ".byte " + ",".join(map(str, base64.b64decode(m[1]))), c)
     # sections named .text.* would all be put into .text by the linker
     return re.sub(r"(\.section\s+)\.text\.", r"\1.sh_", c + "\n" + (HERE / "glue.s").read_text())
 
@@ -57,6 +65,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     reloc = helpers.get("reloc")
     if reloc is None:
         raise RuntimeError("feature_screenshot requires layout v2 with feature_sec6_ext")
+    reloc = helpers.get("reloc1") or reloc       # the Section 1 extension (copied first) has more room than the Sec 6 window
     edits: list[dict] = []
     allow: list[tuple[int, int]] = []
 
@@ -78,7 +87,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # ---- code: each function is a section of its own; largest first into the first room it fits ----
     src = source()
     names = [n for n in dict.fromkeys(re.findall(r"^\s*\.section\s+(\.sh_[\w.]+|\.rodata)", src, re.M))]
-    syms = {"_ST": STATE_AT, "E140_KEY_RESUME": RESUME, **stock_symbols(cfg),
+    syms = {"_ST": STATE_AT, "ST_WORDS": STATE_LEN // 4, "SH_READY": READY, "E140_KEY_RESUME": RESUME, **stock_symbols(cfg),
             **{f"E140_{n}": a for n, (a, _, _) in CALLS.items()}}
     probe = {n: (0x61300000 + 0x1000 * i, 0x61301000 + 0x1000 * i) for i, n in enumerate(names)}
     sized, _ = helpers["assemble_multi_asm"](src, regions=probe, syms=syms, audit=False)
@@ -99,8 +108,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if n != ".rodata":
             helpers["audit_mn10300_code"](secs[n], a, f"feature_screenshot {n}")
             helpers["audit_forbidden_ext_forms"](secs[n], a, f"feature_screenshot {n}")
+            helpers["audit_no_image_stores"](secs[n], a, f"feature_screenshot {n}")
         patch(a, b"\xff" * len(secs[n]), secs[n], f"{n} ({len(secs[n])} B)", site=False)
-    patch(STATE_AT, b"\xff" * STATE_LEN, bytes(STATE_LEN), "state", site=False)
     patch(SITE, bytes.fromhex(SITE_OLD), b"\xdc" + struct.pack("<i", sym["sh_hook"] - SITE) + b"\xcb\xcb",
           "key events: a press of a Screenshot button")
 
@@ -116,7 +125,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_screenshot: row {row:#x} is not stock")
         patch(row, stock, struct.pack("<IHHI", FUNC, 5, 0, where[text]), why)
     if "feature_lens_corr" not in helpers["selected_modules"]:      # otherwise that module makes the lists, with ours in them
-        helpers["load_module"]("feature_lens_corr").value_lists(at, patch, [LIST_ENTRY])
+        helpers["load_module"]("feature_lens_corr").value_lists(at, patch, [LIST_ENTRY], helpers["selected_modules"])
 
     return {"name": "feature_screenshot", "edits": edits, "allowlisted_sites": allow,
             "symbols": {"shot_state": hex(STATE_AT), "shot_key": hex(sym["_shot_key"]), "shot_task": hex(sym["_shot_task"])}}

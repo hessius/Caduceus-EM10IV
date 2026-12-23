@@ -9,7 +9,19 @@ sh_hook:
     exthu d0
     cmp  0,d0
     beq  2f
-    mov  d0,d1
+    movbu (SH_READY),d1             /* first event since the start: clear the state */
+    cmp  0,d1
+    bne  4f
+    mov  _ST,a0
+    mov  ST_WORDS,a1
+3:  mov  d1,(a0)
+    add  4,a0
+    add  -1,a1
+    cmp  0,a1
+    bne  3b
+    mov  1,d1
+    movbu d1,(SH_READY)
+4:  mov  d0,d1
     mov  (16,sp),d0
     add  -8,sp
     mov  d1,(4,sp)

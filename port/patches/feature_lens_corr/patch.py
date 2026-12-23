@@ -29,6 +29,7 @@ LONG = {212: 571, 213: 573, 214: 572, 215: 1266, 216: 54, 217: 55}      # valida
 SHORT = {209: 47, 210: 49, 211: 48}
 LFN = {218: 56}
 ARROWS = {219: 51, 220: 53}
+BTN_FN = (209, 210, 211, 213, 214)      # settings 47, 49, 48, 573, 572: feature_btn_fn's records when it is selected
 SOURCES = {**{r: (LISTS + 56 * i, 28) for i, r in enumerate(LONG)},
            209: (0x604CD57C, 12), 210: (0x604CD594, 12), 211: (0x604CD5AC, 12), 218: (0x604CD714, 29), 219: (0x604CD74E, 8), 220: (0x604CD75E, 8)}
 
@@ -85,6 +86,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     reloc = helpers.get("reloc")
     if reloc is None:
         raise RuntimeError("feature_lens_corr requires layout v2 with feature_sec6_ext")
+    reloc = helpers.get("reloc1") or reloc       # the Section 1 extension (copied first) has more room than the Sec 6 window
     if "feature_border" not in helpers.get("selected_modules", ()):
         raise RuntimeError("feature_lens_corr requires feature_border: its sign in live view is drawn there")
     edits: list[dict] = []
@@ -118,6 +120,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_lens_corr: dispatch row of value 285 is not stock")
     patch(SWITCH, struct.pack("<I", SWITCH_STOCK), struct.pack("<I", out["lc_btn"]), f"button action {ACTION} -> lc_btn")
 
+    helpers["audit_no_image_stores"](secs[".text"], SEC1_AT, "feature_lens_corr .text")
+    helpers["audit_no_image_stores"](secs[".text_btn"], btn_at, "feature_lens_corr .text_btn")
+
     # ---- texts ----
     text_at = {}
     for text in (LABEL, HELP):
@@ -134,16 +139,20 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     adds = [(FUNC, SOURCES)]
     if "feature_screenshot" in helpers["selected_modules"]:       # its button function is in the same lists
         adds.append(helpers["load_module"]("feature_screenshot").LIST_ENTRY)
-    value_lists(at, patch, adds)
+    value_lists(at, patch, adds, helpers["selected_modules"])
 
     return {"name": "feature_lens_corr", "edits": edits, "allowlisted_sites": allow,
             "symbols": {"lens_corr_off": hex(LC_OFF), **{k: hex(v) for k, v in out.items() if k.startswith("lc_")}}}
 
 
-def value_lists(at, patch, adds) -> None:
-    """New lists with more functions, each before Off. adds: [(function, records that get it)]. One module does it for all."""
+def value_lists(at, patch, adds, selected=()) -> None:
+    """New lists with more functions, each before Off. adds: [(function, records that get it)]. One module does it for all.
+    With feature_btn_fn, that module owns the records of its five buttons (BTN_FN) and offers the functions there itself."""
+    skip = BTN_FN if "feature_btn_fn" in selected else ()
     lists, new, where = {}, b"", {}
     for rec, (addr, n) in SOURCES.items():
+        if rec in skip:
+            continue
         sid = {**LONG, **SHORT, **LFN, **ARROWS}[rec]
         if struct.unpack("<IIII", at(VREC + 20 * rec, 16)) != (0x800000 | sid, addr, 0, 0x20000 | 2 * n):
             raise RuntimeError(f"button functions: value list record of setting {sid} is not stock")
@@ -155,7 +164,7 @@ def value_lists(at, patch, adds) -> None:
         if vals not in where:
             where[vals] = LISTS + len(new)
             new += struct.pack(f"<{len(vals)}H", *vals)
-    if len({lists[r] for r in LONG}) != 1 or LISTS + len(new) > LISTS_END:
+    if len({lists[r] for r in LONG if r in lists}) != 1 or LISTS + len(new) > LISTS_END:
         raise RuntimeError("button functions: the value lists do not fit")
     patch(LISTS, at(LISTS, len(new)), new, f"value lists with {', '.join(str(f) for f, _ in adds)} ({len(where)} lists)")
     for rec, vals in lists.items():
