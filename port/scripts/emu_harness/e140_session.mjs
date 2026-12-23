@@ -21,3 +21,14 @@ export async function openSession(opts) {
   }
   return s;
 }
+
+/**
+ * One app event after READY is set, for tests that need the looks already loaded (emulator-only).
+ *
+ * om-emu's boot-time app events run inside openSession, while every gate is still closed, so sd_gate has not run and
+ * P is not allocated when openSession returns. A half-press raises the app event again. On the camera the order of
+ * wait(9) and the first app event is not known (port/docs/load_order_check.md section 6).
+ */
+export function firstAppEvent(s) {
+  for (const t of ['s1', 'wait:400']) assert.equal(s.step(t).ok, true, `first app event ${t}`);
+}

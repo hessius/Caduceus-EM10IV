@@ -120,3 +120,8 @@ Labels: finding `analysis/guess` (static, two passes), tests `emulator-only`. No
   all harness scripts import it. Code that runs inside `openSession`'s own boot sees the gates closed.
 - **TODO (later work).** `sd_loader.s` (`sd_hook`, `E140_COPIED` == `0x1ff` test) and the crash-log hook
   (`feature_crash_log/hk.s.in`) still test COPIED.
+- **Boot-time looks load (emulator observation, 2026-12-23).** In om-emu every boot app event runs before READY is
+  set, so `sd_gate` has not loaded LOOKS.BIN (P not allocated) until the first later app event. `verify_art_atlas_emu`
+  and `verify_crash_log_emu` raise one with `firstAppEvent()`. Whether the camera raises an app event after wait(9)
+  without user input is unknown (`analysis/guess`): cold boot row to check is "persisted look shows in live view
+  before any button is pressed".
