@@ -80,12 +80,12 @@ function ensureLooksFixtures() {
 async function testDeterministicBuild() {
   log('\n## 1. Deterministic Build Hash Check');
 
-  const res1 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all']);
+  const res1 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all'], { timeout: 900000 });
   if (res1.status !== 0) throw new Error(`First build failed: ${res1.stderr}`);
   const sums1 = fs.readFileSync(path.join(BUILD_DIR, 'SHA256SUMS.txt'), 'utf8');
   const hash1 = createHash('sha256').update(sums1).digest('hex');
 
-  const res2 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all']);
+  const res2 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all'], { timeout: 900000 });
   if (res2.status !== 0) throw new Error(`Second build failed: ${res2.stderr}`);
   const sums2 = fs.readFileSync(path.join(BUILD_DIR, 'SHA256SUMS.txt'), 'utf8');
   const hash2 = createHash('sha256').update(sums2).digest('hex');
