@@ -1259,7 +1259,7 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     assert.equal(parseInt(mf[0].match(/0x60cdbeb7:(0x[0-9a-f]+)/)?.[1], 16), 12, 'REC = MF must run stock action 12');
     log('- REC = each of the 12 stock values incl. Off: trace identical to stock (P, movie standby), MF = action 12: PASS');
 
-    // REC = Border (raw-set): toggles 878 in P and movie standby; the events reach stock unchanged, action 0
+    // REC = Border (raw-set): outside ART (P, movie standby) Border passes to stock and 878 is unchanged; events reach stock unchanged, action 0
     for (const [n, pre, state] of [['P', [], '0051'], ['movie', movie, '0053']]) {
       const ev = await run(`fn_border_ev_${n}`, { pre, sets: { 48: 0x7c01 }, keys: REC });
       const evStock = await run(`fn_border_ev_${n}_stock`, { pre, sets: { 48: 0x7c01 }, keys: REC, patched: false });
@@ -1269,12 +1269,12 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
         put(48, 0x7c01);
         st('SET:878=3'); st('wait:300');
         const seq = [press(st), val(878), press(st), val(878)];
-        assert.deepEqual([seq[1], seq[3]], [0, 3], `REC = Border ${n}: 878 3 -> 0 -> 3`);
+        assert.deepEqual([seq[1], seq[3]], [3, 3], `REC = Border ${n}: 878 must stay 3 outside ART`);
         for (const r of [seq[0], seq[2]]) assert.ok(r.a.every((x) => x === 0) && r.state === state, `REC = Border ${n}: ${JSON.stringify(r)}`);
         assert.equal(val(48), 0x7c01);
       });
     }
-    log('- REC = Border: 878 toggles in P and movie standby, action 0, state kept: PASS');
+    log('- REC = Border: outside ART (P, movie standby) passes to stock, 878 unchanged, action 0, state kept: PASS');
 
     // menu-set REC action (the real path: survives the dial and the refresh a setter triggers)
     const menuSet = (st, val, v) => { for (const x of [...PAGE, 'down', 'wait:300', 'down', 'wait:300']) st(x);
@@ -1330,15 +1330,15 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     for (const sid of [47, 49]) {
       await session(`fn_sid${sid}`, ({ st, val, put }) => {
         st(`write:${sidAt}=${sid.toString(16)}000000`);
-        put(48, 3200); put(sid, 0x7c01);
-        st('SET:878=3'); st('wait:300');
-        press(st); const a = val(878); press(st);
-        assert.deepEqual([a, val(878)], [0, 3], `sid ${sid} = Border (through the REC key): 878 toggles`);
+        put(48, 3200); put(sid, 0x7c05);                      // IR swap: acts in P (Border is ART-only since rc2)
+        st('SET:880=0'); st('wait:300');
+        press(st); const a = val(880); press(st);
+        assert.deepEqual([a, val(880)], [1, 0], `sid ${sid} = IR swap (through the REC key): 880 toggles`);
         put(sid, 3200); press(st);
-        assert.equal(val(878), 3, `sid ${sid} = Off: nothing`);
+        assert.equal(val(880), 0, `sid ${sid} = Off: nothing`);
       });
     }
-    log('- AEL/AFL (47) and tele-con (49) = Border through a RAM-edited bf_fnkeys: PASS (the keys themselves are not wired in om-emu)');
+    log('- AEL/AFL (47) and tele-con (49) = IR swap through a RAM-edited bf_fnkeys: PASS (the keys themselves are not wired in om-emu)');
   }
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
