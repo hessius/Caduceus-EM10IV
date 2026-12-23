@@ -20,6 +20,7 @@
  *          reach 0x6036aca8 with exact `(tint << 4) | stage`.
  *   4. Live-camera Color Creator `Halo+Grain` + `HaloRedM` S1/S2 boot & shutter smoke tests.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,10 +28,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_halation_cpu/edits.json');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_halation_cpu_card.bin');
 const LOOKS = tp('e140_halation_cpu_looks.bin');

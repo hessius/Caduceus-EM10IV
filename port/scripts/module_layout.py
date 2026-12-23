@@ -114,7 +114,11 @@ SEC6_EXT_WINDOWS = {
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],
     "feature_space_probe_early": [(0x6122BC40, 0x6122C000)],
-    "feature_crash_log": [(0x61228800, 0x61229000)],
+    # layout v2 uses 0x61228c00..0x61228d40 only; the legacy layout (cl_nmi at 0x61228800) has no feature_screenshot.
+    "feature_crash_log": [(0x61228C00, 0x61228D40)],
+    # the last one: end of the sidebar icon data's budget, unused by feature_art_atlas (0x61224f00 up stays free for a verifier)
+    "feature_screenshot": [(0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x6122A000),
+                           (0x61224D80, 0x61224F00)],
 }
 
 

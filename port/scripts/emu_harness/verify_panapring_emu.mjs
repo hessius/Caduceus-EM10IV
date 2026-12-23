@@ -25,6 +25,7 @@
  *
  * E140_EDITS: verify a given edits.json (default: build caduceus_both_full_ux_panapring).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,10 +33,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const OM_EMU_DIR = fs.existsSync(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'))
-  ? path.join(ROOT, 'refs/om-emu')
-  : path.resolve(ROOT, '../om-emu-main');
-const { openSession } = await import(path.join(OM_EMU_DIR, 'emu/host/session.mjs'));
+const { openSession } = await import(omEmu('emu/host/session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-panapring-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'panapring.json');
 const STOCK_EDITS = path.join(TMP, 'base_nopana.json');

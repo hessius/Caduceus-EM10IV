@@ -13,6 +13,7 @@
  *
  * Usage: OM_EMU_MODEL=E140 node port/scripts/e140_spaceprobe.mjs [OUT.json] [IMAGE.bin]
  */
+import { omEmu } from './emu_harness/om_emu.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -21,8 +22,8 @@ import { createHash } from 'node:crypto';
 if (!process.env.OM_EMU_MODEL) process.env.OM_EMU_MODEL = 'E140';
 
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname);
-const EMU = path.join(ROOT, 'refs/om-emu/emu');
-const IMAGE = process.argv[3] || path.join(ROOT, 'refs/om-emu/unpacked/E140/OLY_E_140_1100_0000_0000.BIN.blk00000000.OE.0100.bin');
+const EMU = omEmu('emu');
+const IMAGE = process.argv[3] || omEmu('unpacked/E140/OLY_E_140_1100_0000_0000.BIN.blk00000000.OE.0100.bin');
 const OUT_PATH = process.argv[2] || path.join(ROOT, 'tmp/e140_spaceprobe.json');
 
 const { expandImage } = await import(EMU + '/src/fw/expand.mjs');
