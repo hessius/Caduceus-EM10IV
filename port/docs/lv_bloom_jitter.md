@@ -74,10 +74,11 @@ After flashing `v0.5.2-lvbloom1`:
 | 5 | Take 5 photos quickly with Bloom+ | All saved, glow in the photos, live view returns |
 | 6 | Turn the dial ART -> P -> ART, then a 10 s video with the look | Normal; video without glow (by design) |
 
-Fallback without the preview: `--from-edits port/releases/v0.5.2-lvbloom1/edits.json --variant <key without lv_bloom>`.
+Without the preview: `v0.5.2-lvbloom1-nopreview`. Both recipes have rc1's modules (IR swap row included); `v0.5.2-lvbloom1` adds only `feature_lv_bloom`. Rebuild: `build_em10iv.py --from-edits port/releases/<tag>/edits.json --dist dist/<tag>`. Their `variants.json` (45 MB) is not committed.
 
 ## Done / Next
 
 - Done: cause, fix, option, installer question, emulator check.
+- Done: full regression + binary audit PASS; the exact test recipe passes `verify_lv_bloom_emu`. `verify_glow_emu` cannot run on full releases, rc1 included: it expects Glow as the last row, but Noise Filter follows it. It passes on its regression target.
 - Next: camera result from Jesper. Fixed -> keep default on, close #166 at release. Not fixed -> make `lv_bloom` default off in `build_em10iv.py` (the block that sets
   `args.lv_bloom = True`), open the follow-up issue, stop there (one bounded attempt was agreed).
