@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../../..');
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import('./e140_session.mjs'); // section 9 READY, or every gate stays closed
 const TMP = process.env.LENS_CORR_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'e140-lenscorr-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.LENS_CORR_SHOTS || TMP;
