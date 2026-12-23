@@ -289,8 +289,9 @@ const CASES = {
     const o = await open(n), off = () => o.read(LENS_OFF, 1)[0], DEL = ['delete:down', 'wait:250', 'delete:up', 'wait:400'], SCP = ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:400'];
     o.do(`SET:572=${LENS}`, `SET:573=${LENS}`); let want = 0;
     for (const k of [DEL, SCP, DEL, DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `${k[0]} flips it once`); }
-    o.do('SET:572=3200', ...DEL); assert.equal(off(), want, 'Off'); assert.equal(o.files().length, 0); o.close();
-    return 'Lens Corr. on Delete and SCP flips once per press';
+    o.do('SET:572=3200', ...DEL); assert.equal(off(), want, 'Off'); assert.equal(o.files().length, 0);
+    o.do('switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', `SET:572=${LENS}`, `SET:573=${LENS}`, ...DEL, ...SCP); assert.equal(off(), want, 'Video mode: stays stock'); o.close();
+    return 'Lens Corr. on Delete and SCP flips once per press, and does nothing in Video mode';
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

@@ -37,9 +37,10 @@ transparency), three menu layers (palettes at `0x60ed2ee8`), windows, scaling. O
 
 Memory from `0xc4000000` on is not in the CPU's own view. It is read through the stock window (`0x60066719`, put back with `0x600668d1`), interrupts off, 8 KB at a time.
 
-- Code and data: Sec 6 extension `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00` (end of the sidebar icon data's budget), the rest in the relocation window. Layout v2 only.
-- State: `0x61229e10` (96 B): task, busy, USB seen, buffer, next number, searched, files written, last result, copied.
+- Code and data: Sec 6 extension `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00` (end of the sidebar icon data's budget), the rest in the Section 1 extension (`reloc1`), or in the Sec 6 relocation window when a build has no `feature_sec1_ext`. Layout v2 only.
+- State: RAM `0xa2aea600` (80 B, uncached; `analysis/guess`: behind the crash-log record, in a range no stock code refers to; write-probed `emulator-only`). It is not cleared at a start, so the first key event clears it while the ready byte `0xa2682cd9` (cleared by the camera at every start) is 0. The PR kept it at `0x61229e10`, inside the loaded image: that worked on the contributor's camera, but a store into the image crashed v0.5.2-test1 ([v0.5.2_buttons.md](v0.5.2_buttons.md)) and the on-camera self-test would report the changed bytes. Fields: task, busy, USB seen, buffer, next number, searched, files written, last result, copied.
 - Last result: 0 written; 1, 3, 14 card write failed; 2 card, USB or memory changed in the middle; 10 no card; 11 no free number; 12 unknown display; 13 file not opened.
+- With `feature_btn_fn` that module owns the lists and picker tables of 47, 49 and 48 and offers Screenshot there. **Not on Delete / SCP**: the key hook knows four key codes, theirs are not among them.
 - With `feature_lens_corr` that module writes the value lists for both (`value_lists` in its `patch.py`); a build without this module is byte-identical to before.
 - `shot.gen.s` is the compiled `shot.c`: run `regen.sh` after a change. The builder needs only the assembler.
 

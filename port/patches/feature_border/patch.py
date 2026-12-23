@@ -101,11 +101,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     }
 
     src = (Path(__file__).resolve().parent / "border.s").read_text()
+    sign_at = None
     if "feature_lens_corr" in helpers.get("selected_modules", ()):   # its sign in live view shares widget 29 with the border
         spec = importlib.util.spec_from_file_location("lens_corr_patch", Path(__file__).resolve().parents[1] / "feature_lens_corr/patch.py")
         lens_corr = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(lens_corr)
+        room = helpers.get("reloc1") or reloc       # the Section 1 extension has more room than the Sec 6 window
+        sign_at = room.allocate("feature_lens_corr_sign", len(lens_corr.sign_blob(helpers, room.start, room.start)))
         src = lens_corr.with_sign(src)
+        syms = {**syms, "lc_sign_paint": sign_at}
     # size at the aligned base: the .balign padding before the data depends on it
     sized, _ = assemble_asm(src, (reloc.cursor + reloc.align - 1) & ~(reloc.align - 1), syms, audit=False)
     code_at = reloc.allocate("feature_border", len(sized))
@@ -158,6 +162,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": "#144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11",
         },
     ]
+    if sign_at is not None:
+        if not any(blob[i] == 0xDD and code_at + i + struct.unpack_from("<i", blob, i + 1)[0] == sign_at for i in range(data_start - code_at - 6)):
+            raise RuntimeError("feature_border: no call reaches the lens correction sign")
+        sign = lens_corr.sign_blob(helpers, sign_at, out["lv_bdr_fill_rect"])
+        if len(sign) != next(p.size for p in room.placements if p.name == "feature_lens_corr_sign"):
+            raise RuntimeError("feature_border: the size of the lens correction sign changed at its final address")
+        edits.append({"kind": "0x100", "addr": f"0x{sign_at:08x}", "expect": "ff" * len(sign), "new": sign.hex(),
+                      "why": f"lens_corr: sign in live view ({len(sign)} B)"})
     allowlisted = [
         (sid_ent, sid_ent + 4),
         (VREC + 4, VREC + 14),

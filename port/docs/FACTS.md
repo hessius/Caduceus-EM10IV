@@ -142,4 +142,4 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Key filter hook `0x602d70b4` (Sec 2, gated). Key codes: AEL/AFL `0x1208` = sid 47, magnifier `0x1209` = 49, movie button `0x120a` = 48, L-Fn `0x2202` = 56. Button function 3265 (stock name, no action).
 - Task calls: create `0x60051d66`, sleep `0x60051a35`, wait `0x60036e23`, wake from a task `0x600519c5` (`0x600519fd` is the interrupt one), file remove `0x60635130`, card status `0x60635f50` (`& 0x4100 == 0x100` = ready), key state `0x60116927`.
 - Picture memory pools: table `0x60537b94` {id, pool} x 90 (pool +8 base, +0xc size, +0x14 free, +0x18 total); get `0x603e86d4`, address `0x603e89c9`, free `0x603e87e0`. Pool 0 = 20 blocks of `0x1efa000` from `0xb0000000`.
-- Sec 6 ext used: `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00`, about 1.2 KB of the relocation window.
+- Sec 6 ext used: `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00`, about 1 KB of the Section 1 extension. State: RAM `0xa2aea600` (80 B), ready byte `0xa2682cd9`; not in the image.

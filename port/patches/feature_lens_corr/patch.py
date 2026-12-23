@@ -43,7 +43,7 @@ ROWS = (
 )
 
 
-# The sign in live view: 5 x 7 letters, drawn twice as large, as filled rectangles (border.s, lc_sign_paint).
+# The sign in live view: 5 x 7 letters, drawn twice as large, as filled rectangles (sign.s).
 SIGN = "LENS CORR OFF"
 FONT = {
     "L": "10000 10000 10000 10000 10000 10000 11111", "E": "11111 10000 10000 11110 10000 10000 11111",
@@ -74,11 +74,21 @@ def sign_rects() -> list[tuple[int, int, int, int]]:
 
 
 def with_sign(border_src: str) -> str:
-    """border.s with the sign (called by feature_border when this module is selected)."""
+    """border.s with the calls of the sign (used by feature_border when this module is selected). lc_sign_paint = address of
+    sign_blob(): a linker symbol, because the assembler takes an .equ address in a call for a distance."""
+    return f"    .equ ENABLE_LENS_CORR, 1\n    .equ LC_OFF, {LC_OFF:#x}\n{border_src}\n"
+
+
+def sign_blob(helpers: dict, at: int, fill_rect: int) -> bytes:
+    """sign.s and its rectangles, for address at. feature_border places it: it needs that module's rectangle routine."""
     rects = sign_rects()
-    table = "\n".join("    .byte " + ", ".join(map(str, r)) for r in rects)
-    return (f"    .equ ENABLE_LENS_CORR, 1\n    .equ LC_OFF, {LC_OFF:#x}\n    .equ LC_SIGN_N, {len(rects)}\n"
-            f"{border_src}\n    .balign 4\nlc_sign_tbl:\n{table}\n")
+    src = ((Path(__file__).resolve().parent / "sign.s").read_text() + f"\n    .equ LC_SIGN_N, {len(rects)}\n    .balign 4\nlc_sign_tbl:\n"
+           + "".join("    .byte " + ", ".join(map(str, r)) + "\n" for r in rects))
+    blob, sym = helpers["assemble_asm"](src, at, {"FILL_RECT": fill_rect}, audit=False)
+    code = blob[:sym["lc_sign_tbl"] - at]
+    for name in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
+        helpers[name](code, at, "feature_lens_corr sign")
+    return blob
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
