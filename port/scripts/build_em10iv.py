@@ -913,7 +913,8 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
 TARGETS["caduceus_both_full_ux_nf_look"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_nf_look"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_nf_look"] = "both"
 # #144 Phase 1: Photo Borders (--border) on full-ux, built by --package-all for the audit.
-TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + ["feature_border", "feature_movie_still_fx"]
+TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + [
+    "feature_border", "feature_movie_rate", "feature_movie_still_fx", "feature_lv_bloom"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 # #51: EVERY opt-in release flag stacked (--sharp-off --ir-swap --movie-4k-150 --video-rot --xpan --movie-log
 # --border --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
