@@ -724,6 +724,7 @@ TARGETS = {
     "del_yes": ["feature_del_yes"],
     "movie_s2": ["feature_sec1_ext", "feature_movie_s2"],
     "movie_s2_noaf": ["feature_movie_s2", "feature_movie_s2_noaf"],
+    "movie_s2_af": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_af"],
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
     "tl_looks": ["feature_tl_looks"],
@@ -872,6 +873,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
+    "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1665,6 +1667,9 @@ def main():
     ap.add_argument("--movie-s2-noaf", action="store_true",
                     help="With --release --movie-s2: Shutter Function without half-press AF (no ReleaseMovie probe, "
                          "registration (0,0,3))")
+    ap.add_argument("--movie-s2-af", action="store_true",
+                    help="With --release --movie-s2: camera probe, half-press AF in Video with Shutter records "
+                         "(port/docs/v0.5.2_video_halfpress_af.md; not with --movie-s2-noaf)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1753,6 +1758,8 @@ def main():
                 args.movie_s2 = True
     if args.movie_s2_noaf and not args.movie_s2:
         ap.error("--movie-s2-noaf needs --movie-s2 (on by default for full-art / full-ux)")
+    if args.movie_s2_af and (not args.movie_s2 or args.movie_s2_noaf):
+        ap.error("--movie-s2-af needs --movie-s2 without --movie-s2-noaf")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
     if args.myset_save and not args.myset_recall:

@@ -791,6 +791,23 @@
       "hooks": [],
       "description": "Fallback (--movie-s2-noaf): feature_movie_s2 without KEEP_S1 and the ReleaseMovie probe, so 789 = 1 registers (0, 0, 3). Marker module."
     },
+    "feature_movie_s2_af": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2",
+        "feature_sec1_ext"
+      ],
+      "conflicts": [
+        "feature_movie_s2_noaf"
+      ],
+      "sections": [
+        1,
+        5
+      ],
+      "estimated_bytes": 80,
+      "hooks": [],
+      "description": "Camera probe (--movie-s2-af): in Video with Shutter records, post the stock StartFocus on entering MOV_READY and EndFocus on leaving it. Emulator-only."
+    },
     "feature_selftest": {
       "kind": "feature",
       "depends_on": [
