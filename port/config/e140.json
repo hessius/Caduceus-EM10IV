@@ -307,6 +307,11 @@
       "only_with": "feature_movie_s2_af",
       "extra_sites": [{"site": "0x6092a182", "length": 8}, {"site": "0x6092d117", "length": 5}]
     },
+    "movie_s2_tolerant_sites": {
+      "note": "feature_movie_s2_tolerant: MOV_READY table row for event 824, two S1-off checks, two focus refusals, entryMOV_READY",
+      "only_with": "feature_movie_s2_tolerant",
+      "extra_sites": [{"site": "0x60b1e258", "length": 8}, {"site": "0x6093e583", "length": 7}, {"site": "0x6093e626", "length": 7}, {"site": "0x60946c13", "length": 2}, {"site": "0x60946d4a", "length": 2}, {"site": "0x6092a150", "length": 7}]
+    },
     "shutter_row_sites": {
       "note": "sid 789 row of Button Function (feature_btn_fn with feature_movie_s2): record copy, transition 15, English string ids (art_ux)",
       "only_with": "feature_movie_s2",
