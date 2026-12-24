@@ -261,7 +261,7 @@
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 
 ### Target `btn_fn` (feature_sec1_ext, feature_sd_loader, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `39c814e643f5c16ed7b84ef6e2fd83a4558dadf8afc47310e9dadd6399b5b495`)
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `434ba4d29633520282d5319be90417e4b2fecd98a54fcb5777c27a88c1d2df72`)
 - **Edits:** `16` spans, `2587` bytes modified in `0x100` (`2583` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -286,7 +286,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_recall` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall)
-- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `2b1f89eb8ba7a8da651d5b9d21ec9b14890793baf60e42f1d7bfeffd3624b8d2`)
+- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `5996d5db9e25a6d88de3ceee99d75f939cb0fc96944d39518b58c12777b5f691`)
 - **Edits:** `49` spans, `5135` bytes modified in `0x100` (`5023` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -344,7 +344,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_save` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall, feature_myset_save)
-- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `991fe1e3bd53cbc3c5ed4c7f44c8bee28187c8edfc842e823aa50a79dcd9ec63`)
+- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `267aef81b76983c54d1397a1f0b48eef53df8a63cab61473e9587ba900a4d288`)
 - **Edits:** `49` spans, `5392` bytes modified in `0x100` (`5287` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -402,7 +402,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `selftest` (feature_sec1_ext, feature_sd_loader, feature_selftest)
-- **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `17658b8b16946730a8a21573874c084c66e3d5b47a9a234e21ceb36699935c29`)
+- **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `fb35140d9193cd50270393f6dc3f80d6682c896d85117e2e290f2540d2fc142b`)
 - **Edits:** `6` spans, `8095` bytes modified in `0x100` (`8131` B in proven section tails, `12` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -417,7 +417,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `btn_fn_shutter` (feature_sec1_ext, feature_sd_loader, feature_movie_s2, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `ede45b5fa5a3847f3066bfc1ded76561a3ba289203b716abb47e22098551ac92`)
+- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `2affa4d8f0a67058ba46630f0a2518539332c98db29aefba5943c2a9f7f93357`)
 - **Edits:** `25` spans, `2647` bytes modified in `0x100` (`2614` B in proven section tails, `147` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -451,7 +451,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `mix_scale` (feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_mix_scale)
-- **Package:** `firmware/builds/mix_scale/E140_mix_scale.pkg.bin` (`26,214,400` B, SHA-256 `ddbc1abd85e622adfe7fc37f798ec558a12dabfbb3f081ba4c4311724314190d`)
+- **Package:** `firmware/builds/mix_scale/E140_mix_scale.pkg.bin` (`26,214,400` B, SHA-256 `9788a388f4d6cb4629a143b9a1142c6ee2b1f1ec4a850930ef2a7fddc07f07e5`)
 - **Edits:** `26` spans, `5214` bytes modified in `0x100` (`5262` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -486,7 +486,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `mix_scale2` (feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_mix_scale, feature_mix_scale2)
-- **Package:** `firmware/builds/mix_scale2/E140_mix_scale2.pkg.bin` (`26,214,400` B, SHA-256 `fe1b2c25f5d806afbd2dd98ca01f4cc4cf7a8fa5c26769a3c3cfb5dc910c9b65`)
+- **Package:** `firmware/builds/mix_scale2/E140_mix_scale2.pkg.bin` (`26,214,400` B, SHA-256 `1d571dca4d04c61ff786cf3b0e0d33bfcee7da2bede97094fca4c9d7dacf6b3e`)
 - **Edits:** `26` spans, `5217` bytes modified in `0x100` (`5266` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -521,7 +521,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `step5_noop` (safety_step5_noop)
-- **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `4cde056de8cd31c892f57e8531bb11fcb74439004509ccef5373c6a86f56e388`)
+- **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `15b7fe697fb4f5c63f118ed009146b39a694e597ebafde16e4420c35323bf78d`)
 - **Edits:** `3` spans, `39` bytes modified in `0x100` (`38` B in proven section tails, `5` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -533,7 +533,7 @@
 | `0x6055b690..0x6055b6aa` | 26 | 24 | `section_2_tail` | section gate (appevent_s1 -> step-5 trampoline): wait for all sections before 0x605b1900 |
 
 ### Target `sd_loader` (feature_sd_loader)
-- **Package:** `firmware/builds/sd_loader/E140_sd_loader.pkg.bin` (`26,214,400` B, SHA-256 `81b48862b67889411447f7ff96a2b81be4d08274442b5ff8d9254a0f03a152aa`)
+- **Package:** `firmware/builds/sd_loader/E140_sd_loader.pkg.bin` (`26,214,400` B, SHA-256 `125d3fc40e3410942f6323de13b710c4043db7695dd27d64bb25a6ca1ab979f0`)
 - **Edits:** `3` spans, `1354` bytes modified in `0x100` (`1371` B in proven section tails, `8` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -545,7 +545,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `mvp_film_sims` (safety_step3_text, feature_sd_loader, feature_film_sims)
-- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `4f404f11db5a0f359c24282512061acc6cb342342109bf55ed1988019c460e54`)
+- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `08817e16349a788c9a5dd5c2dfa8387abc2ec43c474484c6608a0b2b5b165735`)
 - **Edits:** `14` spans, `2898` bytes modified in `0x100` (`2901` B in proven section tails, `57` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -568,7 +568,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `mvp_art_filter` (safety_step3_text, feature_sd_loader, feature_art_filter, feature_art_thumbnails)
-- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`39,321,600` B, SHA-256 `c98e930a460027b20a906e53fa30306cc3687f515fc814f9ea2a7dc0ec8772db`)
+- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`39,321,600` B, SHA-256 `e7484df3e696129a5d493b97d327bea2c4a14fd080547a95ae37a5cb5e1dfa95`)
 - **Edits:** `23` spans, `5245` bytes modified in `0x100` (`5267` B in proven section tails, `78` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -601,7 +601,7 @@
 | `0x6055b6e7..0x6055b701` | 26 | 26 | `section_2_tail` | section gate (atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)): wait for all sections before 0x61378c80 |
 
 ### Target `caduceus_art` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain)
-- **Package:** `firmware/builds/caduceus_art/E140_caduceus_art.pkg.bin` (`26,214,400` B, SHA-256 `032f3be0265e8ca114aaf9c6191015e141af8952d2af0e6e34d8980723aa2a84`)
+- **Package:** `firmware/builds/caduceus_art/E140_caduceus_art.pkg.bin` (`26,214,400` B, SHA-256 `6215dcf93f1c398419364f83d11c79d4092c21ee3df5b0d03b2ec5e885a7ad8d`)
 - **Edits:** `37` spans, `5701` bytes modified in `0x100` (`5180` B in proven section tails, `5965` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -647,7 +647,7 @@
 | `0x602107cc..0x602107ea` | 30 | 30 | `section_1_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_cc` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_cc/E140_caduceus_cc.pkg.bin` (`26,214,400` B, SHA-256 `f2dba92289c559dad3e6b7003be7802ed035723e2b81dda686e38437a477a358`)
+- **Package:** `firmware/builds/caduceus_cc/E140_caduceus_cc.pkg.bin` (`26,214,400` B, SHA-256 `646ce5f9cca78510aee821c2e07dae6d92cfd571109e4c12d4dea7d3ec466892`)
 - **Edits:** `37` spans, `4476` bytes modified in `0x100` (`3954` B in proven section tails, `5955` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -693,7 +693,7 @@
 | `0x6055b7e4..0x6055b7fd` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
 
 ### Target `caduceus_both` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both/E140_caduceus_both.pkg.bin` (`26,214,400` B, SHA-256 `2ea753480b4422e9f61e4775c984b99416bded254e92f70b4893c573f2e79e5c`)
+- **Package:** `firmware/builds/caduceus_both/E140_caduceus_both.pkg.bin` (`26,214,400` B, SHA-256 `f00413337bf5ef6752f5cc380e4050ed8a22fe00b319a6544e7394da7f453fb9`)
 - **Edits:** `44` spans, `6310` bytes modified in `0x100` (`5794` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -746,7 +746,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_base_curve` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve)
-- **Package:** `firmware/builds/caduceus_both_base_curve/E140_caduceus_both_base_curve.pkg.bin` (`26,214,400` B, SHA-256 `3a7ffd56fae6795176e80ac8bafa8a9e7fb67e5411c3293f7fadf72fe5024fd0`)
+- **Package:** `firmware/builds/caduceus_both_base_curve/E140_caduceus_both_base_curve.pkg.bin` (`26,214,400` B, SHA-256 `e6f2d3424c1a85119982235a18e5bc03a4d177521d1396a30635b19b22f17e33`)
 - **Edits:** `25` spans, `4760` bytes modified in `0x100` (`4763` B in proven section tails, `85` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -780,7 +780,7 @@
 | `0x6055b790..0x6055b7ae` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_lcd_tint` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint)
-- **Package:** `firmware/builds/caduceus_both_lcd_tint/E140_caduceus_both_lcd_tint.pkg.bin` (`26,214,400` B, SHA-256 `2962e9a7bf2a79386bf949ddac5bc3ac7fd362b9c1b15c9fa066f0f6d8d1a0ce`)
+- **Package:** `firmware/builds/caduceus_both_lcd_tint/E140_caduceus_both_lcd_tint.pkg.bin` (`26,214,400` B, SHA-256 `c32f86511b254c5276111321c1d01d9f8021b78e0c2327f9024297e97de77dc4`)
 - **Edits:** `27` spans, `5111` bytes modified in `0x100` (`4603` B in proven section tails, `5933` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -816,7 +816,7 @@
 | `0x6055b6e7..0x6055b705` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_ir_swap` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_ir_swap)
-- **Package:** `firmware/builds/caduceus_both_ir_swap/E140_caduceus_both_ir_swap.pkg.bin` (`26,214,400` B, SHA-256 `6791245e501d9d96032e3fe4f7bfebedd76d1399e5c3ab9cd7c29be0f8e518a7`)
+- **Package:** `firmware/builds/caduceus_both_ir_swap/E140_caduceus_both_ir_swap.pkg.bin` (`26,214,400` B, SHA-256 `1a20e66b53b3058da344aa037975a8ff73c626466cc3a61f6c919ca35d653a4d`)
 - **Edits:** `47` spans, `6384` bytes modified in `0x100` (`5866` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -872,7 +872,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_experimental` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_ir_swap)
-- **Package:** `firmware/builds/caduceus_both_experimental/E140_caduceus_both_experimental.pkg.bin` (`26,214,400` B, SHA-256 `6791245e501d9d96032e3fe4f7bfebedd76d1399e5c3ab9cd7c29be0f8e518a7`)
+- **Package:** `firmware/builds/caduceus_both_experimental/E140_caduceus_both_experimental.pkg.bin` (`26,214,400` B, SHA-256 `1a20e66b53b3058da344aa037975a8ff73c626466cc3a61f6c919ca35d653a4d`)
 - **Edits:** `47` spans, `6384` bytes modified in `0x100` (`5866` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -928,7 +928,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_grain_host` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain_gain)
-- **Package:** `firmware/builds/caduceus_both_grain_host/E140_caduceus_both_grain_host.pkg.bin` (`26,214,400` B, SHA-256 `b248e49abcd2e74e67ec8716ca3415e5e49ad730ddb4fd34aade00dace7577c8`)
+- **Package:** `firmware/builds/caduceus_both_grain_host/E140_caduceus_both_grain_host.pkg.bin` (`26,214,400` B, SHA-256 `b70d428eb9291676cdcdbeddda7d47f8481dc80e522416fe03ec59e2aca3b428`)
 - **Edits:** `25` spans, `4605` bytes modified in `0x100` (`4603` B in proven section tails, `92` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -962,7 +962,7 @@
 | `0x6055b6e7..0x6055b705` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_grain_select` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain_select, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_grain_select/E140_caduceus_both_grain_select.pkg.bin` (`26,214,400` B, SHA-256 `010ce93f5b43b0ba14e1027fe967405349843fdbc43399c4dd7da9c5ff40c411`)
+- **Package:** `firmware/builds/caduceus_both_grain_select/E140_caduceus_both_grain_select.pkg.bin` (`26,214,400` B, SHA-256 `344b87785dc5dabef10cca13e3308d8f278a6f1a04ea0a8423ad939d7c4afb18`)
 - **Edits:** `35` spans, `5334` bytes modified in `0x100` (`5363` B in proven section tails, `89` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1006,7 +1006,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_grain` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_grain/E140_caduceus_both_grain.pkg.bin` (`26,214,400` B, SHA-256 `e0e8a6e6e872faf00ac3e8d1a33d252be41c453a30ad1d847272cde965d2c068`)
+- **Package:** `firmware/builds/caduceus_both_grain/E140_caduceus_both_grain.pkg.bin` (`26,214,400` B, SHA-256 `3d119d198b005f8cf147540ed772754e387866068aea91d6b525f201eb770666`)
 - **Edits:** `43` spans, `5756` bytes modified in `0x100` (`5775` B in proven section tails, `120` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1058,7 +1058,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_halation` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `f6499b2a75c6d67a1c54b9bd690f2dc2a1b205d0a4c2a8e1c15a2ac66791daaf`)
+- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `ee2223bc47539716a0c7bbf744365e5214bb283e7dd00982054948ec3d9d74e3`)
 - **Edits:** `54` spans, `6820` bytes modified in `0x100` (`6314` B in proven section tails, `5995` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1121,7 +1121,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_halation_cpu` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_halation_cpu, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `549fde3decfa2d23e94621793db1adfe09ccd331a38189432af421966adfe92f`)
+- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `024495efea382002ec13c5df9f8bb910bda84c29a5b9828f9133ad145061ae66`)
 - **Edits:** `68` spans, `8734` bytes modified in `0x100` (`8294` B in proven section tails, `6003` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1198,7 +1198,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_split` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_gamma)
-- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `a05214a1221791579028bf3e41bf5bfe60ca43cf45df07a332095583632b58c9`)
+- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `07d6fcbec178edb436e31603c49660b456f5602af3083cd742f96f91ecf75e6f`)
 - **Edits:** `50` spans, `7127` bytes modified in `0x100` (`6641` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1274,7 +1274,7 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
 ### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `e09d3cf55f42bf81526883ba778b986d525cccfec0b4c5b457a1a44dbe5d6562`)
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `778d04556a0462c6e3236b4a8e578cc471797cf0229e28021318f184b043f3ba`)
 - **Edits:** `331` spans, `41292` bytes modified in `0x100` (`39981` B in proven section tails, `8014` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1614,7 +1614,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
-- **Package:** `firmware/builds/caduceus_art_ux/E140_caduceus_art_ux.pkg.bin` (`26,214,400` B, SHA-256 `62b02e523f8244a44cfd8ff2f131e34dbb0f13747e13da9c21dea72d559fe271`)
+- **Package:** `firmware/builds/caduceus_art_ux/E140_caduceus_art_ux.pkg.bin` (`26,214,400` B, SHA-256 `e3f7088980dee6493f12ec54675b3791fbdee9d0328045078f97cb95cf7f8c82`)
 - **Edits:** `326` spans, `40513` bytes modified in `0x100` (`39209` B in proven section tails, `8005` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1949,7 +1949,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_play_name` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_exif_name, feature_play_name)
-- **Package:** `firmware/builds/caduceus_both_full_ux_play_name/E140_caduceus_both_full_ux_play_name.pkg.bin` (`26,214,400` B, SHA-256 `cfbc5e38726a9b50fbd76a95b03ffd032a9c49bf55392a94c01447fcab7daaab`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_play_name/E140_caduceus_both_full_ux_play_name.pkg.bin` (`26,214,400` B, SHA-256 `196c6b832289daa2756176a69c268b4e76939f1a22142556fe2a824554e30931`)
 - **Edits:** `338` spans, `42982` bytes modified in `0x100` (`41703` B in proven section tails, `8031` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -2296,7 +2296,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_sharp_off` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off)
-- **Package:** `firmware/builds/caduceus_art_ux_sharp_off/E140_caduceus_art_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `03a555ca21012cab271db4c723a764355864486473a10a2ad6f12ecf858a5e35`)
+- **Package:** `firmware/builds/caduceus_art_ux_sharp_off/E140_caduceus_art_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `40db0754d227ce66d0e8f768696b0d09727b313c9fcf038319ee15dcdec09192`)
 - **Edits:** `335` spans, `45169` bytes modified in `0x100` (`43854` B in proven section tails, `8055` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -2640,7 +2640,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_tier1` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate)
-- **Package:** `firmware/builds/caduceus_art_ux_tier1/E140_caduceus_art_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `4341ac6c8cb7fe6f9b1c97d1abd81d4f39b61299adf4bb06a5cff9d181f05ee0`)
+- **Package:** `firmware/builds/caduceus_art_ux_tier1/E140_caduceus_art_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `d725daa7dd52a1a3333d6c446f53a0fc5dbd287914548e1169cc8bcb65110f95`)
 - **Edits:** `342` spans, `45259` bytes modified in `0x100` (`43926` B in proven section tails, `8076` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -2991,7 +2991,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_tier1` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_ir_swap, feature_movie_bitrate)
-- **Package:** `firmware/builds/caduceus_both_full_ux_tier1/E140_caduceus_both_full_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `aa79c0cd1e6fc5fea1be470ea2da3cdb918c893a3f0d30b12463bfd770746b53`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_tier1/E140_caduceus_both_full_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `0f28e03d3cf9537c9a2f94b2aa4259da06b629b2993437940ef6e99ed0d4a915`)
 - **Edits:** `338` spans, `41382` bytes modified in `0x100` (`40053` B in proven section tails, `8035` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -3338,7 +3338,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_video_rot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_art_ux_video_rot/E140_caduceus_art_ux_video_rot.pkg.bin` (`26,214,400` B, SHA-256 `147fa0ec8de23d92bf02d7f3c0befd3fea3e3ae450f016d5a41ae988a2ccc402`)
+- **Package:** `firmware/builds/caduceus_art_ux_video_rot/E140_caduceus_art_ux_video_rot.pkg.bin` (`26,214,400` B, SHA-256 `1bf4315f86a4f95b97c9c7969d1d5ebb73f76f58bbd0730f30a4b2461994d778`)
 - **Edits:** `340` spans, `45499` bytes modified in `0x100` (`44184` B in proven section tails, `8066` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -3687,7 +3687,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_tier1_rot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_art_ux_tier1_rot/E140_caduceus_art_ux_tier1_rot.pkg.bin` (`26,214,400` B, SHA-256 `26fb2369c2df82d508f18dc9f1afaee489d82e1e1f85a88acbb96dafa0a981bf`)
+- **Package:** `firmware/builds/caduceus_art_ux_tier1_rot/E140_caduceus_art_ux_tier1_rot.pkg.bin` (`26,214,400` B, SHA-256 `e52d042841333b3c9719367fe9a12b9adf137315322b77eb6e6c75279ed34a25`)
 - **Edits:** `347` spans, `45589` bytes modified in `0x100` (`44256` B in proven section tails, `8087` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4043,7 +4043,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_sharp_off` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off)
-- **Package:** `firmware/builds/caduceus_both_full_ux_sharp_off/E140_caduceus_both_full_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `dee257305d56c12ebd273236187d1009d19b085b723d79db2b944182210cf651`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_sharp_off/E140_caduceus_both_full_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `561af8b2308de38b4341dde715bd9f2c50af9e38f80fa043a3ca7bc59d56b7e3`)
 - **Edits:** `340` spans, `45968` bytes modified in `0x100` (`44646` B in proven section tails, `8064` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4392,7 +4392,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_all` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_both_full_ux_all/E140_caduceus_both_full_ux_all.pkg.bin` (`26,214,400` B, SHA-256 `5b3f14ce9932e29fb6b12a018e471172a714474deb2215c64224e3fc6358a570`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_all/E140_caduceus_both_full_ux_all.pkg.bin` (`26,214,400` B, SHA-256 `2f4e03caa46eb072b107607a9c5f2f59d0e02306ce58828c93dd5a4ba441179c`)
 - **Edits:** `352` spans, `46388` bytes modified in `0x100` (`45048` B in proven section tails, `8096` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4753,7 +4753,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `b603b5cedba524a539581658005ab4a48765e5950434af3f109bbf66fd862eba`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `1c0334bd3c68c1a2d62190ba7eda1e74fe8e8dbfc54b2c57bd76b826478a744e`)
 - **Edits:** `512` spans, `52260` bytes modified in `0x100` (`50204` B in proven section tails, `9537` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -5274,7 +5274,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_movie_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log)
-- **Package:** `firmware/builds/caduceus_both_full_ux_movie_log/E140_caduceus_both_full_ux_movie_log.pkg.bin` (`26,214,400` B, SHA-256 `e32bbee36bca2f6b089e91e0ae0446df51f14d54d28163474aed649cc9695735`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_movie_log/E140_caduceus_both_full_ux_movie_log.pkg.bin` (`26,214,400` B, SHA-256 `34369627a80b0f97dae1e8870804c0759226287d4e6d36a69606ad7b78d3a9ae`)
 - **Edits:** `353` spans, `46407` bytes modified in `0x100` (`45048` B in proven section tails, `8115` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -5636,7 +5636,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `dce5db1262fc3e100e0fe62897a441349571e11bb3e725c26abef312813545e5`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `cdb1bced9e9450fc7a1edae9ef392fcc3cf6205a6329f8824f6619514a9f4674`)
 - **Edits:** `513` spans, `52279` bytes modified in `0x100` (`50204` B in proven section tails, `9556` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -6158,7 +6158,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_rs_probe` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_rs_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_rs_probe/E140_caduceus_both_full_ux_rs_probe.pkg.bin` (`26,214,400` B, SHA-256 `77f93d31c85e8663feb3b6a199ff07c54151471d261253bec8881ff33c6e5fca`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_rs_probe/E140_caduceus_both_full_ux_rs_probe.pkg.bin` (`26,214,400` B, SHA-256 `32fb9078006c561bd9b47a11a915fdee6e5da3db9f3ee9c0b2648b3e8bb990c1`)
 - **Edits:** `348` spans, `46435` bytes modified in `0x100` (`45108` B in proven section tails, `8082` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -6515,7 +6515,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_nf_look` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_nf_look)
-- **Package:** `firmware/builds/caduceus_both_full_ux_nf_look/E140_caduceus_both_full_ux_nf_look.pkg.bin` (`26,214,400` B, SHA-256 `88b4395b6e361760ba877c48df948fe98a786e9e6ac748f7bfb8106d16415c62`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_nf_look/E140_caduceus_both_full_ux_nf_look.pkg.bin` (`26,214,400` B, SHA-256 `a7a5581ea6d50a7dfb58c25e4bebcfa81ad00e01baef1a2d8e3d30520d2a004c`)
 - **Edits:** `347` spans, `47651` bytes modified in `0x100` (`46317` B in proven section tails, `8109` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -6871,7 +6871,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_border` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_border, feature_movie_rate, feature_movie_still_fx, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `ce2bc42960d48a16ffae674aedf95cf3d0023e10c2539f797698b35e63cb8835`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `1140ec8f1cb20903d78897b222b4b1d718b6ef0e16298d63978ac27ff5a9dc36`)
 - **Edits:** `350` spans, `49541` bytes modified in `0x100` (`48241` B in proven section tails, `8103` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -7230,7 +7230,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `a6970180fd7f91f9bb4bfddd9a68108ae07cfbb7542023fcc804edea634aa784`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `226312a1cacfaea3b93858d93b8a575b86f7b0e73d673e53a0a75fd2adc7a4fb`)
 - **Edits:** `648` spans, `72303` bytes modified in `0x100` (`70008` B in proven section tails, `10241` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -7887,7 +7887,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `4cfd1073e2f5ff0c16629177a829627690aed39e2096d569d6821a1b4e0c698a`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `d0140b57702895c2531c22690aa37799482c3229e4bd59aaba145d1dbfb70efd`)
 - **Edits:** `340` spans, `41601` bytes modified in `0x100` (`40288` B in proven section tails, `8037` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -8236,7 +8236,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `db24734959b6049d670719a722ca01de663fb9889fe26c97169b7edf101d9f41`)
+- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `e7639b5ada7d82dd05c82d83bdc8844f5dd2b37c2a88edc8b84a8b28b7b4aa31`)
 - **Edits:** `333` spans, `40638` bytes modified in `0x100` (`39334` B in proven section tails, `8020` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -8605,7 +8605,7 @@
 | `0x60d795e1..0x60d795e8` | 7 | 4 | `allowlisted_hook_or_data` | Setup -> Firmware first version-row setter call -> sx_fw (feature_sec1_probe, DIAGNOSTIC) |
 
 ### Target `caduceus_both_full_ux_space_probe` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `1220f2f4dfba27023b95c33713101cde622cda3b70435ca707d50b2aef88af73`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `35cf739f1d2447c2db81c8eceda58e7cc06b2376632c92ee177d9f469ff201c6`)
 - **Edits:** `619` spans, `50807` bytes modified in `0x100` (`45420` B in proven section tails, `12434` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -9233,7 +9233,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_space_probe_early` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe_early)
-- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe_early/E140_caduceus_both_full_ux_space_probe_early.pkg.bin` (`26,214,400` B, SHA-256 `e10b5c48da80e0dd78b11d4d1da7668492f3dd3bee05355d2a20f56f1d1ded89`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe_early/E140_caduceus_both_full_ux_space_probe_early.pkg.bin` (`26,214,400` B, SHA-256 `e2363ce94566c28546409fd8e417b8635deaf6ad35c80f92dc72c4bd64935600`)
 - **Edits:** `464` spans, `48459` bytes modified in `0x100` (`45396` B in proven section tails, `9946` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -9706,7 +9706,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_crash_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log)
-- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log/E140_caduceus_both_full_ux_crash_log.pkg.bin` (`26,214,400` B, SHA-256 `2f7a952f823d7021e3f5793ca90729ffd45d569932593a7119217c4f6a9203c1`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log/E140_caduceus_both_full_ux_crash_log.pkg.bin` (`26,214,400` B, SHA-256 `4627844dbb8c1a34c993b7df6113ff43d9b73ea7e2f89c0bf604780d219ecfcd`)
 - **Edits:** `348` spans, `47202` bytes modified in `0x100` (`45874` B in proven section tails, `8109` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -10063,7 +10063,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_panapring` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log, feature_panapring)
-- **Package:** `firmware/builds/caduceus_both_full_ux_panapring/E140_caduceus_both_full_ux_panapring.pkg.bin` (`26,214,400` B, SHA-256 `13c8ee9d94eeb596e39c9da83e1517918874a43a46c944c1343c22b7a08ff4bc`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_panapring/E140_caduceus_both_full_ux_panapring.pkg.bin` (`26,214,400` B, SHA-256 `bf748d5497dfd60f8e01d80b86ec9c6a4b30b3204c2cab83eb2248d8d8a4e4e9`)
 - **Edits:** `360` spans, `48209` bytes modified in `0x100` (`46834` B in proven section tails, `8172` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -10432,7 +10432,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_lens_corr` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log, feature_panapring, feature_movie_still_fx, feature_border, feature_lens_corr)
-- **Package:** `firmware/builds/caduceus_both_full_ux_lens_corr/E140_caduceus_both_full_ux_lens_corr.pkg.bin` (`26,214,400` B, SHA-256 `c2a35fb2ff36e0eae4ee6d6511c73691a18f649e2d8188d7fc1f2f99b306ff0f`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_lens_corr/E140_caduceus_both_full_ux_lens_corr.pkg.bin` (`26,214,400` B, SHA-256 `16291f2282e6e848528914203e137477a042177e45764e7e0c86bc865ef62115`)
 - **Edits:** `393` spans, `53939` bytes modified in `0x100` (`52418` B in proven section tails, `8606` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -10834,7 +10834,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot)
-- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `9430eceaed9ed9ca5a2e5cc78138623a008eb88741893d3b8db5b1bf0b37c0ed`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `0648374c8f8c7bca6ef1ba4f0338e19e7874e13ea42de230be7d3e9797febefb`)
 - **Edits:** `715` spans, `79488` bytes modified in `0x100` (`77095` B in proven section tails, `10682` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -11558,7 +11558,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_screenshot)
-- **Package:** `firmware/builds/caduceus_art_ux_screenshot/E140_caduceus_art_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `5547100b3b514bea30c80a0a1923c21c973d1ff5ae4dff933fec862e2c86cc21`)
+- **Package:** `firmware/builds/caduceus_art_ux_screenshot/E140_caduceus_art_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `2621cf74da48df8534cc7416978a6d1eb398f471ea0a9c26f0a2b8aa2723c913`)
 - **Edits:** `370` spans, `45003` bytes modified in `0x100` (`43759` B in proven section tails, `8362` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
