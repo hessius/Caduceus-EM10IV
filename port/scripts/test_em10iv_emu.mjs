@@ -666,15 +666,16 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     log(`- MySet flag outside the accepted list: that line fails (plus the poked range) (${l[0]}): PASS`);
   }
 
-  if (SHOT) {   // one press of a Screenshot button in movie live view: counted, refused (1), nothing written
+  if (SHOT) {   // one press of a Screenshot button with a USB cable stood in: counted, refused (3), nothing written
     const r = await run('shot', { after: (st, rerun, s) => {
       s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 1, a0: 0, a1: 3265 } });
-      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 'rec', 'wait:1500']) st(x);
+      st('write:0x60116927=00dff018');      // the stock key routine answers 0: clr d0; ret [d2,d3,a2,a3],24
+      for (const x of ['rec', 'wait:1500']) st(x);
       rerun();
     } });
     const l = r.text.split('\r\n').find((x) => x.startsWith('INFO shot '));
-    assert.match(l, /^INFO shot (?!00000000)[0-9a-f]{8} 00000001 00000001 00000000 00000000 00000001$/, r.text);
-    log(`- Screenshot diagnostic line after a press in movie live view (${l}): PASS`);
+    assert.match(l, /^INFO shot (?!00000000)[0-9a-f]{8} 00000001 00000003 00000000 00000000 00000000$/, r.text);
+    log(`- Screenshot diagnostic line after a press with USB stood in (${l}): PASS`);
   }
 
   const none = await run('absent', { input: null });
