@@ -289,6 +289,14 @@
       "only_with": "feature_tl_looks",
       "extra_sites": [{"site": "0x6044832e", "length": 1}, {"site": "0x60448332", "length": 1}, {"site": "0x60448336", "length": 1}, {"site": "0x6044833a", "length": 1}, {"site": "0x6044833e", "length": 1}, {"site": "0x60448342", "length": 1}, {"site": "0x6044834a", "length": 1}, {"site": "0x6044834e", "length": 1}]
     },
+    "boot_look": {
+      "note": "--boot-look (port/docs/v0.5.2_10a_boot_look.md): the call after wait(9) in USRSTART5 -> boot_post",
+      "only_with": "feature_boot_look",
+      "site": "0x60191a1e",
+      "resume": "0x60191a25",
+      "length": 7,
+      "stock_hex": "dd97dcf8ff0004"
+    },
     "movie_s2_sites": {
       "note": "#156 feature_movie_s2: three key_1st = 0 stores (half-press AF) and the ctrlRelease msg+48 hook (ReleaseMovie probe)",
       "only_with": "feature_movie_s2",
