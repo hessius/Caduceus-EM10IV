@@ -572,8 +572,9 @@ _lines_in:
 	.size	_lines_in, .-_lines_in
 	.section	.text.block_ok,"ax",@progbits
 	.type	_block_ok, @function
+/* hand-written 2026-12-24 (no compiler at hand), as block_ok() in shot.c: range [ST.base, ST.base + BLOCK_SIZE), pools 1..89 */
 _block_ok:
-	movm [d2],(sp)
+	movm [d2,d3],(sp)
 	mov (1643803900),d1
 	add -15,d1
 	cmp 4,d1
@@ -585,23 +586,22 @@ _block_ok:
 	movbu (1643847153),d1
 	cmp 6,d1
 	beq .L108
-	add 202010483,d0
-	asl2 d0
-	add d0,d0
-	mov d0,a0
+	mov (_ST+88),d3
+	mov 1616083872,a0
 .L110:
 	mov (a0),a1
 	cmp 0,a1
 	beq .L109
 	mov (8,a1),d1
 	movhu (24,a1),d0
-	cmp -1309696001,d1
-	bhi .L109
+	mov d3,d2
+	add 32481280,d2
+	cmp d2,d1
+	bcc .L109
 	mov (12,a1),d2
-	exthu d0
 	mul d0,d2
 	add d2,d1
-	cmp -1342177280,d1
+	cmp d3,d1
 	bls .L109
 	movhu (20,a1),d1
 	cmp d1,d0
@@ -612,8 +612,49 @@ _block_ok:
 	bne .L110
 	mov 1,d0
 .L105:
-	ret [d2],4
+	ret [d2,d3],8
 	.size	_block_ok, .-_block_ok
+	.section	.text.direct,"ax",@progbits
+	.type	_direct, @function
+/* hand-written 2026-12-24, as direct() in shot.c: 1 = movie mode or playback */
+_direct:
+	mov (1643803900),d1
+	add -15,d1
+	cmp 4,d1
+	bls 1f
+	movbu (1643847153),d1
+	cmp 6,d1
+	beq 1f
+	clr d0
+	rets
+1:	mov 1,d0
+	rets
+	.size	_direct, .-_direct
+	.section	.text.block_fits,"ax",@progbits
+	.type	_block_fits, @function
+/* hand-written 2026-12-24, as block_fits() in shot.c: pool 0's blocks are >= BLOCK_SIZE, ST.base + BLOCK_SIZE inside pool 0 */
+_block_fits:
+	mov (1616083864),a0
+	cmp 0,a0
+	beq 1f
+	mov (12,a0),d1
+	cmp 32481280,d1
+	bcs 1f
+	movhu (24,a0),d0
+	mul d0,d1
+	mov (8,a0),d0
+	add d0,d1
+	mov (_ST+88),a1
+	cmp d0,a1
+	bcs 1f
+	add 32481280,a1
+	cmp a1,d1
+	bcs 1f
+	mov 1,d0
+	rets
+1:	clr d0
+	rets
+	.size	_block_fits, .-_block_fits
 	.section	.text.stop,"ax",@progbits
 	.type	_stop, @function
 _stop:
@@ -631,7 +672,6 @@ _stop:
 	mov (_ST+32),d0
 	cmp 0,d0
 	beq .L119
-	mov 1,d0
 	call _block_ok,[],0
 	add d0,d0
 	xor 2,d0
@@ -647,7 +687,8 @@ _save:
 	mov (_ST+12),d2
 	add 63,d2
 	and -64,d2
-	mov -1325400064,a2
+	mov (_ST+88),a2			/* hand edit: ST.base + BLOCK_FILE */
+	add 16777216,a2
 .L129:
 	cmp a3,a2
 	bcc .L138
@@ -937,7 +978,7 @@ _copy_all.constprop.0:
 	add 63,d0
 	and -64,d0
 	mov d0,(48,sp)
-	mov -1342177280,d3
+	mov (_ST+88),d3			/* hand edit: copy_all(ST.base) */
 	mov d3,(40,sp)
 	clr d2
 .L187:
@@ -1138,7 +1179,7 @@ _head:
 	clr d0
 	call _put,[],0
 	call _chunk_end,[],0
-	mov 413,d0
+	mov 422,d0			/* hand edit: 46 words in the comment */
 	call _put32,[],0
 	mov d2,(_ST+44)
 	mov 1950701684,d0
@@ -1160,12 +1201,14 @@ _head:
 	cmp d3,d0
 	bls .L226
 	cmp 9,a3
-	beq .L214
+	bcc .L214			/* hand edit: entries 9, 10 are of ST */
 	movhu (a2),d0
 	add -1677721600,d0
 	jmp .L215
 .L214:
-	mov _ST+28,d0
+	movhu (a2),d0
+	mov _ST,d1
+	add d1,d0
 .L215:
 	mov d3,d1
 	asl2 d1
@@ -1202,7 +1245,7 @@ _head:
 .L226:
 	inc a3
 	inc4 a2
-	cmp 10,a3
+	cmp 11,a3
 	bne .L213
 	call _chunk_end,[],0
 	ret [d2,d3,a2,a3],36
@@ -1221,7 +1264,8 @@ _make_file:
 	and -64,d0
 	jmp .L228
 .L243:
-	mov -1325400064,d0
+	mov (_ST+88),d0			/* hand edit: ST.base + BLOCK_FILE */
+	add 16777216,d0
 .L228:
 	mov d0,(_ST+40)
 	call _head,[],0
@@ -1409,11 +1453,12 @@ _shoot:
 	add 16,a0
 	mov a0,d0
 	call _path_of,[],0
-	clr d0
+	clr d0				/* hand edit 2026-12-24: any block of pool 0, checked; none: 15 */
 	mov d0,(_ST+32)
-	call _block_ok,[],0
+	mov d0,(_ST+88)
+	call _direct,[],0
 	cmp 0,d0
-	beq .L256
+	bne .L256
 	mov sp,a0
 	add 14,a0
 	mov a0,d0
@@ -1422,8 +1467,13 @@ _shoot:
 	bne .L257
 	movhu (14,sp),d0
 	call _fw_block_at,[],0
-	cmp -1342177280,d0
-	bne .L258
+	mov d0,(_ST+88)
+	call _block_fits,[],0
+	cmp 0,d0
+	beq .L258
+	call _block_ok,[],0
+	cmp 0,d0
+	beq .L258
 	mov 1,d0
 	mov d0,(_ST+32)
 	jmp .L259
@@ -1431,9 +1481,8 @@ _shoot:
 	movhu (14,sp),d0
 	call _fw_block_free,[],0
 .L257:
-	mov (_ST+32),d0
-	cmp 0,d0
-	beq .L256
+	mov 15,a3
+	jmp .L254
 .L259:
 	call _copy_all.constprop.0,[],0
 	call _make_file,[],0
@@ -1679,7 +1728,7 @@ _shot_task:
 	.section	.rodata
 	.align 1
 	.type	_regs.0, @object
-	.size	_regs.0, 40
+	.size	_regs.0, 44
 _regs.0:
 	.hword	1072
 	.hword	1
@@ -1699,8 +1748,10 @@ _regs.0:
 	.hword	1
 	.hword	304
 	.hword	1
-	.hword	0
+	.hword	28
 	.hword	2
+	.hword	88
+	.hword	1
 	.type	_key.1, @object
 	.size	_key.1, 8
 _key.1:

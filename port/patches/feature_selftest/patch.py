@@ -169,7 +169,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         table = struct.pack("<I", len(rows)) + b"".join(struct.pack("<4I", *r) for r in rows)
         table = table.ljust(4 + 16 * TAB_MAX, b"\0")
         # worst case report: header + fixed lines + every range failing + sid lines + readback + RESULT
-        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60 + 2 * 32 + (48 if "feature_mix_scale" in selected else 0) + (66 if "feature_screenshot" in selected else 0)
+        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60 + 2 * 32 + (48 if "feature_mix_scale" in selected else 0) + (84 if "feature_screenshot" in selected else 0)
         if worst > TEXT_MAX:
             raise RuntimeError(f"feature_selftest: report could reach {worst} B")
         mine[0]["new"] = (linked[:tab - at] + table).hex()
