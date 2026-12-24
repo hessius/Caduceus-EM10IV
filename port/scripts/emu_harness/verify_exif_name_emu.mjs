@@ -16,7 +16,7 @@
  *      - Color Creator (pm=9, hue=2) -> look[2].name
  *      - Natural (pm=2) -> cap+1448 all NULs, cap+1668 all spaces
  *      - Mismatched cap+24045 != prop(0x9481) while ART slot 0 active -> all NULs / all spaces
- *      - Gate closed (COPIED_HI bit 0 cleared) while ART slot 0 active -> all NULs / all spaces
+ *      - Gate closed (READY_HI bit 0 cleared) while ART slot 0 active -> all NULs / all spaces
  *   3. 4-look LOOKS.BIN: ART slot 7 (unassigned) -> all NULs / all spaces; slot 0 -> look[0].name.
  *   4. No LOOKS.BIN (sd_state=0): ART slot 0 -> all NULs / all spaces.
  *   Recipe: look values, every row overridden, every row Off, Color Creator dials, a monochrome look, '|' in a name,
@@ -32,7 +32,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-exifname-'));
 const tp = (n) => path.join(TMP, n);
@@ -45,7 +45,7 @@ const RESUME = 0x60310cbb;
 const EXIF_POST = 0x60310cdf;
 const CAP_SIZE = 26956;
 const TEMPLATE_ADDR = 0x622573d0;
-const COPIED_HI = 0xa272e475;
+const READY_HI = 0xa272e471;
 
 const LOOK_NAMES = [
   'Portra 400',
@@ -117,7 +117,7 @@ const gateAddr = (SITE + Buffer.from(siteEdit.new, 'hex').readInt32LE(1)) >>> 0;
 assert.ok([1, 2].includes(secOf(gateAddr)), `gate ${hex(gateAddr)} not in Sec 1/2 tail`);
 const gateEdit = spec.edits.find((e) => Number(e.addr) === gateAddr);
 assert.ok(gateEdit && /section gate/.test(gateEdit.why), 'gate edit missing');
-assert.ok(gateEdit.new.startsWith('fe0275e472a201'), 'gate must test COPIED bit via btst 1,(0xa272e475)');
+assert.ok(gateEdit.new.startsWith('fe0271e472a201'), 'gate must test READY bit via btst 1,(0xa272e471)');
 const codeEdit = spec.edits.find((e) => (e.why || '').includes('feature_exif_name code'));
 assert.ok(codeEdit, 'feature_exif_name code edit missing');
 const codeAddr = Number(codeEdit.addr);
@@ -268,7 +268,7 @@ function callExifSetup(s, template, { capPm, closeGate = false, savedCopied = nu
   cap[24045] = capPm !== undefined ? capPm : (livePm & 0xff);
   const mem = [['scratch', cap.toString('hex')]];
   if (closeGate) {
-    mem.push([hex(COPIED_HI), (parseInt(savedCopied, 16) & 0xfe).toString(16).padStart(2, '0')]);
+    mem.push([hex(READY_HI), (parseInt(savedCopied, 16) & 0xfe).toString(16).padStart(2, '0')]);
   }
   const r = s.input({
     type: 'debug',
@@ -398,7 +398,7 @@ function noiseFilterTag(s, tpl, nav) {
   try {
     assert.equal(s.step('wait:1500').ok, true);
     const tpl = buildCapTemplate(s);
-    const savedCopied = s.step(`read:${hex(COPIED_HI)}:1`).hex;
+    const savedCopied = s.step(`read:${hex(READY_HI)}:1`).hex;
 
     // Natural / boot mode (non-ART, non-CC) -> stock
     const nat = callExifSetup(s, tpl);
@@ -440,7 +440,7 @@ function noiseFilterTag(s, tpl, nav) {
     // Section gate closed while in ART slot 0 -> stock
     const gated = callExifSetup(s, tpl, { closeGate: true, savedCopied });
     assertExifMatch('16-looks gate closed', gated, null);
-    console.log('[PASS] COPIED_HI gate closed: stock NULs/spaces');
+    console.log('[PASS] READY_HI gate closed: stock NULs/spaces');
 
     // ART slot 7 (Grainy Film II, pm=104, var=2) -> look[7]
     nav(7);

@@ -261,7 +261,7 @@
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 
 ### Target `btn_fn` (feature_sec1_ext, feature_sd_loader, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `39c814e643f5c16ed7b84ef6e2fd83a4558dadf8afc47310e9dadd6399b5b495`)
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `434ba4d29633520282d5319be90417e4b2fecd98a54fcb5777c27a88c1d2df72`)
 - **Edits:** `16` spans, `2587` bytes modified in `0x100` (`2583` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -286,7 +286,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_recall` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall)
-- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `2b1f89eb8ba7a8da651d5b9d21ec9b14890793baf60e42f1d7bfeffd3624b8d2`)
+- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `5996d5db9e25a6d88de3ceee99d75f939cb0fc96944d39518b58c12777b5f691`)
 - **Edits:** `49` spans, `5135` bytes modified in `0x100` (`5023` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -344,7 +344,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_save` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall, feature_myset_save)
-- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `991fe1e3bd53cbc3c5ed4c7f44c8bee28187c8edfc842e823aa50a79dcd9ec63`)
+- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `267aef81b76983c54d1397a1f0b48eef53df8a63cab61473e9587ba900a4d288`)
 - **Edits:** `49` spans, `5392` bytes modified in `0x100` (`5287` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -402,7 +402,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `selftest` (feature_sec1_ext, feature_sd_loader, feature_selftest)
-- **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `17658b8b16946730a8a21573874c084c66e3d5b47a9a234e21ceb36699935c29`)
+- **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `fb35140d9193cd50270393f6dc3f80d6682c896d85117e2e290f2540d2fc142b`)
 - **Edits:** `6` spans, `8095` bytes modified in `0x100` (`8131` B in proven section tails, `12` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -417,7 +417,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `btn_fn_shutter` (feature_sec1_ext, feature_sd_loader, feature_movie_s2, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `ede45b5fa5a3847f3066bfc1ded76561a3ba289203b716abb47e22098551ac92`)
+- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `2affa4d8f0a67058ba46630f0a2518539332c98db29aefba5943c2a9f7f93357`)
 - **Edits:** `25` spans, `2647` bytes modified in `0x100` (`2614` B in proven section tails, `147` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -451,7 +451,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `mix_scale` (feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_mix_scale)
-- **Package:** `firmware/builds/mix_scale/E140_mix_scale.pkg.bin` (`26,214,400` B, SHA-256 `ddbc1abd85e622adfe7fc37f798ec558a12dabfbb3f081ba4c4311724314190d`)
+- **Package:** `firmware/builds/mix_scale/E140_mix_scale.pkg.bin` (`26,214,400` B, SHA-256 `9788a388f4d6cb4629a143b9a1142c6ee2b1f1ec4a850930ef2a7fddc07f07e5`)
 - **Edits:** `26` spans, `5214` bytes modified in `0x100` (`5262` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -486,7 +486,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `mix_scale2` (feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_mix_scale, feature_mix_scale2)
-- **Package:** `firmware/builds/mix_scale2/E140_mix_scale2.pkg.bin` (`26,214,400` B, SHA-256 `fe1b2c25f5d806afbd2dd98ca01f4cc4cf7a8fa5c26769a3c3cfb5dc910c9b65`)
+- **Package:** `firmware/builds/mix_scale2/E140_mix_scale2.pkg.bin` (`26,214,400` B, SHA-256 `1d571dca4d04c61ff786cf3b0e0d33bfcee7da2bede97094fca4c9d7dacf6b3e`)
 - **Edits:** `26` spans, `5217` bytes modified in `0x100` (`5266` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -521,7 +521,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `step5_noop` (safety_step5_noop)
-- **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `4cde056de8cd31c892f57e8531bb11fcb74439004509ccef5373c6a86f56e388`)
+- **Package:** `firmware/builds/step5_noop/E140_step5_noop.pkg.bin` (`26,214,400` B, SHA-256 `15b7fe697fb4f5c63f118ed009146b39a694e597ebafde16e4420c35323bf78d`)
 - **Edits:** `3` spans, `39` bytes modified in `0x100` (`38` B in proven section tails, `5` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -533,7 +533,7 @@
 | `0x6055b690..0x6055b6aa` | 26 | 24 | `section_2_tail` | section gate (appevent_s1 -> step-5 trampoline): wait for all sections before 0x605b1900 |
 
 ### Target `sd_loader` (feature_sd_loader)
-- **Package:** `firmware/builds/sd_loader/E140_sd_loader.pkg.bin` (`26,214,400` B, SHA-256 `81b48862b67889411447f7ff96a2b81be4d08274442b5ff8d9254a0f03a152aa`)
+- **Package:** `firmware/builds/sd_loader/E140_sd_loader.pkg.bin` (`26,214,400` B, SHA-256 `125d3fc40e3410942f6323de13b710c4043db7695dd27d64bb25a6ca1ab979f0`)
 - **Edits:** `3` spans, `1354` bytes modified in `0x100` (`1371` B in proven section tails, `8` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -544,8 +544,24 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
+### Target `boot_look` (feature_sec1_ext, feature_sd_loader, feature_boot_look)
+- **Package:** `firmware/builds/boot_look/E140_boot_look.pkg.bin` (`26,214,400` B, SHA-256 `31ba2e7e9361d816d850d7e76ee78f901c17436b5cd135d60f0ff3b325f54919`)
+- **Edits:** `7` spans, `1446` bytes modified in `0x100` (`1458` B in proven section tails, `19` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60211000..0x60211047` | 71 | 68 | `section_1_tail` | boot look: trampoline + bp_send at +0x11 in the Section 1 extension (71 B) |
+| `0x60191a1e..0x60191a25` | 7 | 7 | `allowlisted_hook_or_data` | boot look: USRSTART5 call after wait(9) -> boot_post |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+
 ### Target `mvp_film_sims` (safety_step3_text, feature_sd_loader, feature_film_sims)
-- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `4f404f11db5a0f359c24282512061acc6cb342342109bf55ed1988019c460e54`)
+- **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `08817e16349a788c9a5dd5c2dfa8387abc2ec43c474484c6608a0b2b5b165735`)
 - **Edits:** `14` spans, `2898` bytes modified in `0x100` (`2901` B in proven section tails, `57` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -568,7 +584,7 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `mvp_art_filter` (safety_step3_text, feature_sd_loader, feature_art_filter, feature_art_thumbnails)
-- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`39,321,600` B, SHA-256 `c98e930a460027b20a906e53fa30306cc3687f515fc814f9ea2a7dc0ec8772db`)
+- **Package:** `firmware/builds/mvp_art_filter/E140_mvp_art_filter.pkg.bin` (`39,321,600` B, SHA-256 `e7484df3e696129a5d493b97d327bea2c4a14fd080547a95ae37a5cb5e1dfa95`)
 - **Edits:** `23` spans, `5245` bytes modified in `0x100` (`5267` B in proven section tails, `78` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -601,7 +617,7 @@
 | `0x6055b6e7..0x6055b701` | 26 | 26 | `section_2_tail` | section gate (atlas load vgCreateImageDataDMP call -> art_atlas_hook (dev-only feature_art_thumbnails, Sec 7 tail code)): wait for all sections before 0x61378c80 |
 
 ### Target `caduceus_art` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain)
-- **Package:** `firmware/builds/caduceus_art/E140_caduceus_art.pkg.bin` (`26,214,400` B, SHA-256 `032f3be0265e8ca114aaf9c6191015e141af8952d2af0e6e34d8980723aa2a84`)
+- **Package:** `firmware/builds/caduceus_art/E140_caduceus_art.pkg.bin` (`26,214,400` B, SHA-256 `6215dcf93f1c398419364f83d11c79d4092c21ee3df5b0d03b2ec5e885a7ad8d`)
 - **Edits:** `37` spans, `5701` bytes modified in `0x100` (`5180` B in proven section tails, `5965` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -647,7 +663,7 @@
 | `0x602107cc..0x602107ea` | 30 | 30 | `section_1_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_cc` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_cc/E140_caduceus_cc.pkg.bin` (`26,214,400` B, SHA-256 `f2dba92289c559dad3e6b7003be7802ed035723e2b81dda686e38437a477a358`)
+- **Package:** `firmware/builds/caduceus_cc/E140_caduceus_cc.pkg.bin` (`26,214,400` B, SHA-256 `646ce5f9cca78510aee821c2e07dae6d92cfd571109e4c12d4dea7d3ec466892`)
 - **Edits:** `37` spans, `4476` bytes modified in `0x100` (`3954` B in proven section tails, `5955` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -693,7 +709,7 @@
 | `0x6055b7e4..0x6055b7fd` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
 
 ### Target `caduceus_both` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both/E140_caduceus_both.pkg.bin` (`26,214,400` B, SHA-256 `2ea753480b4422e9f61e4775c984b99416bded254e92f70b4893c573f2e79e5c`)
+- **Package:** `firmware/builds/caduceus_both/E140_caduceus_both.pkg.bin` (`26,214,400` B, SHA-256 `f00413337bf5ef6752f5cc380e4050ed8a22fe00b319a6544e7394da7f453fb9`)
 - **Edits:** `44` spans, `6310` bytes modified in `0x100` (`5794` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -746,7 +762,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_base_curve` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve)
-- **Package:** `firmware/builds/caduceus_both_base_curve/E140_caduceus_both_base_curve.pkg.bin` (`26,214,400` B, SHA-256 `3a7ffd56fae6795176e80ac8bafa8a9e7fb67e5411c3293f7fadf72fe5024fd0`)
+- **Package:** `firmware/builds/caduceus_both_base_curve/E140_caduceus_both_base_curve.pkg.bin` (`26,214,400` B, SHA-256 `e6f2d3424c1a85119982235a18e5bc03a4d177521d1396a30635b19b22f17e33`)
 - **Edits:** `25` spans, `4760` bytes modified in `0x100` (`4763` B in proven section tails, `85` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -780,7 +796,7 @@
 | `0x6055b790..0x6055b7ae` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_lcd_tint` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint)
-- **Package:** `firmware/builds/caduceus_both_lcd_tint/E140_caduceus_both_lcd_tint.pkg.bin` (`26,214,400` B, SHA-256 `2962e9a7bf2a79386bf949ddac5bc3ac7fd362b9c1b15c9fa066f0f6d8d1a0ce`)
+- **Package:** `firmware/builds/caduceus_both_lcd_tint/E140_caduceus_both_lcd_tint.pkg.bin` (`26,214,400` B, SHA-256 `c32f86511b254c5276111321c1d01d9f8021b78e0c2327f9024297e97de77dc4`)
 - **Edits:** `27` spans, `5111` bytes modified in `0x100` (`4603` B in proven section tails, `5933` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -816,7 +832,7 @@
 | `0x6055b6e7..0x6055b705` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_ir_swap` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_ir_swap)
-- **Package:** `firmware/builds/caduceus_both_ir_swap/E140_caduceus_both_ir_swap.pkg.bin` (`26,214,400` B, SHA-256 `6791245e501d9d96032e3fe4f7bfebedd76d1399e5c3ab9cd7c29be0f8e518a7`)
+- **Package:** `firmware/builds/caduceus_both_ir_swap/E140_caduceus_both_ir_swap.pkg.bin` (`26,214,400` B, SHA-256 `1a20e66b53b3058da344aa037975a8ff73c626466cc3a61f6c919ca35d653a4d`)
 - **Edits:** `47` spans, `6384` bytes modified in `0x100` (`5866` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -872,7 +888,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_experimental` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_base_curve, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_ir_swap)
-- **Package:** `firmware/builds/caduceus_both_experimental/E140_caduceus_both_experimental.pkg.bin` (`26,214,400` B, SHA-256 `6791245e501d9d96032e3fe4f7bfebedd76d1399e5c3ab9cd7c29be0f8e518a7`)
+- **Package:** `firmware/builds/caduceus_both_experimental/E140_caduceus_both_experimental.pkg.bin` (`26,214,400` B, SHA-256 `1a20e66b53b3058da344aa037975a8ff73c626466cc3a61f6c919ca35d653a4d`)
 - **Edits:** `47` spans, `6384` bytes modified in `0x100` (`5866` B in proven section tails, `5983` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -928,7 +944,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_grain_host` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain_gain)
-- **Package:** `firmware/builds/caduceus_both_grain_host/E140_caduceus_both_grain_host.pkg.bin` (`26,214,400` B, SHA-256 `b248e49abcd2e74e67ec8716ca3415e5e49ad730ddb4fd34aade00dace7577c8`)
+- **Package:** `firmware/builds/caduceus_both_grain_host/E140_caduceus_both_grain_host.pkg.bin` (`26,214,400` B, SHA-256 `b70d428eb9291676cdcdbeddda7d47f8481dc80e522416fe03ec59e2aca3b428`)
 - **Edits:** `25` spans, `4605` bytes modified in `0x100` (`4603` B in proven section tails, `92` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -962,7 +978,7 @@
 | `0x6055b6e7..0x6055b705` | 30 | 30 | `section_2_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_grain_select` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain_select, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_grain_select/E140_caduceus_both_grain_select.pkg.bin` (`26,214,400` B, SHA-256 `010ce93f5b43b0ba14e1027fe967405349843fdbc43399c4dd7da9c5ff40c411`)
+- **Package:** `firmware/builds/caduceus_both_grain_select/E140_caduceus_both_grain_select.pkg.bin` (`26,214,400` B, SHA-256 `344b87785dc5dabef10cca13e3308d8f278a6f1a04ea0a8423ad939d7c4afb18`)
 - **Edits:** `35` spans, `5334` bytes modified in `0x100` (`5363` B in proven section tails, `89` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1006,7 +1022,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_grain` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_grain, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_grain/E140_caduceus_both_grain.pkg.bin` (`26,214,400` B, SHA-256 `e0e8a6e6e872faf00ac3e8d1a33d252be41c453a30ad1d847272cde965d2c068`)
+- **Package:** `firmware/builds/caduceus_both_grain/E140_caduceus_both_grain.pkg.bin` (`26,214,400` B, SHA-256 `3d119d198b005f8cf147540ed772754e387866068aea91d6b525f201eb770666`)
 - **Edits:** `43` spans, `5756` bytes modified in `0x100` (`5775` B in proven section tails, `120` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1058,7 +1074,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_halation` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `f6499b2a75c6d67a1c54b9bd690f2dc2a1b205d0a4c2a8e1c15a2ac66791daaf`)
+- **Package:** `firmware/builds/caduceus_both_halation/E140_caduceus_both_halation.pkg.bin` (`26,214,400` B, SHA-256 `ee2223bc47539716a0c7bbf744365e5214bb283e7dd00982054948ec3d9d74e3`)
 - **Edits:** `54` spans, `6820` bytes modified in `0x100` (`6314` B in proven section tails, `5995` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1121,7 +1137,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_halation_cpu` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_halation, feature_halation_cpu, feature_sec6_ext)
-- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `549fde3decfa2d23e94621793db1adfe09ccd331a38189432af421966adfe92f`)
+- **Package:** `firmware/builds/caduceus_both_halation_cpu/E140_caduceus_both_halation_cpu.pkg.bin` (`26,214,400` B, SHA-256 `024495efea382002ec13c5df9f8bb910bda84c29a5b9828f9133ad145061ae66`)
 - **Edits:** `68` spans, `8734` bytes modified in `0x100` (`8294` B in proven section tails, `6003` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1198,7 +1214,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_split` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_lcd_tint, feature_grain, feature_sec6_ext, feature_gamma)
-- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `a05214a1221791579028bf3e41bf5bfe60ca43cf45df07a332095583632b58c9`)
+- **Package:** `firmware/builds/caduceus_both_split/E140_caduceus_both_split.pkg.bin` (`26,214,400` B, SHA-256 `07d6fcbec178edb436e31603c49660b456f5602af3083cd742f96f91ecf75e6f`)
 - **Edits:** `50` spans, `7127` bytes modified in `0x100` (`6641` B in proven section tails, `5978` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1274,7 +1290,7 @@
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
 
 ### Target `caduceus_both_full_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
-- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `e09d3cf55f42bf81526883ba778b986d525cccfec0b4c5b457a1a44dbe5d6562`)
+- **Package:** `firmware/builds/caduceus_both_full_ux/E140_caduceus_both_full_ux.pkg.bin` (`26,214,400` B, SHA-256 `778d04556a0462c6e3236b4a8e578cc471797cf0229e28021318f184b043f3ba`)
 - **Edits:** `331` spans, `41292` bytes modified in `0x100` (`39981` B in proven section tails, `8014` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1614,7 +1630,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss)
-- **Package:** `firmware/builds/caduceus_art_ux/E140_caduceus_art_ux.pkg.bin` (`26,214,400` B, SHA-256 `62b02e523f8244a44cfd8ff2f131e34dbb0f13747e13da9c21dea72d559fe271`)
+- **Package:** `firmware/builds/caduceus_art_ux/E140_caduceus_art_ux.pkg.bin` (`26,214,400` B, SHA-256 `e3f7088980dee6493f12ec54675b3791fbdee9d0328045078f97cb95cf7f8c82`)
 - **Edits:** `326` spans, `40513` bytes modified in `0x100` (`39209` B in proven section tails, `8005` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -1949,7 +1965,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_play_name` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_exif_name, feature_play_name)
-- **Package:** `firmware/builds/caduceus_both_full_ux_play_name/E140_caduceus_both_full_ux_play_name.pkg.bin` (`26,214,400` B, SHA-256 `cfbc5e38726a9b50fbd76a95b03ffd032a9c49bf55392a94c01447fcab7daaab`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_play_name/E140_caduceus_both_full_ux_play_name.pkg.bin` (`26,214,400` B, SHA-256 `196c6b832289daa2756176a69c268b4e76939f1a22142556fe2a824554e30931`)
 - **Edits:** `338` spans, `42982` bytes modified in `0x100` (`41703` B in proven section tails, `8031` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -2296,7 +2312,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_sharp_off` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off)
-- **Package:** `firmware/builds/caduceus_art_ux_sharp_off/E140_caduceus_art_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `03a555ca21012cab271db4c723a764355864486473a10a2ad6f12ecf858a5e35`)
+- **Package:** `firmware/builds/caduceus_art_ux_sharp_off/E140_caduceus_art_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `40db0754d227ce66d0e8f768696b0d09727b313c9fcf038319ee15dcdec09192`)
 - **Edits:** `335` spans, `45169` bytes modified in `0x100` (`43854` B in proven section tails, `8055` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -2640,7 +2656,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_tier1` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate)
-- **Package:** `firmware/builds/caduceus_art_ux_tier1/E140_caduceus_art_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `4341ac6c8cb7fe6f9b1c97d1abd81d4f39b61299adf4bb06a5cff9d181f05ee0`)
+- **Package:** `firmware/builds/caduceus_art_ux_tier1/E140_caduceus_art_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `d725daa7dd52a1a3333d6c446f53a0fc5dbd287914548e1169cc8bcb65110f95`)
 - **Edits:** `342` spans, `45259` bytes modified in `0x100` (`43926` B in proven section tails, `8076` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -2991,7 +3007,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_tier1` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_ir_swap, feature_movie_bitrate)
-- **Package:** `firmware/builds/caduceus_both_full_ux_tier1/E140_caduceus_both_full_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `aa79c0cd1e6fc5fea1be470ea2da3cdb918c893a3f0d30b12463bfd770746b53`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_tier1/E140_caduceus_both_full_ux_tier1.pkg.bin` (`26,214,400` B, SHA-256 `0f28e03d3cf9537c9a2f94b2aa4259da06b629b2993437940ef6e99ed0d4a915`)
 - **Edits:** `338` spans, `41382` bytes modified in `0x100` (`40053` B in proven section tails, `8035` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -3338,7 +3354,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_video_rot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_art_ux_video_rot/E140_caduceus_art_ux_video_rot.pkg.bin` (`26,214,400` B, SHA-256 `147fa0ec8de23d92bf02d7f3c0befd3fea3e3ae450f016d5a41ae988a2ccc402`)
+- **Package:** `firmware/builds/caduceus_art_ux_video_rot/E140_caduceus_art_ux_video_rot.pkg.bin` (`26,214,400` B, SHA-256 `1bf4315f86a4f95b97c9c7969d1d5ebb73f76f58bbd0730f30a4b2461994d778`)
 - **Edits:** `340` spans, `45499` bytes modified in `0x100` (`44184` B in proven section tails, `8066` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -3687,7 +3703,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_tier1_rot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_art_ux_tier1_rot/E140_caduceus_art_ux_tier1_rot.pkg.bin` (`26,214,400` B, SHA-256 `26fb2369c2df82d508f18dc9f1afaee489d82e1e1f85a88acbb96dafa0a981bf`)
+- **Package:** `firmware/builds/caduceus_art_ux_tier1_rot/E140_caduceus_art_ux_tier1_rot.pkg.bin` (`26,214,400` B, SHA-256 `e52d042841333b3c9719367fe9a12b9adf137315322b77eb6e6c75279ed34a25`)
 - **Edits:** `347` spans, `45589` bytes modified in `0x100` (`44256` B in proven section tails, `8087` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4043,7 +4059,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_sharp_off` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off)
-- **Package:** `firmware/builds/caduceus_both_full_ux_sharp_off/E140_caduceus_both_full_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `dee257305d56c12ebd273236187d1009d19b085b723d79db2b944182210cf651`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_sharp_off/E140_caduceus_both_full_ux_sharp_off.pkg.bin` (`26,214,400` B, SHA-256 `561af8b2308de38b4341dde715bd9f2c50af9e38f80fa043a3ca7bc59d56b7e3`)
 - **Edits:** `340` spans, `45968` bytes modified in `0x100` (`44646` B in proven section tails, `8064` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4392,7 +4408,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_all` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot)
-- **Package:** `firmware/builds/caduceus_both_full_ux_all/E140_caduceus_both_full_ux_all.pkg.bin` (`26,214,400` B, SHA-256 `5b3f14ce9932e29fb6b12a018e471172a714474deb2215c64224e3fc6358a570`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_all/E140_caduceus_both_full_ux_all.pkg.bin` (`26,214,400` B, SHA-256 `2f4e03caa46eb072b107607a9c5f2f59d0e02306ce58828c93dd5a4ba441179c`)
 - **Edits:** `352` spans, `46388` bytes modified in `0x100` (`45048` B in proven section tails, `8096` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -4753,7 +4769,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `b603b5cedba524a539581658005ab4a48765e5950434af3f109bbf66fd862eba`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan/E140_caduceus_both_full_ux_xpan.pkg.bin` (`26,214,400` B, SHA-256 `1c0334bd3c68c1a2d62190ba7eda1e74fe8e8dbfc54b2c57bd76b826478a744e`)
 - **Edits:** `512` spans, `52260` bytes modified in `0x100` (`50204` B in proven section tails, `9537` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -5274,7 +5290,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_movie_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log)
-- **Package:** `firmware/builds/caduceus_both_full_ux_movie_log/E140_caduceus_both_full_ux_movie_log.pkg.bin` (`26,214,400` B, SHA-256 `e32bbee36bca2f6b089e91e0ae0446df51f14d54d28163474aed649cc9695735`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_movie_log/E140_caduceus_both_full_ux_movie_log.pkg.bin` (`26,214,400` B, SHA-256 `34369627a80b0f97dae1e8870804c0759226287d4e6d36a69606ad7b78d3a9ae`)
 - **Edits:** `353` spans, `46407` bytes modified in `0x100` (`45048` B in proven section tails, `8115` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -5636,7 +5652,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_xpan_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_movie_log, feature_aspect_pano)
-- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `dce5db1262fc3e100e0fe62897a441349571e11bb3e725c26abef312813545e5`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_xpan_log/E140_caduceus_both_full_ux_xpan_log.pkg.bin` (`26,214,400` B, SHA-256 `cdb1bced9e9450fc7a1edae9ef392fcc3cf6205a6329f8824f6619514a9f4674`)
 - **Edits:** `513` spans, `52279` bytes modified in `0x100` (`50204` B in proven section tails, `9556` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -6158,7 +6174,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_rs_probe` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_rs_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_rs_probe/E140_caduceus_both_full_ux_rs_probe.pkg.bin` (`26,214,400` B, SHA-256 `77f93d31c85e8663feb3b6a199ff07c54151471d261253bec8881ff33c6e5fca`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_rs_probe/E140_caduceus_both_full_ux_rs_probe.pkg.bin` (`26,214,400` B, SHA-256 `32fb9078006c561bd9b47a11a915fdee6e5da3db9f3ee9c0b2648b3e8bb990c1`)
 - **Edits:** `348` spans, `46435` bytes modified in `0x100` (`45108` B in proven section tails, `8082` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -6515,7 +6531,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_nf_look` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_nf_look)
-- **Package:** `firmware/builds/caduceus_both_full_ux_nf_look/E140_caduceus_both_full_ux_nf_look.pkg.bin` (`26,214,400` B, SHA-256 `88b4395b6e361760ba877c48df948fe98a786e9e6ac748f7bfb8106d16415c62`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_nf_look/E140_caduceus_both_full_ux_nf_look.pkg.bin` (`26,214,400` B, SHA-256 `a7a5581ea6d50a7dfb58c25e4bebcfa81ad00e01baef1a2d8e3d30520d2a004c`)
 - **Edits:** `347` spans, `47651` bytes modified in `0x100` (`46317` B in proven section tails, `8109` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -6871,7 +6887,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_border` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_border, feature_movie_rate, feature_movie_still_fx, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `ce2bc42960d48a16ffae674aedf95cf3d0023e10c2539f797698b35e63cb8835`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_border/E140_caduceus_both_full_ux_border.pkg.bin` (`26,214,400` B, SHA-256 `1140ec8f1cb20903d78897b222b4b1d718b6ef0e16298d63978ac27ff5a9dc36`)
 - **Edits:** `350` spans, `49541` bytes modified in `0x100` (`48241` B in proven section tails, `8103` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -7230,7 +7246,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `a6970180fd7f91f9bb4bfddd9a68108ae07cfbb7542023fcc804edea634aa784`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `226312a1cacfaea3b93858d93b8a575b86f7b0e73d673e53a0a75fd2adc7a4fb`)
 - **Edits:** `648` spans, `72303` bytes modified in `0x100` (`70008` B in proven section tails, `10241` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -7887,7 +7903,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `4cfd1073e2f5ff0c16629177a829627690aed39e2096d569d6821a1b4e0c698a`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_movie_rate/E140_caduceus_both_full_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `d0140b57702895c2531c22690aa37799482c3229e4bd59aaba145d1dbfb70efd`)
 - **Edits:** `340` spans, `41601` bytes modified in `0x100` (`40288` B in proven section tails, `8037` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -8236,7 +8252,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_movie_rate` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_movie_rate, feature_movie_still_fx)
-- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `db24734959b6049d670719a722ca01de663fb9889fe26c97169b7edf101d9f41`)
+- **Package:** `firmware/builds/caduceus_art_ux_movie_rate/E140_caduceus_art_ux_movie_rate.pkg.bin` (`26,214,400` B, SHA-256 `e7639b5ada7d82dd05c82d83bdc8844f5dd2b37c2a88edc8b84a8b28b7b4aa31`)
 - **Edits:** `333` spans, `40638` bytes modified in `0x100` (`39334` B in proven section tails, `8020` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -8605,7 +8621,7 @@
 | `0x60d795e1..0x60d795e8` | 7 | 4 | `allowlisted_hook_or_data` | Setup -> Firmware first version-row setter call -> sx_fw (feature_sec1_probe, DIAGNOSTIC) |
 
 ### Target `caduceus_both_full_ux_space_probe` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe)
-- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `1220f2f4dfba27023b95c33713101cde622cda3b70435ca707d50b2aef88af73`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe/E140_caduceus_both_full_ux_space_probe.pkg.bin` (`26,214,400` B, SHA-256 `35cf739f1d2447c2db81c8eceda58e7cc06b2376632c92ee177d9f469ff201c6`)
 - **Edits:** `619` spans, `50807` bytes modified in `0x100` (`45420` B in proven section tails, `12434` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -9233,7 +9249,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_space_probe_early` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_space_probe_early)
-- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe_early/E140_caduceus_both_full_ux_space_probe_early.pkg.bin` (`26,214,400` B, SHA-256 `e10b5c48da80e0dd78b11d4d1da7668492f3dd3bee05355d2a20f56f1d1ded89`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_space_probe_early/E140_caduceus_both_full_ux_space_probe_early.pkg.bin` (`26,214,400` B, SHA-256 `e2363ce94566c28546409fd8e417b8635deaf6ad35c80f92dc72c4bd64935600`)
 - **Edits:** `464` spans, `48459` bytes modified in `0x100` (`45396` B in proven section tails, `9946` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -9706,7 +9722,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_crash_log` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log)
-- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log/E140_caduceus_both_full_ux_crash_log.pkg.bin` (`26,214,400` B, SHA-256 `2f7a952f823d7021e3f5793ca90729ffd45d569932593a7119217c4f6a9203c1`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_crash_log/E140_caduceus_both_full_ux_crash_log.pkg.bin` (`26,214,400` B, SHA-256 `4627844dbb8c1a34c993b7df6113ff43d9b73ea7e2f89c0bf604780d219ecfcd`)
 - **Edits:** `348` spans, `47202` bytes modified in `0x100` (`45874` B in proven section tails, `8109` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -10063,7 +10079,7 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_panapring` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log, feature_panapring)
-- **Package:** `firmware/builds/caduceus_both_full_ux_panapring/E140_caduceus_both_full_ux_panapring.pkg.bin` (`26,214,400` B, SHA-256 `13c8ee9d94eeb596e39c9da83e1517918874a43a46c944c1343c22b7a08ff4bc`)
+- **Package:** `firmware/builds/caduceus_both_full_ux_panapring/E140_caduceus_both_full_ux_panapring.pkg.bin` (`26,214,400` B, SHA-256 `bf748d5497dfd60f8e01d80b86ec9c6a4b30b3204c2cab83eb2248d8d8a4e4e9`)
 - **Edits:** `360` spans, `48209` bytes modified in `0x100` (`46834` B in proven section tails, `8172` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
@@ -10428,6 +10444,1511 @@
 | `0x6021034e..0x60210361` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
 | `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
 | `0x60210361..0x6021037b` | 26 | 25 | `section_1_tail` | section gate (panapring AE Av getter -> pana_av_hook): wait for all sections before 0x61225d98 |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+
+### Target `caduceus_both_full_ux_lens_corr` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_video_rot, feature_crash_log, feature_panapring, feature_movie_still_fx, feature_border, feature_lens_corr)
+- **Package:** `firmware/builds/caduceus_both_full_ux_lens_corr/E140_caduceus_both_full_ux_lens_corr.pkg.bin` (`26,214,400` B, SHA-256 `16291f2282e6e848528914203e137477a042177e45764e7e0c86bc865ef62115`)
+- **Edits:** `393` spans, `53939` bytes modified in `0x100` (`52418` B in proven section tails, `8606` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x61225000..0x61225744` | 1860 | 1825 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1860 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
+| `0x605b1e40..0x605b1e78` | 56 | 53 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 432 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
+| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ab] |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel [via section gate 0x6055b6c9] |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl [via section gate 0x6055b6e8] |
+| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook [via section gate 0x6055b701] |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook [via section gate 0x6055b71b] |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook [via section gate 0x6055b739] |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b01e] |
+| `0x61228000..0x61228348` | 840 | 829 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (840 B, gm_hook=0x61228000) |
+| `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) [via section gate 0x6055b756] |
+| `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
+| `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x6121c040..0x6121cfe8` | 4008 | 3885 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (4008 B, data @ 0x6121cb08) |
+| `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
+| `0x61224000..0x61224d80` | 3456 | 3456 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#1/#2 rect tables with the new sprites (3456 B) |
+| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->254 entries) |
+| `0x60f07734..0x60f0773c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a0_rects -> relocated copy (23->31 entries) |
+| `0x60f0773c..0x60f07744` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a1_rects -> relocated copy (32->52 entries) |
+| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->95 entries) |
+| `0x6121d000..0x6121ec60` | 7264 | 7152 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7264 B) |
+| `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (12 rows) |
+| `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
+| `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
+| `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
+| `0x60d5a4a5..0x60d5a4af` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2) |
+| `0x60d5a518..0x60d5a522` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3) |
+| `0x60d5a593..0x60d5a59d` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4) |
+| `0x60d59d99..0x60d59d9e` | 5 | 5 | `allowlisted_hook_or_data` | ART viewer row2/3/4 option labels -> ux_art_sb_lbls |
+| `0x60d05896..0x60d0589d` | 7 | 5 | `allowlisted_hook_or_data` | Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook |
+| `0x60df955e..0x60df9565` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook) |
+| `0x60da50c7..0x60da50ce` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile + Film Sim tiles 17..20 full-tile text (scp_pm_show_hook) |
+| `0x60da4fe3..0x60da4fea` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile: restore widgets 202 & 179 stock rects (scp_pm_rect_hook) |
+| `0x60dea24f..0x60dea256` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP dynamic SIDs 17..20 -> Film Sim Glow/Border|HaloColor/Grain/Halation (scp_sids_hook) |
+| `0x60df896e..0x60df8975` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP top header bar titles for Film Sim tiles 17..20 (scp_hdr_hook) |
+| `0x60e4d303..0x60e4d30a` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP OK picker for Film Sim tiles 17..20 -> viewer=0x19 popup (scp_picker_hook) |
+| `0x60d5e891..0x60d5e89b` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. -> sid from the row table (ux_art_sb_row5) |
+| `0x60d5a5ef..0x60d5a5f4` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll) |
+| `0x60d5a30c..0x60d5a312` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt) |
+| `0x60d5a0bf..0x60d5a0c9` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd) |
+| `0x60c50425..0x60c5042a` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first) |
+| `0x60c50476..0x60c5047b` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slots 1..4: name card + value strip (ux_sb_draw_next) |
+| `0x60d5e740..0x60d5e745` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow) |
+| `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e84..0x611a4e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[3] pg=0x4f items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e9c..0x611a4ea4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[4] pg=0x50 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4eb4..0x611a4ebc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[5] pg=0x51 items (7->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4ecc..0x611a4ed4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[6] pg=0x52 items (4->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4ee4..0x611a4eec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[7] pg=0x53 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4efc..0x611a4f04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[8] pg=0x54 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f14..0x611a4f1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[9] pg=0x55 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f2c..0x611a4f34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[10] pg=0x56 items (5->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f44..0x611a4f4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[11] pg=0x57 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f5c..0x611a4f64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[12] pg=0x58 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f74..0x611a4f7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[13] pg=0x59 items (4->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f8c..0x611a4f94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[14] pg=0x5a items (4->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fa4..0x611a4fac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[15] pg=0x5b items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fbc..0x611a4fc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[16] pg=0x5c items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fd4..0x611a4fdc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[17] pg=0x5d items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fec..0x611a4ff4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[18] pg=0x5e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5004..0x611a500c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[19] pg=0x5f items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a501c..0x611a5024` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmA[20] pg=0x60 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5034..0x611a503c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[21] pg=0x61 items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a504c..0x611a5054` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[22] pg=0x62 items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5064..0x611a506c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[23] pg=0x63 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a507c..0x611a5084` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[24] pg=0x64 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5094..0x611a509c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[25] pg=0x65 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50ac..0x611a50b4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[26] pg=0x66 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50c4..0x611a50cc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[27] pg=0x67 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50dc..0x611a50e4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[28] pg=0x68 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50f4..0x611a50fc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[29] pg=0x69 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a510c..0x611a5114` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[30] pg=0x6a items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5124..0x611a512c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[31] pg=0x6b items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a513c..0x611a5144` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[32] pg=0x6c items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5154..0x611a515c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[33] pg=0x6d items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a516c..0x611a5174` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[34] pg=0x6e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5184..0x611a518c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[35] pg=0x6f items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a519c..0x611a51a4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[36] pg=0x70 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51b4..0x611a51bc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[37] pg=0x71 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51cc..0x611a51d4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[38] pg=0x72 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51e4..0x611a51ec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[39] pg=0x73 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51fc..0x611a5204` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[40] pg=0x74 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5214..0x611a521c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[41] pg=0x75 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a528c..0x611a5294` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[46] pg=0x7b items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a52a4..0x611a52ac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[47] pg=0x7c items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1aec..0x611b1af4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[1] pg=0x4d items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b04..0x611b1b0c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[2] pg=0x4e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b1c..0x611b1b24` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[3] pg=0x4f items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b34..0x611b1b3c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[4] pg=0x50 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b4c..0x611b1b54` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[5] pg=0x51 items (7->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b64..0x611b1b6c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[6] pg=0x52 items (4->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b7c..0x611b1b84` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[7] pg=0x53 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b94..0x611b1b9c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[8] pg=0x54 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bac..0x611b1bb4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[9] pg=0x55 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bc4..0x611b1bcc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[10] pg=0x56 items (5->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bdc..0x611b1be4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[11] pg=0x57 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bf4..0x611b1bfc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[12] pg=0x58 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c0c..0x611b1c14` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[13] pg=0x59 items (4->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c24..0x611b1c2c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[14] pg=0x5a items (4->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c3c..0x611b1c44` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[15] pg=0x5b items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c54..0x611b1c5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[16] pg=0x5c items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c6c..0x611b1c74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[17] pg=0x5d items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c84..0x611b1c8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[18] pg=0x5e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c9c..0x611b1ca4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[19] pg=0x5f items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1cb4..0x611b1cbc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[20] pg=0x60 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1ccc..0x611b1cd4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[21] pg=0x61 items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1ce4..0x611b1cec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[22] pg=0x62 items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1cfc..0x611b1d04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[23] pg=0x63 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d14..0x611b1d1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[24] pg=0x64 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d2c..0x611b1d34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[25] pg=0x65 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d44..0x611b1d4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[26] pg=0x66 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d5c..0x611b1d64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[27] pg=0x67 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d74..0x611b1d7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[28] pg=0x68 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d8c..0x611b1d94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[29] pg=0x69 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1da4..0x611b1dac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[30] pg=0x6a items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dbc..0x611b1dc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[31] pg=0x6b items (3->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dd4..0x611b1ddc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[32] pg=0x6c items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dec..0x611b1df4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[33] pg=0x6d items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e04..0x611b1e0c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[34] pg=0x6e items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e1c..0x611b1e24` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[35] pg=0x6f items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e34..0x611b1e3c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[36] pg=0x70 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e4c..0x611b1e54` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[37] pg=0x71 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e64..0x611b1e6c` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmB[38] pg=0x72 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e7c..0x611b1e84` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[39] pg=0x73 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e94..0x611b1e9c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[40] pg=0x74 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1eac..0x611b1eb4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[41] pg=0x75 items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1f24..0x611b1f2c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[46] pg=0x7b items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1f3c..0x611b1f44` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[47] pg=0x7c items (1->10) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x61136dfc..0x61136e04` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=9+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e04..0x61136e0c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=9+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e1c..0x61136e24` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=11+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e24..0x61136e2c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=11+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e3c..0x61136e44` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=13+8 sids (4->11) w/ Grain+Halation+HaloColor |
+| `0x61136e44..0x61136e4c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=13+16 sids (4->11) w/ Grain+Halation+HaloColor |
+| `0x61136e5c..0x61136e64` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e64..0x61136e6c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e6c..0x61136e74` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+24 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e7c..0x61136e84` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=15+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e84..0x61136e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=15+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136e9c..0x61136ea4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=16+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136ea4..0x61136eac` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=16+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136ebc..0x61136ec4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=18+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136ec4..0x61136ecc` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=18+16 sids (4->11) w/ Grain+Halation+HaloColor |
+| `0x61136edc..0x61136ee4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=19+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136ee4..0x61136eec` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=19+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136efc..0x61136f04` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=20+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f04..0x61136f0c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=20+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f1c..0x61136f24` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f24..0x61136f2c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f2c..0x61136f34` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+24 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f3c..0x61136f44` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f44..0x61136f4c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f4c..0x61136f54` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+24 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f5c..0x61136f64` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=23+8 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61136f64..0x61136f6c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=23+16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61137318..0x61137320` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[0] id=9 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61137324..0x6113732c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[1] id=10 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137330..0x61137338` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[2] id=11 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x6113733c..0x61137344` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[3] id=12 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137348..0x61137350` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[4] id=13 sids (4->11) w/ Grain+Halation+HaloColor |
+| `0x61137354..0x6113735c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[5] id=14 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61137360..0x61137368` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[6] id=15 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x6113736c..0x61137374` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[7] id=16 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61137378..0x61137380` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[8] id=17 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137384..0x6113738c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[9] id=18 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x61137390..0x61137398` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[10] id=19 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x6113739c..0x611373a4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[11] id=20 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x611373a8..0x611373b0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[12] id=21 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x611373b4..0x611373bc` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[13] id=22 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x611373c0..0x611373c8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[14] id=23 sids (2->11) w/ Grain+Halation+HaloColor |
+| `0x611373cc..0x611373d4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[15] id=24 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137768..0x61137770` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[0] id=144 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137774..0x6113777c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[1] id=145 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137780..0x61137788` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[2] id=146 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x6113778c..0x61137794` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[3] id=147 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137798..0x611377a0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[4] id=148 sids (3->10) w/ Grain+Halation+HaloColor |
+| `0x611377a4..0x611377ac` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[5] id=149 sids (3->10) w/ Grain+Halation+HaloColor |
+| `0x611377b0..0x611377b8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[6] id=150 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611377bc..0x611377c4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[7] id=151 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611377c8..0x611377d0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[8] id=152 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611377d4..0x611377dc` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[9] id=153 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611377e0..0x611377e8` | 8 | 3 | `allowlisted_hook_or_data` | PM vis_var[10] id=154 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611377ec..0x611377f4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[11] id=155 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611377f8..0x61137800` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[12] id=156 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137804..0x6113780c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[13] id=157 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137810..0x61137818` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[14] id=158 sids (3->10) w/ Grain+Halation+HaloColor |
+| `0x6113781c..0x61137824` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[15] id=159 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137828..0x61137830` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[16] id=160 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137834..0x6113783c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[17] id=161 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137840..0x61137848` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[18] id=162 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x6113784c..0x61137854` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[19] id=163 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137858..0x61137860` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[20] id=164 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137864..0x6113786c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[21] id=165 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137870..0x61137878` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[22] id=166 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x6113787c..0x61137884` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[23] id=167 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137888..0x61137890` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[24] id=168 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x61137894..0x6113789c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[25] id=169 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611378a0..0x611378a8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[26] id=170 sids (1->10) w/ Grain+Halation+HaloColor |
+| `0x611326f4..0x611326fc` | 8 | 4 | `allowlisted_hook_or_data` | PM act[0] pg=0x9 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132718..0x61132720` | 8 | 4 | `allowlisted_hook_or_data` | PM act[1] pg=0xa (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113273c..0x61132744` | 8 | 4 | `allowlisted_hook_or_data` | PM act[2] pg=0xb (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132760..0x61132768` | 8 | 4 | `allowlisted_hook_or_data` | PM act[3] pg=0xc (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132784..0x6113278c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[4] pg=0xd (7->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327a8..0x611327b0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[5] pg=0xe (4->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327cc..0x611327d4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[6] pg=0xf (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327f0..0x611327f8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[7] pg=0x10 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132814..0x6113281c` | 8 | 3 | `allowlisted_hook_or_data` | PM act[8] pg=0x11 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132838..0x61132840` | 8 | 3 | `allowlisted_hook_or_data` | PM act[9] pg=0x12 (5->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113285c..0x61132864` | 8 | 4 | `allowlisted_hook_or_data` | PM act[10] pg=0x13 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132880..0x61132888` | 8 | 4 | `allowlisted_hook_or_data` | PM act[11] pg=0x14 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328a4..0x611328ac` | 8 | 4 | `allowlisted_hook_or_data` | PM act[12] pg=0x15 (4->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328c8..0x611328d0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[13] pg=0x16 (4->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328ec..0x611328f4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[14] pg=0x17 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132910..0x61132918` | 8 | 4 | `allowlisted_hook_or_data` | PM act[15] pg=0x18 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132934..0x6113293c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[16] pg=0x90 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132958..0x61132960` | 8 | 4 | `allowlisted_hook_or_data` | PM act[17] pg=0x91 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113297c..0x61132984` | 8 | 4 | `allowlisted_hook_or_data` | PM act[18] pg=0x92 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329a0..0x611329a8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[19] pg=0x93 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329c4..0x611329cc` | 8 | 4 | `allowlisted_hook_or_data` | PM act[20] pg=0x94 (3->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329e8..0x611329f0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[21] pg=0x95 (3->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a0c..0x61132a14` | 8 | 4 | `allowlisted_hook_or_data` | PM act[22] pg=0x96 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a30..0x61132a38` | 8 | 4 | `allowlisted_hook_or_data` | PM act[23] pg=0x97 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a54..0x61132a5c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[24] pg=0x98 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a78..0x61132a80` | 8 | 4 | `allowlisted_hook_or_data` | PM act[25] pg=0x99 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a9c..0x61132aa4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[26] pg=0x9a (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132ac0..0x61132ac8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[27] pg=0x9b (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132ae4..0x61132aec` | 8 | 4 | `allowlisted_hook_or_data` | PM act[28] pg=0x9c (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b08..0x61132b10` | 8 | 4 | `allowlisted_hook_or_data` | PM act[29] pg=0x9d (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b2c..0x61132b34` | 8 | 4 | `allowlisted_hook_or_data` | PM act[30] pg=0x9e (3->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b50..0x61132b58` | 8 | 4 | `allowlisted_hook_or_data` | PM act[31] pg=0x9f (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b74..0x61132b7c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[32] pg=0xa0 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b98..0x61132ba0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[33] pg=0xa1 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132bbc..0x61132bc4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[34] pg=0xa2 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132be0..0x61132be8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[35] pg=0xa3 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c04..0x61132c0c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[36] pg=0xa4 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c28..0x61132c30` | 8 | 4 | `allowlisted_hook_or_data` | PM act[37] pg=0xa5 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c4c..0x61132c54` | 8 | 4 | `allowlisted_hook_or_data` | PM act[38] pg=0xa6 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c70..0x61132c78` | 8 | 4 | `allowlisted_hook_or_data` | PM act[39] pg=0xa7 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c94..0x61132c9c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[40] pg=0xa8 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132cb8..0x61132cc0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[41] pg=0xa9 (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132cdc..0x61132ce4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[42] pg=0xaa (1->10) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611bd5c0..0x611bd5c8` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Grain(0x69) vals + blank help |
+| `0x611bd620..0x611bd628` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Halation(0x6d) vals + blank help |
+| `0x611bd638..0x611bd640` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) vals + blank help |
+| `0x611bd5d8..0x611bd5e0` | 8 | 6 | `allowlisted_hook_or_data` | PM picker ShadowTint(0x6a) vals + blank help |
+| `0x611bd5f0..0x611bd5f8` | 8 | 6 | `allowlisted_hook_or_data` | PM picker ShadowAmt(0x6b) vals + blank help |
+| `0x611bd608..0x611bd610` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HighlightTint(0x6c) vals + blank help |
+| `0x611bd650..0x611bd658` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HighlightAmt(0x6f) vals + blank help |
+| `0x611bd668..0x611bd670` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Glow(0x70) vals + blank help |
+| `0x611bd5d0..0x611bd5d4` | 4 | 3 | `allowlisted_hook_or_data` | PM picker ShadowTint header -> split title |
+| `0x611bd5e8..0x611bd5ec` | 4 | 3 | `allowlisted_hook_or_data` | PM picker ShadowAmt header -> split title |
+| `0x611bd600..0x611bd604` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HighlightTint header -> split title |
+| `0x611bd648..0x611bd64c` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HighlightAmt header -> split title |
+| `0x611bd660..0x611bd664` | 4 | 3 | `allowlisted_hook_or_data` | PM picker Glow header -> split title |
+| `0x611bd630..0x611bd634` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) header -> Halo Color (0x7f00) |
+| `0x611b514c..0x611b5150` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid461) |
+| `0x611b5164..0x611b5168` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid463) |
+| `0x6117df84..0x6117df9c` | 24 | 5 | `allowlisted_hook_or_data` | #119 group-8 state 0x18b (dropped Add-Effect page) -> 5-value popup on sid 877, label 0x76 |
+| `0x6117df9c..0x6117dfb4` | 24 | 5 | `allowlisted_hook_or_data` | #119 group-8 state 0x18c (dropped Add-Effect page) -> 5-value popup on sid 878, label 0x77 |
+| `0x6122a100..0x6122abf8` | 2808 | 2808 | `section_6_tail` | #119 relocated popup descriptor table (115 stock + 2 extra, 2808 B, Sec 6 ext) |
+| `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
+| `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 117 |
+| `0x6121f000..0x61223b2c` | 19244 | 19225 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (19244 B) |
+| `0x60b8ee50..0x60b8efb8` | 360 | 347 | `section_5_tail` | feature_grain code (360 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eec8 gr_free=0x60b8ef1a gr_sel=0x60b8ef31 gr_c1=0x60b8ef5a) |
+| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b770] |
+| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b78b] |
+| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7a7] |
+| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7c6] |
+| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7e2] |
+| `0x61225744..0x6122588c` | 328 | 317 | `section_6_tail` | feature_halation code (328 B, hl_wl=0x61225744 hl_w=0x612257b7 hl_c11=0x612257f1) |
+| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x602102d0] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x602102ef] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x60210308] |
+| `0x6122599c..0x61226340` | 2468 | 2425 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2468 B) |
+| `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
+| `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
+| `0x6122588c..0x6122599c` | 272 | 271 | `section_6_tail` | lens_corr: sign in live view (272 B) |
+| `0x60e2755c..0x60e27564` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 LV Topic 39 +260 builder -> lv_bdr_build |
+| `0x60d9a1b6..0x60d9a1bd` | 7 | 6 | `allowlisted_hook_or_data` | #144 Phase 2 LV Widget 29 updater -> lv_bdr_bind |
+| `0x60d058a0..0x60d058a8` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 osd_icon_draw -> lv_bdr_draw |
+| `0x61226340..0x6122648b` | 331 | 318 | `section_6_tail` | feature_halation_cpu .hlc_entry (331/408 B) |
+| `0x6121bd8c..0x6121bef2` | 358 | 352 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
+| `0x612264d8..0x61226646` | 366 | 353 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
+| `0x6122664c..0x612267e9` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
+| `0x6122a000..0x6122a0a8` | 168 | 158 | `section_6_tail` | feature_halation_cpu .hlc_pc (168/172 B) |
+| `0x6121bf18..0x6121bf9e` | 134 | 130 | `section_6_tail` | feature_halation_cpu .hlc_open (134/144 B) |
+| `0x612267f4..0x6122682a` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
+| `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
+| `0x61226830..0x61226851` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
+| `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61226340 [via section gate 0x60210321] |
+| `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
+| `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
+| `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 5, list -> [273, 112, 1147, 143, 35] |
+| `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
+| `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
+| `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x6113342c..0x6113343c` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4c OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x611b99c4..0x611b99cc` | 8 | 4 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 2048 (stock default) -> string 71 "Auto" |
+| `0x611b98a4..0x611b98ac` | 8 | 1 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 0 ("1''") -> the stock "1/250" text |
+| `0x604d3f28..0x604d3f2c` | 4 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator list -> stock list from value 0 |
+| `0x604d3f30..0x604d3f32` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator bytes 110 -> 80 (40 values) |
+| `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
+| `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
+| `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
+| `0x604d95c8..0x604d95cc` | 4 | 1 | `allowlisted_hook_or_data` | #119 sid 877 (dropped Pin Hole III Add Effect) -> key 0xF5F1 idx 10 (no E140 ART): Sharpness row storage |
+| `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
+| `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
+| `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x60210334] |
+| `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
+| `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x6021034e] |
+| `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
+| `0x60210080..0x602102ca` | 586 | 568 | `section_1_tail` | feature_crash_log C1 cl_nmi (586 B, Sec 1 tail (v2, early-boot coverage), cl_nmi=0x60210080) |
+| `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
+| `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
+| `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
+| `0x61226858..0x61226916` | 190 | 188 | `section_6_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x61226899) |
+| `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
+| `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
+| `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
+| `0x601fc6c0..0x601fc6c7` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd E) |
+| `0x601fc72a..0x601fc731` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd T) |
+| `0x601fc766..0x601fc76d` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd K) |
+| `0x601fc7b0..0x601fc7b7` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd X) |
+| `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
+| `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av [via section gate 0x60210361] |
+| `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
+| `0x61226918..0x61226933` | 27 | 26 | `section_6_tail` | lens_corr: button action |
+| `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
+| `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
+| `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
+| `0x60f34f3c..0x60f34f40` | 4 | 4 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
+| `0x61226934..0x61226940` | 12 | 12 | `section_6_tail` | lens_corr: text |
+| `0x61226940..0x61226960` | 32 | 32 | `section_6_tail` | lens_corr: text |
+| `0x6119d3b0..0x6119d3bc` | 12 | 5 | `allowlisted_hook_or_data` | lens_corr: menu option |
+| `0x611a9fe8..0x611a9ff4` | 12 | 5 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
+| `0x611b86fc..0x611b8708` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: help title |
+| `0x611b89cc..0x611b89d8` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: help text |
+| `0x604cd5c4..0x604cd666` | 162 | 97 | `allowlisted_hook_or_data` | lens_corr: value lists with 285 (4 lists) |
+| `0x604cff68..0x604cff74` | 12 | 1 | `allowlisted_hook_or_data` | lens_corr: value list record 212 |
+| `0x604cff7c..0x604cff88` | 12 | 2 | `allowlisted_hook_or_data` | lens_corr: value list record 213 |
+| `0x604cff90..0x604cff9c` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 214 |
+| `0x604cffa4..0x604cffb0` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 215 |
+| `0x604cffb8..0x604cffc4` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 216 |
+| `0x604cffcc..0x604cffd8` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 217 |
+| `0x604cff2c..0x604cff38` | 12 | 2 | `allowlisted_hook_or_data` | lens_corr: value list record 209 |
+| `0x604cff40..0x604cff4c` | 12 | 2 | `allowlisted_hook_or_data` | lens_corr: value list record 210 |
+| `0x604cff54..0x604cff60` | 12 | 2 | `allowlisted_hook_or_data` | lens_corr: value list record 211 |
+| `0x604cffe0..0x604cffec` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 218 |
+| `0x604cfff4..0x604d0000` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 219 |
+| `0x604d0008..0x604d0014` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 220 |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+| `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
+| `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
+| `0x6055b6e8..0x6055b701` | 25 | 24 | `section_2_tail` | section gate (color_selector -> cc_hl (#51)): wait for all sections before 0x61225273 |
+| `0x6055b701..0x6055b71b` | 26 | 24 | `section_2_tail` | section gate (dev_stage_list -> fs_hook (#51)): wait for all sections before 0x61225000 |
+| `0x6055b71b..0x6055b739` | 30 | 28 | `section_2_tail` | section gate (effect_key_map -> art_key_hook (#51)): wait for all sections before 0x61225015 |
+| `0x6055b739..0x6055b756` | 29 | 27 | `section_2_tail` | section gate (is_lv_mono -> lv_mono_hook (#51)): wait for all sections before 0x612250d1 |
+| `0x6055b756..0x6055b770` | 26 | 24 | `section_2_tail` | section gate (gamma_stage -> gm_hook): wait for all sections before 0x61228000 |
+| `0x6055b770..0x6055b78b` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
+| `0x6055b78b..0x6055b7a7` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eec8 |
+| `0x6055b7a7..0x6055b7c6` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef1a |
+| `0x6055b7c6..0x6055b7e2` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef31 |
+| `0x6055b7e2..0x6055b7fb` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef5a |
+| `0x602102d0..0x602102ef` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
+| `0x602102ef..0x60210308` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257b7 |
+| `0x60210308..0x60210321` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x612257f1 |
+| `0x60210321..0x60210334` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61226340 |
+| `0x60210334..0x6021034e` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
+| `0x6021034e..0x60210361` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
+| `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
+| `0x60210361..0x6021037b` | 26 | 25 | `section_1_tail` | section gate (panapring AE Av getter -> pana_av_hook): wait for all sections before 0x61226858 |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+
+### Target `caduceus_both_full_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot)
+- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `0648374c8f8c7bca6ef1ba4f0338e19e7874e13ea42de230be7d3e9797febefb`)
+- **Edits:** `715` spans, `79488` bytes modified in `0x100` (`77095` B in proven section tails, `10682` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x60211000..0x60212ae0` | 6880 | 6849 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (6880 B) |
+| `0x605b1900..0x605b1e40` | 1344 | 1320 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x61225000..0x61225744` | 1860 | 1825 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1860 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
+| `0x605b1e40..0x605b1e78` | 56 | 53 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
+| `0x61227800..0x612279b4` | 436 | 432 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
+| `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
+| `0x603c2862..0x603c286b` | 9 | 9 | `allowlisted_hook_or_data` | Hook wb_gain_calc @ 0x603c2862 -> entry_color_wheel cc_wb [via section gate 0x6055b6ab] |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel [via section gate 0x6055b6c9] |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl [via section gate 0x6055b6e8] |
+| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook [via section gate 0x6055b701] |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook [via section gate 0x6055b71b] |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook [via section gate 0x6055b739] |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b01e] |
+| `0x61228000..0x61228348` | 840 | 829 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (840 B, gm_hook=0x61228000) |
+| `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) [via section gate 0x6055b756] |
+| `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
+| `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x6121c040..0x6121cfe8` | 4008 | 3885 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (4008 B, data @ 0x6121cb08) |
+| `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
+| `0x61224000..0x61224d80` | 3456 | 3456 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#1/#2 rect tables with the new sprites (3456 B) |
+| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->254 entries) |
+| `0x60f07734..0x60f0773c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a0_rects -> relocated copy (23->31 entries) |
+| `0x60f0773c..0x60f07744` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a1_rects -> relocated copy (32->52 entries) |
+| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->95 entries) |
+| `0x6121d000..0x6121ecaa` | 7338 | 7226 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7338 B) |
+| `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (12 rows) |
+| `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
+| `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
+| `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
+| `0x60d5a4a5..0x60d5a4af` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2) |
+| `0x60d5a518..0x60d5a522` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3) |
+| `0x60d5a593..0x60d5a59d` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4) |
+| `0x60d59d99..0x60d59d9e` | 5 | 5 | `allowlisted_hook_or_data` | ART viewer row2/3/4 option labels -> ux_art_sb_lbls |
+| `0x60d05896..0x60d0589d` | 7 | 5 | `allowlisted_hook_or_data` | Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook |
+| `0x60df955e..0x60df9565` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook) |
+| `0x60da50c7..0x60da50ce` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile + Film Sim tiles 17..20 full-tile text (scp_pm_show_hook) |
+| `0x60da4fe3..0x60da4fea` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile: restore widgets 202 & 179 stock rects (scp_pm_rect_hook) |
+| `0x60dea24f..0x60dea256` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP dynamic SIDs 17..20 -> Film Sim Glow/Border|HaloColor/Grain/Halation (scp_sids_hook) |
+| `0x60df896e..0x60df8975` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP top header bar titles for Film Sim tiles 17..20 (scp_hdr_hook) |
+| `0x60e4d303..0x60e4d30a` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP OK picker for Film Sim tiles 17..20 -> viewer=0x19 popup (scp_picker_hook) |
+| `0x60d5e891..0x60d5e89b` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. -> sid from the row table (ux_art_sb_row5) |
+| `0x60d5a5ef..0x60d5a5f4` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll) |
+| `0x60d5a30c..0x60d5a312` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt) |
+| `0x60d5a0bf..0x60d5a0c9` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd) |
+| `0x60c50425..0x60c5042a` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first) |
+| `0x60c50476..0x60c5047b` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slots 1..4: name card + value strip (ux_sb_draw_next) |
+| `0x60d5e740..0x60d5e745` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow) |
+| `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e84..0x611a4e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[3] pg=0x4f items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e9c..0x611a4ea4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[4] pg=0x50 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4eb4..0x611a4ebc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[5] pg=0x51 items (7->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4ecc..0x611a4ed4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[6] pg=0x52 items (4->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4ee4..0x611a4eec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[7] pg=0x53 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4efc..0x611a4f04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[8] pg=0x54 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f14..0x611a4f1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[9] pg=0x55 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f2c..0x611a4f34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[10] pg=0x56 items (5->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f44..0x611a4f4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[11] pg=0x57 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f5c..0x611a4f64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[12] pg=0x58 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f74..0x611a4f7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[13] pg=0x59 items (4->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f8c..0x611a4f94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[14] pg=0x5a items (4->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fa4..0x611a4fac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[15] pg=0x5b items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fbc..0x611a4fc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[16] pg=0x5c items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fd4..0x611a4fdc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[17] pg=0x5d items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fec..0x611a4ff4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[18] pg=0x5e items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5004..0x611a500c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[19] pg=0x5f items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a501c..0x611a5024` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[20] pg=0x60 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5034..0x611a503c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[21] pg=0x61 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a504c..0x611a5054` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[22] pg=0x62 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5064..0x611a506c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[23] pg=0x63 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a507c..0x611a5084` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[24] pg=0x64 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5094..0x611a509c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[25] pg=0x65 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50ac..0x611a50b4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[26] pg=0x66 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50c4..0x611a50cc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[27] pg=0x67 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50dc..0x611a50e4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[28] pg=0x68 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50f4..0x611a50fc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[29] pg=0x69 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a510c..0x611a5114` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[30] pg=0x6a items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5124..0x611a512c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[31] pg=0x6b items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a513c..0x611a5144` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[32] pg=0x6c items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5154..0x611a515c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[33] pg=0x6d items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a516c..0x611a5174` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[34] pg=0x6e items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5184..0x611a518c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[35] pg=0x6f items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a519c..0x611a51a4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[36] pg=0x70 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51b4..0x611a51bc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[37] pg=0x71 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51cc..0x611a51d4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[38] pg=0x72 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51e4..0x611a51ec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[39] pg=0x73 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51fc..0x611a5204` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[40] pg=0x74 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5214..0x611a521c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[41] pg=0x75 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a528c..0x611a5294` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[46] pg=0x7b items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a52a4..0x611a52ac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[47] pg=0x7c items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1aec..0x611b1af4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[1] pg=0x4d items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b04..0x611b1b0c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[2] pg=0x4e items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b1c..0x611b1b24` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[3] pg=0x4f items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b34..0x611b1b3c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[4] pg=0x50 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b4c..0x611b1b54` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[5] pg=0x51 items (7->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b64..0x611b1b6c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[6] pg=0x52 items (4->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b7c..0x611b1b84` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[7] pg=0x53 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b94..0x611b1b9c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[8] pg=0x54 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bac..0x611b1bb4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[9] pg=0x55 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bc4..0x611b1bcc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[10] pg=0x56 items (5->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bdc..0x611b1be4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[11] pg=0x57 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bf4..0x611b1bfc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[12] pg=0x58 items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c0c..0x611b1c14` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[13] pg=0x59 items (4->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c24..0x611b1c2c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[14] pg=0x5a items (4->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c3c..0x611b1c44` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[15] pg=0x5b items (3->12) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c54..0x611b1c5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[16] pg=0x5c items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c6c..0x611b1c74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[17] pg=0x5d items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c84..0x611b1c8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[18] pg=0x5e items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c9c..0x611b1ca4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[19] pg=0x5f items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1cb4..0x611b1cbc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[20] pg=0x60 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1ccc..0x611b1cd4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[21] pg=0x61 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1ce4..0x611b1cec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[22] pg=0x62 items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1cfc..0x611b1d04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[23] pg=0x63 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d14..0x611b1d1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[24] pg=0x64 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d2c..0x611b1d34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[25] pg=0x65 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d44..0x611b1d4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[26] pg=0x66 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d5c..0x611b1d64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[27] pg=0x67 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d74..0x611b1d7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[28] pg=0x68 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d8c..0x611b1d94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[29] pg=0x69 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1da4..0x611b1dac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[30] pg=0x6a items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dbc..0x611b1dc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[31] pg=0x6b items (3->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dd4..0x611b1ddc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[32] pg=0x6c items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dec..0x611b1df4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[33] pg=0x6d items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e04..0x611b1e0c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[34] pg=0x6e items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e1c..0x611b1e24` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[35] pg=0x6f items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e34..0x611b1e3c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[36] pg=0x70 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e4c..0x611b1e54` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[37] pg=0x71 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e64..0x611b1e6c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[38] pg=0x72 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e7c..0x611b1e84` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[39] pg=0x73 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e94..0x611b1e9c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[40] pg=0x74 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1eac..0x611b1eb4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[41] pg=0x75 items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1f24..0x611b1f2c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[46] pg=0x7b items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1f3c..0x611b1f44` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[47] pg=0x7c items (1->11) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x61136dfc..0x61136e04` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=9+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e04..0x61136e0c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=9+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e1c..0x61136e24` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=11+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e24..0x61136e2c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=11+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e3c..0x61136e44` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=13+8 sids (4->12) w/ Grain+Halation+HaloColor |
+| `0x61136e44..0x61136e4c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=13+16 sids (4->12) w/ Grain+Halation+HaloColor |
+| `0x61136e5c..0x61136e64` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e64..0x61136e6c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e6c..0x61136e74` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+24 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e7c..0x61136e84` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=15+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e84..0x61136e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=15+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136e9c..0x61136ea4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=16+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136ea4..0x61136eac` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=16+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136ebc..0x61136ec4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=18+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136ec4..0x61136ecc` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=18+16 sids (4->12) w/ Grain+Halation+HaloColor |
+| `0x61136edc..0x61136ee4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=19+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136ee4..0x61136eec` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=19+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136efc..0x61136f04` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=20+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f04..0x61136f0c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=20+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f1c..0x61136f24` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f24..0x61136f2c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f2c..0x61136f34` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+24 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f3c..0x61136f44` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f44..0x61136f4c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f4c..0x61136f54` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+24 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f5c..0x61136f64` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=23+8 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61136f64..0x61136f6c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=23+16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61137318..0x61137320` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[0] id=9 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61137324..0x6113732c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[1] id=10 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137330..0x61137338` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[2] id=11 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x6113733c..0x61137344` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[3] id=12 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137348..0x61137350` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[4] id=13 sids (4->12) w/ Grain+Halation+HaloColor |
+| `0x61137354..0x6113735c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[5] id=14 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61137360..0x61137368` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[6] id=15 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x6113736c..0x61137374` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[7] id=16 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61137378..0x61137380` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[8] id=17 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137384..0x6113738c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[9] id=18 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x61137390..0x61137398` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[10] id=19 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x6113739c..0x611373a4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[11] id=20 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x611373a8..0x611373b0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[12] id=21 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x611373b4..0x611373bc` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[13] id=22 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x611373c0..0x611373c8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[14] id=23 sids (2->12) w/ Grain+Halation+HaloColor |
+| `0x611373cc..0x611373d4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[15] id=24 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137768..0x61137770` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[0] id=144 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137774..0x6113777c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[1] id=145 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137780..0x61137788` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[2] id=146 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x6113778c..0x61137794` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[3] id=147 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137798..0x611377a0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[4] id=148 sids (3->11) w/ Grain+Halation+HaloColor |
+| `0x611377a4..0x611377ac` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[5] id=149 sids (3->11) w/ Grain+Halation+HaloColor |
+| `0x611377b0..0x611377b8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[6] id=150 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611377bc..0x611377c4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[7] id=151 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611377c8..0x611377d0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[8] id=152 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611377d4..0x611377dc` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[9] id=153 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611377e0..0x611377e8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[10] id=154 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611377ec..0x611377f4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[11] id=155 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611377f8..0x61137800` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[12] id=156 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137804..0x6113780c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[13] id=157 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137810..0x61137818` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[14] id=158 sids (3->11) w/ Grain+Halation+HaloColor |
+| `0x6113781c..0x61137824` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[15] id=159 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137828..0x61137830` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[16] id=160 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137834..0x6113783c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[17] id=161 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137840..0x61137848` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[18] id=162 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x6113784c..0x61137854` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[19] id=163 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137858..0x61137860` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[20] id=164 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137864..0x6113786c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[21] id=165 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137870..0x61137878` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[22] id=166 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x6113787c..0x61137884` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[23] id=167 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137888..0x61137890` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[24] id=168 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x61137894..0x6113789c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[25] id=169 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611378a0..0x611378a8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[26] id=170 sids (1->11) w/ Grain+Halation+HaloColor |
+| `0x611326f4..0x611326fc` | 8 | 4 | `allowlisted_hook_or_data` | PM act[0] pg=0x9 (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132718..0x61132720` | 8 | 4 | `allowlisted_hook_or_data` | PM act[1] pg=0xa (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113273c..0x61132744` | 8 | 4 | `allowlisted_hook_or_data` | PM act[2] pg=0xb (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132760..0x61132768` | 8 | 4 | `allowlisted_hook_or_data` | PM act[3] pg=0xc (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132784..0x6113278c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[4] pg=0xd (7->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327a8..0x611327b0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[5] pg=0xe (4->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327cc..0x611327d4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[6] pg=0xf (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327f0..0x611327f8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[7] pg=0x10 (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132814..0x6113281c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[8] pg=0x11 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132838..0x61132840` | 8 | 4 | `allowlisted_hook_or_data` | PM act[9] pg=0x12 (5->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113285c..0x61132864` | 8 | 4 | `allowlisted_hook_or_data` | PM act[10] pg=0x13 (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132880..0x61132888` | 8 | 4 | `allowlisted_hook_or_data` | PM act[11] pg=0x14 (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328a4..0x611328ac` | 8 | 4 | `allowlisted_hook_or_data` | PM act[12] pg=0x15 (4->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328c8..0x611328d0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[13] pg=0x16 (4->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328ec..0x611328f4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[14] pg=0x17 (3->12) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132910..0x61132918` | 8 | 4 | `allowlisted_hook_or_data` | PM act[15] pg=0x18 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132934..0x6113293c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[16] pg=0x90 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132958..0x61132960` | 8 | 4 | `allowlisted_hook_or_data` | PM act[17] pg=0x91 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113297c..0x61132984` | 8 | 4 | `allowlisted_hook_or_data` | PM act[18] pg=0x92 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329a0..0x611329a8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[19] pg=0x93 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329c4..0x611329cc` | 8 | 4 | `allowlisted_hook_or_data` | PM act[20] pg=0x94 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329e8..0x611329f0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[21] pg=0x95 (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a0c..0x61132a14` | 8 | 4 | `allowlisted_hook_or_data` | PM act[22] pg=0x96 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a30..0x61132a38` | 8 | 4 | `allowlisted_hook_or_data` | PM act[23] pg=0x97 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a54..0x61132a5c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[24] pg=0x98 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a78..0x61132a80` | 8 | 4 | `allowlisted_hook_or_data` | PM act[25] pg=0x99 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a9c..0x61132aa4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[26] pg=0x9a (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132ac0..0x61132ac8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[27] pg=0x9b (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132ae4..0x61132aec` | 8 | 4 | `allowlisted_hook_or_data` | PM act[28] pg=0x9c (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b08..0x61132b10` | 8 | 4 | `allowlisted_hook_or_data` | PM act[29] pg=0x9d (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b2c..0x61132b34` | 8 | 4 | `allowlisted_hook_or_data` | PM act[30] pg=0x9e (3->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b50..0x61132b58` | 8 | 4 | `allowlisted_hook_or_data` | PM act[31] pg=0x9f (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b74..0x61132b7c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[32] pg=0xa0 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b98..0x61132ba0` | 8 | 3 | `allowlisted_hook_or_data` | PM act[33] pg=0xa1 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132bbc..0x61132bc4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[34] pg=0xa2 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132be0..0x61132be8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[35] pg=0xa3 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c04..0x61132c0c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[36] pg=0xa4 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c28..0x61132c30` | 8 | 4 | `allowlisted_hook_or_data` | PM act[37] pg=0xa5 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c4c..0x61132c54` | 8 | 4 | `allowlisted_hook_or_data` | PM act[38] pg=0xa6 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c70..0x61132c78` | 8 | 4 | `allowlisted_hook_or_data` | PM act[39] pg=0xa7 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c94..0x61132c9c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[40] pg=0xa8 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132cb8..0x61132cc0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[41] pg=0xa9 (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132cdc..0x61132ce4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[42] pg=0xaa (1->11) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611bd5c0..0x611bd5c8` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Grain(0x69) vals + blank help |
+| `0x611bd620..0x611bd628` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Halation(0x6d) vals + blank help |
+| `0x611bd638..0x611bd640` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) vals + blank help |
+| `0x611bd5d8..0x611bd5e0` | 8 | 6 | `allowlisted_hook_or_data` | PM picker ShadowTint(0x6a) vals + blank help |
+| `0x611bd5f0..0x611bd5f8` | 8 | 6 | `allowlisted_hook_or_data` | PM picker ShadowAmt(0x6b) vals + blank help |
+| `0x611bd608..0x611bd610` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HighlightTint(0x6c) vals + blank help |
+| `0x611bd650..0x611bd658` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HighlightAmt(0x6f) vals + blank help |
+| `0x611bd668..0x611bd670` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Glow(0x70) vals + blank help |
+| `0x611bd5d0..0x611bd5d4` | 4 | 3 | `allowlisted_hook_or_data` | PM picker ShadowTint header -> split title |
+| `0x611bd5e8..0x611bd5ec` | 4 | 3 | `allowlisted_hook_or_data` | PM picker ShadowAmt header -> split title |
+| `0x611bd600..0x611bd604` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HighlightTint header -> split title |
+| `0x611bd648..0x611bd64c` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HighlightAmt header -> split title |
+| `0x611bd660..0x611bd664` | 4 | 3 | `allowlisted_hook_or_data` | PM picker Glow header -> split title |
+| `0x611bd630..0x611bd634` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) header -> Halo Color (0x7f00) |
+| `0x611b514c..0x611b5150` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid461) |
+| `0x611b5164..0x611b5168` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid463) |
+| `0x6117df84..0x6117df9c` | 24 | 5 | `allowlisted_hook_or_data` | #119 group-8 state 0x18b (dropped Add-Effect page) -> 5-value popup on sid 877, label 0x76 |
+| `0x6117df9c..0x6117dfb4` | 24 | 5 | `allowlisted_hook_or_data` | #119 group-8 state 0x18c (dropped Add-Effect page) -> 5-value popup on sid 878, label 0x77 |
+| `0x6117dfb4..0x6117dfcc` | 24 | 5 | `allowlisted_hook_or_data` | #119 group-8 state 0x18d (dropped Add-Effect page) -> 5-value popup on sid 879, label 0x78 |
+| `0x6122a100..0x6122ac10` | 2832 | 2832 | `section_6_tail` | #119 relocated popup descriptor table (115 stock + 3 extra, 2832 B, Sec 6 ext) |
+| `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
+| `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 118 |
+| `0x60212ae0..0x60212e42` | 866 | 866 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (866 B) |
+| `0x61227610..0x612277fc` | 492 | 492 | `section_6_tail` | feature_art_ux nf_look menu data spill in free Sec 6 ext window (492 B of 496) |
+| `0x6121f000..0x61223ef8` | 20216 | 20195 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (20216 B) |
+| `0x60b8ee50..0x60b8efb8` | 360 | 347 | `section_5_tail` | feature_grain code (360 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eec8 gr_free=0x60b8ef1a gr_sel=0x60b8ef31 gr_c1=0x60b8ef5a) |
+| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b770] |
+| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b78b] |
+| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b7a7] |
+| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7c6] |
+| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7e2] |
+| `0x61225744..0x612258b2` | 366 | 353 | `section_6_tail` | feature_halation code (366 B, hl_wl=0x61225744 hl_w=0x612257de hl_c11=0x61225818) |
+| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x60210880] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6021089f] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x602108b8] |
+| `0x612258b4..0x61226258` | 2468 | 2426 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2468 B) |
+| `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
+| `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
+| `0x60212e44..0x60212f54` | 272 | 271 | `section_1_tail` | lens_corr: sign in live view (272 B) |
+| `0x60e2755c..0x60e27564` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 LV Topic 39 +260 builder -> lv_bdr_build |
+| `0x60d9a1b6..0x60d9a1bd` | 7 | 6 | `allowlisted_hook_or_data` | #144 Phase 2 LV Widget 29 updater -> lv_bdr_bind |
+| `0x60d058a0..0x60d058a8` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 osd_icon_draw -> lv_bdr_draw |
+| `0x61226258..0x612263a3` | 331 | 318 | `section_6_tail` | feature_halation_cpu .hlc_entry (331/408 B) |
+| `0x6121bd8c..0x6121bef2` | 358 | 352 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
+| `0x612263f0..0x6122655e` | 366 | 353 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
+| `0x61226564..0x61226701` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
+| `0x6122a000..0x6122a0a8` | 168 | 158 | `section_6_tail` | feature_halation_cpu .hlc_pc (168/172 B) |
+| `0x6121bf18..0x6121bf9e` | 134 | 130 | `section_6_tail` | feature_halation_cpu .hlc_open (134/144 B) |
+| `0x6122670c..0x61226742` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
+| `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
+| `0x61226748..0x61226769` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
+| `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x61226258 [via section gate 0x602108d1] |
+| `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
+| `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
+| `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 6, list -> [273, 64, 112, 1147, 143, 35] |
+| `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
+| `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
+| `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x6113342c..0x6113343c` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4c OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x611b99c4..0x611b99cc` | 8 | 4 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 2048 (stock default) -> string 71 "Auto" |
+| `0x611b98a4..0x611b98ac` | 8 | 1 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 0 ("1''") -> the stock "1/250" text |
+| `0x604d3f28..0x604d3f2c` | 4 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator list -> stock list from value 0 |
+| `0x604d3f30..0x604d3f32` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator bytes 110 -> 80 (40 values) |
+| `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
+| `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
+| `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
+| `0x604d95c8..0x604d95cc` | 4 | 1 | `allowlisted_hook_or_data` | #119 sid 877 (dropped Pin Hole III Add Effect) -> key 0xF5F1 idx 10 (no E140 ART): Sharpness row storage |
+| `0x604d18f4..0x604d18fe` | 10 | 3 | `allowlisted_hook_or_data` | #119 validator record 539 (sid 877): list -> stock [0..4], count 2 -> 5 |
+| `0x6122ae00..0x6122ae5f` | 95 | 91 | `section_6_tail` | feature_sharp_off sh_get in Sec 6 ext (95 B): Sharpness -5 when a Caduceus look is active |
+| `0x602b6f86..0x602b6f8d` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Sharpness getter 0x602b6f86 -> feature_sharp_off sh_get [via section gate 0x602108e4] |
+| `0x6122ad80..0x6122adc4` | 68 | 65 | `section_6_tail` | feature_ir_swap wrapper in Sec 6 ext (68 B, toggle, ir_e=0x6122ad80, ir_swap_matrix=0x6122adae) |
+| `0x603be3fb..0x603be400` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage1_ccm @ 0x603be3fb -> feature_ir_swap ir_e [via section gate 0x602108fe] |
+| `0x604d95d4..0x604d95d8` | 4 | 2 | `allowlisted_hook_or_data` | feature_ir_swap: #158 sid 880 (dropped Add Effect) -> {0xF5F1, 13}: IR swap toggle |
+| `0x604d191c..0x604d1926` | 10 | 3 | `allowlisted_hook_or_data` | feature_ir_swap: #158 validator record 541 (sid 880) -> stock [0, 1] |
+| `0x60537538..0x6053753c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 30p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
+| `0x60537548..0x6053754c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 25p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
+| `0x60537558..0x6053755c` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: 4K UHD 24p (table 0x605374c0 mode 1, column F) 100 M -> 150 M bit/s |
+| `0x603de91f..0x603de923` | 4 | 4 | `allowlisted_hook_or_data` | feature_movie_bitrate: ulMaxBitrate 0x603de91d mov 105000000,d0 -> 157500000 |
+| `0x6122b400..0x6122b51e` | 286 | 277 | `section_6_tail` | feature_video_rot stubs in Sec 6 ext (286 B, rot_disp=0x6122b400, rot_mat=0x6122b46e, latch=0x6203c8ba) |
+| `0x603e0f40..0x603e0f45` | 5 | 5 | `allowlisted_hook_or_data` | Hook AVM command dispatch @ 0x603e0f40 -> feature_video_rot rot_disp [via section gate 0x60210918] |
+| `0x61308ad0..0x61308ad6` | 6 | 6 | `allowlisted_hook_or_data` | Hook video tkhd serialiser @ 0x61308ad0 -> feature_video_rot rot_mat [via section gate 0x61378c68] |
+| `0x602107f8..0x602107ff` | 7 | 7 | `section_1_tail` | feature_aspect_pano: aspect value list [1,3,2,4,9,6,7] in the Sec 1 tail @0x602107f8 |
+| `0x604d1138..0x604d113c` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 list -> [1,3,2,4,9,6,7] @0x602107f8 |
+| `0x604d1140..0x604d1141` | 1 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: validator sid 270 count 5 -> 7 |
+| `0x6122b700..0x6122b9f4` | 756 | 756 | `section_6_tail` | feature_aspect_pano: option lists in Sec 6 ext: main menu 8 @0x6122b700, SCP A' 7 @0x6122b760, B' 7 @0x6122b7b4 (+6 XPan, +7 21:9, icons), row-16 A' @0x6122b808 B' @0x6122b85c, size readout ids @0x6122b8ba rows @0x6122b8c8 |
+| `0x6115faf2..0x6115faf8` | 6 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: main-menu Image Aspect descriptor: count 6 -> 8, list -> ext |
+| `0x6115bbfe..0x6115bc08` | 10 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP/Live Control 270 record: count 5 -> 7, lists -> ext |
+| `0x61150088..0x61150094` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: Lv_Control row 16 (SCP aspect strip): 7-entry A'/B' in ext |
+| `0x60e9f02c..0x60e9f030` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f02c -> rows'+2 |
+| `0x60e9f034..0x60e9f038` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f034 -> rows'+16 |
+| `0x60e9f069..0x60e9f06d` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f069 -> rows'+0 |
+| `0x60e9f07c..0x60e9f080` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f07c -> ids'+0 |
+| `0x60e9f0b1..0x60e9f0b5` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout literal @0x60e9f0b1 -> rows'+0 |
+| `0x60e9f09e..0x60e9f0a0` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout cmp 5,d1 -> 7 (id count) |
+| `0x60e9f0a4..0x60e9f0a6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 22,a0 -> 30 (row size) |
+| `0x60e9f0aa..0x60e9f0ad` | 3 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout mul 22,d2 -> 30 (row size) |
+| `0x60e9f08f..0x60e9f091` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a0 -> 16 (h column) |
+| `0x60e9f0c3..0x60e9f0c5` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: size readout add 12,a2 -> 16 (h column, log) |
+| `0x601e5c88..0x601e5c8c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id6 (560, 480) -> (720, 272) (XPan 65:24, align 16, stock class 4) [E-P7 0x601e5fe4] |
+| `0x601e5c8c..0x601e5c90` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e5fd0 id7 (576, 480) -> (720, 304) (21:9, align 16, stock class 4) [E-P7 0x601e5fe8] |
+| `0x601e5cbc..0x601e5cc0` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6004 id6 (784, 672) -> (1008, 368) (XPan 65:24, align 16, stock class 2) [E-P7 0x601e6018] |
+| `0x601e5cc0..0x601e5cc4` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6004 id7 (806, 672) -> (1008, 432) (21:9, align 16, stock class 2) [E-P7 0x601e601c] |
+| `0x601e5cf0..0x601e5cf4` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6038 id6 (896, 768) -> (1024, 384) (XPan 65:24, align 16, stock class 2) [E-P7 0x601e604c] |
+| `0x601e5cf4..0x601e5cf8` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x601e6038 id7 (920, 768) -> (1024, 432) (21:9, align 16, stock class 2) [E-P7 0x601e6050] |
+| `0x60256fe4..0x60256fe8` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024804c id6 (896, 768) -> (1024, 384) (XPan 65:24, align 16, stock class 8) [E-P7 0x60248060] |
+| `0x60256fe8..0x60256fec` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024804c id7 (912, 760) -> (1024, 432) (21:9, align 16, stock class 8) [E-P7 0x60248064] |
+| `0x6025700c..0x60257010` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x60248074 id6 (896, 768) -> (1024, 384) (XPan 65:24, align 16, stock class 8) [E-P7 0x60248088] |
+| `0x60257010..0x60257014` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x60248074 id7 (912, 760) -> (1024, 432) (21:9, align 16, stock class 8) [E-P7 0x6024808c] |
+| `0x60257034..0x60257038` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024809c id6 (1120, 960) -> (1280, 480) (XPan 65:24, align 16, stock class 8) [E-P7 0x602480b0] |
+| `0x60257038..0x6025703c` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024809c id7 (1152, 960) -> (1280, 544) (21:9, align 16, stock class 8) [E-P7 0x602480b4] |
+| `0x6025705c..0x60257060` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602480c4 id6 (560, 480) -> (640, 240) (XPan 65:24, align 16, stock class 8) [E-P7 0x602480d8] |
+| `0x60257060..0x60257064` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602480c4 id7 (576, 480) -> (640, 272) (21:9, align 16, stock class 8) [E-P7 0x602480dc] |
+| `0x60257084..0x60257088` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602480ec id6 (140, 120) -> (160, 64) (XPan 65:24, align 16, stock class 2) [E-P7 0x60248100] |
+| `0x60257088..0x6025708c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602480ec id7 (144, 120) -> (160, 64) (21:9, align 16, stock class 2) [E-P7 0x60248104] |
+| `0x602570d4..0x602570d8` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024813c id6 (1680, 1440) -> (1920, 704) (XPan 65:24, align 16, stock class 2) [E-P7 0x60248150] |
+| `0x602570d8..0x602570dc` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024813c id7 (1728, 1440) -> (1920, 816) (21:9, align 16, stock class 2) [E-P7 0x60248154] |
+| `0x602570fc..0x60257100` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x60248164 id6 (560, 480) -> (640, 240) (XPan 65:24, align 16, stock class 2) [E-P7 0x60248178] |
+| `0x60257100..0x60257104` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x60248164 id7 (576, 480) -> (640, 272) (21:9, align 16, stock class 2) [E-P7 0x6024817c] |
+| `0x60257124..0x60257128` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024818c id6 (1680, 1440) -> (1920, 704) (XPan 65:24, align 16, stock class 8) [E-P7 0x602481a0] |
+| `0x60257128..0x6025712c` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x6024818c id7 (1728, 1440) -> (1920, 816) (21:9, align 16, stock class 8) [E-P7 0x602481a4] |
+| `0x6025714c..0x60257150` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602481b4 id6 (1120, 960) -> (1280, 480) (XPan 65:24, align 16, stock class 8) [E-P7 0x602481c8] |
+| `0x60257150..0x60257154` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602481b4 id7 (1152, 960) -> (1280, 544) (21:9, align 16, stock class 8) [E-P7 0x602481cc] |
+| `0x60257174..0x60257178` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602481dc id6 (560, 480) -> (640, 240) (XPan 65:24, align 16, stock class 8) [E-P7 0x602481f0] |
+| `0x60257178..0x6025717c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x602481dc id7 (576, 480) -> (640, 272) (21:9, align 16, stock class 8) [E-P7 0x602481f4] |
+| `0x6025719c..0x602571a0` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x60248204 id6 (224, 192) -> (320, 112) (XPan 65:24, align 16, stock class 8) [E-P7 0x60248218] |
+| `0x602571a0..0x602571a4` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x60248204 id7 (288, 240) -> (320, 144) (21:9, align 16, stock class 8) [E-P7 0x6024821c] |
+| `0x60520144..0x60520148` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x605223e8 id6 (896, 768) -> (1024, 384) (XPan 65:24, align 16, stock class 2) [E-P7 0x605223fc] |
+| `0x60520148..0x6052014c` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16wh@0x605223e8 id7 (912, 760) -> (1024, 432) (21:9, align 16, stock class 2) [E-P7 0x60522400] |
+| `0x6053120c..0x6053121c` | 16 | 9 | `allowlisted_hook_or_data` | feature_aspect_pano: rect16@0x60533880 id6 (40, 0, 560, 480, 40, 34, 599, 445) -> (0, 120, 640, 240, 0, 120, 639, 359) (XPan 65:24, [E-P7 0x605338d0] |
+| `0x6053121c..0x6053122c` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: rect16@0x60533880 id7 (32, 0, 576, 480, 32, 34, 607, 445) -> (0, 104, 640, 272, 0, 104, 639, 375) (21:9, align [E-P7 0x605338e0] |
+| `0x605312bc..0x605312cc` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: rect16@0x60533930 id6 (180, 120, 280, 240, 20, 17, 299, 222) -> (160, 184, 320, 112, 0, 64, 319, 175) (XPan 65 [E-P7 0x60533980] |
+| `0x605312cc..0x605312dc` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: rect16@0x60533930 id7 (176, 120, 288, 240, 16, 17, 303, 222) -> (160, 168, 320, 144, 0, 48, 319, 191) (21:9, a [E-P7 0x60533990] |
+| `0x60252540..0x60252548` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x602434e4 id6 (6, 0, 7136, 6120) -> (6, 0, 8160, 3008) (XPan 65:24, align 16, stock class 8) [E-P7 0x6024350c] |
+| `0x60252548..0x60252550` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x602434e4 id7 (7, 0, 7344, 6120) -> (7, 0, 8160, 3504) (21:9, align 16, stock class 8) [E-P7 0x60243514] |
+| `0x60252598..0x602525a0` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x6024353c id6 (6, 0, 5040, 4320) -> (6, 0, 5760, 2128) (XPan 65:24, align 16, stock class 8) [E-P7 0x60243564] |
+| `0x602525a0..0x602525a8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x6024353c id7 (7, 0, 5184, 4320) -> (7, 0, 5760, 2464) (21:9, align 16, stock class 8) [E-P7 0x6024356c] |
+| `0x60afb814..0x60afb81c` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a1f8 id6 (6, 0, 3536, 3024) -> (6, 0, 4032, 1488) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a220] |
+| `0x60afb81c..0x60afb824` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a1f8 id7 (7, 0, 3632, 3024) -> (7, 0, 4032, 1728) (21:9, align 16, stock class 8) [E-P7 0x60b0a228] |
+| `0x60afb86c..0x60afb874` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a250 id6 (6, 0, 1120, 960) -> (6, 0, 1280, 480) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a278] |
+| `0x60afb874..0x60afb87c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a250 id7 (7, 0, 1152, 960) -> (7, 0, 1280, 544) (21:9, align 16, stock class 8) [E-P7 0x60b0a280] |
+| `0x60afb8bc..0x60afb8c4` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a2a0 id6 (6, 0, 1344, 1152) -> (6, 0, 1600, 592) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a2c8] |
+| `0x60afb8c4..0x60afb8cc` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a2a0 id7 (7, 0, 1440, 1200) -> (7, 0, 1600, 688) (21:9, align 16, stock class 8) [E-P7 0x60b0a2d0] |
+| `0x60afb90c..0x60afb914` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a2f0 id6 (6, 0, 1680, 1440) -> (6, 0, 1920, 704) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a318] |
+| `0x60afb914..0x60afb91c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a2f0 id7 (7, 0, 1728, 1440) -> (7, 0, 1920, 816) (21:9, align 16, stock class 8) [E-P7 0x60b0a320] |
+| `0x60afb9ac..0x60afb9b4` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a390 id6 (6, 0, 2240, 1920) -> (6, 0, 2560, 944) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a3b8] |
+| `0x60afb9b4..0x60afb9bc` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a390 id7 (7, 0, 2304, 1920) -> (7, 0, 2560, 1104) (21:9, align 16, stock class 8) [E-P7 0x60b0a3c0] |
+| `0x60afba4c..0x60afba54` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a430 id6 (6, 0, 2800, 2400) -> (6, 0, 3200, 1184) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a458] |
+| `0x60afba54..0x60afba5c` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a430 id7 (7, 0, 2880, 2400) -> (7, 0, 3200, 1376) (21:9, align 16, stock class 8) [E-P7 0x60b0a460] |
+| `0x60afbb3c..0x60afbb44` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a520 id6 (6, 0, 4544, 3888) -> (6, 0, 5184, 1920) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a548] |
+| `0x60afbb44..0x60afbb4c` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a520 id7 (7, 0, 4672, 3888) -> (7, 0, 5184, 2224) (21:9, align 16, stock class 8) [E-P7 0x60b0a550] |
+| `0x60afbbdc..0x60afbbe4` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a5c0 id6 (6, 0, 224, 192) -> (6, 0, 320, 112) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a5e8] |
+| `0x60afbbe4..0x60afbbec` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a5c0 id7 (7, 0, 288, 240) -> (7, 0, 320, 144) (21:9, align 16, stock class 8) [E-P7 0x60b0a5f0] |
+| `0x60afbc2c..0x60afbc34` | 8 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a610 id6 (6, 0, 560, 480) -> (6, 0, 640, 240) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a638] |
+| `0x60afbc34..0x60afbc3c` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a610 id7 (7, 0, 576, 480) -> (7, 0, 640, 272) (21:9, align 16, stock class 8) [E-P7 0x60b0a640] |
+| `0x60afbc7c..0x60afbc84` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a660 id6 (6, 0, 896, 768) -> (6, 0, 1024, 384) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b0a688] |
+| `0x60afbc84..0x60afbc8c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16id0wh@0x60b0a660 id7 (7, 0, 912, 760) -> (7, 0, 1024, 432) (21:9, align 16, stock class 8) [E-P7 0x60b0a690] |
+| `0x604eabb0..0x604eabb6` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: u16whcode@0x604e92c6 id6 (4544, 3888, 1543) -> (5184, 1920, 6209) (XPan 65:24, align 16, stock class 8) [E-P7 0x604e92e4] |
+| `0x604eabb6..0x604eabbc` | 6 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: u16whcode@0x604e92c6 id7 (4672, 3888, 1286) -> (5184, 2224, 2325) (21:9, align 16, stock class 8) [E-P7 0x604e92ea] |
+| `0x6051ff04..0x6051ff0a` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: u16whcode@0x6052219e id6 (3472, 2976, 1543) -> (3968, 1472, 6209) (XPan 65:24, align 16, stock class 2) [E-P7 0x605221bc] |
+| `0x6051ff0a..0x6051ff10` | 6 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: u16whcode@0x6052219e id7 (3572, 2976, 1286) -> (3968, 1696, 2325) (21:9, align 16, stock class 2) [E-P7 0x605221c2] |
+| `0x60b7d83c..0x60b7d848` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c6b0 id6 (6, 3536, 3024) -> (6, 4032, 1488) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8c6ec] |
+| `0x60b7d848..0x60b7d854` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c6b0 id7 (7, 3632, 3024) -> (7, 4032, 1728) (21:9, align 16, stock class 8) [E-P7 0x60b8c6f8] |
+| `0x60b7d8b4..0x60b7d8c0` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c728 id6 (6, 1120, 960) -> (6, 1280, 480) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8c764] |
+| `0x60b7d8c0..0x60b7d8cc` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c728 id7 (7, 1152, 960) -> (7, 1280, 544) (21:9, align 16, stock class 8) [E-P7 0x60b8c770] |
+| `0x60b7d92c..0x60b7d938` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c7a0 id6 (6, 1344, 1152) -> (6, 1600, 592) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8c7dc] |
+| `0x60b7d938..0x60b7d944` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c7a0 id7 (7, 1440, 1200) -> (7, 1600, 688) (21:9, align 16, stock class 8) [E-P7 0x60b8c7e8] |
+| `0x60b7da94..0x60b7daa0` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c908 id6 (6, 2240, 1920) -> (6, 2560, 944) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8c944] |
+| `0x60b7daa0..0x60b7daac` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c908 id7 (7, 2304, 1920) -> (7, 2560, 1104) (21:9, align 16, stock class 8) [E-P7 0x60b8c950] |
+| `0x60b7db84..0x60b7db90` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c9f8 id6 (6, 2800, 2400) -> (6, 3200, 1184) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8ca34] |
+| `0x60b7db90..0x60b7db9c` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8c9f8 id7 (7, 2880, 2400) -> (7, 3200, 1376) (21:9, align 16, stock class 8) [E-P7 0x60b8ca40] |
+| `0x60b7dcec..0x60b7dcf8` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cb60 id6 (6, 4544, 3888) -> (6, 5184, 1920) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cb9c] |
+| `0x60b7dcf8..0x60b7dd04` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cb60 id7 (7, 4672, 3888) -> (7, 5184, 2224) (21:9, align 16, stock class 8) [E-P7 0x60b8cba8] |
+| `0x60b7dddc..0x60b7dde8` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cc50 id6 (6, 1680, 1440) -> (6, 1920, 704) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cc8c] |
+| `0x60b7dde8..0x60b7ddf4` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cc50 id7 (7, 1728, 1440) -> (7, 1920, 816) (21:9, align 16, stock class 8) [E-P7 0x60b8cc98] |
+| `0x60b7de54..0x60b7de60` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8ccc8 id6 (6, 224, 192) -> (6, 320, 112) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cd04] |
+| `0x60b7de60..0x60b7de6c` | 12 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8ccc8 id7 (7, 288, 240) -> (7, 320, 144) (21:9, align 16, stock class 8) [E-P7 0x60b8cd10] |
+| `0x60b7decc..0x60b7ded8` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cd40 id6 (6, 7136, 6120) -> (6, 8160, 3008) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cd7c] |
+| `0x60b7ded8..0x60b7dee4` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cd40 id7 (7, 7344, 6120) -> (7, 8160, 3504) (21:9, align 16, stock class 8) [E-P7 0x60b8cd88] |
+| `0x60b7df44..0x60b7df50` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cdb8 id6 (6, 5040, 4320) -> (6, 5760, 2128) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cdf4] |
+| `0x60b7df50..0x60b7df5c` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cdb8 id7 (7, 5184, 4320) -> (7, 5760, 2464) (21:9, align 16, stock class 8) [E-P7 0x60b8ce00] |
+| `0x60b7e05c..0x60b7e068` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8ced0 id6 (6, 560, 480) -> (6, 640, 240) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cf0c] |
+| `0x60b7e068..0x60b7e074` | 12 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8ced0 id7 (7, 576, 480) -> (7, 640, 272) (21:9, align 16, stock class 8) [E-P7 0x60b8cf18] |
+| `0x60b7e0d4..0x60b7e0e0` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cf48 id6 (6, 896, 768) -> (6, 1024, 384) (XPan 65:24, align 16, stock class 8) [E-P7 0x60b8cf84] |
+| `0x60b7e0e0..0x60b7e0ec` | 12 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u32idwh@0x60b8cf48 id7 (7, 912, 760) -> (7, 1024, 432) (21:9, align 16, stock class 8) [E-P7 0x60b8cf90] |
+| `0x6053b848..0x6053b878` | 48 | 21 | `allowlisted_hook_or_data` | feature_aspect_pano: capture size table W@0x6053de1c id6: (4544, 0, 140, 1680, 224, 560, 896, 1120, 1344, 0, 0, 2240, 0, 2800, 0, 0 [E-P7 0x6053df0c] |
+| `0x6053b878..0x6053b8a8` | 48 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: capture size table W@0x6053de1c id7: (4672, 0, 144, 1728, 288, 576, 912, 1152, 1440, 0, 0, 2304, 0, 2880, 0, 0 [E-P7 0x6053df3c] |
+| `0x6053b9f8..0x6053ba28` | 48 | 21 | `allowlisted_hook_or_data` | feature_aspect_pano: capture size table H@0x6053dfcc id6: (3888, 0, 120, 1440, 192, 480, 768, 960, 1152, 0, 0, 1920, 0, 2400, 0, 0, [E-P7 0x6053e0bc] |
+| `0x6053ba28..0x6053ba58` | 48 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: capture size table H@0x6053dfcc id7: (3888, 0, 120, 1440, 240, 480, 760, 960, 1200, 0, 0, 1920, 0, 2400, 0, 0, [E-P7 0x6053e0ec] |
+| `0x6053bb82..0x6053bb86` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: rec-view 640-class W ids 6/7 (560, 576) -> (640, 640) [E-P7 0x6053e246] |
+| `0x6053bb94..0x6053bb98` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: rec-view 640-class H ids 6/7 (480, 480) -> (240, 272) [E-P7 0x6053e258] |
+| `0x6053b678..0x6053b680` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: ORF AspectFrame ids 6/7 -> width-limited case 0x603f8d11 |
+| `0x60af2c6c..0x60af2c74` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S6 fit group ids 6/7 -> wide group 0x60872fe7 |
+| `0x6085b970..0x6085b978` | 8 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S5 ratio switch case @0x6085b970 -> 65:24 |
+| `0x6085b978..0x6085b97c` | 4 | 2 | `allowlisted_hook_or_data` | feature_aspect_pano: S5 ratio switch case @0x6085b978 -> 21:9 |
+| `0x608843d7..0x608843e6` | 15 | 14 | `allowlisted_hook_or_data` | feature_aspect_pano: S1 640-class switch: dead 5:4/7:6/6:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af5a18..0x60af5a24` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: S1 jump entries 5 -> default, 6/7 -> new blocks |
+| `0x608844aa..0x608844b9` | 15 | 14 | `allowlisted_hook_or_data` | feature_aspect_pano: S2 640-class switch: dead 5:4/7:6/6:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af5a44..0x60af5a50` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: S2 jump entries 5 -> default, 6/7 -> new blocks |
+| `0x60892b66..0x60892b75` | 15 | 14 | `allowlisted_hook_or_data` | feature_aspect_pano: S3 640-class switch: dead 5:4/7:6/6:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60aff0e8..0x60aff0f4` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: S3 jump entries 5 -> default, 6/7 -> new blocks |
+| `0x6089499c..0x608949ab` | 15 | 14 | `allowlisted_hook_or_data` | feature_aspect_pano: S4 640-class switch: dead 5:4/7:6/6:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60aff6dc..0x60aff6e8` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: S4 jump entries 5 -> default, 6/7 -> new blocks |
+| `0x608d3d75..0x608d3d84` | 15 | 14 | `allowlisted_hook_or_data` | feature_aspect_pano: S10 640-class switch: dead 5:4/7:6/6:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60b10954..0x60b10960` | 12 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: S10 jump entries 5 -> default, 6/7 -> new blocks |
+| `0x60245f70..0x60245f74` | 4 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: LV/AF u8 ratio pair ids 6/7 (7:6, 6:5) -> 16:9 (.data, RAM copy) |
+| `0x604e2006..0x604e200e` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: u16 ratio pair ids 6/7 -> 16:9 |
+| `0x604db692..0x604db6a2` | 16 | 8 | `allowlisted_hook_or_data` | feature_aspect_pano: 320x240 per-aspect bounds ids 6/7 -> the 16:9 row |
+| `0x6087bd4e..0x6087bd62` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af3580..0x60af3590` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S7 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c054..0x6087c068` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35ac..0x60af35bc` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S8 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x6087c54a..0x6087c55e` | 20 | 19 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr LV output: dead 5:4/7:6/6:5/7:5 blocks -> id 6 640x240 / id 7 640x272 |
+| `0x60af35d8..0x60af35e8` | 16 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: S9 CapThr jump entries 5/8 -> default (640x480), 6/7 -> new blocks |
+| `0x60716f74..0x60716f7c` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f5c ids 6/7 (0,0) -> 16:9 row |
+| `0x60716fa0..0x60716fa8` | 8 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: AF window table 0x60716f88 ids 6/7 (0,0) -> 16:9 row |
+| `0x6066333c..0x60663356` | 26 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x6066333c: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
+| `0x606633ae..0x606633c8` | 26 | 12 | `allowlisted_hook_or_data` | feature_aspect_pano: AF rows/cols chain 0x606633ae: ids 6/7 -> 16:9 case; misses -> the 1/2 result (stock result without the log call) |
+| `0x6122b600..0x6122b680` | 128 | 122 | `section_6_tail` | feature_aspect_pano: AF/overlay lookup stubs in Sec 6 ext (128 B) |
+| `0x60dcf86d..0x60dcf872` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook af_sel @0x60dcf86d -> 0x6122b600 |
+| `0x60df0298..0x60df029d` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag1 @0x60df0298 -> 0x6122b618 |
+| `0x60df0463..0x60df0468` | 5 | 4 | `allowlisted_hook_or_data` | feature_aspect_pano: hook ag2 @0x60df0463 -> 0x6122b62c |
+| `0x60e276e9..0x60e276ee` | 5 | 5 | `allowlisted_hook_or_data` | feature_aspect_pano: hook mt @0x60e276e9 -> 0x6122b640 |
+| `0x60e3075f..0x60e30765` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook sv @0x60e3075f -> 0x6122b654 |
+| `0x60baacef..0x60baacf5` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: hook df @0x60baacef -> 0x6122b669 |
+| `0x61227c00..0x61227ffe` | 1022 | 1022 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (1022 B) |
+| `0x6122b9f4..0x6122ba11` | 29 | 28 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (29 B) |
+| `0x6122ba14..0x6122bbff` | 491 | 491 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (491 B) |
+| `0x6122bcb0..0x6122bfd7` | 807 | 807 | `section_6_tail` | feature_aspect_pano: XPan/21:9 filled-box label data (807 B) |
+| `0x60d0c509..0x60d0c50f` | 6 | 6 | `allowlisted_hook_or_data` | feature_aspect_pano: osd_bitmap_get hook @0x60d0c509 -> RID 0x7e00..0x7e03 resolver 0x6122b9f4 |
+| `0x61229600..0x61229d7c` | 1916 | 1888 | `section_6_tail` | feature_aspect_pano: SCP aspect tile + LV info icon data (1916 B): PTRS' @0x61229600, 106x31 records RID 0x7e04/0x7e05, 7-entry state tables and image lists, style zeros |
+| `0x60df93f8..0x60df93fc` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60df93f8 -> 7 entries |
+| `0x60df93fc..0x60df93fe` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x60dff75a..0x60dff75e` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table literal @0x60dff75a -> 7 entries |
+| `0x60dff75e..0x60dff760` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect state table count 6 -> 7 |
+| `0x6108b2c0..0x6108b2cc` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: SCP aspect tile widget: 7 images |
+| `0x60e24eee..0x60e24ef2` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24eee |
+| `0x60e24ef4..0x60e24ef6` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 5 -> 7 |
+| `0x60e24f1f..0x60e24f23` | 4 | 3 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table literal @0x60e24f1f |
+| `0x60e24f25..0x60e24f27` | 2 | 1 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon state table count 4 -> 6 |
+| `0x610779c4..0x610779d0` | 12 | 7 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon widget: 7 images |
+| `0x60d994f4..0x60d99518` | 36 | 35 | `allowlisted_hook_or_data` | feature_aspect_pano: LV aspect icon draw: state -> image index (2,4,6,5,3 -> 0,1,2,4,3; 7 -> 5, 9 -> 6) |
+| `0x6031c64e..0x6031c661` | 19 | 19 | `allowlisted_hook_or_data` | feature_movie_log in-place +929 writer rewrite @ 0x6031c64e (19 B, no hook/gate): movie pm 3 -> +929 = 2 |
+| `0x6122bc40..0x6122bcaa` | 106 | 104 | `section_6_tail` | feature_rs_probe rs_e in Sec 6 ext (106 B): rs_flg = 1 only at M 1/4000 single, no strobe, not silent (#123 camera probe) |
+| `0x602ac1c2..0x602ac1c9` | 7 | 7 | `allowlisted_hook_or_data` | rs decider call 0x602ac1c2 -> feature_rs_probe rs_e [via section gate 0x6021092b] |
+| `0x61226770..0x6122685f` | 239 | 217 | `section_6_tail` | feature_movie_rate code (239 B, mr_a=0x61226770 mr_b=0x612267b1) |
+| `0x60315de6..0x60315deb` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader A imgpro_rate_calc @ 0x60315de6 -> mr_a (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210945] |
+| `0x6031671f..0x60316724` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider reader B movie_rate_query @ 0x6031671f -> mr_b (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x60210962] |
+| `0x60314c39..0x60314c3e` | 5 | 5 | `allowlisted_hook_or_data` | movie frame-rate divider recorder kind pick (Diorama pm 106 time-lapse) @ 0x60314c39 -> mr_k (skip for active looks; mr_k: normal movie kind for active looks) [via section gate 0x6021097f] |
+| `0x6031871a..0x60318722` | 8 | 8 | `allowlisted_hook_or_data` | live-view rate change check @ 0x6031871a -> mr_c (recompute when the Bloom preview changes) [via section gate 0x6021099c] |
+| `0x61226860..0x61226ce8` | 1160 | 1131 | `section_6_tail` | feature_exif_name code (1160 B, ex_get=0x61226860, version 0.1-dev) |
+| `0x60310cb4..0x60310cbb` | 7 | 6 | `allowlisted_hook_or_data` | cap_exif_setup copyright getter 0x60310cb4 -> ex_get (write EXIF ImageDescription + UserComment) [via section gate 0x602109b7] |
+| `0x603274ce..0x603274d0` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit modes 3/6/8/9: mov 1740,d0 -> 32400 s (9 h) |
+| `0x603274d3..0x603274d5` | 2 | 2 | `allowlisted_hook_or_data` | #143 rec_limit mode 4: mov 7200,d0 -> 32400 s (9 h) |
+| `0x6032695b..0x6032695d` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining-time estimate clamp: mov 1740,d1 -> 32400 s (9 h) |
+| `0x60328b89..0x60328b8b` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed getter 0x60328b82: divisor, mov 600,d1 -> 3 (32-bit wrap at 1:59:18) |
+| `0x60328bac..0x60328bae` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed getter 0x60328b82: multiply by 1000 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd75f..0x602dd761` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining time API 0x50010: divisor, mov 1000,d0 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd763..0x602dd765` | 2 | 2 | `allowlisted_hook_or_data` | #143 remaining time API 0x50010: multiply by 600 -> 3 (32-bit wrap at 1:59:18) |
+| `0x602dd7e7..0x602dd7e9` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed time API 0x50011: divisor, mov 1000,d0 -> 5 (32-bit wrap at 1:59:18) |
+| `0x602dd7eb..0x602dd7ed` | 2 | 2 | `allowlisted_hook_or_data` | #143 elapsed time API 0x50011: multiply by 600 -> 3 (32-bit wrap at 1:59:18) |
+| `0x604cdc1b..0x604cdc1c` | 1 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename: '_' after 'Z' in the character list (was alignment padding) |
+| `0x604d09e8..0x604d09ea` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 0 (sid 147) list count 37 -> 38 |
+| `0x604d09fc..0x604d09fe` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 1 (sid 148) list count 37 -> 38 |
+| `0x604d0a10..0x604d0a12` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 2 (sid 149) list count 37 -> 38 |
+| `0x604d0a24..0x604d0a26` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 3 (sid 150) list count 37 -> 38 |
+| `0x604d0a38..0x604d0a3a` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 4 (sid 151) list count 37 -> 38 |
+| `0x604d0a4c..0x604d0a4e` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 5 (sid 152) list count 37 -> 38 |
+| `0x604d0a60..0x604d0a62` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 6 (sid 153) list count 37 -> 38 |
+| `0x604d0a74..0x604d0a76` | 2 | 1 | `allowlisted_hook_or_data` | #42 Edit Filename char 7 (sid 154) list count 37 -> 38 |
+| `0x61229e00..0x61229e10` | 16 | 16 | `section_6_tail` | focus_ring: Custom Menu A list [65,1427,241,5009,81,38,5053] (extended Sec 6) |
+| `0x611379f2..0x611379f8` | 6 | 4 | `allowlisted_hook_or_data` | focus_ring: Custom Menu A column (mode 87) count 5 -> 7, list -> Sec 6 ext copy |
+| `0x61145024..0x61145048` | 36 | 15 | `allowlisted_hook_or_data` | lens_info: row-info record 5082 -> copy of 5053 @0x6114596c |
+| `0x61162664..0x61162688` | 36 | 15 | `allowlisted_hook_or_data` | lens_info: row-info record 5082 -> copy of 5053 @0x61162fac |
+| `0x6112f434..0x6112f44c` | 24 | 3 | `allowlisted_hook_or_data` | lens_info: transition 5082 -> {1,5053,0,14,92,0} |
+| `0x6112f53c..0x6112f554` | 24 | 3 | `allowlisted_hook_or_data` | lens_info: transition 5082 -> {1,5053,0,14,92,0} |
+| `0x6112f8d8..0x6112f8e0` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
+| `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
+| `0x604d95d0..0x604d95d4` | 4 | 2 | `allowlisted_hook_or_data` | #146 sid 879 (dropped Add Effect) -> key 0xF5F1 idx 12 (no stock reader): Noise Filter row storage |
+| `0x604d1980..0x604d198a` | 10 | 3 | `allowlisted_hook_or_data` | #146 validator record 546 (sid 879): list -> stock [0..4], count 6 -> 5 |
+| `0x6122af00..0x6122af77` | 119 | 115 | `section_6_tail` | feature_nf_look nf_get in Sec 6 ext (119 B): per-look Noise Filter |
+| `0x602b7141..0x602b7148` | 7 | 6 | `allowlisted_hook_or_data` | stills capture Noise Filter getter 0x602b7141 -> feature_nf_look nf_get [via section gate 0x602109d1] |
+| `0x60ec5743..0x60ec5745` | 2 | 1 | `allowlisted_hook_or_data` | #155 single Erase prompt default cursor Yes: beq -> bra in helper 0x60ec571e |
+| `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60212f54..0x60212f73` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
+| `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60212f80..0x60213dc4` | 3652 | 3644 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3652 B) |
+| `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
+| `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 5 Caduceus actions + Lens Corr. + Screenshot |
+| `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 5 Caduceus actions + Lens Corr. + Screenshot |
+| `0x611b8bb2..0x611b8bb4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names count + actions |
+| `0x611b8bb6..0x611b8bb8` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help count + actions |
+| `0x611b8bbc..0x611b8bc0` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: names -> table with action labels |
+| `0x611b8bc4..0x611b8bc8` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 572: help -> table with action labels |
+| `0x611b8bce..0x611b8bd0` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names count + actions |
+| `0x611b8bd2..0x611b8bd4` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help count + actions |
+| `0x611b8bd8..0x611b8bdc` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names -> table with action labels |
+| `0x611b8be0..0x611b8be4` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help -> table with action labels |
+| `0x611a1480..0x611a1488` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611ae0b8..0x611ae0c0` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611a14a4..0x611a14ac` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x611ae0dc..0x611ae0e4` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x604cff2c..0x604cff36` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 47 value list + actions |
+| `0x611b8b5e..0x611b8b60` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names count + actions |
+| `0x611b8b62..0x611b8b64` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help count + actions |
+| `0x611b8b68..0x611b8b6c` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names -> table with action labels |
+| `0x611b8b70..0x611b8b74` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help -> table with action labels |
+| `0x611a13f0..0x611a13f8` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x611ae028..0x611ae030` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x604cff40..0x604cff4a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 49 value list + actions |
+| `0x611b8b7a..0x611b8b7c` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names count + actions |
+| `0x611b8b7e..0x611b8b80` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help count + actions |
+| `0x611b8b84..0x611b8b88` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names -> table with action labels |
+| `0x611b8b8c..0x611b8b90` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help -> table with action labels |
+| `0x611a1414..0x611a141c` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x611ae04c..0x611ae054` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x604cff54..0x604cff5e` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 48 value list + actions |
+| `0x611b8b42..0x611b8b44` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names count + actions |
+| `0x611b8b46..0x611b8b48` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help count + actions |
+| `0x611b8b4c..0x611b8b50` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names -> table with action labels |
+| `0x611b8b54..0x611b8b58` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help -> table with action labels |
+| `0x611a1438..0x611a1440` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611ae070..0x611ae078` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611a15dc..0x611a1600` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
+| `0x611ae214..0x611ae238` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
+| `0x6112de18..0x6112de1c` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: sid 1269 -> 789 |
+| `0x6112de24..0x6112de28` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: picker state 192 -> 326 |
+| `0x611bb63a..0x611bb63c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 picker title -> Shutter in Video |
+| `0x611bb65e..0x611bb660` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 picker name of value 0 -> English string |
+| `0x611bb66a..0x611bb66c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 picker name of value 1 -> English string |
+| `0x611bb6d6..0x611bb6d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 picker help of value 0 -> English string |
+| `0x611bb6e2..0x611bb6e4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 picker help of value 1 -> English string |
+| `0x6119b67c..0x6119b680` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row value 0: glyph -> string Stock |
+| `0x6119b68a..0x6119b68c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row value 1 -> Shutter records |
+| `0x611a823c..0x611a8240` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row value 0: glyph -> string Stock |
+| `0x611a824a..0x611a824c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: sid 789 row value 1 -> Shutter records |
+| `0x611a147a..0x611a147c` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611ae0b2..0x611ae0b4` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 572 -> stock string 828 |
+| `0x611b852e..0x611b8530` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 572 -> stock string 828 |
+| `0x611a149e..0x611a14a0` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611ae0d6..0x611ae0d8` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: row title of sid 573 -> stock string 807 |
+| `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
+| `0x604d0710..0x604d0714` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 value list -> 0x604cd43e (sid 6 list from LOW) |
+| `0x604d0714..0x604d0718` | 4 | 2 | `allowlisted_hook_or_data` | #42 sid 172 display list -> 0x604b23e0 (sid 6 labels from LOW) |
+| `0x604d0718..0x604d071a` | 2 | 1 | `allowlisted_hook_or_data` | #42 sid 172 list size 22 -> 23 entries |
+| `0x6044832e..0x6044832f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 8 -> 8 (was -> 1) |
+| `0x60448332..0x60448333` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 9 -> 9 (was -> 1) |
+| `0x60448336..0x60448337` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 10 -> 10 (was -> 1) |
+| `0x6044833a..0x6044833b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 11 -> 11 (was -> 1) |
+| `0x6044833e..0x6044833f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 12 -> 12 (was -> 1) |
+| `0x60448342..0x60448343` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 13 -> 13 (was -> 1) |
+| `0x6044834a..0x6044834b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 15 -> 15 (was -> 1) |
+| `0x6044834e..0x6044834f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 16 -> 16 (was -> 1) |
+| `0x60210080..0x602102ca` | 586 | 568 | `section_1_tail` | feature_crash_log C1 cl_nmi (586 B, Sec 1 tail (v2, early-boot coverage), cl_nmi=0x60210080) |
+| `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
+| `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
+| `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
+| `0x61226ce8..0x61226da6` | 190 | 188 | `section_6_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x61226d29) |
+| `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
+| `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
+| `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
+| `0x601fc6c0..0x601fc6c7` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd E) |
+| `0x601fc72a..0x601fc731` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd T) |
+| `0x601fc766..0x601fc76d` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd K) |
+| `0x601fc7b0..0x601fc7b7` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd X) |
+| `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
+| `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av [via section gate 0x602109eb] |
+| `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
+| `0x60213dc4..0x60213ddf` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
+| `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
+| `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
+| `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
+| `0x60213de0..0x60213dec` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60213dec..0x60213e0c` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
+| `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
+| `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
+| `0x611b89cc..0x611b89d8` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help text |
+| `0x604cd5c4..0x604cd64e` | 138 | 78 | `allowlisted_hook_or_data` | lens_corr: value lists with 285, 3265 (3 lists) |
+| `0x604cff68..0x604cff74` | 12 | 1 | `allowlisted_hook_or_data` | lens_corr: value list record 212 |
+| `0x604cffa4..0x604cffb0` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 215 |
+| `0x604cffb8..0x604cffc4` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 216 |
+| `0x604cffcc..0x604cffd8` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 217 |
+| `0x604cffe0..0x604cffec` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 218 |
+| `0x604cfff4..0x604d0000` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 219 |
+| `0x604d0008..0x604d0014` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 220 |
+| `0x61228400..0x6122862c` | 556 | 539 | `section_6_tail` | screenshot: .sh_draw (556 B) |
+| `0x6122862c..0x61228840` | 532 | 525 | `section_6_tail` | screenshot: .sh_layers (532 B) |
+| `0x61228840..0x61228a3c` | 508 | 501 | `section_6_tail` | screenshot: .sh_make_file (508 B) |
+| `0x61228a3c..0x61228ba3` | 359 | 335 | `section_6_tail` | screenshot: .sh_shoot (359 B) |
+| `0x61228d40..0x61228e7e` | 318 | 312 | `section_6_tail` | screenshot: .sh_copy_all.constprop.0 (318 B) |
+| `0x61228e7e..0x61228fa4` | 294 | 284 | `section_6_tail` | screenshot: .sh_shot_key (294 B) |
+| `0x61229e10..0x61229f22` | 274 | 272 | `section_6_tail` | screenshot: .sh_head (274 B) |
+| `0x61224d80..0x61224e90` | 272 | 260 | `section_6_tail` | screenshot: .sh_glue (272 B) |
+| `0x60213e0c..0x60213eee` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x61229f24..0x61229fe4` | 192 | 192 | `section_6_tail` | screenshot: .rodata (192 B) |
+| `0x60213eee..0x60213fa2` | 180 | 179 | `section_1_tail` | screenshot: .sh_put_row (180 B) |
+| `0x60213fa2..0x60214021` | 127 | 125 | `section_1_tail` | screenshot: .sh_number (127 B) |
+| `0x61224e90..0x61224efd` | 109 | 103 | `section_6_tail` | screenshot: .sh_save (109 B) |
+| `0x61228ba3..0x61228c00` | 93 | 92 | `section_6_tail` | screenshot: .sh_block_ok (93 B) |
+| `0x61228fa4..0x61228fef` | 75 | 70 | `section_6_tail` | screenshot: .sh_send (75 B) |
+| `0x60214021..0x60214067` | 70 | 70 | `section_1_tail` | screenshot: .sh_put (70 B) |
+| `0x60214067..0x602140a7` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x602140a7..0x602140de` | 55 | 55 | `section_1_tail` | screenshot: .sh_stop (55 B) |
+| `0x602140de..0x60214110` | 50 | 49 | `section_1_tail` | screenshot: .sh_path_of (50 B) |
+| `0x60214110..0x60214138` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
+| `0x60214138..0x6021415c` | 36 | 34 | `section_1_tail` | screenshot: .sh_shot_task (36 B) |
+| `0x6021415c..0x60214179` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x61229fe4..0x61229ff9` | 21 | 21 | `section_6_tail` | screenshot: .sh_chunk_end (21 B) |
+| `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x60210a05] |
+| `0x6021417c..0x60214188` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x60214188..0x602141a8` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
+| `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
+| `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
+| `0x611b8a50..0x611b8a5c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help text |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+| `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
+| `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
+| `0x6055b6e8..0x6055b701` | 25 | 24 | `section_2_tail` | section gate (color_selector -> cc_hl (#51)): wait for all sections before 0x61225273 |
+| `0x6055b701..0x6055b71b` | 26 | 24 | `section_2_tail` | section gate (dev_stage_list -> fs_hook (#51)): wait for all sections before 0x61225000 |
+| `0x6055b71b..0x6055b739` | 30 | 28 | `section_2_tail` | section gate (effect_key_map -> art_key_hook (#51)): wait for all sections before 0x61225015 |
+| `0x6055b739..0x6055b756` | 29 | 27 | `section_2_tail` | section gate (is_lv_mono -> lv_mono_hook (#51)): wait for all sections before 0x612250d1 |
+| `0x6055b756..0x6055b770` | 26 | 24 | `section_2_tail` | section gate (gamma_stage -> gm_hook): wait for all sections before 0x61228000 |
+| `0x6055b770..0x6055b78b` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
+| `0x6055b78b..0x6055b7a7` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eec8 |
+| `0x6055b7a7..0x6055b7c6` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef1a |
+| `0x6055b7c6..0x6055b7e2` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef31 |
+| `0x6055b7e2..0x6055b7fb` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef5a |
+| `0x60210880..0x6021089f` | 31 | 31 | `section_1_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225744 |
+| `0x6021089f..0x602108b8` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257de |
+| `0x602108b8..0x602108d1` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225818 |
+| `0x602108d1..0x602108e4` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x61226258 |
+| `0x602108e4..0x602108fe` | 26 | 25 | `section_1_tail` | section gate (capture Sharpness getter -> sh_get): wait for all sections before 0x6122ae00 |
+| `0x602108fe..0x60210918` | 26 | 26 | `section_1_tail` | section gate (swap stage -> ir_swap (experimental)): wait for all sections before 0x6122ad80 |
+| `0x60210918..0x6021092b` | 19 | 19 | `section_1_tail` | section gate (AVM command dispatch -> rot_disp (#125)): wait for all sections before 0x6122b400 |
+| `0x61378c68..0x61378c81` | 25 | 23 | `section_7_tail` | section gate (video tkhd serialiser -> rot_mat (#125)): wait for all sections before 0x6122b46e |
+| `0x6021092b..0x60210945` | 26 | 26 | `section_1_tail` | section gate (rs decider call -> rs_probe rs_e (#123)): wait for all sections before 0x6122bc40 |
+| `0x60210945..0x60210962` | 29 | 29 | `section_1_tail` | section gate (rate divider reader A -> movie_rate mr_a): wait for all sections before 0x61226770 |
+| `0x60210962..0x6021097f` | 29 | 29 | `section_1_tail` | section gate (rate divider reader B -> movie_rate mr_b): wait for all sections before 0x612267b1 |
+| `0x6021097f..0x6021099c` | 29 | 29 | `section_1_tail` | section gate (movie recorder kind pm 106 test -> movie_rate mr_k): wait for all sections before 0x612267d3 |
+| `0x6021099c..0x602109b7` | 27 | 27 | `section_1_tail` | section gate (live-view rate change check -> movie_rate mr_c): wait for all sections before 0x61226801 |
+| `0x602109b7..0x602109d1` | 26 | 25 | `section_1_tail` | section gate (cap_exif_setup copyright getter -> ex_get): wait for all sections before 0x61226860 |
+| `0x602109d1..0x602109eb` | 26 | 25 | `section_1_tail` | section gate (capture Noise Filter getter -> nf_get (#146)): wait for all sections before 0x6122af00 |
+| `0x602109eb..0x60210a05` | 26 | 25 | `section_1_tail` | section gate (panapring AE Av getter -> pana_av_hook): wait for all sections before 0x61226ce8 |
+| `0x60210a05..0x60210a1f` | 26 | 26 | `section_1_tail` | section gate (appevent key filter -> sh_hook): wait for all sections before 0x61224d80 |
+| `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
+| `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
+
+### Target `caduceus_art_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_screenshot)
+- **Package:** `firmware/builds/caduceus_art_ux_screenshot/E140_caduceus_art_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `2621cf74da48df8534cc7416978a6d1eb398f471ea0a9c26f0a2b8aa2723c913`)
+- **Edits:** `370` spans, `45003` bytes modified in `0x100` (`43759` B in proven section tails, `8362` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x61142680..0x61142688` | 8 | 4 | `allowlisted_hook_or_data` | Setup->Firmware Body label kind 4->5 pointing to 'Caduceus' in sec-6 tail |
+| `0x6121bf00..0x6121bf15` | 21 | 20 | `section_6_tail` | fw_val Body version suffix helper in proven sec-6 tail |
+| `0x6121bfb0..0x6121bfb9` | 9 | 9 | `section_6_tail` | ASCII 'Caduceus' label in proven sec-6 tail |
+| `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
+| `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
+| `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
+| `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x61225000..0x61225738` | 1848 | 1814 | `section_6_tail` | caduceus_core (art-mode) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1848 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225408 resolve_look=0x6122536a) |
+| `0x603bd31a..0x603bd321` | 7 | 7 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd31a -> caduceus_core cc_sel [via section gate 0x6055b6ab] |
+| `0x603bd337..0x603bd33d` | 6 | 6 | `allowlisted_hook_or_data` | Hook color_selector @ 0x603bd337 -> caduceus_core cc_hl [via section gate 0x6055b6ca] |
+| `0x603be46b..0x603be470` | 5 | 5 | `allowlisted_hook_or_data` | Hook dev_stage_list @ 0x603be46b -> caduceus_core fs_hook [via section gate 0x6055b6e3] |
+| `0x6035712a..0x60357130` | 6 | 6 | `allowlisted_hook_or_data` | Hook effect_key_map @ 0x6035712a -> entry_art_mode art_key_hook [via section gate 0x6055b6fd] |
+| `0x6031968f..0x60319694` | 5 | 5 | `allowlisted_hook_or_data` | Hook is_lv_mono @ 0x6031968f -> entry_art_mode lv_mono_hook [via section gate 0x6055b71b] |
+| `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
+| `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
+| `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b01e] |
+| `0x61228000..0x61228324` | 804 | 793 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (804 B, gm_hook=0x61228000) |
+| `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) [via section gate 0x6055b738] |
+| `0x60244746..0x60245e20` | 5850 | 510 | `allowlisted_hook_or_data` | LCD panel 0xd9 green/magenta trim +8% (225 rows x 26 B) |
+| `0x60244556..0x60244557` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x6024461a..0x6024461b` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x60245e92..0x60245e93` | 1 | 1 | `allowlisted_hook_or_data` | LCD panel 0xd9 G gain (init/template, step-7 value) |
+| `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
+| `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
+| `0x6121c040..0x6121cf7c` | 3900 | 3778 | `section_6_tail` | Dynamic ART Atlas #3 tile drawer in extended Sec 6 (3900 B, data @ 0x6121cb08) |
+| `0x60c50d86..0x60c50d8d` | 7 | 6 | `allowlisted_hook_or_data` | Hook c3d_load_atlas vgCreateImageDataDMP -> art_atlas_hook |
+| `0x61224000..0x61224ce0` | 3296 | 3296 | `section_6_tail` | ART sidebar icons: sprite map + Atlas #0/#1/#2 rect tables with the new sprites (3296 B) |
+| `0x60f0838c..0x60f08394` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: sprite_map -> relocated copy (207->244 entries) |
+| `0x60f07734..0x60f0773c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a0_rects -> relocated copy (23->31 entries) |
+| `0x60f0773c..0x60f07744` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a1_rects -> relocated copy (32->52 entries) |
+| `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->85 entries) |
+| `0x6121d000..0x6121ea92` | 6802 | 6690 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (6802 B) |
+| `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
+| `0x60de29ae..0x60de29b4` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row count -> ux_art_sb_rows (10 rows) |
+| `0x60d5e89b..0x60d5e8a2` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 2 -> sid 461 (ux_art_sb_row2) |
+| `0x60d5e923..0x60d5e92a` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 3 -> sid 463 (ux_art_sb_row3) |
+| `0x60d5e996..0x60d5e99d` | 7 | 7 | `allowlisted_hook_or_data` | ART sidebar row 4 -> sid 889 (ux_art_sb_row4) |
+| `0x60d5a4a5..0x60d5a4af` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 2 -> sid 461 (ux_art_sb_icon2) |
+| `0x60d5a518..0x60d5a522` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 3 -> sid 463 (ux_art_sb_icon3) |
+| `0x60d5a593..0x60d5a59d` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar icon 4 -> sid 889 (ux_art_sb_icon4) |
+| `0x60d59d99..0x60d59d9e` | 5 | 5 | `allowlisted_hook_or_data` | ART viewer row2/3/4 option labels -> ux_art_sb_lbls |
+| `0x60d05896..0x60d0589d` | 7 | 5 | `allowlisted_hook_or_data` | Hook global osd_icon_draw (0x60d05896) -> osd_icon_hook |
+| `0x60df955e..0x60df9565` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile ART tag -> slot badge record (scp_pm_tag_hook) |
+| `0x60da50c7..0x60da50ce` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile + Film Sim tiles 17..20 full-tile text (scp_pm_show_hook) |
+| `0x60da4fe3..0x60da4fea` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP Picture Mode tile: restore widgets 202 & 179 stock rects (scp_pm_rect_hook) |
+| `0x60dea24f..0x60dea256` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP dynamic SIDs 17..20 -> Film Sim Glow/Border|HaloColor/Grain/Halation (scp_sids_hook) |
+| `0x60df896e..0x60df8975` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP top header bar titles for Film Sim tiles 17..20 (scp_hdr_hook) |
+| `0x60e4d303..0x60e4d30a` | 7 | 7 | `allowlisted_hook_or_data` | LV SCP OK picker for Film Sim tiles 17..20 -> viewer=0x19 popup (scp_picker_hook) |
+| `0x60d5e891..0x60d5e89b` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. -> sid from the row table (ux_art_sb_row5) |
+| `0x60d5a5ef..0x60d5a5f4` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar virtual scroll viewport [row-4..row] (ux_art_sb_vscroll) |
+| `0x60d5a30c..0x60d5a312` | 6 | 6 | `allowlisted_hook_or_data` | ART sidebar row 2 disp_info+49 clamp <= 5 (ux_art_sb_row2_cnt) |
+| `0x60d5a0bf..0x60d5a0c9` | 10 | 10 | `allowlisted_hook_or_data` | ART sidebar rows 5.. option strip & banner (ux_art_sb_row5_upd) |
+| `0x60c50425..0x60c5042a` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slot 0: name card + value strip (ux_sb_draw_first) |
+| `0x60c50476..0x60c5047b` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar icon draw, slots 1..4: name card + value strip (ux_sb_draw_next) |
+| `0x60d5e740..0x60d5e745` | 5 | 5 | `allowlisted_hook_or_data` | ART sidebar touch slot remap when row>=5 (ux_art_sb_touch_vrow) |
+| `0x611a4e54..0x611a4e5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[1] pg=0x4d items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e6c..0x611a4e74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[2] pg=0x4e items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e84..0x611a4e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[3] pg=0x4f items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4e9c..0x611a4ea4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[4] pg=0x50 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4eb4..0x611a4ebc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[5] pg=0x51 items (7->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4ecc..0x611a4ed4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[6] pg=0x52 items (4->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4ee4..0x611a4eec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[7] pg=0x53 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4efc..0x611a4f04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[8] pg=0x54 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f14..0x611a4f1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[9] pg=0x55 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f2c..0x611a4f34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[10] pg=0x56 items (5->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f44..0x611a4f4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[11] pg=0x57 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f5c..0x611a4f64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[12] pg=0x58 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f74..0x611a4f7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[13] pg=0x59 items (4->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4f8c..0x611a4f94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[14] pg=0x5a items (4->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fa4..0x611a4fac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[15] pg=0x5b items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fbc..0x611a4fc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[16] pg=0x5c items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fd4..0x611a4fdc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[17] pg=0x5d items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a4fec..0x611a4ff4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[18] pg=0x5e items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5004..0x611a500c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[19] pg=0x5f items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a501c..0x611a5024` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[20] pg=0x60 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5034..0x611a503c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[21] pg=0x61 items (3->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a504c..0x611a5054` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[22] pg=0x62 items (3->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5064..0x611a506c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[23] pg=0x63 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a507c..0x611a5084` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[24] pg=0x64 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5094..0x611a509c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[25] pg=0x65 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50ac..0x611a50b4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[26] pg=0x66 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50c4..0x611a50cc` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmA[27] pg=0x67 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50dc..0x611a50e4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[28] pg=0x68 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a50f4..0x611a50fc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[29] pg=0x69 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a510c..0x611a5114` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[30] pg=0x6a items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5124..0x611a512c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[31] pg=0x6b items (3->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a513c..0x611a5144` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[32] pg=0x6c items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5154..0x611a515c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[33] pg=0x6d items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a516c..0x611a5174` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[34] pg=0x6e items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5184..0x611a518c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[35] pg=0x6f items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a519c..0x611a51a4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[36] pg=0x70 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51b4..0x611a51bc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[37] pg=0x71 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51cc..0x611a51d4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[38] pg=0x72 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51e4..0x611a51ec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[39] pg=0x73 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a51fc..0x611a5204` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[40] pg=0x74 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a5214..0x611a521c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[41] pg=0x75 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a528c..0x611a5294` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[46] pg=0x7b items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611a52a4..0x611a52ac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmA[47] pg=0x7c items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1aec..0x611b1af4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[1] pg=0x4d items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b04..0x611b1b0c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[2] pg=0x4e items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b1c..0x611b1b24` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[3] pg=0x4f items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b34..0x611b1b3c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[4] pg=0x50 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b4c..0x611b1b54` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[5] pg=0x51 items (7->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b64..0x611b1b6c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[6] pg=0x52 items (4->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b7c..0x611b1b84` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[7] pg=0x53 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1b94..0x611b1b9c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[8] pg=0x54 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bac..0x611b1bb4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[9] pg=0x55 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bc4..0x611b1bcc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[10] pg=0x56 items (5->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bdc..0x611b1be4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[11] pg=0x57 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1bf4..0x611b1bfc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[12] pg=0x58 items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c0c..0x611b1c14` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[13] pg=0x59 items (4->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c24..0x611b1c2c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[14] pg=0x5a items (4->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c3c..0x611b1c44` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[15] pg=0x5b items (3->9) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c54..0x611b1c5c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[16] pg=0x5c items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c6c..0x611b1c74` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[17] pg=0x5d items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c84..0x611b1c8c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[18] pg=0x5e items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1c9c..0x611b1ca4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[19] pg=0x5f items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1cb4..0x611b1cbc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[20] pg=0x60 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1ccc..0x611b1cd4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[21] pg=0x61 items (3->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1ce4..0x611b1cec` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[22] pg=0x62 items (3->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1cfc..0x611b1d04` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[23] pg=0x63 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d14..0x611b1d1c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[24] pg=0x64 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d2c..0x611b1d34` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[25] pg=0x65 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d44..0x611b1d4c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[26] pg=0x66 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d5c..0x611b1d64` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[27] pg=0x67 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d74..0x611b1d7c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[28] pg=0x68 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1d8c..0x611b1d94` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[29] pg=0x69 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1da4..0x611b1dac` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[30] pg=0x6a items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dbc..0x611b1dc4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[31] pg=0x6b items (3->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dd4..0x611b1ddc` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[32] pg=0x6c items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1dec..0x611b1df4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[33] pg=0x6d items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e04..0x611b1e0c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[34] pg=0x6e items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e1c..0x611b1e24` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[35] pg=0x6f items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e34..0x611b1e3c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[36] pg=0x70 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e4c..0x611b1e54` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[37] pg=0x71 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e64..0x611b1e6c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[38] pg=0x72 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e7c..0x611b1e84` | 8 | 3 | `allowlisted_hook_or_data` | PM ART pmB[39] pg=0x73 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1e94..0x611b1e9c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[40] pg=0x74 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1eac..0x611b1eb4` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[41] pg=0x75 items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1f24..0x611b1f2c` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[46] pg=0x7b items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x611b1f3c..0x611b1f44` | 8 | 4 | `allowlisted_hook_or_data` | PM ART pmB[47] pg=0x7c items (1->8) w/ Grain+Halation+HaloColor+SplitTone+Glow |
+| `0x61136dfc..0x61136e04` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=9+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e04..0x61136e0c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=9+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e1c..0x61136e24` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=11+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e24..0x61136e2c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=11+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e3c..0x61136e44` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=13+8 sids (4->9) w/ Grain+Halation+HaloColor |
+| `0x61136e44..0x61136e4c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=13+16 sids (4->9) w/ Grain+Halation+HaloColor |
+| `0x61136e5c..0x61136e64` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e64..0x61136e6c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e6c..0x61136e74` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=14+24 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e7c..0x61136e84` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=15+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e84..0x61136e8c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=15+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136e9c..0x61136ea4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=16+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136ea4..0x61136eac` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=16+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136ebc..0x61136ec4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=18+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136ec4..0x61136ecc` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=18+16 sids (4->9) w/ Grain+Halation+HaloColor |
+| `0x61136edc..0x61136ee4` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=19+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136ee4..0x61136eec` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=19+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136efc..0x61136f04` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=20+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f04..0x61136f0c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=20+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f1c..0x61136f24` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f24..0x61136f2c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f2c..0x61136f34` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=21+24 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f3c..0x61136f44` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f44..0x61136f4c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f4c..0x61136f54` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=22+24 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f5c..0x61136f64` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=23+8 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61136f64..0x61136f6c` | 8 | 4 | `allowlisted_hook_or_data` | PM multi-var pg=23+16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61137318..0x61137320` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[0] id=9 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61137324..0x6113732c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[1] id=10 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137330..0x61137338` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[2] id=11 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x6113733c..0x61137344` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[3] id=12 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137348..0x61137350` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[4] id=13 sids (4->9) w/ Grain+Halation+HaloColor |
+| `0x61137354..0x6113735c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[5] id=14 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61137360..0x61137368` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[6] id=15 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x6113736c..0x61137374` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[7] id=16 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61137378..0x61137380` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[8] id=17 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137384..0x6113738c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[9] id=18 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x61137390..0x61137398` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[10] id=19 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x6113739c..0x611373a4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[11] id=20 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x611373a8..0x611373b0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[12] id=21 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x611373b4..0x611373bc` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[13] id=22 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x611373c0..0x611373c8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[14] id=23 sids (2->9) w/ Grain+Halation+HaloColor |
+| `0x611373cc..0x611373d4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_base[15] id=24 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137768..0x61137770` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[0] id=144 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137774..0x6113777c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[1] id=145 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137780..0x61137788` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[2] id=146 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x6113778c..0x61137794` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[3] id=147 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137798..0x611377a0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[4] id=148 sids (3->8) w/ Grain+Halation+HaloColor |
+| `0x611377a4..0x611377ac` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[5] id=149 sids (3->8) w/ Grain+Halation+HaloColor |
+| `0x611377b0..0x611377b8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[6] id=150 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611377bc..0x611377c4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[7] id=151 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611377c8..0x611377d0` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[8] id=152 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611377d4..0x611377dc` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[9] id=153 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611377e0..0x611377e8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[10] id=154 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611377ec..0x611377f4` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[11] id=155 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611377f8..0x61137800` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[12] id=156 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137804..0x6113780c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[13] id=157 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137810..0x61137818` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[14] id=158 sids (3->8) w/ Grain+Halation+HaloColor |
+| `0x6113781c..0x61137824` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[15] id=159 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137828..0x61137830` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[16] id=160 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137834..0x6113783c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[17] id=161 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137840..0x61137848` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[18] id=162 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x6113784c..0x61137854` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[19] id=163 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137858..0x61137860` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[20] id=164 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137864..0x6113786c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[21] id=165 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137870..0x61137878` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[22] id=166 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x6113787c..0x61137884` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[23] id=167 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137888..0x61137890` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[24] id=168 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x61137894..0x6113789c` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[25] id=169 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611378a0..0x611378a8` | 8 | 4 | `allowlisted_hook_or_data` | PM vis_var[26] id=170 sids (1->8) w/ Grain+Halation+HaloColor |
+| `0x611326f4..0x611326fc` | 8 | 4 | `allowlisted_hook_or_data` | PM act[0] pg=0x9 (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132718..0x61132720` | 8 | 4 | `allowlisted_hook_or_data` | PM act[1] pg=0xa (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113273c..0x61132744` | 8 | 4 | `allowlisted_hook_or_data` | PM act[2] pg=0xb (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132760..0x61132768` | 8 | 4 | `allowlisted_hook_or_data` | PM act[3] pg=0xc (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132784..0x6113278c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[4] pg=0xd (7->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327a8..0x611327b0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[5] pg=0xe (4->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327cc..0x611327d4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[6] pg=0xf (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611327f0..0x611327f8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[7] pg=0x10 (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132814..0x6113281c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[8] pg=0x11 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132838..0x61132840` | 8 | 4 | `allowlisted_hook_or_data` | PM act[9] pg=0x12 (5->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113285c..0x61132864` | 8 | 4 | `allowlisted_hook_or_data` | PM act[10] pg=0x13 (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132880..0x61132888` | 8 | 4 | `allowlisted_hook_or_data` | PM act[11] pg=0x14 (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328a4..0x611328ac` | 8 | 4 | `allowlisted_hook_or_data` | PM act[12] pg=0x15 (4->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328c8..0x611328d0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[13] pg=0x16 (4->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611328ec..0x611328f4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[14] pg=0x17 (3->9) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132910..0x61132918` | 8 | 4 | `allowlisted_hook_or_data` | PM act[15] pg=0x18 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132934..0x6113293c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[16] pg=0x90 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132958..0x61132960` | 8 | 4 | `allowlisted_hook_or_data` | PM act[17] pg=0x91 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x6113297c..0x61132984` | 8 | 4 | `allowlisted_hook_or_data` | PM act[18] pg=0x92 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329a0..0x611329a8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[19] pg=0x93 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329c4..0x611329cc` | 8 | 4 | `allowlisted_hook_or_data` | PM act[20] pg=0x94 (3->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611329e8..0x611329f0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[21] pg=0x95 (3->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a0c..0x61132a14` | 8 | 4 | `allowlisted_hook_or_data` | PM act[22] pg=0x96 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a30..0x61132a38` | 8 | 4 | `allowlisted_hook_or_data` | PM act[23] pg=0x97 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a54..0x61132a5c` | 8 | 3 | `allowlisted_hook_or_data` | PM act[24] pg=0x98 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a78..0x61132a80` | 8 | 4 | `allowlisted_hook_or_data` | PM act[25] pg=0x99 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132a9c..0x61132aa4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[26] pg=0x9a (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132ac0..0x61132ac8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[27] pg=0x9b (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132ae4..0x61132aec` | 8 | 4 | `allowlisted_hook_or_data` | PM act[28] pg=0x9c (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b08..0x61132b10` | 8 | 4 | `allowlisted_hook_or_data` | PM act[29] pg=0x9d (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b2c..0x61132b34` | 8 | 4 | `allowlisted_hook_or_data` | PM act[30] pg=0x9e (3->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b50..0x61132b58` | 8 | 4 | `allowlisted_hook_or_data` | PM act[31] pg=0x9f (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b74..0x61132b7c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[32] pg=0xa0 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132b98..0x61132ba0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[33] pg=0xa1 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132bbc..0x61132bc4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[34] pg=0xa2 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132be0..0x61132be8` | 8 | 4 | `allowlisted_hook_or_data` | PM act[35] pg=0xa3 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c04..0x61132c0c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[36] pg=0xa4 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c28..0x61132c30` | 8 | 4 | `allowlisted_hook_or_data` | PM act[37] pg=0xa5 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c4c..0x61132c54` | 8 | 4 | `allowlisted_hook_or_data` | PM act[38] pg=0xa6 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c70..0x61132c78` | 8 | 4 | `allowlisted_hook_or_data` | PM act[39] pg=0xa7 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132c94..0x61132c9c` | 8 | 4 | `allowlisted_hook_or_data` | PM act[40] pg=0xa8 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132cb8..0x61132cc0` | 8 | 4 | `allowlisted_hook_or_data` | PM act[41] pg=0xa9 (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x61132cdc..0x61132ce4` | 8 | 4 | `allowlisted_hook_or_data` | PM act[42] pg=0xaa (1->8) w/ Grain(405)+Halation(409)+HaloColor(410)+Split+Glow(412) |
+| `0x611bd5c0..0x611bd5c8` | 8 | 5 | `allowlisted_hook_or_data` | PM picker Grain(0x69) vals + blank help |
+| `0x611bd620..0x611bd628` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Halation(0x6d) vals + blank help |
+| `0x611bd638..0x611bd640` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) vals + blank help |
+| `0x611bd5d8..0x611bd5e0` | 8 | 6 | `allowlisted_hook_or_data` | PM picker ShadowTint(0x6a) vals + blank help |
+| `0x611bd5f0..0x611bd5f8` | 8 | 6 | `allowlisted_hook_or_data` | PM picker ShadowAmt(0x6b) vals + blank help |
+| `0x611bd608..0x611bd610` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HighlightTint(0x6c) vals + blank help |
+| `0x611bd650..0x611bd658` | 8 | 6 | `allowlisted_hook_or_data` | PM picker HighlightAmt(0x6f) vals + blank help |
+| `0x611bd668..0x611bd670` | 8 | 6 | `allowlisted_hook_or_data` | PM picker Glow(0x70) vals + blank help |
+| `0x611bd5d0..0x611bd5d4` | 4 | 3 | `allowlisted_hook_or_data` | PM picker ShadowTint header -> split title |
+| `0x611bd5e8..0x611bd5ec` | 4 | 3 | `allowlisted_hook_or_data` | PM picker ShadowAmt header -> split title |
+| `0x611bd600..0x611bd604` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HighlightTint header -> split title |
+| `0x611bd648..0x611bd64c` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HighlightAmt header -> split title |
+| `0x611bd660..0x611bd664` | 4 | 3 | `allowlisted_hook_or_data` | PM picker Glow header -> split title |
+| `0x611bd630..0x611bd634` | 4 | 3 | `allowlisted_hook_or_data` | PM picker HaloColor(0x6e) header -> Halo Color (0x7f00) |
+| `0x611b514c..0x611b5150` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid461) |
+| `0x611b5164..0x611b5168` | 4 | 3 | `allowlisted_hook_or_data` | ART sidebar/SCP value labels (sid463) |
+| `0x6121f000..0x61222bf8` | 15352 | 15337 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (15352 B) |
+| `0x60b8ee50..0x60b8efd4` | 388 | 375 | `section_5_tail` | feature_grain code (388 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eee4 gr_free=0x60b8ef36 gr_sel=0x60b8ef4d gr_c1=0x60b8ef76) |
+| `0x6036248a..0x60362492` | 8 | 8 | `allowlisted_hook_or_data` | hook work-list dispatch -> gr_wl (0x8001 grain list) [via section gate 0x6055b752] |
+| `0x603624f0..0x603624f6` | 6 | 6 | `allowlisted_hook_or_data` | hook tile alloc dispatch -> gr_alloc [via section gate 0x6055b76d] |
+| `0x60362502..0x60362509` | 7 | 7 | `allowlisted_hook_or_data` | hook tile free dispatch -> gr_free [via section gate 0x6055b789] |
+| `0x603c21a2..0x603c21ab` | 9 | 9 | `allowlisted_hook_or_data` | hook combiner selector -> gr_sel (kind 0 stage 0x0100 -> Combiner 1) [via section gate 0x6055b7a8] |
+| `0x603ad9b2..0x603ad9b8` | 6 | 6 | `allowlisted_hook_or_data` | hook Combiner 1 -> gr_c1 (colour chroma + Y-only grain gain) [via section gate 0x6055b7c4] |
+| `0x61225738..0x6122589c` | 356 | 341 | `section_6_tail` | feature_halation code (356 B, hl_wl=0x61225738 hl_w=0x612257c7 hl_c11=0x61225801) |
+| `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x6055b7dd] |
+| `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x60210078] |
+| `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x60210091] |
+| `0x6122589c..0x612259de` | 322 | 311 | `section_6_tail` | feature_halation_cpu .hlc_entry (322/368 B) |
+| `0x6121bd8c..0x6121bef2` | 358 | 352 | `section_6_tail` | feature_halation_cpu .hlc_run (358/368 B) |
+| `0x61225a0c..0x61225b7a` | 366 | 352 | `section_6_tail` | feature_halation_cpu .hlc_passb (366/372 B) |
+| `0x61225b80..0x61225d1d` | 413 | 401 | `section_6_tail` | feature_halation_cpu .hlc_hot (413/424 B) |
+| `0x6122a000..0x6122a0a8` | 168 | 158 | `section_6_tail` | feature_halation_cpu .hlc_pc (168/172 B) |
+| `0x6121bf18..0x6121bf9e` | 134 | 130 | `section_6_tail` | feature_halation_cpu .hlc_open (134/144 B) |
+| `0x61225d28..0x61225d5e` | 54 | 52 | `section_6_tail` | feature_halation_cpu .hlc_box (54/60 B) |
+| `0x6122a0b0..0x6122a0c4` | 20 | 18 | `section_6_tail` | feature_halation_cpu .hlc_x98 (20/28 B) |
+| `0x61225d64..0x61225d85` | 33 | 33 | `section_6_tail` | feature_halation_cpu .hlc_ztab (33/40 B) |
+| `0x6121bfc8..0x6121bffc` | 52 | 40 | `section_6_tail` | feature_halation_cpu .hlc_data (52/52 B) |
+| `0x60365d97..0x60365d9b` | 4 | 3 | `allowlisted_hook_or_data` | hook SF final work-list word 0x60365d97 -> hlc_sf_final=0x6122589c [via section gate 0x602100aa] |
+| `0x6005b241..0x6005b243` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 1) |
+| `0x6005bcfd..0x6005bcff` | 2 | 1 | `allowlisted_hook_or_data` | halation-cpu WDT timeout 10s -> 30s (site 2) |
+| `0x61229000..0x612295c4` | 1476 | 1476 | `section_6_tail` | min_ss: data (1476 B, extended Sec 6): 1147 value labels (40), 2 OK tables + 1147 -> picker 0x1a6, D1 row-info arrays of both trees with the Lowest S/S record, D1 column list |
+| `0x61137a12..0x61137a18` | 6 | 4 | `allowlisted_hook_or_data` | min_ss: D1 (Exp/ISO/BULB) column: count 4 -> 5, list -> [273, 112, 1147, 143, 35] |
+| `0x61146050..0x61146054` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61146044 rows -> copy (239 -> Lowest S/S) |
+| `0x61163630..0x61163634` | 4 | 3 | `allowlisted_hook_or_data` | min_ss: row-info entry 0x61163624 rows -> copy (239 -> Lowest S/S) |
+| `0x61133408..0x61133418` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4b OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x6113342c..0x6113343c` | 16 | 8 | `allowlisted_hook_or_data` | min_ss: Custom Menu kind 0x4c OK tables -> copies + row 1147 -> state 0x1a6 (stock picker) |
+| `0x611b99c4..0x611b99cc` | 8 | 4 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 2048 (stock default) -> string 71 "Auto" |
+| `0x611b98a4..0x611b98ac` | 8 | 1 | `allowlisted_hook_or_data` | min_ss: stock Lowest S/S picker: label of value 0 ("1''") -> the stock "1/250" text |
+| `0x604d3f28..0x604d3f2c` | 4 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator list -> stock list from value 0 |
+| `0x604d3f30..0x604d3f32` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 validator bytes 110 -> 80 (40 values) |
+| `0x604ceaaa..0x604ceaac` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 0 -> 2048 (Auto first) |
+| `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
+| `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
+| `0x61228400..0x6122862c` | 556 | 537 | `section_6_tail` | screenshot: .sh_draw (556 B) |
+| `0x6122862c..0x61228840` | 532 | 523 | `section_6_tail` | screenshot: .sh_layers (532 B) |
+| `0x61228840..0x61228a3c` | 508 | 471 | `section_6_tail` | screenshot: .sh_make_file (508 B) |
+| `0x61228a3c..0x61228ba3` | 359 | 331 | `section_6_tail` | screenshot: .sh_shoot (359 B) |
+| `0x61228d40..0x61228e7e` | 318 | 300 | `section_6_tail` | screenshot: .sh_copy_all.constprop.0 (318 B) |
+| `0x61228e7e..0x61228fa4` | 294 | 284 | `section_6_tail` | screenshot: .sh_shot_key (294 B) |
+| `0x61229e10..0x61229f22` | 274 | 248 | `section_6_tail` | screenshot: .sh_head (274 B) |
+| `0x61224d80..0x61224e90` | 272 | 260 | `section_6_tail` | screenshot: .sh_glue (272 B) |
+| `0x61225d8c..0x61225e6e` | 226 | 214 | `section_6_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x61229f24..0x61229fe4` | 192 | 192 | `section_6_tail` | screenshot: .rodata (192 B) |
+| `0x61225e6e..0x61225f22` | 180 | 179 | `section_6_tail` | screenshot: .sh_put_row (180 B) |
+| `0x61225f22..0x61225fa1` | 127 | 125 | `section_6_tail` | screenshot: .sh_number (127 B) |
+| `0x61224e90..0x61224efd` | 109 | 103 | `section_6_tail` | screenshot: .sh_save (109 B) |
+| `0x61228ba3..0x61228c00` | 93 | 92 | `section_6_tail` | screenshot: .sh_block_ok (93 B) |
+| `0x61228fa4..0x61228fef` | 75 | 70 | `section_6_tail` | screenshot: .sh_send (75 B) |
+| `0x61225fa1..0x61225fe7` | 70 | 70 | `section_6_tail` | screenshot: .sh_put (70 B) |
+| `0x61225fe7..0x61226027` | 64 | 60 | `section_6_tail` | screenshot: .sh_exists (64 B) |
+| `0x61226027..0x6122605e` | 55 | 53 | `section_6_tail` | screenshot: .sh_stop (55 B) |
+| `0x6122605e..0x61226090` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
+| `0x61226090..0x612260b8` | 40 | 37 | `section_6_tail` | screenshot: .sh_shown (40 B) |
+| `0x612260b8..0x612260dc` | 36 | 35 | `section_6_tail` | screenshot: .sh_shot_task (36 B) |
+| `0x612260dc..0x612260f9` | 29 | 26 | `section_6_tail` | screenshot: .sh_put32 (29 B) |
+| `0x61229fe4..0x61229ff9` | 21 | 19 | `section_6_tail` | screenshot: .sh_chunk_end (21 B) |
+| `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602100bd] |
+| `0x612260fc..0x61226108` | 12 | 12 | `section_6_tail` | screenshot: text |
+| `0x61226108..0x61226128` | 32 | 32 | `section_6_tail` | screenshot: text |
+| `0x6119d44c..0x6119d458` | 12 | 6 | `allowlisted_hook_or_data` | screenshot: menu option |
+| `0x611aa084..0x611aa090` | 12 | 5 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
+| `0x611b8780..0x611b878c` | 12 | 6 | `allowlisted_hook_or_data` | screenshot: help title |
+| `0x611b8a50..0x611b8a5c` | 12 | 6 | `allowlisted_hook_or_data` | screenshot: help text |
+| `0x604cd5c4..0x604cd662` | 158 | 90 | `allowlisted_hook_or_data` | screenshot: value lists with 3265 (4 lists) |
+| `0x604cff68..0x604cff74` | 12 | 0 | `allowlisted_hook_or_data` | screenshot: value list record 212 |
+| `0x604cff7c..0x604cff88` | 12 | 1 | `allowlisted_hook_or_data` | screenshot: value list record 213 |
+| `0x604cff90..0x604cff9c` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 214 |
+| `0x604cffa4..0x604cffb0` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 215 |
+| `0x604cffb8..0x604cffc4` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 216 |
+| `0x604cffcc..0x604cffd8` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 217 |
+| `0x604cff2c..0x604cff38` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 209 |
+| `0x604cff40..0x604cff4c` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 210 |
+| `0x604cff54..0x604cff60` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 211 |
+| `0x604cffe0..0x604cffec` | 12 | 3 | `allowlisted_hook_or_data` | screenshot: value list record 218 |
+| `0x604cfff4..0x604d0000` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 219 |
+| `0x604d0008..0x604d0014` | 12 | 2 | `allowlisted_hook_or_data` | screenshot: value list record 220 |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+| `0x6055b6ab..0x6055b6ca` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
+| `0x6055b6ca..0x6055b6e3` | 25 | 24 | `section_2_tail` | section gate (color_selector -> cc_hl (#51)): wait for all sections before 0x61225273 |
+| `0x6055b6e3..0x6055b6fd` | 26 | 24 | `section_2_tail` | section gate (dev_stage_list -> fs_hook (#51)): wait for all sections before 0x61225000 |
+| `0x6055b6fd..0x6055b71b` | 30 | 28 | `section_2_tail` | section gate (effect_key_map -> art_key_hook (#51)): wait for all sections before 0x61225015 |
+| `0x6055b71b..0x6055b738` | 29 | 27 | `section_2_tail` | section gate (is_lv_mono -> lv_mono_hook (#51)): wait for all sections before 0x612250d1 |
+| `0x6055b738..0x6055b752` | 26 | 24 | `section_2_tail` | section gate (gamma_stage -> gm_hook): wait for all sections before 0x61228000 |
+| `0x6055b752..0x6055b76d` | 27 | 25 | `section_2_tail` | section gate (work-list -> gr_wl): wait for all sections before 0x60b8ee69 |
+| `0x6055b76d..0x6055b789` | 28 | 26 | `section_2_tail` | section gate (tile alloc -> gr_alloc): wait for all sections before 0x60b8eee4 |
+| `0x6055b789..0x6055b7a8` | 31 | 29 | `section_2_tail` | section gate (tile free -> gr_free): wait for all sections before 0x60b8ef36 |
+| `0x6055b7a8..0x6055b7c4` | 28 | 27 | `section_2_tail` | section gate (combiner selector -> gr_sel): wait for all sections before 0x60b8ef4d |
+| `0x6055b7c4..0x6055b7dd` | 25 | 24 | `section_2_tail` | section gate (Combiner 1 -> gr_c1): wait for all sections before 0x60b8ef76 |
+| `0x6055b7dd..0x6055b7fc` | 31 | 29 | `section_2_tail` | section gate (work-list -> hl_wl): wait for all sections before 0x61225738 |
+| `0x60210078..0x60210091` | 25 | 25 | `section_1_tail` | section gate (Soft Focus weight -> hl_w): wait for all sections before 0x612257c7 |
+| `0x60210091..0x602100aa` | 25 | 25 | `section_1_tail` | section gate (Combiner 11 tail -> hl_c11): wait for all sections before 0x61225801 |
+| `0x602100aa..0x602100bd` | 19 | 19 | `section_1_tail` | section gate (SF final work-list word -> hlc_sf_final): wait for all sections before 0x6122589c |
+| `0x602100bd..0x602100d7` | 26 | 26 | `section_1_tail` | section gate (appevent key filter -> sh_hook): wait for all sections before 0x61224d80 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 

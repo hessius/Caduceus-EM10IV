@@ -515,6 +515,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         release_tag=release_tag,
         film_entry=film_entry,
         selected_modules=set(mod_names),
+        load_module=load_patch_module,
         symbols={},
         layout=layout,
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
@@ -741,6 +742,7 @@ TARGETS = {
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
+    "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -874,6 +876,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
+    "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -951,6 +954,17 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
 TARGETS["caduceus_both_full_ux_panapring"] = TARGETS["caduceus_both_full_ux_crash_log"] + [
     "feature_panapring"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_panapring"] = "both"
+# Button function "Lens Corr." (docs/lens_correction.md), next to panapring (they share the Sec 1 tail).
+TARGETS["caduceus_both_full_ux_lens_corr"] = TARGETS["caduceus_both_full_ux_panapring"] + [
+    "feature_movie_still_fx", "feature_border", "feature_lens_corr"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_lens_corr"] = "both"
+# Button function "Screenshot" (docs/screenshot.md): with every other flag (space), and with only what it needs.
+TARGETS["caduceus_both_full_ux_screenshot"] = TARGETS["caduceus_both_full_ux_max"] + [
+    m for m in TARGETS["caduceus_both_full_ux_lens_corr"] if m not in TARGETS["caduceus_both_full_ux_max"]
+] + ["feature_screenshot"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_screenshot"] = "both"
+TARGETS["caduceus_art_ux_screenshot"] = TARGETS["caduceus_art_ux"] + ["feature_screenshot"]
+TARGET_FILM_ENTRY["caduceus_art_ux_screenshot"] = "art-mode"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -996,6 +1010,8 @@ RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
 RELEASE_FLAG_MODULES.update({
     "crash_log": "feature_crash_log",
     "panapring": "feature_panapring",
+    "lens_corr": "feature_lens_corr",
+    "screenshot": "feature_screenshot",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1300,7 +1316,10 @@ def _variant_worker(job: tuple):
         spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
                                               [RELEASE_FLAG_MODULES[f] for f in flags], layout, notes)
     except RuntimeError as exc:
-        if not is_fit_error(exc):
+        left_out = [RELEASE_FLAG_MODULES[f] for f in OPTIONAL_RELEASE_FLAGS if f not in flags]
+        # a module of this release needs an option that this combination leaves out (feature_lens_corr: feature_border)
+        needs_option = any(str(exc).endswith(f"missing dependency {m!r}") for m in left_out)
+        if not is_fit_error(exc) and not needs_option:
             raise
         return None, str(exc)
     return spec, None
@@ -1670,6 +1689,15 @@ def main():
     ap.add_argument("--movie-s2-af", action="store_true",
                     help="With --release --movie-s2: camera probe, half-press AF in Video with Shutter records "
                          "(port/docs/v0.5.2_video_halfpress_af.md; not with --movie-s2-noaf)")
+    ap.add_argument("--boot-look", action="store_true",
+                    help="With --release: add feature_boot_look (the saved look shows at boot without a first half-press; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
+    ap.add_argument("--lens-corr", action="store_true",
+                    help="With --release: add feature_lens_corr (button function that turns distortion and colour fringe "
+                         "correction off and on). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--screenshot", action="store_true",
+                    help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
+                         "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

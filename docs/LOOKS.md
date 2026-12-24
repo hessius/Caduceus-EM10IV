@@ -13,9 +13,9 @@ OM-3 and E-M1 II ports. Looks and `pk1_` share codes stay portable.
 
 1. Open the live **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**.
 2. Pick/tweak looks, or paste a share code.
-3. Export `LOOKS.BIN`. Until the E-M10 IV target lands upstream, choose the **E-P7** target.
-4. Copy it to `EM10MOD/LOOKS.BIN` on the card (create `EM10MOD/` at the card root if needed). The E-P7 export
-   is byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
+3. Export `LOOKS.BIN` with the **E-M10 IV** target (upstream ep7#96/#111, merged 2026-12). Per-look grain is not
+   exported (written as 0), and black-and-white export is not yet tried on the camera.
+4. Copy it to `EM10MOD/LOOKS.BIN` on the card (create `EM10MOD/` at the card root if needed).
 5. Reboot the camera (looks auto-load on boot).
 
 The build includes a 32-look starter pack (`Portra 400`, `Ektar 100`, `Gold 200` and more) in

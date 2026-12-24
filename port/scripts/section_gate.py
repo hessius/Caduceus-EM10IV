@@ -9,8 +9,11 @@ memory that has not been copied yet -> crash/hang/panic. om-emu pre-loads every 
 it never shows this (`refs/om-emu/emu/src/fw/facts.mjs`, "the lab does not run" the loader).
 
 Fix: every far hook is routed through a gate placed in a tail that loads no later than the
-hook site's section. The gate tests COPIED bit 8 (section 9, copied last) with
-`btst 1,(0xa272e475)` (no register clobbered, only flags, which are dead at every site):
+hook site's section. The gate tests READY bit 8 (section 9) with
+`btst 1,(0xa272e471)` (no register clobbered, only flags, which are dead at every site). COPIED (0xa272e474) is
+not enough: the loader copies Sec 8/9 before the Sec 5..9 waits finish, and `wait_section_loaded` sets READY
+(0xa272e470, bit n-1) only after narrowing the access monitor and running the constructors (analysis/guess).
+Layouts "legacy" and "legacy-frozen" keep the old COPIED test (0xa272e475) so earlier recipes reproduce:
 not set -> run the displaced stock instructions and resume; set -> jump to the feature code.
 
 Fail-closed: after gating, any hook whose target section loads later than its site's section
@@ -27,7 +30,18 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-COPIED_HI = 0xA272E475           # byte 1 of the COPIED mask; bit 0 = section 9 (copied last)
+READY_HI = 0xA272E471            # byte 1 of the READY mask 0xa272e470; bit 0 = section 9 copied AND constructed
+COPIED_HI = 0xA272E475           # byte 1 of the COPIED mask; layouts "legacy"/"legacy-frozen" only (reproducibility)
+
+
+def gate_word(layout: str) -> int:
+    """Address the gate tests (bit 0) in this layout."""
+    return COPIED_HI if layout in ("legacy", LAYOUT_FROZEN) else READY_HI
+
+
+def gate_prefix(layout: str) -> bytes:
+    """Encoding of `btst 1,(gate_word)`."""
+    return b"\xfe\x02" + struct.pack("<I", gate_word(layout)) + b"\x01"
 # E140 loads sections 1..9 in sequence (two loader tasks; movie_log_bootloop.md, confirmed independently by
 # load_order_check.md, both disassembly = analysis/guess, not camera-proven). The E-P7 order 1,7,2,3,4,5,6,8,9 was the
 # old assumption and is kept only as extra margin: a hook/gate may reach a section only if it is loaded no later
@@ -83,6 +97,9 @@ JMP_TEMPLATES = {
     0x602D70A6: ("appevent_any -> sd_hook",
                  "mov (16,sp),d0\n btst 33554432,d0",
                  "mov (16,sp),d0\n btst 33554432,d0\n jmp 0x602d70ae"),
+    0x602D70B4: ("appevent key filter -> sh_hook",
+                 "call 0x6030b210,[d2],8",
+                 "call 0x6030b210,[d2],8\n jmp 0x602d70bb"),
     0x603C2862: ("wb_gain_calc -> cc_wb",
                  "mov (4,sp),d0\n cmp 9,d0\n beq 0x603c286b\n jmp 0x603c2c09",
                  "mov (4,sp),d0\n cmp 9,d0\n bne 1f\n jmp 0x603c286b\n1:\n jmp 0x603c2c09"),
@@ -357,6 +374,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
     report: list[dict] = []
     allow: list[tuple[int, int]] = []
 
+    test = gate_word(layout)
     hooks = list(_hook_edges(edits))
     if packed:
         hooks = _gate_order(hooks, frozen)
@@ -376,12 +394,12 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
             if got != want:
                 raise RuntimeError(
                     f"section gate {name}: stock bytes at {site:#x} disassemble to {got}, template says {want}")
-            body = f"    btst 1,({COPIED_HI:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n {path_asm}\n"
+            body = f"    btst 1,({test:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n {path_asm}\n"
         else:
             name, stock_ptr = tmpl
             if bytes.fromhex(e["expect"]) != struct.pack("<I", stock_ptr):
                 raise RuntimeError(f"section gate {name}: stock pointer mismatch at {site:#x}")
-            body = f"    btst 1,({COPIED_HI:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n    jmp {stock_ptr:#x}\n"
+            body = f"    btst 1,({test:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n    jmp {stock_ptr:#x}\n"
         body, bsyms = _symbolize(body)
         src = f".am33_2\n.text\n.global _start\n_start:\n{body}"
 
@@ -394,7 +412,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
             if loads_later(sec, site_sec, frozen):          # pool must be loaded no later than the site, both orders
                 continue
             blob, _ = assemble_asm(src, a, bsyms, audit=True)
-            if blob[:7] != bytes.fromhex("fe0275e472a201"):
+            if blob[:7] != gate_prefix(layout):
                 raise RuntimeError(f"section gate {name}: unexpected gate encoding {blob[:7].hex()}")
             if a + len(blob) <= b:
                 placed = (a, blob)

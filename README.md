@@ -156,8 +156,8 @@ colours, for a cleaner JPEG.
 - **EXIF tags:** every still taken with an active look records the look's name in `ImageDescription` and
   `Caduceus <name>` in `UserComment` on both JPEG and ORF files.
 - **Change the looks:** make your own in the
-  [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
-  here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
+  [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-M10 IV** (it writes
+  `EM10MOD/LOOKS.BIN`; per-look grain is not exported), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
 
 ## Going back to normal

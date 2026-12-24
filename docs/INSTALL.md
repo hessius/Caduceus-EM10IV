@@ -197,7 +197,7 @@ written. Rebuild, re-copy, and try again.
   come out bright; if so, try -1 to -2 exposure compensation.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
 - The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the
-  [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7
+  [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-M10 IV
   target) and replace `EM10MOD/LOOKS.BIN`.
 
 See [`LOOKS.md`](LOOKS.md) for slot mapping, share codes, and diagnostics.
