@@ -86,7 +86,7 @@ def main() -> int:
         # v0.5.2: with feature_btn_fn, which owns five of the value lists; release defaults, then every experimental option too
         ("v2 v0.5.2 defaults + lens_corr + screenshot", "v2", "full-ux", V052 + ["lens_corr", "screenshot"], "feature_lens_corr"),
         ("v2 v0.5.2 experimental + lens_corr + screenshot", "v2", "full-ux",
-         V052 + ["iso_floor", "tl_looks", "ae_bkt", "myset_recall", "myset_save", "mix_scale", "play_name", "lens_corr", "screenshot"],
+         V052 + ["iso_floor", "tl_looks", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "mix_scale", "play_name", "lens_corr", "screenshot"],
          "feature_screenshot"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]

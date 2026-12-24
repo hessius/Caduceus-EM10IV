@@ -249,6 +249,11 @@
       "only_with": "feature_lens_info",
       "extra_sites": [{"site": "0x61145024", "length": 36}, {"site": "0x61162664", "length": 36}, {"site": "0x6112f434", "length": 24}, {"site": "0x6112f53c", "length": 24}]
     },
+    "myset_menu_sites": {
+      "note": "#46 feature_myset_menu: Shooting Menu 1 Reset row -> page (14,2), C1..C4 lists / transitions / rows, confirm handler table + limit (port/docs/v0.5.2_myset_menu.md)",
+      "only_with": "feature_myset_menu",
+      "extra_sites": [{"site": "0x6112e900", "length": 8}, {"site": "0x6112e990", "length": 8}, {"site": "0x6115ed0e", "length": 2}, {"site": "0x61136baa", "length": 12}, {"site": "0x611372b4", "length": 12}, {"site": "0x61137260", "length": 12}, {"site": "0x6112cbfc", "length": 288}, {"site": "0x61132544", "length": 16}, {"site": "0x61132568", "length": 16}, {"site": "0x611a480c", "length": 8}, {"site": "0x6119fac8", "length": 4}, {"site": "0x611b14a4", "length": 8}, {"site": "0x611ac700", "length": 4}, {"site": "0x60dd96fa", "length": 4}, {"site": "0x60dd97e3", "length": 2}]
+    },
     "nf_look_sites": {
       "note": "#146 feature_nf_look + feature_art_ux: sid 879 -> 0xF5F1 idx 12 (0x604d95d0), validator record 546 -> [0..4] (0x604d1980), group-8 state 0x18d -> popup on sid 879 / label 0x78 (0x6117dfb4), capture Noise Filter getter 0x602b7141",
       "only_with": "feature_nf_look",

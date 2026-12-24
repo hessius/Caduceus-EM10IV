@@ -385,6 +385,48 @@ async function testLensInfo() {
   log('- lens_info: PASS (CM A count 7 + list [..,38,5053]; row 5082 -> 5053 copies; row drawn (2793); OK opens screen (14,92) strings 2793/2796; MENU returns; menu + S1/S2 ok)');
 }
 
+// #46 feature_myset_menu: Shooting Menu 1 -> Reset / Custom Modes -> Assign / Recall C1..C4. Set on Cn registers slots n and
+// n + 4; Yes on Recall Cn requests bank n - 1 (load API 0x608200f3). om-emu has no receiver for that request, so the restore
+// itself is a camera check. E140_MYSET_MENU_EDITS runs it on another recipe (e.g. a release edits.json).
+async function testMysetMenu() {
+  log('\n## 4h. feature_myset_menu (#46: MySet presets in Shooting Menu 1)');
+  const EDITS = process.env.E140_MYSET_MENU_EDITS || path.join(BUILD_DIR, 'myset_menu/edits.json');
+  for (const n of [1, 2, 3, 4]) {
+    await withEmuSession(`myset_menu_c${n}`, [EDITS], {}, async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `myset_menu ${t} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const go = (keys) => keys.forEach(st);
+      const seen = (seq, pc) => { st(`trace:${pc}`); const h = seq.flatMap((t) => st(t).hits || []).map((x) => parseInt(x.regs.d0, 16) & 0xffff); st('trace:off'); return h; };
+      const STR = 0x60d0c550, flags = () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => st(`setting:${3000 + i}`).setting.value).join('');
+      const down = Array(n - 1).fill('down'), want = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => +(i % 4 === n - 1)).join('');
+      st('wait:3000');
+      const top = seen(['menu', 'right', 'wait:300'], STR);
+      assert.ok(top.includes(3148), 'Shooting Menu 1 row reads 3148 Reset / Custom Modes');
+      const page = seen(['right', 'wait:300'], STR);
+      for (const id of [223, 3149, 3150]) assert.ok(page.includes(id), `page string ${id}`);
+      const rows = seen(['down', 'right', 'wait:300'], STR);
+      for (const id of [2782, 2783, 2784, 2785]) assert.ok(rows.includes(id), `assign row ${id}`);
+      go([...down, 'right', 'wait:300', 'ok', 'wait:1500']);
+      assert.equal(flags(), want, `Set on C${n} registers slots ${n} and ${n + 4} only`);
+      go(['left', 'wait:300', 'down']);
+      const rec = seen(['right', 'wait:500'], STR);
+      for (const id of [2782, 2783, 2784, 2785]) assert.ok(rec.includes(id), `recall row ${id}`);
+      go([...down, 'right', 'wait:500']);
+      if (n === 4) assert.deepEqual(seen(['ok', 'wait:500'], 0x608200f3), [], 'No (default) loads nothing');
+      else {
+        go(['up', 'wait:200']);
+        assert.deepEqual(seen(['ok', 'wait:500'], 0x608200f3), [n - 1], `Yes on C${n} requests bank ${n - 1}`);
+      }
+      if (n === 4) {   // back in from Shooting Menu 1, now Yes
+        go(['right', 'wait:300', 'down', 'down', 'right', 'wait:500', ...down, 'right', 'wait:500', 'up', 'wait:200']);
+        assert.deepEqual(seen(['ok', 'wait:500'], 0x608200f3), [3], 'Yes on C4 requests bank 3');
+      }
+      assert.equal(st('wait:300').gui, 'SS_MENU/ID_ST_MENU');
+      go(['menu', 'wait:1000', 's1', 's2', 'wait:500']);
+    });
+  }
+  log('- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing; S1/S2 ok)');
+}
+
 // #145 feature_peaking_page: the Peaking Color row transitions (CM list B/C, 2 x 8 B) open screen (14,84) = page kind 0x72
 // (Peaking Color / Highlight Intensity / Image Brightness Adj., strings 2550/2555/2559) instead of the colour picker.
 // Note: the page has no ok2 list, so OK on a page row goes back; RIGHT opens the row's picker (om-emu).
@@ -2842,6 +2884,7 @@ const TESTS = [
   ['testEvIsoStep', testEvIsoStep],
   ['testLensInfo', testLensInfo],
   ['testPeakingPage', testPeakingPage],
+  ['testMysetMenu', testMysetMenu],
   ['testNfLook', testNfLook],
   ['testAeBkt', testAeBkt],
   ['testBtnFn', testBtnFn],
@@ -2922,6 +2965,7 @@ async function main() {
     log('- feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**');
     log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
     log('- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**');
+    log('- feature_myset_menu (#46: Reset / Custom Modes page, Assign / Recall C1..C4): **PASS**');
     log('- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)');
     log('- feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');

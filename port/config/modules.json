@@ -914,6 +914,15 @@
     },
     "feature_mix_scale": {"kind": "feature", "depends_on": ["feature_caduceus"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "#35 (--mix-scale, opt-in): wide colour mix via LOOKS.BIN ext[10]. Marker module; code is in feature_caduceus (port/docs/v0.5.2_mix_range.md)."},
     "feature_mix_scale2": {"kind": "feature", "depends_on": ["feature_mix_scale"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "PROBE ONLY (--mix-scale2): matrixScale 2 and coefficient limit 32767. Marker module; needs feature_mix_scale."},
+    "feature_myset_menu": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "#46 (--myset-menu, opt-in): Shooting Menu 1 Reset row opens the dormant stock page Reset / Custom Modes; Assign / Recall pages extended to C1..C4. In-place edits only, one code byte (port/docs/v0.5.2_myset_menu.md)."
+    },
     "feature_myset_save": {
       "kind": "feature",
       "depends_on": [

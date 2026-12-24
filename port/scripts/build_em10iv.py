@@ -742,6 +742,7 @@ TARGETS = {
     "btn_fn": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn"],
     "myset_recall": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall"],
     "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
+    "myset_menu": ["feature_myset_menu"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
@@ -880,6 +881,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "ae_bkt": "feature_ae_bkt",   # #43, opt-in AE bracketing in P/A/S/M
     "myset_recall": "feature_myset_recall",   # opt-in experiment (#46), not a variant key
     "myset_save": "feature_myset_save",   # opt-in, writes NVRAM (#46), needs myset_recall; not a variant key
+    "myset_menu": "feature_myset_menu",   # opt-in, MySet presets in Shooting Menu 1 (#46), not a variant key
     "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
@@ -1684,6 +1686,8 @@ def main():
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
     ap.add_argument("--myset-save", action="store_true",
                     help="With --release --myset-recall: 'save MySet 1..4' button actions (#46 experiment, writes the camera's MySet storage)")
+    ap.add_argument("--myset-menu", action="store_true",
+                    help="With --release: MySet presets C1..C4 in Shooting Menu 1 -> Reset / Custom Modes (#46)")
     ap.add_argument("--panapring", action="store_true",
                     help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
                          "On by default for full-art / full-ux in layout v2 from v0.5.2 (camera-tested only with the DJI 15 mm, #127)")
