@@ -45,7 +45,9 @@ ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 
            0x7C02: ("feature_movie_log", 636),       # movie Log on/off (sid 111 index 2); 636 = "Flat & Muted"
            0x7C03: ("feature_caduceus", 2122),       # next look; 2122 = "Next" + glyph @A016@
            0x7C04: ("feature_caduceus", 796),        # previous look; 796 = "Back"
-           0x7C05: ("feature_ir_swap", 1063)}        # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
+           0x7C05: ("feature_ir_swap", 1063),         # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
+           0x7C0A: ("feature_scp_toggle", 807),       # open / close the SCP (the SCP key's events); 807 = "SCP"
+           0x7C0B: ("feature_boot_refresh", 796)}     # TEST: post the boot refresh event again; 796 = "Back"
 # Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as
 # art_slot_tbl in feature_caduceus/core.s. var 0 = the filter has no variation.
 LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), (13, 3, 365), (14, 2, 595), (15, 2, 367),
@@ -165,7 +167,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     spec = importlib.util.spec_from_file_location("bf_labels", HERE / "labels.py")
     bf = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bf)
-    missing = (set(ACTIONS) | set(MYSET_SAVES)) - {v for v, _n, _h in bf.LABELS}
+    missing = (set(ACTIONS) | set(MYSET_SAVES)) - {v for v, _n, _h in bf.LABELS + bf.EXTRA_LABELS}
     if missing:
         raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
     label_ids = {v: bf.ids(v) for v in (*actions, *saves)} if "feature_art_ux" in selected else {}
@@ -188,10 +190,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, list(actions) + list(saves) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
-    src = f"\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
+    refresh = int("feature_boot_refresh" in selected)
+    scpt = int("feature_scp_toggle" in selected)
+    src = f"\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
             "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
-            "E140_ME_ACTIVE": 0x60CCC46B, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
+            "E140_ME_ACTIVE": 0x60CCC46B, "E140_CA_QUEUE_PTR": 0x6233A3A0, "E140_CA_QUEUE_POST": 0x60CF855A, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
@@ -218,6 +222,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
     n = len(labels)
     extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
+    extra += " + Toggle SCP" if "feature_scp_toggle" in selected else ""
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(btn_values)),

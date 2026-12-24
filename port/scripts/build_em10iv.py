@@ -533,6 +533,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
             build_order.remove("feature_border")
             build_order.insert(build_order.index("feature_halation_cpu"), "feature_border")
+    if "feature_boot_refresh" in build_order:   # sd_loader links against bl_done
+        build_order.remove("feature_boot_refresh")
+        build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
+                           "feature_boot_refresh")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
@@ -743,6 +747,9 @@ TARGETS = {
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
+    "scp_toggle": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_scp_toggle"],
+    "boot_refresh": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look", "feature_btn_fn",
+                     "feature_boot_refresh"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -877,6 +884,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
     "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
+    "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
+    "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1692,6 +1701,11 @@ def main():
     ap.add_argument("--boot-look", action="store_true",
                     help="With --release: add feature_boot_look (the saved look shows at boot without a first half-press; needs "
                          "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
+    ap.add_argument("--scp-toggle", action="store_true",
+                    help="With --release: add feature_scp_toggle (Button Function action 'Toggle SCP'). Opt-in, emulator-only")
+    ap.add_argument("--boot-refresh", action="store_true",
+                    help="With --release --boot-look: add feature_boot_refresh (refresh the live view look after the boot load, "
+                         "and a test button action 'Refresh look'). Opt-in, emulator-only")
     ap.add_argument("--lens-corr", action="store_true",
                     help="With --release: add feature_lens_corr (button function that turns distortion and colour fringe "
                          "correction off and on). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
@@ -1790,6 +1804,8 @@ def main():
         ap.error("--movie-s2-af needs --movie-s2 without --movie-s2-noaf")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
+    if args.boot_refresh and not args.boot_look:
+        ap.error("--boot-refresh needs --boot-look")
     if args.myset_save and not args.myset_recall:
         ap.error("--myset-save needs --myset-recall")
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]

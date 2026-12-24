@@ -782,6 +782,21 @@
       ],
       "description": "Opt-in --boot-look: after wait(9) in USRSTART5 post one app event 0, so sd_hook loads LOOKS.BIN without a key press. Emulator-only."
     },
+    "feature_boot_refresh": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_boot_look",
+        "feature_btn_fn"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 40,
+      "hooks": [],
+      "description": "Opt-in --boot-refresh: after the boot load of LOOKS.BIN post a private CA event, feature_btn_fn re-selects the look (away and back) to clear the boot vignette; test action 'Refresh look'. Emulator-only."
+    },
+    "feature_scp_toggle": {"kind": "feature", "depends_on": ["feature_btn_fn"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "Opt-in --scp-toggle: Button Function action 'Toggle SCP'. Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_button_parity.md)."},
     "feature_movie_s2": {
       "kind": "feature",
       "depends_on": [],
