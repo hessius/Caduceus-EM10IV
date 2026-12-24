@@ -26,3 +26,9 @@ Useful static probes:
 ```sh
 python3 port/scripts/fw.py batch 'sid 111 363 653' 'dis 0x60cdbfee +0x64' 'dis 0x602c0aaa +0x18' 'read 0x60f34ed0 40 --as u32'
 ```
+
+## Revised action: open Film Looks
+
+- **Analysis/guess.** The existing stills Super Control Panel Picture Mode tile (cursor 14) opens the native bottom-strip picker. Its OK handler at `0x60e4ae76` takes the selected SID from the active SCP viewer and stores it at `0x61fc395c`. The following state enters at `0x60e4d301`, looks up group 18/state 111 through `0x60e413de`, saves the viewer at `0x61fc3920`, and sends event `0x9749`. State 111 uses viewer `0x3f`, label `0x1a`, which already uses the Caduceus label resolution path. See [SCP picker dispatch](scp_art_tiles.md#25-ok-press-sub-dial--picker-dispatch-and-canexec_get-audit) and [label sites](cc_label_sites.md).
+- **Analysis/guess.** The viewer constructor is embedded in the GUI state lifecycle. Jumping directly into it from the shooting button handler could leave selection events and return navigation attached to the wrong parent. Trace a stock direct-view action and use its UI request or state transition as the model. First prove the existing Picture Mode picker opens from idle live view and returns on OK/Menu. A picker showing only loaded ART looks still needs filtering or an ART-only stock entry point.
+- **Emulator-only.** On v0.5.1 with the starter pack, I enabled LV-SCP for P/A/S/M using the existing harness's menu sequence. On the Picture Mode tile, OK hit `0x60e4d303` with group 18/state 111, initialized the `0x3f` viewer, and entered `SS_MENU_LV/ID_ST_MENU_FUNC_DIRECT`. Right eight times and OK changed SID 111 from 8 to 13 and returned to shooting live view. The default Live Control entry instead stayed at `ID_ST_ANIMATION` in this emulator run. Direct entry from Fn and cancel were not exercised.
