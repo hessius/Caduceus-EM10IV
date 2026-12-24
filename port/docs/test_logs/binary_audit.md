@@ -128,6 +128,29 @@
 | `0x60211040..0x60211061` | 33 | 33 | `section_1_tail` | Video half-press AF exit trampoline in the Section 1 extension (33 B) |
 | `0x6092d117..0x6092d11c` | 5 | 5 | `allowlisted_hook_or_data` | Video half-press AF: MOV_READY exit hook |
 
+### Target `movie_s2_tolerant` (feature_sec1_ext, feature_movie_s2, feature_movie_s2_tolerant)
+- **Package:** `firmware/builds/movie_s2_tolerant/E140_movie_s2_tolerant.pkg.bin` (`26,214,400` B, SHA-256 `0f350a423695f3fd4d22e2b6765a741b02023ae53e93b7f3157049c4478833ed`)
+- **Edits:** `14` spans, `134` bytes modified in `0x100` (`97` B in proven section tails, `48` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
+| `0x60211000..0x6021101f` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
+| `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
+| `0x60b8efb8..0x60b8efea` | 50 | 49 | `section_5_tail` | tolerant ReleaseMovie start: n1/n3/n2 in the Sec 5 tail (50 B) |
+| `0x60b1e258..0x60b1e260` | 8 | 5 | `allowlisted_hook_or_data` | A1 MOV_READY table slot 35: event 824 (S2 on) -> n1 |
+| `0x6093e583..0x6093e58a` | 7 | 7 | `allowlisted_hook_or_data` | A2 S1 off in MOV_READY: no abort once S2 was seen |
+| `0x6093e626..0x6093e62d` | 7 | 7 | `allowlisted_hook_or_data` | A3 S1 off in MOV_READY_FINISH: no abort once S2 was seen |
+| `0x60946c13..0x60946c15` | 2 | 2 | `allowlisted_hook_or_data` | A4 S2 is never refused for focus (as with REC) |
+| `0x60946d4a..0x60946d4c` | 2 | 2 | `allowlisted_hook_or_data` | A4 S2 is never refused for focus (as with REC) |
+| `0x6092a150..0x6092a157` | 7 | 3 | `allowlisted_hook_or_data` | A6 entryMOV_READY clears obj+236 |
+
 ### Target `iso_floor` (feature_iso_floor)
 - **Package:** `firmware/builds/iso_floor/E140_iso_floor.pkg.bin` (`26,214,400` B, SHA-256 `a31e8b3228dd84552c9a88d32e698bd28e1395af683fe311b5ec7f0d74da8e75`)
 - **Edits:** `3` spans, `5` bytes modified in `0x100` (`0` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
