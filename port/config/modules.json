@@ -766,6 +766,15 @@
       "hooks": [],
       "description": "Looks in time-lapse movie mode (#161, opt-in --tl-looks): 8 data bytes in the sid 111 rule map for sid 1438 = 4; slot values 8..13, 15, 16 survive, Diorama 14 does not. Emulator-only."
     },
+    "feature_art_types": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 258,
+      "hooks": [],
+      "description": "Every ART type (look slot) in the quick menu (opt-in --art-types): 258 bytes in place in Sec 6. The hidden per-type switches no longer remove rows from the Picture Mode and ART dial lists, and movie mode lists all types instead of one per filter. Emulator-only."
+    },
     "feature_boot_look": {
       "kind": "feature",
       "depends_on": [

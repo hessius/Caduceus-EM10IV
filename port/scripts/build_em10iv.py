@@ -735,6 +735,7 @@ TARGETS = {
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
     "tl_looks": ["feature_tl_looks"],
+    "art_types": ["feature_art_types"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
@@ -878,6 +879,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
+    "art_types": "feature_art_types",   # opt-in: every ART type (look slot) in the quick menu lists
     "ae_bkt": "feature_ae_bkt",   # #43, opt-in AE bracketing in P/A/S/M
     "myset_recall": "feature_myset_recall",   # opt-in experiment (#46), not a variant key
     "myset_save": "feature_myset_save",   # opt-in, writes NVRAM (#46), needs myset_recall; not a variant key
@@ -1677,6 +1679,9 @@ def main():
     ap.add_argument("--tl-looks", action="store_true",
                     help="With --release: add feature_tl_looks (#161: looks stay selected in time-lapse movie mode; "
                          "experimental, OFF by default)")
+    ap.add_argument("--art-types", action="store_true",
+                    help="With --release: add feature_art_types (every ART type, so all 31 look slots, in the photo, ART "
+                         "and movie quick menus; experimental, OFF by default)")
     ap.add_argument("--mix-scale", action="store_true",
                     help="With --release: wide colour mix, LOOKS.BIN matrixScale 1 (#35; experimental, OFF by default; "
                          "port/docs/v0.5.2_mix_range.md)")

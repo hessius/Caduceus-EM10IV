@@ -3,9 +3,9 @@
  * --mix-scale verifier (port/docs/v0.5.2_mix_range.md), emulator-only: direct fs_apply calls in om-emu.
  *
  * Builds (dev): base (no option), mix (--mix-scale), mix2 (--mix-scale --mix-scale2), st (mix + selftest).
- *   - scale 0 is bit-identical to the build without the option
+ *   - scale 0 is bit-identical to the build without the option while every packed |x| <= 511
  *   - scale 1 / 2 match the JS reference (N = M + ((la*dA + lb*dB + (64>>s)) >> (7-s)), then ccm_pack)
- *   - unknown / too large scale, zero matrix, packed |x| beyond the limit -> stock M
+ *   - unknown / too large scale, zero matrix, packed |x| beyond +-511 (black on the camera) -> the mix is weakened in 1/8 steps until it fits
  *   - d2/d3/a2/a3: the call op fails with 'bad return state' if fs_apply changes them
  *   - selftest INFO line reports the loaded looks' max matrixScale and the build's
  */
@@ -64,7 +64,8 @@ function ref(M0, { scale, l }, build) {
   const s = build.max ? scale : 0;
   if (s > build.max || l.some((v) => v < -64 || v > 64) || l.every((v) => v === 0)) return u16(M);
   const [l01, l02, l10, l12, l20, l21] = l;
-  const n = (ij, aj, bj, la, lb) => M[ij] + ((la * (M[aj] - M[ij]) + lb * (M[bj] - M[ij]) + (64 >> s)) >> (7 - s));
+  for (let fit = 8; fit > 0; fit--) {
+  const n = (ij, aj, bj, la, lb) => M[ij] + (((la * (M[aj] - M[ij]) + lb * (M[bj] - M[ij]) + (64 >> s)) >> (7 - s)) * fit >> 3);
   const N = [0, n(1, 4, 7, l01, l02), n(2, 5, 8, l01, l02), n(3, 0, 6, l10, l12), 0, n(5, 2, 8, l10, l12), n(6, 0, 3, l20, l21), n(7, 1, 4, l20, l21), 0];
   const P = new Array(9).fill(0);
   P[1] = N[1] & ~1; P[2] = N[2]; P[0] = 128 - (s16(P[1]) + s16(P[2]));
@@ -72,15 +73,16 @@ function ref(M0, { scale, l }, build) {
   if ((s16(p3) + s16(p5)) & 1) { p3 &= ~1; p5 &= ~1; }
   P[3] = p3; P[5] = p5; P[4] = 128 - (s16(p3) + s16(p5));
   P[6] = N[6]; P[7] = N[7] & ~1; P[8] = 128 - (s16(P[6]) + s16(P[7]));
-  if (s && P.some((v) => Math.abs(s16(v)) > build.limit)) return u16(M);
-  return u16(P);
+  if (!P.some((v) => Math.abs(s16(v)) > build.limit)) return u16(P);
+  }
+  return u16(M);
 }
 
 const STOCK_M = [150, -16, -6, -10, 148, -10, -4, -20, 152];
 const WB_M = [332, -115, -89, -40, 210, -42, 10, -130, 248];
 const BIG_M = [1528, -700, -700, -700, 1528, -700, -700, -700, 1528];
-// swap moves row R into row B: N6 = M0, so these sit exactly on / just beyond the 1023 limit
-const EDGE = [1023, 1024, -1023, -1024].map((v) => [v, v > 0 ? -896 : 1022, 128 - v - (v > 0 ? -896 : 1022), ...STOCK_M.slice(3)]);
+// swap moves row R into row B: N6 = M0, so these sit exactly on / just beyond the 511 limit
+const EDGE = [511, 512, -511, -512].map((v) => [v, v > 0 ? -200 : 400, 128 - v - (v > 0 ? -200 : 400), ...STOCK_M.slice(3)]);
 
 const hex = (a) => { const b = Buffer.alloc(a.length * 2); a.forEach((v, i) => b.writeUInt16LE(v & 0xffff, 2 * i)); return b.toString('hex'); };
 const unhex = (h) => { const b = Buffer.from(h, 'hex'); return Array.from({ length: b.length / 2 }, (_, i) => b.readUInt16LE(2 * i)); };
@@ -114,7 +116,7 @@ const step = (s, x) => { const r = s.step(x); assert.equal(r.ok, true, `step ${x
 
 const results = {};
 let checks = 0;
-for (const [name, build] of [['base', { max: 0 }], ['mix', { max: 1, limit: 1023 }], ['mix2', { max: 2, limit: 32767 }]]) {
+for (const [name, build] of [['base', { max: 0, limit: Infinity }], ['mix', { max: 1, limit: 511 }], ['mix2', { max: 2, limit: 511 }]]) {
   const fn = fsApplyAddr(path.join(DIR, `mix_${name}.json`));
   results[name] = {};
   await session(name, [`EM10MOD\\LOOKS.BIN=${LOOKS}`], [], async (s) => {
@@ -141,7 +143,7 @@ for (const [name, build] of [['base', { max: 0 }], ['mix', { max: 1, limit: 1023
 }
 
 // Scale 0 = today exactly; spot checks that the cases really are what their names say (not vacuous).
-for (const mi of [0, 1, 2]) {
+for (const mi of [0, 1]) {
   for (const b of ['mix', 'mix2']) assert.deepEqual(results[b][`0/${mi}`], results.base[`0/${mi}`], `scale 0 ${b} != base`);
 }
 const stock = u16(STOCK_M);
@@ -149,10 +151,17 @@ assert.notDeepEqual(results.mix['1/0'], stock, 'scale 1 swap applied');
 assert.deepEqual(results.mix['3/0'], stock, 'scale 2 look is stock on a scale-1 build');
 assert.notDeepEqual(results.mix2['3/0'], stock, 'scale 2 applied on the probe build');
 for (const k of ['4/0', '5/0', '6/0']) for (const b of ['mix', 'mix2']) assert.deepEqual(results[b][k], stock, `${b} ${k} stock`);
-assert.deepEqual(results.mix['7/2'], u16(BIG_M), 'over limit -> stock');
-assert.notDeepEqual(results.mix2['7/2'], u16(BIG_M), 'probe build passes it');
-assert.deepEqual([3, 4, 5, 6].map((i) => results.mix[`1/${i}`].join() === u16(EDGE[i - 3]).join()), [false, true, false, true], 'limit edge 1023/1024');
-console.log(`  [PASS] scale 0 bit-identical to base; unknown/over-limit -> stock; limit edge +-1023 (${checks} calls)`);
+const peak = (a) => Math.max(...a.map((v) => Math.abs(s16(v))));
+for (const b of ['mix', 'mix2']) {
+  assert.deepEqual(results[b]['7/2'], u16(BIG_M), `${b}: stock matrix itself over the limit -> stock`);
+  // probe look 5 (-128 on all six) at full strength exceeds +-511: weakened, still applied, every coefficient inside
+  assert.ok(peak(ref(WB_M, ext[7], { max: 1, limit: Infinity })) > 511, 'look 7 must exceed the limit at full strength');
+  assert.notDeepEqual(results[b]['7/1'], u16(WB_M), `${b}: weakened mix still applied`);
+  assert.ok(peak(results[b]['7/1']) <= 511, `${b}: weakened mix fits`);
+  const full = [3, 4, 5, 6].map((i) => results[b][`1/${i}`].join() === ref(EDGE[i - 3], ext[1], { max: 1, limit: Infinity }).join());
+  assert.deepEqual(full, [true, false, true, false], `${b}: limit edge 511/512`);
+}
+console.log(`  [PASS] scale 0 bit-identical to base; unknown -> stock; over-limit -> weakened; limit edge +-511 (${checks} calls)`);
 
 const txt = path.join(DIR, 'selftest.txt');
 fs.writeFileSync(path.join(DIR, 'empty.txt'), '');

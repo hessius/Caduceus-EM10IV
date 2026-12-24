@@ -62,12 +62,12 @@
     /* --mix-scale (port/docs/v0.5.2_mix_range.md): ext[10] matrixScale 0 = 1/128, 1 = 1/64, 2 = 1/32 */
     .equ ST_SHIFT,   100         /* 7 - scale */
     .equ ST_RND,     104         /* 64 >> scale */
-.if ENABLE_MIX_SCALE2            /* camera PROBE build: scale 2, packed-coefficient limit opened */
+    .equ ST_FIT,     108         /* mix strength in 1/8, 8 = as in the look */
+    .equ MIX_HW_LIMIT,  511      /* +-4.0; analysis/guess from the camera probe (v0.5.2_mix_range.md section 7) */
+.if ENABLE_MIX_SCALE2
     .equ MIX_SCALE_MAX, 2
-    .equ MIX_HW_LIMIT,  32767
 .else
     .equ MIX_SCALE_MAX, 1
-    .equ MIX_HW_LIMIT,  1023
 .endif
 .endif
 
@@ -596,6 +596,8 @@ fs_apply:
     mov   7,d1
     sub   d0,d1
     mov   d1,(ST_SHIFT,sp)
+    mov   8,d1
+    mov   d1,(ST_FIT,sp)         /* strength in 1/8, lowered until the matrix fits the hardware */
 .endif
 
     /* Validate ext[1..6] in -64..64 and not all zero */
@@ -655,6 +657,7 @@ row_chk:
     bne   row_chk
 
     /* Compute off-diagonals N_ij = M_ij + ((la*(M_aj-M_ij) + lb*(M_bj-M_ij) + 64)>>7) */
+mix_try:
     mov   (ST_EXT,sp),a1
     mov   nij_tbl,a0
     mov   nij_tbl_end,a3
@@ -686,6 +689,9 @@ nij_loop:
     add   d2,d1
     mov   (ST_SHIFT,sp),d2
     asr   d2,d1
+    mov   (ST_FIT,sp),d2         /* 8/8 = unchanged */
+    mul   d2,d1
+    asr   3,d1
 .else
     add   64,d1
     asr   7,d1
@@ -705,23 +711,19 @@ nij_loop:
     call  E140_CCM_PACK,[d2,a2,a3],12
 
 .if ENABLE_MIX_SCALE
-    /* scale > 0: any packed coefficient beyond +-MIX_HW_LIMIT -> keep stock M (no clamp) */
-    mov   (ST_SHIFT,sp),d0
-    cmp   7,d0
-    beq   mix_ok
-    mov   sp,a0
-    add   ST_P_MTX,a0
+    /* A packed coefficient beyond +-MIX_HW_LIMIT renders black (camera-tested, looks 5..7 of the probe pack):
+     * retry with the look's mix 1/8 weaker. No clamp: rows must keep summing to 128. Strength 0 -> stock M.
+     * a0 still points at ST_P_MTX (stock ccm_pack never writes a0). */
     mov   9,d2
 mix_chk:
     movhu (a0),d0
     exth  d0
     add   MIX_HW_LIMIT,d0
     cmp   2*MIX_HW_LIMIT+1,d0
-    bcc   stage_tone
+    bcc   mix_weaker
     add   2,a0
     add   -1,d2
     bne   mix_chk
-mix_ok:
 .endif
     mov   (ST_OUT,sp),a1
     add   80,a1
@@ -747,6 +749,15 @@ mix_ok:
     mov   d0,(12,a1)
     movhu (ST_P_MTX+16,sp),d0
     mov   d0,(16,a1)
+.if ENABLE_MIX_SCALE
+    bra   stage_tone
+mix_weaker:
+    mov   (ST_FIT,sp),d0
+    add   -1,d0
+    beq   stage_tone
+    mov   d0,(ST_FIT,sp)
+    bra   mix_try
+.endif
 
     /* =====================================================================
      * Stage C: Blacks / Whites 256 x u16 10-bit Tone LUT Remap

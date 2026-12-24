@@ -2662,6 +2662,16 @@ async function testPanapring() {
   log('- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)');
 }
 
+// v0.5.2_probe_looks.md: every look slot listed in the quick menu (--art-types); colour mix kept inside the hardware range (--mix-scale)
+async function testLookLists() {
+  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale)');
+  for (const v of ['verify_art_types_emu', 'verify_mix_scale_emu']) {
+    const r = runCmd('node', [`port/scripts/emu_harness/${v}.mjs`], { timeout: 900000 });
+    if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
+    log(r.stdout.trim());
+  }
+}
+
 // #166 feature_lv_bloom (--lv-bloom / --no-lv-bloom, port/docs/lv_bloom_jitter.md): live-view Bloom at the Soft Focus rate.
 async function testLvBloom() {
   log('\n## Live-view Bloom preview (feature_lv_bloom)');
@@ -2937,6 +2947,7 @@ const TESTS = [
   ['testPanapring', testPanapring],
   ['testSec1Probe', testSec1Probe],
   ['testLvBloom', testLvBloom],
+  ['testLookLists', testLookLists],
   ['testLensCorr', testLensCorr],
   ['testScreenshot', testScreenshot],
 ];
@@ -2949,7 +2960,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testScreenshot'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
