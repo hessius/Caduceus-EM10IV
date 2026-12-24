@@ -340,10 +340,14 @@ looks_load:
     asl  16,d1
     or   d1,d0
     mov  d0,(P_LOOKS_META,a0)
+.if ENABLE_BOOT_REFRESH
+    jmp  E140_BL_DONE          /* feature_boot_refresh: sets sd_state, posts the CA refresh, runs this epilogue */
+.else
     mov  1,d0
     movbu d0,(P_SD_STATE,a0)
     add  8,sp
     ret  [d2,d3,a2,a3],36
+.endif
 
 lk_nofile:
     /* File missing: retry next S1 until SD_TRIES exhausted, then 0xff */

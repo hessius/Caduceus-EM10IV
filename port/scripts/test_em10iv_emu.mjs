@@ -2613,6 +2613,51 @@ async function testBootLook() {
     st('wait:1500');
     for (const t of ['s1', 'wait:1000']) st(t);
   });
+  // feature_boot_refresh (port/docs/v0.5.2_boot_look_vignette.md F): one private CA event after the boot load, swallowed by
+  // bf_dispatch, which re-selects the look (away and back). The vignette itself is a camera row (no ART live view here).
+  const REF = emit(['feature_sec1_ext', 'feature_sd_loader', 'feature_btn_fn', 'feature_boot_look', 'feature_boot_refresh'],
+    tp('boot_refresh.json'));
+  const RE = process.env.E140_BL_EDITS && JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.some((e) => /^boot refresh/.test(e.why))
+    ? EDITS : REF;
+  const EV = 0x03007c0b, POST = 0x60cf855a, CADIS = 0x60cf1535, SET = 0x60ccc1f5;
+  const img = (pc) => (parseInt(pc, 16) & 0xffffff) + E140_BASE;
+  const refresh = async (name, edits, puts, look) => {
+    const got = [];
+    await withEmuSession(name, [edits], { cardPuts: puts }, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name}: ${x} failed: ${r.error}`); return r; };
+      const re = JSON.parse(fs.readFileSync(edits, 'utf8')).edits;
+      const t = re.find((e) => /^boot look: trampoline/.test(e.why));
+      const send = Number(t.addr) + Number(t.why.match(/bp_send at \+(0x[0-9a-f]+)/)[1]);
+      st(`write:0x${READY_HI.toString(16)}=00`); st('wait:3000');
+      s.input({ type: 'debug', op: 'call', fn: SET, frame: [0xa0, 20], regs: { d0: 111, d1: look }, limit: 5e7 });
+      st('wait:2000');
+      st(`write:0x${READY_HI.toString(16)}=01`);
+      st(`trace:0x${POST.toString(16)},0x${CADIS.toString(16)},0x${SET.toString(16)}`);
+      const keep = (r) => { for (const h of r.hits || []) got.push([img(h.pc), Number(h.regs.d0), Number(h.regs.d1)]); };
+      keep(st(`call:0x${send.toString(16)}:d0=0,frame=0x80/36,space=runtime`));
+      for (let i = 0; i < 4; i++) keep(st('wait:500'));
+      for (let i = 0; i < 16; i++) keep(st(`call:0x${send.toString(16)}:d0=0,frame=0x80/36,space=runtime`));
+      for (const x of ['wait:1500', 's1', 'wait:1000']) keep(st(x));
+      got.push(['end', st('setting:111').setting.value]);
+    });
+    return got;
+  };
+  const posts = (g) => g.filter((h) => h[0] === POST && h[1] === EV).length;
+  const sets = (g) => g.filter((h) => h[0] === SET && h[1] === 111).map((h) => h[2]);
+  const art = await refresh('boot_refresh_art', RE, cardPuts, 13);
+  assert.equal(posts(art), 1, `one post: ${JSON.stringify(art)}`);
+  assert.equal(art.filter((h) => h[0] === CADIS && h[1] === EV).length, 0, 'the private event must not reach stock ca_dispatch');
+  assert.deepEqual(sets(art), [2, 13], `refresh: away and back: ${JSON.stringify(art)}`);
+  assert.deepEqual(art.at(-1), ['end', 13], 'look unchanged after the refresh');
+  const plain = await refresh('boot_refresh_natural', RE, cardPuts, 1);
+  assert.equal(posts(plain), 1);
+  assert.deepEqual(sets(plain), [], 'not an ART look: no refresh');
+  for (const [n, puts] of [['boot_refresh_nocard', []], ['boot_refresh_badfile', [['EM10MOD\\LOOKS.BIN', EDITS]]]]) {
+    const g = await refresh(n, RE, puts, 13);
+    assert.equal(posts(g), 0, `${n}: no looks, no post: ${JSON.stringify(g)}`);
+    assert.deepEqual(sets(g), [], `${n}: stock`);
+  }
+  log('- **feature_boot_refresh: PASS** (one post after the boot load, swallowed by bf_dispatch, ART look set away and back once; Natural: no set; no / bad LOOKS.BIN: no post) (emulator-only)');
   log('- **feature_boot_look: PASS** (stock site without the flag; jmp + trampoline with it; bp_send with READY loads LOOKS.BIN without a key, without READY posts nothing; 64 posts no hang) (emulator-only)');
 }
 

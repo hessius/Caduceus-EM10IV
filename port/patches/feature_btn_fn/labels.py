@@ -23,6 +23,11 @@ LABELS = [
 SHUTTER_STRINGS = ["Shutter in Video", "Stock", "Shutter records",
                    "REC records, half-press AF", "Shutter starts/stops video"]
 
+# Opt-in actions: ids follow the shutter strings, and the strings are emitted only when one of them is selected.
+EXTRA_LABELS = [
+    (0x7C0B, "Refresh look", "Re-apply the look (test)"),
+]
+
 
 def shutter_id(k: int) -> int:
     return BF_XSTR_FIRST + 2 * len(LABELS) + k
@@ -30,10 +35,14 @@ def shutter_id(k: int) -> int:
 
 def ids(value: int) -> tuple[int, int]:
     """(name string id, help string id) of an action value."""
-    k = [v for v, _n, _h in LABELS].index(value)
-    return BF_XSTR_FIRST + 2 * k, BF_XSTR_FIRST + 2 * k + 1
+    for first, table in ((BF_XSTR_FIRST, LABELS), (shutter_id(len(SHUTTER_STRINGS)), EXTRA_LABELS)):
+        for k, (v, _n, _h) in enumerate(table):
+            if v == value:
+                return first + 2 * k, first + 2 * k + 1
+    raise KeyError(hex(value))
 
 
-def strings() -> list[str]:
+def strings(extra: bool = False) -> list[str]:
     """All strings in id order: entry i has id BF_XSTR_FIRST + i."""
-    return [s for _v, name, hlp in LABELS for s in (name, hlp)] + SHUTTER_STRINGS
+    return [s for _v, name, hlp in LABELS for s in (name, hlp)] + SHUTTER_STRINGS + (
+        [s for _v, name, hlp in EXTRA_LABELS for s in (name, hlp)] if extra else [])

@@ -47,6 +47,8 @@
 	.equ VAL_LOOK_PREV, 0x7C04
 	.equ VAL_IR,        0x7C05
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
+	.equ VAL_REFRESH, 0x7C0B             /* test action of feature_boot_refresh */
+	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
@@ -75,6 +77,10 @@ bf_dispatch:
 	beq	.Lrelease
 	cmp	EV_ASSIGN,d0
 	beq	.Lfnkey
+.if BOOT_REFRESH
+	cmp	EV_LVREF,d0
+	beq	.Lrefresh
+.endif
 	bra	.Lstock
 
 .Lpress:
@@ -162,6 +168,10 @@ bf_dispatch:
 	beq	.Llook
 	cmp	VAL_IR,d0
 	beq	.Lir
+.if BOOT_REFRESH
+	cmp	VAL_REFRESH,d0
+	beq	.Lpost
+.endif
 	cmp	VAL_LOG,d0
 	bne	.Lmark
 	mov	(CA_STATE,a2),d1
@@ -478,6 +488,57 @@ bf_dispatch:
 	mov	(12,sp),d2
 	add	16,sp
 	jmp	.Lmark
+
+.if BOOT_REFRESH
+/* Test action "Refresh look": the same CA queue post as bl_done. call keeps d2, d3, a2, a3; (0,sp) is our free slot. */
+.Lpost:
+	mov	(E140_CA_QUEUE_PTR),a0
+	cmp	0,a0
+	beq	.Lmark
+	mov	EV_LVREF,d0
+	clr	d1
+	call	E140_CA_QUEUE_POST,[a2],32
+	bra	.Lmark
+
+/* Private event EV_LVREF (feature_boot_refresh): re-select the current look, away and back (#137), so live view is
+ * rebuilt with LOOKS.BIN loaded. ART looks in still / movie standby only. Always swallowed: stock never sees it. */
+.Lrefresh:
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	.Leat
+	movbu	(6,a0),d0                    /* P_SD_STATE: 1 = LOOKS.BIN loaded */
+	cmp	1,d0
+	bne	.Leat
+	mov	(CA_STATE,a2),d0
+	exthu	d0
+	cmp	0x5300,d0
+	beq	1f
+	cmp	0x5100,d0
+	bne	.Leat
+1:	mov	PICMODE_KEY,d0
+	clr	d1
+	mov	0,a0
+	call	E140_PROP_GETTER,[d2,d3],12
+	extbu	d0
+	cmp	100,d0
+	bcs	.Leat
+	mov	SID_LOOK,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	IDX_LOG,d0
+	beq	.Leat
+	mov	d0,d3
+	mov	SID_LOOK,d0
+	mov	IDX_LOG,d1
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	mov	d3,d1
+	mov	SID_LOOK,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+.Leat:
+	clr	d0
+	add	12,sp
+	movm	(sp),[d2,d3,a2,a3]
+	rets
+.endif
 
 /* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
  * bf_prev_set_look: 0xF5F1 idx 15 = d3. Clobbers d0, d1, a0, a1. Both call [],0 -> ret [],0 with their own frame. */
