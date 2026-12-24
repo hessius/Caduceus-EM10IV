@@ -148,6 +148,8 @@ const CASES = {
     return `accepted by all ${SIDS.length} button settings; movie button, magnifier, right and down flip it once per press`;
   },
   async values(n) {
+    /* feature_btn_fn owns these lists in a combined build; verify_screenshot_emu.mjs checks them there */
+    if (JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn')) return 'skipped: feature_btn_fn build, lists checked by verify_screenshot_emu.mjs';
     const seen = {};
     for (const [tag, patch] of [['stock', []], ['build', [EDITS]]]) {
       const o = await open(`${n}_${tag}`, patch);

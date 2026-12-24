@@ -778,7 +778,8 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
       assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
-    const LIST = [3453, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, 3200];
+    const LENS = btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : [];   // feature_lens_corr: Lens Corr. on Delete / SCP too
+    const LIST = [3453, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, ...LENS, 3200];
     const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
     for (let i = 0; i < LIST.length + 1; i++) {
       for (const x of ['right', 'wait:500']) for (const id of ids([x])) drawn.add(id);
@@ -1235,7 +1236,9 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       for (const x of PAGE) st(x);
       const drawn = new Set();
       for (const [sid, list, move] of [[47, STOCK12.filter((v) => v !== 44), 'down'], [49, STOCK12.filter((v) => v !== 44), 'down'], [48, STOCK12, null]]) {
-        const want = [...list.slice(0, -1), ...ACTS, ...SAVES, ...MYSETS, 3200], seen = new Set();
+        const EXTRA = [...(btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : []),   // feature_lens_corr / feature_screenshot (PR 167)
+                       ...(btnEdits.some((e) => /^screenshot:/.test(e.why)) ? [3265] : [])];
+        const want = [...list.slice(0, -1), ...ACTS, ...SAVES, ...MYSETS, ...EXTRA, 3200], seen = new Set();
         const others = () => [47, 48, 49, 572, 573].filter((n) => n !== sid).map(val), before = others();
         st('trace:0x60d0c550');
         for (let i = 0; i < want.length + 1; i++) {
