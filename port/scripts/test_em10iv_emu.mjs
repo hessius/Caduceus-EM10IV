@@ -696,7 +696,11 @@ async function testBtnFn() {
   // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
-  const ACTS = [0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs);  // Border, Log, next / previous look, IR swap (toggle builds)
+  // opt-in actions (--scp-toggle, --boot-refresh): Toggle SCP, Refresh look
+  const HAS_SCPT = btnEdits.some((e) => /^feature_btn_fn: action Toggle SCP/.test(e.why) || /\+ Toggle SCP/.test(e.why));
+  const HAS_REF = btnEdits.some((e) => /^boot refresh/.test(e.why));
+  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : [])];
+  const ACTS = [...[0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs - OPT.length), ...OPT];  // Border, Log, next / previous look, IR swap (toggle builds)
   const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
   const SHUTTER_ROW = btnEdits.some((e) => /sid 789 Shutter Function record/.test(e.why));
@@ -706,9 +710,9 @@ async function testBtnFn() {
 import sys, json
 sys.path.insert(0, 'port/patches/feature_btn_fn')
 import labels as l
-print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l.ids(v) for v, _n, _h in l.LABELS}}))
+print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'n': len(l.LABELS), 'ids': {v: l.ids(v) for v, _n, _h in l.LABELS + l.EXTRA_LABELS}}))
 `]).stdout);
-  const STOCK_LABELS = [767, 636, 2122, 796, 1063];
+  const STOCK_LABELS = [767, 636, 2122, 796, 1063].slice(0, nActs - OPT.length).concat(OPT.map((v) => (v === 0x7c0a ? 807 : 796)));
   const custom = btnEdits.some((e) => /Button Function label strings/.test(e.why));
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
   const run = async (name, { patched = true, edits = EDITS, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
@@ -786,7 +790,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
       for (const x of ['down', 'wait:300', 'ok', 'wait:600']) for (const id of ids([x])) drawn.add(id);
       seen.add(val(572));
     }
-    for (const id of custom ? ACTS.map((v) => BF.ids[v][0]) : STOCK_LABELS.slice(0, nActs)) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
+    for (const id of custom ? ACTS.map((v) => BF.ids[v][0]) : STOCK_LABELS) assert.ok(drawn.has(id), `Delete picker must draw action label ${id}: ${[...drawn]}`);
     if (!custom) assert.ok(![...drawn].some((id) => id >= BF.first && id < BF.first + BF.strings.length), 'without art_ux: no custom label ids');
     assert.deepEqual([...seen].sort(), [...LIST].sort(), `Delete picker must offer the Fn values (stock shows 44 REC only in the REC row), got ${[...seen]}`);
     let v = val(572);
@@ -826,7 +830,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
   const shutList = JSON.parse(fs.readFileSync(shutEdits, 'utf8')).edits;
   if (shutList.some((e) => /sid 789 Shutter Function record/.test(e.why))) {
     const custom = shutList.some((e) => /sid 789 picker title/.test(e.why));
-    const S = (k) => BF.first + 2 * Object.keys(BF.ids).length + k;    // labels.py SHUTTER_STRINGS
+    const S = (k) => BF.first + 2 * BF.n + k;    // labels.py SHUTTER_STRINGS
     const want = custom ? { title: S(0), names: [S(1), S(2)], help: [S(3), S(4)] }
       : { title: 2515, names: [1675, 1676], help: [2517, 2518] };
     for (const mode of ['P', 'V']) {
@@ -1250,7 +1254,7 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
         assert.deepEqual(others(), before, `row ${sid} must change its own setting only`);
         if (move) for (const x of [move, 'wait:300']) st(x);
       }
-      for (const id of custom ? ACTS.map((v) => BF.ids[v][0]) : STOCK_LABELS.slice(0, nActs)) assert.ok(drawn.has(id), `Fn / REC pickers must draw action label ${id}`);
+      for (const id of custom ? ACTS.map((v) => BF.ids[v][0]) : STOCK_LABELS) assert.ok(drawn.has(id), `Fn / REC pickers must draw action label ${id}`);
     });
     log('- AEL/AFL, tele-con, REC pickers: stock values + actions: PASS');
 
@@ -1343,7 +1347,59 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     }
     log('- AEL/AFL (47) and tele-con (49) = IR swap through a RAM-edited bf_fnkeys: PASS (the keys themselves are not wired in om-emu)');
   }
+  await testBtnFnOpt(btnEdits, EDITS, IDX);
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
+}
+
+// --scp-toggle / --boot-refresh: Toggle SCP opens and closes the panel like the SCP key (P and Video), Refresh look posts the
+// private CA event. CA state 0x5100 still, 0x5704 SCP open; 0x5300 movie standby, 0x5307 movie SCP (read little endian).
+async function testBtnFnOpt(mainEdits, mainPath, IDX) {
+  let edits = mainPath;
+  if (!(mainEdits.some((e) => /\+ Toggle SCP/.test(e.why)) && mainEdits.some((e) => /^boot refresh/.test(e.why)))) {
+    edits = tp('btn_fn_opt.json');
+    const r = runCmd('python3', ['port/scripts/build_em10iv.py', '--module', 'feature_sec1_ext', 'feature_sd_loader', 'feature_btn_fn',
+      'feature_scp_toggle', 'feature_boot_look', 'feature_boot_refresh', '--emit-edits', edits]);
+    if (r.status !== 0) throw new Error(`btn_fn opt build failed:\n${r.stdout}\n${r.stderr}`);
+  }
+  const KEY = { 48: 'rec', 572: 'delete', 573: 'shortcut' };
+  const run = async (name, patched, sid, value, dial, keys) => {
+    const out = [];
+    await withEmuSession(`btn_fn_opt_${name}`, patched ? [edits] : [], { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] }, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn ${name}: ${x} failed: ${r.error}`); return r; };
+      st('wait:3000');
+      if (dial) { st(`switch:mode_dial=${dial}`); st('wait:4000'); }
+      if (value) s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: value } });
+      st('wait:500');
+      for (const k of keys) {
+        for (const x of [`${KEY[sid]}:down`, 'wait:250', `${KEY[sid]}:up`, 'wait:900']) st(x);
+        out.push([st('read:0x61bfe2cc:2').hex, k]);
+      }
+    });
+    return out;
+  };
+  const four = [1, 2, 3, 4];
+  for (const dial of [0, 4]) {
+    const stock = await run(`stock_${dial}`, false, 573, 0, dial, four);
+    assert.equal(new Set(stock.map((l) => l[0])).size, 2, `stock SCP key must toggle two states: ${JSON.stringify(stock)}`);
+    for (const sid of [572, 48]) assert.deepEqual(await run(`scp_${sid}_${dial}`, true, sid, 0x7c0a, dial, four), stock,
+      `Toggle SCP on sid ${sid}, dial ${dial}: same states as the SCP key`);
+    assert.deepEqual(await run(`scp_own_${dial}`, true, 573, 0x7c0a, dial, four), stock, 'Toggle SCP on the SCP key = stock');
+  }
+  // Refresh look: ART look selected, one press posts the event and the look is set away and back
+  await withEmuSession('btn_fn_opt_refresh', [edits], { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] }, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn refresh: ${x} failed: ${r.error}`); return r; };
+    st('wait:3000');
+    s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: 111, d1: 13 }, limit: 5e7 });
+    st('wait:2000'); st('s1'); st('wait:1000');
+    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[572], a0: 0, a1: 0x7c0b } });
+    st('trace:0x60cf855a,0x60ccc1f5');
+    const hits = ['delete:down', 'wait:250', 'delete:up', 'wait:900'].flatMap((k) => st(k).hits || []);
+    const sets = hits.filter((h) => Number(h.regs.d0) === 111).map((h) => Number(h.regs.d1));
+    assert.equal(hits.filter((h) => Number(h.regs.d0) === 0x03007c0b).length, 1, 'Refresh look: one post');
+    assert.deepEqual(sets, [2, 13], `Refresh look: away and back: ${JSON.stringify(sets)}`);
+    assert.equal(st('setting:111').setting.value, 13);
+  });
+  log('- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)');
 }
 
 // #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs

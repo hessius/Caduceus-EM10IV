@@ -47,6 +47,8 @@
 	.equ VAL_LOOK_PREV, 0x7C04
 	.equ VAL_IR,        0x7C05
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
+	.equ VAL_SCPT,    0x7C0A             /* feature_scp_toggle */
+	.equ P_FN_SCP,    0x40               /* latch bit: AEL / REC / tele-con press rewritten to the SCP key */
 	.equ VAL_REFRESH, 0x7C0B             /* test action of feature_boot_refresh */
 	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
@@ -77,6 +79,10 @@ bf_dispatch:
 	beq	.Lrelease
 	cmp	EV_ASSIGN,d0
 	beq	.Lfnkey
+.if SCPT
+	cmp	EV_ASSIGN+1,d0
+	beq	.Lfnrel
+.endif
 .if BOOT_REFRESH
 	cmp	EV_LVREF,d0
 	beq	.Lrefresh
@@ -91,8 +97,12 @@ bf_dispatch:
 	/* a press always starts clean: a release lost to another state must not rewrite a later one */
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d2,d1
-.if MYSET
-	asl	2,d1                         /* bits 2, 3: swallowed press */
+.if MYSET | SCPT
+	asl	2,d1                         /* bits 2, 3: swallowed press (MYSET) */
+	or	d2,d1
+.endif
+.if SCPT
+	asl	2,d1                         /* bits 4, 5: press rewritten to the SCP key */
 	or	d2,d1
 .endif
 	not	d1
@@ -102,8 +112,20 @@ bf_dispatch:
 	exthu	d0
 	cmp	0x5300,d0
 	beq	.Lread
+.if SCPT
+	cmp	0x5100,d0
+	beq	1f
+	/* SCP open (stills 0x5704, movie 0x5307): only Toggle SCP acts there */
+	cmp	0x5704,d0
+	beq	.Lopen
+	cmp	0x5307,d0
+	beq	.Lopen
+	bra	.Lstock
+1:
+.else
 	cmp	0x5100,d0
 	bne	.Lstock
+.endif
 	cmp	1,d2
 	bne	.Lread
 	/* stock Delete cancels a multiple exposure in progress (0x60cec03a): keep that */
@@ -160,6 +182,10 @@ bf_dispatch:
 .endif
 	/* Caduceus actions: run the setter here (CA task, state 0x5100 / 0x5300), then swallow the press like an
 	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
+.if SCPT
+	cmp	VAL_SCPT,d0
+	beq	.Lscp
+.endif
 	cmp	VAL_BORDER,d0
 	beq	.Lborder
 	cmp	VAL_LOOK_NEXT,d0
@@ -267,6 +293,19 @@ bf_dispatch:
 	cmp	0,a0
 	beq	.Lstock
 	movbu	(P_BTN_LATCH,a0),d0
+.if SCPT
+	mov	d2,d1
+	asl	4,d1
+	mov	d1,d3
+	and	d0,d1
+	beq	3f
+	xor	d3,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+	mov	EV_SCP+1,d0
+	mov	d0,d1
+	bra	.Lput
+3:
+.endif
 	mov	d0,d1
 	and	d2,d1
 .if MYSET
@@ -292,6 +331,7 @@ bf_dispatch:
 	beq	.Lstore
 	add	4,d1                         /* SCP -> FN10 */
 .Lstore:
+.Lput:
 	mov	d0,(8,sp)
 	mov	d0,(a3)
 	mov	d1,(4,a3)
@@ -332,12 +372,27 @@ bf_dispatch:
 	cmp	0,a0
 	beq	.Lstock
 	mov	a0,(4,sp)
+.if SCPT
+	movbu	(P_BTN_LATCH,a0),d0
+	and	~P_FN_SCP,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+.endif
 	mov	(CA_STATE,a2),d0
 	exthu	d0
 	cmp	0x5300,d0
 	beq	2f
 	cmp	0x5100,d0
+.if SCPT
+	beq	2f
+	mov	0,d2
+	cmp	0x5704,d0
+	beq	.Lopen
+	cmp	0x5307,d0
+	beq	.Lopen
+	bra	.Lstock
+.else
 	bne	.Lstock
+.endif
 2:	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	mov	bf_actions,a0
@@ -349,6 +404,45 @@ bf_dispatch:
 	bne	3b
 	mov	0,d2
 	jmp	.Lfound
+
+.if SCPT
+/* Toggle SCP (0x7C0A): the press / release go on as the SCP key's 0x8a / 0x8b, so the stock handlers open the panel and a
+ * second press closes it. .Lopen: the panel is open; d3 = sid, d2 = button bit (0: AEL / REC / tele-con). */
+.Lopen:
+	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	VAL_SCPT,d0
+	bne	.Lstock
+.Lscp:
+	cmp	2,d2
+	beq	.Lstock                      /* the SCP button itself: already stock */
+	mov	P_FN_SCP,d1
+	cmp	0,d2
+	beq	1f
+	mov	d2,d1
+	asl	4,d1
+1:	mov	(4,sp),a0
+	movbu	(P_BTN_LATCH,a0),d0
+	or	d1,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+	mov	EV_SCP,d0
+	mov	d0,d1
+	jmp	.Lput
+
+/* release of an assignable press that was rewritten: 0x0100006e -> 0x0100008b */
+.Lfnrel:
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	.Lstock
+	movbu	(P_BTN_LATCH,a0),d0
+	btst	P_FN_SCP,d0
+	beq	.Lstock
+	and	~P_FN_SCP,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+	mov	EV_SCP+1,d0
+	mov	d0,d1
+	jmp	.Lput
+.endif
 
 .if MYSET
 /* MySet recall (stock values 3470..3473). Nothing may run for a slot that was never registered (flag != 1), nor
