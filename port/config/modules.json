@@ -620,6 +620,15 @@
       "hooks": [],
       "description": "EV Step (sid 64) and ISO Step (sid 141) rows in Custom Menu D1 (#145 row 2, build option --ev-iso-step, default on in layout v2 full releases): no edits of its own; feature_min_ss owns the D1 column record and emits the 7-entry list [273,64,112,1147,143,35,141] when this module is selected."
     },
+    "feature_button_options": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 118,
+      "hooks": [],
+      "description": "Share 29 stock Button Function actions across the three E140 assignable controls (#41)."
+    },
     "feature_focus_ring": {
       "kind": "feature",
       "depends_on": [
