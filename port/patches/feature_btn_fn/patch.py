@@ -102,7 +102,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
     shared = {v: f for v, f in SHARED_FNS.items() if f[0] in selected}
     texts = {v: helpers["load_module"](mod) for v, (mod, _d) in shared.items()}      # .LABEL, .HELP
-    still_only = STILL_ONLY + [v for v, (_m, on_del) in shared.items() if on_del] + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
+    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
 
     def stock(a, n):
         return bytes(main_dec[a - base:a - base + n])
