@@ -1496,7 +1496,8 @@ async function testMovieS2Tolerant() {
     for (const e of edits.filter((x) => /n1\/n3\/n2|^A[1-6] /.test(x.why))) {
       assert.equal(st(`read:${e.addr}:${e.new.length / 2}`).hex, e.new, `patched bytes at ${e.addr}`);
     }
-    assert.equal(st('read:0x60946e90:2').hex, '8002', 'A5 must not be applied');
+    const focus = edits.some((e) => /^A5 /.test(e.why));
+    assert.equal(st('read:0x60946e90:2').hex, focus ? '8001' : '8002', 'A5 only with feature_movie_s2_focus');
     const word = (v) => `=${v}`;
     for (const flag of [0, 1]) {
       for (const seen of [0, 1]) {
@@ -1529,7 +1530,7 @@ async function testMovieS2Tolerant() {
     for (const t of ['wait:300', 's1', 'wait:1500', 's2', 'wait:1500', 's1', 's2', 'wait:1500',
       'switch:mode_dial=2', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:2000']) st(t);
   });
-  log('- movie_s2_tolerant: PASS (bytes; A5 absent; dispatcher over events 282..1232: only 824 changes, to n1; '
+  log('- movie_s2_tolerant: PASS (bytes; A5 as the recipe says; dispatcher over events 282..1232: only 824 changes, to n1; '
     + 'n1/n2/n3 with flag 0/1 and obj+236 0/1; boot, Video and P presses without a fault) (emulator-only)');
 }
 

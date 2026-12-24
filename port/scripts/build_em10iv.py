@@ -727,6 +727,7 @@ TARGETS = {
     "movie_s2_noaf": ["feature_movie_s2", "feature_movie_s2_noaf"],
     "movie_s2_af": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_af"],
     "movie_s2_tolerant": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_tolerant"],
+    "movie_s2_focus": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_tolerant", "feature_movie_s2_focus"],
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
     "tl_looks": ["feature_tl_looks"],
@@ -878,6 +879,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
     "movie_s2_tolerant": "feature_movie_s2_tolerant",   # opt-in camera test: reliable shutter start, not a variant key
+    "movie_s2_focus": "feature_movie_s2_focus",   # opt-in camera test: half-press focus, needs movie_s2_tolerant
     "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
@@ -1695,6 +1697,9 @@ def main():
                     help="With --release --movie-s2: camera test, a short shutter press starts recording even before the "
                          "recorder is ready (port/docs/v0.5.2_shutter_focus_combined.md A-start; not with "
                          "--movie-s2-noaf or --movie-s2-af)")
+    ap.add_argument("--movie-s2-focus", action="store_true",
+                    help="With --release --movie-s2-tolerant: camera test, half-press focus in Video with Shutter records "
+                         "(port/docs/v0.5.2_shutter_focus_combined.md A5)")
     ap.add_argument("--boot-look", action="store_true",
                     help="With --release: add feature_boot_look (the saved look shows at boot without a first half-press; needs "
                          "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
@@ -1796,6 +1801,8 @@ def main():
         ap.error("--movie-s2-af needs --movie-s2 without --movie-s2-noaf")
     if args.movie_s2_tolerant and (not args.movie_s2 or args.movie_s2_noaf or args.movie_s2_af):
         ap.error("--movie-s2-tolerant needs --movie-s2 without --movie-s2-noaf and --movie-s2-af")
+    if args.movie_s2_focus and not args.movie_s2_tolerant:
+        ap.error("--movie-s2-focus needs --movie-s2-tolerant")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
     if args.myset_save and not args.myset_recall:

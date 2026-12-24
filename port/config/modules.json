@@ -841,6 +841,19 @@
       "hooks": [],
       "description": "Camera test (--movie-s2-tolerant): S2 received while the recorder is not ready yet is remembered and stock replays it; S2 is not refused for focus. Emulator-only."
     },
+    "feature_movie_s2_focus": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2_tolerant"
+      ],
+      "conflicts": [],
+      "sections": [
+        5
+      ],
+      "estimated_bytes": 1,
+      "hooks": [],
+      "description": "Camera test (--movie-s2-focus): half-press focuses in Video with Shutter records. Emulator-only."
+    },
     "feature_selftest": {
       "kind": "feature",
       "depends_on": [
