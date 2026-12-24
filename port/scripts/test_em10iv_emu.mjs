@@ -1213,7 +1213,7 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     }
     assert.deepEqual([...chosen].sort(), acts, 'every action must be selectable on Delete');
     for (const v of acts) for (const id of BF.ids[v]) assert.ok(drawn.has(id), `Delete picker must draw 0x${id.toString(16)}: ${[...drawn]}`);
-    const stale = [...STOCK_LABELS, 2782, 2783, 2784, 2785].filter((id) => drawn.has(id));
+    const stale = [767, 636, 2122, 796, 1063, 2782, 2783, 2784, 2785].filter((id) => drawn.has(id));
     assert.deepEqual(stale, [], 'no stock action label ids');
   });
   log('- English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS');
