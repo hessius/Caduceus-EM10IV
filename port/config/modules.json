@@ -839,6 +839,36 @@
       "hooks": [],
       "description": "Camera probe (--movie-s2-af): in Video with Shutter records, post the stock StartFocus on entering MOV_READY and EndFocus on leaving it. Emulator-only."
     },
+    "feature_movie_s2_tolerant": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2",
+        "feature_sec1_ext"
+      ],
+      "conflicts": [
+        "feature_movie_s2_noaf",
+        "feature_movie_s2_af"
+      ],
+      "sections": [
+        5
+      ],
+      "estimated_bytes": 50,
+      "hooks": [],
+      "description": "Camera test (--movie-s2-tolerant): S2 received while the recorder is not ready yet is remembered and stock replays it; S2 is not refused for focus. Emulator-only."
+    },
+    "feature_movie_s2_focus": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2_tolerant"
+      ],
+      "conflicts": [],
+      "sections": [
+        5
+      ],
+      "estimated_bytes": 1,
+      "hooks": [],
+      "description": "Camera test (--movie-s2-focus): half-press focuses in Video with Shutter records. Emulator-only."
+    },
     "feature_selftest": {
       "kind": "feature",
       "depends_on": [

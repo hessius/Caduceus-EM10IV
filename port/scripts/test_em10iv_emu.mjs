@@ -1541,6 +1541,84 @@ async function testMovieS2() {
   }
 }
 
+// Reliable shutter start in Video (opt-in feature_movie_s2_tolerant, A-start): patched bytes; the real MOV_READY
+// dispatcher run for every event id with and without the patch (stops at the case targets, no case body runs); n1/n2/n3
+// called in isolation on scratch objects; boot, Video standby and P live view. The CmpSts shooting sequence itself
+// does not run in om-emu, so starting a clip is a camera check.
+async function testMovieS2Tolerant() {
+  log('\n## 4e3. feature_movie_s2_tolerant (bytes, real table lookup, n1/n2/n3 in isolation, smoke; no recording)');
+  const EDITS = process.env.E140_MS2_EDITS || path.join(BUILD_DIR, 'movie_s2_tolerant/edits.json');
+  const edits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
+  if (!edits.some((e) => /n1\/n3\/n2/.test(e.why))) { log('- movie_s2_tolerant: SKIP (not in this recipe)'); return; }
+  const N1 = 0x60b8efb8, N3 = N1 + 23, N2 = N1 + 28, DISPATCH = 0x6090788b, HANDLED = 0x60907ba7, DEFAULT = 0x60907bab;
+  const TABLE = 0x60b1e140, FLAG = '0x61facd2c', hex = (v) => `0x${v.toString(16)}`;
+  const lookups = async (name, patches) => {
+    const out = [];
+    await withEmuSession(name, patches, {}, async (s) => {
+      s.step('wait:1500');
+      const tb = Buffer.from(s.step(`read:${hex(TABLE)}:512`).hex, 'hex');
+      const stops = [...new Set([...Array(64).keys()].map((i) => tb.readUInt32LE(i * 8 + 4)).concat([N1, DEFAULT]))];
+      for (let id = 282; id <= 1232; id++) {
+        const r = s.input({ type: 'debug', op: 'call', fn: hex(DISPATCH), regs: { d0: id, a0: 'scratch' }, scratch: 0x1000, frame: [0, 8],
+          stops: stops.map(hex) });
+        const d = r.debug || r;
+        assert.equal(d.end, 'stop', `${name}: dispatcher event ${id}: ${JSON.stringify(r).slice(0, 300)}`);
+        out.push(stops[d.stop.index]);
+      }
+    });
+    return out;
+  };
+  const stock = await lookups('ms2_tol_stock', []);
+  const got = await lookups('ms2_tol_lookup', [EDITS]);
+  assert.equal(stock[824 - 282], DEFAULT, 'stock: 824 is unhandled in MOV_READY');
+  const changed = got.map((t, i) => (t === stock[i] ? null : i + 282)).filter((x) => x !== null);
+  assert.deepEqual(changed, [824], 'only event 824 may resolve differently');
+  assert.equal(got[824 - 282], N1, 'event 824 reaches n1');
+
+  await withEmuSession('ms2_tol_code', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `ms2_tol ${x} failed`); return r; };
+    st('wait:1500');
+    for (const e of edits.filter((x) => /n1\/n3\/n2|^A[1-6] /.test(x.why))) {
+      assert.equal(st(`read:${e.addr}:${e.new.length / 2}`).hex, e.new, `patched bytes at ${e.addr}`);
+    }
+    const focus = edits.some((e) => /^A5 /.test(e.why));
+    assert.equal(st('read:0x60946e90:2').hex, focus ? '8001' : '8002', 'A5 only with feature_movie_s2_focus');
+    const word = (v) => `=${v}`;
+    for (const flag of [0, 1]) {
+      for (const seen of [0, 1]) {
+        const obj = 'scratch+0x1000', mem = [[FLAG, word(flag)], [`${obj}+0`, word(0)]];
+        const call = (fn, extra) => {
+          const r = s.input({ type: 'debug', op: 'call', fn: hex(fn), scratch: 0x2000, restore: true, ...extra });
+          const d = r.debug || r;
+          assert.ok(d.end, `ms2_tol call ${hex(fn)}: ${JSON.stringify(r).slice(0, 300)}`);
+          return d;
+        };
+        const obj236 = 'scratch+0x10ec', at236 = [obj236, 4], val = (d) => Buffer.from(d.reads[0].hex, 'hex').readUInt32LE(0);
+        const pre = [[FLAG, word(flag)], [obj236, word(seen)]];
+        for (const [fn, name] of [[N2, 'n2'], [N3, 'n3']]) {
+          const d = call(fn, { regs: { a0: 'scratch+0x1000' }, frame: [0, 12], mem: pre, read: [at236] });
+          const want = fn === N3 || !seen ? flag : 0;      // d0 != 0 (Z clear) = stock abort runs
+          assert.equal(d.end, 'return', `${name} returns with a clean stack`);
+          assert.equal(Number(d.regs.d0), want, `${name} flag=${flag} seen=${seen}: d0`);
+          assert.equal(Number(d.regs.psw) & 1, want === 0 ? 1 : 0, `${name}: Z flag`);
+          assert.equal(val(d), fn === N3 ? 0 : seen, `${name}: obj+236`);
+        }
+        const d = call(N1, { regs: { a2: 'scratch', d2: 0x1234 }, frame: [0, 4], stops: [hex(HANDLED)],
+          mem: [...pre, ['scratch+0xb10', word('scratch+0x1000')]], read: [at236] });
+        assert.equal(d.end, 'stop', 'n1 leaves through the handled exit');
+        assert.equal(val(d), flag ? 1 : seen, `n1 flag=${flag} seen=${seen}: obj+236`);
+        assert.equal(Number(d.regs.d2), 0x1234, 'n1 keeps d2');
+      }
+    }
+    for (const t of ['switch:mode_dial=4', 'wait:4000']) st(t);
+    st('SET:789=1');
+    for (const t of ['wait:300', 's1', 'wait:1500', 's2', 'wait:1500', 's1', 's2', 'wait:1500',
+      'switch:mode_dial=2', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:2000']) st(t);
+  });
+  log('- movie_s2_tolerant: PASS (bytes; A5 as the recipe says; dispatcher over events 282..1232: only 824 changes, to n1; '
+    + 'n1/n2/n3 with flag 0/1 and obj+236 0/1; boot, Video and P presses without a fault) (emulator-only)');
+}
+
 // Video half-press AF probe (opt-in feature_movie_s2_af): bytes as designed, and boot, Video standby (Shutter
 // records), P live view and REC press twice without a fault. The CmpSts sequence code never runs in om-emu, so the two
 // MOV_READY hooks are never executed here; AF behaviour is a camera check.
@@ -2759,6 +2837,7 @@ const TESTS = [
   ['testPlayName', testPlayName],
   ['testMovieS2', testMovieS2],
   ['testMovieS2Af', testMovieS2Af],
+  ['testMovieS2Tolerant', testMovieS2Tolerant],
   ['testFocusRing', testFocusRing],
   ['testEvIsoStep', testEvIsoStep],
   ['testLensInfo', testLensInfo],
