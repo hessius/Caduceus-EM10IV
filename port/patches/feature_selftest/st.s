@@ -10,6 +10,7 @@
 .equ P_LOOKS_PTR, 8
 .equ P_LOOKS_META, 12
 .equ P_ST_DONE, 255
+.equ P_BTN_LATCH, 252
 .equ BUF, 8192
 .equ RB, 4096                   /* read-back half; also the text limit */
 .equ RUN_OFF, 22                /* strlen("CADUCEUS SELFTEST RUN ") */
@@ -507,6 +508,22 @@ st_info:                          /* read only; neither line counts in RESULT */
     call st_puts,[],4
 .endif
 
+.if ENABLE_CA_INFO
+    /* CA state (screen open while the test runs) and btn_fn's press latch; read only */
+    mov  s_ca,a0
+    call st_puts,[],4
+    movhu (E140_CA_STATE_ADDR),d0
+    call st_hex8,[d2],8
+    mov  s_latch,a0
+    call st_puts,[],4
+    mov  (L_P,sp),a0
+    add  P_BTN_LATCH,a0
+    movbu (a0),d0
+    call st_hex8,[d2],8
+    mov  s_eol,a0
+    call st_puts,[],4
+.endif
+
 st_marks:
 .if ENABLE_CRASH_MARKS
     mov  0,d1                     /* slots with a record */
@@ -741,6 +758,10 @@ s_eq:     .asciz " = "
 .if ENABLE_MIX_INFO
 s_mix:    .asciz "INFO mix scale looks "
 s_mixb:   .asciz " build "
+.endif
+.if ENABLE_CA_INFO
+s_ca:     .asciz "INFO ca state "
+s_latch:  .asciz " latch "
 .endif
 .if ENABLE_CRASH_MARKS
 s_marks:  .asciz "INFO crash marks "

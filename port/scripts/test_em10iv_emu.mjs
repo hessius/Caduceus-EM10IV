@@ -639,6 +639,9 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       [...(BKT ? [`INFO bkt armed ${hex8(armed)}`] : []), ...(MYSET ? [`INFO myset set ${hex8(myset)}`] : [])], text);
     // state pointer, presses, refusal, written, result, live USB key (1 = no cable)
     assert.equal(lines.filter((l) => /^INFO shot( [0-9a-f]{8}){6}$/.test(l)).length, SHOT ? 1 : 0, text);
+    // CA state and btn_fn latch: only with feature_btn_fn, never counted
+    assert.equal(lines.filter((l) => /^INFO ca state 0000[0-9a-f]{4} latch 000000[0-9a-f]{2}$/.test(l)).length,
+      spec.modules.includes('feature_btn_fn') ? 1 : 0, text);
     // one line per checked setting, and RESULT counts exactly the PASS / FAIL lines
     assert.deepEqual(lines.filter((l) => /^(PASS|FAIL) sid /.test(l)).map((l) => parseInt(l.split(' ')[2], 16)), SIDS, text);
     const [, p, f] = lines.at(-1).match(/pass (\w+) fail (\w+)/);

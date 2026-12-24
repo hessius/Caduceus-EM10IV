@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 BASE = 0x60020020
 CA_GET_SETTING = 0x60CCC25C
 PROP_GETTER = 0x6005E96F                  # d0 key, d1 idx, a0 0; lock-free (feature_nf_look uses it)
+CA_STATE_ADDR = 0x61BFE2CC                # u16 CA state (CA object 0x61bfe220 + 172; docs/v0.5.2_buttons.md section 3)
 KEY_STATE = 0x60116927                    # d0 = 0x400: 1 = no USB cable (feature_screenshot asks it the same way)
 # sids whose setting getter returns a display code, not a list value: read the raw property (key, index 0) instead
 # 476 = property 0xddf1 holds the AE BKT frame count (the setting getter shows a code), 477 = step in 1/256 EV
@@ -115,6 +116,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "MIX_BUILD_MAX": 2 if "feature_mix_scale2" in selected else 1,
         "ENABLE_SHOT_INFO": int("feature_screenshot" in selected),
         "E140_KEY_STATE": KEY_STATE,
+        "ENABLE_CA_INFO": int("feature_btn_fn" in selected),
+        "E140_CA_STATE_ADDR": CA_STATE_ADDR,
         "SHOT_STP": helpers["load_module"]("feature_screenshot").STP,
     }
     asm = helpers["assemble_asm"]
@@ -169,7 +172,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         table = struct.pack("<I", len(rows)) + b"".join(struct.pack("<4I", *r) for r in rows)
         table = table.ljust(4 + 16 * TAB_MAX, b"\0")
         # worst case report: header + fixed lines + every range failing + sid lines + readback + RESULT
-        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60 + 2 * 32 + (48 if "feature_mix_scale" in selected else 0) + (66 if "feature_screenshot" in selected else 0)
+        worst = 110 + 60 + min(len(rows), MAX_FAIL) * 76 + 48 + 64 + len(checked) * 32 + 40 + 60 + 2 * 32 + (48 if "feature_mix_scale" in selected else 0) + (66 if "feature_screenshot" in selected else 0) + (40 if "feature_btn_fn" in selected else 0)
         if worst > TEXT_MAX:
             raise RuntimeError(f"feature_selftest: report could reach {worst} B")
         mine[0]["new"] = (linked[:tab - at] + table).hex()
