@@ -420,11 +420,18 @@ async function testMysetMenu() {
         go(['right', 'wait:300', 'down', 'down', 'right', 'wait:500', ...down, 'right', 'wait:500', 'up', 'wait:200']);
         assert.deepEqual(seen(['ok', 'wait:500'], 0x608200f3), [3], 'Yes on C4 requests bank 3');
       }
+      // a never-saved preset ("--"): Yes must request nothing and go back like No
+      const blank = (n % 4) + 1;
+      go(['right', 'wait:300', 'down', 'down', 'right', 'wait:500', ...Array(blank - 1).fill('down'), 'right', 'wait:500', 'up', 'wait:200']);
+      const ask = 0x60dd9705, tr = (() => { st(`trace:${ask},${0x608200f3}`); const h = ['ok', 'wait:500'].flatMap((t) => st(t).hits || []); st('trace:off'); return h; })();
+      assert.equal(tr.length, 1, `Yes on never-saved C${blank}: the confirm handler runs once and requests no bank`);
+      const back = seen(['down', 'up', 'wait:300'], STR);
+      assert.ok(back.includes(3148), 'back on Shooting Menu 1');
       assert.equal(st('wait:300').gui, 'SS_MENU/ID_ST_MENU');
       go(['menu', 'wait:1000', 's1', 's2', 'wait:500']);
     });
   }
-  log('- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing; S1/S2 ok)');
+  log('- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing, Yes on a never-saved preset nothing; S1/S2 ok)');
 }
 
 // #46 feature_myset_keep_btn: a preset leaves the button functions alone. Menu side: the stock apply steps (bank -> work bank ->

@@ -4,7 +4,8 @@ Stock E140 has the whole Olympus page (group 14 state 2: Reset / Assign to Custo
 transition reaches it. This module points the Shooting Menu 1 row at it and extends both sub-pages from C1..C3 to C1..C4
 (the C4 row record, Set/Reset picker (8,11) and confirm page (8,17) are stock and unlisted). Everything is written in place:
 the two row lists and the four 3-entry transition lists (ok1 = ok2 in stock) are shared, which frees the room for the
-4-entry {confirm sid, bank} table. One code byte changes: the loop limit of the confirm handler. port/docs/v0.5.2_myset_menu.md.
+4-entry {confirm sid, bank} table. The confirm handler
+is edited in place too: loop limit 4, and it checks the "saved" flag before it loads, so a "--" preset does nothing. port/docs/v0.5.2_myset_menu.md.
 """
 from __future__ import annotations
 
@@ -25,6 +26,36 @@ PAGES = (  # per tree: recall page {rows, n}, its stock rows, assign rows C1..C4
 SM1_TRANS = (0x6112E8F4, 0x6112E984)                                        # {1, 10003, 0, 8, 129, 0}
 SM1_TITLE = 0x6115ED08                                                      # {u32 10003, u16 4, u16 223 "Reset"}
 CONFIRM_REF, CONFIRM_TBL, CONFIRM_CMP = 0x60DD96FA, 0x6113640C, 0x60DD97E3   # add imm32,a2 / {27,0 28,1 29,2} / cmp 3,d1
+
+
+# Yes in the confirm handler: stock loads bank n first and only then reads flags 3000..3002 (into a 3-slot stack array).
+GUARD, GUARD_END, NO_PATH, SETTING_MANAGER = 0x60DD9705, 0x60DD9754, 0x60DD97E6, 0x607F2719
+GUARD_OLD = bytes.fromhex(
+    "dd1490a1ff0004" "f004" "f80204" "f8254c" "04" "f0f1"
+    "dd0290a1ff0004" "f008" "3f" "f82a08" "231c" "9d" "2cb80b" "f0f2"
+    "dded8fa1ff0004" "f008" "9d" "f82a08" "51" "2cb90b" "f0f2"
+    "ddda8fa1ff0004" "f008" "2cba0b" "f82a08" "9508" "f17d" "f0f2")
+ACTIVE_IDX = 0x60DD978B                                                     # asl2 d2 -> clr d2: the one flag is at (0,a3)
+
+
+def _guard() -> bytes:
+    """Read flag 3000 + bank first; not saved -> the path of "No"; saved -> stock load request."""
+    b = bytearray()
+
+    def mgr():
+        b.extend(b"\xdd" + struct.pack("<i", SETTING_MANAGER - (GUARD + len(b))) + b"\x00\x04")
+
+    b += bytes.fromhex("f80e04")                      # mov (4,a2),d3        bank
+    mgr()                                             # call setting_manager
+    b += bytes.fromhex("f008" "3f" "231c" "9d")       # mov (a0),a2; mov sp,a3; add 28,a3; mov a3,a1
+    b += bytes.fromhex("8c" "fac0b80b")               # mov d3,d0; add 3000,d0
+    b += bytes.fromhex("f82a08" "f0f2")               # mov (8,a2),a2; calls (a2)   get(sid, &flag)
+    b += bytes.fromhex("73" "a001" "c805")            # mov (a3),d0; cmp 1,d0; beq saved
+    b += b"\xcc" + struct.pack("<h", NO_PATH - (GUARD + len(b)))   # jmp No path
+    mgr()                                             # saved: call setting_manager
+    b += bytes.fromhex("f004" "8c" "f8254c" "04" "f0f1")   # mov (a0),a1; mov d3,d0; mov (76,a1),a1; clr d1; calls (a1)
+    b += b"\xca" + struct.pack("<b", GUARD_END - (GUARD + len(b)))   # bra on
+    return bytes(b) + b"\xcb" * (GUARD_END - GUARD - len(b))
 
 
 def _recs(state0: int, n: int) -> bytes:
@@ -79,4 +110,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(CONFIRM_REF, u32(CONFIRM_TBL), u32(BANKS), "recall confirm handler: 4-entry bank table")
     need(CONFIRM_TBL, u32(27, 0, 28, 1, 29, 2), "stock confirm table")
     put(CONFIRM_CMP, b"\xa5\x03", b"\xa5\x04", "recall confirm handler: loop limit 3 -> 4")
+    put(GUARD, GUARD_OLD, _guard(), "recall confirm handler: a never-saved preset does nothing (flag check before the load)")
+    put(ACTIVE_IDX, b"\x56", b"\x08", "recall confirm handler: later flag test uses the one flag read above")
     return {"name": "feature_myset_menu", "edits": edits, "allowlisted_sites": allow, "symbols": {}}
