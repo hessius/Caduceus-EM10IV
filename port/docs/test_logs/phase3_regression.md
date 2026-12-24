@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-24T16:36:35.325Z
+**Date:** 2026-12-24T20:05:13.769Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: fdf9a61d7b37f3c6be5924cda20cea1693be634b84e68404f41e7eb6d016afa0
-- Build 2 SHA256SUMS hash: fdf9a61d7b37f3c6be5924cda20cea1693be634b84e68404f41e7eb6d016afa0
+- Build 1 SHA256SUMS hash: 16ad5c15184d62ac58d6db6128cbb7078c27daab75285f330a6de301f5af11b0
+- Build 2 SHA256SUMS hash: 16ad5c15184d62ac58d6db6128cbb7078c27daab75285f330a6de301f5af11b0
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 71 targets (PASS)
-- clr aN instructions: 0 (PASS across 71 targets)
-- OE re-parse & checksum: PASS across 71 targets
+- Inter-section gap bytes: 0 across all 74 targets (PASS)
+- clr aN instructions: 0 (PASS across 74 targets)
+- OE re-parse & checksum: PASS across 74 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -52,6 +52,9 @@ Generating canonical LOOKS.BIN fixtures...
 ## 4e2. feature_movie_s2_af (Video half-press AF probe; bytes + smoke only, hooks do not run in om-emu)
 - movie_s2_af: PASS (hook/trampoline bytes; boot, Video standby with Shutter records, S1/S2/REC twice, P live view: no fault) (emulator-only)
 
+## 4e3. feature_movie_s2_tolerant (bytes, real table lookup, n1/n2/n3 in isolation, smoke; no recording)
+- movie_s2_tolerant: PASS (bytes; A5 as the recipe says; dispatcher over events 282..1232: only 824 changes, to n1; n1/n2/n3 with flag 0/1 and obj+236 0/1; boot, Video and P presses without a fault) (emulator-only)
+
 ## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
 - focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
 
@@ -63,6 +66,9 @@ Generating canonical LOOKS.BIN fixtures...
 
 ## 4g. feature_peaking_page (#145: Peaking page, rows 566/756/757)
 - peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)
+
+## 4h. feature_myset_menu (#46: MySet presets in Shooting Menu 1)
+- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing; S1/S2 ok)
 
 ## 4h. feature_nf_look (#146: per-look Noise Filter row, capture getter site 0x602b7141)
   [PASS] bytes: sid 879 -> 0xF5F1[12], validator [0..4], state 0x18d -> popup 0x78, site 0x602b7141 -> gate 0x602100f6 -> nf_get 0x6122af00
@@ -403,7 +409,7 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 697 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 739 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 754 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
@@ -469,8 +475,8 @@ verify_lv_bloom_emu: PASS (emulator-only)
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
   [PASS] values: every button keeps all its stock choices, plus the new one before Off
-  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
+  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
@@ -501,6 +507,7 @@ verify_lv_bloom_emu: PASS (emulator-only)
 - feature_ev_iso_step (#145: Custom Menu D1 EV Step row, setting:64 changes and back, menu + S1/S2): **PASS**
 - feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**
 - feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**
+- feature_myset_menu (#46: Reset / Custom Modes page, Assign / Recall C1..C4): **PASS**
 - feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)
 - feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)
 - feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**

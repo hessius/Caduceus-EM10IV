@@ -448,6 +448,30 @@
 | `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
+### Target `myset_menu` (feature_myset_menu)
+- **Package:** `firmware/builds/myset_menu/E140_myset_menu.pkg.bin` (`26,214,400` B, SHA-256 `e9d41939841f68691a0c4a66f9b285d0b5f0f5ca33bed27eb7d33da4dbad297f`)
+- **Edits:** `15` spans, `51` bytes modified in `0x100` (`0` B in proven section tails, `404` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x6112e900..0x6112e908` | 8 | 2 | `allowlisted_hook_or_data` | myset_menu: Shooting Menu 1 Reset row -> page (14,2) Reset / Custom Modes |
+| `0x6112e990..0x6112e998` | 8 | 2 | `allowlisted_hook_or_data` | myset_menu: Shooting Menu 1 Reset row -> page (14,2) Reset / Custom Modes |
+| `0x6115ed0e..0x6115ed10` | 2 | 2 | `allowlisted_hook_or_data` | myset_menu: row title -> stock string 3148 Reset / Custom Modes |
+| `0x61136baa..0x61136bb6` | 12 | 3 | `allowlisted_hook_or_data` | myset_menu: shared row list C1..C4 (assign + recall) |
+| `0x611372b4..0x611372c0` | 12 | 1 | `allowlisted_hook_or_data` | myset_menu: row list record mode 0: 4 rows |
+| `0x61137260..0x6113726c` | 12 | 2 | `allowlisted_hook_or_data` | myset_menu: row list record mode 1: 4 rows |
+| `0x6112cbfc..0x6112cd1c` | 288 | 20 | `allowlisted_hook_or_data` | myset_menu: transitions C1..C4 (assign, recall) + {confirm sid, bank} x 4 |
+| `0x61132544..0x61132554` | 16 | 4 | `allowlisted_hook_or_data` | myset_menu: assign page: 4 transitions |
+| `0x61132568..0x61132578` | 16 | 4 | `allowlisted_hook_or_data` | myset_menu: recall page: 4 transitions |
+| `0x611a480c..0x611a4814` | 8 | 2 | `allowlisted_hook_or_data` | myset_menu: recall page uses the C1..C4 rows of the assign page (shows Set / --) |
+| `0x6119fac8..0x6119facc` | 4 | 1 | `allowlisted_hook_or_data` | myset_menu: C4 value labels = C3 (-- instead of No Data) |
+| `0x611b14a4..0x611b14ac` | 8 | 3 | `allowlisted_hook_or_data` | myset_menu: recall page uses the C1..C4 rows of the assign page (shows Set / --) |
+| `0x611ac700..0x611ac704` | 4 | 1 | `allowlisted_hook_or_data` | myset_menu: C4 value labels = C3 (-- instead of No Data) |
+| `0x60dd96fa..0x60dd96fe` | 4 | 3 | `allowlisted_hook_or_data` | myset_menu: recall confirm handler: 4-entry bank table |
+| `0x60dd97e3..0x60dd97e5` | 2 | 1 | `allowlisted_hook_or_data` | myset_menu: recall confirm handler: loop limit 3 -> 4 |
+
 ### Target `selftest` (feature_sec1_ext, feature_sd_loader, feature_selftest)
 - **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `fb35140d9193cd50270393f6dc3f80d6682c896d85117e2e290f2540d2fc142b`)
 - **Edits:** `6` spans, `8095` bytes modified in `0x100` (`8131` B in proven section tails, `12` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
