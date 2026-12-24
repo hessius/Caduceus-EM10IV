@@ -1515,20 +1515,29 @@ _shoot:
 	.type	_shot_key, @function
 _shot_key:
 	movm [d2,d3,a2],(sp)
-	add -12,sp
+	add -20,sp
 	mov d0,d2
 	movbu (1643847153),d0
-	mov d0,a2
+	mov d0,(12,sp)
 	mov d2,d0
 	lsr 24,d0
 	cmp 2,d0
 	bne .L291
 	mov 1024,d0
 	call _fw_key,[],0
+	mov (SH_STP),a2
+	mov 0,d1
 	cmp 1,d0
+	beq .L320
+	mov 1,d1
+.L320:
+	mov d1,(16,sp)
+	cmp 0,d1
 	beq .L292
-	mov 1,d0
-	mov d0,(_ST+8)
+	mov (4,a2),d0
+	cmp 0,d0
+	beq .L292
+	mov d1,(8,a2)
 .L292:
 	mov d2,d1
 	exthu d1
@@ -1553,38 +1562,55 @@ _shot_key:
 	clr d0
 	jmp .L290
 .L316:
+	mov d2,d0
+	lsr 16,d0
+	cmp 512,d0
+	bne .L321
+	mov (80,a2),d0
+	inc d0
+	mov d0,(80,a2)
+.L321:
 	mov (1643803900),d0
 	add -15,d0
 	cmp 4,d0
 	bhi .L297
-	mov a2,d0
+	mov (12,sp),d0
 	extbu d0
 	cmp 6,d0
 	beq .L297
 	cmp 17,d0
+	beq .L297
+	lsr 16,d2
+	cmp 512,d2
 	bne .L291
+	mov 1,d0
+	mov d0,(84,a2)
+	jmp .L291
 .L297:
 	lsr 16,d2
 	cmp 512,d2
 	bne .L298
-	mov _ST,a2
+	mov 2,d1
 	mov (4,a2),d0
-	mov (8,a2),d1
-	or d1,d0
-	beq .L299
-.L298:
-	mov 1,d0
-	jmp .L290
-.L299:
+	cmp 0,d0
+	bne .L322
+	mov 3,d1
+	mov (16,sp),d0
+	cmp 0,d0
+	bne .L322
+	mov d0,(8,a2)
 	mov (12,a2),d0
 	cmp 0,d0
 	bne .L300
 	mov 16384,d0
 	call _fw_malloc,[],0
 	mov a0,(12,a2)
+	mov 4,d1
 	cmp 0,a0
-	beq .L298
+	beq .L322
 .L300:
+	mov 0,d0
+	mov d0,(84,a2)
 	mov (a2),d0
 	cmp 0,d0
 	ble .L301
@@ -1598,8 +1624,9 @@ _shot_key:
 	bne .L302
 	mov 16384,d0
 	call _fw_malloc,[],0
+	mov 5,d1
 	cmp 0,a0
-	beq .L298
+	beq .L322
 	mov a0,(16,a2)
 	mov 6207,d0
 	add a0,d0
@@ -1626,9 +1653,13 @@ _shot_key:
 	bgt .L298
 	clr d0
 	mov d0,(4,a2)
-	jmp .L298
+	mov 6,d1
+.L322:
+	mov d1,(84,a2)
+.L298:
+	mov 1,d0
 .L290:
-	ret [d2,d3,a2],24
+	ret [d2,d3,a2],32
 	.size	_shot_key, .-_shot_key
 	.section	.text.shot_task,"ax",@progbits
 	.global _shot_task

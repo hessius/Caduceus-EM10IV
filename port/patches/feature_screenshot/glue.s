@@ -9,31 +9,36 @@ sh_hook:
     exthu d0
     cmp  0,d0
     beq  2f
-    movbu (SH_READY),d1             /* first event since the start: clear the state */
-    cmp  0,d1
-    bne  4f
-    mov  _ST,a0
-    mov  ST_WORDS,a1
-3:  mov  d1,(a0)
-    add  4,a0
-    add  -1,a1
-    cmp  0,a1
+    add  -16,sp                     /* the event is at (32,sp) now; (4..11,sp) are left to callees */
+    mov  d0,(12,sp)
+    mov  (SH_STP),a0                /* first key event since the start: the state, zeroed */
+    cmp  0,a0
+    bne  5f
+    mov  SH_LEN,d0
+    call E140_fw_malloc,[],4
+    cmp  0,a0
+    beq  6f                         /* no memory: the event stays the camera's */
+    mov  a0,a1
+    mov  SH_WORDS,d1
+    clr  d0
+3:  mov  d0,(a1)
+    add  4,a1
+    add  -1,d1
     bne  3b
-    mov  1,d1
-    movbu d1,(SH_READY)
-4:  mov  d0,d1
-    mov  (16,sp),d0
-    add  -8,sp
-    mov  d1,(4,sp)
+    mov  a0,(SH_STP)
+5:  mov  (32,sp),d0
     mov  _shot_key,a0
     calls (a0)
     mov  d0,d1
-    mov  (4,sp),d0
-    add  8,sp
+    mov  (12,sp),d0
+    add  16,sp
     cmp  0,d1
     beq  2f
     clr  d0
 2:  jmp  E140_KEY_RESUME
+6:  mov  (12,sp),d0
+    add  16,sp
+    jmp  E140_KEY_RESUME
 
 _fw_open:
     mov  d0,a0

@@ -5,8 +5,8 @@
  * them together line by line and writes the file. The copy goes into the first block of the camera's own picture memory,
  * borrowed through the camera's own calls and only while nothing else that is laid over it is in use. In playback, or when
  * the block is in use, the layers are read straight from the display's memory; nothing is borrowed then.
- * Nothing is written while a USB cable is in, or later in a power-on in which one was seen: the camera's idea of the card
- * may then be out of date.
+ * Nothing is written while a USB cable is in (asked at each press), and a file being written is given up when a key event
+ * sees one: the camera's idea of the card may then be out of date.
  *
  * Method, and the rules for the borrowed block: fenykl (sdk/lib/shot.c, shot_pix.c), MIT License, Copyright (c) 2026 Josef
  * Gajdusek, by way of Caduceus for the E-M10 Mark II. The idea of the button function and of drawing the second picture
@@ -97,8 +97,13 @@ struct state {
 	u8 *row;			/* one line of the picture */
 	u8 *pal;			/* 3 x 128 entries, alpha 0..32 */
 	struct plane *plane;		/* six */
+	u32 presses, refused;		/* for the self-test: presses of a Screenshot button, why the last was refused */
 };
+/* ST is at a run-time address: sh_hook (glue.s) allocates and zeroes it and keeps its address at SH_STP, and patch.py
+ * (through_pointer) rewrites each access of the compiled code. shot_key in shot.gen.s was edited by hand along with this
+ * file (no compiler at hand, 2026-12-24); regen.sh gives an equivalent one. */
 extern struct state ST;
+enum { R_NONE, R_MOVIE, R_BUSY, R_USB, R_BUF, R_STACK, R_TASK };
 
 struct key { u16 code, prop, element; };
 static const struct key keys[4] = {		/* the buttons of this camera that a function can be given to, but the arrows */
@@ -122,25 +127,44 @@ static int movie(void)
 int shot_key(u32 event)
 {
 	const struct key *k;
-	u32 mem, super = R8(GUI_SUPER);
+	u32 mem, usb, press, super = R8(GUI_SUPER);
 
 	if (event >> 24 != 2)
 		return 0;
-	if (fw_key(KEY_USB) != 1)
-		ST.usb_seen = 1;
+	usb = fw_key(KEY_USB) != 1;
+	if (usb && ST.busy)
+		ST.usb_seen = 1;		/* gives up the file being written */
 	for (k = keys; k->code != (event & 0xFFFF); k++)
 		if (k == keys + 3)
 			return 0;
 	if ((fw_prop(k->prop, k->element) & 0xFFFF) != FUNC_ID)
 		return 0;
-	if (movie() && super != SS_PLAY && super != SS_MENU)
+	press = event >> 16 == EV_KEY;
+	if (press)
+		ST.presses++;
+	if (movie() && super != SS_PLAY && super != SS_MENU) {
+		if (press)
+			ST.refused = R_MOVIE;
 		return 0;
-	if (event >> 16 != EV_KEY || ST.busy || ST.usb_seen)
+	}
+	if (!press)
 		return 1;
+	if (ST.busy) {
+		ST.refused = R_BUSY;
+		return 1;
+	}
+	if (usb) {
+		ST.refused = R_USB;
+		return 1;
+	}
+	ST.usb_seen = 0;
 	if (!ST.buf)
 		ST.buf = (u32)fw_malloc(BUF_SIZE);
-	if (!ST.buf)
+	if (!ST.buf) {
+		ST.refused = R_BUF;
 		return 1;
+	}
+	ST.refused = R_NONE;
 	if (ST.task > 0) {
 		ST.busy = 1;
 		fw_wake(ST.task);
@@ -148,8 +172,10 @@ int shot_key(u32 event)
 	}
 	if (!ST.row) {			/* stack, then our lines and colors: used by the CPU only, so through the cache */
 		mem = (u32)fw_malloc(BUF_SIZE);
-		if (!mem)
+		if (!mem) {
+			ST.refused = R_STACK;
 			return 1;
+		}
 		ST.next = mem;		/* until the task runs */
 		mem = CACHED((mem + STACK_SIZE + 63) & ~63u);
 		ST.line = (u32 *)mem;
@@ -159,8 +185,10 @@ int shot_key(u32 event)
 	}
 	ST.busy = 1;			/* before the task starts */
 	ST.task = fw_task(ST.next, STACK_SIZE);
-	if (ST.task <= 0)
+	if (ST.task <= 0) {
 		ST.busy = 0;
+		ST.refused = R_TASK;
+	}
 	return 1;
 }
 

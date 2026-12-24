@@ -24,12 +24,11 @@ SITE, SITE_OLD, RESUME = 0x602D70B4, "dd5c4103008008", 0x602D70BB          # cal
 # Fixed room in the Sec 6 extension (module_layout.SEC6_EXT_WINDOWS); what does not fit goes to the relocation window.
 WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x6122A000),
            (0x61224D80, 0x61224F00))
-# State in RAM, never in the loaded image (v0.5.2-test1 crashed on such a store, docs/v0.5.2_buttons.md): uncached, 0x4c bytes
-# behind feature_crash_log's record and guard word (0xa2ae8100..0xa2aea5b8), in the same range no stock code refers to
-# (docs/crash_log.md section 7). That RAM is not cleared at a start, so sh_hook clears it when READY is still 0; READY is in
-# the .bss gap of feature_lens_corr's switch, which the camera clears at every start.
-STATE_AT, STATE_LEN = 0xA2AEA600, 0x50
-READY = 0xA2682CD9
+# State: 0x58 B from fw_malloc, allocated and zeroed by sh_hook at the first key event of a power-on. Only its address is at a
+# fixed place: STP, a 4 B pad of the main .bss (cleared at every start) below the lens context buffer, behind
+# feature_lens_corr's switch. (A state at the fixed 0xa2aea600 is the suspect of the camera fail, docs/v0.5.2_screenshot_s1.md.)
+STP, STATE_LEN = 0xA2682CDC, 0x58
+
 
 # Stock calls that take and return their values as the C compiler does: name -> address, saved registers, frame.
 CALLS = {
@@ -41,8 +40,33 @@ CALLS = {
 }
 
 
+def through_pointer(c: str) -> str:
+    """shot.c and the compiler see the state as the object _ST; its address is only known at run time (at SH_STP). Each
+    access goes through that pointer. mov and movm leave the flags alone; the one `add` follows code with no live flags."""
+    def one(m):
+        a, b = m.group(1), m.group(2)
+        src, dst = (re.fullmatch(r"\(_ST(?:\+(\d+))?\)", x) for x in (a, b))
+        if src:                                                    # load
+            n, r = src.group(1) or 0, b
+            if r.startswith("a"):
+                return f"\tmov (SH_STP),{r}\n\tmov ({n},{r}),{r}"
+            return f"\tmovm [a2],(sp)\n\tmov (SH_STP),a2\n\tmov ({n},a2),{r}\n\tmovm (sp),[a2]"
+        if dst:                                                    # store
+            n, t = dst.group(1) or 0, "a3" if a == "a2" else "a2"
+            return f"\tmovm [{t}],(sp)\n\tmov (SH_STP),{t}\n\tmov {a},({n},{t})\n\tmovm (sp),[{t}]"
+        addr = re.fullmatch(r"_ST(?:\+(\d+))?", a)                  # address
+        if not addr:
+            raise RuntimeError(f"feature_screenshot: unknown use of the state: {m.group(0)}")
+        return f"\tmov (SH_STP),{b}" + (f"\n\tadd {addr.group(1)},{b}" if addr.group(1) else "")
+    c = re.sub(r"^\tmov ((?:\(_ST[^)]*\)|_ST[^,]*|[ad]\d)),(\S+)$",
+               lambda m: one(m) if "_ST" in m.group(0) else m.group(0), c, flags=re.M)
+    if re.search(r"\b_ST\b", c):
+        raise RuntimeError("feature_screenshot: a use of the state is left")
+    return c
+
+
 def source() -> str:
-    c = (HERE / "shot.gen.s").read_text()
+    c = through_pointer((HERE / "shot.gen.s").read_text())
     for name, (_, regs, frame) in CALLS.items():
         c, n = re.subn(rf"\bcall _{name},\[\],0", f"call E140_{name},[{regs}],{frame}", c)
         if not n:
@@ -87,13 +111,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # ---- code: each function is a section of its own; largest first into the first room it fits ----
     src = source()
     names = [n for n in dict.fromkeys(re.findall(r"^\s*\.section\s+(\.sh_[\w.]+|\.rodata)", src, re.M))]
-    syms = {"_ST": STATE_AT, "ST_WORDS": STATE_LEN // 4, "SH_READY": READY, "E140_KEY_RESUME": RESUME, **stock_symbols(cfg),
+    syms = {"SH_STP": STP, "SH_LEN": STATE_LEN, "SH_WORDS": STATE_LEN // 4, "E140_KEY_RESUME": RESUME, **stock_symbols(cfg),
             **{f"E140_{n}": a for n, (a, _, _) in CALLS.items()}}
     probe = {n: (0x61300000 + 0x1000 * i, 0x61301000 + 0x1000 * i) for i, n in enumerate(names)}
     sized, _ = helpers["assemble_multi_asm"](src, regions=probe, syms=syms, audit=False)
     room = [list(w) for w in WINDOWS]
     regions = {}
-    for n in sorted(names, key=lambda n: -len(sized[n])):
+    # the hook's own code goes first, into a window: the section gate leads there, and a jump from the Section 1 extension on
+    # into the Section 6 code would be a way past the gate (section_gate's reach audit refuses it)
+    for n in sorted(names, key=lambda n: (n != ".sh_glue", -len(sized[n]))):
         size, align = len(sized[n]), 4 if n == ".rodata" else 1          # code needs no alignment
         for w in room:
             lo = w[0] + align - 1 & -align
@@ -128,4 +154,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         helpers["load_module"]("feature_lens_corr").value_lists(at, patch, [LIST_ENTRY], helpers["selected_modules"])
 
     return {"name": "feature_screenshot", "edits": edits, "allowlisted_sites": allow,
-            "symbols": {"shot_state": hex(STATE_AT), "shot_key": hex(sym["_shot_key"]), "shot_task": hex(sym["_shot_task"])}}
+            "symbols": {"shot_state_ptr": hex(STP), "shot_key": hex(sym["_shot_key"]), "shot_task": hex(sym["_shot_task"])}}
