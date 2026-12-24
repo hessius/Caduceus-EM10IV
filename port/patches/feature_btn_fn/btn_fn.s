@@ -22,7 +22,8 @@
  * patch.py; count from P, set by sd_loader from LOOKS.BIN, read only). No LOOKS.BIN: stock.
  * Self-test now (0x7C0C, feature_selftest): clears P+255 and P+28, so sd_loader's next app event runs the self-test
  * again (SELFTEST.TXT). Acts in every CA state (.Lother / .Lopen); refused in the movie states 0x5301..0x5306
- * (recording and its substates, analysis/guess); in playback (0x30xx) the press also goes on to stock (Delete erases).
+ * (recording and its substates, analysis/guess). Playback keys do not reach ca_dispatch in om-emu (emulator-only);
+ * should one in 0x30xx get here, the press also goes on to stock (Delete erases).
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
  * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
  */
