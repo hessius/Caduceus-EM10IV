@@ -427,6 +427,37 @@ async function testMysetMenu() {
   log('- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing; S1/S2 ok)');
 }
 
+// #46 feature_myset_keep_btn: a preset leaves the button functions alone. Menu side: the stock apply steps (bank -> work bank ->
+// current settings) for a saved and a never-saved slot. Button side: a real Myset1 press on REC (needs feature_btn_fn +
+// feature_myset_recall, so only with E140_MYSET_MENU_EDITS pointing at a release recipe).
+async function testMysetKeepBtn() {
+  log('\n## 4i. feature_myset_keep_btn (#46: presets leave the button functions alone)');
+  const EDITS = process.env.E140_MYSET_MENU_EDITS || path.join(BUILD_DIR, 'myset_menu/edits.json');
+  const BTN = [47, 48, 49, 572, 573], full = fs.readFileSync(EDITS, 'utf8').includes('feature_myset_recall');
+  for (const how of ['menu saved', 'menu never saved', ...(full ? ['button'] : [])]) {
+    await withEmuSession(`myset_keep_btn_${how}`, [EDITS], {}, async (s) => {
+      const st = (t) => { const r = s.step(t); assert.equal(r.ok, true, `myset_keep_btn ${t} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const call = (fn, regs, frame) => { const r = s.input({ type: 'debug', op: 'call', fn, regs, frame, limit: 50000000 }); assert.ok(r.debug?.ok, `call ${fn.toString(16)}`); return r.debug; };
+      const cur = (n) => (how === 'button' ? st(`setting:${n}`).setting.value : parseInt(call(0x602dae6e, { d0: n }, [0, 4]).regs.d0, 16) & 0xffff);
+      st('wait:3000'); st('write:0x60ccb23d=ca');   // key-state condition, as in testBtnFn part 10
+      st('SET:270=3'); st('wait:500');
+      for (const n of [1, 5]) call(0x602c3338, { d0: n }, [0x40, 8]);
+      st('wait:500'); st('SET:270=1');
+      if (full) { st('SET:48=3470'); st('SET:49=85'); st('SET:572=84'); } else { st('SET:48=34'); st('SET:49=44'); }
+      st('wait:500');
+      const before = BTN.map(cur);
+      if (how === 'button') for (const k of ['rec:down', 'wait:600', 'rec:up', 'wait:3000']) st(k);
+      else {
+        const slot = how === 'menu saved' ? 1 : 2;
+        call(0x602dad70, { d0: slot }, [0xc0, 12]); call(0x602c8951, { d0: slot, d1: 3, a0: 0 }, [0xf0, 44]);
+      }
+      if (how !== 'menu never saved') assert.equal(cur(270), 3, `${how}: the preset is applied (aspect)`);
+      assert.deepEqual(BTN.map(cur), before, `${how}: button functions unchanged`);
+    });
+  }
+  log(`- myset_keep_btn: PASS (sids ${BTN} unchanged by a saved and a never-saved preset, menu side${full ? ' and button side' : ''}; aspect restored)`);
+}
+
 // #145 feature_peaking_page: the Peaking Color row transitions (CM list B/C, 2 x 8 B) open screen (14,84) = page kind 0x72
 // (Peaking Color / Highlight Intensity / Image Brightness Adj., strings 2550/2555/2559) instead of the colour picker.
 // Note: the page has no ok2 list, so OK on a page row goes back; RIGHT opens the row's picker (om-emu).
@@ -2885,6 +2916,7 @@ const TESTS = [
   ['testLensInfo', testLensInfo],
   ['testPeakingPage', testPeakingPage],
   ['testMysetMenu', testMysetMenu],
+  ['testMysetKeepBtn', testMysetKeepBtn],
   ['testNfLook', testNfLook],
   ['testAeBkt', testAeBkt],
   ['testBtnFn', testBtnFn],
@@ -2966,6 +2998,7 @@ async function main() {
     log('- feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**');
     log('- feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**');
     log('- feature_myset_menu (#46: Reset / Custom Modes page, Assign / Recall C1..C4): **PASS**');
+    log('- feature_myset_keep_btn (#46: presets leave the button functions alone): **PASS**');
     log('- feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)');
     log('- feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)');
     log('- feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**');

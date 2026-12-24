@@ -249,6 +249,11 @@
       "only_with": "feature_lens_info",
       "extra_sites": [{"site": "0x61145024", "length": 36}, {"site": "0x61162664", "length": 36}, {"site": "0x6112f434", "length": 24}, {"site": "0x6112f53c", "length": 24}]
     },
+    "myset_keep_btn_sites": {
+      "note": "#46 feature_myset_keep_btn: MySet sid lists for slots 1..4 (1198 x u16) and 5..8 (1197 x u16), button function entries only",
+      "only_with": "feature_myset_keep_btn",
+      "extra_sites": [{"site": "0x604af55e", "length": 16}, {"site": "0x604af626", "length": 2}, {"site": "0x604af87a", "length": 6}, {"site": "0x604afc84", "length": 4}, {"site": "0x604afc8a", "length": 2}, {"site": "0x604afc8e", "length": 2}, {"site": "0x604afebc", "length": 16}, {"site": "0x604aff86", "length": 2}, {"site": "0x604b01dc", "length": 6}, {"site": "0x604b05e0", "length": 4}, {"site": "0x604b05e6", "length": 2}, {"site": "0x604b05ea", "length": 2}]
+    },
     "myset_menu_sites": {
       "note": "#46 feature_myset_menu: Shooting Menu 1 Reset row -> page (14,2), C1..C4 lists / transitions / rows, confirm handler table + limit (port/docs/v0.5.2_myset_menu.md)",
       "only_with": "feature_myset_menu",

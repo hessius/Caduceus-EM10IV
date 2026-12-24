@@ -923,6 +923,15 @@
       "hooks": [],
       "description": "#46 (--myset-menu, opt-in): Shooting Menu 1 Reset row opens the dormant stock page Reset / Custom Modes; Assign / Recall pages extended to C1..C4. In-place edits only, one code byte (port/docs/v0.5.2_myset_menu.md)."
     },
+    "feature_myset_keep_btn": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "#46 (on with --myset-recall / --myset-menu): button function sids taken out of the two stock MySet sid lists, so saving / recalling a preset leaves the buttons alone. In-place data edits (port/docs/v0.5.2_myset_menu.md)."
+    },
     "feature_myset_save": {
       "kind": "feature",
       "depends_on": [
