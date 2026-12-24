@@ -69,9 +69,11 @@ def main() -> int:
         ("v2 v0.5.0 defaults + panapring", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "panapring"], "feature_panapring"),
+        # v0.5.2: the screenshot module (heap state, refusal codes) no longer fits the Sec 6 window alone; with
+        # it on, the Section 1 extension is needed (every v0.5.2 recipe has it; without it the build refuses)
         ("v2 v0.5.0 defaults + screenshot", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
-          "movie_still_fx", "crash_log", "border", "exif_name", "screenshot"], "feature_screenshot"),
+          "movie_still_fx", "crash_log", "border", "exif_name", "sec1_ext", "screenshot"], "feature_screenshot"),
         ("v2 v0.5.0 defaults + lens_corr", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "lens_corr"], "feature_lens_corr"),

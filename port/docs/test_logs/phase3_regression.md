@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-24T06:40:16.529Z
+**Date:** 2026-12-24T16:36:35.325Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 3a9ec1f4488f8b29eaa553ab80e4b79e4f3d47963ae08afd1c316e18c3909f11
-- Build 2 SHA256SUMS hash: 3a9ec1f4488f8b29eaa553ab80e4b79e4f3d47963ae08afd1c316e18c3909f11
+- Build 1 SHA256SUMS hash: fdf9a61d7b37f3c6be5924cda20cea1693be634b84e68404f41e7eb6d016afa0
+- Build 2 SHA256SUMS hash: fdf9a61d7b37f3c6be5924cda20cea1693be634b84e68404f41e7eb6d016afa0
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 69 targets (PASS)
-- clr aN instructions: 0 (PASS across 69 targets)
-- OE re-parse & checksum: PASS across 69 targets
+- Inter-section gap bytes: 0 across all 71 targets (PASS)
+- clr aN instructions: 0 (PASS across 71 targets)
+- OE re-parse & checksum: PASS across 71 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -97,6 +97,7 @@ Generating canonical LOOKS.BIN fixtures...
 - test2 actions: Border on ART only (P / Video pass to stock), default 10, previous style in 0xF5F1[14]; Log restores any previous look (7, 8, 21, 0, 5), Video only: PASS
 - English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
+- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
 ## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)
@@ -177,6 +178,7 @@ RESULT pass 00000015 fail 00000000
 - **feature_sd_loader: PASS** (9/9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent check)
 
 ## feature_boot_look (--boot-look: saved look at boot without a first press)
+- **feature_boot_refresh: PASS** (one post after the boot load, swallowed by bf_dispatch, ART look set away and back once; Natural: no set; no / bad LOOKS.BIN: no post) (emulator-only)
 - **feature_boot_look: PASS** (stock site without the flag; jmp + trampoline with it; bp_send with READY loads LOOKS.BIN without a key, without READY posts nothing; 64 posts no hang) (emulator-only)
 
 ## 7. Stage 5: feature_film_sims (Direct MN10300 Verifier + End-to-End Session)
@@ -393,7 +395,7 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 577 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 579 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
@@ -466,9 +468,9 @@ verify_lv_bloom_emu: PASS (emulator-only)
 
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
-  [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
-  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] values: every button keeps all its stock choices, plus the new one before Off
+  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
+  [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
@@ -484,10 +486,10 @@ verify_lv_bloom_emu: PASS (emulator-only)
   [PASS] stack: less than half of the 6 KB stack is used
   [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
   [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] delete_scp: Lens Corr. on Delete and SCP flips once per press, and does nothing in Video mode
   [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] delete_scp: Lens Corr. on Delete and SCP flips once per press, in Video mode too
   [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
-  [PASS] memory: state RAM and ready byte untouched by the stock firmware; junk there is cleared by the first key event; nothing is written into the image
+  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1bd6bc0); nothing is written into the image
 - **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)
 
 ## Summary
