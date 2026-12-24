@@ -687,7 +687,8 @@ _save:
 	mov (_ST+12),d2
 	add 63,d2
 	and -64,d2
-	mov (_ST+88),a2			/* hand edit: ST.base + BLOCK_FILE */
+	/* hand edit: ST.base + BLOCK_FILE */
+	mov (_ST+88),a2
 	add 16777216,a2
 .L129:
 	cmp a3,a2
@@ -978,7 +979,8 @@ _copy_all.constprop.0:
 	add 63,d0
 	and -64,d0
 	mov d0,(48,sp)
-	mov (_ST+88),d3			/* hand edit: copy_all(ST.base) */
+	/* hand edit: copy_all(ST.base) */
+	mov (_ST+88),d3
 	mov d3,(40,sp)
 	clr d2
 .L187:
@@ -1179,7 +1181,8 @@ _head:
 	clr d0
 	call _put,[],0
 	call _chunk_end,[],0
-	mov 422,d0			/* hand edit: 46 words in the comment */
+	/* hand edit: 46 words in the comment */
+	mov 422,d0
 	call _put32,[],0
 	mov d2,(_ST+44)
 	mov 1950701684,d0
@@ -1201,7 +1204,8 @@ _head:
 	cmp d3,d0
 	bls .L226
 	cmp 9,a3
-	bcc .L214			/* hand edit: entries 9, 10 are of ST */
+	/* hand edit: entries 9, 10 are of ST */
+	bcc .L214
 	movhu (a2),d0
 	add -1677721600,d0
 	jmp .L215
@@ -1264,7 +1268,8 @@ _make_file:
 	and -64,d0
 	jmp .L228
 .L243:
-	mov (_ST+88),d0			/* hand edit: ST.base + BLOCK_FILE */
+	/* hand edit: ST.base + BLOCK_FILE */
+	mov (_ST+88),d0
 	add 16777216,d0
 .L228:
 	mov d0,(_ST+40)
@@ -1453,7 +1458,8 @@ _shoot:
 	add 16,a0
 	mov a0,d0
 	call _path_of,[],0
-	clr d0				/* hand edit 2026-12-24: any block of pool 0, checked; none: 15 */
+	/* hand edit 2026-12-24: any block of pool 0, checked; none: 15 */
+	clr d0
 	mov d0,(_ST+32)
 	mov d0,(_ST+88)
 	call _direct,[],0
