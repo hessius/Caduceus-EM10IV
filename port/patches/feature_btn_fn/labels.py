@@ -27,6 +27,7 @@ SHUTTER_STRINGS = ["Shutter in Video", "Stock", "Shutter records",
 EXTRA_LABELS = [
     (0x7C0A, "Toggle SCP", "Open / close the SCP"),
     (0x7C0B, "Refresh look", "Re-apply the look (test)"),
+    (0x7C0C, "Self-test", "Write SELFTEST.TXT now"),
 ]
 
 

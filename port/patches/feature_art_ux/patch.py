@@ -379,7 +379,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         spec = importlib.util.spec_from_file_location("bf_labels", Path(__file__).resolve().parent.parent / "feature_btn_fn" / "labels.py")
         bf = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(bf)
-        bf_first, texts = bf.BF_XSTR_FIRST, bf.strings(bool(set(helpers.get("selected_modules", ())) & {"feature_boot_refresh", "feature_scp_toggle"}))
+        bf_first, texts = bf.BF_XSTR_FIRST, bf.strings(bool(set(helpers.get("selected_modules", ())) & {"feature_boot_refresh", "feature_scp_toggle", "feature_selftest"}))
         bf_cnt = len(texts)
         if SB_XSTR_FIRST + sb_xstr_cnt > bf_first or bf_first + bf_cnt > 0x7FF0:
             raise RuntimeError(f"feature_art_ux: Button Function string ids {bf_first:#x}+{bf_cnt} collide "
