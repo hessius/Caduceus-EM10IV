@@ -23,7 +23,8 @@ const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
-const ST = 0xa2aea600, READY = 0xa2682cd9, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const STP = 0xa2682cdc, ST_LEN = 0x58, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const R_MOVIE = 1, R_BUSY = 2, R_USB = 3;
 const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; };
@@ -53,7 +54,9 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
     const q = s.input({ type: 'debug', op: 'call', fn, regs, ...x });
     assert.ok(q.debug?.ok, `${name}: call ${h(fn)}: ${JSON.stringify(q).slice(0, 500)}`); return q.debug;
   };
-  o.st = () => { const b = o.read(ST, 80); return Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])); };
+  o.at = () => o.u32(STP);                                   // the state, 0 = no key event yet
+  o.st = () => { const a = o.at(), b = a ? o.read(a, ST_LEN) : Buffer.alloc(ST_LEN);
+    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84) }; };
   o.free = () => o.read(PRIM + 0x14, 2).readUInt16LE(0);
   o.files = () => (o.ok('card-ls').card ?? []).map((f) => f.path).filter((f) => /^SHOT/.test(f));
   o.file = (i) => { const f = path.join(SHOTS, `${name}_SHOT${i}.png`); o.ok(`card-get:SHOT${String(i).padStart(4, '0')}.PNG=${f}`); return png(f); };
@@ -254,12 +257,21 @@ const CASES = {
       for (let i = 0; i < 4000 && !made; i++) { if (i === 4) o.do('rec:up'); if (o.files().includes(name)) made = Buffer.concat(Array.from({ length: size / 65536 }, (_, j) => o.read(BLOCK + 0x1000000 + j * 65536, 65536))); else { before += o.st().busy ? 1 : 0; o.do('wait:5'); } }
       assert.ok(made && before > 3, `the file comes last (${before})`); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250');
       k++; assert.equal(o.st().written, k); const f = path.join(TMP, 'last.png'); o.ok(`card-get:${name}=${f}`); const all = fs.readFileSync(f); assert.ok(all.length > 100000 && all.equals(made.subarray(0, all.length)), 'finished before the file is made'); }
-    o.write(ST + 8, le(1)); assert.equal(o.none(k, 0, 'a USB cable was seen'), 7 + k); o.close();
+    /* USB is asked at each press: the stock key routine is stood in for, as the emulator has no cable */
+    { const before = o.st(); assert.equal(before.refused, 0);
+      const KEY_FN = 0x60116927, was = o.read(KEY_FN, 8); o.write(KEY_FN, Buffer.from('00dff018', 'hex'));      // clr d0; ret [d2,d3,a2,a3],24
+      assert.equal(o.none(k, 0, 'a USB cable is in'), 7 + k);
+      assert.deepEqual([o.st().refused, o.st().presses, o.st().usb], [R_USB, before.presses + 1, 0], 'refused: USB, not latched');
+      o.write(KEY_FN, was); o.takes(++k, 1, 'the cable is out again'); assert.equal(o.st().refused, 0); }
+    /* the other refusals are recorded too */
+    { const m = o.read(MOVIE, 4); o.write(MOVIE, le(15)); o.do('rec', 'wait:300'); assert.equal(o.st().refused, R_MOVIE); o.write(MOVIE, m);
+      o.write(o.at() + 4, le(1)); assert.equal(key(0x0200120a), 1); assert.equal(o.st().refused, R_BUSY); o.write(o.at() + 4, le(0)); }
+    o.close();
     return 'numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera\'s; no half files, no file before the picture is finished, nothing without a card or after a USB cable';
   },
   async stack(n) {
     const o = await open(n); o.do(`SET:48=${FUNC}`); o.takes(1, 1, 'first');
-    const mem = o.u32(ST + 76) + 0x40000000 - 1536 - 3072 - 4096 - 0x1800; // the line buffer is at the end of the stack, rounded up
+    const mem = o.u32(o.at() + 76) + 0x40000000 - 1536 - 3072 - 4096 - 0x1800; // the line buffer is at the end of the stack, rounded up
     o.write(mem, Buffer.alloc(3072, 0xa5)); o.takes(2, 1, 'second'); o.do('menu', 'wait:500'); o.takes(3, 1, 'menu');
     const b = o.read(mem, 3072); let i = 0; while (i < 3072 && b[i] === 0xa5) i++;
     assert.equal(i, 3072, `half of the task's stack is never used (${i})`); o.close(); return 'less than half of the 6 KB stack is used';
@@ -273,16 +285,21 @@ const CASES = {
     o.do('s1', 's2', 'wait:1500'); o.takes(4, 1, 'after a photo', 'exp'); o.close(); return 'Lens Corr. on one button and Screenshot on the other, both ways round';
   },
   async memory(n) {
-    /* AGENTS.md rule 7: the stock firmware leaves the state's RAM and the ready byte alone, and clears the ready byte at a start */
-    const o = await open(n, { patch: [] }), fill = Buffer.alloc(80, 0xa5);
-    assert.equal(o.read(READY, 1)[0], 0, 'the ready byte is 0 after a start'); o.write(ST, fill); o.write(READY, Buffer.from([0xa5]));
-    o.do('s1', 's2', 'wait:800', 'info', 'wait:300', 'menu', 'wait:300', 'down', 'menu', 'wait:300', 'play', 'wait:500', 'play', 'wait:300', 's1', 's2', 'wait:800');
-    assert.ok(o.read(ST, 80).equals(fill) && o.read(ST - 0x40000000, 80).equals(fill), 'state RAM untouched'); assert.equal(o.read(READY, 1)[0], 0xa5); o.close();
-    /* that RAM may hold anything at a start: the first key event clears it */
-    const p = await open(`${n}_junk`); p.do(`SET:48=${FUNC}`); p.write(ST, fill); p.write(READY, Buffer.from([0])); p.takes(1, 1, 'junk in the state RAM');
+    /* AGENTS.md rule 7: the stock firmware never writes the state pointer's word (its three aliases), and clears it at a start */
+    const o = await open(n, { patch: [] });
+    assert.equal(o.u32(STP), 0, 'the pointer is 0 after a start'); o.write(STP, le(0xa5a5a5a5));
+    const hits = [];
+    o.do(...[STP, STP - 0x40000000, STP - 0x80000000].map((a) => `trace:mem:${h(a)}:4:w`));
+    for (const t of ['s1', 's2', 'wait:800', 'info', 'wait:300', 'menu', 'wait:300', 'down', 'menu', 'wait:300', 'play', 'wait:500', 'play', 'wait:300', 'switch:mode_dial=4', 'wait:4000', 's1', 'wait:800']) hits.push(...(o.ok(t).hits || []));
+    assert.deepEqual(hits, [], 'no write to the pointer');
+    assert.equal(o.u32(STP), 0xa5a5a5a5); o.close();
+    const p = await open(`${n}_ours`);
+    p.do(`SET:48=${FUNC}`); p.takes(1, 1, 'first'); const at = p.at(); assert.ok(at, 'state allocated');
+    assert.deepEqual([p.st().presses, p.st().refused, p.st().written, p.st().result], [1, 0, 1, 0]);
     const img = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.filter((e) => /^screenshot: \.(sh_|rodata)/.test(e.why)).map((e) => [parseInt(e.addr, 16), e.new.length / 2]), all = () => img.map(([a, l]) => p.read(a, l).toString('hex')).join();
-    const before = all(); p.takes(2, 1, 'once more'); assert.equal(all(), before, 'our part of the image is never written'); p.close();
-    return 'state RAM and ready byte untouched by the stock firmware; junk there is cleared by the first key event; nothing is written into the image';
+    const before = all(); p.takes(2, 1, 'once more'); assert.equal(all(), before, 'our part of the image is never written'); assert.equal(p.at(), at, 'allocated once');
+    assert.equal(p.st().presses, 2); p.close();
+    return `the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (${h(at)}); nothing is written into the image`;
   },
   async delete_scp(n) {
     const m = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules; if (!m.includes('feature_btn_fn') || !m.includes('feature_lens_corr')) return 'skipped: no btn_fn or lens_corr in this build';
@@ -290,8 +307,10 @@ const CASES = {
     o.do(`SET:572=${LENS}`, `SET:573=${LENS}`); let want = 0;
     for (const k of [DEL, SCP, DEL, DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `${k[0]} flips it once`); }
     o.do('SET:572=3200', ...DEL); assert.equal(off(), want, 'Off'); assert.equal(o.files().length, 0);
-    o.do('switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', `SET:572=${LENS}`, `SET:573=${LENS}`, ...DEL, ...SCP); assert.equal(off(), want, 'Video mode: stays stock'); o.close();
-    return 'Lens Corr. on Delete and SCP flips once per press, and does nothing in Video mode';
+    o.do('switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', `SET:572=${LENS}`, `SET:573=${LENS}`);
+    for (const k of [DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `Video mode: ${k[0]} flips it too`); }
+    o.close();
+    return 'Lens Corr. on Delete and SCP flips once per press, in Video mode too';
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

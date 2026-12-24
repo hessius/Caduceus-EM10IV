@@ -566,7 +566,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     605: 1, 476: 5, 477: 85, 3000: 1, 3001: 0, 3002: 0, 3003: 0, 3004: 1, 3005: 0, 3006: 0, 3007: 0 };
   const BAD = { 572: 0x7c0f, 573: 0x7c0f, 789: 5, 878: 99, 880: 3, 172: 512,
     605: 2, 476: 2, 477: 100 };   // one negative run per sid listed here (MySet flags: separate run below)
-  const BKT = SIDS.includes(605), MYSET = SIDS.includes(3000);
+  const BKT = SIDS.includes(605), MYSET = SIDS.includes(3000), SHOT = spec.modules.includes('feature_screenshot');
   const hex8 = (v) => v.toString(16).padStart(8, '0');
   // sid 172: the setting getter returns a display code, so compare the raw property
   const get = (st, sid) => [172, 476, 477].includes(sid)
@@ -595,6 +595,8 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     // INFO lines: only with their module, never counted
     assert.deepEqual(lines.filter((l) => /^INFO (bkt|myset) /.test(l)),
       [...(BKT ? [`INFO bkt armed ${hex8(armed)}`] : []), ...(MYSET ? [`INFO myset set ${hex8(myset)}`] : [])], text);
+    // state pointer, presses, refusal, written, result, live USB key (1 = no cable)
+    assert.equal(lines.filter((l) => /^INFO shot( [0-9a-f]{8}){6}$/.test(l)).length, SHOT ? 1 : 0, text);
     // one line per checked setting, and RESULT counts exactly the PASS / FAIL lines
     assert.deepEqual(lines.filter((l) => /^(PASS|FAIL) sid /.test(l)).map((l) => parseInt(l.split(' ')[2], 16)), SIDS, text);
     const [, p, f] = lines.at(-1).match(/pass (\w+) fail (\w+)/);
@@ -662,6 +664,17 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     const l = check(r.text, '00000002', 3, 1, false).filter((x) => x.startsWith('FAIL sid'));
     assert.deepEqual(l, [`FAIL sid ${hex8(3007)} = ${hex8(0)}`], r.text);
     log(`- MySet flag outside the accepted list: that line fails (plus the poked range) (${l[0]}): PASS`);
+  }
+
+  if (SHOT) {   // one press of a Screenshot button in movie live view: counted, refused (1), nothing written
+    const r = await run('shot', { after: (st, rerun, s) => {
+      s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 1, a0: 0, a1: 3265 } });
+      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 'rec', 'wait:1500']) st(x);
+      rerun();
+    } });
+    const l = r.text.split('\r\n').find((x) => x.startsWith('INFO shot '));
+    assert.match(l, /^INFO shot (?!00000000)[0-9a-f]{8} 00000001 00000001 00000000 00000000 00000001$/, r.text);
+    log(`- Screenshot diagnostic line after a press in movie live view (${l}): PASS`);
   }
 
   const none = await run('absent', { input: null });
@@ -801,6 +814,21 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
     const acts = [...DEL, ...SCP].flatMap((k) => (st(k).hits || []).map((h) => parseInt(h.regs.d0, 16)));
     assert.deepEqual(acts, [12, 30], 'menu-set values must run in live view (MF 12, Peaking 30)');
   });
+  // Lens Corr. (285) on Delete / SCP in movie standby (docs/v0.5.2_button_parity.md 1): toggles, the camera stays in 0x5300
+  if (btnEdits.some((e) => /^lens_corr:/.test(e.why))) {
+    await withEmuSession('btn_fn_lens_movie', [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn lens movie ${x} failed`); return r; };
+      const look = () => [st('read:0xa2682cd8:1').hex, st('read:0x61bfe2cc:2').hex];
+      for (const x of ['wait:3000', 'switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
+      for (const i of [IDX[572], IDX[573]]) s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: i, a0: 0, a1: 285 } });
+      assert.deepEqual(look(), ['00', '0053']);
+      for (const [keys, want] of [[DEL, '01'], [DEL, '00'], [SCP, '01'], [SCP, '00']]) {
+        for (const x of keys) st(x);
+        assert.deepEqual(look(), [want, '0053'], `${keys[0]} in movie standby`);
+      }
+    });
+    log('- Lens Corr. on Delete / SCP in movie standby: PASS (0 -> 1 -> 0, state stays 0x5300) (emulator-only)');
+  }
   // stock offers REC (44) in another row only once the REC button holds something else; menu-set values survive the dial
   await withEmuSession('btn_fn_menu_rec', [EDITS], {}, async (s) => {
     const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn rec ${x} failed`); return r; };
