@@ -23,7 +23,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
-const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
+const { openSession, READY_HI } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const BUILD_DIR = path.join(ROOT, 'firmware/builds');
 const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
@@ -2558,6 +2558,64 @@ async function testScreenshot() {
   log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
 }
 
+// feature_boot_look (--boot-look): om-emu never gets past wait(7), so the USRSTART5 site is not executed; the test calls
+// bp_send itself and then expects the looks loaded without any key press (port/docs/v0.5.2_10a_boot_look.md).
+async function testBootLook() {
+  log('\n## feature_boot_look (--boot-look: saved look at boot without a first press)');
+  const emit = (mods, out) => {
+    const r = runCmd('python3', ['port/scripts/build_em10iv.py', '--module', ...mods, '--emit-edits', out]);
+    if (r.status !== 0) throw new Error(`boot_look build failed:\n${r.stdout}\n${r.stderr}`);
+    return out;
+  };
+  const EDITS = process.env.E140_BL_EDITS   // override: run it on a release recipe
+    || emit(['feature_sec1_ext', 'feature_sd_loader', 'feature_boot_look'], tp('boot_look.json'));
+  const without = emit(['feature_sec1_ext', 'feature_sd_loader'], tp('boot_look_off.json'));
+  const SITE = 0x60191a1e, STOCK = 'dd97dcf8ff0004';
+  const edits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
+  const tramp = edits.find((e) => /^boot look: trampoline/.test(e.why));
+  assert.ok(tramp && edits.some((e) => Number(e.addr) === SITE && e.expect === STOCK), 'boot look edits missing');
+  const bpSend = Number(tramp.addr) + Number(tramp.why.match(/bp_send at \+(0x[0-9a-f]+)/)[1]);
+  const offEdits = JSON.parse(fs.readFileSync(without, 'utf8')).edits;
+  assert.ok(!offEdits.some((e) => /^boot look/.test(e.why) || Number(e.addr) === SITE), 'edits present without the flag');
+  const cardPuts = [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]];
+  const session = (name, patch, fn) => withEmuSession(name, [patch], { cardPuts }, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `${name}: ${x} failed: ${r.error}`); return r; };
+    // om-emu still delivers boot app events for about a second after openSession: keep READY closed past them, as on the
+    // camera, where none arrives between wait(9) and the first key press
+    st(`write:0x${READY_HI.toString(16)}=00`); st('wait:3000');
+    st(`write:0x${READY_HI.toString(16)}=01`); st('wait:1000');
+    await fn(st);
+  });
+  await session('boot_look_off', without, async (st) => assert.equal(st(`read:0x${SITE.toString(16)}:7`).hex, STOCK));
+  await session('boot_look', EDITS, async (st) => {
+    const b = Buffer.from(st(`read:0x${SITE.toString(16)}:7`).hex, 'hex');
+    assert.equal(b[0], 0xdc, 'site is a jmp');
+    assert.equal(b.subarray(5).toString('hex'), 'cbcb', 'site is nop padded');
+    assert.equal(SITE + b.readInt32LE(1), Number(tramp.addr), 'site jumps to boot_post');
+    assert.equal(st(`read:${tramp.addr}:${tramp.new.length / 2}`).hex, tramp.new, 'trampoline bytes');
+    assert.equal(tramp.new.slice(0, 2), 'dd', 'boot_post starts with the relocated stock call');
+    const slot = Number(E140_JSON.ram_slots.p_handle_u16);
+    const handle = () => Buffer.from(st(`read:${slot}:2`).hex, 'hex').readUInt16LE(0);
+    const send = () => {
+      const r = st(`call:0x${bpSend.toString(16)}:d0=0x1234,frame=0x80/36,space=runtime`);
+      assert.equal(Number(r.d0), 0x1234, 'bp_send must keep d0');
+      st('wait:400');
+    };
+    assert.equal(handle(), 0, 'no key press yet: the looks must not be loaded');
+    st(`write:0x${READY_HI.toString(16)}=00`); send();
+    st(`write:0x${READY_HI.toString(16)}=01`); st('wait:400');
+    assert.equal(handle(), 0, 'READY closed: nothing is posted');
+    send();
+    assert.notEqual(handle(), 0, 'posted event must load LOOKS.BIN');
+    const P = (Number(E140_JSON.ram_slots.p_base) + (handle() << 7)) >>> 0;
+    assert.equal(st(`read:0x${(P + 6).toString(16)}:1`).hex, '01', 'sd_state: looks loaded');
+    for (let i = 0; i < 64; i++) st(`call:0x${bpSend.toString(16)}:d0=0,frame=0x80/36,space=runtime`);
+    st('wait:1500');
+    for (const t of ['s1', 'wait:1000']) st(t);
+  });
+  log('- **feature_boot_look: PASS** (stock site without the flag; jmp + trampoline with it; bp_send with READY loads LOOKS.BIN without a key, without READY posts nothing; 64 posts no hang) (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -2581,6 +2639,7 @@ const TESTS = [
   ['testSelftest', testSelftest],
   ['testSafetyStep5', testSafetyStep5],
   ['testSdLoader', testSdLoader],
+  ['testBootLook', testBootLook],
   ['testFilmSims', testFilmSims],
   ['testArtFilter', testArtFilter],
   ['testEntrypointMatrix', testEntrypointMatrix],
@@ -2661,6 +2720,7 @@ async function main() {
     log('- feature_iso_floor (#42 --iso-floor) and feature_tl_looks (#161 --tl-looks): **PASS** (emulator-only)');
     log('- safety_step5_noop (sec-3 trampoline hit verified across S1/S2): **PASS**');
     log('- feature_sd_loader (9 edge & autoload cases + CADLOG refresh + DEBUG.TXT absent 0-write): **PASS**');
+    log('- feature_boot_look (--boot-look: looks loaded at boot without a key press): **PASS** (emulator-only)');
     log('- feature_film_sims (11 core + 12/30/32-look direct MN10300 scenarios + full session smoke): **PASS**');
     log('- feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look/missing + CLI --ux): **PASS**');
     log('- #36 entry-point matrix (art-mode / color-wheel / both; shared core + stock preservation): **PASS**');
