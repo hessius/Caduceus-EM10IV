@@ -742,6 +742,7 @@ TARGETS = {
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
+    "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -875,6 +876,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
+    "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1687,6 +1689,9 @@ def main():
     ap.add_argument("--movie-s2-af", action="store_true",
                     help="With --release --movie-s2: camera probe, half-press AF in Video with Shutter records "
                          "(port/docs/v0.5.2_video_halfpress_af.md; not with --movie-s2-noaf)")
+    ap.add_argument("--boot-look", action="store_true",
+                    help="With --release: add feature_boot_look (the saved look shows at boot without a first half-press; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
     ap.add_argument("--lens-corr", action="store_true",
                     help="With --release: add feature_lens_corr (button function that turns distortion and colour fringe "
                          "correction off and on). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")

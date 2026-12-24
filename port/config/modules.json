@@ -766,6 +766,22 @@
       "hooks": [],
       "description": "Looks in time-lapse movie mode (#161, opt-in --tl-looks): 8 data bytes in the sid 111 rule map for sid 1438 = 4; slot values 8..13, 15, 16 survive, Diorama 14 does not. Emulator-only."
     },
+    "feature_boot_look": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sd_loader",
+        "feature_sec1_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 72,
+      "hooks": [
+        "0x60191a1e"
+      ],
+      "description": "Opt-in --boot-look: after wait(9) in USRSTART5 post one app event 0, so sd_hook loads LOOKS.BIN without a key press. Emulator-only."
+    },
     "feature_movie_s2": {
       "kind": "feature",
       "depends_on": [],
