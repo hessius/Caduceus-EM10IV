@@ -1,0 +1,28 @@
+# Next Film Look on Fn (E140 v1.1)
+
+Scope is one assignable stills action for [#159](https://github.com/hessius/Caduceus-EM10IV/issues/159) and [#41](https://github.com/hessius/Caduceus-EM10IV/issues/41). Baseline is Caduceus v0.5.1, commit `4ace620`. No firmware edits or camera tests in this investigation.
+
+## Picture mode and variation
+
+- **Emulator-only.** Tracing the stock Shooting Menu 1 Picture Mode picker showed that choosing Pop Art II writes picture mode SID 111 with internal value 100 and variation SID 363 with value 2. Pop Art I shares SID 111's internal value but writes variation 1. At the property layer these are `0x9481[0]` and `0x44c1[1]`. The session's displayed SID 111 is 8 for both.
+- **Emulator-only.** Called the stock `0x602c0aaa` settings helper from a live view session with `d0 = SID`, `d1 = internal value`, frame `[0xc0, 12]`. `(111,100), (363,2), (111,101), (111,100), (363,1)` produced the expected raw property readbacks, including retaining Pop Art II while in Soft Focus and clearing it with the final variation write. This proves the settings transition. Live-view redraw and capture look application through this helper need separate tests.
+- **Analysis/guess.** Disassembly and the menu trace show `0x602c0aaa` writing the stored user value through `0x602dae94`, then the active setting through `0x602da9cf`. The menu invokes it inside a larger settings transaction; the shortcut should use the highest stock transaction that can run in the shooting UI context and issue the same refresh as the picker. A direct property store skips the user value and is a poor starting point.
+- **Analysis/guess.** Reuse the core's ART slot map and the same populated-slot predicate as ART UX (loaded pack, index in bounds, nonempty name). Derive the current slot from picture mode and variation. Start at the first assigned slot when outside the mapped looks, skip empty slots, wrap, and leave settings alone for a missing pack. Confirm the stock mode and variation validity rules before including a slot. Keep the first prototype in idle stills live view.
+
+## Button dispatch and assignment
+
+- **Analysis/guess.** On E140, the shooting function dispatcher starts at `0x60cdbfee`. By `0x60cdc029`, `d2` holds the action ID and the stock execution check at `0x60ccac45` has passed. The dispatcher accepts IDs 1–89 and dispatches through the table at `0x60f34ed0`. The execution check looks up per-action metadata via `0x60ccadf3`; extending the jump table alone leaves a new ID without that metadata. `0x60cdc029` is a candidate observation point, not a finalized hook.
+- **Emulator-only.** A stock REC press reached that dispatcher with action ID 26. The tested emulator session had no `fn` control or accepted `fw_1208` alias. `shortcut` was accepted but did not hit this dispatcher in the test. The physical E140 Fn input, its assignment SID, and its press versus release behavior still need to be resolved.
+- **Analysis/guess.** `cc_label_sites.md` locates stock Button Function label tables, including the right-side value labels at `0x61196b78`. Its SID 653 picker concerns Multi-Function. SID 653's validator is a signed range, so the label reference does not establish that SID as the main Fn assignment. Trace the actual picker write and option-list reader before choosing an action ID.
+
+## Next probe
+
+1. Trace a stock Fn reassignment from the menu to identify the assignment SID, allowed values, and publisher. Trace press, hold, and release into the shooting action path and distinguish Fn from REC and playback.
+2. Prototype only one action after verifying the stock transaction for committing the filter and variation together. Assert the active look resolves correctly and live view and the next still capture use it. Cover a same-filter variation jump, a cross-filter jump, an empty slot, wraparound, and a missing pack.
+3. Test that the stock Fn choices remain selectable and that one press causes one change. Persistence and physical Fn behavior require a camera check.
+
+Useful static probes:
+
+```sh
+python3 port/scripts/fw.py batch 'sid 111 363 653' 'dis 0x60cdbfee +0x64' 'dis 0x602c0aaa +0x18' 'read 0x60f34ed0 40 --as u32'
+```
