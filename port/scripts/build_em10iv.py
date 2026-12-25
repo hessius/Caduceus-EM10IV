@@ -641,6 +641,7 @@ TARGETS = {
     "step4_data": ["safety_step4_data"],
     "rec_limit": ["feature_rec_limit"],
     "filename_us": ["feature_filename_us"],
+    "button_options": ["feature_button_options"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],

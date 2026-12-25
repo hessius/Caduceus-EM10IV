@@ -180,6 +180,16 @@
     "panapring_state": "0xa2682cc8"
   },
   "hooks": {
+    "button_options": {
+      "only_with": "feature_button_options",
+      "site": "0x604cd57c",
+      "length": 58,
+      "extra_sites": [
+        {"site": "0x604cff28", "length": 20},
+        {"site": "0x604cff3c", "length": 20},
+        {"site": "0x604cff50", "length": 20}
+      ]
+    },
     "appevent_s1": {
       "site": "0x602d70a1",
       "resume": "0x602d70a6",
