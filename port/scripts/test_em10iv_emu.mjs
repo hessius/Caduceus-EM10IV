@@ -1543,6 +1543,37 @@ async function testBtnFnOpt(mainEdits, mainPath, IDX) {
       `Toggle SCP on sid ${sid}, dial ${dial}: same states as the SCP key`);
     assert.deepEqual(await run(`scp_own_${dial}`, true, 573, 0x7c0a, dial, four), stock, 'Toggle SCP on the SCP key = stock');
   }
+  // Toggle SCP in the other CA states with a stock SCP-key row (ART menu, ...). om-emu cannot reach the ART menu (no key
+  // reaches ca_dispatch at the ART dial, stock too), so the state word is forged and the event handed to ca_dispatch is read.
+  await withEmuSession('btn_fn_opt_states', [edits], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn states: ${x} failed: ${r.error}`); return r; };
+    const le = (v) => (v & 0xff).toString(16).padStart(2, '0') + (v >> 8).toString(16).padStart(2, '0');
+    st('wait:3000');
+    for (const sid of [572, 48]) s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: 0x7c0a } });
+    st('wait:500');
+    const home = st('read:0x61bfe2cc:2').hex;
+    const events = (state, key) => {
+      const out = [];
+      for (const [x, wait] of [[`${key}:down`, 'wait:250'], [`${key}:up`, 'wait:900']]) {
+        st(`write:0x61bfe2cc=${le(state)}`); st('trace:0x60cf1535');
+        out.push(...[x, wait].flatMap((k) => st(k).hits || []).map((h) => Number(h.regs.d0)).filter((e) => e >>> 24 === 1));
+        st('trace:off'); st(`write:0x61bfe2cc=${home}`); st('wait:300');
+      }
+      return out;
+    };
+    const SCP_EV = [0x0100008a, 0x0100008b];
+    for (const state of [0x5001, 0x5002, 0x5006, 0x5007, 0x5104, 0x5201, 0x5202, 0x5203, 0x5204, 0x5306, 0x5800, 0x5802, 0x5909]) {
+      for (const key of ['delete', 'rec']) {
+        const got = events(state, key);
+        assert.deepEqual(got, SCP_EV, `Toggle SCP on ${key}, CA state ${state.toString(16)}: ${got.map((e) => e.toString(16))}`);
+      }
+    }
+    for (const state of [0x3000, 0x4003, 0x5009]) {             // playback and a state without an SCP row: own key
+      const got = events(state, 'delete');
+      assert.ok(!got.some((e) => SCP_EV.includes(e)), `CA state ${state.toString(16)} must keep the Delete key: ${got.map((e) => e.toString(16))}`);
+    }
+  });
+  log('- Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)');
   // Refresh look: ART look selected, one press posts the event and the look is set away and back
   await withEmuSession('btn_fn_opt_refresh', [edits], { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] }, async (s) => {
     const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn refresh: ${x} failed: ${r.error}`); return r; };

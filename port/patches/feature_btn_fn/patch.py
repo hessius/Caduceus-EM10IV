@@ -87,6 +87,30 @@ SHUT_PAGE = 0x611BDBC8                                           # kind-25 picke
 SHUT_TITLE, SHUT_NAMES, SHUT_HELP = 0x611BB638, 0x611BB658, 0x611BB6D0
 
 
+# Toggle SCP: the CA state lists ({u32 state, u32 table, u32 rows}, table rows {event, sendkey, flag, handler}).
+STATE_AREA = (0x60F20000, 0x60F60000)
+EV_SCP = 0x0100008A
+PLAYBACK_STATES = (0x3000, 0x4003)                 # they have an SCP row too, but Delete must keep erasing there
+
+
+def scp_states(main_dec: bytes, base: int) -> list:
+    """CA states whose stock event table has an SCP-key row, without playback."""
+    lo, hi = STATE_AREA
+    found = set()
+    for a in range(lo, hi - 12, 4):
+        state, table, n = struct.unpack_from("<III", main_dec, a - base)
+        if not (0x1000 <= state < 0x8000 and lo <= table < hi and table % 4 == 0 and 0 < n < 512):
+            continue
+        rows = list(struct.iter_unpack("<4I", main_dec[table - base:table - base + 16 * n]))
+        if not all(0x01000000 <= r[0] < 0x20000000 and (r[3] == 0 or r[3] >> 24 == 0x60) for r in rows):
+            continue
+        if any(r[0] == EV_SCP for r in rows):
+            found.add(state)
+    if not {0x5100, 0x5300, 0x5307, 0x5704, *PLAYBACK_STATES} <= found:
+        raise RuntimeError(f"feature_btn_fn: CA state tables are not stock: {sorted(map(hex, found))}")
+    return sorted(found - set(PLAYBACK_STATES))
+
+
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     base = int(cfg["stock"]["main_base"], 16)
     alloc = helpers.get("reloc1")
@@ -139,6 +163,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if n:
             need(VAR_LISTS[sid], bytes(range(1, n + 1)), f"variation validator list of sid {sid}")
 
+    scp = scp_states(main_dec, base) if "feature_scp_toggle" in selected else []
+    refresh = int("feature_boot_refresh" in selected)
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
     values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + list(shared) + VALUES[-1:]          # Off stays last
@@ -184,14 +210,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, btn_values)) + ",0\n\t.global bf_fn_values\nbf_fn_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
-            + ",".join(map(str, still_only)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
+            + ",".join(map(str, still_only)) + ",0"
+            + ("\n\t.global bf_scp_states\nbf_scp_states:\n\t.short " + ",".join(map(str, scp + [0]))
+               if scp else "") + "\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
             + "\n\t.balign 4\n\t.global bf_fnkeys\nbf_fnkeys:\n\t.long "
             + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
             + ",".join(map(str, list(actions) + list(saves) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
-    refresh = int("feature_boot_refresh" in selected)
     scpt = int("feature_scp_toggle" in selected)
     stnow = int("feature_selftest" in selected)
     src = f"\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
@@ -304,4 +331,5 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         need(PICKER_TITLES[sid], struct.pack("<HH", 4, old_id), f"picker title {sid}")
         put(PICKER_TITLES[sid] + 2, struct.pack("<H", new_id), f"picker title of sid {sid} -> stock string {new_id}")
     return {"name": "feature_btn_fn", "edits": edits, "allowlisted_sites": allow,
-            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_fn_values", "bf_rows", "bf_fnkeys", "bf_actions")}}
+            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_fn_values", "bf_rows", "bf_fnkeys",
+                                                 "bf_actions", *(["bf_scp_states"] if scp else []))}}
