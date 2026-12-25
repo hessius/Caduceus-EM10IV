@@ -47,7 +47,8 @@ ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 
            0x7C04: ("feature_caduceus", 796),        # previous look; 796 = "Back"
            0x7C05: ("feature_ir_swap", 1063),         # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
            0x7C0A: ("feature_scp_toggle", 807),       # open / close the SCP (the SCP key's events); 807 = "SCP"
-           0x7C0B: ("feature_boot_refresh", 796)}     # TEST: post the boot refresh event again; 796 = "Back"
+           0x7C0B: ("feature_boot_refresh", 796),     # TEST: post the boot refresh event again; 796 = "Back"
+           0x7C0C: ("feature_selftest", 796)}         # run the self-test again (every CA state)
 # Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as
 # art_slot_tbl in feature_caduceus/core.s. var 0 = the filter has no variation.
 LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), (13, 3, 365), (14, 2, 595), (15, 2, 367),
@@ -192,7 +193,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     refresh = int("feature_boot_refresh" in selected)
     scpt = int("feature_scp_toggle" in selected)
-    src = f"\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
+    stnow = int("feature_selftest" in selected)
+    src = f"\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
             "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_CA_QUEUE_PTR": 0x6233A3A0, "E140_CA_QUEUE_POST": 0x60CF855A, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],

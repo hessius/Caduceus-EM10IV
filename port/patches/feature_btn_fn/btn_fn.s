@@ -20,6 +20,10 @@
  * IR swap (0x7C05, "Channel", sid 880, still only): only with feature_ir_swap + feature_art_ux.
  * Next / previous look (0x7C03 / 0x7C04): steps through the populated Caduceus ART slots (bf_look_tbl, emitted by
  * patch.py; count from P, set by sd_loader from LOOKS.BIN, read only). No LOOKS.BIN: stock.
+ * Self-test now (0x7C0C, feature_selftest): clears P+255 and P+28, so sd_loader's next app event runs the self-test
+ * again (SELFTEST.TXT). Acts in every CA state (.Lother / .Lopen); refused in the movie states 0x5301..0x5306
+ * (recording and its substates, analysis/guess). Playback keys do not reach ca_dispatch in om-emu (emulator-only);
+ * should one in 0x30xx get here, the press also goes on to stock (Delete erases).
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
  * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
  */
@@ -50,6 +54,9 @@
 	.equ VAL_SCPT,    0x7C0A             /* feature_scp_toggle */
 	.equ P_FN_SCP,    0x40               /* latch bit: AEL / REC / tele-con press rewritten to the SCP key */
 	.equ VAL_REFRESH, 0x7C0B             /* test action of feature_boot_refresh */
+	.equ VAL_STNOW,   0x7C0C             /* feature_selftest: run the self-test again */
+	.equ P_LGON,      28                 /* sd_loader debug_log one-shot; 0 = sd_hook calls sd_gate again */
+	.equ P_ST_DONE,   255                /* st.s once-per-boot byte */
 	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
 	.equ SID_BORDER,  878
@@ -97,7 +104,7 @@ bf_dispatch:
 	/* a press always starts clean: a release lost to another state must not rewrite a later one */
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d2,d1
-.if MYSET | SCPT
+.if MYSET | SCPT | STNOW
 	asl	2,d1                         /* bits 2, 3: swallowed press (MYSET) */
 	or	d2,d1
 .endif
@@ -120,11 +127,11 @@ bf_dispatch:
 	beq	.Lopen
 	cmp	0x5307,d0
 	beq	.Lopen
-	bra	.Lstock
+	bra	.Lother
 1:
 .else
 	cmp	0x5100,d0
-	bne	.Lstock
+	bne	.Lother
 .endif
 	cmp	1,d2
 	bne	.Lread
@@ -179,6 +186,10 @@ bf_dispatch:
 	cmp	VAL_SAVE1+3,d0
 	bls	.Lmysave
 1:
+.endif
+.if STNOW
+	cmp	VAL_STNOW,d0
+	beq	.Lstnow
 .endif
 	/* Caduceus actions: run the setter here (CA task, state 0x5100 / 0x5300), then swallow the press like an
 	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
@@ -308,7 +319,7 @@ bf_dispatch:
 .endif
 	mov	d0,d1
 	and	d2,d1
-.if MYSET
+.if MYSET | STNOW
 	bne	2f
 	mov	d2,d1                        /* swallowed press: swallow its release too */
 	asl	2,d1
@@ -335,6 +346,9 @@ bf_dispatch:
 	mov	d0,(8,sp)
 	mov	d0,(a3)
 	mov	d1,(4,a3)
+.if !STNOW
+.Lother:
+.endif
 .Lstock:
 	mov	(8,sp),d0
 	mov	a2,a0
@@ -389,9 +403,11 @@ bf_dispatch:
 	beq	.Lopen
 	cmp	0x5307,d0
 	beq	.Lopen
-	bra	.Lstock
+	bra	.Lother
 .else
-	bne	.Lstock
+	beq	2f
+	mov	0,d2                         /* .Lother: no button bit */
+	bra	.Lother
 .endif
 2:	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
@@ -411,6 +427,10 @@ bf_dispatch:
 .Lopen:
 	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
+.if STNOW
+	cmp	VAL_STNOW,d0
+	beq	.Lstnow
+.endif
 	cmp	VAL_SCPT,d0
 	bne	.Lstock
 .Lscp:
@@ -465,6 +485,9 @@ bf_dispatch:
 	exthu	d0
 	cmp	0x5300,d0
 	bne	.Lmark
+.endif
+
+.if MYSET | STNOW
 .Lswallow:
 	cmp	0,d2
 	beq	.Lret
@@ -478,6 +501,32 @@ bf_dispatch:
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	rets
+.endif
+
+.if STNOW
+/* A state without an action of its own (ART menu, menus, playback, ...): only Self-test acts. d3 = sid,
+ * d2 = button bit (0: AEL / REC / tele-con), P at (4,sp). */
+.Lother:
+	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	VAL_STNOW,d0
+	bne	.Lstock
+/* No card I/O here: two bytes of P, sd_loader does the rest in its own context. */
+.Lstnow:
+	mov	(CA_STATE,a2),d0
+	exthu	d0
+	add	-0x5301,d0
+	cmp	6,d0
+	bcs	.Lstock                      /* movie recording: stock, no card write */
+	mov	(4,sp),a0
+	clr	d0
+	movbu	d0,(P_ST_DONE,a0)
+	movbu	d0,(P_LGON,a0)
+	mov	(CA_STATE,a2),d0
+	and	0xff00,d0
+	cmp	0x3000,d0
+	beq	.Lstock                      /* playback: Delete must still erase */
+	bra	.Lswallow
 .endif
 
 .if MYSAVE

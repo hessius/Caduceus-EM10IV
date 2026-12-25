@@ -677,6 +677,9 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       [...(BKT ? [`INFO bkt armed ${hex8(armed)}`] : []), ...(MYSET ? [`INFO myset set ${hex8(myset)}`] : [])], text);
     // state pointer, presses, refusal, written, result, live USB key (1 = no cable)
     assert.equal(lines.filter((l) => /^INFO shot( [0-9a-f]{8}){6}$/.test(l)).length, SHOT ? 1 : 0, text);
+    // CA state and btn_fn latch: only with feature_btn_fn, never counted
+    assert.equal(lines.filter((l) => /^INFO ca state 0000[0-9a-f]{4} latch 000000[0-9a-f]{2}$/.test(l)).length,
+      spec.modules.includes('feature_btn_fn') ? 1 : 0, text);
     // one line per checked setting, and RESULT counts exactly the PASS / FAIL lines
     assert.deepEqual(lines.filter((l) => /^(PASS|FAIL) sid /.test(l)).map((l) => parseInt(l.split(' ')[2], 16)), SIDS, text);
     const [, p, f] = lines.at(-1).match(/pass (\w+) fail (\w+)/);
@@ -758,6 +761,89 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     log(`- Screenshot diagnostic line after a press with USB stood in (${l}): PASS`);
   }
 
+  // "Self-test now" (btn_fn action 0x7C0C, docs/v0.5.2_selftest.md section 7)
+  if (spec.modules.includes('feature_btn_fn')) {
+    const NOW = 0x7c0c, KEYS = { delete: [5, 'delete'], scp: [3, 'shortcut'], rec: [1, 'rec'] };       // index in property 0xecc2
+    const put = (s, st, idx, v) => {
+      s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: idx, a0: 0, a1: v } });
+      st('wait:500');
+    };
+    const session = (name, body) => run(`now_${name}`, { after: (st, rerun, s) => {
+      const h = st(`read:${Number(E140_JSON.ram_slots.p_handle_u16)}:2`).hex;
+      const P = (Number(E140_JSON.ram_slots.p_base) + (Buffer.from(h, 'hex').readUInt16LE(0) << 7)) >>> 0;
+      const rd = (a, n = 1) => st(`read:${a}:${n}`).hex;
+      const looksState = () => [rd(P + 6), rd(P + 7), rd(P + 8, 4), rd(P + 12, 4)].join(' ');
+      const caState = () => Buffer.from(rd('0x61bfe2cc', 2), 'hex').readUInt16LE(0);
+      // fwrite (only the self-test writes here: 2 calls per run), stock Delete / SCP handlers, btn_dispatch
+      const press = (key) => {
+        const before = looksState();
+        st('trace:0x60634df0,0x60cec03a,0x60cec66f,0x60cd760e,0x60cd76d2,0x60cdbeb7');
+        const pcs = [];
+        for (const x of [`${key}:down`, 'wait:400', `${key}:up`, 'wait:1500']) {
+          for (const h of st(x).hits || []) pcs.push(((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0);
+        }
+        st('trace:off');
+        assert.equal(looksState(), before, `${name}: LOOKS.BIN state changed`);
+        assert.deepEqual([rd(P + 28), rd(P + 255)], ['02', '01'], `${name}: P_LGON / P_ST_DONE`);
+        return { writes: pcs.filter((x) => x === 0x60634df0).length, stock: pcs.filter((x) => x !== 0x60634df0) };
+      };
+      st('wait:500');
+      body({ st, s, press, caState, set: (k, v) => put(s, st, KEYS[k][0], v) });
+    } });
+    const lastRun = (r, runs, state) => {
+      const l = check(r.text, hex8(1 + runs), 0, 0, false, 0, 0);
+      const info = l.find((x) => x.startsWith('INFO ca state '));
+      if (state !== undefined) assert.ok(info.startsWith(`INFO ca state ${hex8(state)} latch `), r.text);
+      return info;
+    };
+    const swallowed = (p, what) => assert.deepEqual(p, { writes: 2, stock: [] }, `${what}: one run, press swallowed`);
+
+    const live = await session('live', ({ st, press, caState, set }) => {
+      set('delete', 3200); set('scp', 3200);
+      assert.deepEqual(press('delete').writes, 0, 'Delete Off must not run the test');
+      set('delete', NOW); set('scp', NOW); set('rec', NOW);
+      assert.equal(caState(), 0x5100);
+      swallowed(press('delete'), 'Delete');
+      swallowed(press('shortcut'), 'SCP');
+      assert.equal(caState(), 0x5100, 'SCP must not open');
+      swallowed(press('rec'), 'REC (assignable)');
+      // SCP open (stock SCP key), then Delete
+      set('scp', 3200);
+      for (const x of ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:800']) st(x);
+      assert.equal(caState(), 0x5704, 'SCP did not open');
+      swallowed(press('delete'), 'Delete with the SCP open');
+      assert.equal(caState(), 0x5704);
+      for (const x of ['s1', 'wait:1000']) st(x);
+      st('switch:mode_dial=4'); st('wait:4000'); st('s1'); st('wait:1500');
+      assert.equal(caState(), 0x5300, 'movie standby');
+      set('delete', NOW);                        // the dial change reloads the stored settings
+      assert.equal(st('setting:572').setting.value, NOW);
+      swallowed(press('delete'), 'Delete in movie standby');
+    });
+    log(`- Self-test now: live view Delete / SCP / REC, SCP open, movie standby, one run each, press swallowed, LOOKS not reloaded, P_LGON 2 (${lastRun(live, 5, 0x5300)}): PASS`);
+
+    let menuState = 0;
+    const menu = await session('menu', ({ st, press, caState, set }) => {
+      set('delete', NOW);
+      st('menu'); st('wait:1000');
+      menuState = caState();
+      assert.notEqual(menuState, 0x5100, 'menu did not open');
+      swallowed(press('delete'), 'Delete in the menu');
+    });
+    log(`- Self-test now with the menu open (${lastRun(menu, 1, menuState)}): PASS`);
+
+    const pb = await session('play', ({ st, press, caState, set }) => {
+      set('delete', NOW);
+      st('play'); st('wait:2000');
+      assert.equal(caState() >> 8, 0x30, 'playback');
+      // om-emu: the playback Delete key does not pass through ca_dispatch, so bf_dispatch never sees it
+      const p = press('delete');
+      assert.equal(p.writes, 0, 'playback: no run');
+      assert.ok(p.stock.length, 'playback: Delete must reach the stock handler');
+    });
+    log(`- Self-test now in playback: no run (key does not reach ca_dispatch in om-emu), Delete reaches stock (${lastRun(pb, 0)}): PASS`);
+  }
+
   const none = await run('absent', { input: null });
   assert.equal(none.onCard, false, 'no SELFTEST.TXT must be created');
   log('- no SELFTEST.TXT on the card: nothing written: PASS');
@@ -790,10 +876,11 @@ async function testBtnFn() {
   // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
-  // opt-in actions (--scp-toggle, --boot-refresh): Toggle SCP, Refresh look
+  // opt-in actions (--scp-toggle, --boot-refresh, --selftest): Toggle SCP, Refresh look, Self-test
   const HAS_SCPT = btnEdits.some((e) => /^feature_btn_fn: action Toggle SCP/.test(e.why) || /\+ Toggle SCP/.test(e.why));
   const HAS_REF = btnEdits.some((e) => /^boot refresh/.test(e.why));
-  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : [])];
+  const HAS_STNOW = btnEdits.some((e) => /^feature_selftest:/.test(e.why));                          // Self-test now
+  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : []), ...(HAS_STNOW ? [0x7c0c] : [])];
   const ACTS = [...[0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs - OPT.length), ...OPT];  // Border, Log, next / previous look, IR swap (toggle builds)
   const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
