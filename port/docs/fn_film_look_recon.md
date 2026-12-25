@@ -42,3 +42,5 @@ python3 port/scripts/build_em10iv.py --module feature_button_options --emit-edit
 ```
 
 The development recipe has four edits, with no overlapping spans in the v0.5.1 release recipe. The emulator's native validator lookup returned 29 entries for SIDs 47/48/49 and the original 28 for SID 571. Reassigning REC (SID 48) to stock option 3340 reached existing shooting action ID 11 on a REC input. Visible picker coverage, behavior of the other added assignments, and physical camera tests are pending.
+
+**Camera-tested (2026-12-25, user report).** The v0.5.1 button-options test build with upstream Panasonic aperture-ring support worked on the user's E-M10 IV. The report did not identify individual button/action pairs or cover all 29 options. See [the exact test recipe](../releases/v0.5.1-test-button-options/edits.json).
