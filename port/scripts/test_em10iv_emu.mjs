@@ -676,7 +676,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
     assert.deepEqual(lines.filter((l) => /^INFO (bkt|myset) /.test(l)),
       [...(BKT ? [`INFO bkt armed ${hex8(armed)}`] : []), ...(MYSET ? [`INFO myset set ${hex8(myset)}`] : [])], text);
     // state pointer, presses, refusal, written, result, live USB key (1 = no cable)
-    assert.equal(lines.filter((l) => /^INFO shot( [0-9a-f]{8}){6}$/.test(l)).length, SHOT ? 1 : 0, text);
+    assert.equal(lines.filter((l) => /^INFO shot( [0-9a-f]{8}){8}$/.test(l)).length, SHOT ? 1 : 0, text);
     // CA state and btn_fn latch: only with feature_btn_fn, never counted
     assert.equal(lines.filter((l) => /^INFO ca state 0000[0-9a-f]{4} latch 000000[0-9a-f]{2}$/.test(l)).length,
       spec.modules.includes('feature_btn_fn') ? 1 : 0, text);
@@ -757,7 +757,7 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       rerun();
     } });
     const l = r.text.split('\r\n').find((x) => x.startsWith('INFO shot '));
-    assert.match(l, /^INFO shot (?!00000000)[0-9a-f]{8} 00000001 00000003 00000000 00000000 00000000$/, r.text);
+    assert.match(l, /^INFO shot (?!00000000)[0-9a-f]{8} 00000001 00000003 00000000 00000000 00000000 00000000 00000000$/, r.text);
     log(`- Screenshot diagnostic line after a press with USB stood in (${l}): PASS`);
   }
 

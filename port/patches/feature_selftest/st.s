@@ -472,7 +472,7 @@ st_info:                          /* read only; neither line counts in RESULT */
 .endif
 
 .if ENABLE_SHOT_INFO
-    /* Screenshot: state pointer, presses, last refusal, files written, last result, live USB key; read only */
+    /* Screenshot: state pointer, presses, last refusal, files written, last result, live USB key, lent, block address; read only */
     mov  s_shot,a0
     call st_puts,[],4
     mov  (SHOT_STP),d0
@@ -480,7 +480,7 @@ st_info:                          /* read only; neither line counts in RESULT */
     call st_hex8,[d2],8
     mov  st_shot_off,a0
     mov  a0,(L_PTR,sp)
-    mov  4,d0
+    mov  7,d0
     mov  d0,(L_IDX,sp)
 1:  mov  s_sp,a0
     call st_puts,[],4
@@ -488,6 +488,8 @@ st_info:                          /* read only; neither line counts in RESULT */
     movbu (a0),d1
     inc  a0
     mov  a0,(L_PTR,sp)
+    cmp  0xff,d1                  /* the live USB key, not a field */
+    beq  3f
     mov  (L_TMP,sp),a0
     mov  0,d0
     cmp  0,a0
@@ -499,12 +501,11 @@ st_info:                          /* read only; neither line counts in RESULT */
     add  -1,d0
     mov  d0,(L_IDX,sp)
     bne  1b
-    mov  s_sp,a0
-    call st_puts,[],4
-    mov  0x400,d0
+    bra  4f
+3:  mov  0x400,d0
     call E140_KEY_STATE,[d2,d3,a2,a3],24
-    call st_hex8,[d2],8
-    mov  s_eol,a0
+    bra  2b
+4:  mov  s_eol,a0
     call st_puts,[],4
 .endif
 
@@ -774,7 +775,7 @@ s_myset:  .asciz "INFO myset set "
 .endif
 .if ENABLE_SHOT_INFO
 s_shot:   .asciz "INFO shot "
-st_shot_off: .byte 80, 84, 24, 28   /* presses, refused, written, result (shot.c struct state) */
+st_shot_off: .byte 80, 84, 24, 28, 0xff, 32, 88   /* presses, refused, written, result, USB key, lent, base (shot.c struct state) */
 .endif
 s_card:   .asciz "card readback\r\n"
 s_result: .asciz "RESULT pass "

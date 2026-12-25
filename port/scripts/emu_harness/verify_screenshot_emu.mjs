@@ -23,9 +23,9 @@ const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
-const STP = 0xa2682cdc, ST_LEN = 0x58, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const STP = 0xa2682cdc, ST_LEN = 0x5c, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
 const R_MOVIE = 1, R_BUSY = 2, R_USB = 3;
-const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
+const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, BSIZE = 0x1efa000, R_NOMEM = 15, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; };
 
@@ -56,7 +56,7 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
   };
   o.at = () => o.u32(STP);                                   // the state, 0 = no key event yet
   o.st = () => { const a = o.at(), b = a ? o.read(a, ST_LEN) : Buffer.alloc(ST_LEN);
-    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84) }; };
+    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88) }; };
   o.free = () => o.read(PRIM + 0x14, 2).readUInt16LE(0);
   o.files = () => (o.ok('card-ls').card ?? []).map((f) => f.path).filter((f) => /^SHOT/.test(f));
   o.file = (i) => { const f = path.join(SHOTS, `${name}_SHOT${i}.png`); o.ok(`card-get:SHOT${String(i).padStart(4, '0')}.PNG=${f}`); return png(f); };
@@ -68,8 +68,9 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
   o.close = () => { const q = s.close(); assert.ok(q.ok, `${name}: ${JSON.stringify(q.errors)}`); };
   o.do('wait:1500', 'info', 'wait:500');                          // the first press closes the start screen
   if (patch.length) {
-    assert.equal(swap(o, (v) => (v >= 0xb0000000 && v <= 0xb1efa000 && [0xb0000000, 0xb1000000, 0xb1ef9fff, 0xb1efa000].includes(v) ? v - 0xb0000000 + BLOCK : undefined)), 6);
-    assert.equal(o.u32(PRIM + 8), 0xb0000000); o.write(PRIM + 8, le(BLOCK));
+    /* our code has no fixed block address any more (the block is whatever pool 0 hands out): only the pool is moved into RAM */
+    assert.equal(swap(o, (v) => (v >= 0xb0000000 && v <= 0xb1efa000 ? v - 0xb0000000 + BLOCK : undefined)), 0);
+    assert.equal(o.u32(PRIM + 8), 0xb0000000); assert.equal(o.u32(POOLS + 4), PRIM); assert.equal(o.u32(PRIM + 12), BSIZE); o.write(PRIM + 8, le(BLOCK));
   }
   return o;
 }
@@ -213,10 +214,23 @@ const CASES = {
     const mixed = (x, y) => { const u = rgb(x, y); if (x < 100 || x >= 356 || y < 60 || y >= 260) return u; const a = alpha(x - 100) / 255; return u.map((v, c) => v * (1 - a) + tint[c] * a); };
     colors(take('second layer'), mixed); put(0x198, 0x300100); colors(take('second layer without transparency'), (x, y) => (x < 100 || x >= 356 || y < 60 || y >= 260 ? rgb(x, y) : tint));
     put(0x430, 0x20);
-    /* the picture memory is in use: straight from the display's memory, the same picture */
+    /* the picture memory is in use: in live view nothing is written (15) rather than a torn picture straight from the display */
     const other = o.u32(POOLS + 8 * 4 + 4), was = o.read(other + 8, 0x12); assert.equal(o.u32(other + 8), 0xb0000000);
-    o.write(other + 8, le(BLOCK)); o.write(other + 0x14, Buffer.from([0, 0])); colors(take('memory in use', 0), rgb); o.write(other + 8, was);
-    colors(take('memory free again'), rgb);
+    o.write(other + 8, le(BLOCK)); o.write(other + 0x14, Buffer.from([0, 0]));
+    { const f = o.files().length; o.none(k, R_NOMEM, 'memory in use'); assert.equal(o.files().length, f, 'memory in use: no file'); assert.deepEqual([o.st().lent, o.st().base], [0, BLOCK], 'memory in use: the block was got and given back'); }
+    o.write(other + 8, was);
+    colors(take('memory free again'), rgb); assert.equal(o.st().base, BLOCK, 'the first block');
+    /* the first block is someone else's: the next one of the pool is used */
+    { const ID = 0xa6e00000; o.write(ID, Buffer.alloc(4)); const g = o.call(0x603e86d4, { d0: 0, a0: ID }, { frame: [0xf0, 48] }); assert.equal(parseInt(g.regs.d0, 16), 0, 'stand-in user gets a block');
+      const id = o.read(ID, 2).readUInt16LE(0); assert.equal(o.free(), 19);
+      o.do('rec'); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250');
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent, q.base], [0, ++k, 0, 1, BLOCK + BSIZE], 'second block'); assert.equal(o.free(), 19, 'second block given back');
+      { const f = o.file(k - 1); colors(f, rgb); assert.match(f.text, new RegExp(` 00000000 00000001 ${(BLOCK + BSIZE).toString(16)} $`), 'comment: result before, lent, block'); }
+      o.call(0x603e87e0, { d0: id }, { frame: [0, 4] }); assert.equal(o.free(), 20); }
+    /* no block at all: refused (15) */
+    { o.write(POOLS + 4, le(0)); const f = o.files().length;                 // fw_block_get answers "no pool" (stock branch at 0x603e872e)
+      o.do('rec'); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250'); o.write(POOLS + 4, le(PRIM));
+      const q = o.st(); assert.deepEqual([q.written, q.result, q.lent, q.base], [k, R_NOMEM, 0, 0], 'no block'); assert.equal(o.files().length, f, 'no block: no file'); }
     /* memory that the CPU sees through a window only: our code asks for it, and puts it back. The emulator has neither the memory
      * nor the two stock routines' cache flush, so both are stood in for here */
     const SET = 0x600668d1, set = o.read(SET, 9), NOTE = REG + 0x7f0; o.write(SET, Buffer.concat([Buffer.from([0xfc, 0x81]), le(NOTE), Buffer.from([0xdf, 0xe0, 0x14])])); o.write(NOTE, le(0xffffffff));
@@ -228,7 +242,7 @@ const CASES = {
     /* a display we do not know */
     area(0xf8, 0, 0, 1920, 1080); assert.equal(o.none(k, 12, 'HDMI'), k); lcd();
     colors(take('and on'), rgb); o.close();
-    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display';
+    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display';
   },
   async rules(n) {
     const card = path.join(TMP, 'rules.bin'), one = path.join(TMP, 'one'); fs.writeFileSync(one, 'x');
@@ -248,7 +262,8 @@ const CASES = {
     const movie = o.read(MOVIE, 4); o.write(MOVIE, le(15)); assert.equal(key(0x0201120a), 0, 'movie mode'); o.write(MOVIE, movie); assert.equal(key(0x0201120a), 1);
     /* the memory is taken by someone else in the middle: no half file. (Pool 4 becomes a second name of the one we borrow from,
      * so it is free before and in use after we have taken our block.) */
-    const slot = POOLS + 8 * 4 + 4, was = o.read(slot, 4); o.write(slot, le(PRIM)); assert.equal(o.none(k, 2, 'taken in the middle'), 7 + k, 'given up and removed'); o.write(slot, was);
+    const slot = POOLS + 8 * 4 + 4, was = o.read(slot, 4); o.do('rec:down', 'wait:5'); o.write(slot, le(PRIM)); o.do('rec:up'); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250');
+    assert.deepEqual([o.st().written, o.st().result], [k, 2], 'taken in the middle'); assert.equal(o.files().length, 7 + k, 'given up and removed'); o.write(slot, was);
     o.takes(++k, 1, 'after that');
     o.do('card:out', 'wait:1500'); { const q = o.press('rec', 'no card'); assert.deepEqual([q.written, q.result], [k, 10], 'no card'); }
     o.do('card:in', 'wait:3000'); o.takes(++k, 1, 'the card is back'); assert.equal(o.files().length, 7 + k);

@@ -47,9 +47,8 @@ typedef unsigned int u32;
 
 #define POOL_TABLE 0x60537B94u		/* {id, pool} */
 #define POOLS 90u
-#define BLOCK0 0xB0000000u
-#define BLOCK_SIZE 0x1EFA000u
-#define BLOCK_FILE (BLOCK0 + 0x1000000u)	/* the layers are below, the finished file from here */
+#define BLOCK_SIZE 0x1EFA000u		/* what we need of a block: the layers, and the finished file from +BLOCK_FILE */
+#define BLOCK_FILE 0x1000000u		/* the block is any one fw_block_get hands out (ST.base), not only the first (0xb0000000) */
 
 #define BUF_SIZE 0x4000u		/* the most malloc gives */
 #define STACK_SIZE 0x1800u
@@ -89,7 +88,9 @@ struct state {
 	volatile u32 busy;
 	u32 usb_seen, buf;		/* write buffer, never given back; uncached */
 	u32 next, scanned;
-	u32 written, result;		/* for tests: files written, last result (0 = written) */
+	u32 written, result;		/* files written, last result: 0 written; 1, 3, 14 card write failed; 2 card, USB or memory
+					 * changed; 10 no card; 11 no number; 12 unknown display; 13 not opened; 15 live view or menu
+					 * and no usable picture block (nothing written, rather than a torn picture) */
 	u32 lent;			/* the last one: made from a copy */
 	u32 fp, out, crc, a, b;
 	u32 w, h;
@@ -98,6 +99,7 @@ struct state {
 	u8 *pal;			/* 3 x 128 entries, alpha 0..32 */
 	struct plane *plane;		/* six */
 	u32 presses, refused;		/* for the self-test: presses of a Screenshot button, why the last was refused */
+	u32 base;			/* the last one: address of the block fw_block_get handed out, 0 = none (lent = 0: refused by the checks) */
 };
 /* ST is at a run-time address: sh_hook (glue.s) allocates and zeroes it and keeps its address at SH_STP, and patch.py
  * (through_pointer) rewrites each access of the compiled code. shot_key in shot.gen.s was edited by hand along with this
@@ -382,20 +384,38 @@ static PART void lines_in(u32 to, const struct plane *l, u32 first, u32 count)
 	}
 }
 
-/* May the first picture block be used now? own = we hold it already */
-static int block_ok(u32 own)
+/* Playback and movie mode: straight from the display's memory, never a block */
+static int direct(void)
+{
+	return movie() || R8(GUI_SUPER) == SS_PLAY;
+}
+
+/* Is the block we hold (ST.base, from pool 0) one we may use: as large as we need, inside pool 0 */
+static int block_fits(void)
+{
+	u32 d = R32(POOL_TABLE + 4), b;
+
+	if (!d || R32(d + 12) < BLOCK_SIZE)
+		return 0;
+	b = R32(d + 8);
+	return ST.base >= b && ST.base + BLOCK_SIZE <= b + R32(d + 12) * R16(d + 0x18);
+}
+
+/* May the block we hold (ST.base) be used now: no other pool that lies over it is in use. Pool 0 is the one we hold a block
+ * of; its blocks do not overlap each other */
+static int block_ok(void)
 {
 	u32 i, d, base, all;
 
 	if (movie() || R8(GUI_SUPER) == SS_PLAY)
 		return 0;
-	for (i = own; i < POOLS; i++) {
+	for (i = 1; i < POOLS; i++) {
 		d = R32(POOL_TABLE + 8 * i + 4);
 		if (!d)
 			continue;
 		base = R32(d + 8);
 		all = R16(d + 0x18);
-		if (base < BLOCK0 + BLOCK_SIZE && base + R32(d + 12) * all > BLOCK0 && R16(d + 0x14) != all)
+		if (base < ST.base + BLOCK_SIZE && base + R32(d + 12) * all > ST.base && R16(d + 0x14) != all)
 			return 0;
 	}
 	return 1;
@@ -502,7 +522,7 @@ static PART void head(void)
 {
 	static const u8 sig[8] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10 };
 	static const u16 regs[10][2] = { { 0x430, 1 }, { 0x438, 12 }, { 0xA4, 18 }, { 0xF8, 3 }, { 0x194, 3 }, { 0x2E0, 3 },
-		{ 0x104, 1 }, { 0x118, 1 }, { 0x130, 1 }, { 0, 2 } };		/* only registers that are read above; last: result of the file before, lent */
+		{ 0x104, 1 }, { 0x118, 1 }, { 0x130, 1 }, { 28, 2 }, { 88, 1 } };	/* only registers that are read above; last: of ST, result of the file before, lent; block address */
 	static const char key[8] = "Comment";
 	u32 i, k, n, v;
 
@@ -512,12 +532,12 @@ static PART void head(void)
 	put32(ST.w); put32(ST.h);
 	put32(0x08020000); put(0);
 	chunk_end();
-	chunk(8 + 45 * 9, 0x74455874);		/* tEXt: the display's settings, to find out about a wrong picture */
+	chunk(8 + 46 * 9, 0x74455874);		/* tEXt: the display's settings, to find out about a wrong picture */
 	for (i = 0; i < 8; i++)
 		put((u32)key[i]);
-	for (i = 0; i < 10; i++)
+	for (i = 0; i < 11; i++)
 		for (n = 0; n < regs[i][1]; n++) {
-			v = R32((i < 9 ? VSC + regs[i][0] : (u32)&ST.result) + 4 * n);
+			v = R32((i < 9 ? VSC : (u32)&ST) + regs[i][0] + 4 * n);
 			for (k = 0; k < 8; k++, v <<= 4)
 				put((v >> 28) + (v >> 28 < 10 ? '0' : 'a' - 10));
 			put(' ');
@@ -551,7 +571,7 @@ static PART void put_row(void)
 /* 0 = go on */
 static PART int stop(void)
 {
-	return ST.usb_seen || !fw_mounted() || (ST.lent && !block_ok(1)) ? 2 : 0;
+	return ST.usb_seen || !fw_mounted() || (ST.lent && !block_ok()) ? 2 : 0;
 }
 
 /* The file, to the card piece by piece, or into the borrowed memory. 0 = done */
@@ -560,7 +580,7 @@ static PART int make_file(void)
 	static const u8 order[6] = { 0, 1, 2, 4, 5, 3 };	/* from the bottom to the top */
 	u32 line = 3 * ST.w + 1, per = (BUF_SIZE - 64 - 32) / line, y = 0, n, i;
 
-	ST.out = ST.lent ? BLOCK_FILE : out_start();
+	ST.out = ST.lent ? ST.base + BLOCK_FILE : out_start();
 	head();
 	if (!send())
 		return 1;
@@ -604,7 +624,7 @@ static PART int make_file(void)
 /* The finished file out of the borrowed memory */
 static PART int save(void)
 {
-	u32 from = BLOCK_FILE, end = ST.out, buf = out_start(), n, i;
+	u32 from = ST.base + BLOCK_FILE, end = ST.out, buf = out_start(), n, i;
 
 	for (; from < end; from += n) {
 		n = end - from < BUF_SIZE - 64 ? end - from : BUF_SIZE - 64;
@@ -635,14 +655,20 @@ static PART int shoot(void)
 		return 12;
 	path_of(path, n);
 	ST.lent = 0;
-	if (block_ok(0) && !fw_block_get(&id)) {
-		if (fw_block_at(id) == BLOCK0)
-			ST.lent = 1;
-		else
-			fw_block_free(id);
+	ST.base = 0;
+	if (!direct()) {			/* live view, menus: from a copy, or not at all (a torn picture otherwise) */
+		if (!fw_block_get(&id)) {
+			ST.base = fw_block_at(id);
+			if (block_fits() && block_ok())
+				ST.lent = 1;
+			else
+				fw_block_free(id);
+		}
+		if (!ST.lent)
+			return 15;
 	}
 	if (ST.lent) {				/* the file is opened when it is ready: the camera can be switched off at any time */
-		copy_all(BLOCK0);
+		copy_all(ST.base);
 		r = make_file();
 	}
 	if (!r) {
