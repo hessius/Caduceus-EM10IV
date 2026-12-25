@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-24T20:05:13.769Z
+**Date:** 2026-12-24T23:13:08.631Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 16ad5c15184d62ac58d6db6128cbb7078c27daab75285f330a6de301f5af11b0
-- Build 2 SHA256SUMS hash: 16ad5c15184d62ac58d6db6128cbb7078c27daab75285f330a6de301f5af11b0
+- Build 1 SHA256SUMS hash: 5f6d0d6f1131f02543233a1d4b5fde6fcad5662ee2639ebf0b24fb51d63ab79f
+- Build 2 SHA256SUMS hash: 5f6d0d6f1131f02543233a1d4b5fde6fcad5662ee2639ebf0b24fb51d63ab79f
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -131,12 +131,13 @@ PASS sid 00000bbe = 00000000
 PASS sid 00000bbf = 00000000
 INFO bkt armed 00000000
 INFO myset set 00000000
+INFO ca state 00005100 latch 00000000
 INFO crash marks 00000000
 PASS card readback
 RESULT pass 00000015 fail 00000000
 - boot with SELFTEST.TXT on the card: all PASS: PASS
 - second boot RUN 2, rerun after live view / capture / playback / menu / movie mode RUN 3, all PASS: PASS
-- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+000008b8 a=52e123b6/51e123b6 b=f3a9e73b/75a9e73b): PASS
+- one byte changed in RAM: exactly that range fails (FAIL r0014 60211000+0000090c a=1a005275/19005275 b=03abe899/7fabe899): PASS
 - valid non-default values on sids 572 573 789 878 880 172 605 476 477 3000 3001 3002 3003 3004 3005 3006 3007: all PASS: PASS
 - Delete / SCP holding 106 from an older build: PASS
 - out-of-range 31759 on sid 572: only that line fails (FAIL sid 0000023c = 00007c0f), value kept: PASS
@@ -149,6 +150,9 @@ RESULT pass 00000015 fail 00000000
 - out-of-range 2 on sid 476: only that line fails (FAIL sid 000001dc = 00000002), value kept: PASS
 - out-of-range 100 on sid 477: only that line fails (FAIL sid 000001dd = 00000064), value kept: PASS
 - MySet flag outside the accepted list: that line fails (plus the poked range) (FAIL sid 00000bbf = 00000000): PASS
+- Self-test now: live view Delete / SCP / REC, SCP open, movie standby, one run each, press swallowed, LOOKS not reloaded, P_LGON 2 (INFO ca state 00005300 latch 00000004): PASS
+- Self-test now with the menu open (INFO ca state 00005701 latch 00000004): PASS
+- Self-test now in playback: no run (key does not reach ca_dispatch in om-emu), Delete reaches stock (INFO ca state 00005100 latch 00000000): PASS
 - no SELFTEST.TXT on the card: nothing written: PASS
 - no LOOKS.BIN: INFO line, fail 0: PASS
 - build without crash_log: stub runs the test and goes on to debug_log: PASS
@@ -474,9 +478,9 @@ verify_lv_bloom_emu: PASS (emulator-only)
 
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
-  [PASS] values: every button keeps all its stock choices, plus the new one before Off
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
   [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
+  [PASS] values: every button keeps all its stock choices, plus the new one before Off
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
