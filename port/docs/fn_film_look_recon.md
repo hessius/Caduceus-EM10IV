@@ -44,3 +44,17 @@ python3 port/scripts/build_em10iv.py --module feature_button_options --emit-edit
 The development recipe has four edits, with no overlapping spans in the v0.5.1 release recipe. The emulator's native validator lookup returned 29 entries for SIDs 47/48/49 and the original 28 for SID 571. Reassigning REC (SID 48) to stock option 3340 reached existing shooting action ID 11 on a REC input. Visible picker coverage, behavior of the other added assignments, and physical camera tests are pending.
 
 **Camera-tested (2026-12-25, user report).** The v0.5.1 button-options test build with upstream Panasonic aperture-ring support worked on the user's E-M10 IV. The report did not identify individual button/action pairs or cover all 29 options. See [the exact test recipe](../releases/v0.5.1-test-button-options/edits.json).
+
+## Direct entry probes from shooting live view
+
+**Emulator-only.** Used the v0.5.1 button-options recipe with the Panasonic ring enabled. Starting at `SS_COMMON/ID_ST_CA_REQ_DISP`, tested the native GUI requests directly with OM-Emu's `EV:<index>:<data>` input. These probes inject GUI requests and do not exercise an assignable button.
+
+| Request | E140 GUI message | Result |
+|---|---|---|
+| `EV:161:4` | `0x9715`, Start Live Control | Opened the generic live-control state on this body, not the direct Picture Mode state documented for E143. OK entered `ID_ST_ANIMATION`; Picture Mode stayed at Natural. |
+| `EV:163:0` | `0x9718`, Start ART Select | Entered `ID_ST_ART_SELECT_MODE_START` and changed Picture Mode from Natural (1) to Pop Art (8) before confirmation. Right and OK did not complete selection in this session. |
+| `EV:163:111` | `0x9718`, Start ART Select | Entered the ART startup state with Natural still selected, then moved to `ID_ST_ANIMATION` on Right. |
+
+Static E140 references: the request-index table starts its relevant rows at `0x611261d8`, and `0x611c981d` names `EVT_START_ART_SELECT`.
+
+**Next implementation boundary.** Reuse the confirmed SCP Picture Mode editor through its parent state. Capture the native requests and return sequence of a stock direct-view button action as a model. A prototype must enter the editor without changing the current setting, apply a selection through OK, and exercise cancellation from Natural and an existing ART look before assigning a new firmware action ID. Opening the ART startup state changes the look before confirmation with a zero payload, so it is unsuitable as-is.
