@@ -23,7 +23,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [v0.5.2-test-buttons_checklist.md](v0.5.2-test-buttons_checklist.md) | Camera test of both buttons: Lens Corr. works, Screenshot failed |
 | [v0.5.2-test-buttons2_checklist.md](v0.5.2-test-buttons2_checklist.md) | Camera test with the Screenshot fix (main steps confirmed) |
-| [v0.5.2-rc1-buttons_checklist.md](v0.5.2-rc1-buttons_checklist.md) | Flashing and camera test of v0.5.2-rc1 with both buttons (open) |
+| [v0.5.2-rc1-buttons_checklist.md](v0.5.2-rc1-buttons_checklist.md) | Flashing and camera test of v0.5.2-rc1 with both buttons (flashed, works so far; single steps open) |
 | [v0.5.1_plan.md](v0.5.1_plan.md) | Handoff plan for the next point release |
 | [hybrid_shutter_research.md](hybrid_shutter_research.md), [clean_hdmi_em10iv_plan.md](clean_hdmi_em10iv_plan.md) | Open Tier 1 research notes (#123, #126) |
 | `test_logs/` | Generated regression/audit logs + the hardware log |
