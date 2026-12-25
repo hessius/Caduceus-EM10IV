@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-24T23:13:08.631Z
+**Date:** 2026-12-25T01:02:52.469Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 5f6d0d6f1131f02543233a1d4b5fde6fcad5662ee2639ebf0b24fb51d63ab79f
-- Build 2 SHA256SUMS hash: 5f6d0d6f1131f02543233a1d4b5fde6fcad5662ee2639ebf0b24fb51d63ab79f
+- Build 1 SHA256SUMS hash: 0ab9ad46f97f54b98671ae3025977b3f615addba44e57e9ced0cbd7cb42626c2
+- Build 2 SHA256SUMS hash: 0ab9ad46f97f54b98671ae3025977b3f615addba44e57e9ced0cbd7cb42626c2
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 74 targets (PASS)
-- clr aN instructions: 0 (PASS across 74 targets)
-- OE re-parse & checksum: PASS across 74 targets
+- Inter-section gap bytes: 0 across all 75 targets (PASS)
+- clr aN instructions: 0 (PASS across 75 targets)
+- OE re-parse & checksum: PASS across 75 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -68,7 +68,10 @@ Generating canonical LOOKS.BIN fixtures...
 - peaking_page: PASS (2 transitions -> (14,84); 3-row page strings 2199/2550/2555/2559; setting:756 changed via its picker; MENU returns; menu + S1/S2 ok)
 
 ## 4h. feature_myset_menu (#46: MySet presets in Shooting Menu 1)
-- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing; S1/S2 ok)
+- myset_menu: PASS (row 3148 -> page 223/3149/3150; Assign C1..C4 registers slots n and n + 4; Recall Yes requests banks 0..3, No nothing, Yes on a never-saved preset nothing; S1/S2 ok)
+
+## 4i. feature_myset_keep_btn (#46: presets leave the button functions alone)
+- myset_keep_btn: PASS (sids 47,48,49,572,573 unchanged by a saved and a never-saved preset, menu side; aspect restored)
 
 ## 4h. feature_nf_look (#146: per-look Noise Filter row, capture getter site 0x602b7141)
   [PASS] bytes: sid 879 -> 0xF5F1[12], validator [0..4], state 0x18d -> popup 0x78, site 0x602b7141 -> gate 0x602100f6 -> nf_get 0x6122af00
@@ -103,6 +106,7 @@ Generating canonical LOOKS.BIN fixtures...
 - test2 actions: Border on ART only (P / Video pass to stock), default 10, previous style in 0xF5F1[14]; Log restores any previous look (7, 8, 21, 0, 5), Video only: PASS
 - English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
+- Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)
 - Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
@@ -405,15 +409,15 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 579 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 581 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 630 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 631 edits pass both audits
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 697 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 698 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 754 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 834 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
@@ -476,6 +480,15 @@ sec1 probe: PASS (emulator-only)
 [PASS] option off: no Bloom pass in live view, stock rates, photos keep Bloom
 verify_lv_bloom_emu: PASS (emulator-only)
 
+## Look lists and colour mix limit (feature_art_types, feature_mix_scale)
+verify_art_types_emu: PASS (all 31 ART types listed in P, movie and ART dial with type switches off; types selectable in movie) (emulator-only)
+[PASS] base: fs_apply matches the reference on 8 looks (emulator-only)
+  [PASS] mix: fs_apply matches the reference on 8 looks (emulator-only)
+  [PASS] mix2: fs_apply matches the reference on 8 looks (emulator-only)
+  [PASS] scale 0 bit-identical to base; unknown -> stock; over-limit -> weakened; limit edge +-511 (84 calls)
+  [PASS] selftest INFO mix scale line, RESULT fail 0 (emulator-only)
+verify_mix_scale_emu: PASS
+
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
@@ -492,7 +505,7 @@ verify_lv_bloom_emu: PASS (emulator-only)
   [PASS] lists: the four buttons keep all their stock choices and Lens Corr., plus Screenshot before Off; the arrow buttons do not get it
   [PASS] menu: chosen by key presses for AEL/AFL and the movie button, just before Off; the first press saves the button page
   [PASS] screens_monitor: 720 x 480: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display
+  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display
   [PASS] stack: less than half of the 6 KB stack is used
   [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
   [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
@@ -512,6 +525,7 @@ verify_lv_bloom_emu: PASS (emulator-only)
 - feature_lens_info (#145: Custom Menu A 7th row Lens Info Settings opens screen (14,92), menu + S1/S2): **PASS**
 - feature_peaking_page (#145: Peaking Color row opens the 3-row peaking page, setting:756 via picker, menu + S1/S2): **PASS**
 - feature_myset_menu (#46: Reset / Custom Modes page, Assign / Recall C1..C4): **PASS**
+- feature_myset_keep_btn (#46: presets leave the button functions alone): **PASS**
 - feature_nf_look (#146: per-look Noise Filter, capture getter 0x602b7141 -> -2/-1/0/stock per row and look NR byte, ART-only, row popup commits 0xF5F1[12], menu + S1/S2): **PASS** (emulator-only)
 - feature_btn_fn (#159: Delete / SCP rows, Off = stock, 11 values = REC, OK / playback / menu / unknown value stock): **PASS** (emulator-only)
 - feature_focus_ring (#145: Custom Menu A 6th row Focus Ring, setting:38 toggles, menu + S1/S2): **PASS**

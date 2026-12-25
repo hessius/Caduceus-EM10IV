@@ -242,6 +242,80 @@
 | `0x6044834a..0x6044834b` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 15 -> 15 (was -> 1) |
 | `0x6044834e..0x6044834f` | 1 | 1 | `allowlisted_hook_or_data` | #161 sid 111 rule map: 16 -> 16 (was -> 1) |
 
+### Target `art_types` (feature_art_types)
+- **Package:** `firmware/builds/art_types/E140_art_types.pkg.bin` (`26,214,400` B, SHA-256 `64e2263f7a0fdb9f027ad7f203bcd06669b665b904d8a861bfcd74f2e69a1bf9`)
+- **Edits:** `65` spans, `193` bytes modified in `0x100` (`0` B in proven section tails, `258` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x60dde191..0x60dde195` | 4 | 2 | `allowlisted_hook_or_data` | movie Picture Mode rows: per-filter table -> per-type table |
+| `0x60dde197..0x60dde199` | 2 | 1 | `allowlisted_hook_or_data` | movie Picture Mode rows: 25 -> 40 |
+| `0x60dde3b9..0x60dde3bd` | 4 | 4 | `allowlisted_hook_or_data` | movie current row: compare filter and type, as in P/A/S/M |
+| `0x61137ee0..0x61137ee4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 0: always shown |
+| `0x61137ef0..0x61137ef4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 1: always shown |
+| `0x61137f00..0x61137f04` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 2: always shown |
+| `0x61137f10..0x61137f14` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 3: always shown |
+| `0x61137f20..0x61137f24` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 4: always shown |
+| `0x61137f30..0x61137f34` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 5: always shown |
+| `0x61137f40..0x61137f44` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 6: always shown |
+| `0x61137f50..0x61137f54` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 7: always shown |
+| `0x61137f60..0x61137f64` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 8: always shown |
+| `0x61137f70..0x61137f74` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 9: always shown |
+| `0x61137f80..0x61137f84` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 10: always shown |
+| `0x61137f90..0x61137f94` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 11: always shown |
+| `0x61137fa0..0x61137fa4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 12: always shown |
+| `0x61137fb0..0x61137fb4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 13: always shown |
+| `0x61137fc0..0x61137fc4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 14: always shown |
+| `0x61137fd0..0x61137fd4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 15: always shown |
+| `0x61137fe0..0x61137fe4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 16: always shown |
+| `0x61137ff0..0x61137ff4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 17: always shown |
+| `0x61138000..0x61138004` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 18: always shown |
+| `0x61138010..0x61138014` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 19: always shown |
+| `0x61138020..0x61138024` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 20: always shown |
+| `0x61138030..0x61138034` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 21: always shown |
+| `0x61138040..0x61138044` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 22: always shown |
+| `0x61138050..0x61138054` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 23: always shown |
+| `0x61138060..0x61138064` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 24: always shown |
+| `0x61138070..0x61138074` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 25: always shown |
+| `0x61138080..0x61138084` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 26: always shown |
+| `0x61138090..0x61138094` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 27: always shown |
+| `0x611380a0..0x611380a4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 28: always shown |
+| `0x611380b0..0x611380b4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 29: always shown |
+| `0x611380c0..0x611380c4` | 4 | 2 | `allowlisted_hook_or_data` | ART dial list row 30: always shown |
+| `0x61138c50..0x61138c54` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 9: always shown |
+| `0x61138c64..0x61138c68` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 10: always shown |
+| `0x61138c78..0x61138c7c` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 11: always shown |
+| `0x61138c8c..0x61138c90` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 12: always shown |
+| `0x61138ca0..0x61138ca4` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 13: always shown |
+| `0x61138cb4..0x61138cb8` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 14: always shown |
+| `0x61138cc8..0x61138ccc` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 15: always shown |
+| `0x61138cdc..0x61138ce0` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 16: always shown |
+| `0x61138cf0..0x61138cf4` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 17: always shown |
+| `0x61138d04..0x61138d08` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 18: always shown |
+| `0x61138d18..0x61138d1c` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 19: always shown |
+| `0x61138d2c..0x61138d30` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 20: always shown |
+| `0x61138d40..0x61138d44` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 21: always shown |
+| `0x61138d54..0x61138d58` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 22: always shown |
+| `0x61138d68..0x61138d6c` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 23: always shown |
+| `0x61138d7c..0x61138d80` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 24: always shown |
+| `0x61138d90..0x61138d94` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 25: always shown |
+| `0x61138da4..0x61138da8` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 26: always shown |
+| `0x61138db8..0x61138dbc` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 27: always shown |
+| `0x61138dcc..0x61138dd0` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 28: always shown |
+| `0x61138de0..0x61138de4` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 29: always shown |
+| `0x61138df4..0x61138df8` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 30: always shown |
+| `0x61138e08..0x61138e0c` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 31: always shown |
+| `0x61138e1c..0x61138e20` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 32: always shown |
+| `0x61138e30..0x61138e34` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 33: always shown |
+| `0x61138e44..0x61138e48` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 34: always shown |
+| `0x61138e58..0x61138e5c` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 35: always shown |
+| `0x61138e6c..0x61138e70` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 36: always shown |
+| `0x61138e80..0x61138e84` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 37: always shown |
+| `0x61138e94..0x61138e98` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 38: always shown |
+| `0x61138ea8..0x61138eac` | 4 | 4 | `allowlisted_hook_or_data` | Picture Mode list row 39: always shown |
+
 ### Target `focus_ring` (feature_sec6_ext, feature_focus_ring)
 - **Package:** `firmware/builds/focus_ring/E140_focus_ring.pkg.bin` (`26,214,400` B, SHA-256 `1cf54d9ad29615f2e599e575073af15ced8fd2397225cbaf56e3fe58fd2dc32b`)
 - **Edits:** `4` spans, `33` bytes modified in `0x100` (`28` B in proven section tails, `10` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -448,9 +522,9 @@
 | `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
-### Target `myset_menu` (feature_myset_menu)
-- **Package:** `firmware/builds/myset_menu/E140_myset_menu.pkg.bin` (`26,214,400` B, SHA-256 `e9d41939841f68691a0c4a66f9b285d0b5f0f5ca33bed27eb7d33da4dbad297f`)
-- **Edits:** `15` spans, `51` bytes modified in `0x100` (`0` B in proven section tails, `404` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+### Target `myset_menu` (feature_myset_menu, feature_myset_keep_btn)
+- **Package:** `firmware/builds/myset_menu/E140_myset_menu.pkg.bin` (`26,214,400` B, SHA-256 `f8e8ee4536070c7d3b097bd95f08d28fa80a0d7302a02d3a160d9e4805c42073`)
+- **Edits:** `29` spans, `163` bytes modified in `0x100` (`0` B in proven section tails, `548` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -471,6 +545,20 @@
 | `0x611ac700..0x611ac704` | 4 | 1 | `allowlisted_hook_or_data` | myset_menu: C4 value labels = C3 (-- instead of No Data) |
 | `0x60dd96fa..0x60dd96fe` | 4 | 3 | `allowlisted_hook_or_data` | myset_menu: recall confirm handler: 4-entry bank table |
 | `0x60dd97e3..0x60dd97e5` | 2 | 1 | `allowlisted_hook_or_data` | myset_menu: recall confirm handler: loop limit 3 -> 4 |
+| `0x60dd9705..0x60dd9754` | 79 | 79 | `allowlisted_hook_or_data` | myset_menu: recall confirm handler: a never-saved preset does nothing (flag check before the load) |
+| `0x60dd978b..0x60dd978c` | 1 | 1 | `allowlisted_hook_or_data` | myset_menu: recall confirm handler: later flag test uses the one flag read above |
+| `0x604af55e..0x604af56e` | 16 | 8 | `allowlisted_hook_or_data` | myset_keep_btn: slots 1..4 list, button sids [47, 48, 49, 51, 53, 54, 55, 56] -> 46 |
+| `0x604af626..0x604af628` | 2 | 1 | `allowlisted_hook_or_data` | myset_keep_btn: slots 1..4 list, button sids [158] -> 157 |
+| `0x604af87a..0x604af880` | 6 | 3 | `allowlisted_hook_or_data` | myset_keep_btn: slots 1..4 list, button sids [571, 572, 573] -> 570 |
+| `0x604afc84..0x604afc88` | 4 | 2 | `allowlisted_hook_or_data` | myset_keep_btn: slots 1..4 list, button sids [1266, 1267] -> 1209 |
+| `0x604afc8a..0x604afc8c` | 2 | 1 | `allowlisted_hook_or_data` | myset_keep_btn: slots 1..4 list, button sids [1269] -> 1268 |
+| `0x604afc8e..0x604afc90` | 2 | 1 | `allowlisted_hook_or_data` | myset_keep_btn: slots 1..4 list, button sids [1271] -> 1270 |
+| `0x604afebc..0x604afecc` | 16 | 8 | `allowlisted_hook_or_data` | myset_keep_btn: slots 5..8 list, button sids [47, 48, 49, 51, 53, 54, 55, 56] -> 46 |
+| `0x604aff86..0x604aff88` | 2 | 1 | `allowlisted_hook_or_data` | myset_keep_btn: slots 5..8 list, button sids [158] -> 157 |
+| `0x604b01dc..0x604b01e2` | 6 | 3 | `allowlisted_hook_or_data` | myset_keep_btn: slots 5..8 list, button sids [571, 572, 573] -> 570 |
+| `0x604b05e0..0x604b05e4` | 4 | 2 | `allowlisted_hook_or_data` | myset_keep_btn: slots 5..8 list, button sids [1266, 1267] -> 1209 |
+| `0x604b05e6..0x604b05e8` | 2 | 1 | `allowlisted_hook_or_data` | myset_keep_btn: slots 5..8 list, button sids [1269] -> 1268 |
+| `0x604b05ea..0x604b05ec` | 2 | 1 | `allowlisted_hook_or_data` | myset_keep_btn: slots 5..8 list, button sids [1271] -> 1270 |
 
 ### Target `selftest` (feature_sec1_ext, feature_sd_loader, feature_selftest)
 - **Package:** `firmware/builds/selftest/E140_selftest.pkg.bin` (`26,214,400` B, SHA-256 `fb35140d9193cd50270393f6dc3f80d6682c896d85117e2e290f2540d2fc142b`)
@@ -522,8 +610,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `mix_scale` (feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_mix_scale)
-- **Package:** `firmware/builds/mix_scale/E140_mix_scale.pkg.bin` (`26,214,400` B, SHA-256 `9788a388f4d6cb4629a143b9a1142c6ee2b1f1ec4a850930ef2a7fddc07f07e5`)
-- **Edits:** `26` spans, `5214` bytes modified in `0x100` (`5262` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/mix_scale/E140_mix_scale.pkg.bin` (`26,214,400` B, SHA-256 `e7444047dc5a4c66e39a1ecd487f7f634e70a7374c919a950f6342a0754b2712`)
+- **Edits:** `26` spans, `5228` bytes modified in `0x100` (`5278` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -533,7 +621,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x61225000..0x61225778` | 1912 | 1874 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1912 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
+| `0x61225000..0x61225788` | 1928 | 1888 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1928 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
 | `0x605b1e40..0x605b1e78` | 56 | 53 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
 | `0x61227800..0x612279b4` | 436 | 432 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
@@ -557,8 +645,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `mix_scale2` (feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_mix_scale, feature_mix_scale2)
-- **Package:** `firmware/builds/mix_scale2/E140_mix_scale2.pkg.bin` (`26,214,400` B, SHA-256 `1d571dca4d04c61ff786cf3b0e0d33bfcee7da2bede97094fca4c9d7dacf6b3e`)
-- **Edits:** `26` spans, `5217` bytes modified in `0x100` (`5266` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/mix_scale2/E140_mix_scale2.pkg.bin` (`26,214,400` B, SHA-256 `a440b0645cbe492a3c95ef0e69e0797c15b21d0e2a4003995b6593eef6b2b8df`)
+- **Edits:** `26` spans, `5228` bytes modified in `0x100` (`5278` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -568,7 +656,7 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
-| `0x61225000..0x6122577c` | 1916 | 1877 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1916 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
+| `0x61225000..0x61225788` | 1928 | 1888 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1928 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
 | `0x605b1e40..0x605b1e78` | 56 | 53 | `section_3_tail` | entry_color_wheel resolver + CC Vividness/Highlight/Shadow trims + WB bypass in proven sec-3 free tail (56 B, cc_lookup=0x605b1e40) |
 | `0x61227800..0x612279b4` | 436 | 432 | `section_6_tail` | Color Creator Vividness/Highlight/Shadow trims (#117) in extended Sec 6 (436 B, cc_trim=0x61227800) |
 | `0x61227bc0..0x61227c00` | 64 | 64 | `section_6_tail` | Color Creator trimmed look record copy (64 B runtime scratch) in extended Sec 6 |
@@ -632,8 +720,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `scp_toggle` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_scp_toggle)
-- **Package:** `firmware/builds/scp_toggle/E140_scp_toggle.pkg.bin` (`26,214,400` B, SHA-256 `e7ca6cf1fddc899f6bbb142c24da587db73e24a78b6cf0abda0e9bcc5de473f8`)
-- **Edits:** `49` spans, `5036` bytes modified in `0x100` (`4935` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/scp_toggle/E140_scp_toggle.pkg.bin` (`26,214,400` B, SHA-256 `718d1b16adf31fa3c6316ec3a90b2ee38640f8746b9773d8640afa7091c51650`)
+- **Edits:** `49` spans, `5073` bytes modified in `0x100` (`4971` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -643,7 +731,7 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211ddc` | 3548 | 3525 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3548 B) |
+| `0x60211000..0x60211e00` | 3584 | 3562 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3584 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 1 Caduceus actions + Toggle SCP |
@@ -11040,8 +11128,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_both_full_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot)
-- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `075be496438e90e5359c54503eb1b53f7b6f25ca1c89e2137663396c4afa0006`)
-- **Edits:** `715` spans, `80728` bytes modified in `0x100` (`78348` B in proven section tails, `10682` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `c43b74cba4f4fcf360439fc7a53aca2128d3439cd28a667e7b2e8667cba6b4f1`)
+- **Edits:** `716` spans, `80847` bytes modified in `0x100` (`78472` B in proven section tails, `10682` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -11053,7 +11141,7 @@
 | `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
 | `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x60211000..0x60212bb4` | 7092 | 7059 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (7092 B) |
+| `0x60211000..0x60212bb0` | 7088 | 7054 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (7088 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1320 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x61225000..0x61225744` | 1860 | 1825 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1860 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
@@ -11329,7 +11417,7 @@
 | `0x6122a100..0x6122ac10` | 2832 | 2832 | `section_6_tail` | #119 relocated popup descriptor table (115 stock + 3 extra, 2832 B, Sec 6 ext) |
 | `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
 | `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 118 |
-| `0x60212bb4..0x60212ffc` | 1096 | 1096 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (1096 B) |
+| `0x60212bb0..0x60212ff8` | 1096 | 1096 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (1096 B) |
 | `0x61227610..0x612277fc` | 492 | 492 | `section_6_tail` | feature_art_ux nf_look menu data spill in free Sec 6 ext window (492 B of 496) |
 | `0x6121f000..0x61223ef8` | 20216 | 20195 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (20216 B) |
 | `0x60b8ee50..0x60b8efb8` | 360 | 347 | `section_5_tail` | feature_grain code (360 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eec8 gr_free=0x60b8ef1a gr_sel=0x60b8ef31 gr_c1=0x60b8ef5a) |
@@ -11345,7 +11433,7 @@
 | `0x612258b4..0x61226258` | 2468 | 2426 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2468 B) |
 | `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
 | `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
-| `0x60212ffc..0x6021310c` | 272 | 271 | `section_1_tail` | lens_corr: sign in live view (272 B) |
+| `0x60212ff8..0x60213108` | 272 | 271 | `section_1_tail` | lens_corr: sign in live view (272 B) |
 | `0x60e2755c..0x60e27564` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 LV Topic 39 +260 builder -> lv_bdr_build |
 | `0x60d9a1b6..0x60d9a1bd` | 7 | 6 | `allowlisted_hook_or_data` | #144 Phase 2 LV Widget 29 updater -> lv_bdr_bind |
 | `0x60d058a0..0x60d058a8` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 osd_icon_draw -> lv_bdr_draw |
@@ -11594,7 +11682,7 @@
 | `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
-| `0x6021310c..0x6021312b` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
+| `0x60213108..0x60213127` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
@@ -11670,7 +11758,7 @@
 | `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
 | `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
-| `0x61226ce8..0x61226da6` | 190 | 188 | `section_6_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x61226d29) |
+| `0x6021403c..0x602140fa` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x6021407d) |
 | `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
 | `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
 | `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
@@ -11679,15 +11767,15 @@
 | `0x601fc766..0x601fc76d` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd K) |
 | `0x601fc7b0..0x601fc7b7` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd X) |
 | `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
-| `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av [via section gate 0x602109eb] |
+| `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av |
 | `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
-| `0x6021403c..0x60214057` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x602140fc..0x60214117` | 27 | 27 | `section_1_tail` | lens_corr: button action |
 | `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
 | `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
 | `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
 | `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
-| `0x60214058..0x60214064` | 12 | 12 | `section_1_tail` | lens_corr: text |
-| `0x60214064..0x60214084` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x60214118..0x60214124` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60214124..0x60214144` | 32 | 32 | `section_1_tail` | lens_corr: text |
 | `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
 | `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
 | `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
@@ -11701,31 +11789,33 @@
 | `0x604cfff4..0x604d0000` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 219 |
 | `0x604d0008..0x604d0014` | 12 | 3 | `allowlisted_hook_or_data` | lens_corr: value list record 220 |
 | `0x61228400..0x61228522` | 290 | 279 | `section_6_tail` | screenshot: .sh_glue (290 B) |
-| `0x61228522..0x612287a2` | 640 | 635 | `section_6_tail` | screenshot: .sh_make_file (640 B) |
-| `0x612287a2..0x612289e1` | 575 | 558 | `section_6_tail` | screenshot: .sh_draw (575 B) |
-| `0x61228d40..0x61228f68` | 552 | 546 | `section_6_tail` | screenshot: .sh_layers (552 B) |
-| `0x612289e1..0x61228b98` | 439 | 415 | `section_6_tail` | screenshot: .sh_shoot (439 B) |
+| `0x61228522..0x612287af` | 653 | 648 | `section_6_tail` | screenshot: .sh_make_file (653 B) |
+| `0x612287af..0x612289ee` | 575 | 558 | `section_6_tail` | screenshot: .sh_draw (575 B) |
+| `0x61228d40..0x61228f68` | 552 | 544 | `section_6_tail` | screenshot: .sh_layers (552 B) |
+| `0x612289ee..0x61228bc1` | 467 | 445 | `section_6_tail` | screenshot: .sh_shoot (467 B) |
 | `0x61229e10..0x61229f7e` | 366 | 358 | `section_6_tail` | screenshot: .sh_shot_key (366 B) |
-| `0x61224d80..0x61224ec8` | 328 | 322 | `section_6_tail` | screenshot: .sh_copy_all.constprop.0 (328 B) |
-| `0x60214084..0x602141b4` | 304 | 302 | `section_1_tail` | screenshot: .sh_head (304 B) |
-| `0x602141b4..0x602142a6` | 242 | 241 | `section_1_tail` | screenshot: .sh_put_row (242 B) |
-| `0x602142a6..0x60214388` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x60214388..0x60214450` | 200 | 198 | `section_1_tail` | screenshot: .sh_number (200 B) |
-| `0x60214450..0x60214510` | 192 | 192 | `section_1_tail` | screenshot: .rodata (192 B) |
-| `0x61228f68..0x61228fe6` | 126 | 121 | `section_6_tail` | screenshot: .sh_save (126 B) |
+| `0x61224d80..0x61224ecf` | 335 | 329 | `section_6_tail` | screenshot: .sh_copy_all.constprop.0 (335 B) |
+| `0x60214144..0x60214275` | 305 | 303 | `section_1_tail` | screenshot: .sh_head (305 B) |
+| `0x60214275..0x60214367` | 242 | 241 | `section_1_tail` | screenshot: .sh_put_row (242 B) |
+| `0x60214367..0x60214449` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x60214449..0x60214511` | 200 | 198 | `section_1_tail` | screenshot: .sh_number (200 B) |
+| `0x60214514..0x602145d8` | 196 | 196 | `section_1_tail` | screenshot: .rodata (196 B) |
+| `0x61228f68..0x61228fef` | 135 | 130 | `section_6_tail` | screenshot: .sh_save (135 B) |
 | `0x61229f7e..0x61229fec` | 110 | 105 | `section_6_tail` | screenshot: .sh_send (110 B) |
-| `0x61228b98..0x61228bf6` | 94 | 94 | `section_6_tail` | screenshot: .sh_put (94 B) |
-| `0x60214510..0x6021456d` | 93 | 92 | `section_1_tail` | screenshot: .sh_block_ok (93 B) |
-| `0x6021456d..0x602145b2` | 69 | 66 | `section_1_tail` | screenshot: .sh_stop (69 B) |
-| `0x602145b2..0x602145f2` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
-| `0x61224ec8..0x61224efa` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x602145f2..0x60214624` | 50 | 48 | `section_1_tail` | screenshot: .sh_shot_task (50 B) |
-| `0x60214624..0x6021464c` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
-| `0x6021464c..0x60214669` | 29 | 28 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
-| `0x60214669..0x60214685` | 28 | 25 | `section_1_tail` | screenshot: .sh_chunk_end (28 B) |
-| `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x60210a05] |
-| `0x60214688..0x60214694` | 12 | 12 | `section_1_tail` | screenshot: text |
-| `0x60214694..0x602146b4` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x602145d8..0x6021463a` | 98 | 98 | `section_1_tail` | screenshot: .sh_block_ok (98 B) |
+| `0x6021463a..0x60214698` | 94 | 94 | `section_1_tail` | screenshot: .sh_put (94 B) |
+| `0x60214698..0x602146db` | 67 | 64 | `section_1_tail` | screenshot: .sh_stop (67 B) |
+| `0x602146db..0x6021471b` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x61228bc1..0x61228bfd` | 60 | 60 | `section_6_tail` | screenshot: .sh_block_fits (60 B) |
+| `0x6021471b..0x6021474d` | 50 | 49 | `section_1_tail` | screenshot: .sh_path_of (50 B) |
+| `0x6021474d..0x6021477f` | 50 | 48 | `section_1_tail` | screenshot: .sh_shot_task (50 B) |
+| `0x61224ecf..0x61224ef7` | 40 | 37 | `section_6_tail` | screenshot: .sh_shown (40 B) |
+| `0x6021477f..0x6021479c` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x6021479c..0x602147b9` | 29 | 29 | `section_1_tail` | screenshot: .sh_direct (29 B) |
+| `0x602147b9..0x602147d5` | 28 | 25 | `section_1_tail` | screenshot: .sh_chunk_end (28 B) |
+| `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602109eb] |
+| `0x602147d8..0x602147e4` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x602147e4..0x60214804` | 32 | 32 | `section_1_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
@@ -11758,14 +11848,13 @@
 | `0x6021099c..0x602109b7` | 27 | 27 | `section_1_tail` | section gate (live-view rate change check -> movie_rate mr_c): wait for all sections before 0x61226801 |
 | `0x602109b7..0x602109d1` | 26 | 25 | `section_1_tail` | section gate (cap_exif_setup copyright getter -> ex_get): wait for all sections before 0x61226860 |
 | `0x602109d1..0x602109eb` | 26 | 25 | `section_1_tail` | section gate (capture Noise Filter getter -> nf_get (#146)): wait for all sections before 0x6122af00 |
-| `0x602109eb..0x60210a05` | 26 | 25 | `section_1_tail` | section gate (panapring AE Av getter -> pana_av_hook): wait for all sections before 0x61226ce8 |
-| `0x60210a05..0x60210a1f` | 26 | 26 | `section_1_tail` | section gate (appevent key filter -> sh_hook): wait for all sections before 0x61228400 |
+| `0x602109eb..0x60210a05` | 26 | 26 | `section_1_tail` | section gate (appevent key filter -> sh_hook): wait for all sections before 0x61228400 |
 | `0x6122b000..0x6122b01e` | 30 | 26 | `section_6_tail` | section gate (label_by_value -> hookA): wait for all sections before 0x6143a1f0 |
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `caduceus_art_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_screenshot)
-- **Package:** `firmware/builds/caduceus_art_ux_screenshot/E140_caduceus_art_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `44b819c965fdd78a5f11528d9b62fe9d227058443396bd9aba45a5168d06b72c`)
-- **Edits:** `370` spans, `45684` bytes modified in `0x100` (`44386` B in proven section tails, `8362` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_art_ux_screenshot/E140_caduceus_art_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `7a699be041dd424d803239040d8d69e832c7d19a0712c63864d7b04c0848c709`)
+- **Edits:** `372` spans, `45821` bytes modified in `0x100` (`44540` B in proven section tails, `8362` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -12080,31 +12169,33 @@
 | `0x604ceada..0x604ceadc` | 2 | 1 | `allowlisted_hook_or_data` | min_ss: sid 1147 value list: slot of 2048 -> 0 (= 1/250) |
 | `0x60433f64..0x60433f90` | 44 | 44 | `allowlisted_hook_or_data` | min_ss: AE record builder: +30 = 1147 == 2048 ? 0x7eee : (1147 == 0 ? 2048 : 1147); 1146 not read |
 | `0x61228400..0x61228522` | 290 | 277 | `section_6_tail` | screenshot: .sh_glue (290 B) |
-| `0x61228522..0x612287a2` | 640 | 615 | `section_6_tail` | screenshot: .sh_make_file (640 B) |
-| `0x612287a2..0x612289e1` | 575 | 556 | `section_6_tail` | screenshot: .sh_draw (575 B) |
+| `0x61228522..0x612287af` | 653 | 612 | `section_6_tail` | screenshot: .sh_make_file (653 B) |
+| `0x612287af..0x612289ee` | 575 | 556 | `section_6_tail` | screenshot: .sh_draw (575 B) |
 | `0x61228d40..0x61228f68` | 552 | 544 | `section_6_tail` | screenshot: .sh_layers (552 B) |
-| `0x612289e1..0x61228b98` | 439 | 411 | `section_6_tail` | screenshot: .sh_shoot (439 B) |
+| `0x612289ee..0x61228bc1` | 467 | 437 | `section_6_tail` | screenshot: .sh_shoot (467 B) |
 | `0x61229e10..0x61229f7e` | 366 | 358 | `section_6_tail` | screenshot: .sh_shot_key (366 B) |
-| `0x61224d80..0x61224ec8` | 328 | 322 | `section_6_tail` | screenshot: .sh_copy_all.constprop.0 (328 B) |
-| `0x61225d8c..0x61225ebc` | 304 | 302 | `section_6_tail` | screenshot: .sh_head (304 B) |
-| `0x61225ebc..0x61225fae` | 242 | 241 | `section_6_tail` | screenshot: .sh_put_row (242 B) |
-| `0x61225fae..0x61226090` | 226 | 216 | `section_6_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x61226090..0x61226158` | 200 | 198 | `section_6_tail` | screenshot: .sh_number (200 B) |
-| `0x61226158..0x61226218` | 192 | 192 | `section_6_tail` | screenshot: .rodata (192 B) |
-| `0x61228f68..0x61228fe6` | 126 | 119 | `section_6_tail` | screenshot: .sh_save (126 B) |
+| `0x61224d80..0x61224ecf` | 335 | 329 | `section_6_tail` | screenshot: .sh_copy_all.constprop.0 (335 B) |
+| `0x61225d8c..0x61225ebd` | 305 | 303 | `section_6_tail` | screenshot: .sh_head (305 B) |
+| `0x61225ebd..0x61225faf` | 242 | 241 | `section_6_tail` | screenshot: .sh_put_row (242 B) |
+| `0x61225faf..0x61226091` | 226 | 216 | `section_6_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x61226091..0x61226159` | 200 | 198 | `section_6_tail` | screenshot: .sh_number (200 B) |
+| `0x6122615c..0x61226220` | 196 | 196 | `section_6_tail` | screenshot: .rodata (196 B) |
+| `0x61228f68..0x61228fef` | 135 | 128 | `section_6_tail` | screenshot: .sh_save (135 B) |
 | `0x61229f7e..0x61229fec` | 110 | 105 | `section_6_tail` | screenshot: .sh_send (110 B) |
-| `0x61228b98..0x61228bf6` | 94 | 94 | `section_6_tail` | screenshot: .sh_put (94 B) |
-| `0x61226218..0x61226275` | 93 | 92 | `section_6_tail` | screenshot: .sh_block_ok (93 B) |
-| `0x61226275..0x612262ba` | 69 | 66 | `section_6_tail` | screenshot: .sh_stop (69 B) |
-| `0x612262ba..0x612262fa` | 64 | 62 | `section_6_tail` | screenshot: .sh_exists (64 B) |
-| `0x61224ec8..0x61224efa` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x612262fa..0x6122632c` | 50 | 49 | `section_6_tail` | screenshot: .sh_shot_task (50 B) |
-| `0x6122632c..0x61226354` | 40 | 37 | `section_6_tail` | screenshot: .sh_shown (40 B) |
-| `0x61226354..0x61226371` | 29 | 28 | `section_6_tail` | screenshot: .sh_put32 (29 B) |
-| `0x61226371..0x6122638d` | 28 | 25 | `section_6_tail` | screenshot: .sh_chunk_end (28 B) |
+| `0x61226220..0x61226282` | 98 | 98 | `section_6_tail` | screenshot: .sh_block_ok (98 B) |
+| `0x61226282..0x612262e0` | 94 | 94 | `section_6_tail` | screenshot: .sh_put (94 B) |
+| `0x612262e0..0x61226323` | 67 | 64 | `section_6_tail` | screenshot: .sh_stop (67 B) |
+| `0x61226323..0x61226363` | 64 | 64 | `section_6_tail` | screenshot: .sh_exists (64 B) |
+| `0x61228bc1..0x61228bfd` | 60 | 60 | `section_6_tail` | screenshot: .sh_block_fits (60 B) |
+| `0x61226363..0x61226395` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
+| `0x61226395..0x612263c7` | 50 | 49 | `section_6_tail` | screenshot: .sh_shot_task (50 B) |
+| `0x61224ecf..0x61224ef7` | 40 | 37 | `section_6_tail` | screenshot: .sh_shown (40 B) |
+| `0x612263c7..0x612263e4` | 29 | 26 | `section_6_tail` | screenshot: .sh_put32 (29 B) |
+| `0x612263e4..0x61226401` | 29 | 29 | `section_6_tail` | screenshot: .sh_direct (29 B) |
+| `0x61226401..0x6122641d` | 28 | 25 | `section_6_tail` | screenshot: .sh_chunk_end (28 B) |
 | `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602100bd] |
-| `0x61226390..0x6122639c` | 12 | 12 | `section_6_tail` | screenshot: text |
-| `0x6122639c..0x612263bc` | 32 | 32 | `section_6_tail` | screenshot: text |
+| `0x61226420..0x6122642c` | 12 | 12 | `section_6_tail` | screenshot: text |
+| `0x6122642c..0x6122644c` | 32 | 32 | `section_6_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 6 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 6 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 6 | `allowlisted_hook_or_data` | screenshot: help title |
