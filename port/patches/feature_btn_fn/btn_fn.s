@@ -11,6 +11,7 @@
  * The latch is the byte P+252 of the Caduceus heap state block P (sd_loader), never module memory: v0.5.2-test1 kept it
  * in the Section 1 extension and the camera crashed (EXT_NMI) on the press. Without a valid P every event goes to stock.
  * AEL/AFL, REC and tele-con take the same actions through their assignable press (.Lfnkey).
+ * Toggle SCP alone also acts in every other state whose stock table has an SCP-key row (.Lscpstate, ART menu).
  * OK has its own event (0x0100001a) and is never tested here.
  *
  * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
@@ -121,14 +122,7 @@ bf_dispatch:
 	beq	.Lread
 .if SCPT
 	cmp	0x5100,d0
-	beq	1f
-	/* SCP open (stills 0x5704, movie 0x5307): only Toggle SCP acts there */
-	cmp	0x5704,d0
-	beq	.Lopen
-	cmp	0x5307,d0
-	beq	.Lopen
-	bra	.Lother
-1:
+	bne	.Lscpstate                   /* elsewhere only Toggle SCP (and Self-test) acts */
 .else
 	cmp	0x5100,d0
 	bne	.Lother
@@ -399,11 +393,7 @@ bf_dispatch:
 .if SCPT
 	beq	2f
 	mov	0,d2
-	cmp	0x5704,d0
-	beq	.Lopen
-	cmp	0x5307,d0
-	beq	.Lopen
-	bra	.Lother
+	bra	.Lscpstate
 .else
 	beq	2f
 	mov	0,d2                         /* .Lother: no button bit */
@@ -423,7 +413,17 @@ bf_dispatch:
 
 .if SCPT
 /* Toggle SCP (0x7C0A): the press / release go on as the SCP key's 0x8a / 0x8b, so the stock handlers open the panel and a
- * second press closes it. .Lopen: the panel is open; d3 = sid, d2 = button bit (0: AEL / REC / tele-con). */
+ * second press closes it. .Lscpstate: a state other than 0x5100 / 0x5300 (d0 = state); Toggle SCP passes on in every
+ * state whose stock table has an SCP-key row (bf_scp_states, scanned by patch.py; playback excluded): SCP open
+ * 0x5704 / 0x5307, the ART menu, ... d3 = sid, d2 = button bit (0: AEL / REC / tele-con). */
+.Lscpstate:
+	mov	bf_scp_states,a0
+1:	movhu	(a0),d1
+	cmp	0,d1
+	beq	.Lother
+	add	2,a0
+	cmp	d0,d1
+	bne	1b
 .Lopen:
 	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
