@@ -93,32 +93,32 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.6.0/edits.json --dist dist/v0.6.0
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.1/`.
+Your files are now in `dist/v0.6.0/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
 
 **Options:** these are on unless you turn them off: Color Creator looks, upright vertical videos, photo borders,
-XPan and 21:9, log video and the crash logger. These are off unless you turn them on: 4K at 150 Mbit/s (needs a V30
-card) and IR swap (infrared-converted cameras only). The commands above build the standard set; the double-click
+XPan and 21:9, log video and the crash logger. 4K at 150 Mbit/s (needs a V30 card) is off unless you turn it on. IR swap (infrared-converted cameras only) is a button
+function that starts off. The commands above build the standard set; the double-click
 installer asks. Every feature, and how to turn it on or off: [Features and options](docs/INSTALL.md#features-and-options).
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.6.0/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
 4. **Hold OK while switching the camera on**, until the status light comes on.
 5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
 6. When the light **blinks steadily**, it is finished. Switch off and on again.
-7. *Setup → Firmware* should read **Caduceus 0.5.1**.
+7. *Setup → Firmware* should read **Caduceus 0.6.0**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
@@ -165,16 +165,9 @@ colours, for a cleaner JPEG.
 
 ## New in 0.6.0
 
-These are not in version 0.5.1. To build 0.6.0, use this command in [step 3](#3-build-your-update) and take the files from its
-folder in step 4 (*Setup → Firmware* then reads 0.6.0):
-
-```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.6.0/edits.json --dist dist/v0.6.0
-```
-
-> [!NOTE]
-> 0.6.0 as a whole has only run in the emulator so far. Its three new parts below each worked on a real E-M10 IV in earlier test builds.
-> It is based on the original project's test version 0.5.2-rc2.
+Version 0.6.0 is based on the original project's test version 0.5.2-rc2. It worked on a real E-M10 IV; its parts were not reported one by one.
+Besides the three functions below it brings, among others, *Next Look*, *Prev Look*, *Border* and *Log* as button functions, functions for
+the Delete and SCP buttons, and recording video with the shutter button ([release notes](docs/RELEASE_NOTES.md)).
 
 **Small focus point**
 - Press an arrow button to open the AF target screen, press **INFO**, then up or down to `[·]s`, and OK.
@@ -206,8 +199,8 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Tested on a real camera:** version 0.5 passed its camera tests on an E-M10 IV
-  ([test log](port/docs/test_logs/phase4_hardware.md)). Version 0.5.1 passed a shorter test, and some of its new options
-  have only run in the emulator ([release notes](docs/RELEASE_NOTES.md)). Restoring the official firmware was tested earlier in
+  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, and some of their new
+  options have only run in the emulator ([release notes](docs/RELEASE_NOTES.md)). Restoring the official firmware was tested earlier in
   the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.
   Removing the battery recovered the camera.

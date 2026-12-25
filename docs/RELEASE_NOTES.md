@@ -1,6 +1,23 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.5.2 (unreleased)
+## v0.6.0 — small focus point, Lens Corr. and Screenshot buttons
+
+> **Status:** works on an E-M10 IV (`camera-tested` 2026-12-25, reported by the user as a whole: "Tested on camera, looks good"; single checks were
+> not reported). The release image `DCOLYMP/E1409999.BIN` = `b82e4385…`. Checklist: `port/docs/v0.6.0_checklist.md`.
+> Build: `--release v0.6.0 --film-entry full-ux --fw-version 0.6.0 --sharp-off --ir-swap --lens-corr --screenshot --small-target`.
+> Firmware screen: Caduceus 0.6.0.
+
+- **Based on the original project's v0.5.2-rc2** (main build). Everything in [its release notes](../port/docs/v0.5.2_rc2_release_notes.md) for the main
+  build applies, with its known issues and its labels.
+- **Small focus point:** an AF area with about half the focus area of *Single* ([details](../port/docs/small_target_af.md)).
+- **Screenshot button:** faster than in rc2. Live view is copied first, and SAVING shows from the press until the file is finished. The left edge of live
+  view screenshots is black instead of pink or green ([details](../port/docs/screenshot.md)).
+- **Lens Corr. button:** as in rc2 ([details](../port/docs/lens_correction.md)).
+- **Recording with the shutter button** is a choice here: *Button Function > Shutter in Video*. It starts on Stock, unlike the first 0.5.2 test versions below.
+- **Installer:** IR swap is shown as what it is here, a button function that starts off. A build without photo borders is not possible, because Lens Corr.
+  draws its sign with them.
+
+## v0.5.2 (test versions, part of v0.6.0)
 
 ### New, on by default
 - **Panasonic/Leica lens aperture ring (#127, by jbierling):** the ring on these lenses sets the aperture in A and M

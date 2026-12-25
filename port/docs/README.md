@@ -23,7 +23,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
-| [v0.6.0_checklist.md](v0.6.0_checklist.md) | **v0.6.0**: AF area Small and the faster Screenshot in one build; flashing and camera test (open) |
+| [v0.6.0_checklist.md](v0.6.0_checklist.md) | **v0.6.0**: AF area Small and the faster Screenshot in one build; flashing and camera test (works on the camera; single steps open) |
 | [v0.5.2-test-buttons_checklist.md](v0.5.2-test-buttons_checklist.md) | Camera test of both buttons: Lens Corr. works, Screenshot failed |
 | [v0.5.2-test-buttons2_checklist.md](v0.5.2-test-buttons2_checklist.md) | Camera test with the Screenshot fix (main steps confirmed) |
 | [v0.5.2-rc1-buttons_checklist.md](v0.5.2-rc1-buttons_checklist.md) | Flashing and camera test of v0.5.2-rc1 with both buttons (flashed, works so far; single steps open) |

@@ -2,7 +2,8 @@
 
 Status: works on an E-M10 IV (`camera-tested` 2026-12-23 in a local test build, confirmed by the user: menu, live view, a photo and a burst
 afterwards; 2026-12-24/25 in v0.5.2-rc2-buttons2 and -buttons3: faster, live view copied first, SAVING at once). Viewfinder, playback, ART modes,
-focus peaking and Live Composite were not reported one by one. In v0.6.0 (that build and its black edge in live view are `emulator-only` so far).
+focus peaking and Live Composite were not reported one by one. In v0.6.0 (`camera-tested` as a
+whole, 2026-12-25; its black edge in live view was not reported separately).
 The first version failed, see "First camera test". The same feature runs on the E-M10 II, where one playback screenshot was
 confirmed on a camera; every address below was found and checked again on E140.
 
