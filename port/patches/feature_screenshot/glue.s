@@ -66,9 +66,9 @@ _fw_map:                            /* bus address -> where the CPU sees it now 
     call E140_WINMAP,[d2,d3,a2,a3],28
     mov  a0,d0
     ret  [],4
-_fw_block_get:                      /* picture pool 0 */
+_fw_block_get:                      /* where the number goes, pool */
     mov  d0,a0
-    clr  d0
+    mov  d1,d0
     add  -4,sp
     call E140_BLOCK_GET,[d2,d3,a2,a3],48
     ret  [],4

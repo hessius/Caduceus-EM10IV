@@ -726,6 +726,7 @@ TARGETS = {
     "del_yes": ["feature_del_yes"],
     "movie_s2": ["feature_sec1_ext", "feature_movie_s2"],
     "movie_s2_noaf": ["feature_movie_s2", "feature_movie_s2_noaf"],
+    "movie_s2_af": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_af"],
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
     "tl_looks": ["feature_tl_looks"],
@@ -872,7 +873,9 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "myset_save": "feature_myset_save",   # opt-in, writes NVRAM (#46), needs myset_recall; not a variant key
     "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
+    "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
+    "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -914,7 +917,8 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
 TARGETS["caduceus_both_full_ux_nf_look"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_nf_look"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_nf_look"] = "both"
 # #144 Phase 1: Photo Borders (--border) on full-ux, built by --package-all for the audit.
-TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + ["feature_border", "feature_movie_still_fx"]
+TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + [
+    "feature_border", "feature_movie_rate", "feature_movie_still_fx", "feature_lv_bloom"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 # #51: EVERY opt-in release flag stacked (--sharp-off --ir-swap --movie-4k-150 --video-rot --xpan --movie-log
 # --border --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
@@ -922,12 +926,12 @@ TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
                                             "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look",
-                                            "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "iso_floor", "tl_looks")]
+                                            "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "iso_floor", "tl_looks", "lv_bloom")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
 TARGETS["caduceus_both_full_ux_movie_rate"] = TARGETS["caduceus_both_full_ux"] + [
-    "feature_movie_rate", "feature_movie_still_fx"]
+    "feature_movie_rate", "feature_movie_still_fx", "feature_lv_bloom"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_rate"] = "both"
 TARGETS["caduceus_art_ux_movie_rate"] = TARGETS["caduceus_art_ux"] + ["feature_movie_rate", "feature_movie_still_fx"]
 TARGET_FILM_ENTRY["caduceus_art_ux_movie_rate"] = "art-mode"
@@ -960,6 +964,9 @@ TARGETS["caduceus_both_full_ux_screenshot"] = TARGETS["caduceus_both_full_ux_max
 TARGET_FILM_ENTRY["caduceus_both_full_ux_screenshot"] = "both"
 TARGETS["caduceus_art_ux_screenshot"] = TARGETS["caduceus_art_ux"] + ["feature_screenshot"]
 TARGET_FILM_ENTRY["caduceus_art_ux_screenshot"] = "art-mode"
+# AF area Small (docs/small_target_af.md), next to every other flag (space).
+TARGETS["caduceus_both_full_ux_small_target"] = TARGETS["caduceus_both_full_ux_screenshot"] + ["feature_small_target"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_small_target"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1007,6 +1014,7 @@ RELEASE_FLAG_MODULES.update({
     "panapring": "feature_panapring",
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
+    "small_target": "feature_small_target",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1104,7 +1112,7 @@ RELEASE_LOOKS_GENERATOR = ROOT / "port/scripts/emu_harness/make_looks_bin.py"
 # reproducible.
 RELEASE_STARTER_LOOKS_TAGS = {"v0.3.0"}
 RELEASE_STARTER_LOOKS_GENERATOR = ROOT / "port/scripts/make_starter_looks.py"
-RELEASE_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?$")
+RELEASE_TAG_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+[A-Z]?(?:-[A-Za-z0-9._-]+)?$")
 
 
 def _sha256(path: Path) -> str:
@@ -1276,7 +1284,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
 # Append new flags at the end: variant keys list flags in this order, so older keys stay valid.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring")
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring",
+                          "lv_bloom")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1539,7 +1548,7 @@ def main():
     ap.add_argument("--package", type=Path, help="Output .pkg.bin path (not E1409999.BIN)")
     ap.add_argument("--package-all", action="store_true", help="Build & audit all Phase 3 targets + restore")
     ap.add_argument("--release", metavar="TAG", help="Build a public release tree (e.g. v0.1.0); writes port/releases/<TAG>/edits.json + dist/")
-    ap.add_argument("--fw-version", default="0.1", help="Setup->Firmware version: M.X.Y (v0.5.1 on, shown in a widened version box) or legacy X.Y "
+    ap.add_argument("--fw-version", default="0.1", help="Setup->Firmware version: M.X.Y (v0.5.1 on, shown in a widened version box), M.X.Y with a capital letter (v0.5.2H on) or legacy X.Y "
                          "(stock 3-char box), after the 'Caduceus' label. Used by --release and --module (default 0.1)")
     ap.add_argument("--from-edits", type=Path, help="Apply a committed release edits.json (no MN10300 toolchain needed)")
     ap.add_argument("--variant", help="With --from-edits: apply a stored option combination from variants.json, "
@@ -1598,6 +1607,11 @@ def main():
     ap.add_argument("--no-movie-still-fx", action="store_true",
                     help="With --release: leave out feature_movie_still_fx (grain, halation and glow stay allowed "
                          "in video; docs/movie_4k_stutter.md fix 2)")
+    ap.add_argument("--lv-bloom", action="store_true",
+                    help="With --release: preview a look's Bloom in the photo live view (feature_lv_bloom, #166; needs "
+                         "--movie-rate). On by default for full-art / full-ux in layout v2. Photos keep Bloom either way")
+    ap.add_argument("--no-lv-bloom", action="store_true",
+                    help="With --release: no Bloom preview in live view (photos keep Bloom)")
     ap.add_argument("--exif-name", action="store_true",
                     help="With --release: add feature_exif_name (write active look name to ImageDescription 0x010E "
                          "and UserComment 0x9286 on JPEG & ORF). On by default for full-art / full-ux in layout v2")
@@ -1675,12 +1689,18 @@ def main():
     ap.add_argument("--movie-s2-noaf", action="store_true",
                     help="With --release --movie-s2: Shutter Function without half-press AF (no ReleaseMovie probe, "
                          "registration (0,0,3))")
+    ap.add_argument("--movie-s2-af", action="store_true",
+                    help="With --release --movie-s2: camera probe, half-press AF in Video with Shutter records "
+                         "(port/docs/v0.5.2_video_halfpress_af.md; not with --movie-s2-noaf)")
     ap.add_argument("--lens-corr", action="store_true",
                     help="With --release: add feature_lens_corr (button function that turns distortion and colour fringe "
                          "correction off and on). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
     ap.add_argument("--screenshot", action="store_true",
                     help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--small-target", action="store_true",
+                    help="With --release: add feature_small_target (AF area Small: one focus point with a focus area about half "
+                         "as large). Opt-in, off by default, layout v2 with the Section 1 extension only (basic use camera-tested, see the doc)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1697,7 +1717,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and args.ux not in DIAGNOSTIC_UX and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest"):
+    for opt in ("movie_rate", "movie_still_fx", "lv_bloom", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1729,6 +1749,10 @@ def main():
                 args.border = True
             if not args.no_crash_log:
                 args.crash_log = True
+            # #166: needs the rate hook of feature_movie_rate, so --no-movie-rate also leaves it out.
+            if not args.no_lv_bloom and args.movie_rate and "feature_art_ux" in release_modules(
+                    args.ux or "art_filter", args.film_entry)[0]:
+                args.lv_bloom = True
             if not args.no_exif_name:
                 args.exif_name = True
             if not args.no_rec_limit:
@@ -1765,6 +1789,8 @@ def main():
                 args.movie_s2 = True
     if args.movie_s2_noaf and not args.movie_s2:
         ap.error("--movie-s2-noaf needs --movie-s2 (on by default for full-art / full-ux)")
+    if args.movie_s2_af and (not args.movie_s2 or args.movie_s2_noaf):
+        ap.error("--movie-s2-af needs --movie-s2 without --movie-s2-noaf")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
     if args.myset_save and not args.myset_recall:

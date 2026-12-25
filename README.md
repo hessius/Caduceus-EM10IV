@@ -53,9 +53,9 @@ you make your own.
   (stills in Muted stay stock).
 - **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
   cameras only).
-- **New, in the test build only:** two functions you can put on a camera button.
-  **[Lens Corr.](#new-button-functions-test-build)** switches the lens distortion and colour-fringe corrections off and on, and
-  **[Screenshot](#new-button-functions-test-build)** saves what is on the screen as a PNG file.
+- **New in 0.6.0:** [a small focus point and two button functions](#new-in-060). **Small** is an AF area about half the size
+  of *Single*. **Lens Corr.** switches the lens distortion and colour-fringe corrections off and on. **Screenshot** saves what
+  is on the screen as a PNG file.
 - **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
 - **You can go back.** Every build includes a file that restores the official firmware.
 
@@ -163,18 +163,28 @@ colours, for a cleaner JPEG.
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
 
-## New button functions (test build)
+## New in 0.6.0
 
-These two are not in version 0.5.1. They are in the test build `v0.5.2-test-buttons2`. To build it, use this command in
-[step 3](#3-build-your-update) and take the files from its folder in step 4 (*Setup → Firmware* then reads 0.5.2):
+These are not in version 0.5.1. To build 0.6.0, use this command in [step 3](#3-build-your-update) and take the files from its
+folder in step 4 (*Setup → Firmware* then reads 0.6.0):
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.2-test-buttons2/edits.json --dist dist/v0.5.2-test-buttons2
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.6.0/edits.json --dist dist/v0.6.0
 ```
 
-Then open **Custom Menu B → Button Function**, pick a button, and choose the function near the end of the list, before *Off*.
+> [!NOTE]
+> 0.6.0 as a whole has only run in the emulator so far. Its three new parts below each worked on a real E-M10 IV in earlier test builds.
+> It is based on the original project's test version 0.5.2-rc2.
 
-**Lens Corr.** (AEL/AFL, magnifier, movie or arrow buttons, or the lens's L-Fn button)
+**Small focus point**
+- Press an arrow button to open the AF target screen, press **INFO**, then up or down to `[·]s`, and OK.
+- One focus point with about half the focus area of *Single*. The screen shows a small box, and a square for every point you can choose.
+- Not checked one by one: dim light, continuous AF, video and different lenses.
+
+For the two button functions, open **Custom Menu B → Button Function**, pick a button, and choose the function near the end of the
+list, before *Off*.
+
+**Lens Corr.** (AEL/AFL, magnifier, movie, Delete, SCP or arrow buttons, or the lens's L-Fn button)
 - Each press in live view turns the corrections for distortion and colour fringes off or on, for every lens. Live view
   shows the difference in distortion; photos leave out both corrections.
 - While they are off, the screen shows **LENS CORR OFF**. They are always on again after switching the camera on.
@@ -182,14 +192,12 @@ Then open **Custom Menu B → Button Function**, pick a button, and choose the f
 **Screenshot** (AEL/AFL, magnifier or movie button, or the lens's L-Fn button)
 - Each press saves the screen as `SHOT0000.PNG`, `SHOT0001.PNG` and so on, in the top folder of the card. It works in menus and
   live view.
-- There is no sound or message. Wait about 10 seconds before you switch off or take the card out.
+- **SAVING** shows until the file is finished. Do not switch off or take the card out before it is gone.
 - While the movie button is set to Screenshot, it does not start a video in photo mode.
+- The viewfinder, playback, ART modes, focus peaking and Live Composite have not been checked one by one.
 
-Both work on a real E-M10 IV. For Screenshot, that was checked in a menu and in live view, with a photo and a burst afterwards; the
-viewfinder, playback, ART modes, focus peaking and Live Composite have not been checked one by one. The test build also includes support
-for the aperture ring on Panasonic lenses, which has only been confirmed in the emulator.
-More: [Lens Corr.](port/docs/lens_correction.md), [Screenshot](port/docs/screenshot.md),
-[test checklist](port/docs/v0.5.2-test-buttons2_checklist.md).
+More: [small focus point](port/docs/small_target_af.md), [Lens Corr.](port/docs/lens_correction.md),
+[Screenshot](port/docs/screenshot.md), [test checklist](port/docs/v0.6.0_checklist.md).
 
 ## Going back to normal
 

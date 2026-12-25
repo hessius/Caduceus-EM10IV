@@ -2,13 +2,12 @@
 // om-emu answers getStillInfo at the wrapper 0x60781ebb (S-PLAYCOMP), so hook A never runs here: (1) INFO through pn_b keeps
 // the stock id and leaves an uncached block at P+44, disarmed; (2) pn_parse on comment bytes; (3) hook A's effect injected
 // at a debug stop inside B's stock call (0x60d2b3a5) -> pn_b returns 0x7ff2, shown = name, osd_string_get(0x7ff2) = block+40.
-import { omEmu } from './om_emu.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const edits=process.argv[2];
 const meta=JSON.parse(fs.readFileSync(edits,'utf8')).play_name;
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import(new URL('./e140_session.mjs', import.meta.url).pathname);
 const stopQueue=[], stopReads=[];
 const s = await openSession({ model:'E140', patch:[edits], say:()=>{}, atStop:(rec)=>{ if (rec?.token?.startsWith('read:')) { const m=/"hex":"([0-9a-f]+)"/.exec(JSON.stringify(rec)); stopReads.push(m?m[1]:JSON.stringify(rec).slice(0,300)); } return stopQueue.shift() ?? 'resume'; }, out:path.join(os.tmpdir(),'e140_play_name') });
 const st=(t)=>{ const r=s.step(t); if(!r.ok) throw new Error(`${t}: ${JSON.stringify(r).slice(0,400)}`); return r; };
@@ -42,6 +41,12 @@ p=parse('Caduceus 0.5.2|FifteenCharNameXYZ|x'); ok(p.valid===1 && p.name==='Fift
 p=parse('OLYMPUS DIGITAL CAMERA         '); ok(p.valid===0 && p.name==='', `no prefix -> ${JSON.stringify(p)}`);
 p=parse('Caduceus 0.5.2||Gr1'); ok(p.valid===0, `empty name -> ${JSON.stringify(p)}`);
 p=parse('Caduceus 0.5.2|Portra 400|x', 20); ok(p.valid===1 && p.name==='0.5', `count bound (20 B: only "Caduceus 0.5" read) -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|Vivid|CC V+1 H-2 S0   '); ok(p.valid===1 && p.name==='Vivid CC', `Color Creator marker -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|FifteenCharName|CC V0 H0 S0'); ok(p.valid===1 && p.name==='FifteenCharN CC', `marker keeps 15 chars -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|Portra Warm 400|CC V0 H0 S0'); ok(p.valid===1 && p.name==='Portra Warm CC', `no double space after the cut -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|CC V|Gr2 Ha1r Sh1'); ok(p.valid===1 && p.name==='CC V', `ART look without a CC item is unchanged -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2||CC V0 H0 S0'); ok(p.valid===0, `empty name with CC item -> ${JSON.stringify(p)}`);
+p=parse('Caduceus 0.5.2|Vivid|CC V0', 32); ok(p.valid===1 && p.name==='Vivid', `count bound cuts the CC item -> ${JSON.stringify(p)}`);
 // 3. pn_b end to end with hook A's effect injected inside the stock call (after the getter returns, 0x60d2b3a5)
 for (const k of ['info','wait:300','info','wait:300']) st(k);   // cycle the INFO views back to the detail view
 const name=Buffer.from('Portra 400\0','utf16le').toString('hex');

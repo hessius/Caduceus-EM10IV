@@ -12,12 +12,11 @@
  *      the gate's closed path replays `call 0x602b6200,[],8` and resumes 0x602ac1c9.
  *   2. Case matrix, stock vs patched (gate open): d0 = stock everywhere except the probe case
  *      (M = sid 24 6, Tv 3072, single, strobe off, not silent, no fpn), where it is 1.
- *   3. Gate closed (COPIED bit 8 cleared): every case = stock.
+ *   3. Gate closed (READY bit 8 cleared): every case = stock.
  *   4. d2/d3/a2/a3/sp equal stock in every run; a0 = 0x6223d2dc at the resume.
  *
  * E140_EDITS: verify a given edits.json (default: build caduceus_both_full_ux_rs_probe).
  */
-import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,13 +24,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-rsprobe-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'rs_probe.json');
 const FN = 0x602ac09c, SITE = 0x602ac1c2, RESUME = 0x602ac1c9;
 const S = 0x6223d2dc, CTX_PTR = 0x6223d2d4;
 const D96A = 0x6223d96a, CONT = 0x6223d97d, SMODE = 0x6223daaa, FPN = 0x6223d95e, STB = 0x6223d986;
-const COPIED_HI = 0xa272e475;
+const READY_HI = 0xa272e471;
 const REG = (key) => 0xa26ffa88 + (key >> 4) * 8;   // om-emu prop registry entry {count<<16|key, data}
 const hex = (n) => `0x${(n >>> 0).toString(16)}`;
 const b8 = (v) => (v & 0xff).toString(16).padStart(2, '0');
@@ -58,7 +57,7 @@ const site = spec.edits.find((e) => Number(e.addr) === SITE);
 assert.ok(site && site.expect === 'dd3ea000000008' && site.new.endsWith('cbcb'), 'site edit missing or not stock-expecting');
 const gate = Number(/section gate (0x[0-9a-f]+)/.exec(site.why)?.[1]);
 const gateEdit = spec.edits.find((e) => Number(e.addr) === gate);
-assert.ok(gateEdit?.new.startsWith('fe0275e472a201'), 'section gate missing');
+assert.ok(gateEdit?.new.startsWith('fe0271e472a201'), 'section gate missing');
 console.log(`[PASS] bytes: site ${hex(SITE)} -> gate ${hex(gate)} (${gateEdit.new.length / 2} B) -> rs_e ${code.addr} (${code.new.length / 2} B)`);
 
 // [label, flags d0, d96a, continue_mode, shutter_mode, fpn, stb, Tv, sid 24]
@@ -96,7 +95,7 @@ function runCase(s, c, closed, ctx) {
   // pointers into the harness scratch are filled in by call() (SCR0 / SCR40 = its address / +0x40)
   mem.push(['scratch+0x3c', 'SCR40']);
   mem.push([hex(CTX_PTR), 'SCR0']);
-  if (closed) mem.push([hex(COPIED_HI), b8(parseInt(ctx.copied, 16) & 0xfe)]);
+  if (closed) mem.push([hex(READY_HI), b8(parseInt(ctx.copied, 16) & 0xfe)]);
   return { flags, mem };
 }
 
@@ -119,7 +118,7 @@ async function matrix(patch, label) {
   const s = await openSession({ model: 'E140', patch, say: () => {} });
   try {
     assert.equal(s.step('wait:600').ok, true);
-    const copied = s.step(`read:${hex(COPIED_HI)}:1`).hex;
+    const copied = s.step(`read:${hex(READY_HI)}:1`).hex;
     const ent = Buffer.from(s.step(`read:${hex(REG(0xc011))}:8`).hex, 'hex');
     assert.equal(ent.readUInt32LE(0) & 0xffff, 0xc011, `${label}: prop registry entry for 0xc011 not found`);
     const modeData = ent.readUInt32LE(4);
@@ -133,7 +132,7 @@ async function matrix(patch, label) {
     const ctx = { copied, modeData, scratch };
     const open = CASES.map((c) => call(s, c, false, ctx));
     const closed = patch.length ? CASES.map((c) => call(s, c, true, ctx)) : null;
-    assert.equal(s.step(`read:${hex(COPIED_HI)}:1`).hex, copied, `${label}: COPIED not restored`);
+    assert.equal(s.step(`read:${hex(READY_HI)}:1`).hex, copied, `${label}: READY not restored`);
     assert.equal(s.step('setting:24').setting.value, mode0, `${label}: sid 24 not restored`);
     const sum = s.close();
     assert.equal(sum.ok, true, `${label}: session errors ${JSON.stringify(sum.errors)}`);

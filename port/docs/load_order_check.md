@@ -100,3 +100,29 @@ No boot result recorded: v0.4.1-test-all-cc, -test-all-cc2, v0.5.0-rc1, -test-fl
 
 ## Camera status (2026-12-15, `camera-tested`)
 Both fixed builds boot (`v0.5.0-rc4`, in-place movie Log; `v0.5.0-test-v2`, layout v2 without a late-section gate). This is consistent with the load-order explanation but does not prove it: no gate-only build isolated the cause. Number of cold boots was not reported.
+
+## 6. Gates test READY, not COPIED (v0.5.2, 2026-12-23)
+
+Labels: finding `analysis/guess` (static, two passes), tests `emulator-only`. Not camera-tested.
+
+- **Why.** The loader copies Sec 8/9 before `wait(5..9)` finishes. `wait_section_loaded` `0x6004587a` polls COPIED,
+  then narrows the access monitor, runs the constructors and only then ORs bit n-1 into READY `0xa272e470`. A gate on
+  COPIED (`0xa272e475` bit 0) could open while its target was still monitored or unconstructed.
+- **Change.** New gates are `btst 1,(0xa272e471)` (READY bit 8). Same size (7-byte test), same placement.
+- **Legacy compatibility.** `section_gate.gate_word(layout)`: `v2` uses `0xa272e471`; `legacy` and `legacy-frozen`
+  keep `0xa272e475`. `--from-edits` replays the recipe bytes, so published recipes are unaffected either way.
+  A new build with an explicit `--layout legacy` also keeps the old test.
+- **Who sets READY bit 8 on the camera.** USRSTART5 calls wait(7), wait(8), wait(9) at boot (`0x601919eb..0x60191a17`);
+  `Flg-RhpTake` (`0x6018e990`) also calls wait(9). Gates therefore open later than before. The `sd_hook` site is the
+  repeating app-event hook, so it should only load looks later, not miss them. Needs the cold-boot camera row.
+- **om-emu.** After boot COPIED = `0x1ff` but READY = `0x00000001` (only wait(1) takes effect), so every gate
+  would stay closed. `port/scripts/emu_harness/e140_session.mjs` wraps `openSession` and writes `0xa272e471 = 01`;
+  all harness scripts import it. Code that runs inside `openSession`'s own boot sees the gates closed.
+- **TODO (later work).** `sd_loader.s` (`sd_hook`, `E140_COPIED` == `0x1ff` test) and the crash-log hook
+  (`feature_crash_log/hk.s.in`) still test COPIED.
+- **Boot-time looks load (emulator observation, 2026-12-23).** In om-emu every boot app event runs before READY is
+  set, so `sd_gate` has not loaded LOOKS.BIN (P not allocated) until the first later app event. `verify_art_atlas_emu`
+  `verify_art_ux_emu` and `verify_crash_log_emu` raise one with `firstAppEvent()`; lens corr and screenshot verifiers now use
+  `e140_session.mjs`. Whether the camera raises an app event after wait(9)
+  without user input is unknown (`analysis/guess`): cold boot row to check is "persisted look shows in live view
+  before any button is pressed".

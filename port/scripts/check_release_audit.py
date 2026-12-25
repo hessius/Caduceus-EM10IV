@@ -26,6 +26,9 @@ def main() -> int:
     cfg = B.load_cfg()
     _, _, by_kind = B.check_stock_and_decode(cfg)
     dec = by_kind[0x100]["dec"]
+    V052 = ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "border", "exif_name", "rec_limit",
+            "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "del_yes", "movie_s2", "sec1_ext",
+            "btn_fn", "selftest", "lv_bloom", "crash_log", "panapring"]
     cases = [
         ("legacy xpan", "legacy", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
         ("v2 xpan", "v2", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
@@ -66,22 +69,26 @@ def main() -> int:
         ("v2 v0.5.0 defaults + panapring", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "panapring"], "feature_panapring"),
+        # feature_screenshot (v0.5.2-rc2-buttons2: copy in live view, SAVING sign) no longer fits the Sec 6 windows alone
         ("v2 v0.5.0 defaults + screenshot", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "sec1_ext", "screenshot"], "feature_screenshot"),
         ("v2 v0.5.0 defaults + lens_corr", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "lens_corr"], "feature_lens_corr"),
-        # the v0.5.1 options with the aperture ring and both button functions (one shared set of value lists)
+        # the v0.5.1 options with the aperture ring and both button functions (one shared set of value lists, no feature_btn_fn).
+        # Needs the Section 1 extension: without it the Sec 6 window is too small for all of these
         ("v2 v0.5.1 options + panapring + lens_corr + screenshot", "v2", "full-ux",
          ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "crash_log", "border", "exif_name", "rec_limit",
           "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "sec1_ext", "lens_corr",
           "screenshot"], "feature_screenshot"),
-        # the v0.5.2 defaults (feature_btn_fn has button lists of its own) with both button functions
-        ("v2 v0.5.2 defaults + lens_corr + screenshot", "v2", "full-ux",
-         ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "crash_log", "border", "exif_name", "rec_limit",
-          "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "del_yes", "movie_s2", "sec1_ext",
-          "btn_fn", "selftest", "panapring", "lens_corr", "screenshot"], "feature_btn_fn"),
+        # v0.5.2: with feature_btn_fn, which owns five of the value lists; release defaults, then every experimental option too
+        ("v2 v0.5.2 defaults + lens_corr + screenshot", "v2", "full-ux", V052 + ["lens_corr", "screenshot"], "feature_lens_corr"),
+        ("v2 v0.5.2 experimental + lens_corr + screenshot", "v2", "full-ux",
+         V052 + ["iso_floor", "tl_looks", "ae_bkt", "myset_recall", "myset_save", "mix_scale", "play_name", "lens_corr", "screenshot"],
+         "feature_screenshot"),
+        ("v2 v0.5.2 defaults + lens_corr + screenshot + small_target", "v2", "full-ux", V052 + ["lens_corr", "screenshot", "small_target"],
+         "feature_small_target"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
@@ -133,7 +140,7 @@ def main() -> int:
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
             # the sites of the button functions are allowed only with their own module
-            for mod in {"feature_lens_corr", "feature_screenshot"} & set(spec["modules"]):
+            for mod in {"feature_lens_corr", "feature_screenshot", "feature_small_target"} & set(spec["modules"]):
                 try:
                     B.audit_edits_against_tails(cfg, dec, spec["edits"],
                                                 B.cfg_allow_sites(cfg, [m for m in spec["modules"] if m != mod]), sec6_ext_end=sec6, sec1_ext_end=sec1)

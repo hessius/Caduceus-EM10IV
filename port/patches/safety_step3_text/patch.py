@@ -14,16 +14,23 @@ VERSION_RECT_EDITS = (
     (0x6102A300, "a60191002e002800ce0191002e002800", "9501910050002800bd01910050002800", "1-version Body box (widget 18) w 46 -> 80, kept centred"),
     (0x6102A340, "750191002e0028009d0191002e002800", "6b019100420028009301910042002800", "2-version Body box 1 (widget 26) w 46 -> 66, kept centred"),
 )
+# 'M.X.YL' (a letter at the end, so that every build has a number of its own) needs about 14 px more: wider still, same centres
+# (720: x 437..533, and 388..484 between the ':' and box 30).
+VERSION_RECT_EDITS_LETTER = (
+    (0x6102A300, "a60191002e002800ce0191002e002800", "8d01910060002800b501910060002800", "1-version Body box (widget 18) w 46 -> 96, kept centred"),
+    (0x6102A340, "750191002e0028009d0191002e002800", "5c019100600028008401910060002800", "2-version Body box 1 (widget 26) w 46 -> 96, kept centred"),
+)
 
 
 def display_strings(version: str) -> tuple[str, str]:
     """Setup -> Firmware text for a --fw-version value: (Body label, version box).
 
     'X.Y'   (legacy, v0.1 .. v0.5.0 recipes): 'Caduceus' : 'X.Y' in the stock 3-char box.
-    'M.X.Y' (v0.5.1 on):                      'Caduceus' : 'M.X.Y' in the widened box (VERSION_RECT_EDITS)."""
-    if re.fullmatch(r"[0-9]\.[0-9]", version) or re.fullmatch(r"[0-9]\.[0-9]\.[0-9]", version):
+    'M.X.Y' (v0.5.1 on):                      'Caduceus' : 'M.X.Y' in the widened box (VERSION_RECT_EDITS).
+    'M.X.YL' (v0.5.2H on):                    'Caduceus' : 'M.X.YL', L = A..Z (VERSION_RECT_EDITS_LETTER)."""
+    if re.fullmatch(r"[0-9]\.[0-9]", version) or re.fullmatch(r"[0-9]\.[0-9]\.[0-9][A-Z]?", version):
         return "Caduceus", version
-    raise ValueError(f"firmware version must be X.Y or M.X.Y (single digits; the widened box fits 5 chars), "
+    raise ValueError(f"firmware version must be X.Y, M.X.Y or M.X.Y with one capital letter (single digits), "
                      f"got {version!r}")
 
 
@@ -42,7 +49,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         # .hlc_open 0x..bf18..a8 and .hlc_data 0x..bfc8..fc), so use the free 0x6121bfa8..0x6121bfc8 as one block:
         # version at 0x..bfa8 (12 B), label at 0x..bfb4 (9 B). Legacy X.Y keeps the old placement (byte-identical).
         sfx_at = 0x6121bfa8
-        label_at = 0x6121bfb4
+        label_at = 0x6121bfb4 if len(box) == 5 else 0x6121bfb6      # a letter more: 14 B
 
     desc_addr = int(cfg["hooks"]["fw_body_label_desc"]["site"], 16)
     desc_expect = cfg["hooks"]["fw_body_label_desc"]["stock_hex"]
@@ -116,7 +123,7 @@ fw_tail:
 
     allow = [(desc_addr, desc_addr + 8)]
     if len(box) > 3:
-        for addr, stock, new, why in VERSION_RECT_EDITS:
+        for addr, stock, new, why in (VERSION_RECT_EDITS if len(box) == 5 else VERSION_RECT_EDITS_LETTER):
             got = main_dec[addr - base:addr - base + 16].hex()
             if got != stock:
                 raise RuntimeError(f"safety_step3_text: stock mismatch at 0x{addr:08x}: {got}")

@@ -24,7 +24,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const BUILD_DIR = path.join(ROOT, 'firmware/builds');
 const CARD_MJS = omEmu('emu/bin/card.mjs');
@@ -52,7 +52,7 @@ function runCmd(cmd, args, opts = {}) {
   return spawnSync(cmd, args, {
     cwd: ROOT,
     encoding: 'utf8',
-    timeout: opts.timeout || 180000,
+    timeout: opts.timeout || 900000,   // generous: other work on the machine must not fail a test
     maxBuffer: 16 * 1024 * 1024,
     ...opts,
   });
@@ -81,12 +81,12 @@ function ensureLooksFixtures() {
 async function testDeterministicBuild() {
   log('\n## 1. Deterministic Build Hash Check');
 
-  const res1 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all']);
+  const res1 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all'], { timeout: 900000 });
   if (res1.status !== 0) throw new Error(`First build failed: ${res1.stderr}`);
   const sums1 = fs.readFileSync(path.join(BUILD_DIR, 'SHA256SUMS.txt'), 'utf8');
   const hash1 = createHash('sha256').update(sums1).digest('hex');
 
-  const res2 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all']);
+  const res2 = runCmd('python3', ['port/scripts/build_em10iv.py', '--package-all'], { timeout: 900000 });
   if (res2.status !== 0) throw new Error(`Second build failed: ${res2.stderr}`);
   const sums2 = fs.readFileSync(path.join(BUILD_DIR, 'SHA256SUMS.txt'), 'utf8');
   const hash2 = createHash('sha256').update(sums2).digest('hex');
@@ -168,10 +168,10 @@ async function step3Session(name, editsPath, label, box, extra = null) {
 
       // M.X.Y (5-char box) moves the strings to 0x6121bfa8 (version) / 0x6121bfb4 (label); X.Y keeps bfc0 / bfb0.
       const long = box.length > 3;
-      const lblAt = long ? 0x6121bfb4 : 0x6121bfb0;
+      const lblAt = box.length > 5 ? 0x6121bfb6 : long ? 0x6121bfb4 : 0x6121bfb0;
       const verAt = long ? 0x6121bfa8 : 0x6121bfc0;
       const desc = s.step('read:0x61142680:8');
-      assert.equal(desc.hex, long ? '0500bd06b4bf2161' : '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
+      assert.equal(desc.hex, box.length > 5 ? '0500bd06b6bf2161' : long ? '0500bd06b4bf2161' : '0500bd06b0bf2161', `unexpected Body label desc: ${desc.hex}`);
       const lbl = Buffer.from(s.step(`read:0x${lblAt.toString(16)}:${label.length + 1}`).hex, 'hex').toString('ascii');
       assert.equal(lbl, `${label}\0`, `unexpected label: ${JSON.stringify(lbl)}`);
       const ver = Buffer.from(s.step(`read:0x${verAt.toString(16)}:${(box.length + 1) * 2}`).hex, 'hex').toString('utf16le');
@@ -207,6 +207,16 @@ async function testSafetyStep3() {
     assert.equal(s.step('read:0x6102a340:16').hex, '6b019100420028009301910042002800', 'Body 2-version box rect');
     assert.equal(s.step('read:0x6102a280:16').hex, 'af00910088002800d700910088002800', 'Body label rect stays stock');
   });
+  // M.X.Y + a capital letter (every build has a number of its own): boxes 18 / 26 a little wider, the letter is drawn in full.
+  const v4Json = tp('e140_step3_v052h.json');
+  const b4 = runCmd('python3', ['port/scripts/build_em10iv.py', '--module', 'safety_step3_text', '--fw-version', '0.5.2H', '--emit-edits', v4Json]);
+  if (b4.status !== 0) throw new Error(`step3 0.5.2H build failed:\n${b4.stdout}\n${b4.stderr}`);
+  await step3Session('safety_step3_v052h', v4Json, 'Caduceus', '0.5.2H', (s) => {
+    assert.equal(s.step('read:0x6102a300:16').hex, '8d01910060002800b501910060002800', 'Body 1-version box rect');
+    assert.equal(s.step('read:0x6102a340:16').hex, '5c019100600028008401910060002800', 'Body 2-version box rect');
+    if (process.env.STEP3_SHOT) s.step(`shot:${process.env.STEP3_SHOT}`);
+  });
+  for (const bad of ['0.5.2h', '0.5.2HH', '0.5.22']) assert.notEqual(runCmd('python3', ['port/scripts/build_em10iv.py', '--module', 'safety_step3_text', '--fw-version', bad, '--emit-edits', tp('bad.json')]).status, 0, `${bad} must be refused`);
 }
 
 async function testSafetyStep4() {
@@ -520,7 +530,7 @@ sys.path.insert(0, 'port/scripts')
 import build_em10iv as b
 cfg = b.load_cfg(); _, _, by = b.check_stock_and_decode(cfg)
 flags = ["video_rot","xpan","movie_log","border","movie_rate","movie_still_fx","exif_name","rec_limit","filename_us",
-         "focus_ring","lens_info","ev_iso_step","peaking_page","nf_look","del_yes","movie_s2","sec1_ext","btn_fn","selftest",
+         "focus_ring","lens_info","ev_iso_step","peaking_page","nf_look","del_yes","movie_s2","sec1_ext","btn_fn","selftest","lv_bloom",
          "crash_log","panapring","ir_swap","iso_floor","ae_bkt","myset_recall","myset_save"]
 base = list(b.TARGETS["caduceus_both_full_ux"])
 mods = base + [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in base]
@@ -779,7 +789,8 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
       assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
-    const LIST = [3453, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, 3200];
+    const LENS = btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : [];   // feature_lens_corr: Lens Corr. on Delete / SCP too
+    const LIST = [3453, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, ...LENS, 3200];
     const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
     for (let i = 0; i < LIST.length + 1; i++) {
       for (const x of ['right', 'wait:500']) for (const id of ids([x])) drawn.add(id);
@@ -998,37 +1009,6 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
   const me = await run('multi_exp', { sets: both, keys: [...DEL, ...SCP], events: false, poke: ['write:0x60ccc46b=8001dfe01c'] });
   assert.ok(me[0].includes('0x60cec03a') && !me[0].includes('0x60cdbeb7'), `multiple exposure: Delete must stay stock: ${me[0]}`);
   assert.ok(me[4].includes('0x60cdbeb7:0x0000001e'), 'multiple exposure: SCP assignment still runs');
-  // 6. test2 Caduceus actions (Delete / SCP): each press toggles its setting and back; the press is swallowed (no SCP, no stock Delete)
-  if (nActs >= 2) {
-    await withEmuSession('btn_fn_actions', [EDITS], {}, async (s) => {
-      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn actions ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
-      const val = (n) => st(`setting:${n}`).setting.value;
-      const put = (sid, v) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
-      st('wait:3000');
-      put(572, 0x7c01); put(573, 0x7c01);
-      st('SET:878=3'); st('wait:300');
-      assert.equal(val(878), 3, 'border style 3 set');
-      const seq = [];
-      for (const keys of [DEL, DEL, SCP, SCP]) { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; seq.push([val(878), h, st('read:0x61bfe2cc:2').hex]); }
-      log(`  border action P: ${JSON.stringify(seq)}`);
-      assert.deepEqual(seq.map((x) => x[0]), [0, 3, 0, 3], 'Border action: Delete / SCP toggle sid 878 off and back to the previous style');
-      assert.ok(seq.every((x) => x[1] === 0 && x[2] === '0051'), 'Border action: stock Delete / SCP handlers must not run, live view stays (0x5100)');
-      put(572, 0x7c02);
-      const v111 = val(111);
-      for (const k of DEL) st(k);
-      assert.equal(val(111), v111, 'Log action in still mode: no change (Video only)');
-      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
-      put(572, 0x7c02);
-      const m0 = val(111), got = [];
-      for (let i = 0; i < 2; i++) { for (const k of DEL) st(k); got.push(val(111)); }
-      log(`  log action movie: start ${m0} -> ${got}`);
-      assert.notEqual(got[0], m0, 'Log action must change sid 111 in Video mode');
-      assert.equal(got[1], m0, 'second Log press must restore the previous picture mode');
-      assert.equal(st('read:0x61bfe2cc:2').hex, '0053', 'movie standby kept');
-      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = stock');
-    });
-    log('- test2 actions: Border toggles 878 (3 -> 0 -> 3) on Delete and SCP without stock handlers; Log toggles sid 111 in Video only: PASS');
-  }
   // 7. next / previous look: (sid 111, variation) walks the populated Caduceus ART slots; P poked as sd_loader leaves it
   if (nActs >= 4) {
     const looks = { 572: 0x7c03, 573: 0x7c04 };
@@ -1147,6 +1127,81 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
   const irMovie = { pre: ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500'], keys: [...DEL, ...SCP], edits: IR };
   assert.deepEqual(await run('ir_movie', { ...irMovie, sets: { 572: 0x7c05, 573: 0x7c05 } }), await run('ir_movie_off', irMovie),
     'movie standby: Channel on Delete / SCP must act like Off');
+  // 6. (runs on the full-module IR build: the plain btn_fn recipe has no Caduceus actions) test2 Caduceus actions (Delete / SCP): each press toggles its setting and back; the press is swallowed (no SCP, no stock Delete)
+  {
+    await withEmuSession('btn_fn_actions', [IR], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn actions ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const put = (sid, v) => s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v } });
+      st('wait:3000');
+      const state = caState(st);
+      put(572, 0x7c01); put(573, 0x7c01);
+      st('SET:878=3'); st('wait:300');
+      assert.equal(val(878), 3, 'border style 3 set');
+      // The SET token refuses the SET token for sid 111: call ca_set_setting itself, which rebuilds as a menu choice does
+      const sel = (sid, v) => { s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: sid, d1: v }, limit: 50000000 }); st('wait:700'); };
+      const seq = [];
+      const pass = (keys) => { st('trace:0x60cec03a,0x60cec66f,0x60ce8c83'); let h = 0; for (const k of keys) h += (st(k).hits || []).length; return [val(878), h, state()]; };
+      // P picture mode: nothing is drawn there, so the press is stock and 878 stays
+      assert.ok(val(111) < 8, 'starts in a picture mode');
+      const p = pass(DEL);
+      assert.ok(p[0] === 3 && p[1] > 0, `Border in P must pass Delete to stock: ${p}`);
+      for (const x of ['menu', 'menu', 'wait:600']) st(x);
+      // ART look, fresh state (no saved style): on = White +1, off, on again = the same style
+      sel(111, 8); st('SET:878=0'); st('wait:500');
+      const tag = () => st(`read:0x${(pAddr(st) + 250).toString(16)}:2`).hex;
+      for (const keys of [DEL, DEL, SCP]) seq.push(pass(keys));
+      log(`  border action ART: ${JSON.stringify(seq)}, saved ${st('read:0x6250cc21:1').hex}, LV tag ${tag()}`);
+      assert.deepEqual(seq.map((x) => x[0]), [10, 0, 10], 'Border action: default White +1, off, back on');
+      assert.equal(st('read:0x6250cc21:1').hex, '0a', 'style kept in 0xF5F1[14]');
+      assert.ok(seq.every((x) => x[1] === 0 && x[2] === '0051'), 'Border action: stock Delete / SCP handlers must not run, live view stays (0x5100)');
+      // a manually chosen style comes back
+      st('SET:878=3'); st('wait:300');
+      assert.deepEqual([pass(SCP)[0], pass(DEL)[0]], [0, 3], 'Border action restores style 3');
+      sel(111, 1);
+      put(572, 0x7c02);
+      const v111 = val(111);
+      for (const k of DEL) st(k);
+      assert.equal(val(111), v111, 'Log action in still mode: no change (Video only)');
+      for (const x of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']) st(x);
+      put(572, 0x7c02);
+      const m0 = val(111), got = [];
+      for (let i = 0; i < 2; i++) { for (const k of DEL) st(k); got.push(val(111)); }
+      log(`  log action movie: start ${m0} -> ${got}`);
+      assert.notEqual(got[0], m0, 'Log action must change sid 111 in Video mode');
+      assert.equal(got[1], m0, 'second Log press must restore the previous picture mode');
+      assert.equal(state(), '0053', 'movie standby kept');
+      if (SHUTTER_ROW) assert.equal(val(789), 0, 'sid 789 (Shutter Function) stays at its default 0 = stock');
+      // previous look kept as index + 1 in 0xF5F1[15] (byte 0x6250cc22): every kind of look comes back
+      const prevLook = () => st('read:0x6250cc22:1').hex;
+      const press = () => { for (const k of DEL) st(k); return val(111); };
+      for (const start of [7, 8, 21, 0, 5]) {
+        sel(111, start);
+        assert.equal(val(111), start, `look ${start} selectable in Video`);
+        if (start === 8) { sel(363, 2); }
+        const variation = st('read:0x624ea441:1').hex;
+        assert.equal(press(), 2, `Log from look ${start}`);
+        assert.equal(prevLook(), (start + 1).toString(16).padStart(2, '0'), `previous look ${start} saved`);
+        assert.equal(press(), start, `second Log press restores look ${start}`);
+        assert.equal(prevLook(), '00', 'saved look cleared');
+        if (start === 8) assert.equal(st('read:0x624ea441:1').hex, variation, 'ART variation kept');
+      }
+      sel(111, 2);
+      assert.equal(press(), 1, 'Log with no saved look goes to Natural');
+      sel(111, 0);
+      // Border in movie standby: stock press, 878 unchanged (ART look too)
+      put(572, 0x7c01);
+      for (const look of [1, 8]) {
+        sel(111, look);
+        const b0 = val(878);
+        for (const k of DEL) st(k);
+        assert.equal(val(878), b0, `Border in Video (look ${look}) must not change 878`);
+        for (const x of ['menu', 'menu', 'wait:600']) st(x);
+      }
+      sel(111, 0);
+    });
+    log('- test2 actions: Border on ART only (P / Video pass to stock), default 10, previous style in 0xF5F1[14]; Log restores any previous look (7, 8, 21, 0, 5), Video only: PASS');
+  }
   // English labels (art_ux + btn_fn, all actions + MySet save); the card is blank, so no LOOKS.BIN
   await withEmuSession('btn_fn_labels', [LBL], {}, async (s) => {
     const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn labels ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
@@ -1204,7 +1259,9 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       for (const x of PAGE) st(x);
       const drawn = new Set();
       for (const [sid, list, move] of [[47, STOCK12.filter((v) => v !== 44), 'down'], [49, STOCK12.filter((v) => v !== 44), 'down'], [48, STOCK12, null]]) {
-        const want = [...list.slice(0, -1), ...ACTS, ...SAVES, ...MYSETS, 3200], seen = new Set();
+        const EXTRA = [...(btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : []),   // feature_lens_corr / feature_screenshot (PR 167)
+                       ...(btnEdits.some((e) => /^screenshot:/.test(e.why)) ? [3265] : [])];
+        const want = [...list.slice(0, -1), ...ACTS, ...SAVES, ...MYSETS, ...EXTRA, 3200], seen = new Set();
         const others = () => [47, 48, 49, 572, 573].filter((n) => n !== sid).map(val), before = others();
         st('trace:0x60d0c550');
         for (let i = 0; i < want.length + 1; i++) {
@@ -1228,7 +1285,7 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     assert.equal(parseInt(mf[0].match(/0x60cdbeb7:(0x[0-9a-f]+)/)?.[1], 16), 12, 'REC = MF must run stock action 12');
     log('- REC = each of the 12 stock values incl. Off: trace identical to stock (P, movie standby), MF = action 12: PASS');
 
-    // REC = Border (raw-set): toggles 878 in P and movie standby; the events reach stock unchanged, action 0
+    // REC = Border (raw-set): outside ART (P, movie standby) Border passes to stock and 878 is unchanged; events reach stock unchanged, action 0
     for (const [n, pre, state] of [['P', [], '0051'], ['movie', movie, '0053']]) {
       const ev = await run(`fn_border_ev_${n}`, { pre, sets: { 48: 0x7c01 }, keys: REC });
       const evStock = await run(`fn_border_ev_${n}_stock`, { pre, sets: { 48: 0x7c01 }, keys: REC, patched: false });
@@ -1238,12 +1295,12 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
         put(48, 0x7c01);
         st('SET:878=3'); st('wait:300');
         const seq = [press(st), val(878), press(st), val(878)];
-        assert.deepEqual([seq[1], seq[3]], [0, 3], `REC = Border ${n}: 878 3 -> 0 -> 3`);
+        assert.deepEqual([seq[1], seq[3]], [3, 3], `REC = Border ${n}: 878 must stay 3 outside ART`);
         for (const r of [seq[0], seq[2]]) assert.ok(r.a.every((x) => x === 0) && r.state === state, `REC = Border ${n}: ${JSON.stringify(r)}`);
         assert.equal(val(48), 0x7c01);
       });
     }
-    log('- REC = Border: 878 toggles in P and movie standby, action 0, state kept: PASS');
+    log('- REC = Border: outside ART (P, movie standby) passes to stock, 878 unchanged, action 0, state kept: PASS');
 
     // menu-set REC action (the real path: survives the dial and the refresh a setter triggers)
     const menuSet = (st, val, v) => { for (const x of [...PAGE, 'down', 'wait:300', 'down', 'wait:300']) st(x);
@@ -1299,15 +1356,15 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
     for (const sid of [47, 49]) {
       await session(`fn_sid${sid}`, ({ st, val, put }) => {
         st(`write:${sidAt}=${sid.toString(16)}000000`);
-        put(48, 3200); put(sid, 0x7c01);
-        st('SET:878=3'); st('wait:300');
-        press(st); const a = val(878); press(st);
-        assert.deepEqual([a, val(878)], [0, 3], `sid ${sid} = Border (through the REC key): 878 toggles`);
+        put(48, 3200); put(sid, 0x7c05);                      // IR swap: acts in P (Border is ART-only since rc2)
+        st('SET:880=0'); st('wait:300');
+        press(st); const a = val(880); press(st);
+        assert.deepEqual([a, val(880)], [1, 0], `sid ${sid} = IR swap (through the REC key): 880 toggles`);
         put(sid, 3200); press(st);
-        assert.equal(val(878), 3, `sid ${sid} = Off: nothing`);
+        assert.equal(val(880), 0, `sid ${sid} = Off: nothing`);
       });
     }
-    log('- AEL/AFL (47) and tele-con (49) = Border through a RAM-edited bf_fnkeys: PASS (the keys themselves are not wired in om-emu)');
+    log('- AEL/AFL (47) and tele-con (49) = IR swap through a RAM-edited bf_fnkeys: PASS (the keys themselves are not wired in om-emu)');
   }
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
@@ -1376,7 +1433,7 @@ async function testDelYes() {
 async function testMovieS2() {
   log('\n## 4e. feature_movie_s2 (#156: Shutter Function; registration arguments only, om-emu cannot record)');
   const builds = process.env.E140_MS2_EDITS ? [process.env.E140_MS2_EDITS]
-    : ['movie_s2', 'movie_s2_noaf'].map((t) => path.join(BUILD_DIR, `${t}/edits.json`));
+    : ['movie_s2', 'movie_s2_noaf', 'movie_s2_af'].map((t) => path.join(BUILD_DIR, `${t}/edits.json`));
   // ctrlRelease: at 0x607895f5 d2 = key_1st, d3 = key_2nd, a2 = key_movie (S1 = 2, S2 = 3, REC = 11); at 0x6078979c (after
   // the msg+48 store) the third stack word is msg+48 = (12,sp)
   const regs = async (name, edits, value) => {
@@ -1420,6 +1477,36 @@ async function testMovieS2() {
     assert.deepEqual(on.P, stock.P, `${tag} 789 = 1 must leave P as stock`);
     log(`- ${tag}: PASS (789 = 0 stock in P and Video; 789 = 1 Video ${want}, P ${on.P.join(' ')}) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)`);
   }
+}
+
+// Video half-press AF probe (opt-in feature_movie_s2_af): bytes as designed, and boot, Video standby (Shutter
+// records), P live view and REC press twice without a fault. The CmpSts sequence code never runs in om-emu, so the two
+// MOV_READY hooks are never executed here; AF behaviour is a camera check.
+async function testMovieS2Af() {
+  log('\n## 4e2. feature_movie_s2_af (Video half-press AF probe; bytes + smoke only, hooks do not run in om-emu)');
+  const EDITS = process.env.E140_MS2_EDITS || path.join(BUILD_DIR, 'movie_s2_af/edits.json');
+  const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8'));
+  const af = spec.edits.filter((e) => /half-press AF( (entry|exit) trampoline|: MOV_READY)/.test(e.why));
+  if (!af.length) { log('- movie_s2_af: SKIP (not in this recipe)'); return; }
+  assert.equal(af.length, 4, 'two trampolines and two hooks');
+  const sites = { '0x6092a182': [8, '0x60947e63'], '0x6092d117': [5, '0x6094769d'] };
+  await withEmuSession('movie_s2_af', [EDITS], {}, async (s) => {
+    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `movie_s2_af ${x} failed`); return r; };
+    st('wait:1500');
+    for (const e of af) assert.equal(st(`read:${e.addr}:${e.new.length / 2}`).hex, e.new, `bytes at ${e.addr}`);
+    for (const [site, [len]] of Object.entries(sites)) {
+      const b = Buffer.from(st(`read:${site}:${len}`).hex, 'hex');
+      const to = `0x${(Number(site) + b.readInt32LE(1)).toString(16)}`;
+      assert.equal(b[0], 0xdc, `${site} is a jmp`);
+      assert.ok(b.subarray(5).every((x) => x === 0xcb), `${site} is nop padded`);
+      assert.ok(af.some((e) => e.addr === to), `${site} jumps to a trampoline (${to})`);
+    }
+    st('SET:789=1'); st('wait:300');
+    for (const t of ['menu', 'wait:300', 'menu', 'wait:500']) st(t);
+    for (const t of ['switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500', 'rec', 'wait:1500', 'rec', 'wait:1500',
+      'switch:mode_dial=2', 'wait:4000', 's1', 'wait:1500', 's2', 'wait:1500']) st(t);
+  });
+  log('- movie_s2_af: PASS (hook/trampoline bytes; boot, Video standby with Shutter records, S1/S2/REC twice, P live view: no fault) (emulator-only)');
 }
 
 async function testSafetyStep5() {
@@ -1754,30 +1841,31 @@ async function testEntrypointMatrix() {
     const rel = runCmd('python3', [
       'port/scripts/build_em10iv.py', '--release', instTag, '--film-entry', 'full-ux', '--sharp-off',
       '--fw-version', '0.5', '--dist', instRef,
-    ], { timeout: 1800000 });   // builds all 255 stored option combinations (about 4 min on 8 cores)
+    ], { timeout: 5400000 });   // builds all 1023 stored option combinations
     if (rel.status !== 0) throw new Error(`installer test release failed:\n${rel.stdout}\n${rel.stderr}`);
     const relSpec = JSON.parse(fs.readFileSync(instRecipe, 'utf8'));
     assert.ok(relSpec.modules.includes('feature_video_rot'), '--release must include feature_video_rot by default');
     for (const m of ['feature_border', 'feature_crash_log', 'feature_movie_rate', 'feature_movie_still_fx', 'feature_aspect_pano', 'feature_movie_log', 'feature_exif_name']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.0)`);
     }
-    for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring']) {
+    for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring', 'feature_lv_bloom']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.2)`);
     }
     for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
-    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe], { timeout: 1800000 });
+    const vcheck = runCmd('python3', ['port/scripts/emu_harness/verify_release_variants.py', instRecipe], { timeout: 5400000 });
     if (vcheck.status !== 0) throw new Error(`variants.json check failed:\n${vcheck.stdout}\n${vcheck.stderr}`);
     log(`- ${vcheck.stdout.trim().split('\n').pop()} (each == a direct source build)`);
     const same = (a, b) => ['DCOLYMP/E1409999.BIN', 'restore/E1409999.BIN', 'EM10MOD/LOOKS.BIN']
       .every((f) => fs.readFileSync(path.join(a, f)).equals(fs.readFileSync(path.join(b, f))));
     const cases = [
       [[], null],
-      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log', '--no-panapring'], 'full-art:'],
-      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log,panapring'],
-      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log,panapring'],
-      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log,panapring'],
+      [['--art-only', '--no-video-rot', '--no-xpan', '--no-movie-log', '--no-border', '--no-crash-log', '--no-panapring', '--no-lv-bloom'], 'full-art:'],
+      [['--no-lv-bloom'], 'full-ux:video_rot,xpan,movie_log,border,crash_log,panapring'],
+      [['--movie-4k-150'], 'full-ux:movie_4k_150,video_rot,xpan,movie_log,border,crash_log,panapring,lv_bloom'],
+      [['--no-xpan', '--no-movie-log', '--no-border'], 'full-ux:video_rot,crash_log,panapring,lv_bloom'],
+      [['--xpan', '--movie-log', '--no-border'], 'full-ux:video_rot,xpan,movie_log,crash_log,panapring,lv_bloom'],
     ];
     for (const [opts, variant] of cases) {
       // HOME without the toolchain: options must not need it.
@@ -1939,13 +2027,13 @@ async function testEntrypointMatrix() {
   }
   // #113: Bloom / Clarity "Glow" row (sid 890 / page 412), Glow x Halation stacking, live-view Bloom.
   const glowVer = runCmd('node', ['port/scripts/emu_harness/verify_glow_emu.mjs'], {
-    env: { ...process.env, E140_EDITS: fullUxEdits },
+    env: { ...process.env, E140_EDITS: path.join(BUILD_DIR, 'caduceus_both_full_ux_movie_rate/edits.json') },   // has feature_lv_bloom
     timeout: 600000,
   });
   if (glowVer.status !== 0) {
     throw new Error(`verify_glow_emu failed:\n${glowVer.stdout}\n${glowVer.stderr}`);
   }
-  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)');
+  log('- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux_movie_rate`): verify_glow_emu PASS** (emulator-only)');
   // LV Super Control Panel Picture Mode tile: slot badge + look-name header (P/A/S/M, LV-SCP).
   const scpVer = runCmd('node', ['port/scripts/emu_harness/verify_scp_pm_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },
@@ -1995,14 +2083,14 @@ async function testEntrypointMatrix() {
   }
   for (const line of ccVer.stdout.trim().split('\n')) log(`  ${line}`);
   log('- **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)');
-  // #114: section-load gates. COPIED bit 8 cleared -> hooked paths must run stock code only.
+  // #114: section-load gates. READY bit 8 cleared -> hooked paths must run stock code only.
   const gateVer = runCmd('node', ['port/scripts/emu_harness/verify_section_gate_emu.mjs'], {
     env: { ...process.env, E140_EDITS: fullUxEdits },
   });
   if (gateVer.status !== 0) {
     throw new Error(`verify_section_gate_emu failed:\n${gateVer.stdout}\n${gateVer.stderr}`);
   }
-  log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)');
+  log('- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 not READY, feature path after; S1/S2 PASS** (emulator-only)');
   // #38 Tier 0: --sharp-off (feature_sharp_off) on the full-art build: capture Sharpness -5 only with a look.
   const sharpVer = runCmd('node', ['port/scripts/emu_harness/verify_sharp_off_emu.mjs'], { timeout: 600000 });
   if (sharpVer.status !== 0) {
@@ -2361,6 +2449,14 @@ async function testPanapring() {
   log('- **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)');
 }
 
+// #166 feature_lv_bloom (--lv-bloom / --no-lv-bloom, port/docs/lv_bloom_jitter.md): live-view Bloom at the Soft Focus rate.
+async function testLvBloom() {
+  log('\n## Live-view Bloom preview (feature_lv_bloom)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_lv_bloom_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_lv_bloom_emu failed:\n${r.stdout}\n${r.stderr}`);
+  log(r.stdout.trim());
+}
+
 // ---------------------------------------------------------------------------
 // v0.5.2: Section 1 extension boot probe (feature_sec1_ext + feature_sec1_probe)
 // ---------------------------------------------------------------------------
@@ -2477,6 +2573,13 @@ async function testLensCorr() {
   log('- **Lens correction button (`feature_lens_corr`, `--lens-corr`): button action, value lists, live view and photo hooks, live view sign PASS** (emulator-only)');
 }
 
+async function testButtonMix() {
+  log('\n## Button Function: feature_btn_fn, feature_lens_corr and feature_screenshot together');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_button_mix_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_button_mix_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+}
+
 async function testScreenshot() {
   log('\n## Screenshot button (feature_screenshot, --screenshot)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
@@ -2485,12 +2588,12 @@ async function testScreenshot() {
   log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
 }
 
-async function testButtonMix() {
-  log('\n## Button Function: feature_btn_fn, feature_lens_corr and feature_screenshot together');
-  const r = runCmd('node', ['port/scripts/emu_harness/verify_button_mix_emu.mjs'], { timeout: 600000 });
-  if (r.status !== 0) throw new Error(`verify_button_mix_emu failed:\n${r.stdout}\n${r.stderr}`);
+async function testSmallTarget() {
+  log('\n## AF area Small (feature_small_target, --small-target)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_small_target_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_small_target_emu failed:\n${r.stdout}\n${r.stderr}`);
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
-  log('- **Button actions of three modules in one build: lists, names, buttons, playback, on-camera self-test PASS** (emulator-only)');
+  log('- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)');
 }
 
 const TESTS = [
@@ -2505,6 +2608,7 @@ const TESTS = [
   ['testTlLooks', testTlLooks],
   ['testPlayName', testPlayName],
   ['testMovieS2', testMovieS2],
+  ['testMovieS2Af', testMovieS2Af],
   ['testFocusRing', testFocusRing],
   ['testEvIsoStep', testEvIsoStep],
   ['testLensInfo', testLensInfo],
@@ -2527,7 +2631,9 @@ const TESTS = [
   ['testCrashLog', testCrashLog],
   ['testPanapring', testPanapring],
   ['testSec1Probe', testSec1Probe],
+  ['testLvBloom', testLvBloom],
   ['testLensCorr', testLensCorr],
+  ['testSmallTarget', testSmallTarget],
   ['testScreenshot', testScreenshot],
   ['testButtonMix', testButtonMix],
 ];
@@ -2540,7 +2646,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLensCorr', 'testScreenshot', 'testButtonMix'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -2604,9 +2710,11 @@ async function main() {
     log('- #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)');
     log('- #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)');
     log('- Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)');
+    log('- #166 live-view Bloom (`--lv-bloom`): Bloom 30 fps like stock Soft Focus, option off = no preview pass: **PASS** (emulator-only)');
     log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
     log('- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)');
     log('- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)');
+    log('- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

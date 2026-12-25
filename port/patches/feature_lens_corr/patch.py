@@ -29,10 +29,9 @@ LONG = {212: 571, 213: 573, 214: 572, 215: 1266, 216: 54, 217: 55}      # valida
 SHORT = {209: 47, 210: 49, 211: 48}
 LFN = {218: 56}
 ARROWS = {219: 51, 220: 53}
+BTN_FN = (209, 210, 211, 213, 214)      # settings 47, 49, 48, 573, 572: feature_btn_fn's records when it is selected
 SOURCES = {**{r: (LISTS + 56 * i, 28) for i, r in enumerate(LONG)},
            209: (0x604CD57C, 12), 210: (0x604CD594, 12), 211: (0x604CD5AC, 12), 218: (0x604CD714, 29), 219: (0x604CD74E, 8), 220: (0x604CD75E, 8)}
-ON_DELETE = True            # feature_btn_fn may offer it on Delete and SCP too
-BTN_FN_RECORDS = (209, 210, 211, 213, 214)      # settings 47, 49, 48, 573, 572: feature_btn_fn writes these records
 
 LABEL, HELP = b"Lens Corr.", b"Turn lens correction on or off."
 # rows {value, kind, id, text}: stock (kind, id) -> new text. Kind 5 = text at the pointer.
@@ -44,7 +43,7 @@ ROWS = (
 )
 
 
-# The sign in live view: 5 x 7 letters, drawn twice as large, as filled rectangles (border.s, lc_sign_paint).
+# The sign in live view: 5 x 7 letters, drawn twice as large, as filled rectangles (sign.s).
 SIGN = "LENS CORR OFF"
 FONT = {
     "L": "10000 10000 10000 10000 10000 10000 11111", "E": "11111 10000 10000 11110 10000 10000 11111",
@@ -75,11 +74,21 @@ def sign_rects() -> list[tuple[int, int, int, int]]:
 
 
 def with_sign(border_src: str) -> str:
-    """border.s with the sign (called by feature_border when this module is selected)."""
+    """border.s with the calls of the sign (used by feature_border when this module is selected). lc_sign_paint = address of
+    sign_blob(): a linker symbol, because the assembler takes an .equ address in a call for a distance."""
+    return f"    .equ ENABLE_LENS_CORR, 1\n    .equ LC_OFF, {LC_OFF:#x}\n{border_src}\n"
+
+
+def sign_blob(helpers: dict, at: int, fill_rect: int) -> bytes:
+    """sign.s and its rectangles, for address at. feature_border places it: it needs that module's rectangle routine."""
     rects = sign_rects()
-    table = "\n".join("    .byte " + ", ".join(map(str, r)) for r in rects)
-    return (f"    .equ ENABLE_LENS_CORR, 1\n    .equ LC_OFF, {LC_OFF:#x}\n    .equ LC_SIGN_N, {len(rects)}\n"
-            f"{border_src}\n    .balign 4\nlc_sign_tbl:\n{table}\n")
+    src = ((Path(__file__).resolve().parent / "sign.s").read_text() + f"\n    .equ LC_SIGN_N, {len(rects)}\n    .balign 4\nlc_sign_tbl:\n"
+           + "".join("    .byte " + ", ".join(map(str, r)) + "\n" for r in rects))
+    blob, sym = helpers["assemble_asm"](src, at, {"FILL_RECT": fill_rect}, audit=False)
+    code = blob[:sym["lc_sign_tbl"] - at]
+    for name in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
+        helpers[name](code, at, "feature_lens_corr sign")
+    return blob
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -87,6 +96,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     reloc = helpers.get("reloc")
     if reloc is None:
         raise RuntimeError("feature_lens_corr requires layout v2 with feature_sec6_ext")
+    reloc = helpers.get("reloc1") or reloc       # the Section 1 extension (copied first) has more room than the Sec 6 window
     if "feature_border" not in helpers.get("selected_modules", ()):
         raise RuntimeError("feature_lens_corr requires feature_border: its sign in live view is drawn there")
     edits: list[dict] = []
@@ -120,6 +130,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_lens_corr: dispatch row of value 285 is not stock")
     patch(SWITCH, struct.pack("<I", SWITCH_STOCK), struct.pack("<I", out["lc_btn"]), f"button action {ACTION} -> lc_btn")
 
+    helpers["audit_no_image_stores"](secs[".text"], SEC1_AT, "feature_lens_corr .text")
+    helpers["audit_no_image_stores"](secs[".text_btn"], btn_at, "feature_lens_corr .text_btn")
+
     # ---- texts ----
     text_at = {}
     for text in (LABEL, HELP):
@@ -142,12 +155,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "symbols": {"lens_corr_off": hex(LC_OFF), **{k: hex(v) for k, v in out.items() if k.startswith("lc_")}}}
 
 
-def value_lists(at, patch, adds, selected) -> None:
+def value_lists(at, patch, adds, selected=()) -> None:
     """New lists with more functions, each before Off. adds: [(function, records that get it)]. One module does it for all.
-
-    feature_btn_fn has lists of its own for five buttons and adds these functions there itself (button_functions)."""
+    With feature_btn_fn, that module owns the records of its five buttons (BTN_FN) and offers the functions there itself."""
+    skip = BTN_FN if "feature_btn_fn" in selected else ()
     lists, new, where = {}, b"", {}
-    skip = BTN_FN_RECORDS if "feature_btn_fn" in selected else ()
     for rec, (addr, n) in SOURCES.items():
         if rec in skip:
             continue

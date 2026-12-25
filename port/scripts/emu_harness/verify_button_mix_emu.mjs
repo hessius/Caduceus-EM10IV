@@ -14,10 +14,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../../..');
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import('./e140_session.mjs');
 const TMP = process.env.BUTTON_MIX_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'e140-btnmix-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json'), SHOTS = process.env.BUTTON_MIX_SHOTS || TMP;
-const LENS = 285, SHOT = 3265, OFF = 3200, BORDER = 0x7c01, LENS_OFF = 0xa2682cd8, SHOT_WRITTEN = 0x61229e10 + 24, PRIM = 0xa269cbd0;
+const LENS = 285, SHOT = 3265, OFF = 3200, IR = 0x7c05, LENS_OFF = 0xa2682cd8, SHOT_WRITTEN = 0x61229e10 + 24, PRIM = 0xa269cbd0;
 const DEL = ['delete:down', 'wait:250', 'delete:up', 'wait:400'], SCP = ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:400'];
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 
@@ -38,7 +38,7 @@ async function open(name, { patch = [EDITS], selftest = false, ...opts } = {}) {
   /* the shooting state, at +172 of the object that gets every shooting event (0x60cf1535: a0); its place differs from build to build */
   let ca; const find = () => { o.ok('trace:0x60cf1535'); const q = o.ok('s1'), t = q.hits?.[0]; assert.ok(t, 'no shooting event seen'); ca = parseInt(t.regs.a0, 16); o.do('trace:off', 'wait:500'); };
   o.state = () => { if (!ca) find(); return o.read(ca + 172, 2).readUInt16LE(0); };
-  o.busy = () => { const free = o.read(PRIM + 0x14, 2).readUInt16LE(0); o.ok(`write:${h(PRIM + 0x14)}=${(free - 1).toString(16).padStart(2, '0')}00`); };
+  o.busy = () => { const d = o.u32(0x60537b94 + 8 * 4 + 4); assert.equal(o.u32(d + 8), 0xb0000000); o.ok(`write:${h(d + 0x14)}=0000`); };     // pool 4 lies over it
   o.shot = (t) => o.ok(`shot:${path.join(SHOTS, `${name}_${t}.png`)}`);
   o.close = () => { const q = s.close(); assert.ok(q.ok, `${name}: ${JSON.stringify(q.errors)}`); };
   o.do('wait:3000'); o.state();
@@ -66,15 +66,15 @@ const CASES = {
     return 'with Lens Corr. chosen, Delete and SCP do in playback what the stock camera does';
   },
   async mix(n) {
-    const o = await open(n); o.do(`SET:572=${BORDER}`, `SET:573=${LENS}`, `SET:48=${LENS}`, `SET:49=${BORDER}`, 'SET:878=3', 'wait:300');
-    const see = () => [o.get(878), o.off()];
-    o.do(...DEL); assert.deepEqual(see(), [0, 0], 'Border on Delete'); o.do(...SCP); assert.deepEqual(see(), [0, 1], 'Lens Corr. on SCP');
-    o.do('rec', 'wait:400'); assert.deepEqual(see(), [0, 0], 'Lens Corr. on the movie button'); o.do('exp', 'wait:400'); assert.deepEqual(see(), [3, 0], 'Border on the magnifier');
+    const o = await open(n); o.do(`SET:572=${IR}`, `SET:573=${LENS}`, `SET:48=${LENS}`, `SET:49=${IR}`, 'wait:300');
+    const see = () => [o.get(880), o.off()];
+    o.do(...DEL); assert.deepEqual(see(), [1, 0], 'IR Swap on Delete'); o.do(...SCP); assert.deepEqual(see(), [1, 1], 'Lens Corr. on SCP');
+    o.do('rec', 'wait:400'); assert.deepEqual(see(), [1, 0], 'Lens Corr. on the movie button'); o.do('exp', 'wait:400'); assert.deepEqual(see(), [0, 0], 'IR Swap on the magnifier');
     /* Screenshot next to them: the emulator has no picture memory, so that counts as in use and the file goes straight from the display */
     o.busy(); o.do(`SET:48=${SHOT}`, 'rec'); for (let i = 0; i < 40 && !o.u32(SHOT_WRITTEN); i++) o.do('wait:250');
-    assert.equal(o.u32(SHOT_WRITTEN), 1, 'Screenshot on the movie button'); assert.deepEqual(see(), [3, 0], 'and nothing else');
-    o.do(...DEL); assert.deepEqual(see(), [0, 0], 'Delete still works after it'); o.close();
-    return 'Border, Lens Corr. and Screenshot on four buttons at the same time: every press does only its own job';
+    assert.equal(o.u32(SHOT_WRITTEN), 1, 'Screenshot on the movie button'); assert.deepEqual(see(), [0, 0], 'and nothing else');
+    o.do(...DEL); assert.deepEqual(see(), [1, 0], 'Delete still works after it'); o.close();
+    return 'IR Swap, Lens Corr. and Screenshot on four buttons at the same time: every press does only its own job';
   },
   /* the names and help lines: every table that a button page or picker reads, then chosen by key presses */
   async names(n) {
@@ -97,7 +97,7 @@ const CASES = {
   async selftest(n) {
     const out = path.join(TMP, `${n}.txt`);
     const spec = JSON.parse(fs.readFileSync(EDITS, 'utf8')); if (!spec.modules.includes('feature_selftest')) return 'not in this build';
-    const lo = 0x61229e10, hi = lo + 0x60;
+    const lo = 0x61229e10, hi = lo + 0xb0;
     for (const [a, len] of spec.selftest.ranges) assert.ok(parseInt(a, 16) >= hi || parseInt(a, 16) + len <= lo, 'the variables of the Screenshot button are not checked');
     const o = await open(n, { selftest: true }), slots = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8')).ram_slots;
     const P = (Number(slots.p_base) + (o.read(Number(slots.p_handle_u16), 2).readUInt16LE(0) << 7)) >>> 0;

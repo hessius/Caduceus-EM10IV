@@ -26,7 +26,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession, firstAppEvent } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS = process.env.E140_EDITS || tp('test_art_atlas.json');
 if (!fs.existsSync(EDITS)) {
@@ -246,6 +246,7 @@ console.log('=== verify_art_atlas_emu ===');
   const s = await openSession({ model: 'E140', patch: [EDITS], card: CARD, say: () => {} });
   try {
     s.step('wait:800');
+    firstAppEvent(s);
 
     // Atlas #3
     const res3 = runAtlasCall(s, { id: 3, w: 1024, h: 512, stockBuf: stock3, canaryPre, canaryPost, checkAbi: true });

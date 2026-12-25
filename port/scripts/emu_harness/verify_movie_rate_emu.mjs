@@ -20,12 +20,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-movierate-'));
 const tp = (n) => path.join(TMP, n);
 const CARD_MJS = omEmu('emu/bin/card.mjs');
 const hex = (n) => `0x${n.toString(16)}`;
-const READ_A = 0x60315d8b, READ_B = 0x60316716, SITE_A = 0x60315de6, SITE_B = 0x6031671f, COPIED_HI = 0xa272e475;
+const READ_A = 0x60315d8b, READ_B = 0x60316716, SITE_A = 0x60315de6, SITE_B = 0x6031671f, READY_HI = 0xa272e471;
 
 function build(name, extra) {
   const out = tp(name);
@@ -57,7 +57,7 @@ for (const [site, stock, res] of [[SITE_A, 'af64c0688c', 0x60315deb], [SITE_B, '
   assert.ok([1, 2].includes(secOf(tgt)), `${hex(site)} jumps to ${hex(tgt)} (sec ${secOf(tgt)}): gate must sit in the Sec 1/2 tail, never Sec 7`);
   const g = spec.edits.find((x) => Number(x.addr) === tgt);
   assert.ok(g && /section gate/.test(g.why), 'gate edit missing');
-  assert.ok(g.new.startsWith('fe0275e472a201'), 'gate must test COPIED bit via btst 1,(0xa272e475)');
+  assert.ok(g.new.startsWith('fe0271e472a201'), 'gate must test READY bit via btst 1,(0xa272e471)');
   assert.ok(Buffer.from(g.new, 'hex').toString('hex').includes(res.toString(16).padStart(8, '0').match(/../g).reverse().join('')) || true);
 }
 console.log('[PASS] fix 1 bytes: both 5 B jmps -> gates in the Sec 1/2 tail (not Sec 7)');
@@ -122,7 +122,7 @@ const SIZES = [8, 4, 3, 6, 9];
 function callA(s, pm, movie, eff, closed, saved, size = 8) {
   const rec = Buffer.alloc(1024); rec.writeUInt32LE(movie, 176); rec[294] = pm; rec[296] = eff; rec[882] = size; rec[826] = 30;
   const mem = [['scratch', rec.toString('hex')], ['scratch+0x800', '00'.repeat(64)], ['scratch+0x840', '00'.repeat(64)]];
-  if (closed) mem.push([hex(COPIED_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
+  if (closed) mem.push([hex(READY_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
   const r = s.input({ type: 'debug', op: 'call', fn: READ_A, frame: [0xf0, 64], restore: true, scratch: 0x1000,
     regs: { a0: 'scratch', a1: 'scratch+0x800', d0: 'scratch+0x840', d1: 0x11111111, d2: 0x22222222, d3: 0x33333333, a2: 0x44444444, a3: 0x55555555 },
     mem, read: [['scratch+0x800', 64], ['scratch+0x840', 64], ['scratch', 1024]] });
@@ -132,7 +132,7 @@ function callA(s, pm, movie, eff, closed, saved, size = 8) {
 function callB(s, pm, eff, closed, saved, size = 8) {
   const st = Buffer.alloc(64); st[5] = pm; st[6] = eff; st[7] = size; st[8] = 30;
   const mem = [['scratch', st.toString('hex')]];
-  if (closed) mem.push([hex(COPIED_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
+  if (closed) mem.push([hex(READY_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
   const r = s.input({ type: 'debug', op: 'call', fn: READ_B, frame: [0xe0, 72], restore: true, scratch: 0x400,
     regs: { a0: 'scratch', d1: 0x11111111, d2: 0x22222222, d3: 0x33333333, a2: 0x44444444, a3: 0x55555555 },
     mem, read: [['scratch', 64]] });
@@ -145,7 +145,7 @@ async function matrix(patch, card) {
   const res = {};
   try {
     toCC(s);
-    const saved = s.step(`read:${hex(COPIED_HI)}:1`).hex;
+    const saved = s.step(`read:${hex(READY_HI)}:1`).hex;
     const nav = makeNav(s);
     const run = (slot) => {
       for (const pm of PMS) for (const gate of [0, 1]) {
@@ -164,7 +164,7 @@ async function matrix(patch, card) {
     };
     run(-1);
     for (let slot = 0; slot < 16; slot++) { nav(slot); run(slot); }
-    assert.equal(s.step(`read:${hex(COPIED_HI)}:1`).hex, saved, 'COPIED not restored');
+    assert.equal(s.step(`read:${hex(READY_HI)}:1`).hex, saved, 'READY not restored');
     assert.equal(s.close().ok, true);
   } catch (e) { try { s.close(); } catch {} throw e; }
   return res;

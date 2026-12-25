@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../../..');
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import('./e140_session.mjs'); // section 9 READY, or every gate stays closed
 const TMP = process.env.LENS_CORR_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'e140-lenscorr-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.LENS_CORR_SHOTS || TMP;
@@ -148,6 +148,8 @@ const CASES = {
     return `accepted by all ${SIDS.length} button settings; movie button, magnifier, right and down flip it once per press`;
   },
   async values(n) {
+    /* feature_btn_fn owns these lists in a combined build; verify_screenshot_emu.mjs checks them there */
+    if (JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn')) return 'skipped: feature_btn_fn build, lists checked by verify_screenshot_emu.mjs';
     const seen = {};
     for (const [tag, patch] of [['stock', []], ['build', [EDITS]]]) {
       const o = await open(`${n}_${tag}`, patch);
@@ -159,13 +161,8 @@ const CASES = {
     }
     /* feature_screenshot adds its function to four of the same lists (docs/screenshot.md) */
     const shot = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_screenshot') ? ['47', '48', '49', '56'] : [];
-    /* feature_btn_fn writes five of the lists: its own actions come before ours, and Delete / SCP have the list of the real buttons without Preview */
-    const bf = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), own = (v) => v >= 0x7c01 && v <= 0x7c09 || v >= 3470 && v <= 3473;
-    for (const [sid, [stock, build]] of Object.entries(seen)) {
-      const theirs = bf && ['47', '48', '49', '572', '573'].includes(sid), base = theirs && +sid > 500 ? seen[47][0].filter((v) => v !== 106) : stock;
-      const add = theirs ? build.filter(own) : [];
-      assert.deepEqual(build, [...base.slice(0, -1), ...add, FUNC, ...(shot.includes(sid) ? [3265] : []), NONE], `setting ${sid}`);
-    }
+    assert.ok(!JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), 'a build with feature_btn_fn: see lists in verify_screenshot_emu.mjs');
+    for (const [sid, [stock, build]] of Object.entries(seen)) assert.deepEqual(build, [...stock.slice(0, -1), FUNC, ...(shot.includes(sid) ? [3265] : []), NONE], `setting ${sid}`);
     return `every button keeps all its stock choices, plus the new one${shot.length ? ' (and Screenshot on four of them)' : ''} before Off`;
   },
   async memory(n) {

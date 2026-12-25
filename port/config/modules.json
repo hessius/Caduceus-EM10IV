@@ -566,6 +566,19 @@
       ],
       "description": "Movie frame rate for film sims (build option --movie-rate, default on in layout v2 full releases; docs/movie_4k_stutter.md): the stock per-ART-filter rate table (reader A 0x60315de6, reader B 0x6031671f, both gated Sec 2 sites) is skipped for an active Caduceus look in movie mode. Code in the v2 Sec 6 extension window. emulator-only."
     },
+    "feature_lv_bloom": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_art_ux",
+        "feature_halation",
+        "feature_movie_rate"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "Marker (build option --lv-bloom / --no-lv-bloom, #166, docs/lv_bloom_jitter.md): previews a look's Bloom in stills live view (hl_wl_lv) and runs that live view at the stock Soft Focus rate, 30 instead of 60 fps (feature_movie_rate, sites 0x60315de6 + 0x6031871a). Photos keep Bloom without it. No edits of its own. emulator-only"
+    },
     "feature_movie_still_fx": {
       "kind": "feature",
       "depends_on": [
@@ -778,6 +791,23 @@
       "hooks": [],
       "description": "Fallback (--movie-s2-noaf): feature_movie_s2 without KEEP_S1 and the ReleaseMovie probe, so 789 = 1 registers (0, 0, 3). Marker module."
     },
+    "feature_movie_s2_af": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2",
+        "feature_sec1_ext"
+      ],
+      "conflicts": [
+        "feature_movie_s2_noaf"
+      ],
+      "sections": [
+        1,
+        5
+      ],
+      "estimated_bytes": 80,
+      "hooks": [],
+      "description": "Camera probe (--movie-s2-af): in Video with Shutter records, post the stock StartFocus on entering MOV_READY and EndFocus on leaving it. Emulator-only."
+    },
     "feature_selftest": {
       "kind": "feature",
       "depends_on": [
@@ -862,6 +892,26 @@
         "0x602d70b4"
       ],
       "description": "Button function 'Screenshot' (build option --screenshot, docs/screenshot.md): saves what the display shows as C:\\SHOTnnnn.PNG. Reuses the unused stock button function 3265; own task, state at 0x61229e10."
+    },
+    "feature_small_target": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext", "feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "estimated_bytes": 1200,
+      "hooks": [
+        "0x60d0c4ff",
+        "0x60dbe7f0",
+        "0x60dbfa15",
+        "0x60dbfd22"
+      ],
+      "description": "AF area 'Small' (build option --small-target, docs/small_target_af.md): puts the missing value of setting 163 back, sets the small AF windows of the stock driver to about half of the normal area, own icon and boxes. Code and pictures in the Section 1 extension."
     }
   }
 }

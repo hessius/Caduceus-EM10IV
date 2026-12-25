@@ -7,14 +7,13 @@
  *     0x603be3fb, stop at the resume 0x603be400. The stock CCM stage 0x603ba57e is replaced (for the
  *     call only, restored after) by `ret [d2,d3,a2,a3],84`, so the matrix at (12,d3)+80 is the
  *     test's own. Path: site -> section gate -> ir_e -> stock call -> swap -> resume.
- *       A. gate open (COPIED bit 8 set, normal after boot)  -> swapped
+ *       A. gate open (READY bit 8 set, normal after boot)  -> swapped
  *       B. gate closed (bit 8 cleared: boot window)         -> stock path, matrix untouched
  *     Both must reach 0x603be400 with d2/d3/a2/a3 and sp as the stock path leaves them.
  *  3. Toggle builds (with feature_btn_fn + feature_art_ux): sid 880 = 1 -> cases A/B as above; sid 880 = 0 (the
  *     default) -> stock matrix, same registers. Legacy builds always swap.
  * E140_EDITS: verify a given edits.json (default: caduceus_art_ux_tier1 (legacy) and tier1 + btn_fn (toggle)).
  */
-import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,10 +21,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-irswap-'));
 const SITE = 0x603be3fb, FN = 0x603be3c2, RESUME = 0x603be400, CCM = 0x603ba57e;
-const COPIED_HI = 0xa272e475;
+const READY_HI = 0xa272e471;
 const hex = (n) => `0x${n.toString(16)}`;
 
 const build = (file, extra) => {
@@ -51,7 +50,7 @@ assert.ok(SWAP, 'missing ir_swap_matrix address');
 const site = spec.edits.find((e) => Number(e.addr) === SITE);
 assert.ok(site && site.expect === 'cd83c1f054', 'hook site edit missing or not stock-expecting');
 const gate = Number(/section gate (0x[0-9a-f]+)/.exec(site.why)?.[1]);
-assert.ok(spec.edits.find((e) => Number(e.addr) === gate)?.new.startsWith('fe0275e472a201'), 'section gate missing');
+assert.ok(spec.edits.find((e) => Number(e.addr) === gate)?.new.startsWith('fe0271e472a201'), 'section gate missing');
 const toggle = / B, toggle,/.test(wrap.why);
 console.log(`--- ${toggle ? 'toggle' : 'always-on'} build ---`);
 console.log(`[PASS] bytes: site ${hex(SITE)} -> gate ${hex(gate)} -> ir_e ${wrap.addr}`);
@@ -81,10 +80,10 @@ try {
     assert.equal(s.step('setting:880').setting.value, 0, 'sid 880 must default to 0');
     setIr(1);
   }
-  const savedCopied = s.step(`read:${hex(COPIED_HI)}:1`).hex;
+  const savedCopied = s.step(`read:${hex(READY_HI)}:1`).hex;
   const hookRun = (gateOpen) => {
     const mem = [[hex(CCM), 'dff054'], ['scratch+12', '=scratch+0x40'], ['scratch+0x90', M.toString('hex')]];
-    if (!gateOpen) mem.push([hex(COPIED_HI), (parseInt(savedCopied, 16) & 0xfe).toString(16).padStart(2, '0')]);
+    if (!gateOpen) mem.push([hex(READY_HI), (parseInt(savedCopied, 16) & 0xfe).toString(16).padStart(2, '0')]);
     const r = s.input({
       type: 'debug', op: 'call', fn: FN, entry: SITE, stops: [RESUME],
       regs: { d3: 'scratch', a0: 'scratch+0x90' }, mem, restore: true,
@@ -98,7 +97,7 @@ try {
   assert.deepEqual(s16(a.reads[0].hex), SWAPPED, 'A: gate open, matrix not swapped');
   const b = hookRun(false);
   assert.deepEqual(s16(b.reads[0].hex), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'B: gate closed, matrix changed');
-  assert.equal(s.step(`read:${hex(COPIED_HI)}:1`).hex, savedCopied, 'COPIED not restored');
+  assert.equal(s.step(`read:${hex(READY_HI)}:1`).hex, savedCopied, 'READY not restored');
   for (const k of ['d2', 'd3', 'a2', 'a3', 'sp']) assert.equal(a.regs[k], b.regs[k], `${k}: hook path ${a.regs[k]} != stock path ${b.regs[k]}`);
   console.log(`[PASS] A gate open: site -> gate -> ir_e -> swap -> ${hex(RESUME)}; B gate closed: stock path, matrix untouched; d2/d3/a2/a3/sp equal`);
   if (toggle) {

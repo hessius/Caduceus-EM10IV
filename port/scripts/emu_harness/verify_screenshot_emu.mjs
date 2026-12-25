@@ -18,13 +18,13 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../../..');
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import('./e140_session.mjs'); // section 9 READY, or every gate stays closed
 const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'e140-screenshot-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
 const ST = 0x61229e10, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
-const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
+const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, SMALL = 0xa269d6fc, SMALL_AT = 0xa4ea06c0, ST_LEN = 0xb0, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; };
 
@@ -59,13 +59,12 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
   o.file = (i) => { const f = path.join(SHOTS, `${name}_SHOT${i}.png`); o.ok(`card-get:SHOT${String(i).padStart(4, '0')}.PNG=${f}`); return png(f); };
   o.shot = (t) => { const f = path.join(SHOTS, `${name}_${t}.png`); o.ok(`shot:${f}`); return png(f); };
   /* one press: wait for the end, then what came of it */
-  o.press = (key = 'rec', why = key) => { o.do(key); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250'); const q = o.st(); assert.equal(q.busy, 0, `${why}: finished`); assert.equal(o.free(), 20, `${why}: the borrowed block is given back`); return q; };
+  o.press = (key = 'rec', why = key) => { o.do(key); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250'); const q = o.st(); assert.equal(q.busy, 0, `${why}: finished`); assert.deepEqual([o.free(), o.read(SMALL + 0x14, 2).readUInt16LE(0)], [20, 3], `${why}: the borrowed block is given back`); return q; };
   o.takes = (n, lent, why, key) => { const q = o.press(key, why); assert.deepEqual([q.written, q.result, q.lent], [n, 0, lent], why); return q; };
   o.none = (n, result, why, key) => { const q = o.press(key, why), f = o.files().length; assert.deepEqual([q.written, q.result], [n, result], why); return f; };
   o.close = () => { const q = s.close(); assert.ok(q.ok, `${name}: ${JSON.stringify(q.errors)}`); };
   o.do('wait:1500', 'info', 'wait:500');                          // the first press closes the start screen
   if (patch.length) {
-    assert.equal(swap(o, (v) => (v >= 0xb0000000 && v <= 0xb1efa000 && [0xb0000000, 0xb1000000, 0xb1ef9fff, 0xb1efa000].includes(v) ? v - 0xb0000000 + BLOCK : undefined)), 6);
     assert.equal(o.u32(PRIM + 8), 0xb0000000); o.write(PRIM + 8, le(BLOCK));
   }
   return o;
@@ -176,10 +175,16 @@ const CASES = {
       q.close(); return all;
     };
     const stock = await lists('stock', { patch: [] }), build = await lists('build');
-    /* feature_btn_fn writes five of the lists: its own actions come before ours, and Delete / SCP have the list of the real buttons without Preview */
-    const bf = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), theirs = (sid) => bf && [47, 48, 49, 572, 573].includes(sid);
-    const own = (v) => v >= 0x7c01 && v <= 0x7c09 || v >= 3470 && v <= 3473, base = (sid, i) => (theirs(sid) && sid > 500 ? stock[0].filter((v) => v !== 106) : stock[i]).slice(0, -1);
-    SIDS.forEach((sid, i) => assert.deepEqual(build[i], [...base(sid, i), ...(theirs(sid) ? build[i].filter(own) : []), ...(lens ? [LENS] : []), ...([47, 48, 49, 56].includes(sid) ? [FUNC] : []), OFF], `setting ${sid}`));
+    /* feature_btn_fn owns 47, 48, 49, 572, 573: Caduceus actions (0x7c01..) and MySet recall (3470..3473) before ours; Delete and SCP
+     * (572, 573) have the movie button's choices without Preview (106) and without Screenshot */
+    const btn = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
+    const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473);
+    SIDS.forEach((sid, i) => {
+      const virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
+      const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter(own) : [];
+      if (extra.length || virtual) assert.ok(extra.length >= 4, `setting ${sid}: the Caduceus actions stay`);
+      assert.deepEqual(build[i], [...first.slice(0, -1), ...extra, ...(lens ? [LENS] : []), ...([47, 48, 49, 56].includes(sid) ? [FUNC] : []), OFF], `setting ${sid}`);
+    });
     return `the four buttons keep all their stock choices${lens ? ' and Lens Corr.' : ''}, plus Screenshot before Off; the arrow buttons do not get it`;
   },
   screens_monitor: (n) => screens(n, 'tft', [720, 480]),
@@ -197,6 +202,12 @@ const CASES = {
     put(0x104, 0x11); put(0x108, 2048); put(0x110, 2048);
     { const p = take('scaled picture'); let worst = 0; for (let y = 0; y < 480; y += 5) for (let x = 0; x < 720; x++) { const w = rgb((x * 2048 + 2048) >> 12, y >> 1); for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(p.px[3 * (y * 720 + x) + c] - w[c])); } assert.ok(worst <= 1.6, `scaled: ${worst}`); }
     put(0x104, 0);
+    /* live view as the camera has it on the monitor: a window of 640 that starts 8 columns before the picture. Those are old memory and stay black */
+    { const live = (cut, dx) => (x, y) => (x < 40 + cut || x >= 680 ? [0, 0, 0] : rgb(x - 40 + dx, y));
+      area(0xf8, 0x1e, 8, 720, 480); area(0xa4, 0x46, 8, 640, 480); put(0x438, IMG + 0x40); colors(take('live view: the edge stays black'), live(8, 32));
+      put(0x438, IMG); colors(take('a picture without that edge'), live(0, 0));
+      put(0x438, IMG + 0x40); area(0xf8, 0x1e, 8, 1024, 768); area(0xa4, 0x46, 8, 640, 480); colors(take('the viewfinder has no such edge'), (x, y) => (y < 480 ? live(0, 32)(x, y) : [0, 0, 0]));
+      put(0x438, IMG); lcd(); }
     /* a second layer in a window of its own, 32 bits a pixel with its own transparency (color wheel) */
     const WHEEL = 0xa6400000, b = Buffer.alloc(1024 * 200), alpha = (x) => [0, 64, 128, 255][x >> 6 & 3], tint = [200, 100, 50];
     for (let y = 0; y < 200; y++) for (let x = 0; x < 256; x++) b.set([alpha(x), tint[2], tint[1], tint[0]], 1024 * y + 4 * x);
@@ -206,7 +217,11 @@ const CASES = {
     put(0x430, 0x20);
     /* the picture memory is in use: straight from the display's memory, the same picture */
     const other = o.u32(POOLS + 8 * 4 + 4), was = o.read(other + 8, 0x12); assert.equal(o.u32(other + 8), 0xb0000000);
-    o.write(other + 8, le(BLOCK)); o.write(other + 0x14, Buffer.from([0, 0])); colors(take('memory in use', 0), rgb); o.write(other + 8, was);
+    o.write(other + 8, le(BLOCK)); o.write(other + 0x14, Buffer.from([0, 0]));
+    colors(take('large block in use: a small one', 2), rgb); assert.equal(o.u32(ST + 80), 5, 'the pool that is in the way is noted');
+    o.write(SMALL + 0x14, Buffer.from([2, 0])); { o.do('rec'); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250'); assert.equal(o.st().lent, 0, 'no memory at all'); assert.equal(o.st().written, ++k); colors(o.file(k - 1), rgb); }
+    o.write(SMALL + 0x14, Buffer.from([3, 0])); o.write(other + 8, was);
+    { const p = o.read(PRIM + 0x14, 2); o.write(PRIM + 0x14, Buffer.from([19, 0])); o.do('rec'); for (let i = 0; i < 40 && o.st().busy; i++) o.do('wait:250'); assert.deepEqual([o.st().written, o.st().lent], [++k, 1], 'another block of the same pool in use is no obstacle'); colors(o.file(k - 1), rgb); o.write(PRIM + 0x14, p); }
     colors(take('memory free again'), rgb);
     /* memory that the CPU sees through a window only: our code asks for it, and puts it back. The emulator has neither the memory
      * nor the two stock routines' cache flush, so both are stood in for here */
@@ -219,7 +234,7 @@ const CASES = {
     /* a display we do not know */
     area(0xf8, 0, 0, 1920, 1080); assert.equal(o.none(k, 12, 'HDMI'), k); lcd();
     colors(take('and on'), rgb); o.close();
-    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display';
+    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, the black edge of live view, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display';
   },
   async rules(n) {
     const card = path.join(TMP, 'rules.bin'), one = path.join(TMP, 'one'); fs.writeFileSync(one, 'x');
@@ -237,9 +252,11 @@ const CASES = {
     o.do('SET:49=44'); assert.equal(key(0x02001209), 0, 'another function'); assert.equal(key(0x0300120a), 0, 'another kind of event');
     /* movie mode: the button stays the camera's in live view */
     const movie = o.read(MOVIE, 4); o.write(MOVIE, le(15)); assert.equal(key(0x0201120a), 0, 'movie mode'); o.write(MOVIE, movie); assert.equal(key(0x0201120a), 1);
-    /* the memory is taken by someone else in the middle: no half file. (Pool 4 becomes a second name of the one we borrow from,
-     * so it is free before and in use after we have taken our block.) */
-    const slot = POOLS + 8 * 4 + 4, was = o.read(slot, 4); o.write(slot, le(PRIM)); assert.equal(o.none(k, 2, 'taken in the middle'), 7 + k, 'given up and removed'); o.write(slot, was);
+    /* the memory is taken by someone else in the middle: no half file */
+    const other = o.u32(POOLS + 8 * 4 + 4), was = o.read(other + 8, 0x12), taken = () => { o.write(other + 8, le(BLOCK)); o.write(other + 0x14, Buffer.from([0, 0])); };
+    const half = (why, lent, act) => { let seen = false; o.do('rec:down'); for (let i = 0; i < 4000 && o.st().busy !== 0 || i < 3; i++) { if (!seen && o.st().busy && o.st().lent === lent) { seen = true; act(); } if (i === 4) o.do('rec:up'); o.do('wait:5'); }
+      o.do('rec:up', 'wait:200'); assert.ok(seen, `${why}: caught in the middle`); const q = o.st(); assert.deepEqual([q.written, q.result, q.busy], [k, 2, 0], why); assert.equal(o.files().length, 7 + k, `${why}: removed`); assert.deepEqual([o.free(), o.read(SMALL + 0x14, 2)[0]], [20, 3], `${why}: given back`); };
+    half('taken in the middle', 1, taken); half('a key while a small block is borrowed', 2, () => o.do('info:down', 'info:up')); o.write(other + 8, was);
     o.takes(++k, 1, 'after that');
     o.do('card:out', 'wait:1500'); { const q = o.press('rec', 'no card'); assert.deepEqual([q.written, q.result], [k, 10], 'no card'); }
     o.do('card:in', 'wait:3000'); o.takes(++k, 1, 'the card is back'); assert.equal(o.files().length, 7 + k);
@@ -258,6 +275,35 @@ const CASES = {
     const b = o.read(mem, 3072); let i = 0; while (i < 3072 && b[i] === 0xa5) i++;
     assert.equal(i, 3072, `half of the task's stack is never used (${i})`); o.close(); return 'less than half of the 6 KB stack is used';
   },
+  async sign(n) {
+    const seen = [];
+    for (const device of ['tft', 'evf']) {
+      const o = await open(`${n}_${device}`, { device }); o.do(`SET:48=${FUNC}`);
+      for (const where of ['live view', 'menu', 'playback']) {
+        if (where === 'menu') o.do('menu', 'wait:2500'); else if (where === 'playback') o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
+        else for (let i = 0; i < 6; i++) { let c = 0; for (const v of o.shot('look').px) c += v > 128; if (c > 3000) break; o.do('info', 'wait:600'); }   // one that draws something
+        /* the emulator's picture of the screen is only made anew when the camera's own menus draw: the layer's memory is read instead */
+        const big = (at, n) => Buffer.concat(Array.from({ length: Math.ceil(n / 65536) }, (_, i) => o.read(at + i * 65536, Math.min(65536, n - i * 65536))));
+        const layer = (as) => [0, 1, 2].map((k) => { const at = as ? as[k].at : (o.u32(0x9c000444 + 4 * k) | 0x80000000) >>> 0; return { at, b: big(at, 0x83400) }; });
+        for (let t = 0; ; t++) {
+          const before = layer(), a = o.shot('before'); let mid; o.do('rec:down');
+          for (let i = 0; i < 4000 && (o.st().busy || i < 6); i++) { if (i === 4) o.do('rec:up'); if (!mid && o.u32(ST + 144)) mid = { k: o.u32(ST + 120) - 3, pitch: o.u32(ST + 124), pos: o.u32(ST + 132) * o.u32(ST + 124) + o.u32(ST + 128), was: o.u32(ST + 136) & 255, ink: o.u32(ST + 140), layer: layer() }; o.do('wait:5'); }
+          const after = layer(before), now = layer(), same3 = (x, y) => x.every((l, k) => l.at === y[k].at && l.b.equals(y[k].b)); assert.ok(mid, `${where}: the sign was drawn`);
+          if (!same3(before, after) && t < 5) continue;                      // the camera drew something itself (blinking)
+          assert.ok(same3(before, after), `${where}: nothing of the sign is left`); { const l = now[mid.k].b; for (let y = 4; y < 18; y++) assert.ok(!l.subarray(mid.pos + y * mid.pitch, mid.pos + y * mid.pitch + 84).equals(mid.layer[mid.k].b.subarray(mid.pos + y * mid.pitch, mid.pos + y * mid.pitch + 84)), `${where}: not in the other buffer either`); } same(o.file(o.st().written - 1), a, `${where}: the sign is not in the file`);
+          const m = mid.layer[mid.k], b0 = before[mid.k].b, x0 = mid.pos % mid.pitch, y0 = Math.floor(mid.pos / mid.pitch); let text = '';
+          if (m.at !== before[mid.k].at && t < 5) continue; assert.equal(m.at, before[mid.k].at);
+          for (let i = 0; i < m.b.length; i++) { const x = i % mid.pitch - x0, y = Math.floor(i / mid.pitch) - y0, inside = x >= 0 && x < 84 && y >= 0 && y < 22;
+            if (!inside) { if (m.b[i] !== b0[i]) assert.fail(`${where}: something else changed`); } else { assert.equal(b0[i], mid.was); assert.ok([mid.ink & 255, mid.ink >> 8].includes(m.b[i])); if (y >= 4 && y < 18 && !(y & 1) && x >= 6 && x < 78 && !(x & 1)) text += (m.b[i] === mid.ink >> 8 ? '#' : '.') + (x === 76 ? '\n' : ''); } }
+          assert.equal(text, ['.###...###..#...#..###..#...#..###..', '#...#.#...#.#...#...#...##..#.#...#.', '#.....#...#.#...#...#...##..#.#.....', '.###..#####.#...#...#...#.#.#.#.###.', '....#.#...#.#...#...#...#..##.#...#.', '#...#.#...#..#.#....#...#..##.#...#.', '.###..#...#...#....###..#...#..####.', ''].join('\n'), 'the letters');
+          const pal = o.read(o.u32(0x60ed2ee8 + 4 * mid.k), 128), col = (c) => [...pal.subarray(4 * c, 4 * c + 4)]; assert.ok(col(mid.ink >> 8).every((v, i) => (i < 3 ? v > 200 : v === 31)) && col(mid.ink & 255).every((v, i) => (i < 3 ? v < 40 : v === 31)), 'white on black'); break;
+        }
+        seen.push(`${device} ${where}`);
+      }
+      o.close();
+    }
+    return `SAVING stands on the display while a file is made, not in the file, and nothing of it is left (${seen.join(', ')})`;
+  },
   async together(n) {
     const o = await open(n); if (!JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_lens_corr')) return 'skipped: no lens_corr in this build';
     o.do(`SET:48=${FUNC}`, `SET:49=${LENS}`); const off = () => o.read(LENS_OFF, 1)[0];
@@ -265,6 +311,23 @@ const CASES = {
     o.takes(2, 1, 'with the sign'); assert.equal(off(), 1); o.do('exp', 'wait:400'); assert.equal(off(), 0);
     o.do(`SET:48=${LENS}`, `SET:49=${FUNC}`, 'rec', 'wait:400'); assert.equal(off(), 1); o.takes(3, 1, 'the other way round', 'exp'); assert.equal(off(), 1);
     o.do('s1', 's2', 'wait:1500'); o.takes(4, 1, 'after a photo', 'exp'); o.close(); return 'Lens Corr. on one button and Screenshot on the other, both ways round';
+  },
+  async memory(n) {
+    /* the state is part of the image, 0 from the load; nothing else of ours in the image is ever written */
+    const p = await open(n); assert.ok(p.read(ST, ST_LEN).equals(Buffer.alloc(ST_LEN)), 'the state is 0 after a start'); p.do(`SET:48=${FUNC}`);
+    const img = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits.filter((e) => /^screenshot: \.(sh_|rodata)/.test(e.why)).map((e) => [parseInt(e.addr, 16), e.new.length / 2]), all = () => img.map(([a, l]) => p.read(a, l).toString('hex')).join();
+    const before = all(); p.takes(1, 1, 'first'); p.takes(2, 1, 'once more'); assert.equal(all(), before, 'our code and constants are never written');
+    assert.ok(p.read(ST + 160, ST_LEN - 160).equals(Buffer.alloc(ST_LEN - 160)), 'nothing behind the state'); p.close();
+    return 'the state is 0 after a start; our code and constants are never written';
+  },
+  async delete_scp(n) {
+    const m = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules; if (!m.includes('feature_btn_fn') || !m.includes('feature_lens_corr')) return 'skipped: no btn_fn or lens_corr in this build';
+    const o = await open(n), off = () => o.read(LENS_OFF, 1)[0], DEL = ['delete:down', 'wait:250', 'delete:up', 'wait:400'], SCP = ['shortcut:down', 'wait:250', 'shortcut:up', 'wait:400'];
+    o.do(`SET:572=${LENS}`, `SET:573=${LENS}`); let want = 0;
+    for (const k of [DEL, SCP, DEL, DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `${k[0]} flips it once`); }
+    o.do('SET:572=3200', ...DEL); assert.equal(off(), want, 'Off'); assert.equal(o.files().length, 0);
+    o.do('switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500', `SET:572=${LENS}`, `SET:573=${LENS}`, ...DEL, ...SCP); assert.equal(off(), want, 'Video mode: stays stock'); o.close();
+    return 'Lens Corr. on Delete and SCP flips once per press, and does nothing in Video mode';
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

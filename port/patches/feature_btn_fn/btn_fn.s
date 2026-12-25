@@ -14,7 +14,9 @@
  * OK has its own event (0x0100001a) and is never tested here.
  *
  * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
- * run ca_set_setting from here; their previous values live in P+253 / P+254 (never in the image).
+ * run ca_set_setting from here. The previous look is kept as UI index + 1 in property 0xF5F1 idx 15 (0 = none; no sid and
+ * no stock reader / writer of that byte, never in the image). Border acts on ART looks only (live pm >= 100, stills);
+ * any other look passes the press to stock.
  * IR swap (0x7C05, "Channel", sid 880, still only): only with feature_ir_swap + feature_art_ux.
  * Next / previous look (0x7C03 / 0x7C04): steps through the populated Caduceus ART slots (bf_look_tbl, emitted by
  * patch.py; count from P, set by sd_loader from LOOKS.BIN, read only). No LOOKS.BIN: stock.
@@ -34,8 +36,11 @@
 	.equ SID_SCP,    573
 	.equ VAL_OFF,    3200
 	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
-	.equ P_BDR_PREV,  253                /* u8 in P: border style before the Border action turned it off */
-	.equ P_LOOK_PREV, 254                /* u8 in P: sid 111 UI index before the Log action */
+	.equ PREV_KEY,    0xF5F1             /* 25-byte per-ART settings array; idx 15 has no sid (FACTS.md) */
+	.equ LOOK_PREV_IDX, 15              /* sid 111 UI index + 1 before the Log action, 0 = none */
+	.equ PICMODE_KEY, 0x9481             /* live picture mode (pm): ART filters are >= 100 */
+	.equ BDR_PREV_IDX, 14                /* border style before the Border action turned it off, 0 = none */
+	.equ BDR_DEFAULT, 10                 /* White +1, the menu's first step (1..5 = Black, 10..6 = White) */
 	.equ VAL_BORDER,  0x7C01             /* Caduceus action values (not in any stock function table) */
 	.equ VAL_LOG,     0x7C02
 	.equ VAL_LOOK_NEXT, 0x7C03
@@ -165,18 +170,30 @@ bf_dispatch:
 	bne	.Lstock                      /* Log: Video mode only */
 	mov	SID_LOOK,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
-	mov	(4,sp),a0
 	cmp	IDX_LOG,d0
 	beq	1f
-	movbu	d0,(P_LOOK_PREV,a0)
+	mov	d0,d3
+	add	1,d3
+	call	bf_prev_set_look,[],0        /* slot 15 = d3 */
 	mov	IDX_LOG,d1
 	bra	.Lset_look
-1:	movbu	(P_LOOK_PREV,a0),d1
-	cmp	IDX_LOG,d1
-	beq	2f
-	cmp	7,d1
-	bcs	.Lset_look                   /* UI index 0..6 = the stock picture modes */
-2:	mov	1,d1
+1:	mov	LOOK_PREV_IDX,d1
+	call	bf_prev_get,[],0             /* d0 = slot */
+	mov	d0,d3
+	mov	0,a1
+	mov	PREV_KEY,d0
+	mov	LOOK_PREV_IDX,d1
+	mov	0,a0
+	call	E140_PROP_SETTER,[d2,d3,a2,a3],40   /* a stale previous look must never win later */
+	mov	1,d1                         /* none saved (or Log itself): Natural */
+	cmp	0,d3
+	beq	.Lset_look
+	cmp	IDX_LOG+1,d3
+	beq	.Lset_look
+	cmp	64,d3
+	bhi	.Lset_look
+	mov	d3,d1
+	add	-1,d1                        /* any look, ART / film and Color Creator too */
 .Lset_look:
 	mov	SID_LOOK,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
@@ -194,20 +211,33 @@ bf_dispatch:
 	call	E140_CA_SET_SETTING,[d2,a2],20
 	bra	.Lmark
 .Lborder:
+	/* ART looks only: elsewhere (picture modes, Color Creator) nothing is drawn, so the press stays stock */
+	mov	PICMODE_KEY,d0
+	clr	d1
+	mov	0,a0
+	call	E140_PROP_GETTER,[d2,d3],12
+	extbu	d0
+	cmp	100,d0
+	bcs	.Lstock
 	mov	SID_BORDER,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
-	mov	(4,sp),a0
 	cmp	0,d0
 	beq	1f
-	movbu	d0,(P_BDR_PREV,a0)
+	mov	d0,a1
+	mov	PREV_KEY,d0
+	mov	BDR_PREV_IDX,d1
+	mov	0,a0
+	call	E140_PROP_SETTER,[d2,d3,a2,a3],40
 	mov	0,d1
 	bra	.Lset_border
-1:	movbu	(P_BDR_PREV,a0),d1
+1:	mov	BDR_PREV_IDX,d1
+	call	bf_prev_get,[],0
+	mov	d0,d1
 	cmp	0,d1
 	beq	2f
 	cmp	11,d1
 	bcs	.Lset_border                 /* feature_border styles 1..10 */
-2:	mov	1,d1
+2:	mov	BDR_DEFAULT,d1
 .Lset_border:
 	mov	SID_BORDER,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
@@ -448,6 +478,26 @@ bf_dispatch:
 	mov	(12,sp),d2
 	add	16,sp
 	jmp	.Lmark
+
+/* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
+ * bf_prev_set_look: 0xF5F1 idx 15 = d3. Clobbers d0, d1, a0, a1. Both call [],0 -> ret [],0 with their own frame. */
+bf_prev_get:
+	add	-4,sp
+	mov	PREV_KEY,d0
+	mov	0,a0
+	call	E140_PROP_GETTER,[d2,d3],12
+	extbu	d0
+	add	4,sp
+	ret	[],0
+bf_prev_set_look:
+	add	-4,sp
+	mov	d3,a1
+	mov	PREV_KEY,d0
+	mov	LOOK_PREV_IDX,d1
+	mov	0,a0
+	call	E140_PROP_SETTER,[d2,d3,a2,a3],40
+	add	4,sp
+	ret	[],0
 
 /* bf_p: a0 = state block P, or 0 if it is not (yet) there; same checks as p_get in sd_loader.s.
  * call bf_p,[],0 -> ret [],0. Clobbers d0, d1, a0. */

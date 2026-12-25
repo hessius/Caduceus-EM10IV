@@ -50,11 +50,13 @@ action, so no table has to grow. The permission checks of action 28 stay stock (
 Value lists: the lists of settings 571, 573, 572, 1266, 54 and 55 hold the same 28 values, one copy each, at `0x604cd5c4..0x604cd714`. One longer
 copy now serves all six; the room of the others holds the longer lists of 47 (AEL/AFL), 49 (magnifier), 48 (movie button), 56 (L-Fn), 51 and
 53 (arrows) (162 of 336 B used). With `feature_screenshot` this module writes the lists for both ([screenshot.md](screenshot.md)).
+With `feature_btn_fn` (v0.5.2) that module owns the lists and picker tables of 47, 49, 48, 572 and 573: there 572 / 573 are the Delete and SCP
+buttons, with the movie button's choices, and get Lens Corr. too. In Video mode Delete and SCP stay stock.
 
 ## The sign
 
 Drawn by `feature_border` (needed) on live view widget 29, which it already uses for its preview ([photo_borders_lv.md](photo_borders_lv.md)): tag bit `0x80` = sign,
-level 7 = no border. Letters are filled rectangles, 162 x 22 at (100, 50). Builds without this module are byte-identical to before.
+level 7 = no border. The drawing routine is `sign.s`, placed in the Section 1 extension when the build has it. Letters are filled rectangles, 162 x 22 at (100, 50). Builds without this module are byte-identical to before.
 
 ## Checked in om-emu
 

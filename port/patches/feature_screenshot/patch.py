@@ -3,6 +3,7 @@ port/docs/screenshot.md. E140 has an unused function 3265 (a name in every menu 
 allowed values); this module gives it new texts and a place in the lists of the buttons, and takes its key events out."""
 from __future__ import annotations
 
+import base64
 import re
 import struct
 from pathlib import Path
@@ -20,10 +21,13 @@ ROWS = (                                           # {function, kind, text id, b
 DISPATCH, DISPATCH_END = 0x60F25A24, 0x60F26000    # {function, action, group}: ours must not be there
 SITE, SITE_OLD, RESUME = 0x602D70B4, "dd5c4103008008", 0x602D70BB          # call 0x6030b210,[d2],8
 
-# Fixed room in the Sec 6 extension (module_layout.SEC6_EXT_WINDOWS); what does not fit goes to more_room().
-WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E70, 0x6122A000),
+# Fixed room in the Sec 6 extension (module_layout.SEC6_EXT_WINDOWS); what does not fit goes to the relocation window.
+WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229EC0, 0x6122A000),
            (0x61224D80, 0x61224F00))
-STATE_AT, STATE_LEN = 0x61229E10, 0x60
+# State: in the Sec 6 extension of the loaded image, 0 from the load. v0.5.2-rc2 has it in RAM at 0xa2aea600 instead, and there
+# Screenshot does nothing on a camera (camera-tested by its author, docs/v0.5.2_screenshot_s1.md of 2026-12-24); with the state
+# here it works (camera-tested in v0.5.2-test-buttons2). Only the Section 1 extension must not be written to.
+STATE_AT, STATE_LEN = 0x61229E10, 0xB0
 
 # Stock calls that take and return their values as the C compiler does: name -> address, saved registers, frame.
 CALLS = {
@@ -41,6 +45,8 @@ def source() -> str:
         c, n = re.subn(rf"\bcall _{name},\[\],0", f"call E140_{name},[{regs}],{frame}", c)
         if not n:
             raise RuntimeError(f"feature_screenshot: {name} is not used")
+    # newer compilers write byte strings as .base64, which older assemblers do not know
+    c = re.sub(r'\.base64\s+"([^"]*)"', lambda m: ".byte " + ",".join(map(str, base64.b64decode(m[1]))), c)
     # sections named .text.* would all be put into .text by the linker
     return re.sub(r"(\.section\s+)\.text\.", r"\1.sh_", c + "\n" + (HERE / "glue.s").read_text())
 
@@ -57,6 +63,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     reloc = helpers.get("reloc")
     if reloc is None:
         raise RuntimeError("feature_screenshot requires layout v2 with feature_sec6_ext")
+    reloc = helpers.get("reloc1") or reloc       # the Section 1 extension (copied first) has more room than the Sec 6 window
     edits: list[dict] = []
     allow: list[tuple[int, int]] = []
 
@@ -71,14 +78,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if site:
             allow.append((addr, addr + len(new)))
 
-    def more_room(name: str, size: int, align: int) -> int:
-        """Relocation window; when that is full, the Section 1 extension (copied first; code and constants only, the
-        variables stay in STATE_AT: a store into that extension crashed the camera in v0.5.2-test1)."""
-        alloc, ext = reloc, helpers.get("reloc1")
-        if ext is not None and (reloc.cursor + align - 1 & -align) + size > reloc.limit:
-            alloc = ext
-        return alloc.allocate(name, size, align=align)
-
     for k in range(DISPATCH, DISPATCH_END, 12):
         if struct.unpack("<I", at(k, 4))[0] == FUNC:
             raise RuntimeError("feature_screenshot: the function has a stock action")
@@ -92,7 +91,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     sized, _ = helpers["assemble_multi_asm"](src, regions=probe, syms=syms, audit=False)
     room = [list(w) for w in WINDOWS]
     regions = {}
-    for n in sorted(names, key=lambda n: -len(sized[n])):
+    # the hook's own code goes first, into a window: the section gate leads there, and ungated code in Section 1 must not lead
+    # to code of Section 6 (section_gate's reach audit; same order as in hessius' v0.5.2-test13)
+    for n in sorted(names, key=lambda n: (n != ".sh_glue", -len(sized[n]))):
         size, align = len(sized[n]), 4 if n == ".rodata" else 1          # code needs no alignment
         for w in room:
             lo = w[0] + align - 1 & -align
@@ -100,7 +101,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 regions[n], w[0] = (lo, lo + size), lo + size
                 break
         else:
-            a = more_room(f"feature_screenshot{n}", size, align)
+            a = reloc.allocate(f"feature_screenshot{n}", size, align=align)
             regions[n] = (a, a + size)
     secs, sym = helpers["assemble_multi_asm"](src, regions=regions, syms=syms, audit=False)
     for n, (a, _) in regions.items():
@@ -117,7 +118,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     where = {}
     for text in (LABEL, HELP):
         data = text + b"\0" * (4 - len(text) % 4)
-        where[text] = more_room(f"feature_screenshot_text{len(where)}", len(data), 4)
+        where[text] = reloc.allocate(f"feature_screenshot_text{len(where)}", len(data))
         patch(where[text], b"\xff" * len(data), data, "text", site=False)
     for row, kind, ident, text, why in ROWS:
         stock = at(row, 12)

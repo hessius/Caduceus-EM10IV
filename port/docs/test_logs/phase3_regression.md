@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-23T10:45:21.158Z
+**Date:** 2026-12-25T14:20:54.920Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: ac578b58ae36f802b3f5a309f1444066a5e2c366f970908ef4a9dab673d14855
-- Build 2 SHA256SUMS hash: ac578b58ae36f802b3f5a309f1444066a5e2c366f970908ef4a9dab673d14855
+- Build 1 SHA256SUMS hash: 52bc10cb77005b5fcbb05211442d86218b6c9dc577996bf0548e23196ba8ffc2
+- Build 2 SHA256SUMS hash: 52bc10cb77005b5fcbb05211442d86218b6c9dc577996bf0548e23196ba8ffc2
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 67 targets (PASS)
-- clr aN instructions: 0 (PASS across 67 targets)
-- OE re-parse & checksum: PASS across 67 targets
+- Inter-section gap bytes: 0 across all 69 targets (PASS)
+- clr aN instructions: 0 (PASS across 69 targets)
+- OE re-parse & checksum: PASS across 69 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
-<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testMovieS2Af, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testFilmSims, testArtFilter, testSec1Probe: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-23T10:48:44.886Z
+**Date:** 2026-12-25T14:25:05.501Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -32,6 +32,7 @@ Generating canonical LOOKS.BIN fixtures...
 ## 3. Stage 1: safety_step3_text (Version String)
 - safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
 - safety_step3_v051: PASS (fw_val hit 4x; Body='Caduceus', Version='0.5.1')
+- safety_step3_v052h: PASS (fw_val hit 4x; Body='Caduceus', Version='0.5.2H')
 
 ## 4. Stage 2: safety_step4_data (rec_limit Edit)
 - safety_step4: PASS (rec_limit(6) == 7200s; menu + S1/S2 ok)
@@ -57,6 +58,10 @@ Generating canonical LOOKS.BIN fixtures...
 ## 4e. feature_movie_s2 (#156: Shutter Function; registration arguments only, om-emu cannot record)
 - movie_s2: PASS (789 = 0 stock in P and Video; 789 = 1 Video 2,0,3/1, P 2,3,11/0) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)
 - movie_s2_noaf: PASS (789 = 0 stock in P and Video; 789 = 1 Video 0,0,3/0, P 2,3,11/0) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)
+- movie_s2: PASS (789 = 0 stock in P and Video; 789 = 1 Video 2,0,3/1, P 2,3,11/0) (key_1st,key_2nd,key_movie/msg+48) (emulator-only)
+
+## 4e2. feature_movie_s2_af (Video half-press AF probe; bytes + smoke only, hooks do not run in om-emu)
+- movie_s2_af: PASS (hook/trampoline bytes; boot, Video standby with Shutter records, S1/S2/REC twice, P live view: no fault) (emulator-only)
 
 ## 4d. feature_focus_ring (#145: Focus Ring row in Custom Menu A)
 - focus_ring: PASS (CM A column count 6 + list @0x61229e00; row label 139 drawn; setting:38 0->1->0, MENU cancel; row 1 stock; menu + S1/S2 ok)
@@ -98,6 +103,9 @@ Generating canonical LOOKS.BIN fixtures...
 - Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)
 - movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS
 - 10 values x Delete / SCP = the REC trace on stock; a stored 106 = stock trace: PASS
+  border action ART: [[10,0,"0051"],[0,0,"0051"],[10,0,"0051"]], saved 0a, LV tag 0000
+  log action movie: start 1 -> 2,1
+- test2 actions: Border on ART only (P / Video pass to stock), default 10, previous style in 0xF5F1[14]; Log restores any previous look (7, 8, 21, 0, 5), Video only: PASS
 - English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
@@ -151,7 +159,7 @@ RESULT pass 00000015 fail 00000000
 - **feature_selftest: PASS** (emulator-only)
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
-- safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
+- safety_step5: PASS (sec-3 tail trampoline hit 6x across S1/S2)
 
 ## 6. Stage 4: feature_sd_loader (9 Edge/Autoload Cases + CADLOG Refresh + Opt-In Logger)
 - sd_loader_autoload_no_s1: PASS
@@ -255,7 +263,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-23T10:48:44.887Z
+**Date:** 2026-12-25T14:25:05.502Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -276,7 +284,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **base-curve wrapper: build + boot/S1/S2 + rewrite PASS** (Tier -1; camera-tested user report 2026-12-05)
 - LCD tint verify PASS: 225 rows, 3 init G bytes, table sha256 26eee6fade1d60c9
 - **LCD tint: build + boot/S1/S2 + data verify PASS** (Tier -1; display-only, camera-tested user report 2026-12-05)
-- 511 variants, 0 mismatched (each == a direct source build)
+- 1023 variants, 0 mismatched (each == a direct source build)
 - **installer: default == recipe; --art-only with everything optional off, --movie-4k-150, --no-xpan/--no-movie-log/--no-border, and --xpan/--movie-log/--no-border == stored variants, no toolchain: PASS**
   --- always-on build ---
   [PASS] bytes: site 0x603be3fb -> gate 0x6055b756 -> ir_e 0x6122ad80
@@ -289,7 +297,7 @@ Generating canonical LOOKS.BIN fixtures...
 - **feature_halation (0x80 bloom/halation/clarity + Combiner 11/12): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_halation_cpu (Y > 224 CPU halation + 30s WDT): verify + boot/S1/S2 PASS** (emulator-only)
 - **feature_sec6_ext (+64 KiB loaded Sec 6 0x6121c000..0x6122c000 + E14S): boot + S1/S2 PASS** (emulator-only)
-- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux`): verify_glow_emu PASS** (emulator-only)
+- **#113 Glow (Bloom/Clarity, sid 890 / page 412) + live-view Bloom (`caduceus_both_full_ux_movie_rate`): verify_glow_emu PASS** (emulator-only)
 - **feature_art_ux LV SCP Picture Mode tile (`caduceus_both_full_ux`): slot badge + look-name header, unassigned slot stock: PASS** (emulator-only)
 - **#101 Lowest S/S (`feature_min_ss`, `caduceus_both_full_ux`): D1 row + stock picker commit, AE builder 2048 = Auto / 0 = 1/250, S1/S2 PASS** (emulator-only)
 - **feature_gamma split tone (`caduceus_both_full_ux`, both entry points): verify_split + verify_split_ui PASS** (emulator-only)
@@ -300,12 +308,12 @@ Generating canonical LOOKS.BIN fixtures...
     [PASS] CC gamma (neutral trims = LOOKS.BIN record, CC found by picture mode): ART split sliders ignored, look split 0x5158 kept
     [PASS] CC S1/S2 smoke with trims
 - **#117 Color Creator quick menu (`caduceus_both_full_ux`): Vividness/Highlight/Shadow trims, CC look names, CC ignores ART split sliders, S1/S2 PASS** (emulator-only)
-- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 uncopied, feature path after; S1/S2 PASS** (emulator-only)
+- **section-load gates (#114, `caduceus_both_full_ux`): stock path while section 9 not READY, feature path after; S1/S2 PASS** (emulator-only)
   [PASS] bytes: site 0x602b6f86 -> gate 0x602100bd -> sh_get 0x6122ae00
   [PASS] A ART 1 + LOOKS.BIN: Sharpness 0 -> -5
   [PASS] B boot picture mode + LOOKS.BIN: stock 0
   [PASS] C ART 1 without LOOKS.BIN: stock 0
-  [PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path 0
+  [PASS] D ART 1 + LOOKS.BIN, READY bit 8 clear: gate stock path 0
   [PASS] E Color Creator Hue 0 + LOOKS.BIN (ART + CC build): stock 0 (Sharpness Off is ART-only)
   [PASS] F ART 1 + LOOKS.BIN (ART + CC build): Sharpness 0 -> -5
 - **#38 Sharpness Off (`caduceus_art_ux_sharp_off`): site -> gate -> sh_get, -5 only with an assigned look, stock otherwise and while gated: PASS** (emulator-only)
@@ -322,7 +330,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-23T10:48:44.886Z
+**Date:** 2026-12-25T14:25:05.501Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -330,7 +338,7 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 35 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] 36 gate templates: stock bytes match firmware, closed path == stock control flow
   [PASS] negative: ungated later-section hook and transitive reach are refused
   [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
   frozen legacy layout: 2 committed recipes rebuild byte-identically from source
@@ -359,14 +367,18 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 580 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 587 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + lens_corr: 558 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 630 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 638 edits pass both audits
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 690 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 705 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 747 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 767 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
@@ -391,10 +403,10 @@ Generating canonical LOOKS.BIN fixtures...
 - **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
 
 
-<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLensCorr, testScreenshot, testButtonMix: exit 0 -->
+<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLvBloom, testLensCorr, testSmallTarget, testScreenshot, testButtonMix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-23T10:48:44.886Z
+**Date:** 2026-12-25T14:25:05.501Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -488,6 +500,13 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock
 - **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)
 
+## Live-view Bloom preview (feature_lv_bloom)
+[PASS] stock: Pop Art 60 fps, Soft Focus 30, Pop Art + Add Effect Soft Focus 30; state byte untouched (was 0)
+[PASS] option on: Bloom 30 fps, Glow Off / Clarity stock 60; follows the Glow row on the next frame, no repeated recompute
+[PASS] option on, no LOOKS.BIN: every rate as stock
+[PASS] option off: no Bloom pass in live view, stock rates, photos keep Bloom
+verify_lv_bloom_emu: PASS (emulator-only)
+
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
@@ -496,29 +515,44 @@ Generating canonical LOOKS.BIN fixtures...
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
-  [PASS] sign_monitor: tft: shown while off (4 of 4 information screens, also after menu and playback), not in menus or playback, gone when on again; nothing else changes
   [PASS] sign_viewfinder: evf: shown while off (4 of 4 information screens, also after menu and playback), not in menus or playback, gone when on again; nothing else changes
+  [PASS] sign_monitor: tft: shown while off (4 of 4 information screens, also after menu and playback), not in menus or playback, gone when on again; nothing else changes
 - **Lens correction button (`feature_lens_corr`, `--lens-corr`): button action, value lists, live view and photo hooks, live view sign PASS** (emulator-only)
+
+## AF area Small (feature_small_target, --small-target)
+  [PASS] list: All, Single, Small, Group with the arrow pad and with the dial; the small flag is on with Small only
+  [PASS] grid: tft: one square for every AF point with Small (11 x 11, 11 x 11, 11 x 9, 9 x 11, 7 x 11); the stock lines with Single and Group, right after a change too
+  [PASS] grid_viewfinder: evf: one square for every AF point with Small (11 x 11, 11 x 11, 11 x 9, 9 x 11, 7 x 11); the stock lines with Single and Group, right after a change too
+  [PASS] viewfinder: viewfinder: AF target screen, live view, half and full press
+  [PASS] shapes: box 29 x 29 of the 720 x 480 screen (Single: 51 x 37 in 4:3) in shapes 1, 2, 3, 4, 9, 6, 7; live view goes on
+  [PASS] movie: video mode and back with Small chosen: nothing stops
+  [PASS] others: All, Single and Group: AF target screen, live view and Super Control Panel are the same pictures as without this module
+  [PASS] power: kept after power-off; the stock firmware starts with area 3 and choosing an area there clears the small flag
+  [PASS] area: focus area (640 x 480 units): Single and Group 47 x 33, evaluated 46 x 30; Small 26 x 26, evaluated 26 x 26 (44% / 49% of the area)
+  [PASS] feature_small_target: 9 cases (emulator-only)
+- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)
 
 ## Screenshot button (feature_screenshot, --screenshot)
   [PASS] lists: the four buttons keep all their stock choices and Lens Corr., plus Screenshot before Off; the arrow buttons do not get it
   [PASS] menu: chosen by key presses for AEL/AFL and the movie button, just before Off; the first press saves the button page
   [PASS] screens_monitor: 720 x 480: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display
   [PASS] stack: less than half of the 6 KB stack is used
   [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
-  [PASS] calls: all 22 stock routines are called as stock code does it
   [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
+  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, the black edge of live view, a second layer with and without transparency, straight from the display when the memory is in use, memory behind the window; nothing on an unknown display
+  [PASS] memory: the state is 0 after a start; our code and constants are never written
   [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
+  [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] delete_scp: Lens Corr. on Delete and SCP flips once per press, and does nothing in Video mode
+  [PASS] sign: SAVING stands on the display while a file is made, not in the file, and nothing of it is left (tft live view, tft menu, tft playback, evf live view, evf menu, evf playback)
 - **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)
 
 ## Button Function: feature_btn_fn, feature_lens_corr and feature_screenshot together
-  [PASS] mix: Border, Lens Corr. and Screenshot on four buttons at the same time: every press does only its own job
+  [PASS] mix: IR Swap, Lens Corr. and Screenshot on four buttons at the same time: every press does only its own job
   [PASS] names: Lens Corr. and Screenshot have their names and help lines in all five pickers and the page; chosen by key presses for Delete and SCP
   [PASS] delete_scp: Lens Corr. on Delete and SCP: each press changes it once in live view; not in the menu, not in movie mode, not when Off
   [PASS] playback: with Lens Corr. chosen, Delete and SCP do in playback what the stock camera does
   [PASS] selftest: the on-camera self-test has no failures at the start, nor after a screenshot with Lens Corr. on Delete and SCP
-- **Button actions of three modules in one build: lists, names, buttons, playback, on-camera self-test PASS** (emulator-only)
 
 
 ## Summary
@@ -546,8 +580,10 @@ Generating canonical LOOKS.BIN fixtures...
 - #125 vertical video (`--video-rot`: latch + tkhd matrix through section gates, ffprobe direction): **PASS** (emulator-only)
 - #142 crash record dump (`--crash-log`: RAM write-probe, C0/C1 v2+legacy, C2 SD flush, decoder): **PASS** (emulator-only)
 - Panasonic aperture-ring support (`feature_panapring`, `--panapring`): **PASS** (emulator-only)
+- #166 live-view Bloom (`--lv-bloom`): Bloom 30 fps like stock Soft Focus, option off = no preview pass: **PASS** (emulator-only)
 - v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)
 - Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)
 - Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)
+- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

@@ -9,7 +9,7 @@
  *   A. LOOKS.BIN (4 looks) + ART 1 (slot 0 assigned)  -> d0 = -5
  *   B. LOOKS.BIN + boot picture mode (not ART)         -> d0 = stock getter value
  *   C. no LOOKS.BIN + ART 1                             -> d0 = stock
- *   D. as A, but COPIED bit 8 cleared (boot window)     -> gate takes the stock path -> stock
+ *   D. as A, but READY bit 8 cleared (boot window)     -> gate takes the stock path -> stock
  * On the ART + Color Creator build (caduceus_both_full_ux_sharp_off), #115:
  *   E. LOOKS.BIN + Color Creator, Hue 0 (look resolves) -> d0 = stock (Sharpness Off is ART-only)
  *   F. same build, ART 1 (slot 0)                       -> d0 = -5
@@ -23,7 +23,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(omEmu('emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const CARD_MJS = omEmu('emu/bin/card.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-sharp-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'sharp_off.json');  // E140_EDITS: verify another build (e.g. a full-ux --sharp-off release edits.json)
@@ -45,7 +45,7 @@ function run(cmd, args) {
 const hex = (n) => `0x${n.toString(16)}`;
 
 const CALL = `call:${hex(SITE)}:d0=0x8119,d1=0,a0=0,stop=0x602b6f8d,frame=0x00/0`;
-const COPIED_HI = 0xa272e475;
+const READY_HI = 0xa272e471;
 
 async function session(name, { looks, nav, stockGate = false, edits = EDITS }) {
   const card = path.join(TMP, `${name}.bin`);
@@ -61,12 +61,12 @@ async function session(name, { looks, nav, stockGate = false, edits = EDITS }) {
     assert.equal(stockVal.ok, true, `${name}: stock getter call`);
     let saved = null;
     if (stockGate) {
-      saved = s.step(`read:${hex(COPIED_HI)}:1`).hex;
-      assert.equal(s.step(`write:${hex(COPIED_HI)}=${(parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')}`).ok, true);
+      saved = s.step(`read:${hex(READY_HI)}:1`).hex;
+      assert.equal(s.step(`write:${hex(READY_HI)}=${(parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')}`).ok, true);
     }
     const r = s.step(CALL);
     assert.equal(r.ok, true, `${name}: ${CALL} -> ${r.error}`);
-    if (stockGate) assert.equal(s.step(`write:${hex(COPIED_HI)}=${saved}`).ok, true);
+    if (stockGate) assert.equal(s.step(`write:${hex(READY_HI)}=${saved}`).ok, true);
     const regs = r.regs;
     assert.equal(regs.pc, '0x602b6f8d', `${name}: did not reach the resume`);
     for (const [k, v] of [['d2', '0x22222222'], ['d3', '0x33333333'], ['a2', '0xaaaa2222'], ['a3', '0xaaaa3333']]) {
@@ -107,7 +107,7 @@ const byAddr = new Map(spec.edits.map((e) => [Number(e.addr), e]));
 const site = byAddr.get(SITE);
 assert.ok(site && site.expect === 'dde979daffc00c', 'site edit missing or not stock-expecting');
 const gate = Number(site.why.match(/section gate (0x[0-9a-f]+)/)[1]);
-assert.ok(byAddr.get(gate)?.new.startsWith('fe0275e472a201'), 'section gate missing');
+assert.ok(byAddr.get(gate)?.new.startsWith('fe0271e472a201'), 'section gate missing');
 const stub = byAddr.get(STUB);
 assert.ok(stub, 'sh_get stub missing');
 console.log(`[PASS] bytes: site ${hex(SITE)} -> gate ${hex(gate)} -> sh_get ${hex(STUB)}`);
@@ -126,7 +126,7 @@ console.log(`[PASS] C ART 1 without LOOKS.BIN: stock ${c.d0}`);
 
 const d = await session('art1_looks_gate', { looks: true, nav: NAV_ART1, stockGate: true });
 assert.equal(d.d0, d.stock, `D: gate closed expected stock, got ${JSON.stringify(d)}`);
-console.log(`[PASS] D ART 1 + LOOKS.BIN, COPIED bit 8 clear: gate stock path ${d.d0}`);
+console.log(`[PASS] D ART 1 + LOOKS.BIN, READY bit 8 clear: gate stock path ${d.d0}`);
 
 const ccSpec = JSON.parse(fs.readFileSync(CC_EDITS, 'utf8'));
 assert.ok(ccSpec.edits.some((e) => (e.why || '').includes('cc_lookup=')), 'CC build has no Color Creator entry');

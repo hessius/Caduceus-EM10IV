@@ -37,8 +37,6 @@
 .ifdef ENABLE_LENS_CORR
     .equ LV_SIGN_BIT,        0x80    /* the lens-correction sign is on (feature_lens_corr) */
     .equ LV_SIGN_ONLY,       0xB087
-    .equ LC_SIGN_X,          100     /* free on the live view screens */
-    .equ LC_SIGN_Y,          50
 .endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
     .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */
@@ -715,6 +713,14 @@ lv_bdr_build:
     ret   [d2, d3, a2, a3], 40
 
 .Llv_bail:
+    call  E140_P_GET, [d2], 8
+    cmp   0, a0
+    beq   9f
+    mov   a0, a2
+.Llv_bail_p:
+    clr   d0
+    movhu d0, (P_LV_BDR_TAG, a2)
+9:
 .ifdef ENABLE_LENS_CORR
     mov   (8, sp), d0
     cmp   0, d0
@@ -726,28 +732,6 @@ lv_bdr_build:
     movhu d0, (1820, a3)
 7:
 .endif
-    call  E140_P_GET, [d2], 8
-    cmp   0, a0
-    beq   9f
-    mov   a0, a2
-.Llv_bail_p:
-.ifdef ENABLE_LENS_CORR
-    mov   (8, sp), d0
-    cmp   0, d0
-    beq   8f
-    clr   d0
-    movhu d0, (P_LV_BDR_TAG, a2)
-    movbu (LC_OFF), d0
-    cmp   0, d0
-    beq   9f
-    mov   LV_SIGN_ONLY, d0
-    movhu d0, (1820, a3)
-    bra   9f
-8:
-.endif
-    clr   d0
-    movhu d0, (P_LV_BDR_TAG, a2)
-9:
     ret   [d2, d3, a2, a3], 40
 
 /* Hook 2 @ 0x60d9a1b6 (7 B): Widget 29 updater. Caller saves [d2, a2, a3] ONLY (NOT d3!).
@@ -1117,39 +1101,6 @@ lv_bdr_fill_rect:
     call  E140_GD_FILL_RECT, [d2, d3, a2, a3], 60
 .Lfr_done:
     ret   [d2, d3, a2, a3], 48
-
-.ifdef ENABLE_LENS_CORR
-/* lc_sign_paint(a0 = gc): "LENS CORR OFF" (feature_lens_corr) from the rectangles in lc_sign_tbl; the first is the box.
- * Frame [d2,d3,a2,a3],36 -> (8..15,sp) r{x0,y0,x1,y1} */
-lc_sign_paint:
-    mov   a0, a3
-    mov   lc_sign_tbl, a2
-    mov   LC_SIGN_N, d3
-    mov   LV_PAL_BAND_BLACK, d2
-1:
-    movbu (0, a2), d0
-    add   LC_SIGN_X, d0
-    movhu d0, (8, sp)
-    movbu (1, a2), d0
-    add   LC_SIGN_Y, d0
-    movhu d0, (10, sp)
-    movbu (2, a2), d0
-    add   LC_SIGN_X, d0
-    movhu d0, (12, sp)
-    movbu (3, a2), d0
-    add   LC_SIGN_Y, d0
-    movhu d0, (14, sp)
-    mov   a3, a0
-    mov   sp, a1
-    add   8, a1
-    mov   d2, d0
-    call  lv_bdr_fill_rect, [d2, d3, a2, a3], 48
-    mov   LV_PAL_EDGE_WHITE, d2
-    add   4, a2
-    add   -1, d3
-    bne   1b
-    ret   [d2, d3, a2, a3], 36
-.endif
 
 /* ============================================================================
  * Read-only Data Tables (never executed)
