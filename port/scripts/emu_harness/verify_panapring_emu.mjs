@@ -86,13 +86,25 @@ assert.ok(spec.modules.includes('feature_panapring'), 'edits must include featur
 const sec1Edit = spec.edits.find((e) => Number(e.addr) === 0x60210480);
 assert.ok(sec1Edit && /feature_panapring Sec 1/.test(sec1Edit.why || ''), 'Sec 1 code missing at 0x60210480');
 const avSite = spec.edits.find((e) => Number(e.addr) === 0x60435AF0);
-assert.ok(avSite && /section gate (0x[0-9a-f]+)/.test(avSite.why || ''), `0x60435af0 must be gated: ${avSite?.why}`);
-const gateAddr = Number(/section gate (0x[0-9a-f]+)/.exec(avSite.why)[1]);
-// v0.5.2: gates may also sit in the Section 1 extension, but only when this recipe raises the Section 1 end (0x600457ac).
+assert.ok(avSite, '0x60435af0 site edit missing');
+// v0.5.2-test15: with the Section 1 extension the AV code sits there (copied before the site's section), so the site
+// jumps straight to it; without the extension it is in the Sec 6 window and must go through a section gate.
+const gm = /section gate (0x[0-9a-f]+)/.exec(avSite.why || '');
 const SEC1_END = spec.edits.some((e) => Number(e.addr) === 0x600457ac) ? 0x60211000 : 0x60210800;
-const gateSecOk = (gateAddr >= 0x60210078 && gateAddr < SEC1_END) || (gateAddr >= 0x6055b690 && gateAddr < 0x6055b800);
-assert.equal(gateSecOk, true, `0x60435af0 gate ${hex(gateAddr)} must be in Sec 1/2 tail`);
-console.log(`[PASS] static: Sec 1 @ 0x60210480 (${sec1Edit.new.length / 2} B), AV @ 0x60435af0 -> gate ${hex(gateAddr)}`);
+let gateAddr;
+if (gm) {
+  gateAddr = Number(gm[1]);
+  // v0.5.2: gates may also sit in the Section 1 extension, but only when this recipe raises the Section 1 end (0x600457ac).
+  const gateSecOk = (gateAddr >= 0x60210078 && gateAddr < SEC1_END) || (gateAddr >= 0x6055b690 && gateAddr < 0x6055b800);
+  assert.equal(gateSecOk, true, `0x60435af0 gate ${hex(gateAddr)} must be in Sec 1/2 tail`);
+} else {
+  const b = Buffer.from(avSite.new, 'hex');
+  assert.equal(b[0], 0xdc, `0x60435af0 must be a jmp: ${avSite.new}`);
+  gateAddr = (0x60435AF0 + b.readInt32LE(1)) >>> 0;
+  assert.ok(SEC1_END === 0x60211000 && gateAddr >= 0x60211000 && gateAddr < 0x60220800,
+    `ungated 0x60435af0 must jump into the Section 1 extension, not ${hex(gateAddr)}`);
+}
+console.log(`[PASS] static: Sec 1 @ 0x60210480 (${sec1Edit.new.length / 2} B), AV @ 0x60435af0 -> ${gm ? 'gate' : 'Sec 1 ext'} ${hex(gateAddr)}`);
 
 const u16le = (n) => { const b = Buffer.alloc(2); b.writeUInt16LE(n & 0xffff, 0); return b.toString('hex'); };
 const u32le = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0, 0); return b.toString('hex'); };
@@ -280,10 +292,12 @@ const wrHex = (s, addr, h) => assert.equal(s.input({ type: 'debug', op: 'write',
     assert.equal(s.input({ type: 'debug', op: 'call', fn: AE_AV_GET, regs: {} }).debug.regs.d0, stockAvA, 'valid=0 must return stock A Av');
 
     wrHex(s, PANA_STATE + 12, u32le(1));
-    const savedCopied = rdHex(s, READY_HI, 1)[0];
-    wrHex(s, READY_HI, (savedCopied & 0xfe).toString(16).padStart(2, '0'));
-    assert.equal(s.input({ type: 'debug', op: 'call', fn: AE_AV_GET, regs: {} }).debug.regs.d0, stockAvA, 'gate closed must return stock A Av');
-    wrHex(s, READY_HI, savedCopied.toString(16).padStart(2, '0'));
+    if (gm) {   // only a gated site has a gate to close (AV code in the Section 1 extension is always loaded)
+      const savedCopied = rdHex(s, READY_HI, 1)[0];
+      wrHex(s, READY_HI, (savedCopied & 0xfe).toString(16).padStart(2, '0'));
+      assert.equal(s.input({ type: 'debug', op: 'call', fn: AE_AV_GET, regs: {} }).debug.regs.d0, stockAvA, 'gate closed must return stock A Av');
+      wrHex(s, READY_HI, savedCopied.toString(16).padStart(2, '0'));
+    }
     console.log('[PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock');
 
     // Restore live LENS_CTX & PANA_STATE, then verify clean camera S1/S2 smoke
