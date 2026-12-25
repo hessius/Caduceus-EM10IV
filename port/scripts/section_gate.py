@@ -9,8 +9,11 @@ memory that has not been copied yet -> crash/hang/panic. om-emu pre-loads every 
 it never shows this (`refs/om-emu/emu/src/fw/facts.mjs`, "the lab does not run" the loader).
 
 Fix: every far hook is routed through a gate placed in a tail that loads no later than the
-hook site's section. The gate tests COPIED bit 8 (section 9, copied last) with
-`btst 1,(0xa272e475)` (no register clobbered, only flags, which are dead at every site):
+hook site's section. The gate tests READY bit 8 (section 9) with
+`btst 1,(0xa272e471)` (no register clobbered, only flags, which are dead at every site). COPIED (0xa272e474) is
+not enough: the loader copies Sec 8/9 before the Sec 5..9 waits finish, and `wait_section_loaded` sets READY
+(0xa272e470, bit n-1) only after narrowing the access monitor and running the constructors (analysis/guess).
+Layouts "legacy" and "legacy-frozen" keep the old COPIED test (0xa272e475) so earlier recipes reproduce:
 not set -> run the displaced stock instructions and resume; set -> jump to the feature code.
 
 Fail-closed: after gating, any hook whose target section loads later than its site's section
@@ -27,7 +30,18 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-COPIED_HI = 0xA272E475           # byte 1 of the COPIED mask; bit 0 = section 9 (copied last)
+READY_HI = 0xA272E471            # byte 1 of the READY mask 0xa272e470; bit 0 = section 9 copied AND constructed
+COPIED_HI = 0xA272E475           # byte 1 of the COPIED mask; layouts "legacy"/"legacy-frozen" only (reproducibility)
+
+
+def gate_word(layout: str) -> int:
+    """Address the gate tests (bit 0) in this layout."""
+    return COPIED_HI if layout in ("legacy", LAYOUT_FROZEN) else READY_HI
+
+
+def gate_prefix(layout: str) -> bytes:
+    """Encoding of `btst 1,(gate_word)`."""
+    return b"\xfe\x02" + struct.pack("<I", gate_word(layout)) + b"\x01"
 # E140 loads sections 1..9 in sequence (two loader tasks; movie_log_bootloop.md, confirmed independently by
 # load_order_check.md, both disassembly = analysis/guess, not camera-proven). The E-P7 order 1,7,2,3,4,5,6,8,9 was the
 # old assumption and is kept only as extra margin: a hook/gate may reach a section only if it is loaded no later
@@ -46,12 +60,16 @@ SECTIONS = {                     # (start, loaded_end), port/docs/space_audit.md
     7: (0x612C7000, 0x61379000), 8: (0x613BD000, 0x613BD000), 9: (0x613C1000, 0x6143A800),
 }
 SEC6_EXT = (0x6121C000, 0x6122C000)   # copied with section 6 when feature_sec6_ext raises its end
+SEC1_EXT = (0x60210800, 0x60220800)   # copied with section 1 when feature_sec1_ext raises its end
 # Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
 # so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
-# in sections loading no earlier, but only in builds that select its module. Adding a camera-proven "Sec 1 ext" /
-# "Sec 7 ext" later is one line here, e.g. 1: (0x60210800, 0x6023F800, "feature_sec1_ext") — NOT yet: the Sec 1 /
-# Sec 7 extensions are emulator-only (research/v050-space-sources), awaiting a camera probe.
+# in sections loading no earlier, but only in builds that select its module. The Sec 1 extension was intact on camera in
+# v0.5.0-probe-space and v0.5.2-probe1 (docs/v0.5.2_sec1_ext_probe.md). Its use: SEC1_EXT_GATES (gate pool) and
+# SEC1_EXT_CODE (module code, `helpers["reloc1"]` in build_em10iv.py). The edit audit allows bytes there only when feature_sec1_ext is selected.
+SEC1_EXT_GATES = (0x60210880, 0x60211000)   # v2 gate pool (0x60210800..0x60210880 = sentinel + reserve)
+SEC1_EXT_CODE = (0x60211000, 0x60220800)    # allocator window for module code/data (build_em10iv.RELOC1_WINDOW)
 SECTION_EXTS = {
+    1: (SEC1_EXT[0], SEC1_EXT[1], "feature_sec1_ext"),
     6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),
 }
 CADUCEUS_REGIONS = [               # where injected code may live (proven tails + Sec 6 extension)
@@ -79,6 +97,9 @@ JMP_TEMPLATES = {
     0x602D70A6: ("appevent_any -> sd_hook",
                  "mov (16,sp),d0\n btst 33554432,d0",
                  "mov (16,sp),d0\n btst 33554432,d0\n jmp 0x602d70ae"),
+    0x602D70B4: ("appevent key filter -> sh_hook",
+                 "call 0x6030b210,[d2],8",
+                 "call 0x6030b210,[d2],8\n jmp 0x602d70bb"),
     0x603C2862: ("wb_gain_calc -> cc_wb",
                  "mov (4,sp),d0\n cmp 9,d0\n beq 0x603c286b\n jmp 0x603c2c09",
                  "mov (4,sp),d0\n cmp 9,d0\n bne 1f\n jmp 0x603c286b\n1:\n jmp 0x603c2c09"),
@@ -140,6 +161,9 @@ JMP_TEMPLATES = {
     0x60310CB4: ("cap_exif_setup copyright getter -> ex_get",
                  "call 0x6005e96f,[d2,d3],12",
                  "call 0x6005e96f,[d2,d3],12\n jmp 0x60310cbb"),
+    0x602F3163: ("still-info filler -> pn_a (feature_play_name)",
+                 "call 0x602f1bbf,[d2,d3,a2,a3],44",
+                 "call 0x602f1bbf,[d2,d3,a2,a3],44\n jmp 0x602f3168"),
     0x60435AF0: ("panapring AE Av getter -> pana_av_hook",
                  "call 0x6005e96f,[d2,d3],12",
                  "call 0x6005e96f,[d2,d3],12\n jmp 0x60435af7"),
@@ -176,6 +200,10 @@ JMP_TEMPLATES = {
     0x60314C39: ("movie recorder kind pm 106 test -> movie_rate mr_k",
                  "extbu d2\n cmp 106,d2\n bne 0x60314c42",
                  "extbu d2\n cmp 106,d2\n beq 1f\n jmp 0x60314c42\n1:\n jmp 0x60314c3e"),
+    # lv_bloom_jitter.md (feature_lv_bloom): stills live-view rate, change check. d0 and flags are dead at the resume.
+    0x6031871A: ("live-view rate change check -> movie_rate mr_c",
+                 "mov (16,sp),d0\n mov d0,(0x62669390)",
+                 "mov (16,sp),d0\n mov d0,(0x62669390)\n jmp 0x60318722"),
     0x60DEAF1E: ("label_by_value -> hookA",
                  "movhu (a3),d0\n cmp 1,d0\n beq 0x60deaf48",
                  "movhu (a3),d0\n cmp 1,d0\n bne 1f\n jmp 0x60deaf48\n1:\n jmp 0x60deaf24"),
@@ -317,6 +345,7 @@ POOLS_V2 = [
     (6, 0x6122B000, 0x6122BC00, "feature_sec6_ext"),
     (2, 0x6055B690, 0x6055B800),
     (7, 0x61378C68, 0x61379000),
+    (1, *SEC1_EXT_GATES, "feature_sec1_ext"),     # before the Sec 1 tail, so the scarce tail stays free
     (1, 0x60210078, 0x60210800),
 ]
 
@@ -345,6 +374,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
     report: list[dict] = []
     allow: list[tuple[int, int]] = []
 
+    test = gate_word(layout)
     hooks = list(_hook_edges(edits))
     if packed:
         hooks = _gate_order(hooks, frozen)
@@ -364,12 +394,12 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
             if got != want:
                 raise RuntimeError(
                     f"section gate {name}: stock bytes at {site:#x} disassemble to {got}, template says {want}")
-            body = f"    btst 1,({COPIED_HI:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n {path_asm}\n"
+            body = f"    btst 1,({test:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n {path_asm}\n"
         else:
             name, stock_ptr = tmpl
             if bytes.fromhex(e["expect"]) != struct.pack("<I", stock_ptr):
                 raise RuntimeError(f"section gate {name}: stock pointer mismatch at {site:#x}")
-            body = f"    btst 1,({COPIED_HI:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n    jmp {stock_ptr:#x}\n"
+            body = f"    btst 1,({test:#x})\n    beq 9f\n    jmp {target:#x}\n9:\n    jmp {stock_ptr:#x}\n"
         body, bsyms = _symbolize(body)
         src = f".am33_2\n.text\n.global _start\n_start:\n{body}"
 
@@ -382,7 +412,7 @@ def apply(edits: list[dict], assemble_asm, *, have_ext: bool, objdump: Path, sel
             if loads_later(sec, site_sec, frozen):          # pool must be loaded no later than the site, both orders
                 continue
             blob, _ = assemble_asm(src, a, bsyms, audit=True)
-            if blob[:7] != bytes.fromhex("fe0275e472a201"):
+            if blob[:7] != gate_prefix(layout):
                 raise RuntimeError(f"section gate {name}: unexpected gate encoding {blob[:7].hex()}")
             if a + len(blob) <= b:
                 placed = (a, blob)

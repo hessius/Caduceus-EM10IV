@@ -15,6 +15,7 @@
  *   4. ART Image Menu UI walk (Picture Mode -> ART 1 -> right -> Border row -> popup UP White +1..+5,
  *      DOWN Black -1..-5 -> commit -> 0xF5F1[11] updates cleanly, 0xF5E1[6] & 0xF5F1[10] untouched) + S1/S2.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,12 +23,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_border/edits.json');
 assert.ok(fs.existsSync(EDITS), `missing ${EDITS}; build caduceus_both_full_ux_border first`);
 
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_border_card.bin');
 const FIX = tp('e140_border_fixtures');
 
@@ -88,9 +89,10 @@ mods = ${JSON.stringify(spec.modules)}
 mods_built = {}
 helpers = dict(
     assemble_asm=b.assemble_asm, assemble_multi_asm=b.assemble_multi_asm,
-    audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms,
-    objdump=b.OBJDUMP, ROOT=b.ROOT, version='0.5', film_entry='both', selected_modules=set(mods), symbols={}, layout='v2',
+    audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms, audit_no_image_stores=b.audit_no_image_stores,
+    objdump=b.OBJDUMP, ROOT=b.ROOT, version='0.5', film_entry='both', selected_modules=set(mods), load_module=b.load_patch_module, symbols={}, layout='v2',
     reloc=b.ml.SectionTailAllocator(*b.RELOC_WINDOW, align=4),
+    reloc1=b.ml.SectionTailAllocator(*b.RELOC1_WINDOW, align=4) if 'feature_sec1_ext' in mods else None,
 )
 order = list(mods)
 if 'feature_border' in order and 'feature_halation_cpu' in order and order.index('feature_border') > order.index('feature_halation_cpu'):

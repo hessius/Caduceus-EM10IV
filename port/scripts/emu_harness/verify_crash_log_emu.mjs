@@ -25,6 +25,7 @@
  *     build tag, symbolization (atlas + Caduceus edits), rings, P block, BRSH & checksum mismatch,
  *     and verifies TASKS matches stock 0x100 tables (0x613feff0, 0x614000b2, 0x614008aa).
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,8 +35,8 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const { openSession, firstAppEvent } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-crashlog-'));
 const EDITS_V2 = process.env.E140_EDITS || path.join(TMP, 'crash_log_v2.json');
@@ -402,6 +403,7 @@ async function testC0C1(editsPath, label, layout) {
   const s = await openSession({ model: 'E140', patch: [editsPath], say: () => {} });
   try {
     assert.equal(s.step('wait:600').ok, true);
+    firstAppEvent(s);
     const fr = mkFrames();
     const stk = mkStack();
     const snap = (sp) => stk.subarray(sp - STK_BASE, sp - STK_BASE + STACK_LEN);
@@ -706,6 +708,7 @@ async function testC2AndDecoder() {
     const s = await openSession({ model: 'E140', patch: [EDITS_V2], card, say: () => {} });
     try {
       assert.equal(s.step('wait:600').ok, true);
+      firstAppEvent(s);
       // Program lab-stub window for ADDEC (0x9a000000..0x9a000300) so C1 can run cleanly here too
       const STUB_BASE = 0x89900000;
       const curAllow = Buffer.from(s.input({ type: 'debug', op: 'read', addr: STUB_BASE + 0x100, size: 32 * 12 }).debug.hex, 'hex');
@@ -768,6 +771,7 @@ async function testC2AndDecoder() {
     const s = await openSession({ model: 'E140', patch: [EDITS_V2], card, say: () => {} });
     try {
       assert.equal(s.step('wait:600').ok, true);
+      firstAppEvent(s);
       const rec = Buffer.alloc(FILE_LEN, 0x99);
       MAGIC_BUSY.copy(rec, SLOT); // CPU1 busy slot
       rec.writeUInt32LE(0x11223344, SLOT + 0x20);
@@ -812,6 +816,7 @@ async function testC2AndDecoder() {
     const s = await openSession({ model: 'E140', patch: [EDITS_V2], card, say: () => {} });
     try {
       assert.equal(s.step('wait:600').ok, true);
+      firstAppEvent(s);
       const rec = Buffer.alloc(FILE_LEN, 0x99);
       MAGIC_OK.copy(rec, 0);
       MAGIC_BUSY.copy(rec, 2 * SLOT);

@@ -259,6 +259,51 @@
       "only_with": "feature_peaking_page",
       "extra_sites": [{"site": "0x6112f8d8", "length": 8}, {"site": "0x6112fa70", "length": 8}]
     },
+    "btn_fn_sites": {
+      "note": "#159/#158 feature_btn_fn: ca_dispatch vtable slot, Button Function row list record, value lists of sids 572/573, row titles (2 trees each), picker titles; test2: picker pages 13/14 names/help (count + pointer), row label tables of 572/573, sid 789 row label pointers (2 trees); Fn/REC/tele-con actions: value lists of sids 47/49/48, picker pages 10/11/2 names/help (count + pointer), row label tables of 47/49/48 (2 trees)",
+      "only_with": "feature_btn_fn",
+      "extra_sites": [{"site": "0x60f57978", "length": 4}, {"site": "0x6113745c", "length": 8}, {"site": "0x604cff90", "length": 10}, {"site": "0x604cff7c", "length": 10}, {"site": "0x611a147a", "length": 2}, {"site": "0x611ae0b2", "length": 2}, {"site": "0x611a149e", "length": 2}, {"site": "0x611ae0d6", "length": 2}, {"site": "0x611b852e", "length": 2}, {"site": "0x611b8536", "length": 2}, {"site": "0x611b8bb2", "length": 2}, {"site": "0x611b8bb6", "length": 2}, {"site": "0x611b8bbc", "length": 4}, {"site": "0x611b8bc4", "length": 4}, {"site": "0x611b8bce", "length": 2}, {"site": "0x611b8bd2", "length": 2}, {"site": "0x611b8bd8", "length": 4}, {"site": "0x611b8be0", "length": 4}, {"site": "0x611a1480", "length": 8}, {"site": "0x611ae0b8", "length": 8}, {"site": "0x611a14a4", "length": 8}, {"site": "0x611ae0dc", "length": 8}, {"site": "0x611a09c8", "length": 4}, {"site": "0x611ad600", "length": 4}, {"site": "0x604cff2c", "length": 10}, {"site": "0x604cff40", "length": 10}, {"site": "0x604cff54", "length": 10}, {"site": "0x611b8b5e", "length": 2}, {"site": "0x611b8b62", "length": 2}, {"site": "0x611b8b68", "length": 4}, {"site": "0x611b8b70", "length": 4}, {"site": "0x611b8b7a", "length": 2}, {"site": "0x611b8b7e", "length": 2}, {"site": "0x611b8b84", "length": 4}, {"site": "0x611b8b8c", "length": 4}, {"site": "0x611b8b42", "length": 2}, {"site": "0x611b8b46", "length": 2}, {"site": "0x611b8b4c", "length": 4}, {"site": "0x611b8b54", "length": 4}, {"site": "0x611a13f0", "length": 8}, {"site": "0x611ae028", "length": 8}, {"site": "0x611a1414", "length": 8}, {"site": "0x611ae04c", "length": 8}, {"site": "0x611a1438", "length": 8}, {"site": "0x611ae070", "length": 8}]
+    },
+    "ir_toggle_sites": {
+      "note": "#158 feature_ir_swap toggle build (with feature_btn_fn + feature_art_ux): sid 880 -> 0xF5F1 idx 13 (0x604d95d4), validator record 541 -> [0,1] (0x604d191c)",
+      "only_with": "feature_ir_swap",
+      "extra_sites": [{"site": "0x604d95d4", "length": 4}, {"site": "0x604d191c", "length": 10}]
+    },
+    "del_yes_site": {
+      "note": "#155 feature_del_yes: beq -> bra in the wizard default-cursor helper (1 changed byte)",
+      "only_with": "feature_del_yes",
+      "extra_sites": [{"site": "0x60ec5743", "length": 2}]
+    },
+    "ae_bkt_sites": {
+      "note": "#43 feature_ae_bkt: rel32 of 19 prop_getter calls (type/frames/step/EV step) + Custom Menu C2 row and Bracketing page menu data",
+      "only_with": "feature_ae_bkt",
+      "extra_sites": [{"site": "0x6042e36f", "length": 4}, {"site": "0x60432b21", "length": 4}, {"site": "0x60432faa", "length": 4}, {"site": "0x604339d8", "length": 4}, {"site": "0x60433fa1", "length": 4}, {"site": "0x60434e35", "length": 4}, {"site": "0x604363b2", "length": 4}, {"site": "0x60432b40", "length": 4}, {"site": "0x60432fcf", "length": 4}, {"site": "0x6043393b", "length": 4}, {"site": "0x604339f9", "length": 4}, {"site": "0x60433fca", "length": 4}, {"site": "0x604340f5", "length": 4}, {"site": "0x6043300a", "length": 4}, {"site": "0x6043412c", "length": 4}, {"site": "0x60432f2e", "length": 4}, {"site": "0x604340a9", "length": 4}, {"site": "0x602b8254", "length": 4}, {"site": "0x602b82cb", "length": 4}, {"site": "0x61137a08", "length": 8}, {"site": "0x61132000", "length": 4}, {"site": "0x611462b4", "length": 4}, {"site": "0x6112f83c", "length": 24}, {"site": "0x61145318", "length": 36}, {"site": "0x61162958", "length": 36}, {"site": "0x611373f4", "length": 4}]
+    },
+    "iso_floor_sites": {
+      "note": "#42 feature_iso_floor: sid 172 (ISO-Auto Default) validator record value ptr, display ptr, size",
+      "only_with": "feature_iso_floor",
+      "extra_sites": [{"site": "0x604d0710", "length": 4}, {"site": "0x604d0714", "length": 4}, {"site": "0x604d0718", "length": 2}]
+    },
+    "tl_looks_sites": {
+      "note": "#161 feature_tl_looks: 8 x 1 byte in the sid 111 rule map 0x60448304 (ART look values survive sid 1438 = 4)",
+      "only_with": "feature_tl_looks",
+      "extra_sites": [{"site": "0x6044832e", "length": 1}, {"site": "0x60448332", "length": 1}, {"site": "0x60448336", "length": 1}, {"site": "0x6044833a", "length": 1}, {"site": "0x6044833e", "length": 1}, {"site": "0x60448342", "length": 1}, {"site": "0x6044834a", "length": 1}, {"site": "0x6044834e", "length": 1}]
+    },
+    "movie_s2_sites": {
+      "note": "#156 feature_movie_s2: three key_1st = 0 stores (half-press AF) and the ctrlRelease msg+48 hook (ReleaseMovie probe)",
+      "only_with": "feature_movie_s2",
+      "extra_sites": [{"site": "0x60cce40a", "length": 2}, {"site": "0x60ccea25", "length": 2}, {"site": "0x60ccec1b", "length": 2}, {"site": "0x60789797", "length": 5}]
+    },
+    "movie_s2_af_sites": {
+      "note": "feature_movie_s2_af: jmp in entryMOV_READY (sendStartFocus) and exitMOV_READY (sendEndFocus)",
+      "only_with": "feature_movie_s2_af",
+      "extra_sites": [{"site": "0x6092a182", "length": 8}, {"site": "0x6092d117", "length": 5}]
+    },
+    "shutter_row_sites": {
+      "note": "sid 789 row of Button Function (feature_btn_fn with feature_movie_s2): record copy, transition 15, English string ids (art_ux)",
+      "only_with": "feature_movie_s2",
+      "extra_sites": [{"site": "0x611a15dc", "length": 36}, {"site": "0x611ae214", "length": 36}, {"site": "0x6112de18", "length": 4}, {"site": "0x6112de24", "length": 4}, {"site": "0x611bb63a", "length": 2}, {"site": "0x611bb65e", "length": 2}, {"site": "0x611bb66a", "length": 2}, {"site": "0x611bb6d6", "length": 2}, {"site": "0x611bb6e2", "length": 2}, {"site": "0x6119b67c", "length": 4}, {"site": "0x6119b68a", "length": 2}, {"site": "0x611a823c", "length": 4}, {"site": "0x611a824a", "length": 2}]
+    },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
       "only_with": "feature_filename_us",
@@ -1387,7 +1432,8 @@
       ]
     },
     "sec1_end_imm": {
-      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md).",
+      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved by feature_sec1_ext (to ext_end) and by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md); never past 0x6023f800.",
+      "ext_end": "0x60220800",
       "site": "0x600457ac",
       "length": 4,
       "stock_hex": "00082160"
@@ -1506,6 +1552,16 @@
       "sound": "0x60314c52",
       "user_sid_get": "0x602dae6e"
     },
+    "lv_bloom_rate": {
+      "note": "lv_bloom_jitter.md (feature_lv_bloom, code in feature_movie_rate): frame_skip_decide 0x60318674 after the stock change check 0x6031a666, `mov (16,sp),d0; mov d0,(0x62669390)`; mr_c sets (29,sp) when the live-view Bloom state changed. `last` = state byte in alignment padding of the stock statics (no reference in the image). emulator-only",
+      "site": "0x6031871a",
+      "length": 8,
+      "stock_hex": "5810fc8190936662",
+      "resume": "0x60318722",
+      "mode": "0x62669390",
+      "last": "0x62669395",
+      "only_with": "feature_lv_bloom"
+    },
     "crash_log_nmi": {
       "site": "0x60059aab",
       "resume": "0x60059ac5",
@@ -1522,6 +1578,24 @@
       "callee": "0x6005e96f",
       "only_with": "feature_exif_name",
       "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
+    },
+    "play_name_a": {
+      "site": "0x602f3163",
+      "resume": "0x602f3168",
+      "length": 5,
+      "stock_hex": "cd5ceaf02c",
+      "callee": "0x602f1bbf",
+      "only_with": "feature_play_name",
+      "note": "Playback look name hook A (feature_play_name, --play-name): still-info filler 0x602f2d76 after its first call -> pn_a (gated Sec 2 site -> Sec 6 ext reloc window); v0.5.2_exif_recipe.md section 8"
+    },
+    "play_name_b": {
+      "site": "0x60d290ed",
+      "resume": "0x60d290f2",
+      "length": 5,
+      "stock_hex": "cda120e00c",
+      "callee": "0x60d2b18e",
+      "only_with": "feature_play_name",
+      "note": "Playback look name hook B (feature_play_name): detail-view GUI 0x60d289d0 picture-mode string id call -> pn_b (Sec 6 site, Sec 6 ext code, no gate)"
     },
     "panapring_init_clr": {
       "site": "0x601f3e68",
@@ -1595,6 +1669,143 @@
       "callee": "0x6005e96f",
       "only_with": "feature_panapring",
       "note": "feature_panapring: wrap AE prop_getter(0x80ca) in A/M/C(A/M) with Panasonic ring Av"
+    },
+    "lens_corr_live": {
+      "site": "0x601f8b21",
+      "resume": "0x601f8b26",
+      "length": 5,
+      "stock_hex": "c805cc9200",
+      "extra_sites": [
+        { "site": "0x60f34f3c", "length": 4 },
+        { "site": "0x6119d3b0", "length": 12 },
+        { "site": "0x611a9fe8", "length": 12 },
+        { "site": "0x611b86fc", "length": 12 },
+        { "site": "0x611b89cc", "length": 12 },
+        { "site": "0x604cd5c4", "length": 336 },
+        { "site": "0x604cff2c", "length": 12 },
+        { "site": "0x604cff40", "length": 12 },
+        { "site": "0x604cff54", "length": 12 },
+        { "site": "0x604cff68", "length": 12 },
+        { "site": "0x604cff7c", "length": 12 },
+        { "site": "0x604cff90", "length": 12 },
+        { "site": "0x604cffa4", "length": 12 },
+        { "site": "0x604cffb8", "length": 12 },
+        { "site": "0x604cffcc", "length": 12 },
+        { "site": "0x604cffe0", "length": 12 },
+        { "site": "0x604cfff4", "length": 12 },
+        { "site": "0x604d0008", "length": 12 }
+      ],
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: live view distortion data: no change while the switch is off; button action 28, menu and help rows of function 285; value lists of the button settings and their records"
+    },
+    "lens_corr_dist": {
+      "site": "0x603f802a",
+      "resume": "0x603f802f",
+      "length": 5,
+      "stock_hex": "f042f8e007",
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: photo and raw development: distortion off while the switch is off"
+    },
+    "lens_corr_ca": {
+      "site": "0x603f809b",
+      "resume": "0x603f80a0",
+      "length": 5,
+      "stock_hex": "f042f8e020",
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: photo and raw development: colour fringe correction off while the switch is off"
+    },
+    "small_target_bitmap": {
+      "site": "0x60d0c4ff",
+      "length": 6,
+      "extra_sites": [
+        { "site": "0x604cf500", "length": 20 },
+        { "site": "0x606627a5", "length": 2 },
+        { "site": "0x606627a7", "length": 2 },
+        { "site": "0x60685cff", "length": 2 },
+        { "site": "0x60873709", "length": 2 },
+        { "site": "0x60873711", "length": 2 },
+        { "site": "0x60873717", "length": 2 },
+        { "site": "0x60873720", "length": 2 },
+        { "site": "0x60d4400e", "length": 7 },
+        { "site": "0x60dbe7f0", "length": 6 },
+        { "site": "0x60dbfa15", "length": 6 },
+        { "site": "0x60dbfd22", "length": 6 },
+        { "site": "0x610455cc", "length": 4 },
+        { "site": "0x61046adc", "length": 4 },
+        { "site": "0x611470b8", "length": 8 },
+        { "site": "0x611470d8", "length": 8 },
+        { "site": "0x611470f8", "length": 8 },
+        { "site": "0x61147118", "length": 8 },
+        { "site": "0x61147138", "length": 8 },
+        { "site": "0x61147158", "length": 8 },
+        { "site": "0x61147178", "length": 8 },
+        { "site": "0x61147198", "length": 8 },
+        { "site": "0x611471b8", "length": 8 },
+        { "site": "0x611471d8", "length": 8 },
+        { "site": "0x611471f8", "length": 8 },
+        { "site": "0x61147218", "length": 8 },
+        { "site": "0x61147238", "length": 8 },
+        { "site": "0x61147258", "length": 8 },
+        { "site": "0x61147278", "length": 8 },
+        { "site": "0x61147298", "length": 8 },
+        { "site": "0x611472b8", "length": 8 },
+        { "site": "0x611472d8", "length": 8 },
+        { "site": "0x611472f8", "length": 8 },
+        { "site": "0x61147318", "length": 8 },
+        { "site": "0x61147338", "length": 8 },
+        { "site": "0x61147358", "length": 8 },
+        { "site": "0x61147378", "length": 8 },
+        { "site": "0x61147398", "length": 8 },
+        { "site": "0x611473b8", "length": 8 },
+        { "site": "0x611473d8", "length": 8 },
+        { "site": "0x611473f8", "length": 8 },
+        { "site": "0x61147418", "length": 8 },
+        { "site": "0x61147438", "length": 8 },
+        { "site": "0x61147458", "length": 8 },
+        { "site": "0x61147478", "length": 8 },
+        { "site": "0x61147498", "length": 8 },
+        { "site": "0x611474b8", "length": 8 },
+        { "site": "0x611474d8", "length": 8 },
+        { "site": "0x611474f8", "length": 8 },
+        { "site": "0x611478c8", "length": 8 },
+        { "site": "0x61147910", "length": 8 },
+        { "site": "0x61152800", "length": 8 },
+        { "site": "0x61152910", "length": 8 },
+        { "site": "0x61155850", "length": 8 },
+        { "site": "0x61155960", "length": 8 },
+        { "site": "0x611708bc", "length": 8 },
+        { "site": "0x61170b54", "length": 8 }
+      ],
+      "only_with": "feature_small_target",
+      "note": "feature_small_target: picture ids of its icon and boxes; the three places that draw the box of one target; the value list of setting 163; the small AF windows and the drawn box; the rows of the screens' tables for value 4 (not used on E140), now for Small"
+    },
+    "screenshot_key_filter": {
+      "site": "0x602d70b4",
+      "resume": "0x602d70bb",
+      "length": 7,
+      "stock_hex": "dd5c4103008008",
+      "callee": "0x6030b210",
+      "extra_sites": [
+        { "site": "0x6119d44c", "length": 12 },
+        { "site": "0x611aa084", "length": 12 },
+        { "site": "0x611b8780", "length": 12 },
+        { "site": "0x611b8a50", "length": 12 },
+        { "site": "0x604cd5c4", "length": 336 },
+        { "site": "0x604cff2c", "length": 12 },
+        { "site": "0x604cff40", "length": 12 },
+        { "site": "0x604cff54", "length": 12 },
+        { "site": "0x604cff68", "length": 12 },
+        { "site": "0x604cff7c", "length": 12 },
+        { "site": "0x604cff90", "length": 12 },
+        { "site": "0x604cffa4", "length": 12 },
+        { "site": "0x604cffb8", "length": 12 },
+        { "site": "0x604cffcc", "length": 12 },
+        { "site": "0x604cffe0", "length": 12 },
+        { "site": "0x604cfff4", "length": 12 },
+        { "site": "0x604d0008", "length": 12 }
+      ],
+      "only_with": "feature_screenshot",
+      "note": "feature_screenshot: takes the key events of a Screenshot button out; menu and help rows of function 3265; value lists of the button settings and their records"
     }
   },
   "ui": {

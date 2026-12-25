@@ -12,6 +12,7 @@
  *   --ux cc expects the Color Creator build + its LOOKS.BIN (e.g.
  *   camera_test/... ).
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const ARGS = process.argv.slice(2);
 const uxIdx = ARGS.indexOf('--ux');
@@ -31,7 +32,7 @@ const PKG = path.join(DIST, 'DCOLYMP/E1409999.BIN');
 const LOOKS = path.join(DIST, 'EM10MOD/LOOKS.BIN');
 const SUMS = path.join(DIST, 'SHA256SUMS.txt');
 const STOCK = path.join(ROOT, 'firmware/stock/OLY_E_140_1100_0000_0000.BIN');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_release_artifact_card.bin');
 const FULL = tp('e140_release_artifact_full.bin');
 

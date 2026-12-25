@@ -315,6 +315,19 @@
       "description": "Opt-in highlight-threshold CPU halation (Y > 224 red/amber/warm/cool glow pass + 30s WDT, #99).",
       "reloc_v2": ".hlc_entry/.hlc_passb/.hlc_hot/.hlc_box/.hlc_ztab -> Sec 6 ext #51 window (allocator)"
     },
+    "feature_sec1_ext": {
+      "kind": "infra",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 16,
+      "hooks": [
+        "0x600457ac"
+      ],
+      "description": "Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB 0xFF, copied with Section 1). Camera boot test: v0.5.2-probe1."
+    },
     "feature_sec6_ext": {
       "kind": "infra",
       "depends_on": [],
@@ -526,7 +539,7 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 2400,
+      "estimated_bytes": 6900,
       "hooks": [
         "0x60e2755c",
         "0x60d9a1b6",
@@ -552,6 +565,19 @@
         "0x60314c39"
       ],
       "description": "Movie frame rate for film sims (build option --movie-rate, default on in layout v2 full releases; docs/movie_4k_stutter.md): the stock per-ART-filter rate table (reader A 0x60315de6, reader B 0x6031671f, both gated Sec 2 sites) is skipped for an active Caduceus look in movie mode. Code in the v2 Sec 6 extension window. emulator-only."
+    },
+    "feature_lv_bloom": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_art_ux",
+        "feature_halation",
+        "feature_movie_rate"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "Marker (build option --lv-bloom / --no-lv-bloom, #166, docs/lv_bloom_jitter.md): previews a look's Bloom in stills live view (hl_wl_lv) and runs that live view at the stock Soft Focus rate, 30 instead of 60 fps (feature_movie_rate, sites 0x60315de6 + 0x6031871a). Photos keep Bloom without it. No edits of its own. emulator-only"
     },
     "feature_movie_still_fx": {
       "kind": "feature",
@@ -591,12 +617,33 @@
       "sections": [
         6
       ],
-      "estimated_bytes": 240,
+      "estimated_bytes": 1184,
       "hooks": [
         "0x60310cb4"
       ],
-      "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <name>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
+      "description": "Still-capture EXIF look name (build option --exif-name, default on in layout v2): writes active ART or Color Creator look name to ImageDescription (0x010E) and 'Caduceus <version>|<name>|<recipe>' to UserComment (0x9286) in JPEG and ORF via gated hook 0x60310cb4 -> ex_get in the v2 Sec 6 ext reloc window.",
       "reloc_v2": "code + string -> Sec 6 ext #51 window (allocator)"
+    },
+    "feature_play_name": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sd_loader",
+        "feature_caduceus",
+        "feature_sec6_ext",
+        "feature_art_ux"
+      ],
+      "conflicts": [],
+      "sections": [
+        2,
+        6
+      ],
+      "estimated_bytes": 420,
+      "hooks": [
+        "0x602f3163",
+        "0x60d290ed"
+      ],
+      "description": "Playback look name (#164 part 2, build option --play-name, OFF by default): PLAY -> INFO shows the look name from the picture's EXIF UserComment ('Caduceus <ver>|<name>|...'). Hook A 0x602f3163 (still-info filler, gated Sec 2 site) reads the comment only while hook B 0x60d290ed (detail view, Sec 6) has armed a malloc_unc_128 block (pointer at P+44) with its task id; id 0x7ff2 is resolved by feature_art_ux. docs/v0.5.2_exif_recipe.md section 8.",
+      "reloc_v2": "code -> Sec 6 ext #51 window (allocator)"
     },
     "feature_rec_limit": {
       "kind": "feature",
@@ -653,6 +700,15 @@
       "hooks": [],
       "description": "Peaking page (#145 row 4, build option --peaking-page, default on in layout v2 full releases): data-only, the Peaking Color row transitions in Custom Menu C (2 x 8 B) open screen (14,84) = page kind 0x72 (Peaking Color / Highlight Intensity / Image Brightness Adj.) instead of the colour picker."
     },
+    "feature_ae_bkt": {
+      "kind": "feature",
+      "depends_on": ["feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 200,
+      "hooks": [],
+      "description": "AE bracketing in P/A/S/M (#43, build option --ae-bkt, OFF by default): Custom Menu C2 row Bracketing, RIGHT opens the AE BKT page; 19 rel32 call-target edits in the Sec 2 exposure code to read-only stubs in the Section 1 extension. No Focus BKT; a held sequential release keeps cycling the bracket."
+    },
     "feature_filename_us": {
       "kind": "feature",
       "depends_on": [],
@@ -682,6 +738,180 @@
         "0x60435af0"
       ],
       "description": "Panasonic lens aperture-ring support (build option --panapring): enables bit-0 SSC aperture-ring polling & 2-byte decode in Sec 1 and overrides prop_get(0x80ca) at 0x60435af0 in A/M/C(A/M) when ring != 'A' stop (0x8000). Placed strictly in proven Sec 1 tail with 0 gap bytes."
+    },
+    "feature_del_yes": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 2,
+      "hooks": [],
+      "description": "Delete prompt default Yes (#155, build option --del-yes, default on in layout v2 full releases): 1 byte in place at 0x60ec5743 (beq -> bra) in the wizard-dialog default-cursor helper; single Erase opens on Yes, All Erase/Format/Reset stay No."
+    },
+    "feature_iso_floor": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 10,
+      "hooks": [],
+      "description": "Auto ISO floor LOW (#42, opt-in --iso-floor): 10 data bytes, the sid 172 (ISO-Auto Default) validator record uses the sid 6 list tail from LOW (Sv 1280). Upper Limit stock. Emulator-only; AE behaviour unknown."
+    },
+    "feature_tl_looks": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 8,
+      "hooks": [],
+      "description": "Looks in time-lapse movie mode (#161, opt-in --tl-looks): 8 data bytes in the sid 111 rule map for sid 1438 = 4; slot values 8..13, 15, 16 survive, Diorama 14 does not. Emulator-only."
+    },
+    "feature_movie_s2": {
+      "kind": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [
+        1,
+        5
+      ],
+      "estimated_bytes": 48,
+      "hooks": [
+        "0x60789797"
+      ],
+      "description": "Shutter Function option of Video mode (#156, --movie-s2, default on in layout v2 full releases): stored 789 keeps the stock meaning (0 = stock, 1 = shutter records); with 1, key_1st = S1 is kept (2, 0, 3) and a ReleaseMovie probe sets msg+48 in ctrlRelease. The menu row is in feature_btn_fn. Emulator-only."
+    },
+    "feature_movie_s2_noaf": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "Fallback (--movie-s2-noaf): feature_movie_s2 without KEEP_S1 and the ReleaseMovie probe, so 789 = 1 registers (0, 0, 3). Marker module."
+    },
+    "feature_movie_s2_af": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_movie_s2",
+        "feature_sec1_ext"
+      ],
+      "conflicts": [
+        "feature_movie_s2_noaf"
+      ],
+      "sections": [
+        1,
+        5
+      ],
+      "estimated_bytes": 80,
+      "hooks": [],
+      "description": "Camera probe (--movie-s2-af): in Video with Shutter records, post the stock StartFocus on entering MOV_READY and EndFocus on leaving it. Emulator-only."
+    },
+    "feature_selftest": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 6900,
+      "hooks": [],
+      "description": "On-camera self-test (--selftest): if EM10MOD/SELFTEST.TXT exists, one run per boot overwrites it with checks of every changed byte range, LOOKS.BIN, two settings, crash marks and a card read-back. Code + table in the Section 1 extension, called from sd_loader. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_selftest.md)."
+    },
+    "feature_btn_fn": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        6
+      ],
+      "estimated_bytes": 320,
+      "hooks": [
+        "0x60f57978"
+      ],
+      "description": "#159/#158: Delete and SCP buttons as rows of Custom Menu B -> Button Function (sids 572/573, default Off = stock); ca_dispatch wrapper + lists in the Section 1 extension. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_buttons.md)."
+    },
+    "feature_myset_recall": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_btn_fn"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "#46 experiment (--myset-recall, opt-in): stock MYSET_1..4 recall values in the Button Function pickers, guarded so an unregistered slot does nothing. Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_mysets.md)."
+    },
+    "feature_mix_scale": {"kind": "feature", "depends_on": ["feature_caduceus"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "#35 (--mix-scale, opt-in): wide colour mix via LOOKS.BIN ext[10]. Marker module; code is in feature_caduceus (port/docs/v0.5.2_mix_range.md)."},
+    "feature_mix_scale2": {"kind": "feature", "depends_on": ["feature_mix_scale"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "PROBE ONLY (--mix-scale2): matrixScale 2 and coefficient limit 32767. Marker module; needs feature_mix_scale."},
+    "feature_myset_save": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_myset_recall"
+      ],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "hooks": [],
+      "description": "#46 experiment (--myset-save, opt-in): 'save MySet 1..4' button actions that call stock myset_save from still live view (writes NVRAM banks). Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_mysets.md)."
+    },
+    "feature_lens_corr": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext", "feature_border"],
+      "conflicts": [],
+      "sections": [
+        1,
+        6
+      ],
+      "estimated_bytes": 160,
+      "hooks": [
+        "0x601f8b21",
+        "0x603f802a",
+        "0x603f809b"
+      ],
+      "description": "Button function 'Lens Corr.' (build option --lens-corr, docs/lens_correction.md): distortion (live view, photos, raw development) and colour fringe correction (photos, raw development) off for every lens. Reuses the unused stock button function 285 (TFT_BACKLIGHT, action 28); state byte 0xa2682cd8, 0 at every start."
+    },
+    "feature_screenshot": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext"],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 4400,
+      "hooks": [
+        "0x602d70b4"
+      ],
+      "description": "Button function 'Screenshot' (build option --screenshot, docs/screenshot.md): saves what the display shows as C:\\SHOTnnnn.PNG. Reuses the unused stock button function 3265; own task, state at 0x61229e10."
+    },
+    "feature_small_target": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext", "feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "estimated_bytes": 1200,
+      "hooks": [
+        "0x60d0c4ff",
+        "0x60dbe7f0",
+        "0x60dbfa15",
+        "0x60dbfd22"
+      ],
+      "description": "AF area 'Small' (build option --small-target, docs/small_target_af.md): puts the missing value of setting 163 back, sets the small AF windows of the stock driver to about half of the normal area, own icon and boxes. Code and pictures in the Section 1 extension."
     }
   }
 }

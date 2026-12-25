@@ -108,6 +108,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_CCM_PACK": svc["ccm_pack"],
         "ENABLE_ART": enable_art,
         "ENABLE_CC": enable_cc,
+        # --mix-scale / --mix-scale2 (marker modules): wide colour mix, port/docs/v0.5.2_mix_range.md
+        "ENABLE_MIX_SCALE": int("feature_mix_scale" in helpers.get("selected_modules", ())),
+        "ENABLE_MIX_SCALE2": int("feature_mix_scale2" in helpers.get("selected_modules", ())),
         # Non-zero placeholder so the first pass keeps the 5-byte jmp encoding;
         # replaced by the real entry_cc symbol on the second pass.
         "E140_CC_LOOKUP": hex(SEC3_CC_AT),

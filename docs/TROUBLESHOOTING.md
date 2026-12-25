@@ -25,7 +25,7 @@ not flash anything else.
 
 - The build may not contain `safety_step3_text`; use the release build.
 - The update may not have been applied (check the LED sequence).
-- `Caduceus 0.5.1` is expected for v0.5.1. Versions before that show only two numbers, for example `Caduceus 0.5` for v0.5.0.
+- `Caduceus 0.6.0` is expected for v0.6.0. Versions before v0.5.1 show only two numbers, for example `Caduceus 0.5` for v0.5.0.
 
 ## Looks do not appear / are not applied
 
@@ -34,7 +34,7 @@ Check, in order:
 1. `EM10MOD/LOOKS.BIN` exists at the card root (not inside `DCIM/`).
 2. The file is a valid **v3/v4** Control Panel export; a truncated or renamed JPEG will be ignored.
 3. You are in the right UX:
-   - `v0.5.1` includes both the **Art Filter** menu (full film look) and **Color Creator** (colour only) by default.
+   - `v0.6.0` includes both the **Art Filter** menu (full film look) and **Color Creator** (colour only) by default.
    - Builds made with `--art-only` apply looks in *Art Filter* only and leave *Color Creator* stock.
 4. The slot is inside the pack:
    - ART: slots `0..min(n,31)-1`; higher slots keep the stock ART effect.
@@ -80,7 +80,7 @@ tracked in issue #16.
 
 ## Which build do I have?
 
-*Setup → Firmware* shows the version, for example **Caduceus 0.5.1**. It can't show which options or which test build you
+*Setup → Firmware* shows the version, for example **Caduceus 0.6.0**. It can't show which options or which test build you
 have. For that, open `BUILD_INFO.txt` in the folder you built: it lists the version and everything included.
 
 ## The camera crashed or restarted by itself

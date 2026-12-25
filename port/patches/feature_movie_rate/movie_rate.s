@@ -32,6 +32,18 @@ mr_a:
     cmp   0,a0
     bne   a_active
 a_stock:
+.if ENABLE_LV_BLOOM
+    call  lb_state,[d2,d3,a2,a3],24
+    cmp   0,d0
+    beq   a_plain
+    clr   d0                         /* rate of stock Soft Focus without an Add Effect: 30 instead of the slot's 60 */
+    movbu d0,(46,sp)
+    mov   sp,a0
+    add   40,a0
+    mov   101,d0
+    jmp   E140_RA_RESUME
+a_plain:
+.endif
     mov   sp,a0
     add   40,a0
     mov   d3,d0
@@ -84,3 +96,54 @@ k_stock:
     jmp   E140_RK_STOCK
 k_normal:
     jmp   E140_RK_NORMAL
+
+.if ENABLE_LV_BLOOM
+/* Live-view Bloom preview at the Soft Focus rate (#166, port/docs/lv_bloom_jitter.md; emulator-only).
+ * Stock runs stills live view at 60 fps in most ART slots, but at 30 whenever the Soft Focus pass runs (filter 101 or
+ * Add Effect Soft Focus). hl_wl adds that same pass for a Bloom look, so the slot must drop to 30 as well.
+ *
+ * mr_c  0x6031871a  frame_skip_decide, after the stock change check: `mov (16,sp),d0; mov d0,(0x62669390)`.
+ *       live: a3 = rec, d3; (29,sp) != 0 = "recompute the rate now". The stock check does not see our Glow row, so a
+ *       change of the Bloom state sets (29,sp), the way a changed stock Add Effect does. */
+    .global mr_c
+mr_c:
+    mov   (16,sp),d0
+    mov   d0,(E140_RC_MODE)
+    call  lb_state,[d2,d3,a2,a3],24
+    cmp   d0,d1
+    beq   c_same
+    mov   1,d0
+    movbu d0,(29,sp)
+c_same:
+    jmp   E140_RC_RESUME
+
+/* lb_state(a3 = rec) -> d0 = 1 when hl_wl_lv previews Bloom for this record, else 0; d1 = the previous answer.
+ * Same conditions as hl_wl_lv: ART picture mode, stills live view of job type exactly 0x0030 (rec+276 == 0 and
+ * rec+906 != 8, see job_type_get 0x60321cc3), a look, Glow = Bloom. LB_LAST is alignment padding between the stock
+ * statics 0x62669394 (byte) and 0x62669398 (word): real RAM, never the loaded image. Any start value only costs one
+ * extra rate computation. */
+lb_state:
+    movbu (294,a3),d0
+    cmp   100,d0
+    blt   lb_no
+    mov   (176,a3),d0
+    cmp   1,d0
+    beq   lb_no
+    movbu (276,a3),d0
+    cmp   0,d0
+    bne   lb_no
+    movbu (906,a3),d0
+    cmp   8,d0
+    beq   lb_no
+    call  E140_RESOLVE_ART,[d2,d3,a2,a3],32
+    cmp   0,a0
+    beq   lb_no
+    call  E140_UX_GLOW_LV,[d2,d3,a2,a3],24
+    bra   lb_store
+lb_no:
+    clr   d0
+lb_store:
+    movbu (E140_LB_LAST),d1
+    movbu d0,(E140_LB_LAST)
+    ret   [d2,d3,a2,a3],24
+.endif

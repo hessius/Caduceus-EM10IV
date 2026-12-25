@@ -2,13 +2,15 @@
 /**
  * Verify the section-load gates (#114, port/scripts/section_gate.py) in om-emu (emulator-only).
  *
- * The camera copies sections 1,7,2,3,4,5,6,8,9 one by one at boot; om-emu pre-loads them all
- * and reports COPIED (0xa272e474) = 0x1ff. We simulate the boot window by clearing bit 8
- * (section 9, copied last) and check that a hooked stock path then runs stock code only:
- *  - all copied:   split look -> gamma stage picks the split RAM buffers (feature active)
+ * The camera copies sections 1..9 one by one at boot and marks each READY (0xa272e470) only after its
+ * constructors ran. om-emu reports COPIED (0xa272e474) = 0x1ff but READY = 1 (e140_session.mjs sets bit 8).
+ * We simulate the boot window by clearing READY bit 8 with COPIED still 0x1ff and check that a hooked
+ * stock path then runs stock code only:
+ *  - all ready:   split look -> gamma stage picks the split RAM buffers (feature active)
  *  - bit 8 clear:  same look  -> stock curve (gate took the stock path), no crash; S1/S2 pass
  *  - bit 8 again:  feature active again
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,13 +18,14 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const EDITS = process.env.E140_EDITS;
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_gate_card.bin');
 const LOOKS = tp('e140_gate_looks.bin');
 const COPIED = 0xa272e474;
+const READY = 0xa272e470;
 const RAM = [0x61227010, 0x61227210, 0x61227410];
 const STD = 0x604ef3a8;
 
@@ -76,17 +79,19 @@ try {
   assert.equal(read(s, COPIED, 4).readUInt32LE(0) & 0x1ff, 0x1ff, 'om-emu reports every section copied');
 
   assert.deepEqual(gammaPtrs(s), RAM, 'all sections copied: split look uses the split buffers');
-  console.log('  [PASS] COPIED=0x1ff: gate passes through to gm_hook (split active)');
+  console.log('  [PASS] READY bit 8 set: gate passes through to gm_hook (split active)');
 
-  assert.equal(s.step('write:0xa272e475=00').ok, true);
-  assert.deepEqual(gammaPtrs(s), [STD, STD, STD], 'section 9 not copied: gate must take the stock path');
-  console.log('  [PASS] COPIED bit 8 clear: gate runs the displaced stock call (stock curve), no crash');
+  assert.equal(s.step('write:0xa272e471=00').ok, true);
+  assert.equal(read(s, READY, 4).readUInt32LE(0) & 0x100, 0, 'READY bit 8 clear');
+  assert.equal(read(s, COPIED, 4).readUInt32LE(0) & 0x1ff, 0x1ff, 'COPIED still complete');
+  assert.deepEqual(gammaPtrs(s), [STD, STD, STD], 'section 9 not ready: gate must take the stock path');
+  console.log('  [PASS] READY bit 8 clear: gate runs the displaced stock call (stock curve), no crash');
   for (const t of ['s1', 'wait:500', 's2', 'wait:1500']) assert.equal(s.step(t).ok, true, `gated capture ${t}`);
-  console.log('  [PASS] COPIED bit 8 clear: S1/S2 capture through the gated grain/halation/gamma stock paths');
+  console.log('  [PASS] READY bit 8 clear: S1/S2 capture through the gated grain/halation/gamma stock paths');
 
-  assert.equal(s.step('write:0xa272e475=01').ok, true);
-  assert.deepEqual(gammaPtrs(s), RAM, 'section 9 copied again: feature active');
-  console.log('  [PASS] COPIED bit 8 set again: feature active');
+  assert.equal(s.step('write:0xa272e471=01').ok, true);
+  assert.deepEqual(gammaPtrs(s), RAM, 'section 9 ready again: feature active');
+  console.log('  [PASS] READY bit 8 set again: feature active');
 } finally {
   try { s.close(); } catch {}
 }

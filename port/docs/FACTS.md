@@ -7,6 +7,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Stock: `OLY_E_140_1100_0000_0000.BIN`, 111,017,984 B, SHA-256 `73b42ea5…d212cd`.
 - Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
 - Section load order `1,2,3,4,5,6,7,8,9` (corrected 2026-12-15, `analysis/guess` from disassembly; see `load_order_check.md`; older text said 1,7,2,...); `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
+- Section 1 extension (`feature_sec1_ext`, v0.5.2): `0x60210800..0x60220800` (+64 KiB, word `0x600457ac`), copied with Section 1; intact and callable while only 4 of 9 sections were loaded in `v0.5.2-probe1` (`camera-tested` 2026-12-21; Wi-Fi not tested) ([v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md)). Usable for features; not yet a gate pool / relocation window in the builder.
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
@@ -78,6 +79,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Job types / classes (`analysis/guess`, shape-matched to E-P7)
 - Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.
+- Photo live-view rate (`emulator-only`, #166, `lv_bloom_jitter.md`): `0x60318674` -> `0x60315d8b` -> table `0x604e0f70` byte 0 (rec+276 bits 0-1 clear) = 60 fps in most ART slots, 30 whenever the Soft Focus pass runs. Hook sites `0x60315de6`, `0x6031871a` (8 B). State byte `0x62669395` (padding, real RAM; `0x6266939d` is in use).
 - Constructor strip `0x60361941` (= E-P7 `0x60353b15`) clears 0x80 for `0x1xx`/`0x4x` only. With 0x80 the ART builder pushes LV Soft Focus `0x6036b00d`/`0x6036ae94` (C12) for job classes 4..8 (`job+11341`) and the 3-pass still route `0x6036ac36`/`0x6036aca8`/`0x6036ae23` for classes 0..3.
 
 ## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — tile `camera-tested` 2026-12-13; addresses below `emulator-only`
@@ -129,3 +131,20 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Everything does nothing (stock behaviour) with Border Off, Color Creator (pm 9), no LOOKS.BIN, movie.
 - Camera: `camera-tested` in v0.5.0 (`test_logs/phase4_hardware.md` §35 to §41).
 
+
+## Lens correction button (`feature_lens_corr`, `--lens-corr`; `camera-tested` as a whole in a local test build, detail in `lens_correction.md`)
+- Live view distortion getter `0x601f8ac1` (hook `0x601f8b21`), photo/raw copy `0x603f8015` (hooks `0x603f802a`, `0x603f809b`). Switch byte `0xa2682cd8` (0 = stock).
+- Used: Sec 1 tail `0x60210768..0x602107b0`; button function 285 / action 28 (unused stock TFT_BACKLIGHT); value lists rewritten from `0x604cd5c4` (to `0x604cd666`, longer with `feature_screenshot`; room to `0x604cd714`).
+- Button action switch: table `0x60f34ed0` (action 1..89, index action-1), dispatch `0x60f25a24` (55 x `{value, action, 69}`), permission records `0x60f2c380` (79 x 24 B).
+
+## AF area Small (`feature_small_target`, `--small-target`; works on the camera in 0.5.2J, `camera-tested` as a whole; addresses from disassembly, detail in `small_target_af.md`)
+- AF area sid 163 (0 all, 1 single, 2 small, 3 group), validator record `0x604cf500`; small flag sid 1557 = property `0x9a41`, read by the AF driver at `0x60692df6` into `0xa2785dcb`.
+- Size of the focus area (640 x 480 units): window `0x60662698` (47 x 33, small 34 x 34 at `0x606627a5`/`a7`), evaluation window `0x60685cf3` (46 x 30, small 34 x 34 at `0x60685cff`; 72 x 72 with lenses that report no data).
+- Box pictures: tables `0x611c5580` and `0x611c58c8` (rows `{class, entries, count}`, entry `{kind, picture}`, kind `0x15` = one target). `osd_bitmap_get` `0x60d0c4ff` is hooked by this module, `0x60d0c509` by `feature_aspect_pano`, which needs d0 and d1 = the picture id.
+
+## Screenshot button (`feature_screenshot`, `--screenshot`; `camera-tested` in a local test build: menu, live view, photo and burst afterwards; detail in `screenshot.md`)
+- Display unit: latched layer addresses (`0x9c000438..`) lack the top bit on the camera (`camera-tested`: `5f02e000` = `0xdf02e000`); om-emu gives the full address.
+- Key filter hook `0x602d70b4` (Sec 2, gated). Key codes: AEL/AFL `0x1208` = sid 47, magnifier `0x1209` = 49, movie button `0x120a` = 48, L-Fn `0x2202` = 56. Button function 3265 (stock name, no action).
+- Task calls: create `0x60051d66`, sleep `0x60051a35`, wait `0x60036e23`, wake from a task `0x600519c5` (`0x600519fd` is the interrupt one), file remove `0x60635130`, card status `0x60635f50` (`& 0x4100 == 0x100` = ready), key state `0x60116927`.
+- Picture memory pools: table `0x60537b94` {id, pool} x 90 (pool +8 base, +0xc size, +0x14 free, +0x18 total); get `0x603e86d4`, address `0x603e89c9`, free `0x603e87e0`. Pool 0 = 20 blocks of `0x1efa000` from `0xb0000000`.
+- Sec 6 ext used: `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00`; the rest in the Section 1 extension. State: `0x61229e10` (176 B) in the Sec 6 extension, not in the RAM at `0xa2aea600` that v0.5.2-rc2 used.

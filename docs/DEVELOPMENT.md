@@ -13,12 +13,12 @@ Read [`AGENTS.md`](../AGENTS.md) first: it holds the hard safety rules. Verified
 ## Building and testing
 
 - Rebuild the current release without a toolchain:
-  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1`
+  `python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.6.0/edits.json --dist dist/v0.6.0`
 - Release build from source (needs MN10300 binutils, `bash port/scripts/setup_toolchain.sh`):
-  `python3 port/scripts/build_em10iv.py --release v0.5.1 --film-entry full-ux --sharp-off --fw-version 0.5.1`
-- Full emulator regression (needs `refs/om-emu`): `node port/scripts/test_em10iv_emu.mjs`
+  `python3 port/scripts/build_em10iv.py --release v0.6.0 --film-entry full-ux --fw-version 0.6.0 --sharp-off --ir-swap --lens-corr --screenshot --small-target`
+- Full emulator regression (needs om-emu in `refs/om-emu`, next to this folder as `../om-emu` or `../om-emu-main`, or at `$OM_EMU_DIR`): `node port/scripts/test_em10iv_emu.mjs`
 - All development targets and the binary audit: `python3 port/scripts/build_em10iv.py --package-all`
-- Boot the exact release artifact: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.5.1 --ux art`
+- Boot the exact release artifact: `node port/scripts/emu_harness/verify_release_artifact.mjs dist/v0.6.0 --ux art`
 - README screenshots: `node port/scripts/emu_harness/capture_readme_shots.mjs`
 
 The `Build Caduceus` launchers drive `port/scripts/caduceus_install.py`, which applies the published release recipe and

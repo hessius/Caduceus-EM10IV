@@ -15,6 +15,7 @@
  *
  * All results emulator-only.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS_BORDER = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_border/edits.json');
 const EDITS_MAX = process.env.E140_EDITS_MAX || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_max/edits.json');
@@ -31,7 +32,7 @@ assert.ok(fs.existsSync(EDITS_BORDER), `missing ${EDITS_BORDER}; build caduceus_
 assert.ok(fs.existsSync(EDITS_MAX), `missing ${EDITS_MAX}; build caduceus_both_full_ux_max first`);
 
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_border_lv_card.bin');
 const EMPTY_CARD = tp('e140_border_lv_empty_card.bin');
 const FIX = tp('e140_border_lv_fixtures');
@@ -129,9 +130,10 @@ cfg = b.load_cfg(); _, _, bk = b.check_stock_and_decode(cfg)
 mods = ${JSON.stringify(spec.modules)}
 helpers = dict(
     assemble_asm=b.assemble_asm, assemble_multi_asm=b.assemble_multi_asm,
-    audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms,
-    objdump=b.OBJDUMP, ROOT=b.ROOT, version='0.5', film_entry='both', selected_modules=set(mods), symbols={}, layout='v2',
+    audit_mn10300_code=b.audit_mn10300_code, audit_forbidden_ext_forms=b._audit_forbidden_ext_forms, audit_no_image_stores=b.audit_no_image_stores,
+    objdump=b.OBJDUMP, ROOT=b.ROOT, version='0.5', film_entry='both', selected_modules=set(mods), load_module=b.load_patch_module, symbols={}, layout='v2',
     reloc=b.ml.SectionTailAllocator(*b.RELOC_WINDOW, align=4),
+    reloc1=b.ml.SectionTailAllocator(*b.RELOC1_WINDOW, align=4) if 'feature_sec1_ext' in mods else None,
 )
 order = list(mods)
 if 'feature_border' in order and 'feature_halation_cpu' in order and order.index('feature_border') > order.index('feature_halation_cpu'):

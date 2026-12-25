@@ -13,6 +13,7 @@
  * without a look the kind stays 3 (muted) for every choice.
  * E140_EDITS=<edits.json[,..]> uses given recipes (e.g. port/releases/v0.5.0-rc8/edits.json) instead of building.
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,12 +21,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-diorama-'));
 const tp = (n) => path.join(TMP, n);
-const CARD = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD = omEmu('emu/bin/card.mjs');
 const hex = (n) => `0x${n.toString(16)}`;
-const SITE = 0x60314c39, COPIED_HI = 0xa272e475;
+const SITE = 0x60314c39, READY_HI = 0xa272e471;
 const SID = [8, 8, 9, 10, 10, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16], PM = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 106, 106, 111, 112, 113];
 // pm per slot: only the Diorama slots (11, 12) matter for the kind, the others use the real picture-mode numbers of reader B's table
 PM.splice(0, PM.length, 100, 100, 101, 102, 102, 103, 104, 104, 105, 105, 105, 106, 106, 107, 107, 108);
@@ -66,7 +67,7 @@ async function probe(label, patch, card, { closed = false, navSlots = true } = {
   try {
     const call = (o) => { const r = s.input({ type: 'debug', op: 'call', restore: true, ...o }); assert.equal(r.debug?.ok, true, JSON.stringify(r.debug)); return r.debug; };
     for (const t of ['wait:800', 'menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) assert.equal(s.step(t).ok, true);
-    const saved = s.step(`read:${hex(COPIED_HI)}:1`).hex;
+    const saved = s.step(`read:${hex(READY_HI)}:1`).hex;
     let row = -1;
     for (let slot = 0; slot < 16; slot++) {
       while (row < slot) { for (const t of ['ok', 'down', 'ok']) assert.equal(s.step(t).ok, true); row++; }
@@ -75,7 +76,7 @@ async function probe(label, patch, card, { closed = false, navSlots = true } = {
       for (const size of [8, 6]) {
         const cfg = Buffer.alloc(16); cfg[0] = size; cfg[1] = 30; cfg[2] = pm; cfg[5] = 30; cfg.writeUInt16LE(100, 8);
         const M = [['0xa2734e52', cfg.toString('hex')], ['0xa2734ea2', '0000']];
-        if (closed) M.push([hex(COPIED_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
+        if (closed) M.push([hex(READY_HI), (parseInt(saved, 16) & 0xfe).toString(16).padStart(2, '0')]);
         const st = Buffer.alloc(64); st.writeUInt16LE(30, 2); st[5] = pm; st[7] = size; st[8] = 30;
         const B = call({ fn: 0x60316716, frame: [0xe0, 72], scratch: 0x400, regs: { ...REG, a0: 'scratch' }, mem: [['scratch', st.toString('hex')], ...(closed ? [M[2]] : [])], read: [['scratch+12', 2]] });
         const K = call({ fn: 0x60314c10, frame: [0xa0, 16], regs: { ...REG, d0: pm }, mem: M, read: [['0xa2730f5c', 1]] });
@@ -87,7 +88,7 @@ async function probe(label, patch, card, { closed = false, navSlots = true } = {
         res.push({ slot, pm, size, fps, kind: parseInt(kindHex, 16), mode: rb.readUInt32LE(0), rep: rb[4], regs, d0: K.regs.d0 >>> 0 });
       }
     }
-    assert.equal(s.step(`read:${hex(COPIED_HI)}:1`).hex, saved, 'COPIED not restored');
+    assert.equal(s.step(`read:${hex(READY_HI)}:1`).hex, saved, 'READY not restored');
     s.close();
   } catch (e) { try { s.close(); } catch {} throw e; }
   console.log(`  ${label}: slots 11/12 ->`, res.filter((r) => r.pm === 106).map((r) => `${r.size === 8 ? '4K' : 'FHD'} fps=${r.fps} kind=${r.kind} rep=${r.rep} out/s=${r.fps * r.rep}`).join('; '));
@@ -96,7 +97,9 @@ async function probe(label, patch, card, { closed = false, navSlots = true } = {
 
 // ---- 1. bytes ------------------------------------------------------------------------------------------------
 const spec = { edits: EDITS.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).edits) };
-const secOf = (a) => (a >= 0x60210078 && a < 0x60210800 ? 1 : a >= 0x6055b690 && a < 0x6055b800 ? 2 : a >= 0x61378c68 && a < 0x61379000 ? 7 : 0);
+// v0.5.2: gates may also sit in the Section 1 extension, but only when this recipe raises the Section 1 end (0x600457ac).
+const SEC1_END = spec.edits.some((e) => Number(e.addr) === 0x600457ac) ? 0x60211000 : 0x60210800;
+const secOf = (a) => (a >= 0x60210078 && a < SEC1_END ? 1 : a >= 0x6055b690 && a < 0x6055b800 ? 2 : a >= 0x61378c68 && a < 0x61379000 ? 7 : 0);
 const hook = spec.edits.find((x) => Number(x.addr) === SITE);
 if (!hook) { console.log('[FAIL-EXPECTED-ON-RC8] no edit at 0x60314c39 (no Diorama movie hook in this recipe)'); }
 else {
@@ -105,7 +108,7 @@ else {
   assert.ok([1, 2].includes(secOf(tgt)), `0x60314c39 jumps to ${hex(tgt)} (sec ${secOf(tgt)}): gate must sit in the Sec 1/2 tail, never Sec 7`);
   const g = spec.edits.find((x) => Number(x.addr) === tgt);
   assert.ok(g && /section gate/.test(g.why), 'gate edit missing');
-  assert.ok(g.new.startsWith('fe0275e472a201'), 'gate must test COPIED bit via btst 1,(0xa272e475)');
+  assert.ok(g.new.startsWith('fe0271e472a201'), 'gate must test READY bit via btst 1,(0xa272e471)');
   console.log(`[PASS] hook bytes: 5 B jmp at 0x60314c39 -> gate ${hex(tgt)} (Sec ${secOf(tgt)})`);
 }
 

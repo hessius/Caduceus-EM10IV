@@ -39,7 +39,10 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
 - Optional v4 16-byte extension record (when version == 4):
     +0      u8 curve (0 = camera stock, 1..7 = CURVES index + 1)
     +1..6   6 x s8 matrix [m01, m02, m10, m12, m20, m21] in 1/128 units (-64..64)
-    +7..15  0
+    +7..8   split tone
+    +9      0
+    +10     u8 matrixScale (0 = 1/128, 1 = 1/64, 2 = 1/32; --mix-scale firmware only)
+    +11..15 0
 """
 from __future__ import annotations
 
@@ -119,6 +122,23 @@ def pack_split_field(color: int, strength: int) -> int:
     return ((nib & 0xF) << 4) | (color & 0xF)
 
 
+def mix_bytes(spec: dict) -> tuple[int, list[int]]:
+    """(matrixScale, 6 x s8) for a matrix given in 1/128 units (port/docs/v0.5.2_mix_range.md).
+
+    Smallest scale that fits: 0 within +-64 (byte-identical to the v4 format), 1 (1/64) within +-128, 2 (1/32)
+    within +-256. `matrix_scale` in the spec forces a larger one. Scale > 0 needs firmware built with --mix-scale
+    (older E140 firmware applies it at half / quarter strength)."""
+    mat = list(spec["matrix"])
+    assert len(mat) == 6
+    peak = max(abs(v) for v in mat)
+    assert peak <= 256, f"matrix out of range: {mat}"
+    need = 0 if peak <= 64 else 1 if peak <= 128 else 2
+    s = int(spec.get("matrix_scale", need))
+    assert need <= s <= 2, f"matrix_scale {s} cannot hold {mat}"
+    # round half away from zero
+    return s, [(1 if v >= 0 else -1) * ((abs(int(v)) + ((1 << s) >> 1)) >> s) for v in mat]
+
+
 def pack_ext_record(spec: dict) -> bytes:
     e = bytearray(16)
     curve = spec.get("curve")
@@ -126,8 +146,8 @@ def pack_ext_record(spec: dict) -> bytes:
         e[0] = CURVES.index(curve) + 1
     mat = spec.get("matrix")
     if mat:
-        assert len(mat) == 6
-        e[1:7] = struct.pack("<6b", *mat)
+        e[10], scaled = mix_bytes(spec)
+        e[1:7] = struct.pack("<6b", *scaled)
     split = spec.get("split")
     if split:
         e[7] = pack_split_field(int(split.get("sh_color", 0)), int(split.get("sh", 0)))
@@ -250,10 +270,13 @@ def main():
         metavar="N",
         help="Synthesise N distinct looks (1..32) instead of the 4 diagnostic looks",
     )
+    ap.add_argument("--json", type=Path, help="Build from a JSON list of look specs (e.g. port/looks/probe_mix_scale.json)")
     ap.add_argument("--fixtures-dir", type=Path, help="Also emit SD edge-case test fixtures")
     args = ap.parse_args()
 
-    if args.looks:
+    if args.json:
+        looks = json.loads(args.json.read_text())["looks"]
+    elif args.looks:
         looks = make_multi_looks(args.looks)
     else:
         looks = DIAGNOSTIC_LOOKS

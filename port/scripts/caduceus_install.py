@@ -17,10 +17,13 @@ Options (the feature table in docs/INSTALL.md lists every feature):
   --movie-4k-150   record 4K at 150 Mbit/s instead of 100 (needs a V30 card)
   --no-xpan        leave out XPan (65:24) and 21:9 photo formats
   --no-movie-log   leave out Log video (movie mode + Picture Mode Muted)
-  --no-border      leave out photo borders
+  --no-border      leave out photo borders (not possible in v0.6.0: Lens Corr. draws its sign with them)
   --no-crash-log   leave out the crash logger
-  --ir-swap        swap red and blue, for infrared-converted cameras only
-  --panapring      experimental, not tested on a camera: Panasonic/Leica lens aperture ring in A and M
+  --ir-swap        swap red and blue, for infrared-converted cameras only (v0.6.0 has it as a button action that starts off)
+  --panapring      Panasonic/Leica lens aperture ring in A and M (on in v0.5.2 and later; v0.5.0/v0.5.1 recipes: off)
+  --no-panapring   leave out the aperture ring support
+  --lv-bloom       show a look's Bloom in the photo live view (releases after v0.5.2-rc1)
+  --no-lv-bloom    no Bloom in live view; photos keep it (releases after v0.5.2-rc1)
 
 Every combination is stored next to the recipe (variants.json), so options need no toolchain
 either. When run in a terminal without options or --yes, the installer asks about each option,
@@ -42,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "port/scripts"))
 import build_em10iv as b  # noqa: E402
 
-RELEASE_TAG = "v0.5.1"
+RELEASE_TAG = "v0.6.0"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
 CC_ENTRY, ART_ENTRY = "full-ux", "full-art"
@@ -59,7 +62,8 @@ QUESTIONS = [
     ("xpan", "XPan (65:24) and 21:9 photo formats"),
     ("movie_log", "Log video: in movie mode, Picture Mode 'Muted' records a flat picture for colour grading"),
     ("ir_swap", "IR swap: swaps red and blue. ONLY for infrared-converted cameras"),
-    ("panapring", "Panasonic/Leica lens aperture ring in A and M modes (experimental, off by default)"),
+    ("panapring", "Panasonic/Leica lens aperture ring in A and M modes (camera-tested only with the DJI 15 mm)"),
+    ("lv_bloom", "Bloom preview: show a look's Bloom glow in live view too (photos get it either way)"),
 ]
 
 
@@ -110,7 +114,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--no-crash-log", action="store_true", help="leave out the crash logger (EM10MOD/CRASH.BIN)")
     ap.add_argument("--ir-swap", action="store_true", help="infrared-converted cameras only: swap red and blue")
     ap.add_argument("--panapring", action="store_true",
-                    help="experimental: Panasonic/Leica lens aperture ring sets the aperture in A and M modes")
+                    help="Panasonic/Leica lens aperture ring sets the aperture in A and M modes (default on from v0.5.2)")
+    ap.add_argument("--no-panapring", action="store_true", help="leave out the aperture ring support")
+    ap.add_argument("--lv-bloom", action="store_true", help="show a look's Bloom in the photo live view")
+    ap.add_argument("--no-lv-bloom", action="store_true", help="no Bloom in live view (photos keep it)")
     ap.add_argument("--recipe", type=Path, default=RECIPE, help=argparse.SUPPRESS)  # tests: another committed recipe
     ap.add_argument("--features", help=argparse.SUPPRESS)  # older comma-separated form: ir-swap,movie-4k-150
     ap.add_argument("--film-entry", help=argparse.SUPPRESS)  # older installers: art-mode/full-art = --art-only
@@ -129,6 +136,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ap.error("--xpan and --no-xpan are mutually exclusive")
     if args.movie_log and args.no_movie_log:
         ap.error("--movie-log and --no-movie-log are mutually exclusive")
+    if args.panapring and args.no_panapring:
+        ap.error("--panapring and --no-panapring are mutually exclusive")
+    if args.lv_bloom and args.no_lv_bloom:
+        ap.error("--lv-bloom and --no-lv-bloom are mutually exclusive")
     if args.film_entry in ("art-mode", ART_ENTRY):
         args.art_only = True
     elif args.film_entry not in (None, CC_ENTRY, "both", "full-ux"):
@@ -153,7 +164,7 @@ def ask(question: str, default: bool) -> bool:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cfg = b.load_cfg()
-    print(f"Caduceus {RELEASE_TAG} for the Olympus OM-D E-M10 Mark IV (E140, firmware 1.1)")
+    print(f"Caduceus {args.recipe.parent.name} for the Olympus OM-D E-M10 Mark IV (E140, firmware 1.1)")
     print("This builds a firmware update on your computer. It does NOT flash the camera.")
     print("Unofficial and experimental: flashing can brick the camera or lose data.\n")
 
@@ -173,8 +184,22 @@ def main(argv: list[str] | None = None) -> int:
     # Current choices: the release's defaults, changed by the command-line options.
     choice = {f: f in base_flags for f in b.OPTIONAL_RELEASE_FLAGS}
     choice["color_creator"] = entry == CC_ENTRY
-    turn_off = [f for f in ("video_rot", "xpan", "movie_log", "border", "crash_log") if getattr(args, "no_" + f)]
-    turn_on = [f for f in ("movie_4k_150", "xpan", "movie_log", "ir_swap", "panapring") if getattr(args, f)]
+    # Releases up to v0.5.2-rc1 have no such option: their live view always shows Bloom.
+    has_lv_bloom = "lv_bloom" in base_flags or any("lv_bloom" in k for k in stored["variants"])
+    # With the button actions, IR swap is one of them: it starts off and is switched on the camera.
+    ir_action = "ir_swap" in base_flags and "feature_btn_fn" in rel["modules"]
+    # Lens Corr. draws its sign with the border module, so such a release has no combination without it.
+    border_fixed = "border" in base_flags and bool(stored["variants"]) and all(
+        "border" in k.partition(":")[2].split(",") for k in stored["variants"])
+    if args.no_border and border_fixed:
+        print(f"{rel['tag']} can't be built without photo borders: Lens Corr. needs them for its sign.", file=sys.stderr)
+        print("Borders stay off until you pick one in the camera's menu. Nothing was built.", file=sys.stderr)
+        return 2
+    if (args.lv_bloom or args.no_lv_bloom) and not has_lv_bloom:
+        print(f"{rel['tag']} has no live view Bloom option (its live view always shows Bloom).", file=sys.stderr)
+        return 2
+    turn_off = [f for f in ("video_rot", "xpan", "movie_log", "border", "crash_log", "panapring", "lv_bloom") if getattr(args, "no_" + f)]
+    turn_on = [f for f in ("movie_4k_150", "xpan", "movie_log", "ir_swap", "panapring", "lv_bloom") if getattr(args, f)]
     given = args.art_only or turn_off or turn_on
     if args.art_only:
         choice["color_creator"] = False
@@ -183,8 +208,11 @@ def main(argv: list[str] | None = None) -> int:
     if not given and not args.yes and sys.stdin.isatty():
         print("Options (press Enter to keep the release's choice):")
         for key, question in QUESTIONS:
-            if key == "color_creator" and entry != CC_ENTRY:
+            if (key == "color_creator" and entry != CC_ENTRY) or (key == "lv_bloom" and not has_lv_bloom) \
+                    or (key == "border" and border_fixed):
                 continue
+            if key == "ir_swap" and ir_action:
+                question = "IR swap as a button action: starts off, only useful on infrared-converted cameras"
             choice[key] = ask(question, choice[key])
         print()
 
@@ -227,9 +255,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  XPan and 21:9 photo formats: {onoff(choice['xpan'])}")
     print(f"  Log video in Muted: {onoff(choice['movie_log'])}")
     print(f"  Crash logger: {onoff(choice['crash_log'])}")
-    print(f"  IR swap: {onoff(choice['ir_swap'])}")
-    print(f"  Panasonic aperture ring (experimental): {onoff(choice['panapring'])}")
-    if choice["ir_swap"]:
+    if ir_action:
+        print(f"  IR swap as a button action (starts off): {onoff(choice['ir_swap'])}")
+    else:
+        print(f"  IR swap: {onoff(choice['ir_swap'])}")
+    print(f"  Panasonic aperture ring (camera-tested only with the DJI 15 mm): {onoff(choice['panapring'])}")
+    if has_lv_bloom:
+        print(f"  Bloom preview in live view: {onoff(choice['lv_bloom'])}")
+    if choice["ir_swap"] and not ir_action:
         print("WARNING: IR swap is for infrared-converted cameras only. On a normal camera, red and blue swap.")
     print(f"Output: {args.out}")
 

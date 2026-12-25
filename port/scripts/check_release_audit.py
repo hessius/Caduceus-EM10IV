@@ -26,6 +26,9 @@ def main() -> int:
     cfg = B.load_cfg()
     _, _, by_kind = B.check_stock_and_decode(cfg)
     dec = by_kind[0x100]["dec"]
+    V052 = ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "border", "exif_name", "rec_limit",
+            "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "del_yes", "movie_s2", "sec1_ext",
+            "btn_fn", "selftest", "lv_bloom", "crash_log", "panapring"]
     cases = [
         ("legacy xpan", "legacy", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
         ("v2 xpan", "v2", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
@@ -66,6 +69,26 @@ def main() -> int:
         ("v2 v0.5.0 defaults + panapring", "v2", "full-ux",
          ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
           "movie_still_fx", "crash_log", "border", "exif_name", "panapring"], "feature_panapring"),
+        # feature_screenshot (v0.5.2-rc2-buttons2: copy in live view, SAVING sign) no longer fits the Sec 6 windows alone
+        ("v2 v0.5.0 defaults + screenshot", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
+          "movie_still_fx", "crash_log", "border", "exif_name", "sec1_ext", "screenshot"], "feature_screenshot"),
+        ("v2 v0.5.0 defaults + lens_corr", "v2", "full-ux",
+         ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_4k_150", "movie_rate",
+          "movie_still_fx", "crash_log", "border", "exif_name", "lens_corr"], "feature_lens_corr"),
+        # the v0.5.1 options with the aperture ring and both button functions (one shared set of value lists, no feature_btn_fn).
+        # Needs the Section 1 extension: without it the Sec 6 window is too small for all of these
+        ("v2 v0.5.1 options + panapring + lens_corr + screenshot", "v2", "full-ux",
+         ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "crash_log", "border", "exif_name", "rec_limit",
+          "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "sec1_ext", "lens_corr",
+          "screenshot"], "feature_screenshot"),
+        # v0.5.2: with feature_btn_fn, which owns five of the value lists; release defaults, then every experimental option too
+        ("v2 v0.5.2 defaults + lens_corr + screenshot", "v2", "full-ux", V052 + ["lens_corr", "screenshot"], "feature_lens_corr"),
+        ("v2 v0.5.2 experimental + lens_corr + screenshot", "v2", "full-ux",
+         V052 + ["iso_floor", "tl_looks", "ae_bkt", "myset_recall", "myset_save", "mix_scale", "play_name", "lens_corr", "screenshot"],
+         "feature_screenshot"),
+        ("v2 v0.5.2 defaults + lens_corr + screenshot + small_target", "v2", "full-ux", V052 + ["lens_corr", "screenshot", "small_target"],
+         "feature_small_target"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
@@ -74,7 +97,8 @@ def main() -> int:
         try:
             spec, rows, _ = B.build_release_spec(cfg, by_kind, "audit-check", "art_filter", "0.5", entry, extra, layout)
             sec6 = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
-            B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6)
+            sec1 = B.sec1_ext_end_for(cfg, spec["modules"])
+            B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6, sec1_ext_end=sec1)
             assert need in spec["modules"]
             if need == "feature_movie_rate":
                 import section_gate as SG
@@ -96,7 +120,7 @@ def main() -> int:
                             raise AssertionError(f"edit {e['addr']} overlaps cl_nmi")
                 # the NMI span is allowed only with feature_crash_log: the audit must refuse it without the module
                 try:
-                    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, ()), sec6_ext_end=sec6)
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, ()), sec6_ext_end=sec6, sec1_ext_end=sec1)
                     raise SystemExit(f"FAIL {label}: nmi span accepted without feature_crash_log")
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
@@ -111,10 +135,19 @@ def main() -> int:
                 assert SG.section_of(ex_gate_addr) in (1, 2), f"exif_name gate {ex_gate_addr:#x} not in Sec 1/2 tail"
                 no_ex_mods = [m for m in spec["modules"] if m != "feature_exif_name"]
                 try:
-                    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, no_ex_mods), sec6_ext_end=sec6)
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, no_ex_mods), sec6_ext_end=sec6, sec1_ext_end=sec1)
                     raise SystemExit(f"FAIL {label}: 0x60310cb4 accepted without feature_exif_name")
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
+            # the sites of the button functions are allowed only with their own module
+            for mod in {"feature_lens_corr", "feature_screenshot", "feature_small_target"} & set(spec["modules"]):
+                try:
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"],
+                                                B.cfg_allow_sites(cfg, [m for m in spec["modules"] if m != mod]), sec6_ext_end=sec6, sec1_ext_end=sec1)
+                except RuntimeError as exc:
+                    assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
+                else:
+                    raise RuntimeError(f"sites accepted without {mod}")
             print(f"PASS {label}: {len(spec['edits'])} edits pass both audits")
             # every SCP tile / LV icon / AF-frame site must be covered by its own registration: drop exactly those
             # entries from the config allowlist and the audit has to refuse the build
@@ -126,7 +159,7 @@ def main() -> int:
                     f"{label}: no edit of exactly {SCP_SITES[a]} B at {a:#x}")
                 reduced = {r for r in allow if not (r[0] <= lo and hi <= r[1])}
                 try:
-                    B.audit_edits_against_tails(cfg, dec, spec["edits"], reduced, sec6_ext_end=sec6)
+                    B.audit_edits_against_tails(cfg, dec, spec["edits"], reduced, sec6_ext_end=sec6, sec1_ext_end=sec1)
                     raise SystemExit(f"FAIL {label}: site {a:#x} not needed by the audit (unregistered edit accepted)")
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc

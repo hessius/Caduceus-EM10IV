@@ -20,11 +20,12 @@
  *          sets ring_mode=2, truncated < d1-2 bails to 0x601fcb45 with d2=25863 & valid=0
  *        * AE Av getter 0x60435ae3: returns 512 / 768 in Mode A (sid26=4) & M (sid26=6); passes
  *          through stock in Mode P (sid26=3) & S (sid26=5), on 'A' stop (0x8000), and when
- *          section gate COPIED_HI bit 0 is closed.
+ *          section gate READY_HI bit 0 is closed.
  *        * Boot / menu / S1 / S2 capture smoke pass.
  *
  * E140_EDITS: verify a given edits.json (default: build caduceus_both_full_ux_panapring).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,10 +33,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const OM_EMU_DIR = fs.existsSync(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'))
-  ? path.join(ROOT, 'refs/om-emu')
-  : path.resolve(ROOT, '../om-emu-main');
-const { openSession } = await import(path.join(OM_EMU_DIR, 'emu/host/session.mjs'));
+const OM_EMU_DIR = omEmu('');
+const { openSession } = await import(new URL('./e140_session.mjs', import.meta.url).pathname);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-panapring-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'panapring.json');
 const STOCK_EDITS = path.join(TMP, 'base_nopana.json');
@@ -49,7 +48,7 @@ const LENS_INFO_LO = 0x621D00C0;
 const LENS_INFO_73 = 0x621D00BC;
 const LENS_MAKER = 0xA2726BB6;
 const LENS_SLOT0_PRESENT = 0xA2726BB4;
-const COPIED_HI = 0xA272E475;
+const READY_HI = 0xA272E471;
 
 const AE_AV_GET = 0x60435AE3;
 const SITE_INIT_CLR = 0x601F3E68;
@@ -88,7 +87,9 @@ assert.ok(sec1Edit && /feature_panapring Sec 1/.test(sec1Edit.why || ''), 'Sec 1
 const avSite = spec.edits.find((e) => Number(e.addr) === 0x60435AF0);
 assert.ok(avSite && /section gate (0x[0-9a-f]+)/.test(avSite.why || ''), `0x60435af0 must be gated: ${avSite?.why}`);
 const gateAddr = Number(/section gate (0x[0-9a-f]+)/.exec(avSite.why)[1]);
-const gateSecOk = (gateAddr >= 0x60210078 && gateAddr < 0x60210800) || (gateAddr >= 0x6055b690 && gateAddr < 0x6055b800);
+// v0.5.2: gates may also sit in the Section 1 extension, but only when this recipe raises the Section 1 end (0x600457ac).
+const SEC1_END = spec.edits.some((e) => Number(e.addr) === 0x600457ac) ? 0x60211000 : 0x60210800;
+const gateSecOk = (gateAddr >= 0x60210078 && gateAddr < SEC1_END) || (gateAddr >= 0x6055b690 && gateAddr < 0x6055b800);
 assert.equal(gateSecOk, true, `0x60435af0 gate ${hex(gateAddr)} must be in Sec 1/2 tail`);
 console.log(`[PASS] static: Sec 1 @ 0x60210480 (${sec1Edit.new.length / 2} B), AV @ 0x60435af0 -> gate ${hex(gateAddr)}`);
 
@@ -278,10 +279,10 @@ const wrHex = (s, addr, h) => assert.equal(s.input({ type: 'debug', op: 'write',
     assert.equal(s.input({ type: 'debug', op: 'call', fn: AE_AV_GET, regs: {} }).debug.regs.d0, stockAvA, 'valid=0 must return stock A Av');
 
     wrHex(s, PANA_STATE + 12, u32le(1));
-    const savedCopied = rdHex(s, COPIED_HI, 1)[0];
-    wrHex(s, COPIED_HI, (savedCopied & 0xfe).toString(16).padStart(2, '0'));
+    const savedCopied = rdHex(s, READY_HI, 1)[0];
+    wrHex(s, READY_HI, (savedCopied & 0xfe).toString(16).padStart(2, '0'));
     assert.equal(s.input({ type: 'debug', op: 'call', fn: AE_AV_GET, regs: {} }).debug.regs.d0, stockAvA, 'gate closed must return stock A Av');
-    wrHex(s, COPIED_HI, savedCopied.toString(16).padStart(2, '0'));
+    wrHex(s, READY_HI, savedCopied.toString(16).padStart(2, '0'));
     console.log('[PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock');
 
     // Restore live LENS_CTX & PANA_STATE, then verify clean camera S1/S2 smoke

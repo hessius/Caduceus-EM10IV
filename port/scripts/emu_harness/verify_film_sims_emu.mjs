@@ -23,6 +23,7 @@
  *       (13) 30-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,12,15,29
  *       (14) 32-look v4 pack: v4 ext alignment with n=32; hues 0/12/29 exact
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,10 +31,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const MVP_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_film_sims/edits.json');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const TEST_CARD = tp('e140_test_card.bin');
 const FIXTURES_DIR = tp('e140_looks_fixtures');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));

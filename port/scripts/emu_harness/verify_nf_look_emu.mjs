@@ -14,6 +14,7 @@
  *     0xF5F1[12] and never touches [10] (Sharpness) / [11] (Border); S1/S2 after menu use.
  * E140_EDITS = edits.json of a build with feature_nf_look (default: dev build of caduceus_both_full_ux_nf_look).
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -21,8 +22,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-nf-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'nf_look.json');
 const BASE_CARD = path.join(TMP, 'card.bin');
@@ -86,7 +87,7 @@ assert.equal(stt.new, '8d01000005000000' + '6f030000' + '19000000' + '78000000' 
 const site = need(SITE, 'hook site');
 assert.equal(site.expect, 'dd2e78daffc00c', 'site stock bytes');
 const gate = Number(site.why.match(/section gate (0x[0-9a-f]+)/)[1]);
-assert.ok(byAddr.get(gate)?.new.startsWith('fe0275e472a201'), 'section gate missing');
+assert.ok(byAddr.get(gate)?.new.startsWith('fe0271e472a201'), 'section gate missing');
 assert.ok(byAddr.get(STUB), 'nf_get stub missing');
 console.log(`[PASS] bytes: sid 879 -> 0xF5F1[12], validator [0..4], state 0x18d -> popup 0x78, site ${hex(SITE)} -> gate ${hex(gate)} -> nf_get ${hex(STUB)}`);
 
