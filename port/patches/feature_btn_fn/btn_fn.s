@@ -11,6 +11,7 @@
  * The latch is the byte P+252 of the Caduceus heap state block P (sd_loader), never module memory: v0.5.2-test1 kept it
  * in the Section 1 extension and the camera crashed (EXT_NMI) on the press. Without a valid P every event goes to stock.
  * AEL/AFL, REC and tele-con take the same actions through their assignable press (.Lfnkey).
+ * Toggle SCP alone also acts in every other state whose stock table has an SCP-key row (.Lscpstate, ART menu).
  * OK has its own event (0x0100001a) and is never tested here.
  *
  * Caduceus actions (test 2): Border on/off (0x7C01, sid 878) and movie Log on/off (0x7C02, sid 111 index 2, Video only)
