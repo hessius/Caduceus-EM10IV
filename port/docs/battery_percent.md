@@ -40,3 +40,11 @@ GUI strings to follow: `Rec_Info_Viewer::Battery` `0x61170fc4`, `GCPanel_Battery
 - Battery status for the GUI = GUI topic 0, 38 bytes (getter `0x60cfa5ef(d0 topic, a0 dst, d1 size)`), byte 0 = status (0 hidden, 2, 3, 7 = levels, 4/5 = blinking empty);
   built by `Rec_Info_Viewer::Battery` (`0x60e2164x..0x60e21848`, publishes with `0x60cfa607(0, ..38)`). EVF-panel consumer: `GCWnd_EVF_OM::UpdateBattery` `0x60dcb265`.
 - om-emu (E140 stock, `emulator-only`): the battery task does not run (state `0xa2715d1c` = 0, level 0, no hit on `0x6005f444` in 12 s of live view). The voltage side can only be tested on a camera; the drawing can be tested in om-emu.
+- Info windows live in slots at RAM `0x61fc43fc + 8*slot` {window, u16 id}; dispatcher `0x60e943c7`: slot 0 -> `0x60dca7f6` (`GCWnd_Battery_Card`), slot 1 -> `0x60dce019` (`GCWnd_EVF_OM`), slot 2 -> `0x60dce374..` (panel above).
+  In om-emu in live view (`emulator-only`) only slot 0 is filled (window `0x6243e288`, id 5): the live TFT battery icon belongs to `GCWnd_Battery_Card`, whose
+  widget table (flash `0x60267cb0..`) has the icon (2,5 39x15, images `0x13de..`) AND stock number widgets (2,20 26x22 ...). Better target than drawing our own.
+- **Key find (turn 29):** the live-view battery panel ships complete with stock percentage digits. `GCWnd_Battery_Card` (panel getter `0x60dc911a`, 27 widgets, all created in om-emu, `emulator-only`):
+  1 icon, 11..18 two/three-digit numbers, 22..25 suffix. Updater `0x60dc94e6` (a0 panel, topic-0 copy at `panel+904`), text set by `0x60d43280(a0 widget, a1 UTF-16)`.
+  Topic 0 strings: +12 "100", +18 "NN", +22 minutes 3-digit, +28 minutes 2-digit; nonzero = shown. They are filled by `guiUtility::Update_Percent_Minute_Battery_Value` body `0x60e96b79`
+  from the record at `(120,sp)` {u8 status, +2 u16 percent, +4 u16 minutes}, returned by virtual call `0x60e96c7d`, d0 = 0 ok, status must be 2.
+  So the design is: supply that record, let stock code draw it.
