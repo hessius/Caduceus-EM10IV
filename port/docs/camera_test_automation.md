@@ -9,7 +9,7 @@ The owner, Jesper, tests every firmware build by hand on one camera, and that is
 **reduce the number of manual testing rounds**. Jesper is willing to leave the camera connected to a Mac and let software operate it.
 
 The work is done when one command on the Mac runs a set of tests on an already flashed camera and writes a pass/fail report, with no
-button presses in between. Each phase below is useful by itself, so stopping early still leaves something worth having.
+button presses in between. Jesper only switches the camera on before a run and off after it, when notified (section 6, "Short runs"). Each phase below is useful by itself, so stopping early still leaves something worth having.
 
 Not in scope:
 - Flashing without Jesper present. They have not approved it. Every flash is done by them, by hand.
@@ -48,7 +48,7 @@ Read first, in this order: `AGENTS.md`, `GEMINI.md`, `port/docs/README.md`, `por
    `camera-tested` only when Jesper says so.
 9. **The camera belongs to one job at a time.** Ask Jesper before each camera session, because release testing has priority.
 
-**Stop and ask Jesper** before: handing over an image to flash, buying hardware, starting phase 5, or any change to a rule in `AGENTS.md`.
+**Stop and ask Jesper** before: handing over an image to flash, buying hardware (including the hub in phase 4), starting phase 5, or any change to a rule in `AGENTS.md`.
 
 ## 4. Setup
 
@@ -83,12 +83,31 @@ ln -s ../../refs refs
 | Does the USB cable power the camera? | **No.** It charges only while the camera is off | [Olympus manual](https://my.omsystem.com/consumer/manuals/cameras/E-M10_Mark_IV_MANUAL_EN.pdf), [FAQ](https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/products/em10m4/index.html) |
 | Can software turn the mode dial? | Assume no. Each run covers one dial position | `analysis/guess` |
 
-So a connected camera runs its battery down during tests. Long unattended runs need a dummy battery (a BLS-50 DC coupler) on a mains
-adapter. **Never flash on a dummy battery**: a loose plug during flashing could destroy the camera.
+So a connected camera runs its battery down during tests and charges only between them. Jesper has decided against buying a dummy battery, so **plan for
+short runs on the normal battery**. Whether charging while on can be changed is being studied separately. Don't wait for it or depend on it.
 
 ## 6. Plan
 
-### Phase 0: ten minutes with the camera, no new firmware
+### Short runs (applies to every phase with a camera)
+
+One run is: Jesper switches on, the tests run, Jesper switches off, the camera charges over the same cable.
+
+- **Length:** at most 20 minutes until phase 0 gives a measured battery life. After that, plan each run to use no more than about half the battery.
+- **Order:** put the most important tests first. Save the result after every test, so a run that stops early still counts and the next run
+  continues with the tests that are left.
+- **Batches:** split long lists into runs by dial position. A full charge takes about four hours, so expect a few runs a day.
+- **Battery:** the player stops at low battery, as in phase 3. Log the battery level at the start and end of each run if it can be read.
+- **Notify Jesper** through one small script, `port/scripts/camtest_notify.py`, so the method can be changed in one place:
+  1. By default, a macOS notification with a sound (`osascript`). It needs no account and works when they are near the Mac.
+  2. For their phone, optionally [ntfy](https://ntfy.sh), a free app that receives messages sent to a topic name. Ask Jesper before using it, because messages pass
+     through an outside server and anyone who knows the topic can read them. Use a long random topic, keep it out of git, and send no file names or personal details.
+- **Send only these messages:** "Switch the camera on, dial on P. About 15 minutes.", "Done. Switch the camera off so it charges.", and
+  "Stopped: the camera doesn't answer. Please check it." Remind once after 15 minutes if the camera is still on, then stop reminding.
+- **Don't send "switch on" unprompted at any hour.** Ask Jesper for suitable times first. If nobody switches on, wait, and don't count it as a failure.
+- **Later, if it is easy:** let the script end with the firmware's own normal power-off, so charging might start without Jesper. The camera does switch itself off after four hours of
+  sleep, so such a path exists. Whether it charges with the power lever still on is unknown. Never cut power in any other way.
+
+### Phase 0: ten minutes with the camera plus a battery timing, no new firmware
 
 Ask Jesper to do this once, on whatever build is installed. The answers decide phase 4, so ask early and carry on with phase 1 while you wait.
 
@@ -96,7 +115,8 @@ Ask Jesper to do this once, on whatever build is installed. The answers decide p
 2. In the menu, find `USB Mode`. Which values are there? Can it be fixed to Storage?
 3. Choose Storage. Does the card appear in Finder? Eject it there, then unplug. Does the camera return to live view by itself, or restart?
 4. Plug in again without switching off. Does the card come back?
-5. Set Sleep to Off. Leave live view on from a full battery, and note how long it lasts.
+5. Set Sleep to Off. Leave live view on from a full battery, and note how long it lasts. This decides how long a run can be.
+6. Switch the camera off with the cable still in the Mac. Does the charge lamp come on?
 
 ### Phase 1: learn from the bugs the emulator missed (limit: about 3 sessions)
 
@@ -178,11 +198,11 @@ Write `port/scripts/camtest.py`. It copies a script to the card, starts the run,
 card or the cable by hand. That is already useful, since one visit then covers a whole batch.
 
 Then remove the hand. The idea depends on the phase 0 answers, and is unproven:
-1. The camera is connected as a USB drive, through a hub that can cut power and data to one port. [uhubctl](https://github.com/mvp/uhubctl/) controls such hubs and lists the
+1. The camera is connected as a USB drive, through a hub that can cut power to one port. [uhubctl](https://github.com/mvp/uhubctl/) controls such hubs and lists the
    supported ones.
-2. The Mac writes `PLAY.TXT`, ejects the card and switches the port off. The camera sees the cable go.
+2. After the "switch on" message is answered, the Mac writes `PLAY.TXT`, ejects the card and switches the port off. The camera sees the cable go.
 3. The player starts when the cable goes, not only at power-on. It must first confirm that the card is mounted by the camera again.
-4. After a time limit, or a set time after the script should have ended, the Mac switches the port on, and the card returns with the results.
+4. After a time limit, or a set time after the script should have ended, the Mac switches the port on, and the card returns with the results. Then it sends the "switch off" message and leaves the port on for charging.
 
 If the camera asks for a USB mode each time, the player may answer that one screen. If it restarts when unplugged, starting at power-on is enough.
 
@@ -193,7 +213,7 @@ The Mac does the checking, without an AI model in the loop:
 
 A cheap extra is a webcam pointed at the camera's screen. It shows boot loops and hangs, where the camera can't report anything itself.
 
-**Accept when:** Jesper starts it once, leaves, and returns to a correct report for one dial position. One deliberately failing test must be reported as failed.
+**Accept when:** Jesper switches on when notified, leaves the camera alone, is told when to switch off, and finds a correct report for one dial position. One deliberately failing test must be reported as failed.
 A hung camera must give a clear timeout, not a pass.
 
 ### Phase 5: only if phase 4 can't be made to work
@@ -210,7 +230,7 @@ Write a short comparison and ask Jesper to choose. Don't start building.
 Send one image per request, with: what is new, the hash, the exact steps, how long it takes, what to send back, and what could go wrong. Before that:
 - the full emulator suite and the binary audit pass, following `port/docs/agent_release_ops.md`;
 - the image is the current v0.5.2 build plus your module, so that one flash serves both jobs;
-- a restore image is ready, and the battery (a real one) is full.
+- a restore image is ready, and the battery is full.
 
 Aim for at most five flashes in total: one for phase 2, three for phase 3 and one for phase 4.
 
