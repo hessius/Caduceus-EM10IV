@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-25T21:52:43.713Z
+**Date:** 2026-12-26T13:51:14.075Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 0ab9ad46f97f54b98671ae3025977b3f615addba44e57e9ced0cbd7cb42626c2
-- Build 2 SHA256SUMS hash: 0ab9ad46f97f54b98671ae3025977b3f615addba44e57e9ced0cbd7cb42626c2
+- Build 1 SHA256SUMS hash: fe38246223c1d553c11fd09706fdf90d2ebb89b20c769917d9451a5ea0ae7768
+- Build 2 SHA256SUMS hash: fe38246223c1d553c11fd09706fdf90d2ebb89b20c769917d9451a5ea0ae7768
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -417,7 +417,7 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 698 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 834 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 835 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
