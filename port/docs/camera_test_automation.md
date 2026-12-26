@@ -111,9 +111,12 @@ One run is: Jesper switches on, the tests run, Jesper switches off, the camera c
 
 Ask Jesper to do this once, on whatever build is installed. The answers decide phase 4, so ask early and carry on with phase 1 while you wait.
 
-1. Camera on in P, then plug in the USB cable to the Mac. What choices appear? Does the camera keep shooting with any of them?
+Already known (Jesper, 2026-12-26, `camera-tested`): switching on with the cable in shows a menu with "Spara, MTP, Sluta" (Swedish for Storage, MTP, Exit).
+
+1. Dial on P, cable in, switch on, choose **Sluta (Exit)**. Does live view appear, and can it take a photo with the cable still in? Does the same menu
+   appear if the cable is plugged in while the camera is already on?
 2. In the menu, find `USB Mode`. Which values are there? Can it be fixed to Storage?
-3. Choose Storage. Does the card appear in Finder? Eject it there, then unplug. Does the camera return to live view by itself, or restart?
+3. Choose Spara (Storage). Does the card appear in Finder? Eject it there, then unplug. Does the camera return to live view by itself, or restart?
 4. Plug in again without switching off. Does the card come back?
 5. Set Sleep to Off. Leave live view on from a full battery, and note how long it lasts. This decides how long a run can be.
 6. Switch the camera off with the cable still in the Mac. Does the charge lamp come on?
@@ -204,12 +207,21 @@ Then remove the hand. The idea depends on the phase 0 answers, and is unproven:
 3. The player starts when the cable goes, not only at power-on. It must first confirm that the card is mounted by the camera again.
 4. After a time limit, or a set time after the script should have ended, the Mac switches the port on, and the card returns with the results. Then it sends the "switch off" message and leaves the port on for charging.
 
-If the camera asks for a USB mode each time, the player may answer that one screen. If it restarts when unplugged, starting at power-on is enough.
+**Try Exit first.** If Exit gives normal shooting with the cable in (`analysis/guess`), no switchable hub is needed for the first version: Jesper chooses Storage, the Mac
+writes the script and ejects the card, and Jesper switches off, then on again and chooses Exit. The player runs, and Storage at the next start returns the results. The hub, or
+letting the player answer this menu itself, then only removes those hand steps.
+
+The camera asks for a USB mode at each start, so the player may answer that one screen. If it restarts when unplugged, starting at power-on is enough.
 
 The Mac does the checking, without an AI model in the loop:
 - Photos: the file opens, EXIF values match, a monochrome look has no colour, a look differs from stock by more than noise. Use a fixed scene in constant light.
 - Video: length, frame rate and a sound track that isn't silent (`ffprobe`).
 - Screenshots: compared with a saved reference, ignoring areas that change, such as the clock and battery. Only a failed comparison goes to an agent or to Jesper.
+
+**Later option, not needed for the first tests: a "Testing" entry in the USB menu** (Jesper's idea). It would start the player with the cable in, and could return to
+Storage by itself at the end. Our view: not worth doing first. A `PLAY.TXT` file on the card already says that a test should run, and Exit may already allow shooting.
+A new entry needs its own reverse engineering (the menu's list, text and what each choice does), none of which has been looked at on E140. Reconsider it if Exit
+doesn't allow shooting, or if choosing the mode by hand turns out to be a nuisance. Changing what Exit does while a script is waiting may be simpler than adding an entry.
 
 A cheap extra is a webcam pointed at the camera's screen. It shows boot loops and hangs, where the camera can't report anything itself.
 
