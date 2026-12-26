@@ -17,9 +17,9 @@ Options (the feature table in docs/INSTALL.md lists every feature):
   --movie-4k-150   record 4K at 150 Mbit/s instead of 100 (needs a V30 card)
   --no-xpan        leave out XPan (65:24) and 21:9 photo formats
   --no-movie-log   leave out Log video (movie mode + Picture Mode Muted)
-  --no-border      leave out photo borders (not possible in v0.6.0: Lens Corr. draws its sign with them)
+  --no-border      leave out photo borders (not possible from v0.6.0 on: Lens Corr. draws its sign with them)
   --no-crash-log   leave out the crash logger
-  --ir-swap        swap red and blue, for infrared-converted cameras only (v0.6.0 has it as a button action that starts off)
+  --ir-swap        swap red and blue, for infrared-converted cameras only (from v0.6.0 on it is a button action that starts off)
   --panapring      Panasonic/Leica lens aperture ring in A and M (on in v0.5.2 and later; v0.5.0/v0.5.1 recipes: off)
   --no-panapring   leave out the aperture ring support
   --lv-bloom       show a look's Bloom in the photo live view (releases after v0.5.2-rc1)
@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "port/scripts"))
 import build_em10iv as b  # noqa: E402
 
-RELEASE_TAG = "v0.6.0"
+RELEASE_TAG = "v0.7.0"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
 CC_ENTRY, ART_ENTRY = "full-ux", "full-art"

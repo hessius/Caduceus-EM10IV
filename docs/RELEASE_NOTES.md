@@ -1,5 +1,17 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.7.0 — Pre-Capture
+
+> **Status:** Pre-Capture is `camera-tested` in test build 0.7.0L (user, 2026-12-26: 9 pictures before and 6 after with a quick press). v0.7.0 is that build plus
+> *Sharpness Off* and *IR swap* from v0.6.0; **this exact build is `emulator-only`** until it has been flashed. The release image
+> `DCOLYMP/E1409999.BIN` = `a248b24d…`. Checklist: `port/docs/v0.7.0_checklist.md`.
+> Build: `--release v0.7.0 --film-entry full-ux --fw-version 0.7.0 --sharp-off --ir-swap --lens-corr --screenshot --small-target --precap`.
+> Firmware screen: Caduceus 0.7.0.
+
+- **Pre-Capture (new):** a button function for *Silent Sequential H*. A half-press keeps the last pictures in memory; a full press saves them,
+  followed by new ones. Letting go of a half-press saves nothing ([details](../port/docs/precap_re.md)).
+- Everything from v0.6.0 is included. The code for Pre-Capture is based on fovea (MIT, see `NOTICE`).
+
 ## v0.6.0 — small focus point, Lens Corr. and Screenshot buttons
 
 > **Status:** works on an E-M10 IV (`camera-tested` 2026-12-25, reported by the user as a whole: "Tested on camera, looks good"; single checks were

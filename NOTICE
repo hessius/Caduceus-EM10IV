@@ -26,6 +26,10 @@ Upstream Credits & Acknowledgments:
   port/patches/feature_screenshot/LICENSE.fenykl):
   method of the Screenshot button (sdk/lib/shot.c, shot_pix.c): reading and putting
   together the display's layers, borrowing picture memory, the PNG file.
+- fovea by leanderkuehnel0, a fork of fenykl (MIT, Copyright (c) 2026 Josef Gajdusek; licence text in
+  port/patches/feature_precap/LICENSE.fovea):
+  Pre-Capture (sdk/lib/precap_em10ii.c, sdk/include/precap.h, sdk/projects/main/feat_precap.c): control of the
+  half-press and full press, checks and status sign. Frame handling rewritten for the E-M10 IV.
 - yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):
   idea of the Screenshot button function and of the second picture layer in its own window.
 

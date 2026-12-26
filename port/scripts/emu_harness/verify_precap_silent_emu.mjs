@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { openSession } = await import('./e140_session.mjs');
-const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.0L-precap/edits.json');
+const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.0/edits.json');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-precap-silent-'));
 const edits = JSON.parse(fs.readFileSync(EDITS_JSON, 'utf8')).edits;
 const hook = (a) => Buffer.from(edits.find((e) => e.addr.toLowerCase() === a).new, 'hex').readUInt32LE(0);

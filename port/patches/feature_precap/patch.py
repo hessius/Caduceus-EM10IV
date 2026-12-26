@@ -1,4 +1,7 @@
-"""Pre-capture frames in Silent Sequential H (ported from Caduceus-EM10II)."""
+"""Pre-capture frames in Silent Sequential H.
+
+Ported from fovea (MIT, see LICENSE.fovea) by way of the E-M10 II version; every address is proven again on E140.
+"""
 from __future__ import annotations
 
 import os
@@ -26,7 +29,6 @@ KEY_EVENT_STOCK = bytes.fromhex("fca9ecba72a2")
 
 def _find_gcc() -> tuple[str, str, str]:
     candidates = [
-        Path("/Users/jbierling/.cline/data/workspaces/chat/fovea/toolchain/install/bin"),
         HERE.parents[3] / "fovea" / "toolchain" / "install" / "bin",
     ]
     for d in candidates:

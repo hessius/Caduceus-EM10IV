@@ -23,6 +23,8 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
+| [v0.7.0_checklist.md](v0.7.0_checklist.md) | **v0.7.0**: v0.6.0 plus Pre-Capture; flashing and camera test (exact build not camera-tested yet) |
+| [precap_re.md](precap_re.md) | Pre-Capture (`--precap`): how it works, causes of earlier faults. Test builds: [0.7.0I](v0.7.0I-precap_checklist.md), [J](v0.7.0J-precap_checklist.md), [K](v0.7.0K-precap_checklist.md), [L](v0.7.0L-precap_checklist.md) |
 | [v0.6.0_checklist.md](v0.6.0_checklist.md) | **v0.6.0**: AF area Small and the faster Screenshot in one build; flashing and camera test (works on the camera; single steps open) |
 | [v0.5.2-test-buttons_checklist.md](v0.5.2-test-buttons_checklist.md) | Camera test of both buttons: Lens Corr. works, Screenshot failed |
 | [v0.5.2-test-buttons2_checklist.md](v0.5.2-test-buttons2_checklist.md) | Camera test with the Screenshot fix (main steps confirmed) |

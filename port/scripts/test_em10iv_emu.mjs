@@ -1894,15 +1894,15 @@ async function testEntrypointMatrix() {
   {
     const inst = (...a) => runCmd('python3', ['port/scripts/caduceus_install.py', '--yes', ...a, '--out', instDir, '--force'], { env: { ...process.env, HOME: tp('e140_installer_nohome') } });
     const r = inst(); if (r.status !== 0) throw new Error(`default installer failed:\n${r.stdout}\n${r.stderr}`);
-    assert.match(r.stdout, /Build: v0\.6\.0 \(the published release\)/); assert.match(r.stdout, /button action \(starts off\): on/); assert.doesNotMatch(r.stdout, /WARNING: IR swap/);
+    assert.match(r.stdout, /Build: v0\.7\.0 \(the published release\)/); assert.match(r.stdout, /button action \(starts off\): on/); assert.doesNotMatch(r.stdout, /WARNING: IR swap/);
     fs.rmSync(instRef, { recursive: true, force: true });
-    const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.6.0/edits.json', '--dist', instRef]);
-    if (v.status !== 0) throw new Error(`v0.6.0 rebuild failed:\n${v.stdout}\n${v.stderr}`);
-    assert.ok(fs.readFileSync(path.join(instDir, 'DCOLYMP/E1409999.BIN')).equals(fs.readFileSync(path.join(instRef, 'DCOLYMP/E1409999.BIN'))), 'default installer == v0.6.0 recipe');
+    const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.7.0/edits.json', '--dist', instRef]);
+    if (v.status !== 0) throw new Error(`v0.7.0 rebuild failed:\n${v.stdout}\n${v.stderr}`);
+    assert.ok(fs.readFileSync(path.join(instDir, 'DCOLYMP/E1409999.BIN')).equals(fs.readFileSync(path.join(instRef, 'DCOLYMP/E1409999.BIN'))), 'default installer == v0.7.0 recipe');
     const n = inst('--no-border'); assert.equal(n.status, 2); assert.match(n.stderr, /can't be built without photo borders/);
     const old = inst('--recipe', 'port/releases/v0.5.1/edits.json', '--ir-swap'); assert.equal(old.status, 0, old.stderr); assert.match(old.stdout, /WARNING: IR swap/);
   }
-  log('- **installer default: v0.6.0, IR swap shown as a button action, no build without borders; v0.5.1 still warns about IR swap: PASS**');
+  log('- **installer default: v0.7.0, IR swap shown as a button action, no build without borders; v0.5.1 still warns about IR swap: PASS**');
 
   const irJson = tp('e140_both_ir.json');
   const irBuild = runCmd('python3', [

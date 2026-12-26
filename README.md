@@ -53,7 +53,9 @@ you make your own.
   (stills in Muted stay stock).
 - **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
   cameras only).
-- **New in 0.6.0:** [a small focus point and two button functions](#new-in-060). **Small** is an AF area about half the size
+- **New in 0.7.0:** [Pre-Capture](#new-in-070). Half-press the shutter and the camera keeps the last moments; press fully and it saves
+  pictures from just before the press too.
+- **From 0.6.0:** [a small focus point and two button functions](#new-in-060). **Small** is an AF area about half the size
   of *Single*. **Lens Corr.** switches the lens distortion and colour-fringe corrections off and on. **Screenshot** saves what
   is on the screen as a PNG file.
 - **RAW files stay untouched.** Shoot RAW+JPEG and you always have the original.
@@ -93,13 +95,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.6.0/edits.json --dist dist/v0.6.0
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.7.0/edits.json --dist dist/v0.7.0
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.6.0/`.
+Your files are now in `dist/v0.7.0/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -111,14 +113,14 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.6.0/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.7.0/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
 4. **Hold OK while switching the camera on**, until the status light comes on.
 5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
 6. When the light **blinks steadily**, it is finished. Switch off and on again.
-7. *Setup → Firmware* should read **Caduceus 0.6.0**.
+7. *Setup → Firmware* should read **Caduceus 0.7.0**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
@@ -163,6 +165,21 @@ colours, for a cleaner JPEG.
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
 
+## New in 0.7.0
+
+**Pre-Capture** saves pictures from just before you press the shutter.
+- Open **Custom Menu B → Button Function**, pick a button, and choose **Pre-Capture**. Each press of that button turns it on or off. It is
+  off again after switching the camera on.
+- It works with the drive mode **Silent Sequential H**. In live view, a small sign with two arrows is green when Pre-Capture is
+  ready and amber when the current settings don't allow it. Red means it stopped because of an error.
+- **Half-press and hold** for a second or more. Nothing is saved yet. Let go, and nothing is saved at all.
+- **Press fully** to save. A quick press gave 9 pictures from before and 6 after on a real camera. While you hold the button down, it
+  keeps saving; it stops soon after you let go.
+- If the camera is still saving an earlier burst, you may get fewer pictures from before.
+
+Pre-Capture was tested on a real E-M10 IV in the test build 0.7.0L. Version 0.7.0 adds back *Sharpness Off* and *IR swap* from 0.6.0; this
+exact combination has only run in the emulator so far ([test checklist](port/docs/v0.7.0_checklist.md)).
+
 ## New in 0.6.0
 
 Version 0.6.0 is based on the original project's test version 0.5.2-rc2. It worked on a real E-M10 IV; its parts were not reported one by one.
@@ -199,7 +216,7 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Tested on a real camera:** version 0.5 passed its camera tests on an E-M10 IV
-  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, and some of their new
+  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, 0.7.0 itself is still to be tested, and some of their new
   options have only run in the emulator ([release notes](docs/RELEASE_NOTES.md)). Restoring the official firmware was tested earlier in
   the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.

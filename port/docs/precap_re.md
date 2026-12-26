@@ -166,3 +166,6 @@ The user saw about 5 frames from before and 6 after on 0.7.0J (camera) and asked
 **0.7.0L:** the user counted 6 before and 5 after (camera; build not named, most likely 0.7.0K, which is set to 7 + 4) and asked
 for 10 and 5. So one held frame probably looks like "after" to the user (guess). `PRECAP_N` = 11 and `PRECAP_AFTER` = 4 should
 then look like 10 + 5. Up to 12 frames are in the list for a moment; list size raised from 8 to 12. Emulator-only.
+
+**Result (camera, 0.7.0L, 2026-12-26):** 9 before and 6 after, accepted by the user. v0.7.0 uses the same numbers and adds back
+`--sharp-off` and `--ir-swap`, which the pre-capture test builds had left out.
