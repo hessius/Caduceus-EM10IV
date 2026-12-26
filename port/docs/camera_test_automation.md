@@ -78,7 +78,7 @@ ln -s ../../refs refs
 | Can our code run in its own task and write files? | Yes. Screenshot already does | `camera-tested` |
 | Can software press a button on E140? | **Unknown.** The emulator does it from outside. No function that posts a key has been proven. Leads: `appevent_get` `0x602d6f9c`, event poster `0x60cf4d1b` | `analysis/guess` |
 | Has anyone done this on a related camera? | Yes. [OMKit](https://github.com/necrostaz/omkit) (OM-5 Mark II) runs scripts from the card, with key presses, dials, checks and photos, and has a hands-free USB session. [om-usb](https://github.com/r-hg/om-usb) does it over USB on the E-P7. Both are Apache-2.0 | their documentation |
-| Can it shoot while connected as a USB drive or in MTP mode? | Probably not. Both projects had to work around this | their documentation; `analysis/guess` for E140 |
+| Can it shoot with the USB cable in? | Not with Sluta (Exit), which asks for the cable to be removed. Probably not as a USB drive or in MTP mode either; both projects had to work around this | `camera-tested` for Sluta; `analysis/guess` for the others |
 | Can our code see the USB cable? | Probably. `fw_key(0x400)` reads 1 with no cable | `camera-tested` without a cable only |
 | Does the USB cable power the camera? | **No.** It charges only while the camera is off | [Olympus manual](https://my.omsystem.com/consumer/manuals/cameras/E-M10_Mark_IV_MANUAL_EN.pdf), [FAQ](https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/products/em10m4/index.html) |
 | Can software turn the mode dial? | Assume no. Each run covers one dial position | `analysis/guess` |
@@ -112,9 +112,10 @@ One run is: Jesper switches on, the tests run, Jesper switches off, the camera c
 Ask Jesper to do this once, on whatever build is installed. The answers decide phase 4, so ask early and carry on with phase 1 while you wait.
 
 Already known (Jesper, 2026-12-26, `camera-tested`): switching on with the cable in shows a menu with "Spara, MTP, Sluta" (Swedish for Storage, MTP, Exit).
+Sluta doesn't allow shooting: the screen only says "USB-Kabel Bort" (remove the USB cable).
 
-1. Dial on P, cable in, switch on, choose **Sluta (Exit)**. Does live view appear, and can it take a photo with the cable still in? Does the same menu
-   appear if the cable is plugged in while the camera is already on?
+1. Dial on P, cable in, switch on, choose Sluta. When the text appears, pull the cable. Does live view appear by itself, or must the camera be restarted?
+   Then plug the cable in while the camera is on. Does the same menu appear?
 2. In the menu, find `USB Mode`. Which values are there? Can it be fixed to Storage?
 3. Choose Spara (Storage). Does the card appear in Finder? Eject it there, then unplug. Does the camera return to live view by itself, or restart?
 4. Plug in again without switching off. Does the card come back?
@@ -207,9 +208,13 @@ Then remove the hand. The idea depends on the phase 0 answers, and is unproven:
 3. The player starts when the cable goes, not only at power-on. It must first confirm that the card is mounted by the camera again.
 4. After a time limit, or a set time after the script should have ended, the Mac switches the port on, and the card returns with the results. Then it sends the "switch off" message and leaves the port on for charging.
 
-**Try Exit first.** If Exit gives normal shooting with the cable in (`analysis/guess`), no switchable hub is needed for the first version: Jesper chooses Storage, the Mac
-writes the script and ejects the card, and Jesper switches off, then on again and chooses Exit. The player runs, and Storage at the next start returns the results. The hub, or
-letting the player answer this menu itself, then only removes those hand steps.
+**Sluta doesn't allow shooting with the cable in** (`camera-tested`), and Storage and MTP probably don't either (`analysis/guess`). So the first version needs the cable pulled by hand, or the hub above. The hub works
+only if switching the port off looks like a pulled cable to the camera; check that before buying one.
+
+**Firmware alternative: ignore the cable while a test is waiting.** OMKit does something similar by forcing its camera's "charge only" choice; we saw no such choice in the E140 menu. On E140 the
+lead is the cable switch that `fw_key(0x400)` reads (`analysis/guess`). Find who posts and who reads it, and whether the USB menu can be skipped for one start when `PLAY.TXT` is
+present. The normal USB behaviour must return at the next start, and without a script nothing may change. If a short study (limit: 1 to 2 sessions) finds a small,
+safe change, prefer it to the hub. The "Investigate USB charging while on" work faces the same question, so check its findings first and don't duplicate it.
 
 The camera asks for a USB mode at each start, so the player may answer that one screen. If it restarts when unplugged, starting at power-on is enough.
 
@@ -218,10 +223,9 @@ The Mac does the checking, without an AI model in the loop:
 - Video: length, frame rate and a sound track that isn't silent (`ffprobe`).
 - Screenshots: compared with a saved reference, ignoring areas that change, such as the clock and battery. Only a failed comparison goes to an agent or to Jesper.
 
-**Later option, not needed for the first tests: a "Testing" entry in the USB menu** (Jesper's idea). It would start the player with the cable in, and could return to
-Storage by itself at the end. Our view: not worth doing first. A `PLAY.TXT` file on the card already says that a test should run, and Exit may already allow shooting.
-A new entry needs its own reverse engineering (the menu's list, text and what each choice does), none of which has been looked at on E140. Reconsider it if Exit
-doesn't allow shooting, or if choosing the mode by hand turns out to be a nuisance. Changing what Exit does while a script is waiting may be simpler than adding an entry.
+**Later option, not needed for the first tests: a "Testing" entry in the USB menu** (Jesper's idea). It would be a clear way to choose test mode. The hard part is the one above: making
+the camera shoot with the cable in. A menu entry can't work without that, and once it works, a waiting `PLAY.TXT` can trigger it with no menu change. So solve that first,
+then add the entry, or reuse Sluta, only if choosing by hand is useful. The menu's list, text and actions haven't been looked at on E140.
 
 A cheap extra is a webcam pointed at the camera's screen. It shows boot loops and hangs, where the camera can't report anything itself.
 
