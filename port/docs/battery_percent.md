@@ -7,7 +7,7 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
 - `0xa2715cc2` can't show charging: it has five steps and only falls.
 - Raw voltage: call `0x6005f444(1)`, or tap the stock 10 s check at `0x6005f680`. The scale is not calibrated on this camera.
 - The stock live-view battery panel has hidden "NN" / "100" text widgets. Hook B (number) plus edit C (un-hide) draws them (`emulator-only`, pixels seen). Hook B alone shows nothing.
-- Implemented: B, C, D and the sample routine (section 8, `emulator-only`). Missing: a way to hook A from resident code.
+- Implemented: B, C, D and the sample routine (section 8, `emulator-only`). Missing: the sample tap; section 9 specifies it (`0x6017430c`, no gate).
 - With stock USB behaviour the number can only be compared before and after charging: any cable replaces live view with the USB menu, and switching on
   stops charging (`camera-tested`, `usb_charging_phase2.md`).
 
@@ -49,7 +49,7 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
 ## 4. Design
 | Part | Site | Displaced | Resume | Free registers | Section / gate |
 |---|---|---|---|---|---|
-| A sample tap | `0x6005f680` | `82f8ca0200` (5 B: `mov d0,d2; asr 2,d2; clr d0`) | `0x6005f685` | d1, a0, a1; replay the three instructions | **wrong:** the site is resident (Sec 0), needs a resident gate (section 8) |
+| A sample tap | `0x6005f680` | `82f8ca0200` (5 B: `mov d0,d2; asr 2,d2; clr d0`) | `0x6005f685` | d1, a0, a1; replay the three instructions | **wrong:** the site is resident (Sec 0), would need a resident gate; use A2 (section 9) |
 | B percent supply | `0x60e96c7f` | `82fccc08e01c61` (7 B: `mov d0,d2; mov 0x611ce008,d0`) | `0x60e96c86` | d0, d1, a0, a1; keep d3; d2 = 0 when supplying | Sec 6 -> Sec 1 extension, no gate |
 
 - A: d0 = 10-bit counts. Keep only samples whose event byte `(a2)` is 0 (periodic). Median of 5, then a slow average, then store percent and raw counts in RAM.
@@ -133,11 +133,71 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
   (`SECTION-ORDER AUDIT FAIL: 0x6005f680 (sec 0) -> ... (sec 1)`). The gate has to be in resident code too: `btst 1,(0xa272e471)`, branch,
   jump, plus a stock fallback, about 21 B. No verified free room exists. (The USB charge logger branch makes such room at `0x600613fa`, 19 B, and uses it.)
 
+## 9. Where to take the sample: spec for hook A2 (replaces A at `0x6005f680`)
+Static findings are `analysis/guess`; lines marked `emulator-only` were run in om-emu on the stock image. Nothing here was seen on a camera.
+
+**Decision: option 2, a passive tap at `0x6017430c` (Sec 1).** It reads the value stock has just measured. No A/D call of our own, no wait, no resident hook, no gate.
+
+| Option | Verdict |
+|---|---|
+| 1. Call `0x6005f444(1)` from hook B | Works on paper, kept as fallback. Blocks the GUI task at least 7.5 ms, and forever if a request never completes |
+| 2. Tap `0x6017430c`, battery task, right after the stock sample | **Chosen.** Costs resolution: only the 8-bit value (10-bit >> 2) is left |
+| 3. Gate in resident code | Rejected: no verified room, and the site can run before Sec 1 is copied. `0x600613fa` belongs to the USB branch |
+
+### Why the tap works
+- The stock check brackets every sample with two power-event calls: `0x6005f665` (code 258) and `0x6005f713` (code 259) -> `0x6005f817` -> `call 0x6017430c` at `0x6005f824`.
+  So the resident battery code already enters Sec 1 here; hook and target are both Sec 1 (extension), which `section_gate` allows by its same-section rule (not built).
+- `0x6017430c` is shared (92 call patterns) and 259 is used by many of them, so the code alone is not enough. The return addresses on the stack identify the caller.
+- Stack at the tap (`emulator-only`: `0x6005f5af` run with the A/D call replaced by 854, events 0 and 1): `(4,sp)` = `0x6005f82b`, `(8,sp)` = `0x6005f718`,
+  `(18,sp)` u8 = `0xd5` = 854 >> 2, `(23,sp)` u8 = event byte. The 258 call has `(8,sp)` = `0x6005f66a`.
+- `0x6005f5af` skips both the sample and the 259 call together, so a match always means a fresh sample.
+
+### Hook A2
+| Site | Displaced | New | Resume | Section / gate |
+|---|---|---|---|---|
+| `0x6017430c` | `dd8dcffefff058` (7 B: `call 0x60161299,[d2,d3,a2,a3],88`) | `jmp` (5 B) + `cbcb` | `0x60174313` | Sec 1 -> Sec 1 extension, no gate |
+
+- At entry d0, d1, a0, a1 are arguments and d2, d3, a2, a3 belong to the caller: keep all eight. MDR and flags are free (the displaced `call` overwrites MDR; the function
+  returns with `ret` from the stack).
+```
+bp_tap:  cmp 259,d0 ; bne replay
+         add -20,sp ; save d0,d1,a0,a1 at (4..16,sp)
+         mov (24,sp),d0 ; cmp 0x6005f82b,d0 ; bne out
+         mov (28,sp),d0 ; cmp 0x6005f718,d0 ; bne out
+         movbu (43,sp),d1            ; event byte
+         movbu (38,sp),d0 ; asl 2,d0 ; 8 bit -> 10-bit scale
+         call bp_sample
+out:     restore d0,d1,a0,a1 ; add 20,sp
+replay:  call 0x60161299,[d2,d3,a2,a3],88 ; jmp 0x60174313
+```
+- Offsets after `add -20,sp` are the table values + 20. `call` writes `(0,sp)`, so leave that word unused.
+- `bp_sample` stays as it is: event 0 only, charger skip, median, average, curve. Its input now moves in steps of 4 counts (about 39 mV with the uncalibrated scale).
+- Raw mode then shows multiples of 4, in 10-bit scale. Say so in the feature text; do not present it as a 10-bit reading.
+- Stack: the battery task has only `0x400` B (task table `0x60038af4`). The tap adds about 60 B, but at a depth where stock goes on to use 88 + 184 B (`0x60161299` -> `0x60163de1`),
+  and it has returned before that starts. No new peak.
+- State is written by the battery task and read by the GUI task, single bytes and halfwords; magic is written last. As designed in section 8.
+- **Do not call the GUI refresh from this tap** (it runs with the battery semaphore held). The number updates when stock redraws the battery.
+- Remaining risk: the 10 s check has not been proven to run on a camera in live view. If it does not, no number shows and the picture stays stock.
+
+### Tests for the implementer
+1. Build; the section-order audit must pass without a new gate template. Check that no selected module edits `0x6017430c..0x60174316` (no hit today in `port/patches/` or release `edits.json`).
+2. om-emu: write `2c5603cbcb` at `0x6005f67b` and 100 at `0xa2715cc2`, call `0x6005f5af` with a0 = {u8 2, u8 event}. Event 0: count = 852. Event 1: state unchanged.
+   The isolated call ends in a kernel fault inside the stock event code, also on stock; read the state afterwards.
+3. A call to `0x6017430c` with d0 = 259 from any other address must leave the state alone and keep d0, d1, a0, a1 at `0x60161299`.
+
+### Fallback: option 1, if 8 bits prove too coarse
+- Context: B runs in a task with interrupts on (`emulator-only`: PSW `0xf00`, SP `0x61bfa2d8`, more than 12 KB below it never used). Stack is no problem.
+- Concurrency with the battery task is safe by design: each call takes its own event bit under a lock (`0xa2715cbc`), its own heap block and its own stack buffer. Requests go through a driver
+  queue of 8. Event flag 238 allows several waiting tasks (`emulator-only`: attribute byte `0x02` in its control block, tested at `0x600388fd`).
+- ABI: `call 0x6005f444,[d2,d3,a2,a3],60`, d0 = 1 -> d0 = count. Clobbers d0, d1, a0, a1, MDR, flags. At B only d0 (stock result) and d3 are live, d3 survives. `(0,sp)` is free there.
+- Danger: `0x6005f444` waits without time-out even when the driver rejects the request (unknown channel table or full queue). In the GUI task that is a frozen camera.
+  Guards needed before the call: `0xa2715d1c` != 0, `0xa2715d1d` == 1, `0xa2715fc8` != 0, `0xa2715fa2` < 4. They do not cover an A/D unit that never answers.
+- The median of 5 would need 3 redraws to move, so this option also needs another filter.
+
 ## Done / Next
-- Done: research (questions 1-4, edits C and D, refresh message); section 8.
-- Next: (1) fw-researcher: verified resident room (about 21 B) near the battery task, or another tap for A; also whether the site can run before Sec 1 is copied.
-  (2) Wire A: replay `mov d0,d2; asr 2,d2`, call `bp_sample` with d1 = `(a2)` (its `call` writes `(sp)` and MDR), `clr d0`.
-  (3) Raw camera build. (4) Curve and scale once two points are known.
+- Done: research (questions 1-4, edits C and D, refresh message); section 8; choice of the sample tap (section 9).
+- Next: (1) patch-implementer: hook A2 and its three tests as in section 9; correct the "NOT WIRED" notes in `patch.py` and `bp.s`.
+  (2) Raw camera build. (3) Curve and scale once two points are known.
 - Test: build two edit sets with the `v0.5.2-test16` module list plus the flags (`--film-entry art-mode --emit-edits ...`), then
   `OM_EMU_DIR=/home/user/om-emu node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json>`.
 - om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
