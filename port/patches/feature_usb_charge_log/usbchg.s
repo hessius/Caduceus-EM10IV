@@ -86,7 +86,7 @@
 _start:
 usbchg_tick:
     call uc_body,[d2,d3,a2,a3],36
-    ret  [],4
+    ret  [],8
 
 uc_body:
     add  -44,sp

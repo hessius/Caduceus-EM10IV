@@ -101,14 +101,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if len(call_blob) != 5:
         raise RuntimeError(f"feature_usb_charge_log: expected 5 B call at 0x60061194, got {len(call_blob)}")
 
-    # 2. In-place Section 0 READY-bit-8 gate at 0x600613fa (17 B + 2 nop = 19 B)
+    # 2. In-place Section 0 READY-bit-8 gate at 0x600613fa (17 B + 2 nop = 19 B; 0x60061426 adds -4 to sp -> ret [],8)
     gate_word = sg.gate_word(layout)
     gate_src = (
         ".am33_2\n.text\n.global _start\n_start:\n"
         f" btst 1,({gate_word:#x})\n"
         " beq 1f\n"
         " jmp E140_USBCHG_TICK\n"
-        "1: ret [],4\n"
+        "1: ret [],8\n"
         " nop\n"
         " nop\n"
     )
@@ -116,19 +116,22 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if len(gate_blob) != 19 or gate_blob[:7] != sg.gate_prefix(layout):
         raise RuntimeError(f"feature_usb_charge_log: bad sec0 gate ({len(gate_blob)} B, {gate_blob[:7].hex()})")
 
-    # 3. Stock 0x60061426 tick body with cmd {1,0} inlined, ending in branch to sec0 gate (31 B)
+    # 3. Stock 0x60061426 tick body with cmd {1,0} inlined at (4,sp) (never (0,sp): MN10300 call writes retPC at (0,sp)),
+    #    ending in branch to sec0 gate at 0x600613fa (29 B + 2 nop = 31 B)
     tick_src = (
         ".am33_2\n.text\n.global _start\n_start:\n"
+        " add -4,sp\n"
         " movbu (0xa2715d1e),d0\n"
         " cmp 1,d0\n"
         f" bne _start + ({SITE_GATE - SITE_TICK})\n"
-        " add -4,sp\n"
         " mov sp,a0\n"
+        " inc4 a0\n"
         " movhu d0,(a0)\n"
         f" call _start + ({0x60061324 - SITE_TICK}),[d2,a2],12\n"
-        " add 4,sp\n"
         f" call _start + ({0x600607FD - SITE_TICK}),[d2,d3],12\n"
         f" bra _start + ({SITE_GATE - SITE_TICK})\n"
+        " nop\n"
+        " nop\n"
     )
     tick_blob, _ = asm(tick_src, SITE_TICK, {}, audit=True)
     if len(tick_blob) != 31:
