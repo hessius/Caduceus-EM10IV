@@ -24,8 +24,8 @@ All 38 direct call sites lie in `0x6005fc78..0x600609a8`. Closing over their cal
 1. **State-machine handler tables** `0x600bb908..0x600bcec4` (abs32 literals only), walked by `0x600607fd` / `0x600606ef` /
    `0x60060797` / `0x60060770` / `0x60060714`. `0x600607fd` is called only from `0x60061435`.
 2. **BCHK message 10** (`0x600611a8` → `0x60060896` → `0x600600f0`).
-3. **Init** `0x60061398` (→ `0x60060829`, four writes: Control0 `0x39`=0x1000, Control1 `0x3C`=0x3A3, `0x4E`=0x1000, `0x15`=8344),
-   called once from the boot path at `0x60060f9c`. It first sends **message 7** to the BCHK queue with `sync_rpc` (waits for the reply),
+3. **Power-off** `0x60061398` (→ `0x60060829`, four writes: Control0 `0x39`=0x1000, Control1 `0x3C`=0x3A3, `0x4E`=0x1000, `0x15`=8344),
+   called only from the power-off routine `0x60060f2f` at `0x60060f9c` (see 2.1; this file first called it boot init, which was wrong). It first sends **message 7** to the BCHK queue with `sync_rpc` (waits for the reply),
    which clears `0xa2715d1e` (see below), then does its I2C writes from its own task.
 4. Debug shell `0x613c423a` (strings `"dbg flag : "`, `"state"`, called from the debug command table at `0x613c3800`). Not reached in
    normal use.
@@ -48,7 +48,7 @@ A read placed **inside `0x60061426`, on the `0xa2715d1e == 1` path, right after 
 every normal-use caller of `0x60060b88`'s shared state:
 
 - the state-machine handlers and message 10 run in `BCHK_MAIN` itself, so they are serialised with our reads;
-- the boot-time init (entry 3) first makes `BCHK_MAIN` process message 7 synchronously (clears `0xa2715d1e`), so from then on the
+- the power-off code (entry 3) first makes `BCHK_MAIN` process message 7 synchronously (clears `0xa2715d1e`), so from then on the
   tick path, and our reads with it, are skipped until something sets it to 1 again;
 - the debug shell is not reachable in normal use.
 
@@ -65,25 +65,53 @@ words with no read-to-clear behaviour (datasheet, `analysis/guess`: chip not ide
 
 ## 2. Answers from the code (step 2)
 
-- **Does the state machine tick while the camera is on?** It ticks whenever `BCHK_MAIN` gets no message for 1000 time units **and**
-  `0xa2715d1e == 1`. `0xa2715d1e` is cleared by message 7 (boot init `0x60061398`, `pwr standby enter` path at file `0x6143cb37`,
-  app `0x602d905b`) and by direct app writes, and set by message 6 (`pwr standby return`, file `0x6143cc85`), message 8 and direct app
-  writes. Nothing ties it to "camera off" alone, so static reading cannot say what its value is in each camera-on state. The log
-  records it in every sample (`en=`), which answers this on the camera.
-  (The `pwr standby` code at file `0x6143cxxx` runs from internal RAM: its `call` targets are off by `0x1a43c200`, i.e. it executes
-  at `0x47000xxx`.)
+- **Does the state machine tick while the camera is on?** By static reading, normally yes: see 2.1. The log records the enable byte in
+  every sample (`en=`), which settles it on the camera.
 - **How long is a tick?** The `queue_recv` timeout is 1000; with the usual ITRON millisecond time unit a tick is about 1 s, and longer
   when messages arrive (each message restarts the wait). The log stores the tick count and the stock time is not read, so the
   camera log will show real spacing only through sample count vs. wall-clock test duration.
 - **What does boot leave in the charger?** State-1/2 handler `0x6005fcfa` (table `0x600bb914`): `0x3E`=0 (min sys V), `0x14`=0 (charge
   current 0), `0x3F`=448, `0x3B`=448 (input limits), `0x15`=8344 (max sys V). Charger-off routine `0x600600f0` (message 10 and
-  `0x600600e3`): `0x3E`=0, `0x14`=0, `0x15`=0. Init `0x60060829` additionally writes Control0 `0x39`=0x1000 (bit 7 = 0, i.e. SMBus
+  `0x600600e3`): `0x3E`=0, `0x14`=0, `0x15`=0. `0x60060829` (power-off, not boot) writes Control0 `0x39`=0x1000 (bit 7 = 0, i.e. SMBus
   timeout **enabled** if the chip is ISL923x), Control1 `0x3C`=0x3A3, `0x4E`=0x1000.
 - **What is source type 4?** `0x60060aa5`: if `0x60116927(0x400)` is non-zero (the "no USB cable" key state, as
   `feature_screenshot`/`feature_selftest` use it) the type is 0. Otherwise `0x60023639` runs a USB PHY line-state detection
   (writes `0x98f20004`/`0x98f20040`, calls `0x60023710`) and `0x60060ada` maps its result: 0 or 2 → type 2, 1 → type 3, **3 → type 4**,
   else 0. Result 3 is most likely the BC1.2 "dedicated charging port" (D+/D− shorted: a wall adapter), so type 4 = wall adapter,
   types 2/3 = computer ports (`analysis/guess`; the camera test sheet checks this).
+
+### 2.1 The enable byte `0xa2715d1e` (follow-up, 2026-12-26)
+
+All `analysis/guess` (static reading) unless marked. The only instruction found that writes it is the setter `0x60061369`; these are all its call sites.
+
+| Site | Value | Context |
+|---|---|---|
+| `0x6006141e` in `0x6006140d` | 1 | Reached from `0x600612dc`, called at `0x601914ee` in boot task `Usr3` (`0x60191144`), after it has waited for sections 3 and 4 and started its tasks. Also BCHK message 8 |
+| `0x600611a0` | 1 / 0 | BCHK messages 6 / 7. Message 7 senders: power-off `0x60061398`, firmware update (`0x602d905b`, `api_firmup.c`), standby enter (file `0x6143cb37`). Message 6: standby return (file `0x6143cc85`) |
+| `0x602ace0f` | 0 | Still-capture sequence `0x602ac9b3` (entry in the capture table, literal at `0x60439c28`) |
+| `0x602ada55`, `0x602adce9` | 1 | Handlers `0x602ada1e` and `0x602adcce`, registered by that same function (`0x602aca1e`, `0x602aca78`, `0x602acaa7`) |
+| `0x602bdb14` | 0 | Half-press focus `RdyFcsRdy1` `0x602bda21` |
+| `0x602bdda8` | 1 | Handler `0x602bdd8f`, registered by that same function (`0x602bda40`) |
+
+- **Normal value with the camera on: 1.** Boot sets it, and the capture code pauses it and has its own handlers to set it again. Exactly when
+  those handlers fire was not traced, so a missed resume can't be excluded. Expect gaps in the log around half-press and exposure.
+- **`0x60061398` is power-off, not boot.** Its only caller is `0x60060f9c` in `0x60060f2f`, whose callers include the
+  "Power OFF" / "Power Reboot" function `0x601e6f4a`. The register values it writes are what power-off leaves in the chip.
+- **Why it reads 0 in om-emu: a harness limit.** `Usr3` waits for sections 3 and 4 before it reaches `0x601914ee`, but in om-emu READY
+  (`0xa272e470`) stays `0x00000001`, so those waits never finish (READY value `emulator-only`, the conclusion is inferred). When the byte is
+  set to 1 there, the stock tick stops at `0x6005fc6d`, a divide by a battery reading om-emu doesn't model (`emulator-only`).
+- **During stock charging it must be 1**, if stock charging is run by `0x600607fd` as the findings say: its only call is behind this check.
+
+### 2.2 Would the logger run and write while charging with the camera off?
+
+- **Runs: likely, when the camera is switched off with USB connected.** `executePowerOffSubAppStateMisc` (`0x60cef2eb`) then calls
+  `shutDownBeforeChargeStart` through `0x60cd5ffb` instead of the normal shutdown and enters the charging state. No CPU reset was found on
+  that path, so the sections, READY and our RAM buffer should survive. Connecting USB to a camera that is already off is a separate wake-up that was not traced.
+- **Writes: don't count on it.** The same code calls `changeMediaAutoMount(0)`. If the card is unmounted, `MEDIA_STATUS` is not `0xf000` and
+  samples stay in RAM (60 samples, 10 min). If it isn't, the write is attempted and may fail.
+- **Switch on before unplugging.** Leaving the charging state calls `stopCharging`, `changeMediaAutoMount(1)` and
+  `startBootAfterChargeStop` (`0x60cd60a6`); `0x60cf0aef` does this when the power lever is on. The buffer should then be written, unless that
+  restart clears RAM (not proven). Unplugging with the lever off may power the camera down and lose the samples.
 
 ## 3. Implementation (`--usb-charge-log`, step 3 + additions a & b)
 
@@ -191,16 +219,19 @@ Header: `# usbchg v1 ms ticks ca usb bat tmp perm en chg src st sub dp db if r14
   4. **File size cap:** pre-seeded 65,536 B file sets `capped=1`, zero bytes appended.
 - **Full emulator regression (`node port/scripts/test_em10iv_emu.mjs`):** `ALL PHASE 3 TESTS PASSED (emulator-only)` (exit code 0; double `--package-all` hash determinism + binary audit + all emulator stages).
 
-## 5. Camera test sheet (phase 1, max 8 steps)
+## 5. Camera test sheet (phase 1, 9 steps)
 
 Pre-flight: use a backed-up/spare SD card with an existing `EM10MOD/` folder and a stock battery below ~80% charge; delete any old
 `EM10MOD/USBCHG.TXT`. Keep the camera attended. (Phase 1 is **read-only** on the charger: it does not enable charging.)
 
-1. **On, no USB:** Switch the camera on in P mode (no cable). Wait ~30 s in live view (confirm normal operation; take one test shot if desired).
-2. **On, wall adapter:** While still on, plug in the USB wall adapter. Note what the screen shows (live view or a USB menu?) and wait ~30 s.
-3. **Unplug wall adapter:** Unplug the wall adapter while still on; wait ~15 s.
-4. **On, computer — USB menu:** Plug into a computer so the **"Spara, MTP, Sluta"** menu appears. Do not select anything; wait ~30 s.
-5. **Computer — Sluta:** Select **Sluta** (shows **"USB-Kabel Bort"**), wait ~30 s, then unplug the USB cable and wait ~15 s.
-6. **Computer — Spara:** Replug into the computer, select **Spara** (mass storage), wait ~30 s, safely eject the camera on the computer, unplug the cable, and wait ~15 s (lets the RAM buffer flush to `USBCHG.TXT`).
-7. **Computer — MTP:** Replug into the computer, select **MTP**, wait ~30 s, unplug the cable, and wait ~15 s (lets the RAM buffer flush).
-8. **Read log & verify card:** Switch the camera off, put the SD card in a reader, run a filesystem check, and save `EM10MOD/USBCHG.TXT` (confirming `en`, `src`, `ca`, `dp`, `db`, `if`, and all 11 charger registers `0x14..0x4E` — especially Control0 `0x39` bit 7 for SMBus timeout).
+1. **Baseline, charging while off:** With the camera on, plug in the wall adapter, then switch the camera **off**. Check that the charging
+   lamp is on and wait ~60 s. Switch the camera **on before unplugging**, wait ~30 s, then unplug. Note the lamp and what the screen shows.
+   (No rows from the 60 s means the samples were lost at the restart, see 2.2.)
+2. **On, no USB:** Switch the camera on in P mode (no cable). Wait ~30 s in live view (confirm normal operation; take one test shot if desired).
+3. **On, wall adapter:** While still on, plug in the USB wall adapter. Note what the screen shows (live view or a USB menu?) and wait ~30 s.
+4. **Unplug wall adapter:** Unplug the wall adapter while still on; wait ~15 s.
+5. **On, computer — USB menu:** Plug into a computer so the **"Spara, MTP, Sluta"** menu appears. Do not select anything; wait ~30 s.
+6. **Computer — Sluta:** Select **Sluta** (shows **"USB-Kabel Bort"**), wait ~30 s, then unplug the USB cable and wait ~15 s.
+7. **Computer — Spara:** Replug into the computer, select **Spara** (mass storage), wait ~30 s, safely eject the camera on the computer, unplug the cable, and wait ~15 s (lets the RAM buffer flush to `USBCHG.TXT`).
+8. **Computer — MTP:** Replug into the computer, select **MTP**, wait ~30 s, unplug the cable, and wait ~15 s (lets the RAM buffer flush).
+9. **Read log & verify card:** Switch the camera off, put the SD card in a reader, run a filesystem check, and save `EM10MOD/USBCHG.TXT` (confirming `en`, `src`, `ca`, `dp`, `db`, `if`, and all 11 charger registers `0x14..0x4E` — especially Control0 `0x39` bit 7 for SMBus timeout).
