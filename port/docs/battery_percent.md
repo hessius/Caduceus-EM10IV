@@ -97,7 +97,7 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
 ## 7. Spec for the implementer (`--battery-pct`, default off)
 | Edit | Site | Stock -> new | Notes |
 |---|---|---|---|
-| A tap | `0x6005f680` | `82f8ca0200` -> jump | section 4. Sec 1 code and state in the Sec 1 extension |
+| A2 tap | `0x6017430c` | `dd8dcffefff058` -> jump + 2 B filler | section 9 (replaces A at `0x6005f680`). Sec 1 code and state in the Sec 1 extension |
 | B supply | `0x60e96c7f` | `82fccc08e01c61` -> jump + 2 B filler | section 4 |
 | C un-hide | `0x60dc9e46` | `5c1000` -> `dff0a4` | rear screen only; the EVF function `0x60dcc8d0` has no unconditional hide (not run) |
 | D raw count | `0x60e96df9` | `c915` -> `cbcb` | raw sub-option only: values 100..999 then print as 3 digits |
