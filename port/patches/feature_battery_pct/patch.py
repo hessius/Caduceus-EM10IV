@@ -1,0 +1,92 @@
+"""feature_battery_pct (--battery-pct, off by default): battery percentage under the live-view battery icon.
+Spec: port/docs/battery_percent.md section 7. All of it is emulator-only / analysis/guess.
+
+Edits: B (0x60e96c7f, supply the battery record), C (0x60dc9e46, the digit updater no longer hides its own digits);
+feature_battery_pct_raw adds D (0x60e96df9) and makes B supply the raw A/D count. Code and curve in the Section 1
+extension (reloc1).
+
+NOT WIRED: the sample tap A (0x6005f680). The site is resident code (below 0x600d7800), so a jump from it into the
+Section 1 extension needs a section gate in resident code, and no such room is verified. Until then nothing calls
+bp_sample on a camera and the number never shows.
+"""
+from __future__ import annotations
+
+import struct
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+# Alignment slack of the main .bss below the lens context buffer 0xa2682d00; 0xa2682cd8..0xa2682ceb belong to other modules.
+STATE = 0xA2682CEC
+FIXED_RAM_RANGES = [(STATE, 0xA2682D00)]
+
+SITE_B, STOCK_B, RESUME_B = 0x60E96C7F, "82fccc08e01c61", 0x60E96C86
+SITE_C, STOCK_C, NEW_C = 0x60DC9E46, "5c1000", "dff0a4"
+
+# Generic 2-cell Li-ion curve, pack mV -> percent. UNCALIBRATED (analysis/guess), as is the scale below.
+UV_PER_COUNT = 9770                # E-M10 II lead, not measured on E140
+CURVE_MV = ((6600, 1), (6900, 5), (7150, 10), (7300, 20), (7400, 30), (7480, 40), (7580, 50), (7680, 60), (7800, 70),
+            (7950, 80), (8100, 90), (8300, 100))
+MIN_COUNT = 400                    # percent mode: below about 3.9 V is not a battery reading
+
+
+def percent_of_mv(mv: float) -> int:
+    if mv <= CURVE_MV[0][0]:
+        return CURVE_MV[0][1]
+    for (a, pa), (b, pb) in zip(CURVE_MV, CURVE_MV[1:]):
+        if mv <= b:
+            return round(pa + (pb - pa) * (mv - a) / (b - a))
+    return 100
+
+
+def curve_table() -> tuple[int, bytes]:
+    """(first count, percent per count) from the lowest to just below the highest curve point."""
+    lo = CURVE_MV[0][0] * 1000 // UV_PER_COUNT
+    hi = -(-CURVE_MV[-1][0] * 1000 // UV_PER_COUNT)
+    return lo, bytes(percent_of_mv(c * UV_PER_COUNT / 1000) for c in range(lo, hi))
+
+
+def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
+    alloc = helpers.get("reloc1")
+    if alloc is None:
+        raise RuntimeError("feature_battery_pct requires layout v2 with feature_sec1_ext")
+    base = int(cfg["stock"]["main_base"], 16)
+
+    def stock_at(addr: int, n: int) -> bytes:
+        return bytes(main_dec[addr - base:addr - base + n])
+
+    for site, want in ((SITE_B, STOCK_B), (SITE_C, STOCK_C)):
+        if stock_at(site, len(want) // 2).hex() != want:
+            raise RuntimeError(f"feature_battery_pct: stock bytes at {site:#x} are not {want}")
+
+    raw = "feature_battery_pct_raw" in helpers["selected_modules"]
+    lo, table = curve_table()
+    src = (HERE / "bp.s").read_text().replace("    BP_CURVE\n", "    .byte " + ",".join(map(str, table)) + "\n")
+    syms = {"BP_ST": STATE, "BP_MIN": 1 if raw else MIN_COUNT, "BP_LO": lo, "BP_N": len(table),
+            "ENABLE_BP_RAW": int(raw), "BP_RESUME": RESUME_B}
+    asm = helpers["assemble_asm"]
+    size = len(asm(src, alloc.start, syms, audit=False)[0])
+    at = alloc.allocate("feature_battery_pct", size, align=4)
+    blob, out = asm(src, at, syms, audit=False)
+    if len(blob) != size or stock_at(at, size) != b"\xff" * size:
+        raise RuntimeError("feature_battery_pct: placement is not stable or not erased flash")
+    code = blob[:out["bp_curve"] - at]
+    for audit in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
+        helpers[audit](code, at, "feature_battery_pct")
+
+    jump = b"\xdc" + struct.pack("<i", out["bp_supply"] - SITE_B) + b"\xcb\xcb"
+    edits = [
+        {"kind": "0x100", "addr": f"0x{at:08x}", "expect": "ff" * size, "new": blob.hex(),
+         "why": f"battery_pct: sample routine, record supply and curve ({size} B, Sec 1 ext{', raw count' if raw else ''})"},
+        {"kind": "0x100", "addr": f"0x{SITE_B:08x}", "expect": STOCK_B, "new": jump.hex(),
+         "why": "battery_pct B: live-view battery record supplied from our samples"},
+        {"kind": "0x100", "addr": f"0x{SITE_C:08x}", "expect": STOCK_C, "new": NEW_C,
+         "why": "battery_pct C: digit updater returns before its hide-all block"},
+    ]
+    return {
+        "name": "feature_battery_pct",
+        "edits": edits,
+        "allowlisted_sites": [(SITE_B, SITE_B + 7), (SITE_C, SITE_C + 3)],
+        "symbols": {"bp_sample": hex(out["bp_sample"]), "bp_supply": hex(out["bp_supply"]), "bp_state": hex(STATE)},
+        "metadata": {"battery_pct": {"bp_sample": hex(out["bp_sample"]), "state": hex(STATE), "raw": raw}},
+    }

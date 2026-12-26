@@ -1030,6 +1030,8 @@ RELEASE_FLAG_MODULES.update({
     "panapring": "feature_panapring",
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
+    "battery_pct": "feature_battery_pct",   # opt-in, not a variant key
+    "battery_pct_raw": "feature_battery_pct_raw",   # opt-in calibration, needs battery_pct
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1733,6 +1735,11 @@ def main():
     ap.add_argument("--screenshot", action="store_true",
                     help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--battery-pct", action="store_true",
+                    help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only; sample tap not wired yet")
+    ap.add_argument("--battery-pct-raw", action="store_true",
+                    help="With --battery-pct: show the raw A/D count instead of the percentage (calibration)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1834,8 +1841,11 @@ def main():
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
     if args.myset_save and not args.myset_recall:
         ap.error("--myset-save needs --myset-recall")
-    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
-    if rel_flags and not args.release:
+    if args.battery_pct_raw and not args.battery_pct:
+        ap.error("--battery-pct-raw needs --battery-pct")
+    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f, False)]
+    module_flags = ("battery_pct", "battery_pct_raw")   # these also work with a --module dev build
+    if rel_flags and not args.release and not (args.module and set(rel_flags) <= set(module_flags)):
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
                  "(--package-all builds caduceus_art_ux_sharp_off / caduceus_art_ux_tier1)")
 
@@ -1904,7 +1914,7 @@ def main():
     elif args.module:
         if args.no_art_thumbnails:
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
-        modules = args.module
+        modules = args.module + [RELEASE_FLAG_MODULES[f] for f in rel_flags]
     elif args.film_entry:
         target = FILM_ENTRY_TARGETS[args.film_entry]
         modules = list(TARGETS[target])
