@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "port/scripts"))
 import build_em10iv as b  # noqa: E402
 
-RELEASE_TAG = "v0.7.0"
+RELEASE_TAG = "v0.7.1"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
 CC_ENTRY, ART_ENTRY = "full-ux", "full-art"

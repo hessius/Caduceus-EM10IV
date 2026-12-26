@@ -169,3 +169,17 @@ then look like 10 + 5. Up to 12 frames are in the list for a moment; list size r
 
 **Result (camera, 0.7.0L, 2026-12-26):** 9 before and 6 after, accepted by the user. v0.7.0 uses the same numbers and adds back
 `--sharp-off` and `--ir-swap`, which the pre-capture test builds had left out.
+
+## 11. Live view stalled with a look on (0.7.0, fixed in 0.7.1)
+
+User report (camera, 0.7.0, 2026-12-26): with a look on (Velvia 50) and Pre-Capture on, a half-press stalled live view after about 1 second.
+
+**Cause (analysis, reproduced in the emulator with the camera's own allocator):** `0x603E92E2` sets the still memory mode
+(`0xA269FC78`: 0 normal, 1 ART, 2 high ISO). Table `0x60537B8C` = {0, 9, 3} buffers of the full-size pool are then set aside: bits in
+pool object `+0x58` (6 words), used bits in `+0x40`. The free count `+0x14` does **not** go down. The allocator refuses to hand
+out buffers that are set aside (`0x603EAE34`). So with a look only 11 of 20 are usable, and Pre-Capture held up to 11.
+
+**Fix:** `precap_pool_free()` takes the unused set-aside buffers off the free count and the list shrinks until 3 are left.
+Emulator-only: with two frames under way, 0.7.0 runs out after 9 frames in ART mode; 0.7.1 holds 6 there and never runs out in 40
+frames. Normal and high ISO still hold 11.
+**Result (camera, 0.7.1, 2026-12-26):** the user confirms that the problem is solved.

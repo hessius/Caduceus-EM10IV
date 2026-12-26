@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { openSession } = await import('./e140_session.mjs');
-const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.0/edits.json');
+const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.1/edits.json');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-precap-silent-'));
 const edits = JSON.parse(fs.readFileSync(EDITS_JSON, 'utf8')).edits;
 const hook = (a) => Buffer.from(edits.find((e) => e.addr.toLowerCase() === a).new, 'hex').readUInt32LE(0);
@@ -182,7 +182,56 @@ try {
   w(POOL0 + 20, le(free0).slice(0, 4));
   assert.equal(v.h, 6); assert.equal(v.fail, 0); assert.deepEqual(saved(), []);
   console.log('[PASS] Few free picture buffers: the list stops growing');
-  // 9. Letting go of a half-press: the camera must hear "full off" before "half off".
+  // 9. With an ART look the camera sets 9 of its 20 full-size buffers aside. Take real buffers from the camera's own
+  // allocator, two ahead of the frame that is done, as a running burst does: it must never run out.
+  const IMG = W + 0x1800, STUB = W + 0x1810;
+  // Calls fn from a little code of our own, so that fn gets the frame of `call fn,[mask],size`.
+  const via = (fn, regs, mask, size) => {
+    w(STUB, 'f8fef4' + 'dd' + le(fn - (STUB + 3)) + Buffer.from([mask, size]).toString('hex') + 'df000c');
+    return call(STUB, regs);
+  };
+  const alloc = () => {
+    w32(IMG, 0);
+    const c = via(0x603e86d4, { d0: 0, a0: IMG }, 0xf0, 48);
+    return parseInt(c.regs.d0, 16) & 0xffff ? 0 : u16(IMG);
+  };
+  const freed = (img) => via(0x603e87e0, { d0: img }, 0, 4);
+  for (const [mode, name] of [[0, 'no look'], [1, 'ART look'], [2, 'high ISO']]) {
+    for (let id = 1; id <= 25; id++) w(HANDLES + 24 * id, '00'.repeat(24));
+    via(0x603e92e2, { d0: mode }, 0x80, 24);
+    assert.equal(u16(0xa269fc78), mode);
+    reset(false);
+    const img = new Map(), ids = [], total = 40; let most = 0, ran = 0;
+    const take = (n) => {
+      const id = Array.from({ length: 25 }, (_, i) => i + 1).find((i) => !img.has(i));
+      const b = id && alloc();
+      if (!b) return false;
+      img.set(id, b); w(HANDLES + 24 * id, '0100' + le(b).slice(0, 4)); ids.push(id);
+      return true;
+    };
+    let ok = take() && take();
+    for (let n = 0; ok && n < total; n++) {
+      ok = take(); if (!ok) break;
+      const id = ids.shift();
+      w32(MSG + 0x1c, id);
+      call(CONT, { a0: SEQ, a1: MSG });
+      ran++;
+      // Buffers whose handle the patch gave back; the camera's take side then frees them.
+      for (const [i, b] of [...img]) if (!ids.includes(i) && !(u16(HANDLES + 24 * i) & 1)) {
+        if (u32(POOL0 + 64 + 4 * ((b & 0xff) - 1 >> 5)) >>> ((b & 0xff) - 1 & 31) & 1) freed(b);
+        img.delete(i);
+      }
+      most = Math.max(most, st().h);
+    }
+    console.log(`[INFO] ${name}: ${ran} of ${total} frames before running out, up to ${most} held, fail ${st().fail}`);
+    assert.ok(ok, `${name}: no free picture buffer after ${ran} frames, live view would stall`);
+    assert.equal(st().fail, 0); assert.deepEqual(saved(), []);
+    for (const b of img.values()) if (u32(POOL0 + 64) >>> ((b & 0xff) - 1) & 1) freed(b);
+  }
+  via(0x603e92e2, { d0: 0 }, 0x80, 24);
+  console.log('[PASS] 40 frames of half-press with no look, an ART look and high ISO: a buffer was always free');
+
+  // 10. Letting go of a half-press: the camera must hear "full off" before "half off".
   // Otherwise its last key event is "full off" and it stays half-pressed (play/menu dead).
   // Runs last: a direct call of the stock key sender upsets later direct calls in the emulator.
   // Post-event 0x600459C2 is replaced by: write d0 to LOG, return.

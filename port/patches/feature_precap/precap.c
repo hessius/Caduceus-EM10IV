@@ -358,7 +358,10 @@ static void precap_settle(uint32_t s)
 
 /*
  * Free picture buffers in the pool this frame came from (0x603E86D4 / 0x603EA1A3:
- * +20 = free, +24 = total). Read only; ~0 when it cannot be told.
+ * +20 = free, +24 = total). In the full-size pool the camera can set some aside:
+ * 9 of 20 with an ART look, 3 for high ISO (0x60537B8C, 0x603E92E2). Those still count
+ * as free there but are never handed out (0x603EAE34: +64 used, +88 set aside, 6 words
+ * each), so they are taken off here. Read only; ~0 when it cannot be told.
  */
 static uint32_t precap_pool_free(uint32_t id)
 {
@@ -371,7 +374,14 @@ static uint32_t precap_pool_free(uint32_t id)
 	if (!fovea_dram_ptr(p, 4))
 		return ~0u;
 	n = fovea_rd16(p + 20u);
-	return n <= fovea_rd16(p + 24u) ? n : ~0u;
+	if (n > fovea_rd16(p + 24u))
+		return ~0u;
+	if (fovea_rd32(p) != FW_IMG_POOL_SHARED)
+		return n;
+	for (uint32_t i = 0; i < 6u; i++)
+		for (uint32_t w = fovea_rd32(p + 88u + 4u * i) & ~fovea_rd32(p + 64u + 4u * i); w && n; w &= w - 1u)
+			n--;
+	return n;
 }
 
 /*
@@ -427,9 +437,18 @@ static void precap_cont_req_do(void *seq, void *msg)
 		return;
 	}
 	target = mode == PRECAP_M_CANCEL ? 0 : PRECAP_N;
-	if (target && precap.h > 1u && precap.h <= target &&
-	    (!fw_take_free() || precap_pool_free(id) < PRECAP_POOL_MIN))
-		target = precap.h - 1u;
+	if (target) {
+		uint32_t nfree = precap_pool_free(id), over = 0;
+
+		if (nfree < PRECAP_POOL_MIN)
+			over = PRECAP_POOL_MIN - nfree;
+		else if (!fw_take_free())
+			over = 1;
+		if (over && precap.h - over < target)
+			target = precap.h > over ? precap.h - over : 1u;
+		else if (over && precap.h <= over)
+			target = 1u;
+	}
 	precap_trim(s, mgr, target);
 }
 

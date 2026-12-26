@@ -19,8 +19,8 @@ const ROOT = path.resolve(path.dirname(ME), '../../..');
 const { omEmu } = await import('./om_emu.mjs');
 const { openSession } = await import('./e140_session.mjs');
 
-const DIST = path.join(ROOT, 'dist/v0.7.0');
-const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.0/edits.json');
+const DIST = path.join(ROOT, 'dist/v0.7.1');
+const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.1/edits.json');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-precap-emu-'));
 const CARD = path.join(TMP, 'card.bin');
 const FULL = path.join(TMP, 'full.bin');
@@ -53,7 +53,7 @@ if (!process.env.E140_EDITS && fs.existsSync(path.join(DIST, 'DCOLYMP/E1409999.B
     const [want, rel] = line.trim().split(/\s+/);
     assert.equal(sha256(fs.readFileSync(path.join(DIST, rel))), want, `SHA256 mismatch: ${rel}`);
   }
-  console.log('[PASS] SHA256SUMS verified for dist/v0.7.0');
+  console.log('[PASS] SHA256SUMS verified for dist/v0.7.1');
   const pkg = fs.readFileSync(path.join(DIST, 'DCOLYMP/E1409999.BIN'));
   const stock = fs.readFileSync(STOCK);
   assert.ok(pkg.length < stock.length);
@@ -139,7 +139,7 @@ try {
   }
   console.log(`[PASS] All 6 Sec 5 SeqBase vtable hooks match ${path.basename(EDITS_JSON)}`);
 
-  // 1b. When checking dist/v0.7.0, confirm Setup -> Firmware reports Caduceus 0.7.0
+  // 1b. When checking dist/v0.7.1, confirm Setup -> Firmware reports Caduceus 0.7.1
   if (!process.env.E140_EDITS && fs.existsSync(path.join(DIST, 'DCOLYMP/E1409999.BIN'))) {
     step('trace:0x6121bf00');
     for (const t of ['menu', 'down', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) {
@@ -148,11 +148,11 @@ try {
     const lbl = rd(0x6121bfb4, 9).toString('ascii');
     const ver = rd(0x6121bfa8, 12).toString('utf16le');
     assert.equal(lbl, 'Caduceus\0', `unexpected Body label ${JSON.stringify(lbl)}`);
-    assert.equal(ver, '0.7.0\0', `unexpected firmware version ${JSON.stringify(ver)}`);
+    assert.equal(ver, '0.7.1\0', `unexpected firmware version ${JSON.stringify(ver)}`);
     step('trace:off');
     step('s1');
     step('wait:600');
-    console.log('[PASS] Setup -> Firmware reports Caduceus 0.7.0');
+    console.log('[PASS] Setup -> Firmware reports Caduceus 0.7.1');
   }
 
   // 2. Bind Delete -> 0x7C0A Pre-Capture & switch to Silent Sequential H

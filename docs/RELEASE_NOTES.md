@@ -1,6 +1,20 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.7.1 — Pre-Capture works with looks
+
+> **Status:** works on an E-M10 IV (`camera-tested` 2026-12-26: the user reports that it solves the problem below; single checks were not reported). The
+> release image `DCOLYMP/E1409999.BIN` = `d1cc8cab…`. Checklist: `port/docs/v0.7.1_checklist.md`.
+> Build: `--release v0.7.1 --film-entry full-ux --fw-version 0.7.1 --sharp-off --ir-swap --lens-corr --screenshot --small-target --precap`.
+> Firmware screen: Caduceus 0.7.1.
+
+- **Fixed:** with a look or Art filter on, live view stopped about 1 second into a Pre-Capture half-press. The camera has less picture memory
+  free there; Pre-Capture now keeps fewer pictures (about 5 from before the press; that number is `emulator-only`)
+  ([details](../port/docs/precap_re.md)).
+- Otherwise the same as v0.7.0.
+
 ## v0.7.0 — Pre-Capture
+
+> **Do not use:** live view stops when Pre-Capture is used with a look or Art filter. Use v0.7.1.
 
 > **Status:** Pre-Capture is `camera-tested` in test build 0.7.0L (user, 2026-12-26: 9 pictures before and 6 after with a quick press). v0.7.0 is that build plus
 > *Sharpness Off* and *IR swap* from v0.6.0; **this exact build is `emulator-only`** until it has been flashed. The release image

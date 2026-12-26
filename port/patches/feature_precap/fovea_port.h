@@ -39,6 +39,7 @@
 #define FW_TAKE_HANDLES         0x6223D038u
 #define FW_IMG_POOL_TABLE       0x60537B94u	/* 90 x {id, pool object *} */
 #define FW_IMG_POOLS            90u
+#define FW_IMG_POOL_SHARED      0x605381DCu	/* class of the full-size pool */
 #define FW_TAKE_DRIVE           0x6223D974u
 #define FW_TAKE_SHOCK           0x6223DAE8u
 #define FW_LV_MOVIE_STAT        0x61FA74FCu
