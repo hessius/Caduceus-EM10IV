@@ -1,50 +1,77 @@
 # Battery percentage in live view (E140 v1.1): design research
 
-Status: research in progress, no patch. Labels: `camera-tested` / `emulator-only` / `analysis/guess`.
-Everything here is `analysis/guess` (static disassembly of the stock 0x100 image) unless marked otherwise.
-Leads only (Rules 6-7): `caduceus-em10ii` `feature_osd` (E120). No E120 address is used here.
+No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Anything without a label is `analysis/guess`
+(disassembly of the stock 0x100 image). The E-M10 II feature (`caduceus-em10ii`, `feature_osd`) was a lead only; no E120 address is used.
 
-## 1. `0xa2715cc2` is a stepped, falling-only level, not a percentage
-- Values written: 100, 60, 30, 5, 1 (`0x6005faa8`: 8-bit battery reading against 4 thresholds), 0 = "not read yet" (`0x6005f71d`).
-- Writer `0x6005fb48`: stores the new level only when it is LOWER than the old one, or the old one is 0. It never rises
-  until reset by `0x6005f71d` (task init). It is saved in / restored from property key 4978 (`0x6005f745`, `0x6005f727`).
-- So the "100" in every row of the charge log (`camera-tested` log, usb_charging_phase2.md) only says "above the first
-  threshold at start, and not seen below since". **It cannot show charging.**
+## Summary
+- `0xa2715cc2` can't show charging: it has five steps and only falls.
+- Raw voltage: call `0x6005f444(1)`, or tap the stock 10 s check at `0x6005f680`. The scale is not calibrated on this camera.
+- The stock live-view battery panel already has hidden "NN%" / "100%" text widgets. One hook that supplies a number makes stock code fill them (`emulator-only`). Pixels were not seen.
+- With stock USB behaviour the number can only be compared before and after charging: any cable replaces live view with the USB menu, and switching on
+  stops charging (`camera-tested`, `usb_charging_phase2.md`).
 
-## 2. Raw reading
-- `0x6005f444(d0 = channel)`: 5 A/D samples 1500 us apart, first dropped, mean of 4 returned (10-bit; callers `asr 2` to 8 bit).
-  Channel 1 = battery voltage, 4 = battery temperature, 6 = its reference.
-- Periodic check: task `0x60061217`, every 10 s (states 1-4) or 2 s (state 5), -> `0x6005f5af`, reads channel 1 at `0x6005f67b`.
-  The result stays on the stack; there is no global raw voltage as on E120.
+## 1. `0xa2715cc2`: stepped, falling-only level
+- Values: 100, 60, 30, 5, 1 (`0x6005faa8`: 8-bit reading against 4 thresholds), and 0 = not read yet (`0x6005f71d`).
+- Writer `0x6005fb48` stores a new level only when it is lower than the old one or the old one is 0. Event `0x040A0081` is posted with it.
+- Other writers: `0x6005f71d` (0 at task init), `0x6005f727` (restore from property 4978), `0x6005f745` (used with 0 when charging is stopped, `0x60060a0c(0)`).
+- So 100 in every log row (`camera-tested` reading) only means "above the first threshold when first read, not seen below it since".
+
+## 2. Raw pack voltage
+- `0x6005f444(d0 = channel)` -> d0: 5 A/D samples 1500 us apart, first dropped, mean of 4. Frame `[d2,d3,a2,a3],60`. Channel table `0x600bb43c`.
+  Channel 1 = pack voltage (stock debug command "vbat", `0x613c38d5`, prints it as VBAT16, and >>2 as VBAT8), 4 = battery temperature, 6 = its reference.
+  It allocates memory and waits on an event flag without time-out: task context only, never from an interrupt or with interrupts locked.
+- No global holds the raw value. `0xa2715cc1` is an 8-bit start-up copy (`0x6005f769`).
+- Periodic check: task `0x60061217`, delay argument 10 x 1000 in states 1-4, 2 x 1000 in state 5 (taken as ms: 10 s / 2 s). Needs state `0xa2715d1c` != 0 and
+  enable `0xa2715d1d` == 1. Chain: `0x60061324` -> `0x6005f5af`, sample at `0x6005f67b`. Extra checks at record and AF events use the same path with another event byte.
+- The sample is skipped when the source `0xa2715d20` is 256 (AC). The periodic path always sets 512 (battery) (`0x600614c8`), and only a debug command was seen
+  setting anything else, so a USB cable should not stop sampling. Not checked on a camera.
+- Counts to volts: **not known for E140.** Lead only: 9.77 mV per 10-bit count on E120 would put the default E140 8-bit thresholds 0xBE/0xB7 at 7.43/7.15 V and
+  8344 mV at 854 counts, which is plausible. Needs a multimeter reading at two charge levels.
+- om-emu does not run the battery task (state 0, no hit on `0x6005f444` in 12 s, `emulator-only`): the voltage side can only be tested on a camera.
+- Charge state `0xa2715d02` read 3 in stock-charging rows and 2 otherwise (`camera-tested` readings). It means the charger is enabled, not that current flows.
+
+## 3. The stock icon and its hidden digits
+- Info windows: slots at RAM `0x61fc43fc + 8*slot` {window, u16 id}, dispatcher at `0x60e943c7`. In om-emu live view only slot 0 is filled (`emulator-only`): panel
+  `GCWnd_Battery_Card`, update handler `0x60dca7f6`, child getter `0x60dc911a(a0 panel, d0 id)`, 27 children at `panel+792+4*id`, widget table RAM `0x61fc09ec` (id 0).
+- Icons: id 1 (2,5 39x15) and id 10 (2,3 39x14). Digits: id 11 "NN" (2,20 26x22) + id 19 "%" (28,20 13x22); id 12 "100" (2,20 39x22) + id 20 "%" (41,20).
+  The nearest live-view items start at x 77 (top row) and y 56 (left column), so there is no overlap.
+- Digit updater `0x60dc94e6` works on a copy of GUI topic 0 at `panel+904` (38 B): byte 0 status, +12 "100", +18 "NN", +22/+28 minutes (UTF-16; shown when nonzero).
+- `0x60e96b79` (`guiUtility::Update_Percent_Minute_Battery_Value`) fills topic 0. It gets a record {u8 status, +2 u16 percent, +4 u16 minutes} at `(120,sp)`
+  from the virtual call at `0x60e96c7d`; d0 = 0 and status 2 are needed. Power type 3 (AC) blanks the digits.
+  Still mode shows percent. In movie mode sid 1103 chooses: 0 percent, 1 minutes (then nothing would show).
+- Result code at `0x60e96f4f` 0..5 -> status 6, 2, 3, 7, 4, 5; status 4 also blanks the digits.
+- Icon show/hide: `0x60dc9edf` / `0x60dca157`. When status is 2 a 10 s GUI timer (702) starts. The exact hide rule was not traced, nor whether the digits stay when the icon goes.
+- The EVF panel (`0x60dce019`, digits `0x60dcc8d0`) reads the same topic, so the EVF should follow. Not run.
+- **`emulator-only` proof:** with 64 and 100 poked in at `0x60e96c7f` and `0x60e96b79` called, after a menu round trip the stock handler set widget 11 = "64", 19 = "%",
+  or 12 = "100", 20 = "%", and asked for them to be visible. **The om-emu picture did not change** (frames identical), so drawing, colour and position are not proven.
+
+## 4. Design
+| Part | Site | Displaced | Resume | Free registers | Section / gate |
+|---|---|---|---|---|---|
+| A sample tap | `0x6005f680` | `82f8ca0200` (5 B: `mov d0,d2; asr 2,d2; clr d0`) | `0x6005f685` | d1, a0, a1; replay the three instructions | Sec 1 -> Sec 1 extension, no gate |
+| B percent supply | `0x60e96c7f` | `82fccc08e01c61` (7 B: `mov d0,d2; mov 0x611ce008,d0`) | `0x60e96c86` | d0, d1, a0, a1; keep d3; d2 = 0 when supplying | Sec 6 -> Sec 1 extension, no gate |
+
+- A: d0 = 10-bit counts. Keep only samples whose event byte `(a2)` is 0 (periodic). Median of 5, then a slow average, then store percent and raw counts in RAM.
+- B: with a valid percent write `(120,sp)` = 2, `(122,sp)` = 1..100, `(124,sp)` = 0, d2 = 0. Without one replay stock only: 100 % stock display.
+- Refresh is **open**: `0x60e96b79` runs on screen entry and battery events, not on a proven timer. First idea: when the shown percent changes, A posts the stock level event
+  the way `0x6005fb5b` does (`0x600459c2(d0 0x040A0081, d1 level, a0 0)`). Whether the GUI reacts to an unchanged level is not traced.
+- Size estimate: 450-600 B code and curve, about 24 B RAM (not in the image; must be write-probed first).
+- Space: `reloc1` = `0x60211000..0x60220800` (63,488 B). `v0.5.2-test16` uses 16,669 B, highest byte `0x60215148`. Needs `feature_sec1_ext`.
+- Conflicts: none of the 848 edits in `v0.5.2-test16` touch `0x6005f440..0x6005fbb0`, `0x60e96b70..0x60e97023`, `0x60dc9100..0x60dca920` or the widget records.
+  The USB logger/charging branch was not compared.
+
+## 5. Can it show that the battery is charging?
+- Voltage under charge is pushed up by the charge current, so a percentage read while charging is too high at once. A jump is not proof; a steady rise at the same load is.
+- With stock USB behaviour: read it, switch off, charge 15-20 min, unplug, wait a minute in live view, read again.
+- Cheaper fallback that answers the question better: add the raw count `0x6005f444(1)` as a column in the USB logger. No UI, no curve, no calibration needed.
+  Compare rows with charge state 3 over time, and rows before and after.
+
+## Refuted
+- Live-view panel widget 14 is not the battery icon but the 624x120 warning background (`0x60d9aa09`).
+- The 8-child panel (`0x60dce234`, icon record `0x610f7594`, same place as the E120 sign) is slot 2, which was empty in live view in om-emu.
 
 ## Done / Next
-- Done: 1; first half of 2. Next: other callers, power-source gate `0xa2715d20`, count scale, icon, space.
-
-Notes (turn 9): debug shell command "vbat" (`0x613c38c1`) prints `0x6005f444(1)` as "VBAT16" and >>2 as "VBAT8": confirms channel 1.
-Level is cleared to 0 when charging stops (`0x60060a0c(0)` -> `0x6005f745(0)`), so only then can it rise.
-Power source `0xa2715d20` is always set to 512 (battery) by the periodic path (`0x600614c8`); USB does not switch it to 256 (AC).
-Possible sample hook: `0x6005f680` `82 f8ca02 00` (5 B; resume `0x6005f685`), runs in the battery task, no new task needed.
-GUI strings to follow: `Rec_Info_Viewer::Battery` `0x61170fc4`, `GCPanel_Battery_Info` `0x60fc260c..0x60fc2740`,
-`guiUtility::Update_Percent_Minute_Battery_Value` `0x611cdfbd`, `EVT_GUI_TIM_10S_BATTERY`.
-
-## 3. Icon (turn 13 notes; CORRECTED at turn 16: widget 14 is NOT the battery icon but the 624x120 warning background at 8,304)
-- Live-view panel = 194-widget panel (getter `0x60d97ecd(a0 panel, d0 id)`, table RAM `0x61fb9750` = flash `0x60260a10`, already known from photo_borders_lv.md).
-- `GCPnl_Rec::UpdateWarningBaseBattery` body `0x60d9aa09` (own string `0x6107a0e2`), a0 = panel, record `panel+1584`: battery = **widget 14**;
-  `0x60e77f3c` returns the state (0 = hide), `gui_set_visible(14, 0/1)`, `gui_select_icon(14, state-2)`, `0x60e776ea` sets position. Widget 150 is hidden in one case (`panel+1790`==55).
-  Callers `0x60d984f0`, `0x60d98b0a`, `0x60d9ae8a`. Epilogue `0x60d9aabd` `ret [d2,d3,a2,a3],240`.
-- Real battery icon (turn 18): widget record `0x610f7594`, rect (8,11) 35x16, images `0x3a 0x3b 0x3c`, table slot flash `0x60267ef4`
-  (RAM `0x61fc0c34` if the same copy offset as the live-view table applies). Same place and size as the E120 sign (lead), separate overlay panel.
-- Overlay panel (turn 20): 8 children, getter `0x60dce21f(a0 panel, d0 id<9)`, children at `panel+792+4*id`, creator `0x60dce234` (widget table RAM `0x61fc0c28`);
-  battery = id 3, pointer cached at `panel+940`; id 4 (46,5 26x22) cached at `panel+944`. Creator walks ids 1..8 (`cmp 9` at `0x60dce31f`).
-  Text setter `0x60d480fe(a0 widget, a1 UTF-16)`, printf-like formatter `0x60d18a33` (lead: existing callers `0x60d602c1..`).
-- Battery status for the GUI = GUI topic 0, 38 bytes (getter `0x60cfa5ef(d0 topic, a0 dst, d1 size)`), byte 0 = status (0 hidden, 2, 3, 7 = levels, 4/5 = blinking empty);
-  built by `Rec_Info_Viewer::Battery` (`0x60e2164x..0x60e21848`, publishes with `0x60cfa607(0, ..38)`). EVF-panel consumer: `GCWnd_EVF_OM::UpdateBattery` `0x60dcb265`.
-- om-emu (E140 stock, `emulator-only`): the battery task does not run (state `0xa2715d1c` = 0, level 0, no hit on `0x6005f444` in 12 s of live view). The voltage side can only be tested on a camera; the drawing can be tested in om-emu.
-- Info windows live in slots at RAM `0x61fc43fc + 8*slot` {window, u16 id}; dispatcher `0x60e943c7`: slot 0 -> `0x60dca7f6` (`GCWnd_Battery_Card`), slot 1 -> `0x60dce019` (`GCWnd_EVF_OM`), slot 2 -> `0x60dce374..` (panel above).
-  In om-emu in live view (`emulator-only`) only slot 0 is filled (window `0x6243e288`, id 5): the live TFT battery icon belongs to `GCWnd_Battery_Card`, whose
-  widget table (flash `0x60267cb0..`) has the icon (2,5 39x15, images `0x13de..`) AND stock number widgets (2,20 26x22 ...). Better target than drawing our own.
-- **Key find (turn 29):** the live-view battery panel ships complete with stock percentage digits. `GCWnd_Battery_Card` (panel getter `0x60dc911a`, 27 widgets, all created in om-emu, `emulator-only`):
-  1 icon, 11..18 two/three-digit numbers, 22..25 suffix. Updater `0x60dc94e6` (a0 panel, topic-0 copy at `panel+904`), text set by `0x60d43280(a0 widget, a1 UTF-16)`.
-  Topic 0 strings: +12 "100", +18 "NN", +22 minutes 3-digit, +28 minutes 2-digit; nonzero = shown. They are filled by `guiUtility::Update_Percent_Minute_Battery_Value` body `0x60e96b79`
-  from the record at `(120,sp)` {u8 status, +2 u16 percent, +4 u16 minutes}, returned by virtual call `0x60e96c7d`, d0 = 0 ok, status must be 2.
-  So the design is: supply that record, let stock code draw it.
+- Done: questions 1-4 by disassembly; text path in om-emu.
+- Next: (1) raw count column in the USB logger and two multimeter points; (2) find why om-emu shows no digits (visible flag, palette or layer of slot 0);
+  (3) trace the refresh event; (4) find and write-probe 24 B RAM; (5) then patch A + B, off by default.
+- om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/fetch-fw.mjs --model E140`, then `emu/bin/session.mjs --model E140 TOKENS`.
