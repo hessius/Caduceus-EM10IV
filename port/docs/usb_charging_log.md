@@ -84,3 +84,123 @@ words with no read-to-clear behaviour (datasheet, `analysis/guess`: chip not ide
   (writes `0x98f20004`/`0x98f20040`, calls `0x60023710`) and `0x60060ada` maps its result: 0 or 2 → type 2, 1 → type 3, **3 → type 4**,
   else 0. Result 3 is most likely the BC1.2 "dedicated charging port" (D+/D− shorted: a wall adapter), so type 4 = wall adapter,
   types 2/3 = computer ports (`analysis/guess`; the camera test sheet checks this).
+
+## 3. Implementation (`--usb-charge-log`, step 3 + additions a & b)
+
+Patch folder: `port/patches/feature_usb_charge_log/` (`patch.py`, `usbchg.s`). Opt-in build flag `--usb-charge-log`, **off by default**
+in every release; requires layout `v2` and `feature_sec1_ext`. Strictly read-only on charger hardware: `0x60060b88` is called only with
+`d0=2` (read), `a0=19`, and only when `0xa2715d1e == 1`; `0xa2715d00` is never written and no start/stop charging function is called.
+
+### 3.1 Camera fact (addition a) & independence from live view
+
+- `camera-tested` (Jesper): when switched on and connected to a computer, the E-M10 IV shows a menu **"Spara, MTP, Sluta"**.
+  Choosing **Sluta** shows only **"USB-Kabel Bort"** (remove the USB cable), with no live view or shooting. Spara, MTP and a wall
+  adapter are untested.
+- Because our hook runs inside `BCHK_MAIN` (`0x600610cb`), not in live view or `appevent`, it keeps sampling during the USB menu,
+  on "USB-Kabel Bort", during Spara/MTP (buffered in RAM), and on a wall adapter.
+
+### 3.2 Hook site, section & space used, and load-order argument (Hard Rule 5)
+
+All three stock edits live in **Section 0** (resident from reset, `< 0x600D7800`, registered in `port/config/e140.json` under
+`usb_charge_log_sites` with `"only_with": "feature_usb_charge_log"`):
+
+| Address | Size | Stock | Patched (`analysis/guess`, verified with `fw.py dis`) |
+|---|---:|---|---|
+| `0x60061194` | 5 B | `call 0x6006143d,[],4` | `call 0x6006140d,[],8` (sole caller of the 8 B wrapper `0x6006143d`, 0 abs32 refs; frees `0x6006143d..0x60061445`) |
+| `0x600613fa` | 19 B | single-caller helper `{1,0}` (sole caller `0x60061430`, 0 abs32 refs) | **In-place Section 0 gate (`sec0_gate`)**: `btst 1,(0xa272e471); beq 1f; jmp usbchg_tick; 1: ret [],8; nop; nop` |
+| `0x60061426` | 31 B | `0x60061426..0x60061445` (tick + dead wrapper `0x6006143d`) | `add -4,sp`; stock `en==1` check; cmd `{1,0}` inlined at `(4,sp)` (not `(0,sp)`: MN10300 `call` writes return PC to `(0,sp)`) -> `call 0x60061324,[d2,a2],12`; `call 0x600607fd,[d2,d3],12`; `bra 0x600613fa` |
+
+`0x6006140d` stays untouched at its stock address.
+
+- **Load-order argument (Hard Rule 5, `analysis/guess`):** `BCHK_MAIN` is started at `0x60044c52`, *before* `Usr1` (`0x60045202`)
+  copies Section 1. Therefore the hook must never jump into any loaded section ungated. Our gate at `0x600613fa` sits in Section 0
+  (resident from reset) and tests **READY bit 8** (`btst 1,(0xa272e471)`, set by `wait_section_loaded` only after all 9 sections 1..9
+  are copied and constructed). While bit 8 is clear, `sec0_gate` returns immediately (`ret [],8`) with zero references outside Section 0.
+  Once bit 8 is set, Section 1 ext (`usbchg_tick`), Section 4 (`fopen`/`fwrite`/`fclose`/`fseek`/`ftell`), Section 5
+  (`MEDIA_STATUS`/DevLink) and Section 6 (`CA_STATE`) are all present and constructed.
+- **Space used:** **55 B** in-place in Section 0 + **1,288 B** read-only code/strings in the **Section 1 extension** (`reloc1`,
+  `0x60211000..0x60220800`; placed at `0x60215150` on the `v0.5.2-test16` stack, `0x60213f30` on `v0.5.2` defaults). 0 B in
+  inter-section gaps; 0 image stores; 0 `clr aN`.
+- **RAM workspace:** 4-byte heap pointer `USBCHG_STP` at `0xa2682ce0` (main `.bss` alignment slack below lens context buffer
+  `0xa2682d00`, cleared to 0 by `hw_fill_zero` at boot; 0 stock u32 literals across `0x{2,6,8,a}2682ce0` (`analysis/guess`); write-probed
+  untouched in `om-emu`, `emulator-only`). On the first tick after READY, `malloc(4096)` (Class 2) allocates a single persistent block:
+  64 B header (`magic='UCHG'`) + 60 × 56 B = 3,360 B bounded ring buffer (10 min at 10 s/sample; oldest dropped if full) + 512 B line
+  scratch buffer. Peak `BCHK_MAIN` stack usage stays well inside its `0x500` (1,280 B) stack because `fopen`/`fwrite`/`fclose`/`fseek`/`ftell`
+  proxy via `sync_rpc` (`0x60054b33`, 72 B frame) to the file server queue `0x60040cf2` (`analysis/guess`).
+
+### 3.3 Card-mount safety during Spara / MTP (addition b)
+
+Before every `fopen`, `uc_dev_state` performs lock-free reads of two stock subsystems (`analysis/guess` from E140 disassembly, not yet
+`camera-tested`; bitmask logic verified in `om-emu` by poking the fields, `emulator-only`):
+
+1. **`MEDIA_STATUS` (`*(u32*)0x61fa9020`)**: written by `mount_set` (`0x6077d277`); `0xf000` = SD mounted `OK`. Bit 0 of `db` is set
+   whenever `MEDIA_STATUS != 0xf000`.
+2. **DevLink singleton (`*(u32*)0x61fa90a8` -> `0x622ca890`, sub-object `+16` = `0x622ca8a0`)**: instantiated by `0x60783377`
+   (constructor `0x607833dc`) from `startCheckUsbSelectSeting` (`0x60cd62e0` -> `disconnect` `0x60ccca2c`) and `startPc` (`0x60cd6441`
+   -> `connect` `0x6078387c`). When `0x61fa90a8 != 0`, `uc_dev_state` checks all 7 activity fields:
+   - `db` bit 1: `*(u16*)0x622ca8ba` (`+26` active protocol) `!= 0xffff` (`0`=Storage/Spara, `4`=MTP, `5`=PC Link, `1`=Print, `6`=PCM; set at `0x607847ec`, cleared to `0xffff` at `0x607845ab`)
+   - `db` bit 2: `*(u16*)0x622ca8cc` (`+44` transition state) `!= 0` (set to `1` immediately on `connect` at `0x607839fe`)
+   - `db` bit 3: `*(u32*)0x622ca8c0` (`+32` `isConnected`, getter `0x607835af`) `!= 0`
+   - `db` bit 4: `*(u32*)0x622ca8c4` (`+36` SD unmounted for USB, cleared only after `"USB: Remount"` in `0x607846fe`) `!= 0`
+   - `db` bit 5: `*(u16*)0x622ca8d4` (`+52` connect FSM step) `!= 0`
+   - `db` bit 6: `*(u32*)0x622ca8dc` (`+60` `Mount_USB_Strage` handle, set at `0x60784996`) `!= 0`
+   - `db` bit 7: `*(u32*)0x622ca8f4` (`+84` USB driver active flag, set at `0x60784841`) `!= 0`
+
+**Evidence & scope:**
+- On the **"Spara, MTP, Sluta"** menu (`startCheckUsbSelectSeting` calls `disconnect`) and on **"USB-Kabel Bort"** (`startWaitUsbDisconnect`
+  `0x60cd6565` never calls `connect`), all 7 DevLink fields are idle and `MEDIA_STATUS == 0xf000`, so `db == 0` and logging writes normally.
+- On **Spara** (`proto=0`) or **MTP** (`proto=4`), `connect` (`0x6078387c`) sets `trans=1`, `proto`, `isConnected`, and unmounts SD
+  (for every protocol except Print=1, `0x6078395e`). Even if MTP kept `MEDIA_STATUS == 0xf000`, `db` is still non-zero from `proto/isConnected`.
+  While `db != 0`, **zero SD I/O occurs**; samples stay in the 60-slot RAM ring buffer and are flushed (up to 8 lines/tick) only after USB
+  disconnects and `"USB: Remount"` returns `db == 0`.
+- **Caveat:** this detection rests purely on static E140 disassembly (`analysis/guess`) + mocked-RAM `om-emu` testing (`emulator-only`).
+  If real hardware takes an unexpected path into USB Storage/MTP without going through `0x6078387c`, `MEDIA_STATUS != 0xf000` still
+  catches Mass Storage unmount, and testing starts with the wall adapter first and a non-precious/backed-up SD card.
+
+### 3.4 Log file format & stock addresses read
+
+File: `C:\EM10MOD\USBCHG.TXT` (opened `"ab"`, size checked via `fseek(fp, 0, 1)` + `ftell(fp)` — note E140 `filewrap.c` `0x60645ebc`
+uses `1 = SEEK_END`, `2 = SEEK_SET`, `0 = SEEK_CUR`! Hard-capped at **65,536 B**; silent no-op if card or `EM10MOD/` is missing).
+Rate-limited via `get_tim` (`0x600317f0`) to at most one sample every **10,000 ms** (10-tick fallback if timer does not advance).
+
+Header: `# usbchg v1 ms ticks ca usb bat tmp perm en chg src st sub dp db if r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e`
+
+| Column | Source | Type / Meaning |
+|---|---|---|
+| `ms`, `ticks` | `get_tim` `0x600317f0`, `ST.ticks` | u32 OS ms, u32 `BCHK_MAIN` tick count |
+| `ca`, `usb` | `0x61bfe2cc` (u16), `0x60116927(0x400)` | CA UI state; USB key (`1`=no cable, `0`=cable) |
+| `bat`, `tmp` | `0xa2715cc2` (u16), `0xa2715d06` (u8) | Battery level value, temperature value |
+| `perm`, `en` | `0xa2715d00` (u8), `0xa2715d1e` (u8) | Charge permission (read-only), SM enable |
+| `chg`, `src`, `st`, `sub` | `0xa2715d02/04/cfc/cfe` (u16 each) | Charge state, source type, SM state, SM substate |
+| `dp`, `db`, `if` | DevLink `+26`, `uc_dev_state`, I2C status | DevLink proto (`ffff`=none, `0000`=Spara, `0004`=MTP); busy mask; I2C flag (`0`=skipped `en!=1`, `1`=all 11 ok, `2`=stopped on `ffff`) |
+| `r14..r4e` | `0x60060b88(2, reg, 19)` | 11 u16 charger registers (`0x14 0x15 0x39..0x3F 0x4D 0x4E`); `ffff` if skipped/aborted |
+
+## 4. Verification results (step 4, all `emulator-only`)
+
+- **Byte-identical OFF build:** rebuilt `port/releases/v0.5.2-test16/edits.json` from source with `--usb-charge-log` off — `edits` list
+  identical and patched `0x100` SHA-256 identical (`62f3bca31af9eff26d555fbc4b0d7fc195173eae35869211f1fc39f4da5ca4f2`). With
+  `--usb-charge-log` on: 852 edits / 852 spans pass all audits (`0x100` SHA-256 `4850be12059b5f118722992db84e3db5f243c396ce25bb33ef0df65025de7a66`).
+- **Release & gate audits:** `python3 port/scripts/check_release_audit.py` PASS (all cases including `v2 v0.5.2 defaults + usb_charge_log`,
+  648 edits, plus negative test refusing `usb_charge_log` sites without the module); `test_section_gate.py`, `check_repo_guard.py`,
+  `check_frozen_layout.py`, `test_fw_atlas.py` (14/14), `test_image_store_audit.py` all PASS.
+- **Dedicated `om-emu` verifier (`node port/scripts/emu_harness/verify_usb_charge_log_emu.mjs`, `emulator-only`):**
+  1. **RAM write-probe:** `0xa2682ce0` (and cached `0x62682ce0`) untouched on stock across LV/menu/S1/S2/play.
+  2. **Live `BCHK_MAIN` + silent chip + USB safety:** Section 0 gate stays closed before READY bit 8 (`STP == 0`); after READY,
+     `BCHK_MAIN` ticks naturally (`enBoot=0` in `om-emu`), rate-limits to `>= 10 s`, runs the full `0x60061426 -> 0x60061324 -> 0x600607fd -> usbchg_tick -> 0x60060b88(2, 0x14, 19)` path when `en=1` (with `0x6005fc14` stubbed in emu RAM only to bypass stock's divide-by-zero on unemulated S-CPU ADC ch 6), returns cleanly on silent-chip `0xffff` timeout (`if=2`, `r14=ffff`, `0xa2715d00` unchanged), skips I2C when `en=0` (`if=0`), blocks writes and buffers samples in RAM during simulated Storage (`dp=0000`, `MEDIA_STATUS=0`) and MTP (`dp=0004`, `MEDIA_STATUS=0xf000`), and flushes both buffered lines after disconnect/remount.
+  3. **Missing `EM10MOD/`:** silent stock behaviour, `open_fail >= 1`, no file created, no crash.
+  4. **File size cap:** pre-seeded 65,536 B file sets `capped=1`, zero bytes appended.
+- **Full emulator regression (`node port/scripts/test_em10iv_emu.mjs`):** `ALL PHASE 3 TESTS PASSED (emulator-only)` (exit code 0; double `--package-all` hash determinism + binary audit + all emulator stages).
+
+## 5. Camera test sheet (phase 1, max 8 steps)
+
+Pre-flight: use a backed-up/spare SD card with an existing `EM10MOD/` folder and a stock battery below ~80% charge; delete any old
+`EM10MOD/USBCHG.TXT`. Keep the camera attended. (Phase 1 is **read-only** on the charger: it does not enable charging.)
+
+1. **On, no USB:** Switch the camera on in P mode (no cable). Wait ~30 s in live view (confirm normal operation; take one test shot if desired).
+2. **On, wall adapter:** While still on, plug in the USB wall adapter. Note what the screen shows (live view or a USB menu?) and wait ~30 s.
+3. **Unplug wall adapter:** Unplug the wall adapter while still on; wait ~15 s.
+4. **On, computer — USB menu:** Plug into a computer so the **"Spara, MTP, Sluta"** menu appears. Do not select anything; wait ~30 s.
+5. **Computer — Sluta:** Select **Sluta** (shows **"USB-Kabel Bort"**), wait ~30 s, then unplug the USB cable and wait ~15 s.
+6. **Computer — Spara:** Replug into the computer, select **Spara** (mass storage), wait ~30 s, safely eject the camera on the computer, unplug the cable, and wait ~15 s (lets the RAM buffer flush to `USBCHG.TXT`).
+7. **Computer — MTP:** Replug into the computer, select **MTP**, wait ~30 s, unplug the cable, and wait ~15 s (lets the RAM buffer flush).
+8. **Read log & verify card:** Switch the camera off, put the SD card in a reader, run a filesystem check, and save `EM10MOD/USBCHG.TXT` (confirming `en`, `src`, `ca`, `dp`, `db`, `if`, and all 11 charger registers `0x14..0x4E` — especially Control0 `0x39` bit 7 for SMBus timeout).
