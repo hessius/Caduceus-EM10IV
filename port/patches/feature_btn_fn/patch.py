@@ -48,7 +48,8 @@ ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 
            0x7C05: ("feature_ir_swap", 1063),         # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
            0x7C0A: ("feature_scp_toggle", 807),       # open / close the SCP (the SCP key's events); 807 = "SCP"
            0x7C0B: ("feature_boot_refresh", 796),     # TEST: post the boot refresh event again; 796 = "Back"
-           0x7C0C: ("feature_selftest", 796)}         # run the self-test again (every CA state)
+           0x7C0C: ("feature_selftest", 796),         # run the self-test again (every CA state)
+           0x7C0D: ("feature_myset_recall", 2122)}    # recall the next saved MySet; 2122 = "Next"
 # Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as
 # art_slot_tbl in feature_caduceus/core.s. var 0 = the filter has no variation.
 LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), (13, 3, 365), (14, 2, 595), (15, 2, 367),
@@ -67,6 +68,10 @@ MYSET_SAVES = {0x7C06 + k: ("feature_myset_save", 2782 + k) for k in range(4)}
 # function -> (module, offered on Delete / SCP). Screenshot takes the key events of 47 / 48 / 49 by key code before any screen
 # sees them and does not know the Delete / SCP keys, so it is not offered on those two.
 SHARED_FNS = {285: ("feature_lens_corr", True), 3265: ("feature_screenshot", False)}
+# Next MySet: btn_fixed_action 0x60cc529a (event -> fixed action) calls bf_fixed for its first half; the rest stays stock.
+# Stock there: call arrow-key mode?, cmp 1, bne (table loop), mov d3,d0. New: call bf_fixed,[d2],8; mov d0,d2; bra 0x60cc52c5.
+FIXED_SITE, FIXED_STOCK, FIXED_JOIN = 0x60CC529C, bytes.fromhex("cdc3068008a001c90b8c"), 0x60CC52C5
+EV_TABLE = 0x60F25874                               # 12 x {event, action}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
 # AEL/AFL, tele-con and REC (stock sids) take the Caduceus actions too:
 # sid -> (validator record, stock value list = VALUES, picker page record, page id, row records (2 trees), stock title id)
@@ -226,7 +231,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     src = f"\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
             "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
-            "E140_ME_ACTIVE": 0x60CCC46B, "E140_CA_QUEUE_PTR": 0x6233A3A0, "E140_CA_QUEUE_POST": 0x60CF855A, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
+            "E140_ME_ACTIVE": 0x60CCC46B, "E140_CA_QUEUE_PTR": 0x6233A3A0, "E140_CA_QUEUE_POST": 0x60CF855A, "E140_MYSET_SAVE": 0x602C3338,
+            "E140_MYSET_CUR": 0x61FB04C4, "E140_EV_MODE": 0x60CC595F, "E140_EV_ACT": 0x60CC58F2, "E140_EV_TABLE": EV_TABLE, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
@@ -251,6 +257,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
+    if mysets:
+        need(FIXED_SITE, FIXED_STOCK, "btn_fixed_action")
+        need(EV_TABLE, struct.pack("<2I", 0x0200002B, 62), "fixed event table")
+        put(FIXED_SITE, struct.pack("<BiBB", 0xDD, sym["bf_fixed"] - FIXED_SITE, 0x80, 8) + b"\x82\xca"
+            + bytes([FIXED_JOIN - (FIXED_SITE + 8)]), "btn_fixed_action -> bf_fixed (Next MySet)")
     n = len(labels)
     extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
     extra += " + Toggle SCP" if "feature_scp_toggle" in selected else ""

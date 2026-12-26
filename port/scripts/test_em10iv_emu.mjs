@@ -880,7 +880,8 @@ async function testBtnFn() {
   const HAS_SCPT = btnEdits.some((e) => /^feature_btn_fn: action Toggle SCP/.test(e.why) || /\+ Toggle SCP/.test(e.why));
   const HAS_REF = btnEdits.some((e) => /^boot refresh/.test(e.why));
   const HAS_STNOW = btnEdits.some((e) => /^feature_selftest:/.test(e.why));                          // Self-test now
-  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : []), ...(HAS_STNOW ? [0x7c0c] : [])];
+  const HAS_NEXTMY = btnEdits.some((e) => /\(Next MySet\)/.test(e.why));                               // with feature_myset_recall
+  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : []), ...(HAS_STNOW ? [0x7c0c] : []), ...(HAS_NEXTMY ? [0x7c0d] : [])];
   const ACTS = [...[0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs - OPT.length), ...OPT];  // Border, Log, next / previous look, IR swap (toggle builds)
   const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
@@ -893,7 +894,7 @@ sys.path.insert(0, 'port/patches/feature_btn_fn')
 import labels as l
 print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'n': len(l.LABELS), 'ids': {v: l.ids(v) for v, _n, _h in l.LABELS + l.EXTRA_LABELS}}))
 `]).stdout);
-  const STOCK_LABELS = [767, 636, 2122, 796, 1063].slice(0, nActs - OPT.length).concat(OPT.map((v) => (v === 0x7c0a ? 807 : 796)));
+  const STOCK_LABELS = [767, 636, 2122, 796, 1063].slice(0, nActs - OPT.length).concat(OPT.map((v) => ({ 0x7c0a: 807, 0x7c0d: 2122 })[v] ?? 796));
   const custom = btnEdits.some((e) => /Button Function label strings/.test(e.why));
   // One session: `pre` steps, then settings, then keys; returns one line per key step.
   const run = async (name, { patched = true, edits = EDITS, pre = [], sets = {}, keys = [], events = true, poke = [] }) => {
@@ -1134,6 +1135,71 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'n': len(l.L
       }
     });
     log('- MySet save 1..3 (Delete / SCP / REC): flags + recall PASS in still live view; nothing in movie standby or menu: PASS');
+  }
+
+  // 12. Next MySet (0x7C0D): cycles through the saved MySets, skips the others, wraps; the current one is stock's 0x61fb04c4.
+  // om-emu: the CA task never comes back from a MySet mode change, for the stock values 3470..3473 too. So the cycle runs with
+  // that one call (0x60cdf593) stubbed to success, and one real recall (the bank load) ends a session of its own.
+  if (HAS_NEXTMY) {
+    await withEmuSession('btn_fn_myset_next', [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn next ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const val = (n) => st(`setting:${n}`).setting.value;
+      const call = (fn, regs, frame) => s.input({ type: 'debug', op: 'call', fn, regs, frame, limit: 50000000 });
+      const put = (sid, v) => { call(0x6005ea20, { d0: 0xecc2, d1: IDX[sid], a0: 0, a1: v }, [0xf0, 40]); assert.equal(val(sid), v); };
+      const cur = () => parseInt(st('read:0x61fb04c4:4').hex.slice(0, 2), 16);
+      const save = (n) => { for (const k of [n + 4, n]) { call(0x602c3338, { d0: k }, [0x40, 8]); st('wait:500'); } };
+      const KEYS = { 572: 'delete', 573: 'shortcut', 48: 'rec' };
+      // one press of the button: recall actions run (3..6), current number after it
+      const press = (sid) => {
+        for (const k of Object.keys(KEYS)) put(+k, +k === sid ? 0x7c0d : 3200);
+        st('trace:0x60cdbeb7');
+        const acts = [`${KEYS[sid]}:down`, 'wait:600', `${KEYS[sid]}:up`, 'wait:3000'].flatMap((k) => st(k).hits || []).map((h) => parseInt(h.regs.d0, 16)).filter((a) => a);
+        st('trace:off');
+        assert.equal(st(`read:${latchAt(st)}:1`).hex, '00', 'the release must clear the latch');
+        return [acts.join(), cur()];
+      };
+      st('wait:3000');
+      st('write:0x60ccb23d=ca');                                        // as part 10
+      st('write:0x60cdf593=00cb');                                      // calls (a1) -> clr d0; nop
+      for (const sid of [572, 573, 48]) assert.deepEqual(press(sid), ['', 0], `nothing saved: nothing on sid ${sid}`);
+      save(3);
+      assert.deepEqual(press(572), ['5', 3], 'only MySet 3 saved: the first press recalls it');
+      assert.deepEqual(press(572), ['', 3], 'only one saved and active: it stays');
+      call(0x602c3338, { d0: 5 }, [0x40, 8]); st('wait:500');           // bank 5 only: MySet 1 still counts as not saved
+      assert.deepEqual(press(572), ['', 3], 'half-saved MySet 1 is skipped');
+      save(1);
+      for (const [sid, act, n] of [[572, '3', 1], [573, '5', 3], [48, '3', 1], [48, '5', 3]]) {
+        assert.deepEqual(press(sid), [act, n], `1 and 3 saved: sid ${sid} -> MySet ${n}`);
+      }
+      save(2); save(4);
+      for (const [act, n] of [['6', 4], ['3', 1], ['4', 2], ['5', 3]]) assert.deepEqual(press(573), [act, n], `all saved -> MySet ${n}`);
+      // sid 28 = 18: stock btn_fixed_action takes its arrow-key branch
+      for (let raw = 0; raw < 32 && val(28) !== 18; raw++) call(0x6005ea20, { d0: 0x8321, d1: 0, a0: 0, a1: raw }, [0xf0, 40]);
+      assert.equal(val(28), 18);
+      assert.deepEqual(press(572), ['6', 4], 'arrow-key mode: still the next one');
+      // a specific MySet by button, then next continues from it
+      put(48, 3472); put(572, 3200); for (const k of ['rec:down', 'wait:600', 'rec:up', 'wait:3000']) st(k);
+      assert.equal(cur(), 3, 'MySet 3 by its own button');
+      assert.deepEqual(press(572), ['6', 4], 'next after a specific recall');
+      // menu and movie standby: nothing
+      for (const pre of [['menu', 'wait:800'], ['menu', 'menu', 'menu', 'wait:600', 'switch:mode_dial=4', 'wait:4000', 's1', 'wait:1500']]) {
+        for (const x of pre) st(x);
+        const c = cur();
+        assert.deepEqual(press(572), ['', c], `next must not run here (${pre.join(' ')})`);
+      }
+    });
+    await withEmuSession('btn_fn_myset_next_load', [EDITS], {}, async (s) => {
+      const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn next load ${x} failed: ${JSON.stringify(r).slice(0, 200)}`); return r; };
+      const call = (fn, regs, frame) => s.input({ type: 'debug', op: 'call', fn, regs, frame, limit: 50000000 });
+      st('wait:3000'); st('write:0x60ccb23d=ca');
+      st('SET:270=3'); st('wait:500');
+      for (const k of [6, 2]) { call(0x602c3338, { d0: k }, [0x40, 8]); st('wait:500'); }
+      st('SET:270=1'); st('wait:500');
+      call(0x6005ea20, { d0: 0xecc2, d1: IDX[572], a0: 0, a1: 0x7c0d }, [0xf0, 40]);
+      for (const k of ['delete:down', 'wait:600', 'delete:up', 'wait:3000']) st(k);
+      assert.equal(st('setting:270').setting.value, 3, 'next loads the saved MySet 2');
+    });
+    log('- Next MySet (Delete / SCP / REC): cycles the saved ones, skips the others, wraps, one saved stays; nothing in movie standby or menu: PASS');
   }
 
   // 2. Off = stock, in P / S / movie standby

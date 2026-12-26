@@ -25,6 +25,9 @@
  * again (SELFTEST.TXT). Acts in every CA state (.Lother / .Lopen); refused in the movie states 0x5301..0x5306
  * (recording and its substates, analysis/guess). Playback keys do not reach ca_dispatch in om-emu (emulator-only);
  * should one in 0x30xx get here, the press also goes on to stock (Delete erases).
+ * Next MySet (0x7C0D, feature_myset_recall): recalls the next saved MySet of 1..4 after the one a button recalled last
+ * (stock current number, 0 = none: starts at the first saved one), wraps, skips unsaved ones. The press goes to stock with
+ * a private original event EV_NEXTMY+n-1; bf_fixed makes btn_dispatch turn that into recall action 3..6.
  * To add Caduceus actions: append their values to bf_values (still-only ones also to bf_still_only) (and the picker label tables) and branch on the value at
  * .Lassigned, where d0 = value, d2 = button bit, a2 = CA, a3 = record.
  */
@@ -60,6 +63,9 @@
 	.equ P_ST_DONE,   255                /* st.s once-per-boot byte */
 	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
+	.equ VAL_NEXTMY,  0x7C0D             /* next saved MySet (feature_myset_recall) */
+	.equ EV_NEXTMY,   0x03007C10         /* +0..3: private original event of "recall MySet 1..4" (no stock event) */
+	.equ ACT_MYSET1,  3                  /* btn_dispatch action of MYSET_1 */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
@@ -184,6 +190,10 @@ bf_dispatch:
 .if STNOW
 	cmp	VAL_STNOW,d0
 	beq	.Lstnow
+.endif
+.if MYSET
+	cmp	VAL_NEXTMY,d0
+	beq	.Lnextmy
 .endif
 	/* Caduceus actions: run the setter here (CA task, state 0x5100 / 0x5300), then swallow the press like an
 	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
@@ -485,6 +495,88 @@ bf_dispatch:
 	exthu	d0
 	cmp	0x5300,d0
 	bne	.Lmark
+	bra	.Lswallow
+
+/* Next MySet: only 0x5100 / 0x5300 get here, P at (4,sp). Dropped in movie standby, when nothing is saved and when the
+ * only saved one is already active (stock would release it on a second press of the same number). d3 = candidate,
+ * (8,sp) = tries left. The release needs nothing: the setting's value is unknown to stock (action 0). */
+.Lnextmy:
+	mov	(CA_STATE,a2),d0
+	exthu	d0
+	cmp	0x5300,d0
+	beq	.Lswallow
+	mov	4,d0
+	mov	d0,(8,sp)
+	mov	(E140_MYSET_CUR),d3
+.Lnm_next:
+	add	1,d3
+	cmp	4,d3
+	bls	1f
+	mov	1,d3
+1:
+	mov	d3,d0
+	add	SID_MYFLAG1-1,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	1,d0
+	bne	2f
+	mov	d3,d0
+	add	SID_MYFLAG1+3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	1,d0
+	beq	3f
+2:
+	mov	(8,sp),d0
+	add	-1,d0
+	mov	d0,(8,sp)
+	cmp	0,d0
+	bne	.Lnm_next
+	bra	.Lswallow
+3:
+	mov	(E140_MYSET_CUR),d0
+	cmp	d0,d3
+	beq	.Lswallow
+	cmp	0,d2
+	beq	4f
+	mov	(4,sp),a0
+	movbu	(P_BTN_LATCH,a0),d0
+	or	d2,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+4:
+	mov	EV_ASSIGN,d0
+	mov	d3,d1
+	add	EV_NEXTMY-1,d1
+	jmp	.Lput
+
+/* First half of stock btn_fixed_action 0x60cc529a (event -> fixed action, 0 = none), called from there with
+ * call [d2],8: d3 = event, returns d0. The private events give recall action 3..6, all others the stock result:
+ * the arrow-key branch when E140_EV_MODE says 1, else the stock 12-row table {event, action}. */
+	.global bf_fixed
+bf_fixed:
+	mov	d3,d0
+	add	-EV_NEXTMY,d0
+	cmp	3,d0
+	bhi	1f
+	add	ACT_MYSET1,d0
+	ret	[d2],8
+1:	call	E140_EV_MODE,[d2],8
+	cmp	1,d0
+	bne	2f
+	mov	d3,d0
+	call	E140_EV_ACT,[],0
+	ret	[d2],8
+2:	mov	E140_EV_TABLE,a0
+	mov	12,d1
+3:	mov	(a0),d0
+	cmp	d3,d0
+	beq	4f
+	add	8,a0
+	add	-1,d1
+	cmp	0,d1
+	bne	3b
+	clr	d0
+	ret	[d2],8
+4:	mov	(4,a0),d0
+	ret	[d2],8
 .endif
 
 .if MYSET | STNOW
