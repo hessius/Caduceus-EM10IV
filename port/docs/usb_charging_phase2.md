@@ -36,7 +36,7 @@ Trace how the app goes from cable insertion to the USB menu (leads: `EV_USB_CONN
 1. Active only when source type is 4, the file `EM10MOD/USBCHG.ON` was on the card at start-up, and the camera is in normal shooting or on the USB screen.
 2. Start and stop only through the stock routines (`0x602f5d1f` / `0x602f5d85` or the layer above). The stock state machine stays in charge.
    Never write a charger register directly, and never change a stock current, voltage, time or temperature limit.
-3. Stop on: unplug, charge state "full", "temperature" or "error", camera heat warning, movie recording, sleep, power-off, firmware update, and the start of any
+3. Stop on: unplug, charge state "full" (`0xa2715d02 == 4`, **never** the five-step battery level `0xa2715cc2`), "temperature" (`0xa2715d02 == 5`) or "error" (`0xa2715d02 == 6`), camera heat warning, movie recording, sleep, power-off, firmware update, and the start of any
    USB data session. Don't restart after full, error or temperature until the cable has been unplugged.
 4. The state machine is paused around focusing and shooting (`0xa2715d1e` = 0). Show how long it can stay paused; if longer than 30 s, stop charging first.
 5. Switching off with the cable in must hand over to stock charging as before. Show the order of stop, shutdown and stock start.
@@ -47,6 +47,11 @@ Trace how the app goes from cable insertion to the USB menu (leads: `EV_USB_CONN
 **Stop and report** if a stop condition can't be implemented, a stock limit would have to change, or A can't tell a wall adapter from a computer in time.
 Deliver code, tests, a write-up in this file and a camera test sheet. Claude reviews before an image is handed over.
 **First camera test:** attended, about 10 minutes, battery at 50-80 %, stock battery and adapter, hand check for heat, unplug at anything unexpected.
+
+**Reviewer additions (2026-12-26):**
+1. **Battery voltage in the log:** `0xa2715cc2` is a five-step value that only falls, so it cannot show charging. Add a raw 10-bit pack voltage column (`vbat`) to `feature_usb_charge_log` via `0x6005f444(d0=1)` (mean of 4 samples, frame `[d2,d3,a2,a3],60`) from the existing `BCHK_MAIN` tick, at most once per log row, after verifying multi-caller and hang safety on E140 (or tapping `0x6005f680` if unsafe — see Section 9 below; **`0x6005f680` was NOT hooked**).
+2. **Full-battery stop rule correction:** always use the charger state `0xa2715d02` (`== 4`), never `0xa2715cc2` (updated in Part B item 3 above).
+3. **Part A opt-in & fresh check:** require `EM10MOD/USBLIVE.ON` on the card (read once at start-up through the safe file context) and a fresh source-type check (not cached `0xa2715d04`) returning `4`. Part B remains under review — no Part B code yet.
 
 ---
 
@@ -231,4 +236,200 @@ Tracing `executePowerOffSubAppStateMisc` (`0x60cef2eb`), `0x60cd5ffb`, `0x607b20
 2. **`0xa2715d1e = 0` pause duration & resume (`analysis/guess`, high confidence on durations / medium-high on miss edge cases):** Only `RdyFcsRdy1` (`0x602bdb14` -> `0x602bdda8`), `StlTake` for `Tv >= 0` (`<= 1.0 s`, `0x602ace0f` -> `0x602ada55`/`0x602adce9`), and BCHK msg `7` (`0x6006119f`: standby/power-off/firmup) clear it. Single shots `<= 1 s`: `< 1.5 s` (resumed before dark-frame NR); held half-press: not paused during hold; Bulb/Live Time/Live Composite/exposures `> 1 s`, `HsContTake`/`StlUhs` bursts, and movies: **never** paused. Sequential `StlTake` bursts toggle `0 -> 1` per frame (risk of repeated 1 s tick collisions if a burst lasts `> 30 s`). Normal/abort paths always restore `1`; can only be missed on BCHK msg `7` or a sequencer hang/fault.
 3. **Part B stop conditions lacking a reliable/standalone signal (`analysis/guess`, high confidence):** (a) **Firmware update** has no standalone early Sec 0 flag across all update types before `0x602d905f` sends BCHK msg `7` (must combine active-screen check + USB-data `0x6233921c != 0` + hook on `0x602d8f8b`); (b) **CCD-overheat** `0x04125000` (`0x60070125`) is event-only (not in `0xa2716006`, though main heat warning & thermal shutdown are reliable via `*(u16*)0xa2716006 >= 2`); (c) **Sleep / power-off / firmup** are **missed** if checked only inside `BCHK_MAIN`'s `0xa2715d1e == 1` tick because BCHK msg `7` disables that tick; (d) **Active screen via `0x61bfe2cc` is broken on real hardware** (`camera-tested` `0000`, heap-allocated) — must dereference `*(void**)0x6233a3a0` (`+80` SubApp idx, `+76 -> +172` state) and `*(void**)0x6233a3a8` (`+88 -> +172` `SubAppStatePc`), which still need camera verification.
 4. **Stock start routine side effects (`analysis/guess`, high confidence):** L1 `0x60060a0c(1)` / L2 `0x602f5d1f()` do **only** `0xa2715d00 = 1` and `0xa2715d13 = 0` (+ trace log) — safe on a running camera. **Avoid L3/L4** (`0x6076f184`/`0x607b3f46`), which call `0x6081cbb0(1)` disabling sleep & power-off timers without restoring them on stop, and **avoid L5** (`0x60cd5ffb`/`0x60cf0763`), which shuts down peripherals and unmounts SD. **Stop caution:** L1/L2 stop (`0x60060a0c(0)`/`0x602f5d85()`) blocks up to 1.5 s waiting on `BCHK_MAIN` (cannot be called from `BCHK_MAIN`) and zeroes `0xa2715cc2 = 0` via `0x6005f745(0)` (causing `0x6076ec84` `getBatteryLevel` to report `1`/empty for up to 10 s until the next `BCHK_BATT` sample).
+
+---
+
+## Implementation: Part A (`--usb-live`) and battery voltage column (`vbat`)
+
+Scope: **Part A (`feature_usb_live`) and the `vbat` column in `feature_usb_charge_log` ONLY.** No Part B code was written: nothing starts or stops charging, writes a charger register, or modifies `0xa2715d00`. All runtime results below are **`emulator-only`** and all firmware disassembly arguments are **`analysis/guess`**; nothing in this section is `camera-tested`.
+
+### 9. Battery voltage column (`vbat`) in `feature_usb_charge_log`
+
+#### 9.1 E140 verification of `0x6005f444(d0=1)` (`analysis/guess`)
+
+Disassembly of `0x6005f444`, its callback `0x6005f55e`, and `PER_ADCONV` (`0x6006595c -> 0x600659b8`, `0x6006589a`, `0x60065be0`, `0x60065c20`) on E140 v1.1 confirms:
+
+- **Signature & frame:** `0x6005f444(d0 = channel)`, call frame `[d2,d3,a2,a3],60`. With `d0 = 1` (battery pack ADC channel), it queues 4 conversions into a caller-stack array `(32,sp)`, computes the 10-bit mean in `d0`, and frees its request struct (`0x60022700` alloc 56 B / `0x60022732` free).
+- **Concurrent callers cannot collide:**
+  1. Each caller allocates its own 56 B request block and keeps its sample buffer on its own stack.
+  2. Each caller reserves a unique 1-bit mask by rotating `*(u32*)0xa2715cbc` under `bus_lock(0)` (`0x6006a932`) / `bus_unlock(0)` (`0x6006a97b`), then waits (`wai_flg` `0x60051ab5`, timeout `-1`) and clears only its own bit on event flag `*(u16*)0x60040ca6` (set by callback `0x6005f55e`).
+  3. `PER_ADCONV` (`0x600659b8`) serializes hardware access under `bus_lock(0)` + `ssc_lock(0x0d0c000d)` with an 8-slot FIFO (`0xa2715f80..0xa2715f9f`, count `*(u8*)0xa2715fa2`).
+  4. **Stock `BCHK_MAIN` already calls `0x6005f444` every 1 s:** `0x60061426 -> 0x60061324({1,0}) -> 0x6005fc40` invokes `0x6005f444(4)` and `0x6005f444(6)` on the exact same `BCHK_MAIN` task concurrently with `task_BCHK_BATT` (`0x6005f5b4 -> 0x6005f444(1)`).
+- **Two real hang hazards found and guarded in `usbchg.s`:**
+  1. `0x6005f444` does **not** check whether `0x600659b8` returned `3` (FIFO full, `count >= 8`) before calling `wai_flg(-1)`.
+  2. Calling `0x6005f444` while `PER_ADCONV` is suspended (`*(u8*)0xa2715fa3 != 0`, set by `0x6006589a` during shutdown/standby) queues the request without starting the ADC, hanging `wai_flg(-1)` forever.
+  - **Guard in `usbchg.s`:** `0x6005f444(1)` is called at most once per log row (`>= 10 s`), **only** when `*(u8*)0xa2715d1e == 1` **and** `*(u8*)0xa2715fa3 == 0` **and** `*(u8*)0xa2715fa2 < 6` (leaving >= 2 FIFO slots free). Otherwise `vbat` records `ffff` without touching the ADC.
+- **`0x6005f680` status:** **`0x6005f680` was NOT hooked.** It remains completely stock for future battery-percentage work.
+
+#### 9.2 Log format, hook sites, space, and load order
+
+- **Format:** header bumped to `# usbchg v2 ms ticks ca usb bat vbat tmp perm en chg src st sub dp db if r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e` (27 columns). `R_VBAT` (`u16`) uses existing 2-byte alignment slack at offset `50` inside each 56 B ring record (`RING_CAP = 60`, total heap block unchanged at `4096 B`).
+- **Sites & sizes (v2 `v0.5.2` defaults):**
+  - Sec 1 ext (`reloc1`): **1,340 B** (`0x60213f60` solo, `0x602141a0` with `--usb-live`; zero image stores).
+  - Sec 0 (resident from reset, 55 B total): `0x60061194` (5 B, bypass wrapper `0x6006143d`), `0x600613fa` (19 B, in-place READY-bit-8 gate checking `0xa272e471`), `0x60061426` (31 B, stock tick body tail-branching to `0x600613fa`).
+  - Fixed RAM (`.bss`, zeroed at boot): **4 B** at `0xa2682ce8..0xa2682ceb` (`USBCHG_STP`).
+- **Load-order argument (Hard Rule 5, `analysis/guess`):** Sec 0 (`0x60061426`) runs before Sec 1 is copied. Every jump from Sec 0 to Sec 1 ext passes through the in-place READY-bit-8 gate at `0x600613fa` (`btst 1,(0xa272e471); beq 1f; jmp usbchg_tick; 1: ret [],8`), which sits in Sec 0 itself (`gate_sec = 0 <= site_sec = 0`). Before Sec 1 ext is copied, the gate returns directly with zero Sec 1 references.
+
+---
+
+### 10. Part A (`--usb-live`, `port/patches/feature_usb_live/`)
+
+#### 10.1 Design, opt-in file, and E140 `fopen` 2-letter extension quirk
+
+- **Build flag:** `--usb-live`, **off by default** (`port/config/modules.json`, `port/config/e140.json` `usb_live_sites` with `only_with: "feature_usb_live"`, `port/scripts/build_em10iv.py`). Requires layout `v2`, `feature_sec1_ext`, and `feature_sd_loader`.
+- **Opt-in file (`EM10MOD/USBLIVE.ON`):**
+  - Probed read-only **once** per boot (`UL_OPTIN`: `0` = unprobed, `1` = present, `2` = absent) via `ul_probe_stub` chained into `feature_sd_loader`'s `do_debug` (`sd_gate` `HLS_TID` safe file context, `COPIED == 0x1ff`, `MEDIA_STATUS == 0xf000`, `0x6233921c == 0`).
+  - If power-on with a cable already plugged in reaches `startServiceBootSubAppStateBoot` (`0x60cd55a4`, after `MediaMountEnd` sets `MEDIA_STATUS == 0xf000`) before `sd_gate` fires, `ul_boot_eval` runs the same one-shot `ul_probe()` once. Without `EM10MOD/USBLIVE.ON`, `UL_OPTIN` latches to `2` and all hooks execute 100% stock paths.
+  - **Important E140 `fileif.c` quirk discovered in `om-emu` (`emulator-only`):** E140's stock `fopen` path parser always slices the last 3 bytes as the extension, so `"C:\\EM10MOD\\USBLIVE.ON"` is parsed as `USBLIV.EON` and returns `NULL` on **both FAT32 and exFAT**. Passing a single trailing space (`"C:\\EM10MOD\\USBLIVE.ON "`) gives extension `"ON "` and opens the normal user-created file `EM10MOD/USBLIVE.ON` on **both FAT32 and 64 GiB exFAT**. *(Note for future Part B: `EM10MOD/USBCHG.ON` will need the same `"C:\\EM10MOD\\USBCHG.ON "` trailing space.)*
+
+#### 10.2 Hook sites, section/space budget, and load-order argument
+
+| Hook site | Sec | Width | Target in Sec 1 ext | Task | Purpose (`analysis/guess`) |
+|---|---|---|---|---|---|
+| `sd_loader` `do_debug` tail | 3 | 0 B extra stock | `ul_probe_stub` (`0x60211000`) | `HLS_TID` | One-shot `EM10MOD/USBLIVE.ON` probe in safe file context (`COPIED == 0x1ff`, `MEDIA_STATUS == 0xf000`). |
+| `0x6076f100` (`OlyHfwDevPower`) | 5 | 11 B | `ul_hfw_conn` (`0x6021110a`) | `HLS_TID` | Plug-in while on & boot `0x02000400`: runs `ul_check_wall()`; suppresses HFW event `7` (`OLY_USB_CONNECTED`) and sets `UL_SUPP = 1` **only** if `UL_OPTIN == 1 && fresh src == 4`. Otherwise clears `UL_SUPP` and executes stock event `7`. |
+| `0x6076f11a` (`OlyHfwDevPower`) | 5 | 9 B | `ul_hfw_disc` (`0x60211179`) | `HLS_TID` | Unplug: clears PHY cache `0x623392a8 = 0` when `0x60116927(0x400) != 0` and clears `UL_SUPP = 0`. Suppresses HFW event `8` (`OLY_USB_DISCONNECTED`) **only** when `UL_SUPP` was `1` **and** `*(void**)0x6233a3a0 != NULL` **and** `*(u32*)(mgr + 80)` is NOT `0` (`Boot`) or `5` (`Misc`/PowerOff/`SubAppStateCharge`). Prevents Shooting's `0x60cd89ae` from triggering `CAM_MISC_POWER_OFF` on unplug while keeping off-charging unplug exit 100% stock. |
+| `0x60cd55a4` (`startServiceBootSubAppStateBoot`) | 6 | 5 B | `ul_boot_hook` (`0x60211195`) | `CA_MAIN` | Power-on with cable already in: intercepts `boot_service_work == 4` (after `0x60cd5b2b` and `MEDIA_STATUS == 0xf000`); runs one-shot `ul_probe()` if needed + `ul_check_wall()`; if wall adapter (`src == 4`), sets `UL_SUPP = 1` and rewrites `0x6233a26c = 1` (normal Shooting boot) instead of USB menu. Avoids the `0x60cd5c5b` trap (which forces power-off `17` if `isUsbConnected(0)` returns `0` during `boot_service_work == 4`). |
+| `0x60cc9e20` (`isUsbConnected`) | 6 | 6 B | `ul_is_usb` (`0x602111d8`) | `CA_MAIN` | **`d0 == 0` stays 100% stock** (power-off `0x60cef4c6`/`0x60cef56e` -> `SubAppStateCharge`, Boot, `SubAppStatePc`). Only for **`d0 == 1`** (Play/Shoot/PlayHdmi UI mode transitions that otherwise kick to req `35` USB menu), returns `0` while `UL_SUPP == 1 && UL_OPTIN == 1 && *(u16*)0x6233921c == 0`. |
+
+- **Space used (v2 `v0.5.2` defaults):**
+  - Sec 1 ext (`reloc1`): **552 B** at `0x60211000..0x60211227` (zero image stores; zero `clr aN`).
+  - Stock sites: **31 B** total (20 B in Sec 5, 11 B in Sec 6).
+  - Fixed RAM (`.bss`, zeroed at boot by `hw_fill_zero`, 0 stock ROM xrefs): **4 B** at `0xa2682cec..0xa2682cef` (`UL_OPTIN`, `UL_SUPP`, `UL_BUSY`, `UL_LAST_SRC`), immediately after `USBCHG_STP` (`0xa2682ce8..0xa2682ceb`) and below `0xa2682d00`.
+- **Load-order argument (Hard Rule 5, `analysis/guess`):** E140 copies sections strictly in order `1, 2, 3, 4, 5, 6, 7, 8, 9`. Every Part A hook site sits in Section 3 (`sd_loader`), Section 5 (`0x6076f100`, `0x6076f11a`), or Section 6 (`0x60cd55a4`, `0x60cc9e20`), and every target sits in the Section 1 extension (`target_sec = 1 <= site_sec ∈ {3, 5, 6}`). Zero forward section crossings occur, so no section gate is needed.
+- **Unchanged stock behaviors:**
+  - `0x60116927(0x400)` is **never** modified or faked.
+  - Power-off with adapter in (`0x60cef2eb` calls `0x60cc9e20(0)` -> stock `1`) hands over to `SubAppStateCharge` (`mgr + 80 == 5`), and subsequent unplug emits HFW event `8` cleanly.
+  - Movie recording's direct `0x02020400` listener (`0x609570e7`) is untouched (plugging in a cable during active movie recording still stops recording as stock).
+
+#### 10.3 Fresh source-type check: timing, task, 2nd-call and active-USB-session safety (`analysis/guess`)
+
+- **Tasks where it runs:**
+  - Plug-in while on (and boot `0x02000400`): **`HLS_TID`** (`OlyHfwDevPower` at `0x6076f100`). Note that stock `OlyHfwSystemEventForwarding` (`0x6081f10f`) already runs `0x602f5ea0 -> 0x60060aa5` on `HLS_TID` for `0x02020400` immediately before `OlyHfwDevPower`.
+  - Power-on with cable already in: **`CA_MAIN`** (`startServiceBootSubAppStateBoot` at `0x60cd55a4`).
+- **Time cost:** `0x60060aa5 -> 0x60023639 -> 0x60023710`:
+  - Cold PHY probe (`*(u8*)0x623392a8 == 0`): `0x60023639` runs 2× `dly_tsk(1)` (2 ms) + `0x60023710` runs `1..14`× `dly_tsk(50)` (50..700 ms DCD poll) + `dly_tsk(30)` (30 ms) + optional `dly_tsk(5)` (5 ms) = **`87..737 ms`** (~0.09–0.74 s, up to ~0.8 s with clock-gate/PHY power-up overhead).
+  - Subsequent call during the same cable insertion (`*(u8*)0x623392a8 == 1`): **`< 1 ms`** (`0x60023639` returns cached `*(u32*)0x623392ac` without touching the PHY).
+- **Why a second call is safe:**
+  1. During the same insertion, `0x60023639` sees `0x623392a8 == 1` and returns the cached result without re-probing the PHY.
+  2. Between insertions, stock key-edge callback `0x60c59bd3` clears `0x623392a8[0..2] = 0` on key `0x400` rising edge, and `ul_on_unplug` also clears `0x623392a8 = 0` when `0x60116927(0x400) != 0`, guaranteeing the next plug-in always runs a fresh probe (never fooled by stale `0xa2715d04 == 4`).
+  3. Cross-task overlap (`HLS_TID` vs `CA_MAIN` at boot) is serialized by `UL_BUSY` (`0xa2682cee`), acquired/checked under `bus_lock(0)`/`bus_unlock(0)` (released before `dly_tsk(20)`, bounded `50 × 20 ms = 1 s` timeout failing safe to stock).
+- **Why a call during an active USB session is safe:**
+  - `ul_check_wall` calls `0x60023607()` (`*(u16*)0x6233921c`) both before acquiring `UL_BUSY` and immediately before calling `0x60060aa5`; if non-zero, it immediately returns `0` (stock) without calling `0x60060aa5`.
+  - Belt-and-suspenders: `0x60023639` itself also checks `0x60023607()` before powering/touching the PHY and returns `1` (`src = 3 != 4`).
+
+---
+
+### 11. Verification results (verbatim, `emulator-only` / host audits)
+
+All checks below were run on commit `0ca2af7` (`agy/usb-charge-on`). Full regression (`test_em10iv_emu.mjs`) was intentionally skipped in this step per instructions; no flashable image was built.
+
+#### 11.1 Options OFF byte-identical & Part B boundary check
+
+```text
+OFF byte-identical vs port/releases/v0.5.2-test16/edits.json: PASS (848 edits, 0x100 sha256=62f3bca31af9eff26d555fbc4b0d7fc195173eae35869211f1fc39f4da5ca4f2)
+FIXED_RAM_RANGES declared across port/patches:
+  feature_crash_log ['0xa2ae8100..0xa2aea5b3 (9396 B)']
+  feature_lens_corr ['0xa2682cd8..0xa2682cd8 (1 B)']
+  feature_screenshot ['0xa2682cdc..0xa2682cdf (4 B)']
+  feature_trace ['0xa2682ce0..0xa2682ce5 (6 B)']
+  feature_usb_charge_log ['0xa2682ce8..0xa2682ceb (4 B)']
+  feature_usb_live ['0xa2682cec..0xa2682cef (4 B)']
+```
+
+#### 11.2 Part A `om-emu` verifier (`node port/scripts/emu_harness/verify_usb_live_emu.mjs`, `emulator-only`)
+
+```text
+[PASS] 1. RAM write-probe: 0xa2682cec..0xa2682cef (and cached 0x62682cec..ef) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)
+[PASS] 2. Without EM10MOD/USBLIVE.ON: source stub 0, 1, 3 all stay 100% stock on plug, unplug, isUsbConnected, and boot-with-cable (emulator-only)
+[PASS] 3. With EM10MOD/USBLIVE.ON: raw=0/1 stock, raw=3 skips USB menu (0x60116927 untouched, isUsbConnected(0)==1 for power-off, (1)==0 for UI), 2nd call cached, USB IP active safe, unplug suppresses event 8 in Shoot & emits in Misc/Charge, stale 0xa2715d04==4 beaten by fresh check, power-on with cable works for raw=0/1/3 (emulator-only)
+[PASS] 4. exFAT (64 GiB SDXC): sd_gate finds EM10MOD/USBLIVE.ON -> UL_OPTIN=1 (emulator-only)
+ALL feature_usb_live om-emu checks PASSED (emulator-only).
+```
+
+#### 11.3 Charger logger + `vbat` `om-emu` verifier (`node port/scripts/emu_harness/verify_usb_charge_log_emu.mjs`, `emulator-only`)
+
+```text
+[PASS] 1. RAM write-probe: 0xa2682ce8 (and cached 0x62682ce8) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)
+[PASS] 2. Live BCHK_MAIN + vbat + silent chip (enBoot=0): gate closed pre-READY, en=1 reads vbat via 0x6005f444(1) (0000 live, 0356 stubbed, ffff when PER_ADCONV suspended) & I2C timeout returns cleanly (if=2, ffff), en=0 skips vbat+I2C (if=0), rate-limited >=10s, Storage+MTP buffered in RAM and flushed post-disconnect (emulator-only)
+[PASS] 3. Missing EM10MOD/ folder: silent stock behaviour, open_fail counted, no crash (emulator-only)
+[PASS] 4. File size cap: stops cleanly at 65,536 B without appending further (emulator-only)
+ALL feature_usb_charge_log om-emu checks PASSED (emulator-only).
+```
+
+#### 11.4 Section gate, image store, frozen layout, repo guard, fixed RAM, and release audits
+
+```text
+[PASS] 36 gate templates: stock bytes match firmware, closed path == stock control flow
+[PASS] negative: ungated later-section hook and transitive reach are refused
+[PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
+ok   refused: latch in the blob (test1 form)
+ok   refused: absolute store, cached
+ok   refused: absolute store, uncached alias
+ok   refused: store through aN, displacement
+ok   allowed: heap P (uncached, above the image)
+ok   allowed: read from the image
+ok   allowed: aN reloaded before the store
+ok   allowed: stack store
+PASS
+PASS v0.4.0: 79 edits identical (feature_art_ux excluded)
+PASS v0.4.1: 89 edits identical (feature_art_ux excluded)
+repository guard: PASS (438 tracked files)
+repository guard selftest: PASS
+PASS legacy xpan: 488 edits pass both audits
+PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 xpan: 505 edits pass both audits
+PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 xpan test-v2 stack: 512 edits pass both audits
+PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 xpan+border: 519 edits pass both audits
+PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 movie_rate full-ux: 352 edits pass both audits
+PASS v2 movie_rate full-art: 347 edits pass both audits
+PASS v2 movie_rate + every flag: 523 edits pass both audits
+PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 rc5 flags + crash_log: 356 edits pass both audits
+PASS v2 every flag + crash_log: 526 edits pass both audits
+PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
+PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 full set + border + ir_swap + rs_probe: 536 edits pass both audits
+PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.0 defaults full-ux: 526 edits pass both audits
+PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
+PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
+PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.0 defaults + screenshot: 581 edits pass both audits
+PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
+PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 631 edits pass both audits
+PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.2 defaults + lens_corr + screenshot: 698 edits pass both audits
+PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.2 experimental + lens_corr + screenshot: 835 edits pass both audits
+PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.2 defaults + usb_charge_log: 648 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.2 defaults + usb_charge_log + trace: 649 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_charge_log + trace: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.2 defaults + usb_live: 649 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_live: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 653 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+PASS legacy crash_log: 331 edits pass both audits
+PASS legacy movie_rate: refused as a fit error (release says so)
+PASS negative: unregistered site refused
+PASS negative: movie_rate window is exactly 5 B
+PASS negative 3: overlapping fixed RAM refused at build time
+```
+
+#### 11.5 What remains `emulator-only` / not yet `camera-tested`
+
+- Real-camera `EM10MOD/USBLIVE.ON` open with `"C:\\EM10MOD\\USBLIVE.ON "` on FAT32 and exFAT SD cards.
+- Real-camera BC1.2 wall adapter (`src == 4`) plug-in, power-on with cable, Play/Shoot/HDMI transitions, unplug (no power-off), and power-off handover to stock off-charging (`SubAppStateCharge`).
+- Real-camera data cable into a computer (including BC1.2 CDP ports) confirming stock USB menu / Storage / MTP behavior.
+- Real-camera `vbat` 10-bit ADC readings in `# usbchg v2` under idle, live view, and off-charging.
 
