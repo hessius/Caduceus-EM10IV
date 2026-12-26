@@ -76,6 +76,15 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 - State RAM: the Sec 1 extension is loaded RAM, so the state block can sit in the module's own window there (same idea as the cc_trim/cc_rec RAM in the Sec 6 extension).
   Writing there from the battery task is not proven on a camera.
 
+### Third pass: drawing solved (`emulator-only`)
+- om-emu does draw this panel. With the visible flag of widgets 1 and 11 set through `0x60e775d5`, the frame shows the green battery and "64" under it, white, no overlap.
+  The "%" flag was set too, but no sign was drawn in that test (its text was not filled).
+- Visible flag = bit 0 of the u32 at widget `+16` (setter `0x60cf9918`), not the u16 at `+4`.
+- Why the digits were missing: `0x60dc94e6` sets widget 11 visible and clears it again before it returns (flag trace). The condition is in its tail, see below.
+- om-emu's level is 0, which gives status 6; status 6 hides the icon too (`0x60dca157`), so the stock om-emu frame has no battery at all.
+- Refresh: a menu round trip did NOT run `0x60e96b79` in om-emu. It ran on leaving playback. This replaces "runs on screen entry" in section 4.
+  Posting `0x040A0081` with `0x600459c2` started panel redraws but no `0x60e96b79` hit was seen (trace capped at 100 hits, so not conclusive).
+
 ## Refuted
 - Live-view panel widget 14 is not the battery icon but the 624x120 warning background (`0x60d9aa09`).
 - The 8-child panel (`0x60dce234`, icon record `0x610f7594`, same place as the E120 sign) is slot 2, which was empty in live view in om-emu.
