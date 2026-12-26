@@ -66,6 +66,16 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 - Cheaper fallback that answers the question better: add the raw count `0x6005f444(1)` as a column in the USB logger. No UI, no curve, no calibration needed.
   Compare rows with charge state 3 over time, and rows before and after.
 
+## 6. Implementer notes (second research pass; `analysis/guess` unless labelled)
+- Both sites re-read byte for byte: A `82f8ca0200`, B `82fccc08e01c61`. Neither site has a branch target inside the displaced bytes in the disassembled range.
+  A: the next instruction is a `call`, so d1/a0/a1/MDR/flags are dead. B: `cmp 0,d2` follows after a call, so flags are dead; a2 is reloaded before use.
+- B supply path: d2 = 0 and `(120,sp)` = 2 -> battery branch `0x60e96cca`; `(122,sp)` 1..99 -> "NN", 100 -> "100", 0 or > 100 -> nothing.
+- `0x60e96b79` has about 24 call sites, all in GUI code. A must not call it: A runs in the battery task.
+- `0x6005fb48` posts `0x040A0081` only when the level falls or was 0, so stock posts almost nothing while the voltage rises.
+- Digit branch for one battery is `0x60dc98b8`. The panel handler works only when the 38 B topic copy changed (compare at `0x60dca81d`).
+- State RAM: the Sec 1 extension is loaded RAM, so the state block can sit in the module's own window there (same idea as the cc_trim/cc_rec RAM in the Sec 6 extension).
+  Writing there from the battery task is not proven on a camera.
+
 ## Refuted
 - Live-view panel widget 14 is not the battery icon but the 624x120 warning background (`0x60d9aa09`).
 - The 8-child panel (`0x60dce234`, icon record `0x610f7594`, same place as the E120 sign) is slot 2, which was empty in live view in om-emu.
