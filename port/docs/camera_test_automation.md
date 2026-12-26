@@ -200,7 +200,7 @@ card or the cable by hand. That is already useful, since one visit then covers a
 Then remove the hand. The idea depends on the phase 0 answers, and is unproven:
 1. The camera is connected as a USB drive, through a hub that can cut power to one port. [uhubctl](https://github.com/mvp/uhubctl/) controls such hubs and lists the
    supported ones.
-2. After the "switch on" message is answered, the Mac writes `PLAY.TXT`, ejects the card and switches the port off. The camera sees the cable go.
+2. When the card appears on the Mac after the "switch on" message, the Mac writes `PLAY.TXT`, ejects the card and switches the port off. The camera sees the cable go.
 3. The player starts when the cable goes, not only at power-on. It must first confirm that the card is mounted by the camera again.
 4. After a time limit, or a set time after the script should have ended, the Mac switches the port on, and the card returns with the results. Then it sends the "switch off" message and leaves the port on for charging.
 
