@@ -1,13 +1,13 @@
 # Battery percentage in live view (E140 v1.1): design research
 
-No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Anything without a label is `analysis/guess`
+Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no number on a camera yet (section 8). Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Anything without a label is `analysis/guess`
 (disassembly of the stock 0x100 image). The E-M10 II feature (`caduceus-em10ii`, `feature_osd`) was a lead only; no E120 address is used.
 
 ## Summary
 - `0xa2715cc2` can't show charging: it has five steps and only falls.
 - Raw voltage: call `0x6005f444(1)`, or tap the stock 10 s check at `0x6005f680`. The scale is not calibrated on this camera.
 - The stock live-view battery panel has hidden "NN" / "100" text widgets. Hook B (number) plus edit C (un-hide) draws them (`emulator-only`, pixels seen). Hook B alone shows nothing.
-- **No patch or build exists yet.** Section 7 is the spec for the implementer.
+- Implemented: B, C, D and the sample routine (section 8, `emulator-only`). Missing: a way to hook A from resident code.
 - With stock USB behaviour the number can only be compared before and after charging: any cable replaces live view with the USB menu, and switching on
   stops charging (`camera-tested`, `usb_charging_phase2.md`).
 
@@ -49,7 +49,7 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 ## 4. Design
 | Part | Site | Displaced | Resume | Free registers | Section / gate |
 |---|---|---|---|---|---|
-| A sample tap | `0x6005f680` | `82f8ca0200` (5 B: `mov d0,d2; asr 2,d2; clr d0`) | `0x6005f685` | d1, a0, a1; replay the three instructions | Sec 1 -> Sec 1 extension, no gate |
+| A sample tap | `0x6005f680` | `82f8ca0200` (5 B: `mov d0,d2; asr 2,d2; clr d0`) | `0x6005f685` | d1, a0, a1; replay the three instructions | **wrong:** the site is resident (Sec 0), needs a resident gate (section 8) |
 | B percent supply | `0x60e96c7f` | `82fccc08e01c61` (7 B: `mov d0,d2; mov 0x611ce008,d0`) | `0x60e96c86` | d0, d1, a0, a1; keep d3; d2 = 0 when supplying | Sec 6 -> Sec 1 extension, no gate |
 
 - A: d0 = 10-bit counts. Keep only samples whose event byte `(a2)` is 0 (periodic). Median of 5, then a slow average, then store percent and raw counts in RAM.
@@ -123,9 +123,22 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 - Live-view panel widget 14 is not the battery icon but the 624x120 warning background (`0x60d9aa09`).
 - The 8-child panel (`0x60dce234`, icon record `0x610f7594`, same place as the E120 sign) is slot 2, which was empty in live view in om-emu.
 
+## 8. Implementation (`emulator-only`)
+- `port/patches/feature_battery_pct/` (+ `_raw`); flags `--battery-pct`, `--battery-pct-raw` (with `--release` or `--module`). Off by default, no release made.
+- State `0xa2682cec..0xa2682cff` (`FIXED_RAM_RANGES`): zero at boot in om-emu and untouched by menu, INFO, shutter, playback. Not checked on a camera.
+- `bp_sample(d0 = counts, d1 = event byte)`: periodic only, skips while byte `0xa2715d00` = 1, median of 5, average 1/4, curve, 2-point hysteresis.
+  Curve and 9770 uV per count are uncalibrated. Percent mode takes counts 400..1023, raw mode 1..1023.
+- B without a sample sets d2 = 1: in om-emu the picture is identical to stock. With a sample, "52" (778 counts) and raw "854" draw at (2,21).
+- **A is not hooked.** `0x6005f680` is below `0x600d7800`, so it is resident code: `section_gate` refuses a jump from it into the Section 1 extension
+  (`SECTION-ORDER AUDIT FAIL: 0x6005f680 (sec 0) -> ... (sec 1)`). The gate has to be in resident code too: `btst 1,(0xa272e471)`, branch,
+  jump, plus a stock fallback, about 21 B. No verified free room exists. (The USB charge logger branch makes such room at `0x600613fa`, 19 B, and uses it.)
+
 ## Done / Next
-- Done: questions 1-4; why the digits were missing; edits C and D; refresh message; all three display cases seen in om-emu (memory pokes, not a build).
-- Next (patch-implementer; fw-researcher may not edit `port/patches/`): (1) `feature_battery_pct` with B + C + D and A storing raw counts, flag `--battery-pct` and raw sub-option;
-  (2) write-probe the state block in the Sec 1 extension; (3) call-test A; (4) binary audit; (5) raw camera build; (6) curve, median and hysteresis once two points are known.
+- Done: research (questions 1-4, edits C and D, refresh message); section 8.
+- Next: (1) fw-researcher: verified resident room (about 21 B) near the battery task, or another tap for A; also whether the site can run before Sec 1 is copied.
+  (2) Wire A: replay `mov d0,d2; asr 2,d2`, call `bp_sample` with d1 = `(a2)` (its `call` writes `(sp)` and MDR), `clr d0`.
+  (3) Raw camera build. (4) Curve and scale once two points are known.
+- Test: build two edit sets with the `v0.5.2-test16` module list plus the flags (`--film-entry art-mode --emit-edits ...`), then
+  `OM_EMU_DIR=/home/user/om-emu node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json>`.
 - om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
   then `play`, `wait:1500`, `play`, `wait:1500`, `shot:FILE`.
