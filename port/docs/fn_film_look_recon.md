@@ -58,3 +58,18 @@ The development recipe has four edits, with no overlapping spans in the v0.5.1 r
 Static E140 references: the request-index table starts its relevant rows at `0x611261d8`, and `0x611c981d` names `EVT_START_ART_SELECT`.
 
 **Next implementation boundary.** Reuse the confirmed SCP Picture Mode editor through its parent state. Capture the native requests and return sequence of a stock direct-view button action as a model. A prototype must enter the editor without changing the current setting, apply a selection through OK, and exercise cancellation from Natural and an existing ART look before assigning a new firmware action ID. Opening the ART startup state changes the look before confirmation with a zero payload, so it is unsuitable as-is.
+
+## Picture Mode button development candidate
+
+**Emulator-only.** The optional `feature_button_picture_mode` module adds a localized **Picture Mode** choice to the three stock Button Function lists. It uses previously unused shooting action 82 and posts the native direct-select request. On the stock animation completion callback, it uses the same Picture Mode viewer as the SCP. The camera's stock viewer applies previews while scrolling.
+
+An emulator run selected Picture Mode through the REC assignment menu, opened the editor with the emulated REC input, and used OK to apply a different picture mode and return to shooting. Fresh-boot probes separately verified MENU restoration from Natural and from Pop Art II. The shortcut snapshots the starting picture mode and its active ART variation. Stored variations for other filters previewed during selection can change. The action is disabled in Movie mode.
+
+The repeat-in-one-session test currently fails. After OK, the GUI returns to shooting state `0x0108`; a second press still maps REC's value to action 82 via `0x60cc527e` but the normal shooting action dispatcher at `0x60cdbfee` is not reached. This also happens when the first selection was made entirely in the picker, without a debug settings write between presses. Explicit GUI refresh request 167 did not recover dispatch. The next diagnostic is to compare the application-side shooting state and direct-select close event against a stock assignable action. The emulator harness injects the stock animation completion callback because this E140 session does not produce that display notification by itself.
+
+```sh
+python3 port/scripts/build_em10iv.py --module feature_sec6_ext feature_sd_loader feature_button_options feature_button_picture_mode --emit-edits tmp/button-picture-mode-module.json
+node port/scripts/emu_harness/verify_button_picture_mode_emu.mjs tmp/button-picture-mode-candidate.json
+```
+
+The second command takes the combined v0.5.1 development recipe with the Panasonic ring patch, available in the current workspace under `tmp/`. A source-only build can be inspected with the first command. The candidate is not a camera-test release.
