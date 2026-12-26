@@ -1,6 +1,6 @@
 /* feature_battery_pct (port/docs/battery_percent.md section 7). emulator-only / analysis/guess.
  * Symbols from patch.py: BP_ST (state, 0x14 B of fixed RAM), BP_MIN (smallest count taken), BP_LO / BP_N (curve table),
- * BP_RAW (1: show the count instead of the percentage), BP_RESUME.
+ * ENABLE_BP_RAW (1: show the count instead of the percentage), BP_RESUME, BP_TAP_FN, BP_TAP_RESUME.
  * State: +0 u8 magic (0xB5 = a sample was taken)  +1 u8 ring index  +2 u8 shown percent  +4 u16 median count
  *        +6 u16 average (counts * 16)  +8 u16 ring[5]
  */
@@ -10,8 +10,7 @@
 _start:
 
 /* bp_sample: d0 = 10-bit A/D counts of channel 1, d1 = event byte of the check (0 = periodic).
- * Called with `call`. Keeps d2, d3, a2, a3; clobbers d0, d1, a0, a1, MDR, flags.
- * NOT HOOKED YET: site 0x6005f680 is resident code and needs a resident section gate (doc, "Done / Next"). */
+ * Called with `call` (from bp_tap). Keeps d2, d3, a2, a3; clobbers d0, d1, a0, a1, MDR, flags. */
     .global bp_sample
 bp_sample:
     movm [d2,d3,a2,a3],(sp)
@@ -126,6 +125,39 @@ s_valid:
 s_out:
     add 12,sp
     ret [d2,d3,a2,a3],16
+
+/* Hook A2 at 0x6017430c (jmp; section 9): the first instruction of the power event notifier, which the stock battery
+ * check calls with code 259 right after each sample. Only that caller (both return addresses) is taken. At the site
+ * (4,sp) = 0x6005f82b, (8,sp) = 0x6005f718, (18,sp) = u8 sample (10 bit >> 2), (23,sp) = u8 event byte.
+ * Keeps d0, d1, a0, a1 (arguments) and d2, d3, a2, a3; replays the displaced call. (0,sp) stays unused: call writes it. */
+    .global bp_tap
+bp_tap:
+    cmp 259,d0
+    bne t_replay
+    add -20,sp
+    mov d0,(4,sp)
+    mov d1,(8,sp)
+    mov a0,(12,sp)
+    mov a1,(16,sp)
+    mov (24,sp),d0
+    cmp 0x6005f82b,d0
+    bne t_out
+    mov (28,sp),d0
+    cmp 0x6005f718,d0
+    bne t_out
+    movbu (43,sp),d1               /* event byte */
+    movbu (38,sp),d0
+    asl 2,d0                       /* back to the 10-bit scale: steps of 4 counts */
+    call bp_sample,[],0
+t_out:
+    mov (4,sp),d0
+    mov (8,sp),d1
+    mov (12,sp),a0
+    mov (16,sp),a1
+    add 20,sp
+t_replay:
+    call BP_TAP_FN,[d2,d3,a2,a3],88
+    jmp BP_TAP_RESUME
 
 /* Hook B at 0x60e96c7f (jmp): d0 = result of the stock record call, record at (120,sp) {u8 status, +2 u16 percent,
  * +4 u16 minutes}. Replays `mov d0,d2; mov 0x611ce008,d0`; with a sample it supplies the record and d2 = 0, without one

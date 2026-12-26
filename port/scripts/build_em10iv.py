@@ -1737,9 +1737,9 @@ def main():
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
     ap.add_argument("--battery-pct", action="store_true",
                     help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
-                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only; sample tap not wired yet")
+                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")
     ap.add_argument("--battery-pct-raw", action="store_true",
-                    help="With --battery-pct: show the raw A/D count instead of the percentage (calibration)")
+                    help="With --battery-pct: show the A/D count instead of the percentage (calibration; 10-bit scale in steps of 4)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

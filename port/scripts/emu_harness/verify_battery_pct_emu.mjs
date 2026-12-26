@@ -2,7 +2,8 @@
 /**
  * om-emu verifier for feature_battery_pct (port/docs/battery_percent.md). All results emulator-only.
  *   OM_EMU_DIR=... node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json> [shots dir]
- * om-emu runs no battery task and the sample tap is not wired, so bp_sample is called with chosen counts.
+ * om-emu runs no battery task, so bp_sample is called with chosen counts, and the tap (A2) by calling the stock battery
+ * check 0x6005f5af with the A/D call replaced.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ const h = (x) => `0x${(x >>> 0).toString(16)}`;
 async function open(edits) {
   const s = await openSession({ model: 'E140', patch: edits ? [edits] : [], say: () => {} });
   const o = { do: (...ts) => { for (const t of ts) { const q = s.step(t); assert.ok(q.ok, `${t}: ${q.error}`); } } };
+  o.call = (req) => s.input({ type: 'debug', op: 'call', ...req }).debug;
   o.read = (a, n) => { const q = s.step(`read:${h(a)}:${n}`); assert.ok(q.ok, q.error); return Buffer.from(q.hex, 'hex'); };
   o.write = (a, hex) => o.do(`write:${h(a)}=${hex}`);
   if (edits) {
@@ -122,5 +124,40 @@ let stock;
   assert.ok(inDigits(r), `raw count drawn under the icon, box ${r}`);
   o.close();
   pass(`3. display: no sample = stock picture; percent box ${d}; raw box ${r}; pictures in ${SHOTS}`);
+}
+/* 4. tap A2 (section 9, test 2): the stock battery check with the A/D call replaced by `mov 854,d0` */
+for (const edits of [PCT, RAW]) {
+  const o = await open(edits);
+  o.write(0x6005f67b, '2c5603cbcb');
+  o.write(0xa2715cc2, '64');
+  const check = (event) => {
+    const q = o.call({ fn: 0x6005f5af, frame: [0, 0], scratch: 8, mem: [['scratch', `02${event}`]], regs: { a0: 'scratch' } });
+    /* the isolated call ends in a fault inside the stock event code, also on stock */
+    assert.ok(q?.ok || q?.error?.type === 'CallFault', JSON.stringify(q).slice(0, 600));
+  };
+  check('01');
+  assert.equal(o.state().magic, 0, 'tap: event byte 1 leaves the state alone');
+  check('00');
+  const q = o.state();
+  assert.deepEqual([q.magic, q.count], [0xb5, 852], 'tap: 854 >> 2 << 2 = 852');
+  const before = o.read(ST, 0x14).toString('hex');
+  check('01');
+  assert.equal(o.read(ST, 0x14).toString('hex'), before, 'tap: event 1 leaves a filled state alone');
+  o.close();
+}
+pass('4. tap A2: stock check with event 0 stores 852, event 1 changes nothing (percent and raw builds)');
+
+/* 5. section 9, test 3: event 259 from any other caller */
+{
+  const o = await open(PCT);
+  const regs = { d0: 259, d1: 0x11, a0: 0x22, a1: 0x33 };
+  for (const d0 of [259, 258]) {
+    const q = o.call({ fn: 0x6017430c, frame: [0, 4], stops: [0x60161299], regs: { ...regs, d0 } });
+    assert.ok(q?.ok && q.end === 'stop', JSON.stringify(q).slice(0, 600));
+    for (const [r, v] of Object.entries({ ...regs, d0 })) assert.equal(Number(q.regs[r]), v, `${r} at 0x60161299`);
+    assert.equal(o.state().magic, 0, `event ${d0} from another caller is ignored`);
+  }
+  o.close();
+  pass('5. tap A2: other callers keep d0, d1, a0, a1 at 0x60161299 and leave the state alone');
 }
 console.log('all battery_pct checks passed (emulator-only)');
