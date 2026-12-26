@@ -774,13 +774,21 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       const rd = (a, n = 1) => st(`read:${a}:${n}`).hex;
       const looksState = () => [rd(P + 6), rd(P + 7), rd(P + 8, 4), rd(P + 12, 4)].join(' ');
       const caState = () => Buffer.from(rd('0x61bfe2cc', 2), 'hex').readUInt16LE(0);
-      // fwrite (only the self-test writes here: 2 calls per run), stock Delete / SCP handlers, btn_dispatch
+      // fwrite (2 calls per self-test run), stock Delete / SCP handlers, btn_dispatch. feature_usb_charge_log writes a row
+      // through the same fwrite every 10 s: its calls are told apart by the return address (MDR) and not counted.
+      const uc = spec.edits.filter((e) => /^feature_usb_charge_log: read-only/.test(e.why || '')).map((e) => [parseInt(e.addr, 16), e.new.length / 2]);
+      assert.equal(uc.length, spec.modules.includes('feature_usb_charge_log') ? 1 : 0, 'charge logger blob');
+      const fromLogger = (h) => { const r = parseInt(h.regs.mdr, 16) & 0xffffff; return uc.some(([ad, n]) => r >= (ad & 0xffffff) && r < (ad & 0xffffff) + n); };
       const press = (key) => {
         const before = looksState();
         st('trace:0x60634df0,0x60cec03a,0x60cec66f,0x60cd760e,0x60cd76d2,0x60cdbeb7');
         const pcs = [];
         for (const x of [`${key}:down`, 'wait:400', `${key}:up`, 'wait:1500']) {
-          for (const h of st(x).hits || []) pcs.push(((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0);
+          for (const h of st(x).hits || []) {
+            const pc = ((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0;
+            if (process.env.E140_ST_DEBUG) console.log(name, key, x, h.pc, 'mdr', h.regs?.mdr, fromLogger(h));
+            if (pc !== 0x60634df0 || !fromLogger(h)) pcs.push(pc);
+          }
         }
         st('trace:off');
         assert.equal(looksState(), before, `${name}: LOOKS.BIN state changed`);
