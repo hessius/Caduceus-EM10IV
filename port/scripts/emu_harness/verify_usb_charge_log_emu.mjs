@@ -34,6 +34,9 @@ const STP = 0xa2682ce8;
 const STP_CACHED = 0x62682ce8;
 const PERM_ADDR = 0xa2715d00;
 const EN_ADDR = 0xa2715d1e;
+const ADC_READ_FN = 0x6005f444;
+const ADC_SUSP = 0xa2715fa3;
+const ADC_QCNT = 0xa2715fa2;
 const MEDIA_STATUS = 0x61fa9020;
 const DEVLINK_PTR = 0x61fa90a8;
 const DEVLINK_OBJ = 0x622ca890;
@@ -159,38 +162,69 @@ async function testLiveAndUsbSafety() {
   assert.ok(st.ticks > ticksBefore, `BCHK_MAIN kept ticking (${ticksBefore} -> ${st.ticks})`);
   assert.equal(st.seq, 1, `rate limit held (<10 s): seq stayed 1, got ${st.seq}`);
 
-  // Force en=1 and wait >= 10 s -> proves full 0x60061426 -> 0x60061324 -> 0x600607fd -> usbchg_tick ->
-  // 0x60060b88(2, 0x14, 19) chain returns 0xffff cleanly when the charger chip doesn't answer.
+  // Helper: advance lab clock in 1 s steps until seq advances and the sample is flushed (handles 3 s silent-chip I2C timeout cleanly)
+  function waitSampleFlushed(prevSeq, maxSec = 20) {
+    for (let i = 0; i < maxSec; i++) {
+      o.do('wait:1000');
+      const cur = o.st();
+      if (cur && cur.seq > prevSeq && cur.count === 0) return cur;
+    }
+    return o.st();
+  }
+
+  // Force en=1 and wait for next sample -> proves full 0x60061426 -> 0x60061324 -> 0x600607fd -> usbchg_tick ->
+  // 0x6005f444(1) + 0x60060b88(2, 0x14, 19) chain returns cleanly when the charger chip doesn't answer.
   // (Stub 0x6005fc14 -> ret [],4 in emu RAM only because stock 0x6005fc6d divides by unemulated S-CPU ADC ch 6 == 0.)
   o.writeHex(0x6005fc14, 'df0004');
   o.writeHex(EN_ADDR, '01');
-  o.do('wait:11500');
-  st = o.st();
+  st = waitSampleFlushed(st.seq);
   assert.ok(st.seq >= 2, `en=1 sample taken (seq=${st.seq})`);
   assert.equal(st.count, 0, 'en=1 sample flushed to card');
   assert.equal(o.u8(PERM_ADDR), 0, '0xa2715d00 still 0 after en=1 sample');
 
-  // Force en=0 and wait >= 10 s -> proves en=0 skips I2C (if=0) and still logs RAM state
+  // Verify vbat column records live 0x6005f444(1) return value (stub 0x6005f444 -> mov 0x0356,d0; ret [d2,d3,a2,a3],60)
+  // and that ADC suspend guard (0xa2715fa3=1) skips the call (vbat=ffff) without hanging.
+  const origAdc = o.read(ADC_READ_FN, 6).toString('hex');
+  o.writeHex(ADC_READ_FN, '2c5603dff03c'); // mov 0x0356,d0; ret [d2,d3,a2,a3],60
+  const seqBeforeVbat = st.seq;
+  st = waitSampleFlushed(seqBeforeVbat);
+  assert.ok(st.seq > seqBeforeVbat, `vbat stubbed sample taken (seq=${st.seq})`);
+  assert.equal(st.count, 0, 'vbat stubbed sample flushed');
+
+  // ADC suspend guard: 0xa2715fa3 = 1 must skip 0x6005f444(1) and log vbat=ffff
+  o.writeHex(ADC_SUSP, '01');
+  const seqBeforeSusp = st.seq;
+  st = waitSampleFlushed(seqBeforeSusp);
+  assert.ok(st.seq > seqBeforeSusp, `ADC-suspended sample taken (seq=${st.seq})`);
+  assert.equal(st.count, 0, 'ADC-suspended sample flushed');
+  o.writeHex(ADC_SUSP, '00');
+  o.writeHex(ADC_READ_FN, origAdc);
+
+  // Force en=0 and wait for next sample -> proves en=0 skips vbat + I2C (vbat=ffff, if=0) and still logs RAM state
   o.writeHex(EN_ADDR, '00');
   const seqBeforeEn0 = st.seq;
-  o.do('wait:11000');
-  st = o.st();
+  st = waitSampleFlushed(seqBeforeEn0);
   assert.ok(st.seq > seqBeforeEn0, `en=0 sample taken (seq=${st.seq})`);
   assert.equal(st.count, 0, 'en=0 sample flushed');
 
   const logBeforeUsb = o.cardText('EM10MOD\\USBCHG.TXT', path.join(TMP, 'log_before_usb.txt'));
   const linesBeforeUsb = logBeforeUsb.trim().split(/\r?\n/);
-  assert.ok(linesBeforeUsb[0].startsWith('# usbchg v1 '), `header ok: ${linesBeforeUsb[0]}`);
-  const sampleEn1 = linesBeforeUsb.find((l) => !l.startsWith('#') && l.split(' ')[7] === '1');
-  const sampleEn0 = linesBeforeUsb.find((l) => !l.startsWith('#') && l.split(' ')[7] === '0');
-  assert.ok(sampleEn1, `expected en=1 line in:\n${logBeforeUsb}`);
+  assert.ok(linesBeforeUsb[0].startsWith('# usbchg v2 '), `header ok: ${linesBeforeUsb[0]}`);
+  const dataLines = linesBeforeUsb.filter((l) => !l.startsWith('#')).map((l) => l.split(' '));
+  for (const cols of dataLines) assert.equal(cols.length, 27, `27 columns in sample line: ${cols.join(' ')}`);
+  // Columns: 0:ms 1:ticks 2:ca 3:usb 4:bat 5:vbat 6:tmp 7:perm 8:en 9:chg 10:src 11:st 12:sub 13:dp 14:db 15:if 16..26:regs
+  const sampleRealEn1 = dataLines.find((c) => c[8] === '1' && c[5] === '0000');
+  const sampleStubVbat = dataLines.find((c) => c[8] === '1' && c[5] === '0356');
+  const sampleSuspVbat = dataLines.find((c) => c[8] === '1' && c[5] === 'ffff');
+  const sampleEn0 = dataLines.find((c) => c[8] === '0');
+  assert.ok(sampleRealEn1, `expected unstubbed en=1 line with vbat=0000 in:\n${logBeforeUsb}`);
+  assert.ok(sampleStubVbat, `expected stubbed en=1 line with vbat=0356 in:\n${logBeforeUsb}`);
+  assert.ok(sampleSuspVbat, `expected ADC-suspended en=1 line with vbat=ffff in:\n${logBeforeUsb}`);
   assert.ok(sampleEn0, `expected en=0 line in:\n${logBeforeUsb}`);
-  const colsEn1 = sampleEn1.split(' ');
-  assert.equal(colsEn1.length, 26, `26 columns in sample line: ${sampleEn1}`);
-  assert.equal(colsEn1[14], '2', `en=1 on silent chip must set if=2 (timeout/abort), got ${colsEn1[14]}`);
-  assert.equal(colsEn1[15], 'ffff', `reg 0x14 must be ffff on silent chip, got ${colsEn1[15]}`);
-  const colsEn0 = sampleEn0.split(' ');
-  assert.equal(colsEn0[14], '0', `en=0 must skip I2C (if=0), got ${colsEn0[14]}`);
+  assert.equal(sampleRealEn1[15], '2', `en=1 on silent chip must set if=2 (timeout/abort), got ${sampleRealEn1[15]}`);
+  assert.equal(sampleRealEn1[16], 'ffff', `reg 0x14 must be ffff on silent chip, got ${sampleRealEn1[16]}`);
+  assert.equal(sampleEn0[5], 'ffff', `en=0 must skip vbat (ffff), got ${sampleEn0[5]}`);
+  assert.equal(sampleEn0[15], '0', `en=0 must skip I2C (if=0), got ${sampleEn0[15]}`);
 
   // Simulate USB Storage (Spara): DevLink proto=0, unmounted=1, MEDIA_STATUS=0
   const sub = DEVLINK_OBJ + 16;
@@ -243,13 +277,13 @@ async function testLiveAndUsbSafety() {
   const linesAfter = logAfterUsb.trim().split(/\r?\n/);
   const stoLine = linesAfter[linesAfter.length - 2].split(' ');
   const mtpLine = linesAfter[linesAfter.length - 1].split(' ');
-  assert.equal(stoLine[12], '0000', `Storage line recorded dp=0000: ${stoLine.join(' ')}`);
-  assert.notEqual(stoLine[13], '00', `Storage line recorded db!=00: ${stoLine.join(' ')}`);
-  assert.equal(mtpLine[12], '0004', `MTP line recorded dp=0004: ${mtpLine.join(' ')}`);
-  assert.notEqual(mtpLine[13], '00', `MTP line recorded db!=00: ${mtpLine.join(' ')}`);
+  assert.equal(stoLine[13], '0000', `Storage line recorded dp=0000: ${stoLine.join(' ')}`);
+  assert.notEqual(stoLine[14], '00', `Storage line recorded db!=00: ${stoLine.join(' ')}`);
+  assert.equal(mtpLine[13], '0004', `MTP line recorded dp=0004: ${mtpLine.join(' ')}`);
+  assert.notEqual(mtpLine[14], '00', `MTP line recorded db!=00: ${mtpLine.join(' ')}`);
 
   o.close();
-  console.log(`[PASS] 2. Live BCHK_MAIN + silent chip (enBoot=${enBoot}): gate closed pre-READY, en=1 I2C timeout returns cleanly (if=2, ffff), en=0 skips I2C (if=0), rate-limited >=10s, Storage+MTP buffered in RAM and flushed post-disconnect (emulator-only)`);
+  console.log(`[PASS] 2. Live BCHK_MAIN + vbat + silent chip (enBoot=${enBoot}): gate closed pre-READY, en=1 reads vbat via 0x6005f444(1) (0000 live, 0356 stubbed, ffff when PER_ADCONV suspended) & I2C timeout returns cleanly (if=2, ffff), en=0 skips vbat+I2C (if=0), rate-limited >=10s, Storage+MTP buffered in RAM and flushed post-disconnect (emulator-only)`);
 }
 
 // 3. Missing EM10MOD folder: silent stock behaviour

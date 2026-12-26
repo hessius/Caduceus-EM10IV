@@ -65,6 +65,7 @@
 .equ R_DB,         26               /* u8 */
 .equ R_IF,         27               /* u8 */
 .equ R_REGS,       28               /* 11 x u16 (22 B) */
+.equ R_VBAT,       50               /* u16 raw 10-bit pack voltage (0x6005f444(1), 0xffff if skipped) */
 
 /* uc_body stack locals after add -44,sp */
 .equ L_T0,         12               /* get_tim low32 */
@@ -223,17 +224,18 @@ uc_take_sample:
     movbu d0,(R_DB,a3)
     movhu d1,(R_DP,a3)
 
-    /* Prefill all 11 I2C register slots with 0xffff */
+    /* Prefill raw pack voltage and all 11 I2C register slots with 0xffff */
+    mov  0xffff,d0
+    movhu d0,(R_VBAT,a3)
     mov  a3,a0
     add  R_REGS,a0
-    mov  0xffff,d0
     mov  N_REGS,d1
 4:  movhu d0,(a0)
     add  2,a0
     add  -1,d1
     bne  4b
 
-    /* Read the 11 charger registers ONLY if en == 1 (excluded from boot init 0x60061398) */
+    /* Read vbat + 11 charger registers ONLY if en == 1 (same guard as stock 0x6005fc40 / 0x600607fd) */
     mov  (L_EN,sp),d0
     cmp  1,d0
     beq  uc_do_i2c
@@ -242,6 +244,18 @@ uc_take_sample:
     bra  uc_maybe_flush
 
 uc_do_i2c:
+    /* Raw 10-bit pack voltage (mean of 4 ADC ch 1 samples via 0x6005f444(1)), at most once per log row.
+     * Guard against suspended PER_ADCONV (0xa2715fa3 != 0) or near-full 8-slot FIFO (0xa2715fa2 >= 6). */
+    movbu (E140_ADC_SUSP),d0
+    cmp  0,d0
+    bne  uc_skip_vbat
+    movbu (E140_ADC_QCNT),d0
+    cmp  6,d0
+    bcc  uc_skip_vbat
+    mov  1,d0
+    call E140_ADC_READ,[d2,d3,a2,a3],60
+    movhu d0,(R_VBAT,a3)
+uc_skip_vbat:
     mov  1,d0                       /* assume i2c_flags = 1 (all ok) */
     movbu d0,(R_IF,a3)
     mov  a3,(L_TMP,sp)              /* preserve a3 across E140_CHG_I2C ([d2,d3,a2],28) */
@@ -472,6 +486,10 @@ uc_fmt_rec:
     asl  16,d0
     mov  4,d1
     call uc_hex_sp,[d2],8
+    movhu (R_VBAT,a2),d0
+    asl  16,d0
+    mov  4,d1
+    call uc_hex_sp,[d2],8
     movbu (R_TMP,a2),d0
     asl  24,d0
     mov  2,d1
@@ -569,6 +587,6 @@ s_path:
 s_ab:
     .asciz "ab"
 s_hdr:
-    .ascii "# usbchg v1 ms ticks ca usb bat tmp perm en chg src st sub dp db if r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e\r\n"
+    .ascii "# usbchg v2 ms ticks ca usb bat vbat tmp perm en chg src st sub dp db if r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e\r\n"
 s_hdr_end:
     .balign 4
