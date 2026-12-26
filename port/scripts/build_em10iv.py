@@ -541,6 +541,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
                            "feature_selftest")
+    if "feature_trace" in build_order:      # sd_loader/selftest/btn_fn link against tr_raw/tr_ca/tr_flush_stub; finalize before selftest
+        build_order.remove("feature_trace")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_selftest", "feature_sd_loader", "feature_btn_fn") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_trace")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -745,6 +752,7 @@ TARGETS = {
     "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
     "myset_menu": ["feature_myset_menu", "feature_myset_keep_btn"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
+    "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
@@ -895,6 +903,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
     "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
+    "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1733,6 +1742,9 @@ def main():
     ap.add_argument("--screenshot", action="store_true",
                     help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--trace", action="store_true",
+                    help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
+                         "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

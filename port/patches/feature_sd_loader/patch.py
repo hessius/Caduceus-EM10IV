@@ -45,6 +45,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_CL_FIRST": "0x61228c00",
         "ENABLE_SELFTEST": int("feature_selftest" in selected),
         "E140_ST_RUN": helpers.get("symbols", {}).get("st_run", "0"),
+        "ENABLE_TRACE": int("feature_trace" in selected),
+        "E140_TR_RAW": helpers.get("symbols", {}).get("tr_raw", "0"),
+        "E140_TR_FLUSH": helpers.get("symbols", {}).get("tr_flush_stub", "0"),
         "ENABLE_BOOT_REFRESH": int("feature_boot_refresh" in selected),
         "E140_BL_DONE": helpers.get("symbols", {}).get("bl_done", "0"),
     }
