@@ -314,6 +314,11 @@
       "only_with": "feature_precap",
       "extra_sites": [{"site": "0x60b3a82c", "length": 4}, {"site": "0x60b3b8d0", "length": 4}, {"site": "0x60b3a830", "length": 4}, {"site": "0x60b3b5f0", "length": 4}, {"site": "0x60b3b4b0", "length": 4}, {"site": "0x60b3b4a4", "length": 4}]
     },
+    "precap_key_event": {
+      "note": "feature_precap: entry of the key-event sender in Section 1 -> Sec 1 ext (full-press release goes out before the half-press release)",
+      "only_with": "feature_precap",
+      "extra_sites": [{"site": "0x60116caa", "length": 6}]
+    },
     "fw_viewer_body_2ver": {
       "site": "0x60d79642",
       "resume": "0x60d79649",

@@ -77,22 +77,13 @@ fbody_prop_obj:
 	mov	a0,d0
 	ret	[],4
 
-	.global fw_seq_discard_frame
-fw_seq_discard_frame:
+/* void fw_buf_free(void *mgr, void *buf): CapBuf takeFreeStillBuffer */
+	.global fw_buf_free
+fw_buf_free:
 	mov	d0,a0
-	mov	d1,d0
-	mov	(12,sp),d1
+	mov	d1,a1
 	add	-4,sp
-	call	FW_SEQ_DISCARD,[d2,a2],12
-	ret	[],4
-
-	.global fw_seq_record_frame
-fw_seq_record_frame:
-	mov	d0,a0
-	mov	1,d0
-	mov	0,d1
-	add	-4,sp
-	call	FW_SEQ_RECORD,[d2,a2],12
+	call	FW_BUF_FREE,[d2,d3,a2,a3],32
 	ret	[],4
 
 	.global fw_seq_send_record
@@ -100,13 +91,6 @@ fw_seq_send_record:
 	mov	d0,a0
 	add	-4,sp
 	call	FW_SEQ_SEND_REC,[d2,d3,a2,a3],56
-	ret	[],4
-
-	.global fw_seq_end_paint_black
-fw_seq_end_paint_black:
-	mov	d0,a0
-	add	-4,sp
-	call	FW_SEQ_PAINT_BLACK,[a2],20
 	ret	[],4
 
 /* int fw_ui_key_inject_level(uint32_t key, uint32_t level) */
@@ -246,6 +230,22 @@ seq_tkp_done_cb:
 fw_orig_seq_tkp_done:
 	mov	d0,a0
 	jmp	FW_SEQ_TKP_DONE
+
+/* Entry of the stock key-event sender 0x60116CAA (d0 = event, frame [d2],24 already made). */
+	.global key_event_cb
+key_event_cb:
+	cmp	0x02010100,d0
+	bne	1f
+	movbu	(FW_PRECAP_ARMED_AT),d1
+	cmp	0,d1
+	beq	1f
+	mov	d0,d2
+	add	-12,sp
+	call	precap_half_up,[],0
+	add	12,sp
+	mov	d2,d0
+1:	movbu	(0xA272BAEC),d1
+	jmp	FW_KEY_INJECT_REST
 
 	.section .rodata
 .Ltask_name:

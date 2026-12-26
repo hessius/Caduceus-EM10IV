@@ -19,8 +19,8 @@ const ROOT = path.resolve(path.dirname(ME), '../../..');
 const { omEmu } = await import('./om_emu.mjs');
 const { openSession } = await import('./e140_session.mjs');
 
-const DIST = path.join(ROOT, 'dist/v0.7.0-precap');
-const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.0-precap/edits.json');
+const DIST = path.join(ROOT, 'dist/v0.7.0L-precap');
+const EDITS_JSON = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.7.0L-precap/edits.json');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-precap-emu-'));
 const CARD = path.join(TMP, 'card.bin');
 const FULL = path.join(TMP, 'full.bin');
@@ -53,7 +53,7 @@ if (!process.env.E140_EDITS && fs.existsSync(path.join(DIST, 'DCOLYMP/E1409999.B
     const [want, rel] = line.trim().split(/\s+/);
     assert.equal(sha256(fs.readFileSync(path.join(DIST, rel))), want, `SHA256 mismatch: ${rel}`);
   }
-  console.log('[PASS] SHA256SUMS verified for dist/v0.7.0-precap');
+  console.log('[PASS] SHA256SUMS verified for dist/v0.7.0L-precap');
   const pkg = fs.readFileSync(path.join(DIST, 'DCOLYMP/E1409999.BIN'));
   const stock = fs.readFileSync(STOCK);
   assert.ok(pkg.length < stock.length);
@@ -114,12 +114,12 @@ const readState = () => {
     tends: b.readUInt32LE(44),
     k: { shadow: b[92], snap: b[93], k0: b[94] },
     ctl: {
-      st: b[108],
-      rdy: b[109],
-      take1: b[110],
-      real_down: b[111],
-      rel_ours: b[112],
-      commits: b.readUInt32LE(136),
+      st: b[100],
+      rdy: b[101],
+      take1: b[102],
+      real_down: b[103],
+      rel_ours: b[104],
+      commits: b.readUInt32LE(128),
     },
     badge: rd(0xa27948fc, 1)[0],
   };
@@ -127,6 +127,11 @@ const readState = () => {
 
 try {
   step('wait:3000');
+  // The UI keeps key events that queue up in a 300-entry ring (set up by 0x602D80C7). The
+  // emulator skips that set-up, so the ring has room for 0 and the second of two quick
+  // events is lost. Set it up here the way the camera's own code does.
+  assert.equal(rd(0x6224cbac, 2).readUInt16LE(0), 0, 'the emulator now sets up the UI ring itself: drop this');
+  step('write:0x6224cba0=b0cb2462b0cb2462b0cb24622c010000');
 
   // 1. Verify all 6 Sec 5 CmpSqp_SequencePartsBase vtable hooks
   for (const h of expectedHooks) {
@@ -134,7 +139,7 @@ try {
   }
   console.log(`[PASS] All 6 Sec 5 SeqBase vtable hooks match ${path.basename(EDITS_JSON)}`);
 
-  // 1b. When checking dist/v0.7.0-precap, confirm Setup -> Firmware reports Caduceus 0.7.0G
+  // 1b. When checking dist/v0.7.0L-precap, confirm Setup -> Firmware reports Caduceus 0.7.0L
   if (!process.env.E140_EDITS && fs.existsSync(path.join(DIST, 'DCOLYMP/E1409999.BIN'))) {
     step('trace:0x6121bf00');
     for (const t of ['menu', 'down', 'down', 'down', 'down', 'down', 'right', 'down', 'down', 'down', 'down', 'down', 'down', 'ok']) {
@@ -143,11 +148,11 @@ try {
     const lbl = rd(0x6121bfb6, 9).toString('ascii');
     const ver = rd(0x6121bfa8, 14).toString('utf16le');
     assert.equal(lbl, 'Caduceus\0', `unexpected Body label ${JSON.stringify(lbl)}`);
-    assert.equal(ver, '0.7.0H\0', `unexpected firmware version ${JSON.stringify(ver)}`);
+    assert.equal(ver, '0.7.0L\0', `unexpected firmware version ${JSON.stringify(ver)}`);
     step('trace:off');
     step('s1');
     step('wait:600');
-    console.log('[PASS] Setup -> Firmware reports Caduceus 0.7.0H');
+    console.log('[PASS] Setup -> Firmware reports Caduceus 0.7.0L');
   }
 
   // 2. Bind Delete -> 0x7C0A Pre-Capture & switch to Silent Sequential H
@@ -232,9 +237,7 @@ try {
         ['scratch+0x2a8', '=0xcafebabe'],
         ['0x61facdd0', '=scratch'],
         ['0x61facd44', '0100'],
-        ['0x61facd98', '00000000'],
-        ['0x6223d974', '03'],
-        ['0x6223dae8', '02'],
+        ['0x61facd98', '01000100'],
         ['0xa2794804', `${ring ? '01' : '00'}${commit ? '01' : '00'}0000`],
       ],
       read: [['scratch+0x2a8', 4]],
@@ -316,9 +319,7 @@ try {
         ['scratch+0x248', '=scratch+0x500'],
         ['0x61facdd0', '=scratch'],
         ['0x61facd44', '0100'],
-        ['0x61facd98', '00000000'],
-        ['0x6223d974', '03'],
-        ['0x6223dae8', '02'],
+        ['0x61facd98', '01000100'],
         ['0xa2794804', '01000000'],
       ],
       read: [['0x61facd98', 4]],
@@ -333,7 +334,7 @@ try {
     step(`write:0xa2794800=${origState16}`);
     assert.equal(rFd.end ?? rFd.call?.end, 'stop', 'frame_done HOLD must reach 0x6092c598');
     const fReads = rFd.reads ?? rFd.call?.reads ?? [];
-    assert.equal(Buffer.from(fReads[0].hex, 'hex').readUInt32LE(0), 0, 'frame_done HOLD must NOT set 0x4000 in FW_SEQ_FLAGS');
+    assert.equal(Buffer.from(fReads[0].hex, 'hex').readUInt32LE(0), 0x10001, 'frame_done HOLD must NOT set 0x4000 in FW_SEQ_FLAGS');
   }
   console.log('[PASS] Native MN10300 probe: cont_req/tkpc_done/tkp_done zero RecCtrl on HOLD, preserve on COMMIT, frame_done never sets 0x4000');
 
@@ -402,16 +403,21 @@ try {
 
   // Reset ctl to IDLE before PLAY if synthetic TRIG2WAIT left STOP waiting for real tends
   if (nudged) {
-    step(`write:0x${(0xa2794800 + 108).toString(16)}=00`);
+    step(`write:0x${(0xa2794800 + 100).toString(16)}=00`);
     step(`write:0x${(0xa2794800 + 4).toString(16)}=00`);
     step('wait:100');
   }
 
+  // The camera must see both releases, or it stays half-pressed (play/menu dead on 0.7.0I)
+  assert.equal(rd(0x61f9f2bc, 1)[0], 0, 'button state after letting go of the half-press');
+
   // Verify PLAY works cleanly after S1 cancel release and returns to Live View
   const pl = step('play');
   step('wait:1000');
-  const lvBack = step('s1');
+  step('s1');
   step('wait:800');
+  const lvBack = step('wait:10');
+  assert.doesNotMatch(lvBack.gui, /SS_PLAY/, 'a half-press must leave playback');
   console.log(`[PASS] Playback entered and returned to Live View cleanly (play.gui=${pl.gui}, lv.gui=${lvBack.gui})`);
 
   // 5. Real S1 -> S2 full-press capture -> PLAY check

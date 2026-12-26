@@ -20,6 +20,10 @@ VTABLE_HOOKS = (
 )
 
 
+KEY_EVENT_SITE = 0x60116CAA
+KEY_EVENT_STOCK = bytes.fromhex("fca9ecba72a2")
+
+
 def _find_gcc() -> tuple[str, str, str]:
     candidates = [
         Path("/Users/jbierling/.cline/data/workspaces/chat/fovea/toolchain/install/bin"),
@@ -53,11 +57,10 @@ def _compile_at(base_addr: int) -> tuple[bytes, dict[str, int], int]:
             f"FW_IRQ_RESTORE     = 0x60054DC0;\n"
             f"FW_PSW_GET         = 0x60054DC7;\n"
             f"FW_PROP_LOOKUP     = 0x6005D922;\n"
-            f"FW_SEQ_DISCARD     = 0x6094C79D;\n"
-            f"FW_SEQ_RECORD      = 0x6094C7C0;\n"
+            f"FW_BUF_FREE        = 0x6082864B;\n"
             f"FW_SEQ_SEND_REC    = 0x6094870E;\n"
-            f"FW_SEQ_PAINT_BLACK = 0x6094145E;\n"
             f"FW_KEY_INJECT      = 0x60116CAA;\n"
+            f"FW_KEY_INJECT_REST = 0x60116CB0;\n"
             f"FW_KEY_READ        = 0x60116927;\n"
             f"FW_SEQ_FRAME_DONE  = 0x6092C598;\n"
             f"FW_SEQ_TAKE_FAIL   = 0x609491CE;\n"
@@ -168,13 +171,29 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         )
         allowlisted.append((slot_addr, slot_addr + 4))
 
+    # Key-event sender: jmp to key_event_cb, which replays the replaced movbu.
+    actual = stock(KEY_EVENT_SITE, 6)
+    if actual != KEY_EVENT_STOCK:
+        raise RuntimeError(f"feature_precap: key sender @{KEY_EVENT_SITE:#x} stock {actual.hex()}")
+    jmp = b"\xdc" + struct.pack("<i", syms["key_event_cb"] - KEY_EVENT_SITE) + b"\xcb"
+    edits.append(
+        {
+            "kind": "0x100",
+            "addr": f"0x{KEY_EVENT_SITE:08x}",
+            "expect": KEY_EVENT_STOCK.hex(),
+            "new": jmp.hex(),
+            "why": "feature_precap: key-event sender -> key_event_cb (full release before half release)",
+        }
+    )
+    allowlisted.append((KEY_EVENT_SITE, KEY_EVENT_SITE + 6))
+
     export_syms = {
         k: hex(syms[k])
         for k in (
             "pc_toggle",
             "pc_sign",
             "precap_gate",
-            "precap_pools_full",
+            "precap_cont_req",
             "precap_main",
             "precap_frame_done",
             "precap_take_fail",

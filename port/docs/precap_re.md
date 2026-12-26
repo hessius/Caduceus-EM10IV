@@ -106,3 +106,63 @@ Verified E140 `TAKE` state IDs (`0x60439B30`):
 ## 7. UI / LV Sign & Button Function Integration
 - **Button Toggle:** `feature_btn_fn` (`port/patches/feature_btn_fn/patch.py`) already owns Button Function rows (`47, 48, 49, 572 Delete, 573 SCP`) and custom `ACTIONS` (`0x7C01..0x7C09`). `precap` can register its toggle action cleanly there.
 - **LV Sign:** `feature_border` (`port/patches/feature_border/patch.py`) already provides camera-tested LV Widget 29 / `osd_icon_draw_hook` hooks (`LV_BDR_BUILD_SITE = 0x60E2755C`, `LV_BDR_BIND_SITE = 0x60D9A1B6`, `LV_BDR_DRAW_SITE = 0x60D058A0`, `GUI_SET_ICON = 0x60E77623`, `WIDGET_SET_IMAGE_PTR = 0x60D444DE`), which `feature_lens_corr` already shares for its LV sign.
+
+## 8. How Silent Sequential H really delivers frames (0.7.0I)
+
+Read from the E140 disassembly and run as stock MN10300 code in om-emu on made-up objects
+(`verify_precap_silent_emu.mjs`): **emulator-only**. Not yet camera-tested.
+
+- `JudgeSeqAtt` `0x6092E081` gives `FW_SEQ_FLAGS = 0x10001` in Silent Sequential H (`0x1` = continuous,
+  `0x10000` = "Silent H/L": sid 1493 = 2, sid 764 = 1, sid 1158 = 0). Older tests used flags = 0, so they missed this path.
+- Each frame arrives as `TakePicContinueReq` `0x6094E7A6` (take handle at `msg+0x1C`). It calls
+  `addTakeHandleTakedPic` `0x60827B20`, which makes a TakeBuff directly in state 5 (TAKED_PIC), then stores it in `seq+0x250`
+  and calls `sendRecordForContinuous` `0x6094870E`. With `0x10000` set, that function sends `seq+0x250`; it does not take a frame off a list.
+- These frames are **never** on the "taking" list `mgr+0x118`.
+- TakeBuff: handle `+0xC`, state `+0x38` (low nibble), manager `+0x44`.
+- To drop a frame unsaved: `takeFreeStillBuffer` `0x6082864B` (`a0` = mgr, `a1` = buf; frame 32). Stock does the same at `0x60932C3A`.
+
+**Why 0.7.0H saved everything:** it looked for the first frame on `mgr+0x118`, found nothing, reported error 10 and switched
+itself off, so every later frame went the stock way to the card. A second weak spot had the same effect: if the unproven
+drive/shutter bytes `0x6223D974` / `0x6223DAE8` were not 3 / 2, the hold was skipped without an error. The camera report fits both;
+which one happened on the camera is a guess. Its save step was also wrong for this path (it would have sent the newest frame repeatedly).
+
+**0.7.0I:** own list of held TakeBuffs (pointer + handle, up to 5 kept). Hold = run the stock handler with the RecordController hidden,
+then remember `seq+0x250`. Full press = set `seq+0x250` to each held frame, oldest first, and call `0x6094870E`. Let go = `0x6082864B`.
+The drive/shutter bytes, pool counters and TAKE-state error checks from the E120 port are gone.
+
+## 9. Letting go of a half-press locked the buttons (fixed in 0.7.0J)
+
+User report (camera; the build was not named, most likely 0.7.0I): shooting seemed to work well, but after a half-press was let go without a
+full press, Play and MENU did nothing. Live view kept updating. Switching off and on cured it.
+
+**Cause (analysis, fits the report):** the sequencer keeps the last key event in `0x61FACDC0` (2 = half off, 8 = full off).
+Stock always sends full off `0x02010101`, then half off `0x02010100` (`0x601172C6`). On 0.7.0I the real half off went out
+first and our own full off about 10 ms later, so the last event was "full off" and the camera took the route
+"-- HALF(2OFF)" (`0x60943A35`): it believed the button was still half-pressed.
+
+**Fix:** hook `0x60116CAA` (key event sender, 6 bytes, resumes at `0x60116CB0`). When a half off passes while our simulated
+full press is active, `precap_half_up()` sends the full off first. All other key events pass unchanged.
+The user confirmed on the camera (2026-12-26) that 0.7.0J works. Emulator-only: event order checked in `verify_precap_silent_emu.mjs`, button state and playback in `verify_precap_emu.mjs`.
+
+**Emulator trap:** the UI drains its queue `0x60040CBA` after each event (`0x602D77B3`) into a 300-entry ring
+(`0x6224CBA0` read, `CBA4` write, `CBA8` base = `0x6224CBB0`, `CBAC` size, `CBAE` count), set up by `0x602D80C7`.
+om-emu skips that set-up, so the size is 0 and the second of two quick events is lost. That does not show how the camera
+behaves. The test fills in the ring the way `0x602D80C7` does.
+
+## 10. Frame counts (0.7.0K)
+
+The user saw about 5 frames from before and 6 after on 0.7.0J (camera) and asked for about two thirds from before.
+
+- `PRECAP_N` = 7 frames kept from before. `PRECAP_AFTER` = 4: once the full press is let go, saving stops when 4 frames from the
+  press on are saved. While the button is held, everything is saved. Emulator-only.
+- Later frames still come out of the camera's pipeline. They are dropped with `0x6082864B`, as after a cancelled half-press.
+  `seq+0x250` is then 0, so the frame-done handlers run with the RecordController hidden.
+- **How many fit (analysis, values read in om-emu):** picture buffers come from pools, table `0x60537B94` (90 x {id, object*}).
+  Object: `+8` base, `+0xC` size, `+0x14` free (u16), `+0x18` total (u16). Allocate = `0x603E86D4` / `0x603EA1A3`.
+  Pool 0 (full-size stills) = 20 buffers of 32.5 MB. There are 25 take handles. The pool id of a frame is at take handle `+2`.
+  That Silent Sequential H uses pool 0 is a guess.
+- The hold list stops growing when no take handle is free or fewer than 3 buffers are left in the frame's own pool.
+
+**0.7.0L:** the user counted 6 before and 5 after (camera; build not named, most likely 0.7.0K, which is set to 7 + 4) and asked
+for 10 and 5. So one held frame probably looks like "after" to the user (guess). `PRECAP_N` = 11 and `PRECAP_AFTER` = 4 should
+then look like 10 + 5. Up to 12 frames are in the list for a moment; list size raised from 8 to 12. Emulator-only.

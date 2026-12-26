@@ -931,7 +931,8 @@
         "0x60b3a830",
         "0x60b3b5f0",
         "0x60b3b4b0",
-        "0x60b3b4a4"
+        "0x60b3b4a4",
+        "0x60116caa"
       ],
       "description": "Pre-capture frames in Silent Sequential H (build option --precap, ported from Caduceus-EM10II). Code and static Sec 5 vtable hooks in the Section 1 extension; button toggle in feature_btn_fn."
     }

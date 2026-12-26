@@ -37,6 +37,8 @@
 #define FW_TAKE_HIST_CNT        0x622351DCu
 #define FW_TAKE_HIST_BUF        0x622351DEu
 #define FW_TAKE_HANDLES         0x6223D038u
+#define FW_IMG_POOL_TABLE       0x60537B94u	/* 90 x {id, pool object *} */
+#define FW_IMG_POOLS            90u
 #define FW_TAKE_DRIVE           0x6223D974u
 #define FW_TAKE_SHOCK           0x6223DAE8u
 #define FW_LV_MOVIE_STAT        0x61FA74FCu
@@ -58,10 +60,8 @@
 #define FW_CACHE_UNLOCK         0x6006A97Bu
 
 #define FW_PROP_LOOKUP          0x6005D922u
-#define FW_SEQ_DISCARD          0x6094C79Du
-#define FW_SEQ_RECORD           0x6094C7C0u
+#define FW_BUF_FREE             0x6082864Bu
 #define FW_SEQ_SEND_REC         0x6094870Eu
-#define FW_SEQ_PAINT_BLACK      0x6094145Eu
 #define FW_KEY_INJECT           0x60116CAAu
 #define FW_TAKE_FREE            0x602AA699u
 
@@ -117,10 +117,8 @@ void fw_irq_disable_all(void);
 void fw_irq_mask_restore(uint32_t psw);
 
 uint32_t fbody_prop_obj(uint32_t id);
-void fw_seq_discard_frame(void *seq, uint32_t flag, uint32_t handle);
-void fw_seq_record_frame(void *seq);
+void fw_buf_free(void *mgr, void *buf);
 void fw_seq_send_record(void *seq);
-void fw_seq_end_paint_black(void *seq);
 int fw_ui_key_inject_level(uint32_t key, uint32_t level);
 uint32_t fw_take_free(void);
 

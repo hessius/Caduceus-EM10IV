@@ -2598,6 +2598,8 @@ async function testPrecap() {
   log('\n## Pre-Capture (feature_precap, --precap)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_precap_emu.mjs'], { timeout: 600000 });
   if (r.status !== 0) throw new Error(`verify_precap_emu failed:\n${r.stdout}\n${r.stderr}`);
+  const rs = runCmd('node', ['port/scripts/emu_harness/verify_precap_silent_emu.mjs'], { timeout: 600000 });
+  if (rs.status !== 0) throw new Error(`verify_precap_silent_emu failed:\n${rs.stdout}\n${rs.stderr}`);
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
   log('- **Pre-Capture (`feature_precap`, `--precap`): 6 vtable hooks, `RecCtrl` HOLD/COMMIT probes, no 0x4000 skip, S1 hold/release 0 SD writes, PLAY responsiveness PASS** (emulator-only)');
 }
