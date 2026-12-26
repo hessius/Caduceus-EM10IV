@@ -1774,6 +1774,15 @@
       ],
       "only_with": "feature_screenshot",
       "note": "feature_screenshot: takes the key events of a Screenshot button out; menu and help rows of function 3265; value lists of the button settings and their records"
+    },
+    "usb_charge_log_sites": {
+      "extra_sites": [
+        { "site": "0x60061194", "length": 5 },
+        { "site": "0x600613fa", "length": 19 },
+        { "site": "0x60061426", "length": 31 }
+      ],
+      "only_with": "feature_usb_charge_log",
+      "note": "feature_usb_charge_log: Section 0 in-place READY-bit-8 gate in BCHK_MAIN 1-tick handler (0x60061194 bypasses 0x6006143d, 0x600613fa holds gate, 0x60061426 inlines cmd {1,0} and branches to gate)"
     }
   },
   "ui": {

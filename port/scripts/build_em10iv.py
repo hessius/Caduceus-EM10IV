@@ -754,6 +754,7 @@ TARGETS = {
     "scp_toggle": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_scp_toggle"],
     "boot_refresh": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look", "feature_btn_fn",
                      "feature_boot_refresh"],
+    "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -1030,6 +1031,7 @@ RELEASE_FLAG_MODULES.update({
     "panapring": "feature_panapring",
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
+    "usb_charge_log": "feature_usb_charge_log",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1733,6 +1735,9 @@ def main():
     ap.add_argument("--screenshot", action="store_true",
                     help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--usb-charge-log", action="store_true",
+                    help="With --release: add feature_usb_charge_log (phase-1 read-only USB charger logger to "
+                         "EM10MOD/USBCHG.TXT, needs feature_sec1_ext, layout v2). Opt-in, off by default")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

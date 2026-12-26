@@ -980,6 +980,23 @@
         "0x602d70b4"
       ],
       "description": "Button function 'Screenshot' (build option --screenshot, docs/screenshot.md): saves what the display shows as C:\\SHOTnnnn.PNG. Reuses the unused stock button function 3265; own task, state at 0x61229e10."
+    },
+    "feature_usb_charge_log": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1300,
+      "hooks": [
+        "0x60061194",
+        "0x600613fa",
+        "0x60061426"
+      ],
+      "description": "Experimental phase-1 read-only USB charger logger (build option --usb-charge-log, OFF by default, docs/usb_charging_log.md): samples battery/charger state and 11 ISL923x I2C registers from BCHK_MAIN every >=10 s to C:\\EM10MOD\\USBCHG.TXT, buffering in RAM while USB Storage/MTP is active."
     }
   }
 }
