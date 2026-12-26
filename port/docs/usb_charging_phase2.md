@@ -47,3 +47,32 @@ Trace how the app goes from cable insertion to the USB menu (leads: `EV_USB_CONN
 **Stop and report** if a stop condition can't be implemented, a stock limit would have to change, or A can't tell a wall adapter from a computer in time.
 Deliver code, tests, a write-up in this file and a camera test sheet. Claude reviews before an image is handed over.
 **First camera test:** attended, about 10 minutes, battery at 50-80 %, stock battery and adapter, hand check for heat, unplug at anything unexpected.
+
+## Part B design decisions (review of the tracing at `e9808ef`, 2026-12-26)
+These replace the work order where they differ. All of it is `analysis/guess` until tested.
+
+1. **Controller** runs in the existing `BCHK_MAIN` tick, **before** the stock state machine `0x600607fd`, and also when `0xa2715d1e` is 0. It keeps an owner flag
+   in its heap block: 1 only while *we* started the charge. It never acts on a charge it doesn't own.
+2. **Start:** `0x60060a0c(1)` (layer L1), never L3 or above.
+3. **Stop:** if owner, store 0 to `0xa2715d00` and clear owner, then let the stock state machine run in the same tick. Its first guard (`0x6005fd3c`) must
+   then zero 0x3E, 0x14 and 0x15. This avoids the 1.5 s wait and the battery level reset of `0x60060a0c(0)`. Prove from every charging sub-state
+   that one state-machine call ends with the three zero writes; if any sub-state needs more, say so.
+4. **Standby, power-off and firmware update** all send BCHK message 7. Hook that handler (`0x6006119f`) in the same task: if owner, do the stop in 3, call the
+   state machine once, then continue as stock. Show for each of the three senders that nothing cuts power or starts flashing before the handler has run.
+   If one doesn't wait, add a stop at its entry, or report.
+5. **Power-off with the cable in** (`0x60cd5ffb`) sends no message 7. At its entry: if owner, store 0 to `0xa2715d00` and clear owner, without waiting. Stock then starts its own
+   charge. Our controller must not touch the permission byte after that.
+6. **Paused state machine:** count consecutive ticks with `0xa2715d1e` = 0. At 30, stop as in 3 and call the state machine once from the controller.
+7. **Start conditions, all required:** cable present for at least 3 ticks; source type 4, read after that plug-in; `EM10MOD/USBCHG.ON` seen at start-up; battery level 30 or
+   higher; camera heat state below 2; no movie; no USB data session; main screen index 2 (shooting), or the USB select menu. If a pointer is null or a value unknown: don't start.
+   On unplug, store 0 to `0xa2715d04` so an old 4 can't be reused.
+8. **Stop conditions, checked every tick:** any start condition no longer true (except battery level: stop below 5), charge state 1, 4, 5 or 6 outside the first
+   40 ticks for state 1 only, more than 30 minutes since the start, or an unreadable charger. After any stop except leaving the shooting screen, stay
+   stopped until the cable has been out.
+   The missing sensor-overheat signal is accepted: the main heat state and the battery sensor remain.
+9. **Freeze:** the 175 s chip timeout is the only protection. Keep Control0 as stock sets it, and log it.
+10. **Log:** start and stop reason, owner, heat state, screen index, raw pack voltage. One extra row at each start and stop.
+11. **Emulator tests:** each start condition missing in turn, each stop condition in turn, message 7 while charging, power-off hand-over, and a stock charge that the controller
+    must leave alone.
+
+Part A keeps its own arming file `EM10MOD/USBLIVE.ON`. A and B must each work without the other.
