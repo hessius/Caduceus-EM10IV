@@ -6,7 +6,8 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 ## Summary
 - `0xa2715cc2` can't show charging: it has five steps and only falls.
 - Raw voltage: call `0x6005f444(1)`, or tap the stock 10 s check at `0x6005f680`. The scale is not calibrated on this camera.
-- The stock live-view battery panel already has hidden "NN%" / "100%" text widgets. One hook that supplies a number makes stock code fill them (`emulator-only`). Pixels were not seen.
+- The stock live-view battery panel has hidden "NN" / "100" text widgets. Hook B (number) plus edit C (un-hide) draws them (`emulator-only`, pixels seen). Hook B alone shows nothing.
+- **No patch or build exists yet.** Section 7 is the spec for the implementer.
 - With stock USB behaviour the number can only be compared before and after charging: any cable replaces live view with the USB menu, and switching on
   stops charging (`camera-tested`, `usb_charging_phase2.md`).
 
@@ -43,7 +44,7 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 - Icon show/hide: `0x60dc9edf` / `0x60dca157`. When status is 2 a 10 s GUI timer (702) starts. The exact hide rule was not traced, nor whether the digits stay when the icon goes.
 - The EVF panel (`0x60dce019`, digits `0x60dcc8d0`) reads the same topic, so the EVF should follow. Not run.
 - **`emulator-only` proof:** with 64 and 100 poked in at `0x60e96c7f` and `0x60e96b79` called, after a menu round trip the stock handler set widget 11 = "64", 19 = "%",
-  or 12 = "100", 20 = "%", and asked for them to be visible. **The om-emu picture did not change** (frames identical), so drawing, colour and position are not proven.
+  or 12 = "100", 20 = "%", and asked for them to be visible. The om-emu picture did not change; the reason and the fix are in section 6 (edit C).
 
 ## 4. Design
 | Part | Site | Displaced | Resume | Free registers | Section / gate |
@@ -53,7 +54,7 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 
 - A: d0 = 10-bit counts. Keep only samples whose event byte `(a2)` is 0 (periodic). Median of 5, then a slow average, then store percent and raw counts in RAM.
 - B: with a valid percent write `(120,sp)` = 2, `(122,sp)` = 1..100, `(124,sp)` = 0, d2 = 0. Without one replay stock only: 100 % stock display.
-- Refresh is **open**: `0x60e96b79` runs on screen entry and battery events, not on a proven timer. First idea: when the shown percent changes, A posts the stock level event
+- Refresh: solved in om-emu with GUI message `0x9403`, see section 7. Superseded first idea: when the shown percent changes, A posts the stock level event
   the way `0x6005fb5b` does (`0x600459c2(d0 0x040A0081, d1 level, a0 0)`). Whether the GUI reacts to an unchanged level is not traced.
 - Size estimate: 450-600 B code and curve, about 24 B RAM (not in the image; must be write-probed first).
 - Space: `reloc1` = `0x60211000..0x60220800` (63,488 B). `v0.5.2-test16` uses 16,669 B, highest byte `0x60215148`. Needs `feature_sec1_ext`.
@@ -93,12 +94,38 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 - `emulator-only`: B pokes (64, 100) + C, then leaving playback: "64" and "100" drawn under the icon position, still there after 12 s, a menu round trip and INFO. Changed pixels
   only in (2,21)-(41,42). C without B: all four frames identical to stock. "%" was never drawn although its flag was set.
 
+## 7. Spec for the implementer (`--battery-pct`, default off)
+| Edit | Site | Stock -> new | Notes |
+|---|---|---|---|
+| A tap | `0x6005f680` | `82f8ca0200` -> jump | section 4. Sec 1 code and state in the Sec 1 extension |
+| B supply | `0x60e96c7f` | `82fccc08e01c61` -> jump + 2 B filler | section 4 |
+| C un-hide | `0x60dc9e46` | `5c1000` -> `dff0a4` | rear screen only; the EVF function `0x60dcc8d0` has no unconditional hide (not run) |
+| D raw count | `0x60e96df9` | `c915` -> `cbcb` | raw sub-option only: values 100..999 then print as 3 digits |
+
+- **Raw sub-option** (first camera build): B writes the count, clamped to 999, to `(122,sp)`. `emulator-only`: 854 drew as "854", also after 12 s, menu and INFO.
+- One battery uses branch `0x60e96dc1`, not `0x60e96cfe` (that one is for two). It prints "0" if the stock call returns status 2 with percent 0.
+  With C active that "0" would become visible, so when no valid sample exists B should set d2 = 1 (goes to `0x60e96f41` with empty text). Not run.
+- **Refresh:** `0x60e93cf4(d0 = 0x9403, d1 = 0)` -> `0x60e9279c` -> `0x60e92d25` -> `0x60e96b79` -> panel update. `emulator-only`: 64 then 65, each redrawn with no key press.
+  `0x60e92d25` skips the update while `0x60d0df45()` or `0x61fc43b0` / `0x61fc43b4` is nonzero.
+  Open: whether the battery task may call it. The om-emu calls were injected, not made from that task.
+  `0x60e93cf4` is in Sec 6 and A is in Sec 1, so A must first test bit 5 (`0x20`) of the COPIED mask `0xa272e474`, through `section_gate.py`.
+- Without the refresh call, om-emu still updates at the shutter press, after the picture review and on leaving playback. It does not on menu, INFO or half press.
+  A first camera build without the call is the safer choice: press play twice to update.
+- Posting `0x040A0081` three times ran `0x60e96b79` zero times (`emulator-only`): do not use it.
+- Digits stay hidden for topic status 0, 4, 5, for power type 3, and in modes where `0x61fc43d0` is 0 and sid 3281 is not 1, 11, 31, 32 or 36.
+  Status 4 is a low-battery state by its icon branch (`analysis/guess`), so the number may vanish exactly when the battery is nearly empty.
+- "%" is not drawn in om-emu even with its flag set. Reason not found.
+- Curve and scale: 9770 uV per count is the uncalibrated E-M10 II lead. Raw mode comes first; percent needs two known points.
+  Without a multimeter the owner can note the count right after a full charge (about 8.4 V, less under load) and just before the camera's low-battery warning.
+- om-emu never runs the battery task, so A cannot be tested there by running the camera; call A's routine with chosen d0 values instead.
+
 ## Refuted
 - Live-view panel widget 14 is not the battery icon but the 624x120 warning background (`0x60d9aa09`).
 - The 8-child panel (`0x60dce234`, icon record `0x610f7594`, same place as the E120 sign) is slot 2, which was empty in live view in om-emu.
 
 ## Done / Next
-- Done: questions 1-4 by disassembly; text path in om-emu.
-- Next: (1) raw count column in the USB logger and two multimeter points; (2) find why om-emu shows no digits (visible flag, palette or layer of slot 0);
-  (3) trace the refresh event; (4) find and write-probe 24 B RAM; (5) then patch A + B, off by default.
-- om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/fetch-fw.mjs --model E140`, then `emu/bin/session.mjs --model E140 TOKENS`.
+- Done: questions 1-4; why the digits were missing; edits C and D; refresh message; all three display cases seen in om-emu (memory pokes, not a build).
+- Next (patch-implementer; fw-researcher may not edit `port/patches/`): (1) `feature_battery_pct` with B + C + D and A storing raw counts, flag `--battery-pct` and raw sub-option;
+  (2) write-probe the state block in the Sec 1 extension; (3) call-test A; (4) binary audit; (5) raw camera build; (6) curve, median and hysteresis once two points are known.
+- om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
+  then `play`, `wait:1500`, `play`, `wait:1500`, `shot:FILE`.
