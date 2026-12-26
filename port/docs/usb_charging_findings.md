@@ -36,3 +36,12 @@ Open: board power routing, camera power draw, whether the charger supplies the c
 
 Sources: OM System E-M10 IV FAQ https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/products/em10m4/index.html ;
 ISL9238C datasheet https://www.renesas.com/en/document/dst/isl9238c-datasheet
+
+## What reacts to the USB cable
+- `camera-tested` (Jesper, 2026-12-26): powering on connected to a computer shows "Spara, MTP, Sluta". Sluta then only shows
+  "USB-Kabel Bort", with no live view or shooting. Not checked: Spara, MTP, a wall adapter, and plugging in after power-on.
+- `analysis/guess`: the charging code calls `0x60116927` with 0x400 in two places (`0x60060aa5` power source, `0x6006092a`).
+  In `0x60060aa5` a zero result leads to the USB charger-type check (`0x60023639`), and non-zero gives source type 0 (none). So 0 seems to
+  mean "cable present". `0x6006092a` stores non-zero as 1 in `0xa2715d15`.
+- Forcing that input to "no cable" would also hide the cable from the charging code, so it is the wrong place to keep live view running
+  while charging. The app's reaction to `EV_USB_CONNECTED` / `APPEVENT_CAMST_USBCONNECT` is the better lead; not traced yet.
