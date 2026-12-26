@@ -364,7 +364,7 @@ static uint32_t precap_drop(uint32_t s, uint32_t mgr, struct precap_call *c)
 		return PRECAP_D_BUSY;
 	if (x)
 		return PRECAP_D_BAD;
-	fw_seq_discard_frame((void *)s, 1u, 0u);
+	fw_seq_discard_frame((void *)s, 1u, id);
 	if (fovea_rd32(mgr + PRECAP_M_LIST1) == buf) {
 		c->fail = PRECAP_F_FREE;
 		return PRECAP_D_BAD;

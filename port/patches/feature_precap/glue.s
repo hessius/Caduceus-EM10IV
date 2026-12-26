@@ -154,8 +154,10 @@ seq_frame_done_cb:
 	movbu	(FW_PRECAP_ARMED_AT),d0
 	cmp	0,d0
 	beq	1f
+	add	-12,sp
 	mov	a0,d0
-	jmp	precap_frame_done
+	call	precap_frame_done,[],0
+	ret	[],12
 1:	jmp	FW_SEQ_FRAME_DONE
 
 	.global fw_orig_seq_frame_done
@@ -168,8 +170,10 @@ seq_take_fail_cb:
 	movbu	(FW_PRECAP_ARMED_AT),d0
 	cmp	0,d0
 	beq	1f
+	add	-12,sp
 	mov	a0,d0
-	jmp	precap_take_fail
+	call	precap_take_fail,[],0
+	ret	[],12
 1:	jmp	FW_SEQ_TAKE_FAIL
 
 	.global fw_orig_seq_take_fail
@@ -182,8 +186,10 @@ seq_take_end_cb:
 	movbu	(FW_PRECAP_ARMED_AT),d0
 	cmp	0,d0
 	beq	1f
+	add	-12,sp
 	mov	a0,d0
-	jmp	precap_take_end
+	call	precap_take_end,[],0
+	ret	[],12
 1:	jmp	FW_SEQ_TAKE_END
 
 	.global fw_orig_seq_take_end
@@ -196,9 +202,11 @@ seq_cont_req_cb:
 	movbu	(FW_PRECAP_ARMED_AT),d0
 	cmp	0,d0
 	beq	1f
+	add	-12,sp
 	mov	a0,d0
 	mov	a1,d1
-	jmp	precap_cont_req
+	call	precap_cont_req,[],0
+	ret	[],12
 1:	jmp	FW_SEQ_CONT_REQ
 
 	.global fw_orig_seq_cont_req
@@ -212,8 +220,10 @@ seq_tkpc_done_cb:
 	movbu	(FW_PRECAP_ARMED_AT),d0
 	cmp	0,d0
 	beq	1f
+	add	-12,sp
 	mov	a0,d0
-	jmp	precap_tkpc_done
+	call	precap_tkpc_done,[],0
+	ret	[],12
 1:	jmp	FW_SEQ_TKPC_DONE
 
 	.global fw_orig_seq_tkpc_done
@@ -226,8 +236,10 @@ seq_tkp_done_cb:
 	movbu	(FW_PRECAP_ARMED_AT),d0
 	cmp	0,d0
 	beq	1f
+	add	-12,sp
 	mov	a0,d0
-	jmp	precap_tkp_done
+	call	precap_tkp_done,[],0
+	ret	[],12
 1:	jmp	FW_SEQ_TKP_DONE
 
 	.global fw_orig_seq_tkp_done

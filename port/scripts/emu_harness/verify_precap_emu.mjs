@@ -143,11 +143,11 @@ try {
     const lbl = rd(0x6121bfb6, 9).toString('ascii');
     const ver = rd(0x6121bfa8, 14).toString('utf16le');
     assert.equal(lbl, 'Caduceus\0', `unexpected Body label ${JSON.stringify(lbl)}`);
-    assert.equal(ver, '0.7.0G\0', `unexpected firmware version ${JSON.stringify(ver)}`);
+    assert.equal(ver, '0.7.0H\0', `unexpected firmware version ${JSON.stringify(ver)}`);
     step('trace:off');
     step('s1');
     step('wait:600');
-    console.log('[PASS] Setup -> Firmware reports Caduceus 0.7.0G');
+    console.log('[PASS] Setup -> Firmware reports Caduceus 0.7.0H');
   }
 
   // 2. Bind Delete -> 0x7C0A Pre-Capture & switch to Silent Sequential H
@@ -257,6 +257,45 @@ try {
   assert.equal(probeHook('tkpc_hold', hookTkpc, 0x6093d9c0, { ring: 1, commit: 0 }), 0, 'tkpc_done HOLD must clear RecCtrl');
   assert.equal(probeHook('tkp_hold', hookTkp, 0x6093d56b, { ring: 1, commit: 0 }), 0, 'tkp_done HOLD must clear RecCtrl');
   assert.equal(probeHook('cont_commit', hookCont, 0x6094e7a6, { ring: 1, commit: 1 }), 0xcafebabe, 'cont_req COMMIT must preserve RecCtrl');
+
+  // Verify stack safety above entry sp: callers like 0x60900e5c allocate only 4 bytes before `calls (aN)`,
+  // so (4, sp_entry) and (8, sp_entry) hold caller saved regs / return addr and must stay untouched.
+  for (const [label, fnAddr, retPC] of [
+    ['cont_req', hookCont, 0x6094e7a6],
+    ['tkpc_done', hookTkpc, 0x6093d9c0],
+    ['tkp_done', hookTkp, 0x6093d56b],
+    ['frame_done', expectedHooks.find((h) => h.label === 'frame_done').val, 0x6092c598],
+    ['take_fail', expectedHooks.find((h) => h.label === 'take_fail').val, 0x609491ce],
+    ['take_end', expectedHooks.find((h) => h.label === 'take_end').val, 0x6092c7d2],
+  ]) {
+    const reqStk = path.join(TMP, `probe_stk_${label}.json`);
+    const origSeqBase = rdU32(0x61facdd0);
+    const origState16 = rd(0xa2794800, 16).toString('hex');
+    fs.writeFileSync(reqStk, JSON.stringify({
+      fn: `0x${fnAddr.toString(16)}`,
+      space: 'runtime',
+      frame: [0, 0],
+      scratch: 2048,
+      sp: 'scratch+0x700',
+      regs: { a0: 'scratch', a1: 'scratch+0x400' },
+      stops: [`0x${retPC.toString(16)}`],
+      mem: [
+        ['scratch+0x704', '11223344'],
+        ['scratch+0x708', '55667788'],
+        ['0x61facdd0', '00000000'],
+        ['0xa2794804', '00000000'],
+      ],
+      read: [['scratch+0x704', 8]],
+      restore: true,
+    }));
+    const rs = step(`call:@${reqStk}`);
+    step(`write:0x61facdd0=${le32(origSeqBase)}`);
+    step(`write:0xa2794800=${origState16}`);
+    assert.equal(rs.end ?? rs.call?.end, 'stop', `${label}: stack probe failed to reach stock`);
+    const sReads = rs.reads ?? rs.call?.reads ?? [];
+    assert.equal(sReads[0].hex, '1122334455667788', `${label}: clobbered caller stack above sp_entry!`);
+  }
+  console.log('[PASS] All 6 vtable trampolines preserve caller stack (sp+4, sp+8) without clobber');
   const hookFrameDone = expectedHooks.find((h) => h.label === 'frame_done').val;
   const reqFd = path.join(TMP, 'probe_fd_flags.json');
   {
