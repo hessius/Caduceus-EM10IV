@@ -172,6 +172,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     scp = scp_states(main_dec, base) if "feature_scp_toggle" in selected else []
     refresh = int("feature_boot_refresh" in selected)
+    trace_on = "feature_trace" in selected
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
     values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + list(shared) + VALUES[-1:]          # Off stays last
@@ -228,8 +229,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     scpt = int("feature_scp_toggle" in selected)
     stnow = int("feature_selftest" in selected)
-    src = f"\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
-    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
+    tr_flag = int(trace_on)
+    src = f"\t.equ TRACE, {tr_flag}\n\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
+    ca_disp = int(helpers["symbols"]["tr_ca"], 16) if trace_on else CA_DISPATCH
+    tr_req_addr = helpers["load_module"]("feature_trace").TR_REQ if trace_on else 0
+    syms = {"E140_CA_DISPATCH": ca_disp, "E140_TR_REQ": tr_req_addr, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
             "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_CA_QUEUE_PTR": 0x6233A3A0, "E140_CA_QUEUE_POST": 0x60CF855A, "E140_MYSET_SAVE": 0x602C3338,
             "E140_MYSET_CUR": 0x61FB04C4, "E140_EV_MODE": 0x60CC595F, "E140_EV_ACT": 0x60CC58F2, "E140_EV_TABLE": EV_TABLE, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
