@@ -85,6 +85,14 @@ No patch exists. Labels: `camera-tested` / `emulator-only` / `analysis/guess`. A
 - Refresh: a menu round trip did NOT run `0x60e96b79` in om-emu. It ran on leaving playback. This replaces "runs on screen entry" in section 4.
   Posting `0x040A0081` with `0x600459c2` started panel redraws but no `0x60e96b79` hit was seen (trace capped at 100 hits, so not conclusive).
 
+### Fourth pass: the design needs a third edit, hook B alone shows nothing
+- `0x60dc94e6` ends with a block at `0x60dc9e46` that hides all 16 digit widgets. The "show" path jumps there too (`0x60dc9da3: jmp 0x60dc9e46`), so stock never shows
+  digits on this body.
+- **Edit C:** `0x60dc9e46`, 3 B, `5c1000` -> `dff0a4` (`ret [d2,d3,a2,a3],164`, the function's own epilogue). Sec 6, no gate. The hide path has already hidden everything
+  before it falls into this address.
+- `emulator-only`: B pokes (64, 100) + C, then leaving playback: "64" and "100" drawn under the icon position, still there after 12 s, a menu round trip and INFO. Changed pixels
+  only in (2,21)-(41,42). C without B: all four frames identical to stock. "%" was never drawn although its flag was set.
+
 ## Refuted
 - Live-view panel widget 14 is not the battery icon but the 624x120 warning background (`0x60d9aa09`).
 - The 8-child panel (`0x60dce234`, icon record `0x610f7594`, same place as the E120 sign) is slot 2, which was empty in live view in om-emu.
