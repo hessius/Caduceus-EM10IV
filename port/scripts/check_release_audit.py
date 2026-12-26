@@ -89,6 +89,7 @@ def main() -> int:
          V052 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "play_name", "lens_corr", "screenshot"],
          "feature_screenshot"),
         ("v2 v0.5.2 defaults + usb_charge_log", "v2", "full-ux", V052 + ["usb_charge_log"], "feature_usb_charge_log"),
+        ("v2 v0.5.2 defaults + usb_charge_log + trace", "v2", "full-ux", V052 + ["usb_charge_log", "trace"], "feature_trace"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
@@ -201,6 +202,26 @@ def main() -> int:
     except RuntimeError as exc:
         print("PASS negative: movie_rate window is exactly 5 B" if "SECTION-TAIL POLICY VIOLATION" in str(exc)
               else f"FAIL negative 2: wrong error {exc}")
+    # negative 3: build_modules must refuse two selected modules claiming overlapping fixed RAM bytes
+    tr_mod = B.load_patch_module("feature_trace")
+    orig_loader = B.load_patch_module
+    def _colliding_loader(name: str):
+        mod = orig_loader(name)
+        if name == "feature_usb_charge_log":
+            mod.FIXED_RAM_RANGES = [(tr_mod.TR_PTR, tr_mod.TR_PTR + 4)]
+        return mod
+    B.load_patch_module = _colliding_loader
+    try:
+        try:
+            B.build_dev_modules(cfg, dec, ["feature_sec1_ext", "feature_sd_loader", "feature_trace", "feature_usb_charge_log"])
+            print("FAIL negative 3: overlapping fixed RAM was accepted"); fails += 1
+        except RuntimeError as exc:
+            if "fixed RAM collision" in str(exc):
+                print("PASS negative 3: overlapping fixed RAM refused at build time")
+            else:
+                print(f"FAIL negative 3: wrong error {exc}"); fails += 1
+    finally:
+        B.load_patch_module = orig_loader
     return 1 if fails else 0
 
 

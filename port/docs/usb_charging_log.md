@@ -149,8 +149,8 @@ All three stock edits live in **Section 0** (resident from reset, `< 0x600D7800`
 - **Space used:** **55 B** in-place in Section 0 + **1,288 B** read-only code/strings in the **Section 1 extension** (`reloc1`,
   `0x60211000..0x60220800`; placed at `0x60215150` on the `v0.5.2-test16` stack, `0x60213f30` on `v0.5.2` defaults). 0 B in
   inter-section gaps; 0 image stores; 0 `clr aN`.
-- **RAM workspace:** 4-byte heap pointer `USBCHG_STP` at `0xa2682ce0` (main `.bss` alignment slack below lens context buffer
-  `0xa2682d00`, cleared to 0 by `hw_fill_zero` at boot; 0 stock u32 literals across `0x{2,6,8,a}2682ce0` (`analysis/guess`); write-probed
+- **RAM workspace:** 4-byte heap pointer `USBCHG_STP` at `0xa2682ce8` (main `.bss` alignment slack below lens context buffer
+  `0xa2682d00`, right after `feature_trace`'s `0xa2682ce0..0xa2682ce5`, cleared to 0 by `hw_fill_zero` at boot; 0 stock u32 literals across any alias `0x?2682ce8..0x?2682ceb` (`analysis/guess`); verified 0 at boot and write-probed
   untouched in `om-emu`, `emulator-only`). On the first tick after READY, `malloc(4096)` (Class 2) allocates a single persistent block:
   64 B header (`magic='UCHG'`) + 60 × 56 B = 3,360 B bounded ring buffer (10 min at 10 s/sample; oldest dropped if full) + 512 B line
   scratch buffer. Peak `BCHK_MAIN` stack usage stays well inside its `0x500` (1,280 B) stack because `fopen`/`fwrite`/`fclose`/`fseek`/`ftell`
@@ -212,7 +212,7 @@ Header: `# usbchg v1 ms ticks ca usb bat tmp perm en chg src st sub dp db if r14
   648 edits, plus negative test refusing `usb_charge_log` sites without the module); `test_section_gate.py`, `check_repo_guard.py`,
   `check_frozen_layout.py`, `test_fw_atlas.py` (14/14), `test_image_store_audit.py` all PASS.
 - **Dedicated `om-emu` verifier (`node port/scripts/emu_harness/verify_usb_charge_log_emu.mjs`, `emulator-only`):**
-  1. **RAM write-probe:** `0xa2682ce0` (and cached `0x62682ce0`) untouched on stock across LV/menu/S1/S2/play.
+  1. **RAM write-probe:** `0xa2682ce8` (and cached `0x62682ce8`) starts 0 at boot and untouched on stock across LV/menu/S1/S2/play.
   2. **Live `BCHK_MAIN` + silent chip + USB safety:** Section 0 gate stays closed before READY bit 8 (`STP == 0`); after READY,
      `BCHK_MAIN` ticks naturally (`enBoot=0` in `om-emu`), rate-limits to `>= 10 s`, runs the full `0x60061426 -> 0x60061324 -> 0x600607fd -> usbchg_tick -> 0x60060b88(2, 0x14, 19)` path when `en=1` (with `0x6005fc14` stubbed in emu RAM only to bypass stock's divide-by-zero on unemulated S-CPU ADC ch 6), returns cleanly on silent-chip `0xffff` timeout (`if=2`, `r14=ffff`, `0xa2715d00` unchanged), skips I2C when `en=0` (`if=0`), blocks writes and buffers samples in RAM during simulated Storage (`dp=0000`, `MEDIA_STATUS=0`) and MTP (`dp=0004`, `MEDIA_STATUS=0xf000`), and flushes both buffered lines after disconnect/remount.
   3. **Missing `EM10MOD/`:** silent stock behaviour, `open_fail >= 1`, no file created, no crash.

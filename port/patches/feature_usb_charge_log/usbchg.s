@@ -15,7 +15,7 @@
  *     sub-object +16: proto +26 == 0xffff, isConnected +32 == 0, unmounted +36 == 0,
  *     trans +44 == 0, fsm +52 == 0, Mount_USB_Strage +60 == 0, drv_active +84 == 0).
  *   - While any flag is busy (Storage/MTP/connecting/unmounted), samples are kept in a bounded
- *     60-slot RAM ring buffer inside the 4096 B heap block (pointer at 0xa2682ce0) and written
+ *     60-slot RAM ring buffer inside the 4096 B heap block (pointer at 0xa2682ce8) and written
  *     only after the USB session ends and the camera remounts the card.
  *
  * Never emit `clr aN` (use `mov 0,aN`).
@@ -90,7 +90,7 @@ usbchg_tick:
 
 uc_body:
     add  -44,sp
-    /* Obtain or allocate the 4096 B state + ring block (pointer at E140_USBCHG_STP = 0xa2682ce0) */
+    /* Obtain or allocate the 4096 B state + ring block (pointer at E140_USBCHG_STP = 0xa2682ce8) */
     mov  (E140_USBCHG_STP),a2
     cmp  0,a2
     bne  uc_have_st

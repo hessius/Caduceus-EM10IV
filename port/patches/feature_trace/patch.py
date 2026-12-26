@@ -28,6 +28,7 @@ TIMER_US = 0x9890014C             # stock E140 free-running microsecond down-cou
 TR_PTR = 0xA2682CE0               # u32: heap TR pointer (0 = not armed)
 TR_STATE = 0xA2682CE4             # u8: 0 unprobed, 1 armed, 2 TRACE.TXT absent
 TR_REQ = 0xA2682CE5               # u8: 1 flush requested on next sd_gate
+FIXED_RAM_RANGES = [(TR_PTR, TR_REQ + 1)]
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:

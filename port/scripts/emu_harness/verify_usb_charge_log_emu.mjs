@@ -30,8 +30,8 @@ function makeCard(name) {
   return c;
 }
 
-const STP = 0xa2682ce0;
-const STP_CACHED = 0x62682ce0;
+const STP = 0xa2682ce8;
+const STP_CACHED = 0x62682ce8;
 const PERM_ADDR = 0xa2715d00;
 const EN_ADDR = 0xa2715d1e;
 const MEDIA_STATUS = 0x61fa9020;
@@ -106,19 +106,21 @@ function wrap(s, name) {
   return o;
 }
 
-// 1. RAM write-probe on 0xa2682ce0 / 0x62682ce0 on stock firmware (AGENTS.md Rule 7)
+// 1. RAM write-probe on 0xa2682ce8 / 0x62682ce8 on stock firmware (AGENTS.md Rule 7)
 async function testRamProbe() {
   const s = await openSession({ model: 'E140', say: () => {} });
   const o = wrap(s, 'ram_probe');
+  assert.equal(o.u32(STP), 0, '0xa2682ce8 must start 0 at boot');
+  assert.equal(o.u32(STP_CACHED), 0, '0x62682ce8 must start 0 at boot');
   const sentinel = 0x5a3c96e1;
   o.writeHex(STP, le32(sentinel));
   for (const step of ['wait:1500', 'info', 'wait:500', 'menu', 'wait:500', 'menu', 'wait:500', 's1', 'wait:400', 's2', 'wait:600', 'play', 'wait:500']) {
     o.ok(step);
-    assert.equal(o.u32(STP), sentinel, `0xa2682ce0 overwritten after ${step}`);
-    assert.equal(o.u32(STP_CACHED), sentinel, `0x62682ce0 overwritten after ${step}`);
+    assert.equal(o.u32(STP), sentinel, `0xa2682ce8 overwritten after ${step}`);
+    assert.equal(o.u32(STP_CACHED), sentinel, `0x62682ce8 overwritten after ${step}`);
   }
   o.close();
-  console.log('[PASS] 1. RAM write-probe: 0xa2682ce0 (and cached 0x62682ce0) untouched across LV/menu/S1/S2/play (emulator-only)');
+  console.log('[PASS] 1. RAM write-probe: 0xa2682ce8 (and cached 0x62682ce8) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)');
 }
 
 // 2. Section 0 gate closed before READY, live BCHK_MAIN ticks, silent chip 0xffff, en=0/1, rate limit, USB Storage & MTP buffering

@@ -80,9 +80,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": "Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load)",
         },
     ]
+    p_handle = int(cfg["ram_slots"]["p_handle_u16"], 16)
     return {
         "name": "feature_sd_loader",
         "edits": edits,
         "allowlisted_sites": [(site, site + 8)],
+        "fixed_ram": [(p_handle, p_handle + 2)],
         "symbols": {k: hex(v) for k, v in out_syms.items()},
     }

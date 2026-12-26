@@ -528,6 +528,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
             helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
+    ram_claims: dict[str, list[tuple[int, int]]] = {}
     build_order = list(mod_names)
     if "feature_border" in build_order and "feature_halation_cpu" in build_order:
         if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
@@ -552,6 +553,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
+        ram_claims[mname] = list(getattr(mod, "FIXED_RAM_RANGES", ())) + list(res.get("fixed_ram", ()))
         helpers.setdefault("symbols", {}).update(res.get("symbols", {}))
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
@@ -563,8 +565,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
                 raise RuntimeError(f"Duplicate component patcher for {ckind:#x} in {mname}")
             component_patches[ckind] = patch_fn
 
-    # Fail closed on duplicate hook ownership across modules.
+    # Fail closed on duplicate hook ownership or fixed RAM collisions across modules.
     ml.check_hook_ownership({m: list(res.get("allowlisted_sites", [])) for m, res in built.items()})
+    ml.check_fixed_ram(ram_claims)
 
     # Route every far hook through a section-load gate and fail closed on any hook that can
     # run before its target section is copied (#114; port/scripts/section_gate.py).

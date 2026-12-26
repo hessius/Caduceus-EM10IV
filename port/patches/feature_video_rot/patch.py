@@ -99,9 +99,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"Hook {label} @ 0x{site:08x} -> feature_video_rot {tgt}",
         })
         allow.append((site, site + n))
+    latch = int(cfg["hooks"]["video_rot"]["latch"], 16)
     return {
         "name": "feature_video_rot",
         "edits": edits,
         "allowlisted_sites": allow,
+        "fixed_ram": [(latch, latch + 1)],
         "symbols": {k: hex(v) for k, v in out.items()},
     }

@@ -28,6 +28,7 @@ WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x61
 # fixed place: STP, a 4 B pad of the main .bss (cleared at every start) below the lens context buffer, behind
 # feature_lens_corr's switch. (A state at the fixed 0xa2aea600 is the suspect of the camera fail, docs/v0.5.2_screenshot_s1.md.)
 STP, STATE_LEN = 0xA2682CDC, 0x5C          # 0x5C: + base (address of the block used), 2026-12-24
+FIXED_RAM_RANGES = [(STP, STP + 4)]
 
 
 # Stock calls that take and return their values as the C compiler does: name -> address, saved registers, frame.

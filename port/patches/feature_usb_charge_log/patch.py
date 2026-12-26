@@ -29,7 +29,8 @@ SITE_TICK = 0x60061426
 STOCK_TICK = "fca81e5d71a2a001c90ccdcaff0008cdc8f3c00cdf0004cdd0ff0008df0004"  # 0x60061426..0x60061445 (31 B)
 
 # Verified stock addresses (re-checked with fw.py dis)
-USBCHG_STP = 0xA2682CE0       # 4 B pad in main .bss alignment slack below 0xa2682d00 (0 at every boot)
+USBCHG_STP = 0xA2682CE8       # 4 B pad in main .bss alignment slack below 0xa2682d00 (after feature_trace 0xa2682ce0..e5; 0 at every boot)
+FIXED_RAM_RANGES = [(USBCHG_STP, USBCHG_STP + 4)]
 SYMS = {
     "E140_USBCHG_STP": USBCHG_STP,
     "E140_GET_TIM": 0x600317F0,
