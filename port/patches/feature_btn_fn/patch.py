@@ -168,10 +168,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     scp = scp_states(main_dec, base) if "feature_scp_toggle" in selected else []
     refresh = int("feature_boot_refresh" in selected)
     trace_on = "feature_trace" in selected
-    trace_val = 0x7C0D
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + ([trace_val] if trace_on else []) + list(saves) + list(mysets) + list(shared) + VALUES[-1:]          # Off stays last
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + list(shared) + VALUES[-1:]          # Off stays last
     btn_values = [v for v in values if v not in NO_VIRTUAL_KEY and shared.get(v, (0, True))[1]]          # sids 572 / 573 (bf_values)
     rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
@@ -189,8 +188,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         for i in range(0, len(out), 12):
             v, a, b = struct.unpack("<III", out[i:i + 12])
             words += [str(v), "5", f"bf_text_{col}_{v}"] if v in shared else [str(v), str(a), str(b)]
-        if trace_on:
-            words += [str(trace_val), "5", f"bf_text_{col}_{trace_val}"]
         if sum(v in shared for v in struct.unpack(f"<{n * 3}I", bytes(out[:12 * n]))[::3]) != len(shared):
             raise RuntimeError(f"feature_btn_fn: {label} lacks a row of {sorted(shared)}")
         return ",".join(words)
@@ -205,7 +202,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
     label_ids = {v: bf.ids(v) for v in (*actions, *saves)} if "feature_art_ux" in selected else {}
     tables = {}
-    if labels or shared or trace_on:
+    if labels or shared:
         tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names", 0)
         tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help", 1)
         for k, t in enumerate(PAGE_LABELS):
@@ -213,9 +210,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.long {words}" for n, words in tables.items())
     tdata += "".join(f'\n\t.balign 4\nbf_text_{col}_{v}:\n\t.asciz "{text.decode("ascii")}"'
                      for v, m in texts.items() for col, text in (("name", m.LABEL), ("help", m.HELP)))
-    if trace_on:
-        tdata += (f'\n\t.balign 4\nbf_text_name_{trace_val}:\n\t.asciz "Save trace"'
-                  f'\n\t.balign 4\nbf_text_help_{trace_val}:\n\t.asciz "Write TRACE.TXT now"')
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, btn_values)) + ",0\n\t.global bf_fn_values\nbf_fn_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
@@ -225,7 +219,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
             + "\n\t.balign 4\n\t.global bf_fnkeys\nbf_fnkeys:\n\t.long "
             + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
-            + ",".join(map(str, list(actions) + ([trace_val] if trace_on else []) + list(saves) + [0]))
+            + ",".join(map(str, list(actions) + list(saves) + [0]))
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     scpt = int("feature_scp_toggle" in selected)
@@ -261,14 +255,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
-    n = len(labels) + (1 if trace_on else 0)
-    extra = f"{len(actions)} Caduceus actions" + (" + Save trace" if trace_on else "") + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
+    n = len(labels)
+    extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
     extra += " + Toggle SCP" if "feature_scp_toggle" in selected else ""
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
         put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(btn_values)),
             f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra}")
-    if labels or shared or trace_on:
+    if labels or shared:
         for sid, pg in PICKER_PAGES.items():
             need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
             need(pg + 12, struct.pack("<I", PICKER_NAMES, ), f"picker page {sid} names")
@@ -281,7 +275,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             for k, r in enumerate(recs):
                 need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
                 put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
-    if labels or shared or trace_on:
+    if labels or shared:
         for sid, (rec, lst, pg, page_id, recs, title) in FN_SIDS.items():
             need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 24), f"validator record {sid}")
             need(lst, vals, f"value list {sid}")

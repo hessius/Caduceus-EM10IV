@@ -56,7 +56,6 @@
 	.equ P_FN_SCP,    0x40               /* latch bit: AEL / REC / tele-con press rewritten to the SCP key */
 	.equ VAL_REFRESH, 0x7C0B             /* test action of feature_boot_refresh */
 	.equ VAL_STNOW,   0x7C0C             /* feature_selftest: run the self-test again */
-	.equ VAL_TRACE,   0x7C0D             /* feature_trace: write TRACE.TXT now */
 	.equ P_LGON,      28                 /* sd_loader debug_log one-shot; 0 = sd_hook calls sd_gate again */
 	.equ P_ST_DONE,   255                /* st.s once-per-boot byte */
 	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
@@ -106,7 +105,7 @@ bf_dispatch:
 	/* a press always starts clean: a release lost to another state must not rewrite a later one */
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d2,d1
-.if MYSET | SCPT | STNOW | TRACE
+.if MYSET | SCPT | STNOW
 	asl	2,d1                         /* bits 2, 3: swallowed press (MYSET) */
 	or	d2,d1
 .endif
@@ -185,10 +184,6 @@ bf_dispatch:
 .if STNOW
 	cmp	VAL_STNOW,d0
 	beq	.Lstnow
-.endif
-.if TRACE
-	cmp	VAL_TRACE,d0
-	beq	.Ltrnow
 .endif
 	/* Caduceus actions: run the setter here (CA task, state 0x5100 / 0x5300), then swallow the press like an
 	 * assigned stock value (FN9 / FN10 with a value btn_dispatch does not know -> action 0, nothing). */
@@ -345,7 +340,7 @@ bf_dispatch:
 	mov	d0,(8,sp)
 	mov	d0,(a3)
 	mov	d1,(4,a3)
-.if !(STNOW | TRACE)
+.if !STNOW
 .Lother:
 .endif
 .Lstock:
@@ -436,10 +431,6 @@ bf_dispatch:
 	cmp	VAL_STNOW,d0
 	beq	.Lstnow
 .endif
-.if TRACE
-	cmp	VAL_TRACE,d0
-	beq	.Ltrnow
-.endif
 	cmp	VAL_SCPT,d0
 	bne	.Lstock
 .Lscp:
@@ -496,7 +487,7 @@ bf_dispatch:
 	bne	.Lmark
 .endif
 
-.if MYSET | STNOW | TRACE
+.if MYSET | STNOW
 .Lswallow:
 	cmp	0,d2
 	beq	.Lret
@@ -512,22 +503,15 @@ bf_dispatch:
 	rets
 .endif
 
-.if STNOW | TRACE
-/* A state without an action of its own (ART menu, menus, playback, ...): only Self-test / Save trace acts. d3 = sid,
+.if STNOW
+/* A state without an action of its own (ART menu, menus, playback, ...): only Self-test acts. d3 = sid,
  * d2 = button bit (0: AEL / REC / tele-con), P at (4,sp). */
 .Lother:
 	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
-.if STNOW
 	cmp	VAL_STNOW,d0
 	beq	.Lstnow
-.endif
-.if TRACE
-	cmp	VAL_TRACE,d0
-	beq	.Ltrnow
-.endif
 	bra	.Lstock
-.if STNOW
 /* No card I/O here: two bytes of P (+ TR_REQ when TRACE is built), sd_loader does the rest in its own context. */
 .Lstnow:
 	mov	(CA_STATE,a2),d0
@@ -549,27 +533,6 @@ bf_dispatch:
 	cmp	0x3000,d0
 	beq	.Lstock                      /* playback: Delete must still erase */
 	bra	.Lswallow
-.endif
-.if TRACE
-/* Save trace now (0x7C0D): request TRACE.TXT flush via sd_gate without forcing a self-test run. */
-.Ltrnow:
-	mov	(CA_STATE,a2),d0
-	exthu	d0
-	add	-0x5301,d0
-	cmp	6,d0
-	bcs	.Lstock                      /* movie recording: stock, no card write */
-	mov	(4,sp),a0
-	clr	d0
-	movbu	d0,(P_LGON,a0)
-	mov	1,d0
-	mov	E140_TR_REQ,a0
-	movbu	d0,(a0)
-	mov	(CA_STATE,a2),d0
-	and	0xff00,d0
-	cmp	0x3000,d0
-	beq	.Lstock                      /* playback: Delete must still erase */
-	bra	.Lswallow
-.endif
 .endif
 
 .if MYSAVE

@@ -13,6 +13,36 @@ import { omEmu } from './om_emu.mjs';
 const omSession = await import(pathToFileURL(omEmu('emu/host/session.mjs')).href);
 const omOpenSession = omSession.openSession;
 
+export const {
+  PRESS_MS,
+  HOLD_MS,
+  SETTLE_MS,
+  DIAL_MAX,
+  READ_MAX,
+  HITS_PER_STEP,
+  STACK_WORDS,
+  DUMP_MAX,
+  OSD_FAIL_BODIES,
+  TokenError,
+  SessionRefused,
+  validateLang,
+  CPU2_CHOICES,
+  CAMAPP_CHOICES,
+  PLAY_NATIVE_CHOICES,
+  validateCpu2,
+  validateCamapp,
+  validatePlayNative,
+  splitScript,
+  CALL_FILE_KEYS,
+  EXIF_FIELDS,
+  parseToken,
+  callFileRequest,
+  WAIT_SLICE_MS,
+  stepInputs,
+  expectFails,
+  exifFields,
+} = omSession;
+
 export const READY_HI = 0xa272e471;
 export const READY_WORD = 0xa272e470;
 

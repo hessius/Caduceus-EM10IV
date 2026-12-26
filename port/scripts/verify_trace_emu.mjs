@@ -9,7 +9,7 @@
  *      no file is created, 0 heap allocated, 0 strict findings.
  *   4. Exact debug-trace match: EM10MOD/TRACE.TXT written by feature_trace matches om-emu's
  *      independent debug trace (0x602d70b0 + 0x60cf1535 + 0x60cf16f5 + CA state watch)
- *      entry-for-entry across Toggle SCP (Delete), real SCP (shortcut), MENU, INFO, and Save trace (0x7C0D).
+ *      entry-for-entry across Toggle SCP (Delete), MENU, INFO, and Self-test now (0x7C0C, without SELFTEST.TXT).
  *   5. Buffer-full drop counters: overflowing the 128-entry raw / 380-entry CA rings counts
  *      drops cleanly without crashing or corrupting memory.
  *   6. Self-test now (0x7C0C) flushes both SELFTEST.TXT and TRACE.TXT; RUN increments across boots.
@@ -172,9 +172,9 @@ try {
       const trPtr = Buffer.from(trPtrHex, 'hex').readUInt32LE(0);
       assert.ok(trPtr >= 0xa1dd8d40 && trPtr < 0xa1e85800, `TR_PTR 0x${trPtr.toString(16)} must be in Class 2 heap`);
 
-      // Set Delete (572) = Toggle SCP (0x7C0A), REC (48) = Save trace (0x7C0D)
+      // Set Delete (572) = Toggle SCP (0x7C0A), REC (48) = Self-test now (0x7C0C; flushes TRACE.TXT even without SELFTEST.TXT)
       s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 5, a0: 0, a1: 0x7c0a } });
-      s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 1, a0: 0, a1: 0x7c0d } });
+      s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: 1, a0: 0, a1: 0x7c0c } });
       s.step('wait:300');
 
       // Reset TR counters right before the traced window so feature_trace and om-emu debug trace start at the exact same point
@@ -184,12 +184,10 @@ try {
       const seq = ['delete', 'wait:400', 'delete', 'wait:400', 'menu', 'wait:400', 'menu', 'wait:400', 'info', 'wait:400'];
       dbgEntries = recordEmuDebugTrace(s, seq);
 
-      // Flush via the "Save trace" button action on REC (0x7C0D) + one event to trigger sd_gate
-      // Note: pressing REC itself adds its raw event after our debug window, so test Save trace press separately below;
-      // first request flush via TR_REQ + P_LGON + non-key wait? Wait: sd_hook runs on any app event, so record REC too!
+      // Flush via Self-test now on REC (0x7C0C, no SELFTEST.TXT on card)
       const recDbg = recordEmuDebugTrace(s, ['rec', 'wait:600']);
-      // Verify REC (Save trace) set TR_REQ=1 and cleared P_LGON, so sd_gate ran and flushed TRACE.TXT!
-      assert.equal(s.step(`read:0x${TR_REQ.toString(16)}:1`).hex, '00', 'Save trace button must have flushed & cleared TR_REQ');
+      // Verify REC (Self-test now) set TR_REQ=1 and cleared P_LGON, so sd_gate ran and flushed TRACE.TXT!
+      assert.equal(s.step(`read:0x${TR_REQ.toString(16)}:1`).hex, '00', 'Self-test now button must have flushed & cleared TR_REQ');
       // Verify both sequences are non-empty
       dbgEntries = [...dbgEntries, ...recDbg];
 
@@ -235,7 +233,7 @@ try {
     const cmp = compareTraces(fwPrefix, dbgPrefix);
     assert.equal(cmp.match, true, `firmware TRACE.TXT diverged from om-emu debug trace at #${cmp.index}: ${cmp.reason}\nfw=${JSON.stringify(cmp.a)}\ndbg=${JSON.stringify(cmp.b)}\nTRACE.TXT:\n${txt}`);
     console.log(
-      `[PASS] Test 3 (debug-trace parity + Save trace 0x7C0D): ${cmp.count}/${cmp.count} entries match om-emu debug trace identically ` +
+      `[PASS] Test 3 (debug-trace parity + Self-test now flush without SELFTEST.TXT): ${cmp.count}/${cmp.count} entries match om-emu debug trace identically ` +
       `(Delete=Toggle SCP 0x02000084->0x0100008a, MENU, INFO; 0 strict/unloaded/ungated findings)`
     );
   }
