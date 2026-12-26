@@ -129,9 +129,8 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
 - `bp_sample(d0 = counts, d1 = event byte)`: periodic only, skips while byte `0xa2715d00` = 1, median of 5, average 1/4, curve, 2-point hysteresis.
   Curve and 9770 uV per count are uncalibrated. Percent mode takes counts 400..1023, raw mode 1..1023.
 - B without a sample sets d2 = 1: in om-emu the picture is identical to stock. With a sample, "52" (778 counts) and raw "854" draw at (2,21).
-- **A is not hooked.** `0x6005f680` is below `0x600d7800`, so it is resident code: `section_gate` refuses a jump from it into the Section 1 extension
-  (`SECTION-ORDER AUDIT FAIL: 0x6005f680 (sec 0) -> ... (sec 1)`). The gate has to be in resident code too: `btst 1,(0xa272e471)`, branch,
-  jump, plus a stock fallback, about 21 B. No verified free room exists. (The USB charge logger branch makes such room at `0x600613fa`, 19 B, and uses it.)
+- A is hooked as A2 (section 9), `bp_tap` at `0x6017430c`. The first site, `0x6005f680`, was refused: it is resident code, so a jump from it into the
+  Section 1 extension needs a resident gate (`SECTION-ORDER AUDIT FAIL`) and no verified room exists.
 
 ## 9. Where to take the sample: spec for hook A2 (replaces A at `0x6005f680`)
 Static findings are `analysis/guess`; lines marked `emulator-only` were run in om-emu on the stock image. Nothing here was seen on a camera.
@@ -185,6 +184,10 @@ replay:  call 0x60161299,[d2,d3,a2,a3],88 ; jmp 0x60174313
    The isolated call ends in a kernel fault inside the stock event code, also on stock; read the state afterwards.
 3. A call to `0x6017430c` with d0 = 259 from any other address must leave the state alone and keep d0, d1, a0, a1 at `0x60161299`.
 
+Result (`emulator-only`): all three pass. Both builds (module list of `v0.5.2-test16` plus the flags) pass the packaging audits, and
+`verify_battery_pct_emu.mjs` checks 4 and 5 cover tests 2 and 3 (stored count 852). In `session.mjs` the isolated `0x6005f5af` call returned normally
+(frame `[0,0]`, stock and patched), not with the fault mentioned in test 2.
+
 ### Fallback: option 1, if 8 bits prove too coarse
 - Context: B runs in a task with interrupts on (`emulator-only`: PSW `0xf00`, SP `0x61bfa2d8`, more than 12 KB below it never used). Stack is no problem.
 - Concurrency with the battery task is safe by design: each call takes its own event bit under a lock (`0xa2715cbc`), its own heap block and its own stack buffer. Requests go through a driver
@@ -195,9 +198,8 @@ replay:  call 0x60161299,[d2,d3,a2,a3],88 ; jmp 0x60174313
 - The median of 5 would need 3 redraws to move, so this option also needs another filter.
 
 ## Done / Next
-- Done: research (questions 1-4, edits C and D, refresh message); section 8; choice of the sample tap (section 9).
-- Next: (1) patch-implementer: hook A2 and its three tests as in section 9; correct the "NOT WIRED" notes in `patch.py` and `bp.s`.
-  (2) Raw camera build. (3) Curve and scale once two points are known.
+- Done: research (questions 1-4, edits C and D, refresh message); section 8; hook A2 and its tests (section 9, `emulator-only`).
+- Next: (1) Raw camera build (shows multiples of 4; checks that the 10 s battery check runs in live view). (2) Curve and scale once two points are known.
 - Test: build two edit sets with the `v0.5.2-test16` module list plus the flags (`--film-entry art-mode --emit-edits ...`), then
   `OM_EMU_DIR=/home/user/om-emu node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json>`.
 - om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
