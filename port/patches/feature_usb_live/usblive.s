@@ -266,11 +266,14 @@ ul_is_usb:
 .Liu_d0_zero:
     jmp  E140_ISUSB_CONT0           /* 0x60cc9e39 */
 
-/* Read-only data (audited separately from code) */
+/* Read-only data (audited separately from code).
+ * NOTE: E140's stock fopen path parser (fileif.c) always splits the last 3 bytes as the 8.3 extension
+ * ("USBLIVE.ON" -> "USBLIV.EON" -> NULL on both FAT32 and exFAT). A single trailing space ("USBLIVE.ON ")
+ * gives extension "ON ", which matches the real file EM10MOD/USBLIVE.ON on BOTH FAT32 and exFAT (emulator-only). */
     .balign 4
 ul_data:
 s_ul_path:
-    .asciz "C:\\EM10MOD\\USBLIVE.ON"
+    .asciz "C:\\EM10MOD\\USBLIVE.ON "
 s_ul_rb:
     .asciz "rb"
     .balign 4
