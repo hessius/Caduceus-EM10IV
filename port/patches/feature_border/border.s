@@ -36,6 +36,7 @@
     .equ LV_BDR_TAG_HI6,     0x2C    /* (0xB000 >> 10) */
 .ifdef ENABLE_LENS_CORR
     .equ LV_SIGN_BIT,        0x80    /* the lens-correction sign is on (feature_lens_corr) */
+    .equ LV_SIGN_BASE,       0xB080  /* base tag for LV signs without border (lvl 5..7) */
     .equ LV_SIGN_ONLY,       0xB087
 .endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
@@ -553,7 +554,11 @@ lv_bdr_build:
     movhu d0, (1820, a3)             /* default Topic 39 +260 = 0 (Off) */
     mov   d0, (4, sp)
 .ifdef ENABLE_LENS_CORR
-    mov   d0, (8, sp)                /* 1 = a live view screen: the lens-correction sign may show without a border */
+    mov   d0, (8, sp)                /* 1 = a live view screen: LV signs may show without a border */
+.else
+.ifdef ENABLE_PRECAP
+    mov   d0, (8, sp)
+.endif
 .endif
 
     /* 1. Stills / Photo mode ONLY (reject Movie & S&Q) */
@@ -615,6 +620,11 @@ lv_bdr_build:
 .ifdef ENABLE_LENS_CORR
     mov   1, d0
     mov   d0, (8, sp)
+.else
+.ifdef ENABLE_PRECAP
+    mov   1, d0
+    mov   d0, (8, sp)
+.endif
 .endif
     /* 3. LOOKS.BIN loaded + active ART look ONLY (excludes CC pm==9 & unassigned) */
     call  E140_RESOLVE_LOOK, [d2, d3, a2, a3], 32
@@ -708,6 +718,13 @@ lv_bdr_build:
     or    LV_SIGN_BIT, d2
 6:
 .endif
+.ifdef ENABLE_PRECAP
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   6f
+    or    LV_SIGN_BIT, d2
+6:
+.endif
     movhu d2, (1820, a3)
     movhu d2, (P_LV_BDR_TAG, a2)
     ret   [d2, d3, a2, a3], 40
@@ -725,12 +742,39 @@ lv_bdr_build:
     mov   (8, sp), d0
     cmp   0, d0
     beq   7f
+    clr   d2
     movbu (LC_OFF), d0
     cmp   0, d0
+    beq   6f
+    mov   LV_SIGN_ONLY, d2           /* level 7 = no border */
+6:
+.ifdef ENABLE_PRECAP
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   8f
+    mov   LV_SIGN_BASE, d2
+    or    4, d2                      /* lvl_idx 5..7 (all skip border): encode precap state so tag change triggers redraw */
+    or    d0, d2
+8:
+.endif
+    cmp   0, d2
     beq   7f
-    mov   LV_SIGN_ONLY, d0           /* level 7 = no border */
-    movhu d0, (1820, a3)
+    movhu d2, (1820, a3)
 7:
+.else
+.ifdef ENABLE_PRECAP
+    mov   (8, sp), d0
+    cmp   0, d0
+    beq   7f
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   7f
+    mov   LV_SIGN_BASE, d2
+    or    4, d2
+    or    d0, d2
+    movhu d2, (1820, a3)
+7:
+.endif
 .endif
     ret   [d2, d3, a2, a3], 40
 
@@ -776,6 +820,14 @@ lv_bdr_draw:
     mov   a3, a0
     call  lc_sign_paint, [d2, d3, a2, a3], 36
 1:
+.endif
+.ifdef ENABLE_PRECAP
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   2f
+    mov   a3, a0
+    call  pc_sign_paint, [d2, d3, a2, a3], 36
+2:
 .endif
     ret   [d2, d3, a2, a3], 40
 .Ldraw_stock:

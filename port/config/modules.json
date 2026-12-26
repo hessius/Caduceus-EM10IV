@@ -912,6 +912,28 @@
         "0x60dbfd22"
       ],
       "description": "AF area 'Small' (build option --small-target, docs/small_target_af.md): puts the missing value of setting 163 back, sets the small AF windows of the stock driver to about half of the normal area, own icon and boxes. Code and pictures in the Section 1 extension."
+    },
+    "feature_precap": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_btn_fn"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        5
+      ],
+      "estimated_bytes": 16384,
+      "hooks": [
+        "0x60b3a82c",
+        "0x60b3b8d0",
+        "0x60b3a830",
+        "0x60b3b5f0",
+        "0x60b3b4b0",
+        "0x60b3b4a4"
+      ],
+      "description": "Pre-capture frames in Silent Sequential H (build option --precap, ported from Caduceus-EM10II). Code and static Sec 5 vtable hooks in the Section 1 extension; button toggle in feature_btn_fn."
     }
   }
 }

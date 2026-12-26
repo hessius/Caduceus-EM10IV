@@ -16,6 +16,7 @@ LABELS = [
     (0x7C07, "Save MySet 2", "Save settings to MySet 2"),
     (0x7C08, "Save MySet 3", "Save settings to MySet 3"),
     (0x7C09, "Save MySet 4", "Save settings to MySet 4"),
+    (0x7C0A, "Pre-Capture", "Pre-capture in Silent H"),
 ]
 
 # sid 789 "Shutter Function" row (feature_movie_s2): picker title, names of values 0 / 1, help of values 0 / 1.

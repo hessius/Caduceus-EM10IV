@@ -110,6 +110,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         sign_at = room.allocate("feature_lens_corr_sign", len(lens_corr.sign_blob(helpers, room.start, room.start)))
         src = lens_corr.with_sign(src)
         syms = {**syms, "lc_sign_paint": sign_at}
+    pc_badge_at = None
+    if "feature_precap" in helpers.get("selected_modules", ()):
+        spec = importlib.util.spec_from_file_location("precap_badge", Path(__file__).resolve().parents[1] / "feature_precap/badge.py")
+        pc_badge_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pc_badge_mod)
+        pc_room = helpers.get("reloc1") or reloc
+        pc_badge_at = pc_room.allocate("feature_precap_badge", len(pc_badge_mod.badge_blob(helpers, pc_room.start, pc_room.start)))
+        src = pc_badge_mod.with_badge(src)
+        syms = {**syms, "pc_sign_paint": pc_badge_at}
     # size at the aligned base: the .balign padding before the data depends on it
     sized, _ = assemble_asm(src, (reloc.cursor + reloc.align - 1) & ~(reloc.align - 1), syms, audit=False)
     code_at = reloc.allocate("feature_border", len(sized))
@@ -170,6 +179,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError("feature_border: the size of the lens correction sign changed at its final address")
         edits.append({"kind": "0x100", "addr": f"0x{sign_at:08x}", "expect": "ff" * len(sign), "new": sign.hex(),
                       "why": f"lens_corr: sign in live view ({len(sign)} B)"})
+    if pc_badge_at is not None:
+        if not any(blob[i] == 0xDD and code_at + i + struct.unpack_from("<i", blob, i + 1)[0] == pc_badge_at for i in range(data_start - code_at - 6)):
+            raise RuntimeError("feature_border: no call reaches the precap badge")
+        pc_badge = pc_badge_mod.badge_blob(helpers, pc_badge_at, out["lv_bdr_fill_rect"])
+        if len(pc_badge) != next(p.size for p in pc_room.placements if p.name == "feature_precap_badge"):
+            raise RuntimeError("feature_border: the size of the precap badge changed at its final address")
+        edits.append({"kind": "0x100", "addr": f"0x{pc_badge_at:08x}", "expect": "ff" * len(pc_badge), "new": pc_badge.hex(),
+                      "why": f"feature_precap: LV badge in lower-left ({len(pc_badge)} B)"})
     allowlisted = [
         (sid_ent, sid_ent + 4),
         (VREC + 4, VREC + 14),

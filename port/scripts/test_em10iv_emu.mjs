@@ -2594,6 +2594,14 @@ async function testButtonMix() {
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
 }
 
+async function testPrecap() {
+  log('\n## Pre-Capture (feature_precap, --precap)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_precap_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_precap_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Pre-Capture (`feature_precap`, `--precap`): 6 vtable hooks, `RecCtrl` HOLD/COMMIT probes, no 0x4000 skip, S1 hold/release 0 SD writes, PLAY responsiveness PASS** (emulator-only)');
+}
+
 async function testScreenshot() {
   log('\n## Screenshot button (feature_screenshot, --screenshot)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
@@ -2650,6 +2658,7 @@ const TESTS = [
   ['testSmallTarget', testSmallTarget],
   ['testScreenshot', testScreenshot],
   ['testButtonMix', testButtonMix],
+  ['testPrecap', testPrecap],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -2660,7 +2669,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix', 'testPrecap'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();

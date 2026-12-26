@@ -48,6 +48,7 @@
 	.equ VAL_IR,        0x7C05
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
+	.equ VAL_PRECAP,  0x7C0A             /* feature_precap toggle */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
@@ -162,6 +163,10 @@ bf_dispatch:
 	beq	.Llook
 	cmp	VAL_IR,d0
 	beq	.Lir
+.if PRECAP
+	cmp	VAL_PRECAP,d0
+	beq	.Lprecap
+.endif
 	cmp	VAL_LOG,d0
 	bne	.Lmark
 	mov	(CA_STATE,a2),d1
@@ -210,6 +215,11 @@ bf_dispatch:
 1:	mov	SID_IR,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
 	bra	.Lmark
+.if PRECAP
+.Lprecap:
+	call	E140_PC_TOGGLE,[],0
+	bra	.Lmark
+.endif
 .Lborder:
 	/* ART looks only: elsewhere (picture modes, Color Creator) nothing is drawn, so the press stays stock */
 	mov	PICMODE_KEY,d0
