@@ -19,3 +19,16 @@ Leads only (Rules 6-7): `caduceus-em10ii` `feature_osd` (E120). No E120 address 
 
 ## Done / Next
 - Done: 1; first half of 2. Next: other callers, power-source gate `0xa2715d20`, count scale, icon, space.
+
+Notes (turn 9): debug shell command "vbat" (`0x613c38c1`) prints `0x6005f444(1)` as "VBAT16" and >>2 as "VBAT8": confirms channel 1.
+Level is cleared to 0 when charging stops (`0x60060a0c(0)` -> `0x6005f745(0)`), so only then can it rise.
+Power source `0xa2715d20` is always set to 512 (battery) by the periodic path (`0x600614c8`); USB does not switch it to 256 (AC).
+Possible sample hook: `0x6005f680` `82 f8ca02 00` (5 B; resume `0x6005f685`), runs in the battery task, no new task needed.
+GUI strings to follow: `Rec_Info_Viewer::Battery` `0x61170fc4`, `GCPanel_Battery_Info` `0x60fc260c..0x60fc2740`,
+`guiUtility::Update_Percent_Minute_Battery_Value` `0x611cdfbd`, `EVT_GUI_TIM_10S_BATTERY`.
+
+## 3. Icon (turn 13 notes)
+- Live-view panel = 194-widget panel (getter `0x60d97ecd(a0 panel, d0 id)`, table RAM `0x61fb9750` = flash `0x60260a10`, already known from photo_borders_lv.md).
+- `GCPnl_Rec::UpdateWarningBaseBattery` body `0x60d9aa09` (own string `0x6107a0e2`), a0 = panel, record `panel+1584`: battery = **widget 14**;
+  `0x60e77f3c` returns the state (0 = hide), `gui_set_visible(14, 0/1)`, `gui_select_icon(14, state-2)`, `0x60e776ea` sets position. Widget 150 is hidden in one case (`panel+1790`==55).
+  Callers `0x60d984f0`, `0x60d98b0a`, `0x60d9ae8a`. Epilogue `0x60d9aabd` `ret [d2,d3,a2,a3],240`.
