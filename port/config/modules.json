@@ -1004,13 +1004,32 @@
       "sections": [
         1
       ],
-      "estimated_bytes": 1300,
+      "estimated_bytes": 1400,
       "hooks": [
         "0x60061194",
         "0x600613fa",
         "0x60061426"
       ],
-      "description": "Experimental phase-1 read-only USB charger logger (build option --usb-charge-log, OFF by default, docs/usb_charging_log.md): samples battery/charger state and 11 ISL923x I2C registers from BCHK_MAIN every >=10 s to C:\\EM10MOD\\USBCHG.TXT, buffering in RAM while USB Storage/MTP is active."
+      "description": "Experimental phase-1 read-only USB charger logger (build option --usb-charge-log, OFF by default, docs/usb_charging_log.md): samples battery/charger state, raw 10-bit pack voltage via 0x6005f444(1), and 11 ISL923x I2C registers from BCHK_MAIN every >=10 s to C:\\EM10MOD\\USBCHG.TXT, buffering in RAM while USB Storage/MTP is active."
+    },
+    "feature_usb_live": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 700,
+      "hooks": [
+        "0x6076f100",
+        "0x6076f11a",
+        "0x60cd55a4",
+        "0x60cc9e20"
+      ],
+      "description": "Experimental phase-2 Part A USB live-view keep (build option --usb-live, OFF by default, docs/usb_charging_phase2.md): skips the USB menu only when C:\\EM10MOD\\USBLIVE.ON is present at start-up and a fresh source-type check (0x60060aa5) returns 4; keeps all other sources and power-off charging stock."
     }
   }
 }

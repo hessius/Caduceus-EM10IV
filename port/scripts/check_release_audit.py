@@ -90,6 +90,8 @@ def main() -> int:
          "feature_screenshot"),
         ("v2 v0.5.2 defaults + usb_charge_log", "v2", "full-ux", V052 + ["usb_charge_log"], "feature_usb_charge_log"),
         ("v2 v0.5.2 defaults + usb_charge_log + trace", "v2", "full-ux", V052 + ["usb_charge_log", "trace"], "feature_trace"),
+        ("v2 v0.5.2 defaults + usb_live", "v2", "full-ux", V052 + ["usb_live"], "feature_usb_live"),
+        ("v2 v0.5.2 defaults + usb_live + usb_charge_log", "v2", "full-ux", V052 + ["usb_live", "usb_charge_log"], "feature_usb_live"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
@@ -141,7 +143,7 @@ def main() -> int:
                 except RuntimeError as exc:
                     assert "SECTION-TAIL POLICY VIOLATION" in str(exc), exc
             # the sites of opt-in modules are allowed only with their own module
-            for mod in {"feature_lens_corr", "feature_screenshot", "feature_usb_charge_log"} & set(spec["modules"]):
+            for mod in {"feature_lens_corr", "feature_screenshot", "feature_usb_charge_log", "feature_usb_live"} & set(spec["modules"]):
                 try:
                     B.audit_edits_against_tails(cfg, dec, spec["edits"],
                                                 B.cfg_allow_sites(cfg, [m for m in spec["modules"] if m != mod]), sec6_ext_end=sec6, sec1_ext_end=sec1)

@@ -549,6 +549,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
             default=0,
         )
         build_order.insert(first_dep, "feature_trace")
+    if "feature_usb_live" in build_order:   # sd_loader links against ul_probe_stub; finalize before selftest
+        build_order.remove("feature_usb_live")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_trace", "feature_selftest", "feature_sd_loader") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_usb_live")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -766,6 +773,7 @@ TARGETS = {
     "boot_refresh": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look", "feature_btn_fn",
                      "feature_boot_refresh"],
     "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
+    "usb_live": ["feature_sec1_ext", "feature_sd_loader", "feature_usb_live"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -1044,6 +1052,7 @@ RELEASE_FLAG_MODULES.update({
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
     "usb_charge_log": "feature_usb_charge_log",
+    "usb_live": "feature_usb_live",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1750,6 +1759,10 @@ def main():
     ap.add_argument("--usb-charge-log", action="store_true",
                     help="With --release: add feature_usb_charge_log (phase-1 read-only USB charger logger to "
                          "EM10MOD/USBCHG.TXT, needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-live", action="store_true",
+                    help="With --release: add feature_usb_live (phase-2 Part A: keep live view on wall adapter src==4 "
+                         "when EM10MOD/USBLIVE.ON is present at start-up; needs feature_sec1_ext + feature_sd_loader, "
+                         "layout v2). Opt-in, off by default")
     ap.add_argument("--trace", action="store_true",
                     help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
