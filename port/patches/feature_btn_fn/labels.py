@@ -5,6 +5,8 @@ osd_string_get hook). Ids are fixed per action (position k in LABELS), whether o
 name = BF_XSTR_FIRST + 2k, help = name + 1. Keep help lines <= 28 characters (one line).
 """
 
+from __future__ import annotations
+
 BF_XSTR_FIRST = 0x7FD0
 LABELS = [
     (0x7C01, "Border", "Border on / off"),
