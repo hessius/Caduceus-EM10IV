@@ -184,8 +184,7 @@
       "only_with": "feature_button_picture_mode",
       "extra_sites": [
         {"site": "0x604cd57c", "length": 60},
-        {"site": "0x60e4c087", "length": 5},
-        {"site": "0x60e4cb6d", "length": 5},
+        {"site": "0x60e4d228", "length": 7},
         {"site": "0x60e4cbe9", "length": 5},
         {"site": "0x60e4c826", "length": 5},
         {"site": "0x60cc527e", "length": 9},

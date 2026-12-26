@@ -7,8 +7,7 @@ from pathlib import Path
 CODE = 0x6122B100
 LIMIT = 0x6122B400
 HOOKS = (
-    (0x60E4C087, "_start", "ANIM_RESUME", "cff0f8fed0"),
-    (0x60E4CB6D, "on_ok", "OK_RESUME", "cfc0f8fefc"),
+    (0x60E4D228, "_start", "ENTRY_RESUME", "cfa0fafe70fe82"),
     (0x60E4CBE9, "on_menu", "MENU_RESUME", "f8fefc8012"),
     (0x60E4C826, "on_exit", "EXIT_RESUME", "cf20f8fefc"),
     (0x60CC527E, "option_to_action", "OPTION_RESUME", "830008fcdc245af260"),
@@ -36,9 +35,8 @@ def build(cfg, main_dec, helpers):
         })
 
     symbols = {
-        "GET": 0x6005E96F, "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "SEND": 0x60DCE6DA,
-        "MEMSET": 0x47001150, "INIT_PACKET": 0x60CFA5EF,
-        "ANIMATION_CONTEXT": 0x60E9B8D9, "FINISH_ANIMATION": 0x60E9C7C4,
+        "GET": 0x6005E96F, "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "NATIVE_OK": 0x60E4CB6D,
+        "ENTRY_OPEN": 0x60E4D2EA,
     }
     symbols.update({addr_label: addr + len(bytes.fromhex(old))
                     for addr, _, addr_label, old in HOOKS if addr_label})

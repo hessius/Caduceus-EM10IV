@@ -61,15 +61,15 @@ Static E140 references: the request-index table starts its relevant rows at `0x6
 
 ## Picture Mode button development candidate
 
-**Emulator-only.** The optional `feature_button_picture_mode` module adds a localized **Picture Mode** choice to the three stock Button Function lists. It uses previously unused shooting action 82 and posts the native direct-select request. On the stock animation completion callback, it uses the same Picture Mode viewer as the SCP. The camera's stock viewer applies previews while scrolling.
+**Emulator-only.** The optional `feature_button_picture_mode` module adds a localized **Picture Mode** choice to the three stock Button Function lists. Action 82 returns GUI request 217 and next shooting-application state `0x5704` through the same result packet used by the native WB shortcut. A private payload selects the stock Picture Mode viewer. The action is disabled in Movie mode.
 
-An emulator run selected Picture Mode through the REC assignment menu, opened the editor with the emulated REC input, and used OK to apply a different picture mode and return to shooting. Fresh-boot probes separately verified MENU restoration from Natural and from Pop Art II. The shortcut snapshots the starting picture mode and its active ART variation. Stored variations for other filters previewed during selection can change. The action is disabled in Movie mode.
+The earlier GUI-only route left the shooting application out of sync. A second press failed even after reassigning REC to its stock action. The native route enters the direct editor immediately and closes through the stock OK reply. MENU restores the starting picture mode and its active ART variation before sending that same reply. The stock viewer applies previews while scrolling and can update stored variations for other filters.
 
-The repeat-in-one-session test currently fails. After OK, the GUI returns to shooting state `0x0108`; a second press still maps REC's value to action 82 via `0x60cc527e` but the normal shooting action dispatcher at `0x60cdbfee` is not reached. This also happens when the first selection was made entirely in the picker, without a debug settings write between presses. Explicit GUI refresh request 167 did not recover dispatch. The next diagnostic is to compare the application-side shooting state and direct-select close event against a stock assignable action. The emulator harness injects the stock animation completion callback because this E140 session does not produce that display notification by itself.
+The targeted emulator harness assigns REC through Button Function and checks three consecutive opens, confirmation of a preview, cancellation back to Pop Art II, and confirmation without changes.
 
 ```sh
 python3 port/scripts/build_em10iv.py --module feature_sec6_ext feature_sd_loader feature_button_options feature_button_picture_mode --emit-edits tmp/button-picture-mode-module.json
-node port/scripts/emu_harness/verify_button_picture_mode_emu.mjs tmp/button-picture-mode-candidate.json
+node port/scripts/emu_harness/verify_button_picture_mode_emu.mjs port/releases/v0.5.1-test-picture-mode-button/edits.json
 ```
 
-The second command takes the combined v0.5.1 development recipe with the Panasonic ring patch, available in the current workspace under `tmp/`. A source-only build can be inspected with the first command. The candidate is not a camera-test release.
+**Camera test pending.** Exercise the physical Fn and REC buttons in a stills mode. Confirm that scrolling previews a look, OK retains it, and MENU restores it and returns to shooting. Reopen the picker after each exit and confirm the shutter still works.

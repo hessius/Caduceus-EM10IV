@@ -1,75 +1,42 @@
 /* E140 stills shortcut for the native Picture Mode editor.
  * P+252 holds original picture mode plus 1 while the shortcut owns the editor.
  * P+254 holds the original ART variation index and current variation, if any.
- * GUI request 159 carries the same marker into the animation callback.
+ * GUI request 217 carries a private marker into the stock direct editor.
  */
 
 .am33_2
 .text
-.global _start, on_ok, on_menu, on_exit, action, option_to_action, action_metadata, button_label, data_start
+.global _start, on_menu, on_exit, action, option_to_action, action_metadata, button_label, data_start
 _start:
+    movm [d2,a2],(sp)
+    add -400,sp
+    mov d0,d2
+    cmp 0xf816,d0
+    bne entry_stock
     cmp 0x4344,a1
-    bne animation_stock
-    movm [d2,d3,a2,a3],(sp)
-    add -48,sp
-    /* Finish the stock display transition before handing off to the editor. */
-    mov sp,a2
-    inc4 a2
-    mov a2,a0
-    mov sp,a3
-    add 12,a3
-    clr d0
-    mov 8,d1
-    call MEMSET,[d2,a2],8
-    mov a2,a0
-    mov 2,d0
-    mov 8,d1
-    call INIT_PACKET,[],4
-    mov a3,a0
-    mov 34,d0
-    mov 36,d1
-    call INIT_PACKET,[],4
-    call ANIMATION_CONTEXT,[],4
-    call FINISH_ANIMATION,[d2,d3,a2,a3],44
+    bne entry_stock
+    /* Save the event payload in case the heap state is not available. */
+    mov a1,(8,sp)
     call snapshot,[d2,d3,a2,a3],24
     cmp 0,d0
-    beq return_live
+    beq entry_restore
     mov 111,d0
     movhu d0,(0x61fc395c)
-    mov 0x407,d0
-    ret [d2,d3,a2,a3],64
-return_live:
-    mov 0x108,d0
-    ret [d2,d3,a2,a3],64
-animation_stock:
-    movm [d2,d3,a2,a3],(sp)
-    add -48,sp
-    jmp ANIM_RESUME
-
-on_ok:
-    movm [d2,d3],(sp)
-    add -4,sp
-    call state_ptr,[],4
-    cmp 0,a0
-    beq ok_stock
-    movhu (252,a0),d0
-    cmp 0,d0
-    beq ok_stock
-    /* The native editor has already applied the previewed choice. */
-    clr d0
-    movhu d0,(252,a0)
-    mov 0x108,d0
-    ret [d2,d3],12
-ok_stock:
-    jmp OK_RESUME
+    jmp ENTRY_OPEN
+entry_restore:
+    mov (8,sp),a1
+entry_stock:
+    mov d2,d0
+    jmp ENTRY_RESUME
 
 on_menu:
     add -4,sp
     call restore,[d2,d3,a2,a3],24
     cmp 0,d0
     beq menu_stock
-    mov 0x108,d0
-    ret [],4
+    /* The shooting action needs the same completion reply as OK. */
+    add 4,sp
+    jmp NATIVE_OK
 menu_stock:
     mov 18,d0
     jmp MENU_RESUME
@@ -192,21 +159,13 @@ action:
     call SID_GET,[],4
     cmp 0,d0
     bne action_done
-    mov sp,a1
-    inc4 a1
-    clr d0
-    mov d0,(8,a1)
-    mov d0,(12,a1)
-    mov d0,(16,a1)
-    mov d0,(20,a1)
-    mov d0,(24,a1)
-    mov d0,(28,a1)
-    mov 159,d0
-    mov d0,(a1)
+    /* Return the editor request through the shooting application's packet. */
+    mov 0x5704,d0
+    mov d0,(192,a3)
+    mov 217,d0
+    mov d0,(32,a3)
     mov 0x4344,d0
-    mov d0,(4,a1)
-    mov 0,a0
-    call SEND,[],0
+    mov d0,(36,a3)
 action_done:
     ret [d2,d3,a2,a3],60
 
