@@ -114,8 +114,8 @@ Ask Jesper to do this once, on whatever build is installed. The answers decide p
 Already known (Jesper, 2026-12-26, `camera-tested`): switching on with the cable in shows a menu with "Spara, MTP, Sluta" (Swedish for Storage, MTP, Exit).
 Sluta doesn't allow shooting: the screen only says "USB-Kabel Bort" (remove the USB cable).
 
-1. Dial on P, cable in, switch on, choose Sluta. When the text appears, pull the cable. Does live view appear by itself, or must the camera be restarted?
-   Then plug the cable in while the camera is on. Does the same menu appear?
+1. Answered (`camera-tested`, 2026-12-26): pulling the cable at that text brings up live view by itself, with no restart, and shooting works.
+   Still open: plug the cable in while the camera is on. Does the same menu appear?
 2. In the menu, find `USB Mode`. Which values are there? Can it be fixed to Storage?
 3. Choose Spara (Storage). Does the card appear in Finder? Eject it there, then unplug. Does the camera return to live view by itself, or restart?
 4. Plug in again without switching off. Does the card come back?
@@ -216,7 +216,8 @@ lead is the cable switch that `fw_key(0x400)` reads (`analysis/guess`). Find who
 present. The normal USB behaviour must return at the next start, and without a script nothing may change. If a short study (limit: 1 to 2 sessions) finds a small,
 safe change, prefer it to the hub. The "Investigate USB charging while on" work faces the same question, so check its findings first and don't duplicate it.
 
-The camera asks for a USB mode at each start, so the player may answer that one screen. If it restarts when unplugged, starting at power-on is enough.
+The camera asks for a USB mode at each start, so the player may answer that one screen. After Sluta, pulling the cable leads to live view without a restart
+(`camera-tested`), so the player must be able to start on that event. After Storage this is still to be checked (phase 0, step 3).
 
 The Mac does the checking, without an AI model in the loop:
 - Photos: the file opens, EXIF values match, a monochrome look has no colour, a look differs from stock by more than noise. Use a fixed scene in constant light.
