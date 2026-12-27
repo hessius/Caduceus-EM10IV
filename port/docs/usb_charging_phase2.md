@@ -841,3 +841,16 @@ At `0x60cd5ffb`, `usbco_on_pwroff` (under `bus_lock(0)`) sets `CO_CLOSING = 1` u
     3. `0x60061426..0x60061434` (**14 B exact**): tick READY-bit-8 gate: `btst 1,(0xa272e471); beq 0x600613f2; jmp usbco_tick` (`usbco_tick` returns `ret [],8`).
     4. `0x60061434..0x60061445` (**17 B exact**): msg 6/7 READY-bit-8 gate (called from `0x600611a0: call 0x60061434,[],0`): `btst 1,(0xa272e471); beq 1f; jmp usbco_msg7; 1: jmp 0x60061369`.
 - **Result:** **Proven.** Exact fit (`27/27 B` and `14 + 17 = 31/31 B`) inside proven loaded Sec 0 `BCHK_MAIN` bytes; closed gate now equals stock (`{1,0}` + `0x600607fd`).
+
+### Round 1 fixes: second review and full regression (2026-12-27)
+Second static read of `usbco.s`, `usbchg.s`, `patch.py` and the final hook bytes at `96778f1`: R1-R6 done as agreed, no faults found (`analysis/guess`).
+Checked by disassembly: each replaced Sec 0 routine has the one or two callers that are patched; frames balance; the closed gate sends `{1,0}` and runs
+`0x600607fd` like stock. State 2 never reads `0xa2715d15` itself but is passed through inside one call (proof (a) table), so a stop there also ends in state 1.
+
+All `emulator-only`, on an edit set with everything on (`--usb-live --usb-charge-on --usb-charge-log --trace`, 865 edits, 58 modules; no image built):
+- Full regression `test_em10iv_emu.mjs --jobs` with `E140_{ST,BTN,MS2,BL,MYSET_MENU}_EDITS` on that set: PASS, all groups.
+- `verify_section_gate_emu.mjs` on that set: PASS. Charge-on, live, charge log, trace and combined verifiers (own builds): PASS.
+- Release audit, frozen layout, image store audit, section gate and repo guard: PASS.
+- All four options off: `0x100` SHA-256 `62f3bca31af9eff26d555fbc4b0d7fc195173eae35869211f1fc39f4da5ca4f2`, the recorded `v0.5.2-test16` value: PASS.
+
+Not `camera-tested`. Open: does the camera report source 4 for a computer too (cable test with `v0.0.0-autotest1`)? Part B relies on 4 meaning wall adapter.
