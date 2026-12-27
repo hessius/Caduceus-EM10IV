@@ -771,9 +771,9 @@
       "depends_on": [],
       "conflicts": [],
       "sections": [],
-      "estimated_bytes": 258,
+      "estimated_bytes": 563,
       "hooks": [],
-      "description": "Every ART type (look slot) in the quick menu (opt-in --art-types): 258 bytes in place in Sec 6. The hidden per-type switches no longer remove rows from the Picture Mode and ART dial lists, and movie mode lists all types instead of one per filter. Emulator-only."
+      "description": "Every ART type (look slot) in the quick menu (opt-in --art-types): 563 bytes in place in Sec 6. The hidden per-type switches no longer remove rows from the Picture Mode, ART dial and ART dial position lists; movie mode and the second Picture Mode strip (sid 3544) list all types instead of one per filter. Emulator-only."
     },
     "feature_boot_look": {
       "kind": "feature",
