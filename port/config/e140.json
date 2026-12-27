@@ -1774,6 +1774,22 @@
       ],
       "only_with": "feature_screenshot",
       "note": "feature_screenshot: takes the key events of a Screenshot button out; menu and help rows of function 3265; value lists of the button settings and their records"
+    },
+    "battery_pct_sites": {
+      "extra_sites": [
+        { "site": "0x6017430c", "length": 7 },
+        { "site": "0x60e96c7f", "length": 7 },
+        { "site": "0x60dc9e46", "length": 3 }
+      ],
+      "only_with": "feature_battery_pct",
+      "note": "feature_battery_pct: A2 sample tap (Sec 1 0x6017430c -> Sec 1 ext), B record supply (Sec 6 0x60e96c7f -> Sec 1 ext), C digit updater keeps its digits (Sec 6 0x60dc9e46, in place)"
+    },
+    "battery_pct_raw_sites": {
+      "extra_sites": [
+        { "site": "0x60e96df9", "length": 2 }
+      ],
+      "only_with": "feature_battery_pct_raw",
+      "note": "feature_battery_pct_raw: D print values above 100 (Sec 6 0x60e96df9, bne -> nop nop, in place)"
     }
   },
   "ui": {

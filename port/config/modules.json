@@ -978,10 +978,11 @@
       ],
       "estimated_bytes": 520,
       "hooks": [
+        "0x6017430c",
         "0x60e96c7f",
         "0x60dc9e46"
       ],
-      "description": "Battery percentage under the live-view icon (--battery-pct, docs/battery_percent.md). State 0xa2682cec..0xa2682cff. The sample tap (0x6005f680) is not wired yet, so no number shows on a camera. Emulator-only."
+      "description": "Battery percentage under the live-view icon (--battery-pct, docs/battery_percent.md). State 0xa2682cec..0xa2682cff. Sample tap A2 at 0x6017430c (stock battery check, about every 10 s). Emulator-only."
     },
     "feature_battery_pct_raw": {
       "kind": "feature",
