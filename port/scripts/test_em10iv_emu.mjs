@@ -1894,15 +1894,15 @@ async function testEntrypointMatrix() {
   {
     const inst = (...a) => runCmd('python3', ['port/scripts/caduceus_install.py', '--yes', ...a, '--out', instDir, '--force'], { env: { ...process.env, HOME: tp('e140_installer_nohome') } });
     const r = inst(); if (r.status !== 0) throw new Error(`default installer failed:\n${r.stdout}\n${r.stderr}`);
-    assert.match(r.stdout, /Build: v0\.7\.1 \(the published release\)/); assert.match(r.stdout, /button action \(starts off\): on/); assert.doesNotMatch(r.stdout, /WARNING: IR swap/);
+    assert.match(r.stdout, /Build: v0\.8\.0 \(the published release\)/); assert.match(r.stdout, /button action \(starts off\): on/); assert.doesNotMatch(r.stdout, /WARNING: IR swap/);
     fs.rmSync(instRef, { recursive: true, force: true });
-    const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.7.1/edits.json', '--dist', instRef]);
-    if (v.status !== 0) throw new Error(`v0.7.1 rebuild failed:\n${v.stdout}\n${v.stderr}`);
-    assert.ok(fs.readFileSync(path.join(instDir, 'DCOLYMP/E1409999.BIN')).equals(fs.readFileSync(path.join(instRef, 'DCOLYMP/E1409999.BIN'))), 'default installer == v0.7.1 recipe');
+    const v = runCmd('python3', ['port/scripts/build_em10iv.py', '--from-edits', 'port/releases/v0.8.0/edits.json', '--dist', instRef]);
+    if (v.status !== 0) throw new Error(`v0.8.0 rebuild failed:\n${v.stdout}\n${v.stderr}`);
+    assert.ok(fs.readFileSync(path.join(instDir, 'DCOLYMP/E1409999.BIN')).equals(fs.readFileSync(path.join(instRef, 'DCOLYMP/E1409999.BIN'))), 'default installer == v0.8.0 recipe');
     const n = inst('--no-border'); assert.equal(n.status, 2); assert.match(n.stderr, /can't be built without photo borders/);
     const old = inst('--recipe', 'port/releases/v0.5.1/edits.json', '--ir-swap'); assert.equal(old.status, 0, old.stderr); assert.match(old.stdout, /WARNING: IR swap/);
   }
-  log('- **installer default: v0.7.1, IR swap shown as a button action, no build without borders; v0.5.1 still warns about IR swap: PASS**');
+  log('- **installer default: v0.8.0, IR swap shown as a button action, no build without borders; v0.5.1 still warns about IR swap: PASS**');
 
   const irJson = tp('e140_both_ir.json');
   const irBuild = runCmd('python3', [
@@ -2594,14 +2594,12 @@ async function testButtonMix() {
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
 }
 
-async function testPrecap() {
-  log('\n## Pre-Capture (feature_precap, --precap)');
-  const r = runCmd('node', ['port/scripts/emu_harness/verify_precap_emu.mjs'], { timeout: 600000 });
-  if (r.status !== 0) throw new Error(`verify_precap_emu failed:\n${r.stdout}\n${r.stderr}`);
-  const rs = runCmd('node', ['port/scripts/emu_harness/verify_precap_silent_emu.mjs'], { timeout: 600000 });
-  if (rs.status !== 0) throw new Error(`verify_precap_silent_emu failed:\n${rs.stdout}\n${rs.stderr}`);
+async function testProCapture() {
+  log('\n## Drive modes Pro CapH / Pro CapL and Custom Menu A2 (feature_pro_capture, feature_menu_a2)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_pro_capture_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_pro_capture_emu failed:\n${r.stdout}\n${r.stderr}`);
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
-  log('- **Pre-Capture (`feature_precap`, `--precap`): 6 vtable hooks, `RecCtrl` HOLD/COMMIT probes, no 0x4000 skip, S1 hold/release 0 SD writes, PLAY responsiveness PASS** (emulator-only)');
+  log('- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera\'s own sequence, menu pages and settings PASS** (emulator-only)');
 }
 
 async function testScreenshot() {
@@ -2660,7 +2658,7 @@ const TESTS = [
   ['testSmallTarget', testSmallTarget],
   ['testScreenshot', testScreenshot],
   ['testButtonMix', testButtonMix],
-  ['testPrecap', testPrecap],
+  ['testProCapture', testProCapture],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -2671,7 +2669,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix', 'testPrecap'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix', 'testProCapture'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();

@@ -111,14 +111,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         src = lens_corr.with_sign(src)
         syms = {**syms, "lc_sign_paint": sign_at}
     pc_badge_at = None
-    if "feature_precap" in helpers.get("selected_modules", ()):
-        spec = importlib.util.spec_from_file_location("precap_badge", Path(__file__).resolve().parents[1] / "feature_precap/badge.py")
+    if "feature_pro_capture" in helpers.get("selected_modules", ()):
+        spec = importlib.util.spec_from_file_location("pro_capture_badge", Path(__file__).resolve().parents[1] / "feature_pro_capture/badge.py")
         pc_badge_mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(pc_badge_mod)
         pc_room = helpers.get("reloc1") or reloc
-        pc_badge_at = pc_room.allocate("feature_precap_badge", len(pc_badge_mod.badge_blob(helpers, pc_room.start, pc_room.start)))
+        pc_badge_at = pc_room.allocate("feature_pro_capture_badge", len(pc_badge_mod.badge_blob(helpers, pc_room.start, pc_room.start)))
         src = pc_badge_mod.with_badge(src)
-        syms = {**syms, "pc_sign_paint": pc_badge_at}
+        tick = helpers.get("symbols", {}).get("pc_lv_tick_cb")
+        if not tick:
+            raise RuntimeError("feature_border: feature_pro_capture must run before feature_border (missing pc_lv_tick_cb)")
+        syms = {**syms, "pc_sign_paint": pc_badge_at, "E140_PC_LV_TICK": tick}
     # size at the aligned base: the .balign padding before the data depends on it
     sized, _ = assemble_asm(src, (reloc.cursor + reloc.align - 1) & ~(reloc.align - 1), syms, audit=False)
     code_at = reloc.allocate("feature_border", len(sized))
@@ -181,12 +184,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                       "why": f"lens_corr: sign in live view ({len(sign)} B)"})
     if pc_badge_at is not None:
         if not any(blob[i] == 0xDD and code_at + i + struct.unpack_from("<i", blob, i + 1)[0] == pc_badge_at for i in range(data_start - code_at - 6)):
-            raise RuntimeError("feature_border: no call reaches the precap badge")
+            raise RuntimeError("feature_border: no call reaches the Pro Capture badge")
         pc_badge = pc_badge_mod.badge_blob(helpers, pc_badge_at, out["lv_bdr_fill_rect"])
-        if len(pc_badge) != next(p.size for p in pc_room.placements if p.name == "feature_precap_badge"):
-            raise RuntimeError("feature_border: the size of the precap badge changed at its final address")
+        if len(pc_badge) != next(p.size for p in pc_room.placements if p.name == "feature_pro_capture_badge"):
+            raise RuntimeError("feature_border: the size of the Pro Capture badge changed at its final address")
         edits.append({"kind": "0x100", "addr": f"0x{pc_badge_at:08x}", "expect": "ff" * len(pc_badge), "new": pc_badge.hex(),
-                      "why": f"feature_precap: LV badge in lower-left ({len(pc_badge)} B)"})
+                      "why": f"feature_pro_capture: LV badge around the focus mark ({len(pc_badge)} B)"})
     allowlisted = [
         (sid_ent, sid_ent + 4),
         (VREC + 4, VREC + 14),

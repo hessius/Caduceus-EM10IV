@@ -1,10 +1,11 @@
-"""Live-view circular two-arrow Pre-Capture badge (placed in Sec 1 ext via feature_border)."""
+"""Live-view Pro Capture badge: two arrows around the green focus mark (placed in Sec 1 ext via feature_border)."""
 from __future__ import annotations
 
 import math
 from pathlib import Path
 
 PC_BADGE_AT = 0xA27948FC
+PC_LV_W_AT = 0xA27948F8        # u16 width of the live-view picture widget (LCD 720, EVF 640), set by lv_bdr_bind_do
 
 
 def _pack_rects(grid: list[list[int]], size: int) -> list[tuple[int, int, int, int]]:
@@ -24,22 +25,23 @@ def _pack_rects(grid: list[list[int]], size: int) -> list[tuple[int, int, int, i
 
 
 def badge_rects() -> tuple[list[tuple[int, int, int, int]], list[tuple[int, int, int, int]]]:
-    """24x24 two circular arrows (head-to-tail), matching upper-right AF confirmation circle size."""
-    w = h = 24
-    cx = cy = 11.5
-    radius = 7.8
+    """Two circular arrows (head-to-tail) that leave the green focus circle free (22 px across, stock widget 24x24 at
+    (width - 28, 13), so its centre is 15.5 px from the right edge). Grid centre = circle centre; columns past 35 are off screen."""
+    w = h = 40
+    cx = cy = 19.5
+    radius = 13.9
     fg = [[0] * w for _ in range(h)]
 
     def add_pt(px: float, py: float) -> None:
         ix, iy = int(round(px)), int(round(py))
-        if 1 <= ix < w - 1 and 1 <= iy < h - 1:
+        if 1 <= ix < 36 and 1 <= iy < h - 1:
             fg[iy][ix] = 1
 
-    for start_deg, end_deg in ((-145, -25), (35, 155)):
+    for start_deg, end_deg in ((-165, -55), (15, 125)):
         steps = 120
         for i in range(steps + 1):
             ang = math.radians(start_deg + (end_deg - start_deg) * i / steps)
-            for dr in (-1.0, -0.5, 0.0, 0.5, 1.0):
+            for dr in (-0.9, -0.45, 0.0, 0.45, 0.9):
                 r = radius + dr
                 add_pt(cx + r * math.cos(ang), cy + r * math.sin(ang))
         ah = math.radians(end_deg)
@@ -63,15 +65,15 @@ def badge_rects() -> tuple[list[tuple[int, int, int, int]], list[tuple[int, int,
             if fg[y][x]:
                 for dy in (-1, 0, 1):
                     for dx in (-1, 0, 1):
-                        if 0 <= x + dx < w and 0 <= y + dy < h:
+                        if 0 <= x + dx < 36 and 0 <= y + dy < h:
                             bg[y + dy][x + dx] = 1
 
     return _pack_rects(bg, w), _pack_rects(fg, w)
 
 
 def with_badge(border_src: str) -> str:
-    """Enable feature_precap badge hooks in feature_border/border.s."""
-    return f"    .equ ENABLE_PRECAP, 1\n    .equ PC_BADGE_AT, {PC_BADGE_AT:#x}\n{border_src}\n"
+    """Enable feature_pro_capture badge hooks in feature_border/border.s."""
+    return f"    .equ ENABLE_PRO_CAPTURE, 1\n    .equ PC_BADGE_AT, {PC_BADGE_AT:#x}\n    .equ PC_LV_W_AT, {PC_LV_W_AT:#x}\n{border_src}\n"
 
 
 def badge_blob(helpers: dict, at: int, fill_rect: int) -> bytes:
@@ -81,6 +83,7 @@ def badge_blob(helpers: dict, at: int, fill_rect: int) -> bytes:
     src = (
         (Path(__file__).resolve().parent / "badge.s").read_text()
         + f"\n    .equ PC_BADGE_AT, {PC_BADGE_AT:#x}"
+        + f"\n    .equ PC_LV_W_AT, {PC_LV_W_AT:#x}"
         + f"\n    .equ PC_BG_N, {len(bg_rects)}"
         + f"\n    .equ PC_FG_N, {len(fg_rects)}"
         + f"\n    .balign 4\npc_badge_tbl:\n{tbl}"
@@ -88,5 +91,5 @@ def badge_blob(helpers: dict, at: int, fill_rect: int) -> bytes:
     blob, sym = helpers["assemble_asm"](src, at, {"FILL_RECT": fill_rect}, audit=False)
     code = blob[: sym["pc_badge_tbl"] - at]
     for name in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
-        helpers[name](code, at, "feature_precap badge")
+        helpers[name](code, at, "feature_pro_capture badge")
     return blob

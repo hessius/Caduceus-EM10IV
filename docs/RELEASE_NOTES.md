@@ -1,5 +1,20 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.8.0 — Pro Capture and Custom Menu A2
+
+> **Status:** Pro CapH, Pro CapL and PreMF are `camera-tested` (user, 2026-12-27, in the test builds 0.8.0B and 0.8.0C; v0.8.0 is 0.8.0C with another version
+> number). The other new settings are `emulator-only`. The release image `DCOLYMP/E1409999.BIN` = `dd796787…`. Checklist: `port/docs/v0.8.0_checklist.md`.
+> Build: `--release v0.8.0 --film-entry full-ux --fw-version 0.8.0 --sharp-off --ir-swap --lens-corr --screenshot --small-target --pro-capture --menu-a2`.
+> Firmware screen: Caduceus 0.8.0.
+
+- **Pro Capture:** drive modes **Pro CapH** and **Pro CapL**, with the camera's own code that the firmware had but did not offer. On the camera: 10 pictures at
+  about 11.5 a second in High, 9 at about 5 in Low. Green arrows show while a half-press keeps pictures.
+- **Removed:** the Pre-Capture button function of v0.7.0 and v0.7.1, and its code. A button that was set to it needs another function.
+- **Custom Menu A2:** AF Scanner, C-AF Lock, MF Clutch, Preset MF distance, AF Area Pointer, Release Priority and Drive Mode Customization. Page A is now A1 and has
+  **AF Limiter**; *Lens Info Settings* moved to page I. *Bulb/Time Focusing* is on page D2.
+- **PreMF:** an AF mode and a button function that send the lens to the distance you set.
+- The ideas for the drive modes and menu pages come from the E-P7 project (piratenpanda, see `NOTICE`). Details: [pro_capture.md](../port/docs/pro_capture.md).
+
 ## v0.7.1 — Pre-Capture works with looks
 
 > **Status:** works on an E-M10 IV (`camera-tested` 2026-12-26: the user reports that it solves the problem below; single checks were not reported). The

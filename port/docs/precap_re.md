@@ -183,3 +183,29 @@ out buffers that are set aside (`0x603EAE34`). So with a look only 11 of 20 are 
 Emulator-only: with two frames under way, 0.7.0 runs out after 9 frames in ART mode; 0.7.1 holds 6 there and never runs out in 40
 frames. Normal and high ISO still hold 11.
 **Result (camera, 0.7.1, 2026-12-26):** the user confirms that the problem is solved.
+
+## 12. Pro Capture High / Low, drive modes 38 / 39, Zero Lag (0.8.0)
+
+Everything here is `emulator-only` or `analysis/guess`, except that High takes pictures with both methods on the camera
+(`camera-tested` 2026-12-27, counts in [v0.8.0-test_checklist.md](v0.8.0-test_checklist.md)); Low and letting go are still open. Idea and names from the E-P7's `patches/pro_capture`; every
+address was found again in the E140 image. Tests: `verify_pro_capture_emu.mjs`.
+
+- **Drive modes.** Column 9 of a drive row is sid 1158 (property `0x53F1`). The MySet drive tables (rows `0x604B2FFC`, values `0x604B09C4`)
+  hold rows 38 / 39 = Silent Sequential H / L with sid 1158 = 1, in the wanted order. The camera's own descriptors `0x604CEED4` / `0x604CEEE8`
+  now point there (without the last row, 36). Show tables `0x6113A05C` / `0x60251FD8`: third sid (1195 / 1199, stored 0) removed.
+- **Icons.** The shooting screens' drive icon lists end at value 35, so 38 / 39 fell back to "single". Six lists copied to the Sec 1 extension
+  with bitmaps 6374 / 6375 added.
+- **Who takes the pictures.** sid 1158 = 1 selects the stock "Zero Lag" sequence (`JudgeSeqAtt` flag `0x20000`). All reads of it in the shooting
+  code (12 x `sid_get`, 3 x property, 1 x camera app) go to `pc_zl_*`, which return the byte `0xA27948FF`: 0 = plain silent sequential, held by
+  our engine (flag `0x10000`, as in 0.7.1); 1 = the camera's own sequence. That byte is 1 only with Zero Lag on and High / Low active.
+- **Silent rules.** Five rule conditions "sid 1158 = 0 and silent" became "silent", so the limits of the silent modes hold in 38 / 39 too.
+- **Low.** Runs in the Cont states (StlTake 14, ContAf.., ContWait, ContEnd 24), not HsCont. Max fps lookup `0x602B52D2` gives 5.0 (stock L Silent
+  6.3, H Silent 15). Whether Low frames reach `TakePicContinueReq` as High frames do follows from the same `JudgeSeqAtt` flags; not seen on a camera.
+- **Zero Lag High.** The HsCont states have no entry for take command 20 (the full press), as on the E-P7, where nothing was saved without a fix. With it, 12 pictures were saved (`camera-tested`).
+  Hook in the command search `0x60298A4D` -> handler `0x602B2411`, only while a Zero Lag burst is buffering. Stock Zero Lag speeds: L 5.0, H 11.0 fps.
+- **Start.** The engine's task starts from the live-view sign builder when the drive mode asks for it, also after switching on.
+- **State bytes** (`0xA27948xx`): F8 u16 live-view width, FC badge (1 ready, 2 waiting, 3 error, 4 Zero Lag), FD Low, FE Zero Lag chosen, FF Zero Lag now.
+  A search of the stock image finds no direct address in `0xA2794800..0xA27948FF`; its nearest static objects start at `0xA2794940` (analysis).
+- **Badge.** Ring around the stock focus mark (widget `0xD3`, 24 x 24 at width - 28, 13). Without a border the redraw tag now carries the badge state and the
+  lens sign, so every change redraws. With a border preview on, a change of colour may show only at the next redraw. The old error colour `0x7C`
+  was dark grey; now `0x51`, red.

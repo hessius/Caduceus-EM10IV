@@ -534,10 +534,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
             build_order.remove("feature_border")
             build_order.insert(build_order.index("feature_halation_cpu"), "feature_border")
-    if "feature_precap" in build_order and "feature_btn_fn" in build_order:
-        if build_order.index("feature_precap") > build_order.index("feature_btn_fn"):
-            build_order.remove("feature_precap")
-            build_order.insert(build_order.index("feature_btn_fn"), "feature_precap")
+    if "feature_pro_capture" in build_order and "feature_border" in build_order:   # feature_border calls into it
+        build_order.remove("feature_pro_capture")
+        build_order.insert(build_order.index("feature_border"), "feature_pro_capture")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
@@ -971,9 +970,9 @@ TARGET_FILM_ENTRY["caduceus_art_ux_screenshot"] = "art-mode"
 # AF area Small (docs/small_target_af.md), next to every other flag (space).
 TARGETS["caduceus_both_full_ux_small_target"] = TARGETS["caduceus_both_full_ux_screenshot"] + ["feature_small_target"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_small_target"] = "both"
-# Pre-Capture in Silent Sequential H (feature_precap), next to every other flag.
-TARGETS["caduceus_both_full_ux_precap"] = TARGETS["caduceus_both_full_ux_small_target"] + ["feature_precap"]
-TARGET_FILM_ENTRY["caduceus_both_full_ux_precap"] = "both"
+# Drive modes Pro CapH / Pro CapL (feature_pro_capture) and Custom Menu page A2 (feature_menu_a2), next to every other flag.
+TARGETS["caduceus_both_full_ux_pro_capture"] = TARGETS["caduceus_both_full_ux_small_target"] + ["feature_pro_capture", "feature_menu_a2"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_pro_capture"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1022,7 +1021,8 @@ RELEASE_FLAG_MODULES.update({
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
     "small_target": "feature_small_target",
-    "precap": "feature_precap",
+    "pro_capture": "feature_pro_capture",
+    "menu_a2": "feature_menu_a2",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1502,6 +1502,10 @@ def cfg_allow_sites(cfg: dict, modules=()) -> set[tuple[int, int]]:
     return out
 
 
+# Modules whose source is gone but whose finished recipes (port/releases/) still apply; their hook sites stay in e140.json.
+RETIRED_MODULES = {"feature_precap"}   # v0.7.0 .. v0.8.0, replaced by feature_pro_capture
+
+
 def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, variant: str | None = None):
     spec = json.loads(edits_path.read_text())
     if variant:
@@ -1509,7 +1513,7 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
         spec = resolve_variant(spec, json.loads(vpath.read_text()) if vpath.exists() else {}, variant)
     if spec.get("camera") != "E140":
         raise RuntimeError(f"{edits_path}: expected camera E140, got {spec.get('camera')!r}")
-    known_mods = {m for mods in TARGETS.values() for m in mods}
+    known_mods = {m for mods in TARGETS.values() for m in mods} | RETIRED_MODULES
     unknown = set(spec.get("modules", [])) - known_mods
     if unknown:
         raise RuntimeError(f"{edits_path}: unknown patch modules {sorted(unknown)}")
@@ -1709,8 +1713,11 @@ def main():
     ap.add_argument("--small-target", action="store_true",
                     help="With --release: add feature_small_target (AF area Small: one focus point with a focus area about half "
                          "as large). Opt-in, off by default, layout v2 with the Section 1 extension only (basic use camera-tested, see the doc)")
-    ap.add_argument("--precap", action="store_true",
-                    help="With --release: add feature_precap (Pre-Capture in Silent Sequential H, opt-in, layout v2 + sec1_ext + btn_fn)")
+    ap.add_argument("--pro-capture", action="store_true",
+                    help="With --release: add feature_pro_capture (drive modes Pro CapH / Pro CapL: the camera's own Pro Capture; opt-in, "
+                         "layout v2 with the Section 1 extension and feature_border)")
+    ap.add_argument("--menu-a2", action="store_true",
+                    help="With --release: add feature_menu_a2 (Custom Menu page A2 with Drive Mode Customization; opt-in, needs --small-target)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

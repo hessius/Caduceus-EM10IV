@@ -3,8 +3,8 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> These steps are for **`v0.7.1`**. What was tested on a real camera, and when:
-> [`v0.7.1_checklist.md`](../port/docs/v0.7.1_checklist.md) and [`v0.6.0_checklist.md`](../port/docs/v0.6.0_checklist.md), and for earlier versions
+> These steps are for **`v0.8.0`**. What was tested on a real camera, and when:
+> [`v0.8.0_checklist.md`](../port/docs/v0.8.0_checklist.md) and [`v0.6.0_checklist.md`](../port/docs/v0.6.0_checklist.md), and for earlier versions
 > [`phase4_hardware.md`](../port/docs/test_logs/phase4_hardware.md).
 
 ## Easiest: the installer
@@ -68,8 +68,9 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Small focus point | An AF area `[·]s` with about half the focus area of *Single*. | Always on from v0.6.0 | — | — |
 | Lens Corr. button | A button function that switches the lens distortion and colour-fringe corrections off and on. | Always on from v0.6.0 (does nothing until you give it a button) | — | — |
 | Screenshot button | A button function that saves the screen as a PNG file. | Always on from v0.6.0 (does nothing until you give it a button) | — | — |
-| Pre-Capture button | A button function for *Silent Sequential H*: a half-press keeps the last pictures, a full press saves them too. Works on the camera. With a look on it keeps fewer pictures. | Always on from v0.7.0 (does nothing until you give it a button) | — | — |
-| Firmware name | *Setup → Firmware* reads **Caduceus 0.7.1**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
+| Pro Capture | Drive modes **Pro CapH** and **Pro CapL**: a half-press keeps the last pictures, a full press saves them too. Works on the camera. | Always on from v0.8.0 | — | — |
+| Custom Menu A2 | A new menu page with drive mode speeds, Preset MF, Release Priority and other focus settings, AF Limiter on page A1, and the AF mode PreMF. Pro Capture and PreMF work on the camera; the other settings are `emulator-only`. | Always on from v0.8.0 (the settings start as before) | — | — |
+| Firmware name | *Setup → Firmware* reads **Caduceus 0.8.0**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
 
 RAW files are never changed by any of these.
 
@@ -113,8 +114,8 @@ The firmware is not distributed with this project.
 
 ```bash
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.7.1/edits.json \
-  --dist dist/v0.7.1
+  --from-edits port/releases/v0.8.0/edits.json \
+  --dist dist/v0.8.0
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -127,7 +128,7 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.7.1 --film-entry full-ux --fw-version 0.7.1 --sharp-off --ir-swap --lens-corr --screenshot --small-target --precap
+python3 port/scripts/build_em10iv.py --release v0.8.0 --film-entry full-ux --fw-version 0.8.0 --sharp-off --ir-swap --lens-corr --screenshot --small-target --pro-capture --menu-a2
 ```
 
 Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
@@ -137,7 +138,7 @@ Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan 
 ### Output
 
 ```
-dist/v0.7.1/
+dist/v0.8.0/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
 ├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
@@ -174,7 +175,7 @@ Eject the card properly.
 3. The light stays **solid** while the update is written. **Do not power off, open the battery door, or remove
    the card.**
 4. When the light **blinks steadily (~2 Hz)**, the update is finished. Power the camera off, then on normally.
-5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.7.1`**.
+5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.8.0`**.
 6. On the computer, **delete `DCOLYMP/E1409999.BIN`** from the shooting card. Keep `EM10MOD/`.
 
 **If the light blinks fast immediately** (no solid phase), the camera rejected the file and nothing was

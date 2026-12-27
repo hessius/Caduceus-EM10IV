@@ -53,8 +53,8 @@ you make your own.
   (stills in Muted stay stock).
 - **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
   cameras only).
-- **New in 0.7:** [Pre-Capture](#new-in-07). Half-press the shutter and the camera keeps the last moments; press fully and it saves
-  pictures from just before the press too.
+- **New in 0.8:** [Pro Capture and new menu pages](#new-in-08). Two more drive modes keep the moments before you press the shutter, using the
+  camera's own code. A new menu page **A2** adds settings such as drive mode speeds, Preset MF and release priority.
 - **From 0.6.0:** [a small focus point and two button functions](#new-in-060). **Small** is an AF area about half the size
   of *Single*. **Lens Corr.** switches the lens distortion and colour-fringe corrections off and on. **Screenshot** saves what
   is on the screen as a PNG file.
@@ -95,13 +95,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.7.1/edits.json --dist dist/v0.7.1
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.8.0/edits.json --dist dist/v0.8.0
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.7.1/`.
+Your files are now in `dist/v0.8.0/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -113,14 +113,14 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.7.1/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.8.0/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
 4. **Hold OK while switching the camera on**, until the status light comes on.
 5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
 6. When the light **blinks steadily**, it is finished. Switch off and on again.
-7. *Setup → Firmware* should read **Caduceus 0.7.1**.
+7. *Setup → Firmware* should read **Caduceus 0.8.0**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
@@ -165,21 +165,32 @@ colours, for a cleaner JPEG.
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
 
-## New in 0.7
+## New in 0.8
 
-**Pre-Capture** saves pictures from just before you press the shutter.
-- Open **Custom Menu B → Button Function**, pick a button, and choose **Pre-Capture**. Each press of that button turns it on or off. It is
-  off again after switching the camera on.
-- It works with the drive mode **Silent Sequential H**. In live view, a small sign with two arrows is green when Pre-Capture is
-  ready and amber when the current settings don't allow it. Red means it stopped because of an error.
-- **Half-press and hold** for a second or more. Nothing is saved yet. Let go, and nothing is saved at all.
-- **Press fully** to save. A quick press gave 9 pictures from before and 6 after on a real camera. While you hold the button down, it
-  keeps saving; it stops soon after you let go.
-- With a look or Art filter on, the camera has less room, so expect fewer pictures from before (about 5).
-- If the camera is still saving an earlier burst, you may also get fewer pictures from before.
+**Pro Capture** saves pictures from just before you press the shutter. The firmware already had the code for it, but no way to switch it on.
+- Choose it in the drive mode list: **Pro CapH** (up to 11 pictures a second) comes after *H Silent*, **Pro CapL** (5 a second) after *L Silent*.
+- **Half-press and hold.** Two green arrows show while the camera keeps pictures. Let go, and nothing is saved.
+- **Press fully** to save the last pictures from before the press (set to 6) and new ones for as long as you hold the button.
 
-Pre-Capture works on a real E-M10 IV, with and without a look; not every step was checked one by one
-([test checklist](port/docs/v0.7.1_checklist.md)). In version 0.7.0, live view stopped when a look was on. **If you have 0.7.0, update to 0.7.1.**
+This replaces the **Pre-Capture** button function of 0.7. If a button was set to it, give that button another function.
+
+**Custom Menu A is now A1, and there is a page A2**
+
+| Where | Setting | What it does |
+|---|---|---|
+| A2 | Drive Mode Customization | Speed and picture limit of the sequential and Pro Capture modes, and the number of pictures from before the press |
+| A2 | Preset MF distance | The distance for the new AF mode **PreMF**: the lens goes there by itself. Also a button function |
+| A2 | Release Priority | Whether the camera may take the picture before it has focused, for S-AF and C-AF |
+| A2 | AF Scanner, C-AF Lock, MF Clutch, AF Area Pointer | Focus settings the camera had but did not show |
+| A1 | AF Limiter | Limits autofocus to a range of distances |
+| D2 | Bulb/Time Focusing | Focus by hand during long exposures |
+
+*Lens Info Settings* moved from page A to page I.
+
+In the AF mode list, press **INFO** on PreMF to take the distance from what you focus on.
+
+**Tested on a real E-M10 IV:** both Pro Capture modes (High about 11, Low about 5 pictures a second) and PreMF. The other new settings can be changed in
+the emulator, but what they do on the camera has not been checked one by one ([test checklist](port/docs/v0.8.0_checklist.md)).
 
 ## New in 0.6.0
 
@@ -217,7 +228,7 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Tested on a real camera:** version 0.5 passed its camera tests on an E-M10 IV
-  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, 0.7.1 was tested for Pre-Capture, and some of their new
+  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, 0.8.0 was tested for Pro Capture and PreMF, and some of their new
   options have only run in the emulator ([release notes](docs/RELEASE_NOTES.md)). Restoring the official firmware was tested earlier in
   the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.

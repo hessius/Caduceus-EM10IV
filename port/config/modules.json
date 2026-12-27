@@ -913,28 +913,39 @@
       ],
       "description": "AF area 'Small' (build option --small-target, docs/small_target_af.md): puts the missing value of setting 163 back, sets the small AF windows of the stock driver to about half of the normal area, own icon and boxes. Code and pictures in the Section 1 extension."
     },
-    "feature_precap": {
+  "feature_pro_capture": {
       "kind": "feature",
       "depends_on": [
         "feature_sec1_ext",
-        "feature_btn_fn"
+        "feature_border"
       ],
       "conflicts": [],
       "sections": [
         1,
+        4,
         5
       ],
-      "estimated_bytes": 16384,
+      "estimated_bytes": 2560,
       "hooks": [
-        "0x60b3a82c",
-        "0x60b3b8d0",
-        "0x60b3a830",
-        "0x60b3b5f0",
-        "0x60b3b4b0",
-        "0x60b3b4a4",
-        "0x60116caa"
+        "0x60298a4d"
       ],
-      "description": "Pre-capture frames in Silent Sequential H (build option --precap, ported from Caduceus-EM10II). Code and static Sec 5 vtable hooks in the Section 1 extension; button toggle in feature_btn_fn."
+      "description": "Drive modes Pro CapH / Pro CapL (build option --pro-capture): the camera's own Pro Capture, with arrows around the focus mark while it runs. Code and drive icon lists in the Section 1 extension."
+    },
+    "feature_menu_a2": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_small_target"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        5,
+        6
+      ],
+      "estimated_bytes": 3072,
+      "hooks": [],
+      "description": "Custom Menu page A2: six unlisted AF/MF rows and Drive Mode Customization (build option --menu-a2), page A renamed A1. Tables and texts in the Section 1 extension."
     }
   }
 }

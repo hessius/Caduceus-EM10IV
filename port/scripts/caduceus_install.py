@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "port/scripts"))
 import build_em10iv as b  # noqa: E402
 
-RELEASE_TAG = "v0.7.1"
+RELEASE_TAG = "v0.8.0"
 RECIPE = ROOT / "port/releases" / RELEASE_TAG / "edits.json"
 STOCK_NAME = "OLY_E_140_1100_0000_0000.BIN"
 CC_ENTRY, ART_ENTRY = "full-ux", "full-art"
@@ -178,7 +178,9 @@ def main(argv: list[str] | None = None) -> int:
     rel = recipe["release"]
     entry = rel.get("film_entry")
     base_flags = [f for f, m in b.RELEASE_FLAG_MODULES.items() if m in rel["modules"]]
-    if b.release_modules(rel["ux"], entry, [b.RELEASE_FLAG_MODULES[f] for f in base_flags])[0] != rel["modules"]:
+    # A module whose source is gone (b.RETIRED_MODULES): the finished recipe still builds, new combinations do not.
+    retired = [m for m in rel["modules"] if m in b.RETIRED_MODULES]
+    if b.release_modules(rel["ux"], entry, [b.RELEASE_FLAG_MODULES[f] for f in base_flags])[0] != [m for m in rel["modules"] if m not in retired]:
         raise SystemExit(f"internal error: {args.recipe} does not match the builder's {entry} module list")
 
     # Current choices: the release's defaults, changed by the command-line options.
@@ -231,6 +233,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if key != base_key and key in stored.get("unavailable", {}):
         return cannot_build(stored["unavailable"][key])
+    if key != base_key and key not in stored["variants"] and retired:
+        print(f"{rel['tag']} has no stored build for these options, and the source of {', '.join(retired)} is no longer here.", file=sys.stderr)
+        print("Run without options for the published release. Nothing was built.", file=sys.stderr)
+        return 2
     if key != base_key and key not in stored["variants"] and not b.AS.exists():
         print(f"{args.recipe.parent.name} has no stored build for {key} and the MN10300 toolchain is missing,",
               file=sys.stderr)

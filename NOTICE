@@ -11,6 +11,9 @@ development) and verified against SHA-256 before building.
 Upstream Credits & Acknowledgments:
 - cakelesscoder/caduceus-ep7 (Apache-2.0):
   Upstream Caduceus architecture, Control Panel, and LOOKS.BIN v3/v4 format.
+  Pro Capture drive modes and the full-press fix for the camera's own sequence, Custom Menu
+  page A2, Release Priority and Drive Mode Customization (patches/pro_capture, menu_a2, rls_page, af_limiter and
+  drive_menu by piratenpanda), adapted for E140 in feature_pro_capture and feature_menu_a2.
 - flatpanda/om-emu (own licence):
   MN10300 emulator and test harness.
 - emudojo/caduceus (Apache-2.0):
@@ -27,7 +30,7 @@ Upstream Credits & Acknowledgments:
   method of the Screenshot button (sdk/lib/shot.c, shot_pix.c): reading and putting
   together the display's layers, borrowing picture memory, the PNG file.
 - fovea by leanderkuehnel0, a fork of fenykl (MIT, Copyright (c) 2026 Josef Gajdusek; licence text in
-  port/patches/feature_precap/LICENSE.fovea):
+  licenses/LICENSE.fovea), used in the releases v0.7.0 to v0.8.0:
   Pre-Capture (sdk/lib/precap_em10ii.c, sdk/include/precap.h, sdk/projects/main/feat_precap.c): control of the
   half-press and full press, checks and status sign. Frame handling rewritten for the E-M10 IV.
 - yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):

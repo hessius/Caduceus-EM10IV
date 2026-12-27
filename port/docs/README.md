@@ -23,9 +23,13 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
+| [pro_capture.md](pro_capture.md), [v0.8.0B_checklist.md](v0.8.0B_checklist.md) | v0.8.0B: the camera's own Pro Capture as drive modes, Custom Menu A1 / A2 with Drive Mode Customization (**not camera-tested**) |
+| [v0.8.0_checklist.md](v0.8.0_checklist.md) | **v0.8.0**: Pro Capture drive modes, Custom Menu A1 / A2, PreMF; flashing and camera test |
+| [v0.8.0C_checklist.md](v0.8.0C_checklist.md) | 0.8.0C: PreMF picture and help line |
+| [v0.8.0-test_checklist.md](v0.8.0-test_checklist.md) | unpublished test build "0.8.0": Pro Capture High / Low as drive modes and buttons, Zero Lag switch (flashed 2026-12-27; High works with both methods, other steps open) |
 | [v0.7.1_checklist.md](v0.7.1_checklist.md) | **v0.7.1**: v0.6.0 plus Pre-Capture, also with looks; flashing and camera test (works on the camera; single steps open) |
 | [v0.7.0_checklist.md](v0.7.0_checklist.md) | v0.7.0: replaced by v0.7.1 (live view stalls with a look on) |
-| [precap_re.md](precap_re.md) | Pre-Capture (`--precap`): how it works, causes of earlier faults. Test builds: [0.7.0I](v0.7.0I-precap_checklist.md), [J](v0.7.0J-precap_checklist.md), [K](v0.7.0K-precap_checklist.md), [L](v0.7.0L-precap_checklist.md) |
+| [precap_re.md](precap_re.md) | Our own capture engine of v0.7.0 to v0.8.0 (removed in v0.8.0B): how it worked, causes of earlier faults. Test builds: [0.7.0I](v0.7.0I-precap_checklist.md), [J](v0.7.0J-precap_checklist.md), [K](v0.7.0K-precap_checklist.md), [L](v0.7.0L-precap_checklist.md) |
 | [v0.6.0_checklist.md](v0.6.0_checklist.md) | **v0.6.0**: AF area Small and the faster Screenshot in one build; flashing and camera test (works on the camera; single steps open) |
 | [v0.5.2-test-buttons_checklist.md](v0.5.2-test-buttons_checklist.md) | Camera test of both buttons: Lens Corr. works, Screenshot failed |
 | [v0.5.2-test-buttons2_checklist.md](v0.5.2-test-buttons2_checklist.md) | Camera test with the Screenshot fix (main steps confirmed) |
