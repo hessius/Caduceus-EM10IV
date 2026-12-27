@@ -31,13 +31,15 @@
 .equ CO_RSVD_3462,     3462             /* u8: reserved (CO_CLOSING in R4) */
 .equ CO_LAST_RSN,      3463             /* u8: diagnostic last non-zero start/stop reason */
 .equ CO_CABLE_TICKS,   3464             /* u16: consecutive ticks with cable physically in */
-.equ CO_CHG_TICKS,     3466             /* u16: ticks elapsed since charge start */
+.equ CO_CHG_TICKS,     3466             /* u16: per-start ticks (for 40-tick state-1 NTC grace; reset each start) */
 .equ CO_PAUSED_TICKS,  3468             /* u16: consecutive ticks with 0xa2715d1e == 0 while owner */
 .equ CO_LAST_HEAT,     3470             /* u8: diagnostic last heat state */
 .equ CO_LAST_SCR,      3471             /* u8: diagnostic last main screen index */
-.equ CO_START_MS,      3472             /* u32: get_tim low32 ms at start */
+.equ CO_START_MS,      3472             /* u32: get_tim low32 ms at current start */
 .equ CO_START_CNT,     3476             /* u32: diagnostic start count */
 .equ CO_STOP_CNT,      3480             /* u32: diagnostic stop count */
+.equ CO_TOTAL_TICKS,   3484             /* u16: R2 cumulative owned ticks per cable insertion (incl. paused) */
+.equ CO_TOTAL_MS,      3488             /* u32: R2 cumulative owned ms per cable insertion */
 
 /* Reason codes logged in rsn column */
 .equ RSN_START,        0x01
@@ -338,11 +340,13 @@ usbco_pre_tick:
     cmp  0,d0
     beq  .Lpt_cable_in
 
-    /* Cable physically OUT: reset insertion counters, clear latch, clear stale 0xa2715d04 */
+    /* Cable physically OUT: reset insertion counters (incl. R2 totals), clear latch, clear stale 0xa2715d04 */
     clr  d0
     movhu d0,(CO_CABLE_TICKS,a2)
     movbu d0,(CO_SRC_PROBED,a2)
     movhu d0,(CO_PAUSED_TICKS,a2)
+    movhu d0,(CO_TOTAL_TICKS,a2)
+    mov  d0,(CO_TOTAL_MS,a2)
     movbu (CO_OWNER,a2),d1
     cmp  1,d1
     bne  .Lpt_unplug_unowned
@@ -404,14 +408,20 @@ usbco_pre_tick:
     movbu d0,(CO_LATCH,a2)
     jmp  .Lpt_ret
 1:
-    /* Increment charge duration ticks (saturating u16) */
+    /* Increment per-start ticks (NTC grace) AND per-insertion total ticks (R2, paused ticks included) */
     movhu (CO_CHG_TICKS,a2),d0
     mov  0xffff,d1
     cmp  d1,d0
     beq  3f
     inc  d0
     movhu d0,(CO_CHG_TICKS,a2)
-3:
+3:  movhu (CO_TOTAL_TICKS,a2),d0
+    mov  0xffff,d1
+    cmp  d1,d0
+    beq  4f
+    inc  d0
+    movhu d0,(CO_TOTAL_TICKS,a2)
+4:
     /* Decision 6: paused SM (0xa2715d1e == 0) -> count consecutive ticks, stop at 30 */
     mov  (L_EN,sp),d0
     cmp  1,d0
@@ -490,16 +500,21 @@ usbco_pre_tick:
     bne  .Low_stop_err              /* unknown charge state -> stop */
 
 .Low_chk_time:
-    /* > 30 minutes since start (1800 ticks OR 1,800,000 ms) */
-    movhu (CO_CHG_TICKS,a2),d0
+    /* R2: > 30 minutes total per cable insertion (CO_TOTAL_TICKS > 1800 OR CO_TOTAL_MS + elapsed >= 1,800,000 ms) */
+    movhu (CO_TOTAL_TICKS,a2),d0
     cmp  MAX_CHG_TICKS + 1,d0
     bcc  .Low_stop_time
+    mov  (CO_TOTAL_MS,a2),d1
+    mov  MAX_CHG_MS,d2
+    cmp  d2,d1
+    bcc  .Low_stop_time
     mov  (L_T0,sp),d0
-    mov  (CO_START_MS,a2),d1
-    cmp  d1,d0
-    beq  .Low_chk_i2c
-    sub  d1,d0
-    cmp  MAX_CHG_MS,d0
+    mov  (CO_START_MS,a2),d3
+    sub  d3,d0
+    cmp  d2,d0
+    bcc  .Low_stop_time
+    add  d1,d0
+    cmp  d2,d0
     bcc  .Low_stop_time
 
 .Low_chk_i2c:
@@ -553,6 +568,21 @@ usbco_pre_tick:
     mov  RSN_STOP_UNREAD,d0
     bra  .Low_stop_latched
 .Low_stop_screen:
+    /* R2: bank elapsed session ms into CO_TOTAL_MS before non-latching screen-leave stop */
+    mov  (L_T0,sp),d0
+    mov  (CO_START_MS,a2),d1
+    sub  d1,d0
+    mov  MAX_CHG_MS,d1
+    cmp  d1,d0
+    bcc  1f
+    mov  (CO_TOTAL_MS,a2),d2
+    cmp  d1,d2
+    bcc  1f
+    add  d2,d0
+    cmp  d1,d0
+    bcs  2f
+1:  mov  d1,d0
+2:  mov  d0,(CO_TOTAL_MS,a2)
     /* Decision 8: leaving shooting screen does NOT latch */
     mov  RSN_STOP_SCREEN,d0
     clr  d1                         /* set_latch = 0 */
@@ -584,6 +614,13 @@ usbco_pre_tick:
     movhu (CO_CABLE_TICKS,a2),d0
     cmp  CABLE_MIN_TICKS,d0
     bcs  .Lpt_ret                   /* cable present < 3 ticks */
+    /* R2: refuse restart if 30-minute insertion budget already exhausted */
+    movhu (CO_TOTAL_TICKS,a2),d0
+    cmp  MAX_CHG_TICKS,d0
+    bcc  .Lpt_ret
+    mov  (CO_TOTAL_MS,a2),d0
+    cmp  MAX_CHG_MS,d0
+    bcc  .Lpt_ret
 
     /* If boot-with-cable left 0xa2715d04 == 0 and PHY unprobed, run fresh 0x60060aa5 once */
     movhu (E140_SRC_TYPE),d0

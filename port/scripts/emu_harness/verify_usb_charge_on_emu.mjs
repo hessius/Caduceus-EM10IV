@@ -58,6 +58,8 @@ const CO_LAST_SCR = 3471;
 const CO_START_MS = 3472;
 const CO_START_CNT = 3476;
 const CO_STOP_CNT = 3480;
+const CO_TOTAL_TICKS = 3484;
+const CO_TOTAL_MS = 3488;
 
 // Reason codes (must match usbco.s)
 const RSN = {
@@ -262,6 +264,8 @@ function wrap(s, name) {
         startMs: o.u32(p + CO_START_MS),
         startCnt: o.u32(p + CO_START_CNT),
         stopCnt: o.u32(p + CO_STOP_CNT),
+        totalTicks: o.u16(p + CO_TOTAL_TICKS),
+        totalMs: o.u32(p + CO_TOTAL_MS),
       };
     },
     cardText(rel, dst) {
@@ -635,11 +639,80 @@ async function testFullDecision11(editsPath, label) {
   o.tick(); // tick 41 (> 40) -> STOP!
   assertStoppedZeroWrites(o, 'B10 ntc >40 ticks', RSN.NTC, 1);
 
-  // B11. 30-minute limit (> 1800 ticks)
+  // B11 (R2). 30-minute total split over 3 visits to the shooting screen (ticks incl. paused + ms; NTC resets per start)
+  // Visit 1: start -> 600 ticks (incl. 5 paused ticks) -> leave to Play (non-latching, banks ms)
   startIntoCharging();
-  o.writeHex(p + CO_CHG_TICKS, le16(1800)); // next tick increments to 1801 -> STOP!
+  o.writeHex(p + CO_TOTAL_TICKS, le16(595));
+  o.writeHex(EN_VAL, '00');
+  for (let i = 0; i < 5; i++) o.tick(); // 5 paused ticks counted into CO_TOTAL_TICKS -> 600
+  assert.equal(o.st().totalTicks, 600, 'B11: paused ticks included in CO_TOTAL_TICKS');
+  o.writeHex(EN_VAL, '01');
+  o.writeHex(mgr + 80, le32(3)); // leave to Play
+  o.tick(); // increments totalTicks to 601, stops with RSN_STOP_SCREEN (latch=0)
+  assertStoppedZeroWrites(o, 'B11 visit 1 leave', RSN.SCREEN, 0);
+  // Visit 2: return to Shooting (no unplug!) -> starts with CO_CHG_TICKS=0 (NTC resets), CO_TOTAL_TICKS preserved!
+  o.writeHex(mgr + 80, le32(2));
   o.tick();
-  assertStoppedZeroWrites(o, 'B11 >30 min', RSN.TIME, 1);
+  assert.equal(o.st().owner, 1, 'B11: visit 2 started without unplug');
+  assert.equal(o.st().chgTicks, 0, 'B11: per-start CO_CHG_TICKS reset on visit 2');
+  assert.equal(o.st().totalTicks, 601, 'B11: CO_TOTAL_TICKS preserved across visit 2 start');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  // Verify NTC state 1 grace resets per start (tick 40 allowed on visit 2 even though totalTicks > 600!)
+  o.writeHex(p + CO_CHG_TICKS, le16(39));
+  o.writeHex(CHG_STATE, le16(1));
+  o.tick(); // chgTicks=40 (allowed!), totalTicks=602
+  assert.equal(o.st().owner, 1, 'B11: NTC grace uses per-start CO_CHG_TICKS, not CO_TOTAL_TICKS');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  o.writeHex(p + CO_TOTAL_TICKS, le16(1200));
+  o.writeHex(mgr + 80, le32(3)); // leave to Play after visit 2
+  o.tick(); // totalTicks=1201, stops with RSN_STOP_SCREEN (latch=0)
+  assertStoppedZeroWrites(o, 'B11 visit 2 leave', RSN.SCREEN, 0);
+  // Visit 3: return to Shooting -> advance to tick 1800 (continues), tick 1801 -> STOP & LATCH!
+  o.writeHex(mgr + 80, le32(2));
+  o.tick();
+  assert.equal(o.st().owner, 1, 'B11: visit 3 started without unplug');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  o.writeHex(p + CO_TOTAL_TICKS, le16(1799));
+  o.tick(); // totalTicks=1800 -> still allowed
+  assert.equal(o.st().owner, 1, 'B11: totalTicks=1800 still charging');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  o.tick(); // totalTicks=1801 -> STOP!
+  assertStoppedZeroWrites(o, 'B11 >30 min ticks over 3 visits', RSN.TIME, 1);
+
+  // B11b (R2). 30-minute ms total split over 3 visits (simulate 600s + 600s banked + 600s elapsed = 1,800,000 ms)
+  startIntoCharging();
+  // Visit 1: simulate 600,000 ms elapsed by backdating CO_START_MS by 600,000 ms, then leave to Play -> banks 600,000 ms
+  const ms1 = (o.st().startMs - 600000) >>> 0;
+  o.writeHex(p + CO_START_MS, le32(ms1));
+  o.writeHex(mgr + 80, le32(3));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B11b visit 1 leave', RSN.SCREEN, 0);
+  assert.ok(o.st().totalMs >= 600000 && o.st().totalMs < 700000, `B11b: banked visit 1 ms (${o.st().totalMs})`);
+  // Visit 2: return, simulate 600,000 ms more, leave -> banks ~1,200,000 ms
+  o.writeHex(mgr + 80, le32(2));
+  o.tick();
+  assert.equal(o.st().owner, 1, 'B11b: visit 2 started');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  const ms2 = (o.st().startMs - 600000) >>> 0;
+  o.writeHex(p + CO_START_MS, le32(ms2));
+  o.writeHex(mgr + 80, le32(3));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B11b visit 2 leave', RSN.SCREEN, 0);
+  assert.ok(o.st().totalMs >= 1200000 && o.st().totalMs < 1300000, `B11b: banked visit 1+2 ms (${o.st().totalMs})`);
+  // Visit 3: return, simulate 600,000 ms more -> total >= 1,800,000 ms -> STOP & LATCH!
+  o.writeHex(mgr + 80, le32(2));
+  o.tick();
+  assert.equal(o.st().owner, 1, 'B11b: visit 3 started');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  const ms3 = (o.st().startMs - 600000) >>> 0;
+  o.writeHex(p + CO_START_MS, le32(ms3));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B11b >30 min ms over 3 visits', RSN.TIME, 1);
+  // Confirm unplug resets both CO_TOTAL_TICKS and CO_TOTAL_MS to 0
+  o.setCable(false);
+  o.tick();
+  assert.equal(o.st().totalTicks, 0, 'B11b: unplug resets CO_TOTAL_TICKS');
+  assert.equal(o.st().totalMs, 0, 'B11b: unplug resets CO_TOTAL_MS');
 
   // B12. Unreadable charger (0x60060b88 returns 0xffff)
   startIntoCharging();
