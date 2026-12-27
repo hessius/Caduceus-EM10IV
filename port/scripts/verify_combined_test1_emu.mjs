@@ -10,7 +10,7 @@
  *      concurrently in the same om-emu session (OM_POISON_RAM=1, strict=on, loaded=on).
  *   3. Each module writes its own file (EM10MOD/USBCHG.TXT and EM10MOD/TRACE.TXT)
  *      while the other is active, without corrupting each other's .bss or heap state.
- *   4. Both files read back intact from the SD card (valid # usbchg v1 rows + valid
+ *   4. Both files read back intact from the SD card (valid # usbchg v2 rows + valid
  *      # trace v1 ... END with both raw R and CA C entries).
  *
  *   node port/scripts/verify_combined_test1_emu.mjs
@@ -157,7 +157,7 @@ try {
 
   const usbTxt = fs.readFileSync(usbDst, 'utf8');
   const usbLines = usbTxt.trim().split(/\r?\n/);
-  assert.ok(usbLines[0].startsWith('# usbchg v1 '), `bad USBCHG.TXT header: ${usbLines[0]}`);
+  assert.ok(usbLines[0].startsWith('# usbchg v2 '), `bad USBCHG.TXT header: ${usbLines[0]}`);
   assert.ok(usbLines.length >= 3, `expected header + >=2 USBCHG rows, got ${usbLines.length}`);
 
   const trTxt = fs.readFileSync(trDst, 'latin1');
