@@ -90,16 +90,15 @@ _start:
 
 /* =========================================================================
  * Entry 1: usbco_tick (from Section 0 READY-bit-8 gate @ 0x60061426, BCHK_MAIN).
- * Caller did `call 0x60061426,[],4` -> returns via `ret [],4`.
+ * Caller did `call 0x60061426,[],8` (R6 widened frame) -> returns via `ret [],8`.
  * Order per Decision 1:
  *   1. Controller pre-tick (BEFORE 0x600607fd, runs for BOTH en==1 and en==0)
  *   2. Stock tick body when 0xa2715d1e == 1: 0x60061324({1,0}) + 0x600607fd()
- *      + clear 0xa2715d15 = 0 if we just stopped this tick
  *   3. Post-tick logger (uc_body -> logs periodic rows + extra start/stop rows)
  * ========================================================================= */
 usbco_tick:
     call usbco_tick_body,[d2,d3,a2,a3],36
-    ret  [],4
+    ret  [],8
 
 usbco_tick_body:
     add  -8,sp
@@ -129,8 +128,8 @@ usbco_tick_body:
     ret  [d2,d3,a2,a3],36
 
 /* =========================================================================
- * Entry 2: usbco_msg7 (from Section 0 READY-bit-8 gate @ 0x600613fa, BCHK_MAIN).
- * Entered from 0x600611a0 (`call 0x600613fa,[],0`): return PC is in MDR!
+ * Entry 2: usbco_msg7 (from Section 0 READY-bit-8 gate @ 0x60061434, BCHK_MAIN).
+ * Entered from 0x600611a0 (`call 0x60061434,[],0`): return PC is in MDR!
  * d0 = 0 for msg 7 (standby, full power-off, firmware update), d0 = 1 for msg 6.
  * ========================================================================= */
 usbco_msg7:

@@ -111,8 +111,9 @@ const FN_PHY_PROBE = 0x60023710;
 const FN_GPIO_READ = 0x60021ffe;
 const FN_CHG_I2C = 0x60060b88;
 const FN_CHG_START = 0x60060a0c;
+const FN_CHG_SM = 0x600607fd;
 const FN_TICK = 0x60061426;
-const FN_MSG7_GATE = 0x600613fa;
+const FN_MSG7_GATE = 0x60061434;
 const FN_PWROFF = 0x60cd5ffb;
 const FN_PWROFF_RESUME = 0x60cd6001;
 const FN_BCHK_CMD = 0x60061324;
@@ -256,9 +257,38 @@ _start:
     ret  [d2,d3,a2],16
 """
     ps_b, _ = B.assemble_asm(phy_spy_src, 0xa2ae0380, msym, audit=False)
+
+    # R6 closed-gate spy stubs for 0x60061324 (BCHK_CMD [d2,a2],12) & 0x600607fd (CHG_SM [d2,d3],12)
+    # Logs to 0xa2ae0400: u32 bchk_cnt, u16 cmd_word, u16 pad, u32 sm_cnt
+    bchk_spy_src = """
+.am33_2
+.text
+.global _start
+_start:
+    mov  (0xa2ae0400),d2
+    inc  d2
+    mov  d2,(0xa2ae0400)
+    movhu (a0),d2
+    movhu d2,(0xa2ae0404)
+    clr  d0
+    ret  [d2,a2],12
+"""
+    sm_spy_src = """
+.am33_2
+.text
+.global _start
+_start:
+    mov  (0xa2ae0408),d2
+    inc  d2
+    mov  d2,(0xa2ae0408)
+    ret  [d2,d3],12
+"""
+    bs_b, _ = B.assemble_asm(bchk_spy_src, 0x60061324, {}, audit=False)
+    ss_b, _ = B.assemble_asm(sm_spy_src, 0x600607fd, {}, audit=False)
     print("MOCKJSON", tag, json.dumps({
         "i2c": mb.hex(), "fopenJmp": fopen_jmp.hex(), "fopenSpy": fs_b.hex(),
         "phyJmp": phy_jmp.hex(), "phySpy": ps_b.hex(),
+        "bchkSpy": bs_b.hex(), "smSpy": ss_b.hex(),
     }))
 `;
   const r = spawnSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8' });
@@ -327,7 +357,7 @@ function wrap(s, name) {
     },
     tick() {
       o.clearSpy();
-      o.call(FN_TICK, 'frame=0x00/4,limit=5000000');
+      o.call(FN_TICK, 'frame=0x00/8,limit=5000000');
     },
     st() {
       const p = o.u32(STP);
@@ -382,30 +412,59 @@ function assertStoppedZeroWrites(o, label, wantRsn, wantLatch) {
   ], `${label}: stock SM must write W(0x3e=0), W(0x14=0), W(0x15=0), got ${JSON.stringify(o.spyWrites())}`);
 }
 
-// 1. Closed Section 0 gates before READY bit 8
+// 1. R6: Closed Section 0 gates before READY bit 8 compared directly against stock 0x60061426
 async function testClosedGatesPreReady() {
-  const onFile = path.join(TMP, 'usbchg1.on');
-  fs.writeFileSync(onFile, 'on\n');
-  const s = await omOpenSession({
-    model: 'E140',
-    patch: [EDITS_B],
-    card: makeCard('preready'),
-    cardPut: [`EM10MOD\\USBCHG.ON=${onFile}`],
-    say: () => {},
-  });
-  const o = wrap(s, 'preready');
-  o.ok('wait:2500');
-  assert.equal(o.u32(STP), 0, 'tick Sec 0 gate stays closed before READY bit 8');
-  assert.equal(o.u8(PERM_ADDR), 0, '0xa2715d00 untouched before READY bit 8');
-  // Exercise closed msg7 Sec 0 gate directly (0x600613fa with d0=0 -> jmp 0x60061369 -> en=0)
-  o.writeHex(EN_VAL, '01');
-  o.call(FN_MSG7_GATE, 'd0=0');
-  assert.equal(o.u8(EN_VAL), 0, 'closed msg7 gate runs stock 0x60061369(0)');
-  o.call(FN_MSG7_GATE, 'd0=1');
-  assert.equal(o.u8(EN_VAL), 1, 'closed msg7 gate runs stock 0x60061369(1)');
-  assert.equal(o.u32(STP), 0, 'msg7 closed gate never touched Sec 1 ext');
-  o.close();
-  console.log('[PASS] 1. Section 0 READY-bit-8 gates (0x60061426 tick & 0x600613fa msg 6/7) stay closed before READY (emulator-only)');
+  const CLOSED_SPY = 0xa2ae0400;
+  async function runClosedTickCheck(patchList, callFrame, label) {
+    const onFile = path.join(TMP, `usbchg_${label}.on`);
+    fs.writeFileSync(onFile, 'on\n');
+    const s = await omOpenSession({
+      model: 'E140',
+      ...(patchList ? { patch: patchList } : {}),
+      card: makeCard(`closed_${label}`),
+      cardPut: [`EM10MOD\\USBCHG.ON=${onFile}`],
+      say: () => {},
+    });
+    const o = wrap(s, `closed_${label}`);
+    o.ok('wait:2500');
+    assert.equal(o.u32(STP), 0, `${label}: STP untouched before READY`);
+    assert.equal(o.u8(PERM_ADDR), 0, `${label}: 0xa2715d00 untouched before READY`);
+    // Install spies on 0x60061324 (BCHK_CMD) and 0x600607fd (CHG_SM)
+    o.writeHex(FN_BCHK_CMD, MOCKS['B-only'].bchkSpy);
+    o.writeHex(FN_CHG_SM, MOCKS['B-only'].smSpy);
+    const out = {};
+    for (const en of [0, 1]) {
+      o.writeHex(CLOSED_SPY, '00'.repeat(12));
+      o.writeHex(EN_VAL, en.toString(16).padStart(2, '0'));
+      o.call(FN_TICK, `frame=${callFrame},limit=5000000`);
+      out[`en${en}`] = {
+        bchkCalls: o.u32(CLOSED_SPY),
+        cmdWord: o.u16(CLOSED_SPY + 4),
+        smCalls: o.u32(CLOSED_SPY + 8),
+      };
+      assert.equal(o.u32(STP), 0, `${label} en=${en}: closed gate never touched Sec 1 ext`);
+    }
+    if (patchList) {
+      // Exercise closed msg 6/7 Sec 0 gate directly @ 0x60061434 (d0=0 -> jmp 0x60061369 -> en=0)
+      o.writeHex(EN_VAL, '01');
+      o.call(FN_MSG7_GATE, 'd0=0');
+      assert.equal(o.u8(EN_VAL), 0, 'closed msg7 gate runs stock 0x60061369(0)');
+      o.call(FN_MSG7_GATE, 'd0=1');
+      assert.equal(o.u8(EN_VAL), 1, 'closed msg7 gate runs stock 0x60061369(1)');
+      assert.equal(o.u32(STP), 0, 'msg7 closed gate never touched Sec 1 ext');
+    }
+    o.close();
+    return out;
+  }
+
+  const stockRes = await runClosedTickCheck(null, '0x00/4', 'stock');
+  const patchRes = await runClosedTickCheck([EDITS_B], '0x00/8', 'preready');
+  assert.deepEqual(stockRes, {
+    en0: { bchkCalls: 0, cmdWord: 0, smCalls: 0 },
+    en1: { bchkCalls: 1, cmdWord: 0x0001, smCalls: 1 },
+  }, `stock baseline mismatch: ${JSON.stringify(stockRes)}`);
+  assert.deepEqual(patchRes, stockRes, `R6 closed-gate tick must equal stock: patched=${JSON.stringify(patchRes)} stock=${JSON.stringify(stockRes)}`);
+  console.log('[PASS] 1. R6 Section 0 READY-bit-8 gates (0x60061426 tick & 0x60061434 msg 6/7): closed-gate tick matches stock ({1,0} + 0x600607fd) (emulator-only)');
 }
 
 // 2. Without EM10MOD/USBCHG.ON: refuses to start even when all other conditions pass
@@ -826,7 +885,7 @@ async function testFullDecision11(editsPath, label) {
   o.clearSpy();
   o.setI2cReadRet(0xffff);
   o.setI2cReadHook(1); // clears 0xa2715d1e = 0 during 0x60060b88(2, 0x39) read!
-  o.call(FN_TICK, 'frame=0x00/4,limit=5000000');
+  o.call(FN_TICK, 'frame=0x00/8,limit=5000000');
   assert.equal(o.u8(EN_VAL), 0, 'B14: mock flipped 0xa2715d1e from 1 -> 0 mid-tick');
   assertStoppedZeroWrites(o, 'B14 R3 en 1->0 mid-tick', RSN.UNREAD, 1);
   // Confirm next stock start from state 1 clears 0xa2715d15 back to 0 via 0x600608f3 (R1)!
@@ -978,7 +1037,7 @@ async function testFullDecision11(editsPath, label) {
   o.clearSpy();
   o.setI2cReadRet(0x1000);
   o.setI2cReadHook(2); // calls usbco_on_pwroff mid-I2C-read right before locked commit!
-  o.call(FN_TICK, 'frame=0x00/4,limit=5000000'); // tick 3: locked re-read catches CO_CLOSING=1 -> MUST NOT start!
+  o.call(FN_TICK, 'frame=0x00/8,limit=5000000'); // tick 3: locked re-read catches CO_CLOSING=1 -> MUST NOT start!
   assert.equal(o.st().closing, 1, 'D4c: power-off during 0x60060b88 set CO_CLOSING=1');
   assert.equal(o.st().owner, 0, 'D4c: locked re-read caught CO_CLOSING=1 and aborted start');
   assert.equal(o.u8(PERM_ADDR), 0);

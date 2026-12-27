@@ -1801,11 +1801,15 @@
     },
     "usb_charge_on_sites": {
       "extra_sites": [
+        { "site": "0x60061026", "length": 5 },
+        { "site": "0x60061119", "length": 5 },
+        { "site": "0x6006112a", "length": 5 },
         { "site": "0x600611a0", "length": 5 },
+        { "site": "0x600613f2", "length": 27 },
         { "site": "0x60cd5ffb", "length": 6 }
       ],
       "only_with": "feature_usb_charge_on",
-      "note": "feature_usb_charge_on: Part B on-charging controller (Sec 0 BCHK msg 6/7 call @ 0x600611a0 -> gate 0x600613fa, Sec 6 power-off-with-cable @ 0x60cd5ffb -> Sec 1 ext; shares 0x60061194/0x600613fa/0x60061426 via feature_usb_charge_log)"
+      "note": "feature_usb_charge_on: Part B on-charging controller (R6 Sec 0 stock-identical closed tick @ 0x600613f2..0x6006140d via 0x60061026 bypass + 0x60061119/0x6006112a frame=8, tick gate @ 0x60061426, msg 6/7 gate @ 0x60061434 called from 0x600611a0; Sec 6 power-off-with-cable @ 0x60cd5ffb -> Sec 1 ext; shares 0x60061194/0x60061426 via feature_usb_charge_log)"
     }
   },
   "ui": {
