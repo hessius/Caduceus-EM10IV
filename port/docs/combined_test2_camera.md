@@ -3,7 +3,7 @@
 Emulator-tested only. This is the first time the camera is asked to charge while it is on, so stay with it.
 
 - Image: `dist/v0.0.0-autotest2/DCOLYMP/E1409999.BIN` in `~/Dev/Caduceus-EM10IV/.worktrees/combined-test2/`
-- SHA-256: `<PENDING_SHA>`
+- SHA-256: `d36f8d88a89dcc8270d6bec85aea9817d191cdaddf34d6870d4fdab05777b9c3`
 - Stock restore image: `dist/v0.0.0-autotest2/restore/E1409999.BIN`
 
 About 20 minutes at the camera, plus flashing.
@@ -72,3 +72,13 @@ About 20 minutes at the camera, plus flashing.
 3. Set Sleep, Backlit LCD and the Delete button back.
 
 To go back to stock: put the restore card in, camera off, hold **OK** and switch on, and wait as when flashing.
+
+## Build record (for Claude, not needed for the test)
+- `agy/combined-test2` = `agy/usb-charge-on` (`f29b51a`) + `claude/project-thread-bmpsgd` (`8125c5f`). Options: the `v0.5.2-test16` set plus `--usb-live --usb-charge-on
+  --usb-charge-log --battery-pct --battery-pct-raw --trace`. 870 edits, 60 modules. The recipe stays out of git.
+- One merge conflict (`build_em10iv.py`, option lists): both sides kept. No overlap in hook sites, fixed RAM or the Section 1 extension (used up to `0x60216849`).
+- The battery branch had not registered its four hook sites in `e140.json`, so a release build would have refused them. Added, with a release audit case. Edits unchanged.
+- All `emulator-only`, on the exact edit set: full regression, battery, charge-on, live, trace and section gate verifiers PASS. Charge log and combined verifiers PASS on their
+  own builds. Audits PASS. All new options off: `0x100` equals `v0.5.2-test16`. Rebuilding from the tested edits gives the same image.
+- Untested off a camera: real charging, the battery task (om-emu has none, so the number was tested by calling its code), and the full plug-in flow with all features at once.
+- `bp_sample` skips samples while `0xa2715d00` = 1, so the number stands still while charging. `vbat` in `USBCHG.TXT` has the voltage.
