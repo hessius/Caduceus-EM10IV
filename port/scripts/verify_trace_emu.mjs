@@ -72,7 +72,7 @@ function freshCard(name) {
 
 console.log('Building Phase 2 verification images (full + trace, minimal + trace, full without trace)...');
 py(`
-import sys, json
+import os, sys, json
 sys.path.insert(0, "port/scripts")
 import build_em10iv as b
 cfg = b.load_cfg()
@@ -87,6 +87,8 @@ base = list(b.TARGETS["caduceus_both_full_ux"])
 mods_off = base + [m for m in (b.RELEASE_FLAG_MODULES[f] for f in flags) if m not in base]
 spec_off = b.build_modules(cfg, dec, mods_off, film_entry="both")[0]
 spec_on = b.build_modules(cfg, dec, mods_off + ["feature_trace"], film_entry="both")[0]
+if os.environ.get("E140_USB_EDITS"):   # test an exact release edit set
+    spec_on = json.load(open(os.environ["E140_USB_EDITS"]))
 spec_min = b.build_modules(cfg, dec, ["feature_sec1_ext", "feature_sd_loader", "feature_trace"])[0]
 json.dump(spec_off, open(${JSON.stringify(TRACE_OFF)}, "w"))
 json.dump(spec_on, open(${JSON.stringify(TRACE_FULL)}, "w"))

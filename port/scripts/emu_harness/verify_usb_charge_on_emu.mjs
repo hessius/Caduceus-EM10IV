@@ -149,7 +149,7 @@ const MOCKS = {};
 
 function buildEditsAndMock() {
   const py = `
-import json, sys
+import json, os, sys
 sys.path.insert(0, "port/scripts")
 import build_em10iv as B
 cfg = B.load_cfg()
@@ -164,6 +164,8 @@ for tag, path, flags in [
 ]:
     extra = [B.RELEASE_FLAG_MODULES[f] for f in flags]
     spec, _, _ = B.build_release_spec(cfg, by_kind, "usbco-emu", "art_filter", "0.5", "full-ux", extra, "v2")
+    if tag == "A+B" and os.environ.get("E140_USB_EDITS"):   # test an exact release edit set as A+B
+        spec = json.load(open(os.environ["E140_USB_EDITS"]))
     sec6 = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16)
     sec1 = B.sec1_ext_end_for(cfg, spec["modules"])
     B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6, sec1_ext_end=sec1)

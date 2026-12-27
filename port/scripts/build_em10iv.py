@@ -782,6 +782,8 @@ TARGETS = {
     "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
     "usb_live": ["feature_sec1_ext", "feature_sd_loader", "feature_usb_live"],
     "usb_charge_on": ["feature_sec1_ext", "feature_usb_charge_log", "feature_usb_charge_on"],
+    "battery_pct": ["feature_sec1_ext", "feature_battery_pct"],
+    "battery_pct_raw": ["feature_sec1_ext", "feature_battery_pct", "feature_battery_pct_raw"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }

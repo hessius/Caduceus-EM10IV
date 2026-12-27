@@ -65,7 +65,7 @@ let SYMS = {};
 
 function buildEdits() {
   const py = `
-import json, sys
+import json, os, sys
 sys.path.insert(0, "port/scripts")
 import build_em10iv as B
 cfg = B.load_cfg()
@@ -76,6 +76,8 @@ V052 = ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_stil
         "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "lv_bloom", "crash_log", "panapring"]
 extra_on = [B.RELEASE_FLAG_MODULES[f] for f in V052 + ["usb_live", "usb_charge_log"]]
 spec_on, _, _ = B.build_release_spec(cfg, by_kind, "usblive-emu", "art_filter", "0.5", "full-ux", extra_on, "v2")
+if os.environ.get("E140_USB_EDITS"):   # test an exact release edit set
+    spec_on = json.load(open(os.environ["E140_USB_EDITS"]))
 sec6 = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16)
 sec1 = B.sec1_ext_end_for(cfg, spec_on["modules"])
 B.audit_edits_against_tails(cfg, dec, spec_on["edits"], B.cfg_allow_sites(cfg, spec_on["modules"]), sec6_ext_end=sec6, sec1_ext_end=sec1)
