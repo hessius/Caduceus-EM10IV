@@ -66,8 +66,17 @@
 .equ R_IF,         27               /* u8 */
 .equ R_REGS,       28               /* 11 x u16 (22 B) */
 .equ R_VBAT,       50               /* u16 raw 10-bit pack voltage (0x6005f444(1), 0xffff if skipped) */
+.if ENABLE_CHARGE_ON
+.equ R_OWN,        52               /* u8 Part B owner flag (0 or 1) */
+.equ R_RSN,        53               /* u8 Part B start/stop reason (0 = periodic) */
+.equ R_HEAT,       54               /* u8 camera heat state (0xa2716006, clamped 0xff) */
+.equ R_SCR,        55               /* u8 main screen index (mgr+80, 0xff if NULL) */
+.equ CO_OWNER,     3456             /* shared heap block offsets owned by feature_usb_charge_on */
+.equ CO_EVENT_RSN, 3460
+.equ CO_FORCE_LOG, 3461
+.endif
 
-/* uc_body stack locals after add -44,sp */
+/* uc_body stack locals */
 .equ L_T0,         12               /* get_tim low32 */
 .equ L_T1,         16               /* get_tim high32 */
 .equ L_FP,         20               /* FILE* */
@@ -76,12 +85,20 @@
 .equ L_EN,         32
 .equ L_DB,         36
 .equ L_DP,         40
+.if ENABLE_CHARGE_ON
+.equ L_FORCED,     44               /* 1 = forced start/stop row, 0 = periodic */
+.equ L_RSN,        48               /* reason byte for this row */
+.equ UC_LOCAL,     52
+.else
+.equ UC_LOCAL,     44
+.endif
 
 .am33_2
 .text
 .global _start
 .global usbchg_tick
 .global uc_body
+.global uc_dev_state
 .global uc_data
 
 _start:
@@ -90,7 +107,7 @@ usbchg_tick:
     ret  [],8
 
 uc_body:
-    add  -44,sp
+    add  -UC_LOCAL,sp
     /* Obtain or allocate the 4096 B state + ring block (pointer at E140_USBCHG_STP = 0xa2682ce8) */
     mov  (E140_USBCHG_STP),a2
     cmp  0,a2
@@ -128,8 +145,25 @@ uc_have_st:
     add  L_T0,a0
     call E140_GET_TIM,[a2,a3],12
 
-    /* Check rate limit: take sample if seq == 0, or (now - last_ms) >= 10000,
+    /* Check rate limit: take sample if forced (Part B start/stop), seq == 0, or (now - last_ms) >= 10000,
      * or (now == last_ms && ticks - last_tick >= 10) */
+.if ENABLE_CHARGE_ON
+    clr  d0
+    mov  d0,(L_FORCED,sp)
+    mov  d0,(L_RSN,sp)
+    movbu (CO_FORCE_LOG,a2),d0
+    cmp  0,d0
+    beq  uc_chk_rate
+    mov  1,d0
+    mov  d0,(L_FORCED,sp)
+    movbu (CO_EVENT_RSN,a2),d0
+    mov  d0,(L_RSN,sp)
+    clr  d0
+    movbu d0,(CO_FORCE_LOG,a2)
+    movbu d0,(CO_EVENT_RSN,a2)
+    bra  uc_take_sample
+uc_chk_rate:
+.endif
     mov  (H_SEQ,a2),d0
     cmp  0,d0
     beq  uc_take_sample
@@ -149,14 +183,22 @@ uc_chk_ticks:
     bcs  uc_maybe_flush
 
 uc_take_sample:
-    /* Update sequence & timestamps */
+    /* Update sequence & timestamps (forced Part B rows keep periodic cadence intact) */
     mov  (H_SEQ,a2),d0
     inc  d0
     mov  d0,(H_SEQ,a2)
+.if ENABLE_CHARGE_ON
+    mov  (L_FORCED,sp),d0
+    cmp  0,d0
+    bne  uc_skip_ts
+.endif
     mov  (L_T0,sp),d0
     mov  d0,(H_LAST_MS,a2)
     mov  (H_TICKS,a2),d0
     mov  d0,(H_LAST_TK,a2)
+.if ENABLE_CHARGE_ON
+uc_skip_ts:
+.endif
 
     /* Pick ring slot: tail = (head + count) % RING_CAP. If full, drop oldest (head++). */
     movhu (H_HEAD,a2),d0
@@ -194,8 +236,49 @@ uc_take_sample:
     mov  d0,(R_MS,a3)
     mov  (H_TICKS,a2),d0
     mov  d0,(R_TICKS,a3)
+.if ENABLE_CHARGE_ON
+    /* Authoritative CA state (SubAppStatePc +172 if active, else main SubApp +76 -> +172) + scr + heat + own + rsn */
+    mov  0xffff,d0
+    mov  (E140_PCAPP_MGR),a0
+    cmp  0,a0
+    beq  .Luc_ca_main
+    mov  (88,a0),a1
+    cmp  0,a1
+    beq  .Luc_ca_main
+    mov  (172,a1),d0
+    bra  .Luc_ca_store
+.Luc_ca_main:
+    mov  (E140_SUBAPP_MGR),a0
+    cmp  0,a0
+    beq  .Luc_ca_store
+    mov  (76,a0),a1
+    cmp  0,a1
+    beq  .Luc_ca_store
+    mov  (172,a1),d0
+.Luc_ca_store:
+    movhu d0,(R_CA,a3)
+    movbu (CO_OWNER,a2),d0
+    movbu d0,(R_OWN,a3)
+    mov  (L_RSN,sp),d0
+    movbu d0,(R_RSN,a3)
+    movhu (E140_HEAT_STATE),d0
+    cmp  255,d0
+    bcs  1f
+    mov  255,d0
+1:  movbu d0,(R_HEAT,a3)
+    mov  255,d0
+    mov  (E140_SUBAPP_MGR),a0
+    cmp  0,a0
+    beq  2f
+    mov  (80,a0),d0
+    cmp  255,d0
+    bcs  2f
+    mov  255,d0
+2:  movbu d0,(R_SCR,a3)
+.else
     movhu (E140_CA_STATE),d0
     movhu d0,(R_CA,a3)
+.endif
     movhu (E140_BAT_LVL),d0
     movhu d0,(R_BAT,a3)
     movhu (E140_CHG_STATE),d0
@@ -415,7 +498,7 @@ uc_close:
     mov  (L_FP,sp),a0
     call E140_FCLOSE,[d2,a2,a3],16
 uc_ret:
-    add  44,sp
+    add  UC_LOCAL,sp
     ret  [d2,d3,a2,a3],36
 
 /* uc_dev_state() -> d0 = dev_busy bitmask (0 = safe to write SD), d1 = dev_proto (0xffff = none).
@@ -530,6 +613,24 @@ uc_fmt_rec:
     asl  28,d0
     mov  1,d1
     call uc_hex_sp,[d2],8
+.if ENABLE_CHARGE_ON
+    movbu (R_OWN,a2),d0
+    asl  28,d0
+    mov  1,d1
+    call uc_hex_sp,[d2],8
+    movbu (R_RSN,a2),d0
+    asl  24,d0
+    mov  2,d1
+    call uc_hex_sp,[d2],8
+    movbu (R_HEAT,a2),d0
+    asl  24,d0
+    mov  2,d1
+    call uc_hex_sp,[d2],8
+    movbu (R_SCR,a2),d0
+    asl  24,d0
+    mov  2,d1
+    call uc_hex_sp,[d2],8
+.endif
 
     /* 11 charger registers */
     clr  d3
@@ -587,6 +688,10 @@ s_path:
 s_ab:
     .asciz "ab"
 s_hdr:
+.if ENABLE_CHARGE_ON
+    .ascii "# usbchg v3 ms ticks ca usb bat vbat tmp perm en chg src st sub dp db if own rsn ht scr r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e\r\n"
+.else
     .ascii "# usbchg v2 ms ticks ca usb bat vbat tmp perm en chg src st sub dp db if r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e\r\n"
+.endif
 s_hdr_end:
     .balign 4

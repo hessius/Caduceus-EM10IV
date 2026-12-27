@@ -1798,6 +1798,14 @@
       ],
       "only_with": "feature_usb_live",
       "note": "feature_usb_live: Part A wall-adapter USB menu skip (Sec 5 OlyHfwDevPower connect/disconnect 0x6076f100/0x6076f11a, Sec 6 boot_service_work 0x60cd55a4, Sec 6 isUsbConnected d0==1 0x60cc9e20 -> Sec 1 ext)"
+    },
+    "usb_charge_on_sites": {
+      "extra_sites": [
+        { "site": "0x600611a0", "length": 5 },
+        { "site": "0x60cd5ffb", "length": 6 }
+      ],
+      "only_with": "feature_usb_charge_on",
+      "note": "feature_usb_charge_on: Part B on-charging controller (Sec 0 BCHK msg 6/7 call @ 0x600611a0 -> gate 0x600613fa, Sec 6 power-off-with-cable @ 0x60cd5ffb -> Sec 1 ext; shares 0x60061194/0x600613fa/0x60061426 via feature_usb_charge_log)"
     }
   },
   "ui": {

@@ -556,6 +556,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
             default=0,
         )
         build_order.insert(first_dep, "feature_usb_live")
+    if "feature_usb_charge_on" in build_order:  # links against uc_body / uc_dev_state from feature_usb_charge_log
+        if "feature_usb_charge_log" not in build_order:
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
+            helpers["selected_modules"].add("feature_usb_charge_log")
+        elif build_order.index("feature_usb_charge_log") > build_order.index("feature_usb_charge_on"):
+            build_order.remove("feature_usb_charge_log")
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -774,6 +781,7 @@ TARGETS = {
                      "feature_boot_refresh"],
     "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
     "usb_live": ["feature_sec1_ext", "feature_sd_loader", "feature_usb_live"],
+    "usb_charge_on": ["feature_sec1_ext", "feature_usb_charge_log", "feature_usb_charge_on"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -1053,6 +1061,7 @@ RELEASE_FLAG_MODULES.update({
     "screenshot": "feature_screenshot",
     "usb_charge_log": "feature_usb_charge_log",
     "usb_live": "feature_usb_live",
+    "usb_charge_on": "feature_usb_charge_on",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1763,6 +1772,10 @@ def main():
                     help="With --release: add feature_usb_live (phase-2 Part A: keep live view on wall adapter src==4 "
                          "when EM10MOD/USBLIVE.ON is present at start-up; needs feature_sec1_ext + feature_sd_loader, "
                          "layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-charge-on", action="store_true",
+                    help="With --release: add feature_usb_charge_on + feature_usb_charge_log (phase-2 Part B: "
+                         "charge while camera is on when EM10MOD/USBCHG.ON is present and all Decision 7/8 guards "
+                         "pass; needs feature_sec1_ext, layout v2). Opt-in, off by default")
     ap.add_argument("--trace", action="store_true",
                     help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
@@ -1867,6 +1880,8 @@ def main():
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
     if args.myset_save and not args.myset_recall:
         ap.error("--myset-save needs --myset-recall")
+    if args.usb_charge_on and args.release:
+        args.usb_charge_log = True
     rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
     if rel_flags and not args.release:
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "

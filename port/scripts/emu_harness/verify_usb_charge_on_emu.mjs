@@ -1,0 +1,781 @@
+#!/usr/bin/env node
+/**
+ * om-emu verifier for feature_usb_charge_on (--usb-charge-on, Part B of port/docs/usb_charging_phase2.md).
+ * Exercises every Decision 11 item:
+ *   - Closed Section 0 gates before READY bit 8
+ *   - Every Decision 7 start condition missing in turn (+ USB select menu + exFAT)
+ *   - Every Decision 6 & 8 stop condition in turn (verifying 0x60060b88 receives W(0x3e=0), W(0x14=0), W(0x15=0))
+ *   - BCHK message 7 while charging (Decision 4 + Proof (b))
+ *   - Power-off with cable in handover @ 0x60cd5ffb (Decision 5)
+ *   - Unowned stock charge left completely alone (Decision 11)
+ *   - # usbchg v3 log rows with owner, reason, heat, screen, vbat, Control0 r39, and extra start/stop rows (Decision 10)
+ *
+ * All runtime checks are emulator-only (0x60060b88 and 0x60021ffe are mocked in emu RAM).
+ *
+ *   node port/scripts/emu_harness/verify_usb_charge_on_emu.mjs
+ */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openSession as omOpenSession } from '../../../refs/om-emu/emu/host/session.mjs';
+import { openSession, firstAppEvent, READY_HI } from './e140_session.mjs';
+
+const ME = fileURLToPath(import.meta.url);
+const ROOT = path.resolve(path.dirname(ME), '../../..');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-usbco-'));
+const EDITS_B = path.join(TMP, 'edits_b.json');
+const EDITS_AB = path.join(TMP, 'edits_ab.json');
+const CARD_BASE = path.join(TMP, 'card_base.bin');
+
+function makeCard(name) {
+  if (!fs.existsSync(CARD_BASE)) {
+    const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', CARD_BASE], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(r.status, 0, `card.mjs new failed: ${r.stderr}\n${r.stdout}`);
+  }
+  const c = path.join(TMP, `card_${name}.bin`);
+  fs.copyFileSync(CARD_BASE, c);
+  return c;
+}
+
+// Shared heap pointer & offsets inside 4096 B ST block (0xa2682ce8)
+const STP = 0xa2682ce8;
+const ST_MAGIC = 0x55434847;
+const CO_OWNER = 3456;
+const CO_OPTIN = 3457;
+const CO_LATCH = 3458;
+const CO_SRC_PROBED = 3459;
+const CO_EVENT_RSN = 3460;
+const CO_FORCE_LOG = 3461;
+const CO_NEED_CLR_D15 = 3462;
+const CO_LAST_RSN = 3463;
+const CO_CABLE_TICKS = 3464;
+const CO_CHG_TICKS = 3466;
+const CO_PAUSED_TICKS = 3468;
+const CO_LAST_HEAT = 3470;
+const CO_LAST_SCR = 3471;
+const CO_START_MS = 3472;
+const CO_START_CNT = 3476;
+const CO_STOP_CNT = 3480;
+
+// Reason codes (must match usbco.s)
+const RSN = {
+  PERIODIC: 0x00,
+  START: 0x01,
+  UNPLUG: 0x02,
+  SRC: 0x03,
+  BAT: 0x04,
+  HEAT: 0x05,
+  MOVIE: 0x06,
+  USBDATA: 0x07,
+  SCREEN: 0x08,
+  FULL: 0x09,
+  TEMP: 0x0a,
+  ERR: 0x0b,
+  NTC: 0x0c,
+  TIME: 0x0d,
+  UNREAD: 0x0e,
+  PAUSED: 0x0f,
+  MSG7: 0x10,
+  PWROFF: 0x11,
+  NULL: 0x12,
+};
+
+// Verified E140 stock addresses
+const KEY_GRP0 = 0xa272bd40;        // bit 3 (0x08): 1 = no cable, 0 = cable present
+const PERM_ADDR = 0xa2715d00;
+const CHG_STATE = 0xa2715d02;
+const SRC_TYPE = 0xa2715d04;
+const TEMP_VAL = 0xa2715d06;
+const STOP_D15 = 0xa2715d15;
+const EN_VAL = 0xa2715d1e;
+const SM_STATE = 0xa2715cfc;
+const SM_SUB = 0xa2715cfe;
+const BAT_LVL = 0xa2715cc2;
+const HEAT_STATE = 0xa2716006;
+const MOVIE_STATE = 0x61fa74fc;
+const USB_IP_STATE = 0x6233921c;
+const PHY_CACHE_FLG = 0x623392a8;
+const DEVLINK_PTR = 0x61fa90a8;
+const SUBAPP_MGR = 0x6233a3a0;
+const PCAPP_MGR = 0x6233a3a8;
+const MEDIA_STATUS = 0x61fa9020;
+
+const FN_KEY_STATE = 0x60116927;
+const FN_PHY_PROBE = 0x60023710;
+const FN_GPIO_READ = 0x60021ffe;
+const FN_CHG_I2C = 0x60060b88;
+const FN_TICK = 0x60061426;
+const FN_MSG7_GATE = 0x600613fa;
+const FN_PWROFF = 0x60cd5ffb;
+const FN_PWROFF_RESUME = 0x60cd6001;
+const FN_BCHK_CMD = 0x60061324;
+const FN_ADC_READ = 0x6005f444;
+
+// Scratch buffer in unused RAM for I2C mock spy (0xa2ae0000: u32 count, u32 read_ret, then [u16 op, u16 reg, u32 val] x 64)
+const SPY_BASE = 0xa2ae0000;
+const SPY_CNT = SPY_BASE;
+const SPY_RET = SPY_BASE + 4;
+const SPY_LOG = SPY_BASE + 8;
+
+const h = (x) => `0x${(x >>> 0).toString(16)}`;
+const le16 = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v & 0xffff); return b.toString('hex'); };
+const le32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b.toString('hex'); };
+
+let I2C_MOCK_HEX = '';
+
+function buildEditsAndMock() {
+  const py = `
+import json, sys
+sys.path.insert(0, "port/scripts")
+import build_em10iv as B
+cfg = B.load_cfg()
+_, _, by_kind = B.check_stock_and_decode(cfg)
+dec = by_kind[0x100]["dec"]
+V052 = ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "border", "exif_name",
+        "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look",
+        "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "lv_bloom", "crash_log", "panapring"]
+for path, flags in [
+    (${JSON.stringify(EDITS_B)}, V052 + ["usb_charge_log", "usb_charge_on"]),
+    (${JSON.stringify(EDITS_AB)}, V052 + ["usb_live", "usb_charge_log", "usb_charge_on"]),
+]:
+    extra = [B.RELEASE_FLAG_MODULES[f] for f in flags]
+    spec, _, _ = B.build_release_spec(cfg, by_kind, "usbco-emu", "art_filter", "0.5", "full-ux", extra, "v2")
+    sec6 = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16)
+    sec1 = B.sec1_ext_end_for(cfg, spec["modules"])
+    B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6, sec1_ext_end=sec1)
+    open(path, "w").write(json.dumps(spec))
+
+# Mock for 0x60060b88 (ret [d2,d3,a2],28): logs (op, reg, val) into SPY_LOG; returns 0 on writes (d0==1),
+# returns *(u32*)SPY_RET on reads (d0==2).
+mock_src = """
+.am33_2
+.text
+.global _start
+_start:
+    mov  (0xa2ae0000),d2
+    cmp  64,d2
+    bcc  1f
+    mov  d2,d3
+    inc  d3
+    mov  d3,(0xa2ae0000)
+    asl  3,d2
+    mov  0xa2ae0008,a2
+    add  d2,a2
+    movhu d0,(a2)
+    movhu d1,(2,a2)
+    mov  a0,(4,a2)
+1:  cmp  2,d0
+    beq  2f
+    clr  d0
+    ret  [d2,d3,a2],28
+2:  mov  (0xa2ae0004),d0
+    ret  [d2,d3,a2],28
+"""
+b, _ = B.assemble_asm(mock_src, 0x60060b88, {}, audit=False)
+print("MOCK", b.hex())
+`;
+  const r = spawnSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, `build failed: ${r.stderr}\n${r.stdout}`);
+  const m = r.stdout.match(/MOCK ([0-9a-f]+)/);
+  assert.ok(m, `no mock hex in output: ${r.stdout}`);
+  I2C_MOCK_HEX = m[1];
+}
+
+function wrap(s, name) {
+  const o = {
+    ok(t) { const q = s.step(t); assert.ok(q.ok, `${name}: ${t}: ${q.error}`); return q; },
+    read(a, n) { return Buffer.from(o.ok(`read:${h(a)}:${n}`).hex, 'hex'); },
+    u32(a) { return o.read(a, 4).readUInt32LE(0); },
+    u16(a) { return o.read(a, 2).readUInt16LE(0); },
+    u8(a) { return o.read(a, 1)[0]; },
+    writeHex(a, hex) { o.ok(`write:${h(a)}=${hex}`); },
+    call(fn, opts = '') {
+      const tok = opts ? `call:${h(fn)}:${opts}` : `call:${h(fn)}`;
+      const q = o.ok(tok);
+      return { d0: parseInt(q.d0, 16), regs: q.regs };
+    },
+    installMocks() {
+      o.writeHex(FN_CHG_I2C, I2C_MOCK_HEX);
+      o.writeHex(FN_GPIO_READ, '8001df8014');       // mov 1,d0; ret [d2],20
+      o.writeHex(FN_BCHK_CMD, '00dfa00c');          // clr d0; ret [d2,a2],12 (avoid real ADC/temp overwrite during controlled tests)
+      o.writeHex(FN_ADC_READ, '2c5603dff03c');      // mov 0x356,d0; ret [d2,d3,a2,a3],60 (deterministic vbat=0356)
+      o.setI2cReadRet(0x1000);                      // Control0 = 0x1000 (readable, bit 7 = 0 timeout enabled)
+      o.clearSpy();
+    },
+    setI2cReadRet(v) { o.writeHex(SPY_RET, le32(v)); },
+    clearSpy() { o.writeHex(SPY_CNT, '00'.repeat(4) + o.read(SPY_RET, 4).toString('hex') + '00'.repeat(64 * 8)); },
+    spyCalls() {
+      const cnt = o.u32(SPY_CNT);
+      const out = [];
+      for (let i = 0; i < cnt; i++) {
+        const b = o.read(SPY_LOG + i * 8, 8);
+        out.push({ op: b.readUInt16LE(0), reg: b.readUInt16LE(2), val: b.readUInt32LE(4) });
+      }
+      return out;
+    },
+    spyWrites() { return o.spyCalls().filter((c) => c.op === 1); },
+    setCable(plugged) {
+      const b = o.u8(KEY_GRP0);
+      const nb = plugged ? (b & ~0x08) : (b | 0x08);
+      o.writeHex(KEY_GRP0, nb.toString(16).padStart(2, '0'));
+      assert.equal(o.call(FN_KEY_STATE, 'd0=0x400').d0, plugged ? 0 : 1);
+    },
+    stubPhyProbe(val) {
+      o.writeHex(FN_PHY_PROBE, `80${val.toString(16).padStart(2, '0')}dfe010`);
+    },
+    tick() {
+      o.clearSpy();
+      o.call(FN_TICK, 'frame=0x00/4,limit=5000000');
+    },
+    st() {
+      const p = o.u32(STP);
+      assert.ok(p !== 0, `${name}: STP not allocated`);
+      assert.equal(o.u32(p), ST_MAGIC, `${name}: bad ST magic`);
+      return {
+        ptr: p,
+        owner: o.u8(p + CO_OWNER),
+        optin: o.u8(p + CO_OPTIN),
+        latch: o.u8(p + CO_LATCH),
+        srcProbed: o.u8(p + CO_SRC_PROBED),
+        eventRsn: o.u8(p + CO_EVENT_RSN),
+        forceLog: o.u8(p + CO_FORCE_LOG),
+        needClrD15: o.u8(p + CO_NEED_CLR_D15),
+        lastRsn: o.u8(p + CO_LAST_RSN),
+        cableTicks: o.u16(p + CO_CABLE_TICKS),
+        chgTicks: o.u16(p + CO_CHG_TICKS),
+        pausedTicks: o.u16(p + CO_PAUSED_TICKS),
+        lastHeat: o.u8(p + CO_LAST_HEAT),
+        lastScr: o.u8(p + CO_LAST_SCR),
+        startMs: o.u32(p + CO_START_MS),
+        startCnt: o.u32(p + CO_START_CNT),
+        stopCnt: o.u32(p + CO_STOP_CNT),
+      };
+    },
+    cardText(rel, dst) {
+      o.ok(`card-get:${rel}=${dst}`);
+      return fs.readFileSync(dst, 'utf8');
+    },
+    close() { const q = s.close(); assert.ok(q.ok, `${name}: close: ${JSON.stringify(q.errors)}`); },
+  };
+  return o;
+}
+
+function assertStoppedZeroWrites(o, label, wantRsn, wantLatch) {
+  const st = o.st();
+  assert.equal(st.owner, 0, `${label}: owner must be 0`);
+  assert.equal(st.lastRsn, wantRsn, `${label}: expected lastRsn=${h(wantRsn)}, got ${h(st.lastRsn)}`);
+  assert.equal(st.latch, wantLatch, `${label}: expected latch=${wantLatch}, got ${st.latch}`);
+  assert.equal(o.u8(PERM_ADDR), 0, `${label}: 0xa2715d00 must be 0`);
+  assert.equal(o.u8(STOP_D15), 0, `${label}: 0xa2715d15 cleared back to 0`);
+  assert.equal(o.u16(SM_STATE), 1, `${label}: SM returned to state 1`);
+  assert.equal(o.u16(SM_SUB), 0, `${label}: SM sub returned to 0`);
+  assert.equal(o.u16(CHG_STATE), 2, `${label}: 0xa2715d02 == 2 (idle)`);
+  const wrs = o.spyWrites().slice(-3);
+  assert.deepEqual(wrs, [
+    { op: 1, reg: 0x3e, val: 0 },
+    { op: 1, reg: 0x14, val: 0 },
+    { op: 1, reg: 0x15, val: 0 },
+  ], `${label}: stock SM must write W(0x3e=0), W(0x14=0), W(0x15=0), got ${JSON.stringify(o.spyWrites())}`);
+}
+
+// 1. Closed Section 0 gates before READY bit 8
+async function testClosedGatesPreReady() {
+  const onFile = path.join(TMP, 'usbchg1.on');
+  fs.writeFileSync(onFile, 'on\n');
+  const s = await omOpenSession({
+    model: 'E140',
+    patch: [EDITS_B],
+    card: makeCard('preready'),
+    cardPut: [`EM10MOD\\USBCHG.ON=${onFile}`],
+    say: () => {},
+  });
+  const o = wrap(s, 'preready');
+  o.ok('wait:2500');
+  assert.equal(o.u32(STP), 0, 'tick Sec 0 gate stays closed before READY bit 8');
+  assert.equal(o.u8(PERM_ADDR), 0, '0xa2715d00 untouched before READY bit 8');
+  // Exercise closed msg7 Sec 0 gate directly (0x600613fa with d0=0 -> jmp 0x60061369 -> en=0)
+  o.writeHex(EN_VAL, '01');
+  o.call(FN_MSG7_GATE, 'd0=0');
+  assert.equal(o.u8(EN_VAL), 0, 'closed msg7 gate runs stock 0x60061369(0)');
+  o.call(FN_MSG7_GATE, 'd0=1');
+  assert.equal(o.u8(EN_VAL), 1, 'closed msg7 gate runs stock 0x60061369(1)');
+  assert.equal(o.u32(STP), 0, 'msg7 closed gate never touched Sec 1 ext');
+  o.close();
+  console.log('[PASS] 1. Section 0 READY-bit-8 gates (0x60061426 tick & 0x600613fa msg 6/7) stay closed before READY (emulator-only)');
+}
+
+// 2. Without EM10MOD/USBCHG.ON: refuses to start even when all other conditions pass
+async function testWithoutOptIn() {
+  const seed = path.join(TMP, 'seed.txt');
+  fs.writeFileSync(seed, 'ok\n');
+  const s = await openSession({
+    model: 'E140',
+    patch: [EDITS_B],
+    card: makeCard('no_optin'),
+    cardPut: [`EM10MOD\\SEED.TXT=${seed}`],
+    say: () => {},
+  });
+  const o = wrap(s, 'no_optin');
+  firstAppEvent(s);
+  o.installMocks();
+  o.writeHex(EN_VAL, '01');
+  o.writeHex(BAT_LVL, le16(60));
+  o.writeHex(HEAT_STATE, le16(0));
+  o.writeHex(MOVIE_STATE, le32(0));
+  o.writeHex(USB_IP_STATE, le16(0));
+  o.writeHex(SRC_TYPE, le16(4));
+  o.setCable(true);
+  for (let i = 0; i < 5; i++) o.tick();
+  const st = o.st();
+  assert.equal(st.optin, 2, 'CO_OPTIN == 2 when EM10MOD/USBCHG.ON absent');
+  assert.equal(st.owner, 0, 'must not start without USBCHG.ON');
+  assert.equal(st.startCnt, 0);
+  assert.equal(o.u8(PERM_ADDR), 0);
+  o.close();
+  console.log('[PASS] 2. Missing EM10MOD/USBCHG.ON: CO_OPTIN=2, refuses to start with all other conditions valid (emulator-only)');
+}
+
+// 3. Full Decision 11 matrix on B-only build (WITHOUT Part A!)
+async function testFullDecision11(editsPath, label) {
+  const onFile = path.join(TMP, `usbchg_${label}.on`);
+  fs.writeFileSync(onFile, 'on\n');
+  const s = await openSession({
+    model: 'E140',
+    patch: [editsPath],
+    card: makeCard(`d11_${label}`),
+    cardPut: [`EM10MOD\\USBCHG.ON=${onFile}`],
+    say: () => {},
+  });
+  const o = wrap(s, `d11_${label}`);
+  firstAppEvent(s);
+  o.installMocks();
+
+  // Save clean stock pointers so we can perturb & restore them cleanly
+  const mgr = o.u32(SUBAPP_MGR);
+  const origObj = o.u32(mgr + 76);
+  const origIdx = o.u32(mgr + 80);
+  const origCa = o.u32(origObj + 172);
+  const DEVLINK_OBJ = 0x622ca890;
+  const origDevPtr = o.u32(DEVLINK_PTR);
+  const pcmgr = o.u32(PCAPP_MGR);
+  const origPcObj = pcmgr ? o.u32(pcmgr + 88) : 0;
+  assert.ok(mgr !== 0 && origObj !== 0 && origIdx === 2, 'clean Shooting baseline');
+
+  // Helper: restore clean baseline (cable out, all sensors normal, SM idle)
+  function resetClean(cableIn = false) {
+    o.writeHex(SUBAPP_MGR, le32(mgr));
+    o.writeHex(mgr + 76, le32(origObj));
+    o.writeHex(mgr + 80, le32(2));
+    o.writeHex(origObj + 172, le32(origCa));
+    o.writeHex(DEVLINK_PTR, le32(origDevPtr));
+    if (origDevPtr) {
+      o.writeHex(origDevPtr + 16 + 26, le16(0xffff));
+      o.writeHex(origDevPtr + 16 + 32, le32(0));
+      o.writeHex(origDevPtr + 16 + 36, le32(0));
+      o.writeHex(origDevPtr + 16 + 44, le16(0));
+      o.writeHex(origDevPtr + 16 + 52, le16(0));
+      o.writeHex(origDevPtr + 16 + 60, le32(0));
+      o.writeHex(origDevPtr + 16 + 84, le32(0));
+    }
+    if (pcmgr) o.writeHex(pcmgr + 88, le32(origPcObj));
+    o.writeHex(USB_IP_STATE, le16(0));
+    o.writeHex(MOVIE_STATE, le32(0));
+    o.writeHex(HEAT_STATE, le16(0));
+    o.writeHex(BAT_LVL, le16(60));
+    o.writeHex(TEMP_VAL, '5a');
+    o.writeHex(EN_VAL, '01');
+    o.setI2cReadRet(0x1000);
+    o.setCable(false);
+    o.tick(); // unplug tick clears latch, cableTicks, srcProbed, and 0xa2715d04
+    assert.equal(o.u16(SRC_TYPE), 0, 'unplug clears 0xa2715d04 to 0');
+    assert.equal(o.st().latch, 0, 'unplug clears CO_LATCH');
+    if (cableIn) {
+      o.setCable(true);
+      o.writeHex(SRC_TYPE, le16(4));
+      o.writeHex(PHY_CACHE_FLG, '01');
+    }
+  }
+
+  // Helper: start charging cleanly (3 cable ticks -> starts on tick 3, then place SM in active charging State 5 sub 6)
+  function startIntoCharging() {
+    resetClean(true);
+    o.tick(); assert.equal(o.st().owner, 0, 'tick 1: < 3 cable ticks -> no start');
+    o.tick(); assert.equal(o.st().owner, 0, 'tick 2: < 3 cable ticks -> no start');
+    o.tick(); // tick 3 -> START!
+    assert.equal(o.st().owner, 1, 'tick 3: started charging');
+    assert.equal(o.st().lastRsn, RSN.START);
+    assert.equal(o.u8(PERM_ADDR), 1, '0xa2715d00 == 1 after start');
+    // Put SM in active charging state (5, 6), chg = 3, d15 = 0 (matching real charging)
+    o.writeHex(SM_STATE, le16(5));
+    o.writeHex(SM_SUB, le16(6));
+    o.writeHex(CHG_STATE, le16(3));
+    o.writeHex(STOP_D15, '00');
+  }
+
+  // Verify EM10MOD/USBCHG.ON probed once -> CO_OPTIN == 1
+  resetClean(false);
+  assert.equal(o.st().optin, 1, 'EM10MOD/USBCHG.ON found -> CO_OPTIN == 1');
+
+  // --- A. EVERY START CONDITION MISSING IN TURN ---
+  // A1. Cable absent + stale 0xa2715d04==4 cleared to 0 on unplug
+  o.writeHex(SRC_TYPE, le16(4));
+  o.setCable(false);
+  o.tick();
+  assert.equal(o.u16(SRC_TYPE), 0, 'A1: unplug zeroes stale 0xa2715d04');
+  assert.equal(o.st().owner, 0);
+
+  // A2. Cable present < 3 ticks
+  resetClean(true);
+  o.tick(); assert.equal(o.st().owner, 0, 'A2: tick 1 no start');
+  o.tick(); assert.equal(o.st().owner, 0, 'A2: tick 2 no start');
+
+  // A3. Source type != 4 (0 with cached PHY, 2, 3, 5 unknown)
+  for (const badSrc of [0, 2, 3, 5]) {
+    resetClean(true);
+    o.writeHex(SRC_TYPE, le16(badSrc));
+    o.writeHex(PHY_CACHE_FLG, '01');
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 0, `A3: src=${badSrc} must not start`);
+  }
+  // A3b. Boot-with-cable fresh 0x60060aa5 probe (0xa2715d04==0, PHY unprobed -> stub 3 -> src=4 -> starts!)
+  resetClean(false);
+  o.setCable(true);
+  o.writeHex(SRC_TYPE, le16(0));
+  o.writeHex(PHY_CACHE_FLG, '00');
+  o.stubPhyProbe(3);
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.u16(SRC_TYPE), 4, 'A3b: fresh 0x60060aa5 set src=4 on tick 3');
+  assert.equal(o.st().owner, 1, 'A3b: started after fresh boot-with-cable probe');
+
+  // A4. Battery level < 30 or unknown (0, 1, 5, 29, 99, 101, 0xffff)
+  for (const badBat of [0, 1, 5, 29, 99, 101, 0xffff]) {
+    resetClean(true);
+    o.writeHex(BAT_LVL, le16(badBat));
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 0, `A4: bat=${badBat} must not start`);
+  }
+  // Verify bat=30 starts
+  resetClean(true);
+  o.writeHex(BAT_LVL, le16(30));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 1, 'A4: bat=30 starts');
+
+  // A5. Camera heat state >= 2 (2, 3, 4, 0xffff)
+  for (const badHeat of [2, 3, 4, 0xffff]) {
+    resetClean(true);
+    o.writeHex(HEAT_STATE, le16(badHeat));
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 0, `A5: heat=${badHeat} must not start`);
+  }
+
+  // A6. Movie recording (15..18, unknown 34, CA 0x5306)
+  for (const badMov of [15, 16, 17, 18, 34]) {
+    resetClean(true);
+    o.writeHex(MOVIE_STATE, le32(badMov));
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 0, `A6: movie=${badMov} must not start`);
+  }
+  resetClean(true);
+  o.writeHex(origObj + 172, le32(0x5306));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A6: CA state 0x5306 must not start');
+
+  // A7. USB data session (0x6233921c=1, DevLink busy, pcobj=0x6003)
+  resetClean(true);
+  o.writeHex(USB_IP_STATE, le16(1));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A7: USB_IP=1 must not start');
+
+  resetClean(true);
+  o.writeHex(DEVLINK_PTR, le32(DEVLINK_OBJ));
+  o.writeHex(DEVLINK_OBJ + 16 + 26, le16(0xffff));
+  o.writeHex(DEVLINK_OBJ + 16 + 32, le32(1)); // isConnected=1
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A7: DevLink busy must not start');
+  o.writeHex(DEVLINK_OBJ + 16 + 32, le32(0));
+
+  // A8. Screen not Shooting/USB-select (Play idx=3, Misc idx=5, unknown idx=8, NULL mgr, NULL obj)
+  for (const badIdx of [0, 3, 4, 5, 6, 7, 8]) {
+    resetClean(true);
+    o.writeHex(mgr + 80, le32(badIdx));
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 0, `A8: screen idx=${badIdx} must not start`);
+  }
+  resetClean(true);
+  o.writeHex(SUBAPP_MGR, le32(0));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A8: NULL SubApp mgr must not start');
+
+  resetClean(true);
+  o.writeHex(mgr + 76, le32(0));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A8: NULL SubApp obj must not start');
+
+  // A9. USB select menu (pcobj+172 == 0x6000 with idx=7 != 5) MUST start; active PC (0x6003) MUST NOT start!
+  const fakePcObj = 0xa2ae1000;
+  o.writeHex(fakePcObj + 172, le32(0x6000));
+  assert.ok(pcmgr !== 0, 'PCAPP_MGR non-null');
+  resetClean(true);
+  o.writeHex(mgr + 80, le32(7));
+  o.writeHex(pcmgr + 88, le32(fakePcObj));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 1, 'A9: USB select menu (0x6000) starts charging without Part A');
+
+  o.writeHex(fakePcObj + 172, le32(0x6003));
+  resetClean(true);
+  o.writeHex(mgr + 80, le32(7));
+  o.writeHex(pcmgr + 88, le32(fakePcObj));
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A9: active PC session (0x6003) must not start');
+
+  // A10. Unreadable charger & paused SM (en=0) refuse to start
+  resetClean(true);
+  o.setI2cReadRet(0xffff);
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A10: unreadable charger must not start');
+
+  resetClean(true);
+  o.writeHex(EN_VAL, '00');
+  o.tick(); o.tick(); o.tick();
+  assert.equal(o.st().owner, 0, 'A10: en=0 must not start');
+
+  console.log(`[PASS] 3. Start conditions (${label}): every Decision 7 guard, NULL/unknown refusal, fresh probe & USB select menu verified (emulator-only)`);
+
+  // --- B. EVERY STOP CONDITION IN TURN ---
+  // B1. Unplug (clears 0xa2715d04=0, clears latch -> replug restarts)
+  startIntoCharging();
+  o.setCable(false);
+  o.tick();
+  assertStoppedZeroWrites(o, 'B1 unplug', RSN.UNPLUG, 0);
+  assert.equal(o.u16(SRC_TYPE), 0, 'B1: unplug cleared 0xa2715d04');
+
+  // B2. Source type != 4 (latches until unplug)
+  startIntoCharging();
+  o.writeHex(SRC_TYPE, le16(2));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B2 src!=4', RSN.SRC, 1);
+  // Restore src=4 WITHOUT unplug -> must stay latched!
+  o.writeHex(SRC_TYPE, le16(4));
+  o.tick();
+  assert.equal(o.st().owner, 0, 'B2: stays latched until unplug');
+
+  // B3. Battery level: bat=5 continues; bat=1 stops & latches
+  startIntoCharging();
+  o.writeHex(BAT_LVL, le16(5));
+  o.tick();
+  assert.equal(o.st().owner, 1, 'B3: bat=5 continues charging');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  o.writeHex(BAT_LVL, le16(1));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B3 bat<5', RSN.BAT, 1);
+
+  // B4. Camera heat >= 2 (latches)
+  startIntoCharging();
+  o.writeHex(HEAT_STATE, le16(2));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B4 heat>=2', RSN.HEAT, 1);
+
+  // B5. Movie recording (latches)
+  startIntoCharging();
+  o.writeHex(MOVIE_STATE, le32(16));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B5 movie', RSN.MOVIE, 1);
+
+  // B6. USB data session (latches)
+  startIntoCharging();
+  o.writeHex(USB_IP_STATE, le16(1));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B6 usbdata', RSN.USBDATA, 1);
+
+  // B7. Leaving shooting screen (Play idx=3): stops WITHOUT latching; returning to Shooting restarts WITHOUT unplug!
+  startIntoCharging();
+  o.writeHex(mgr + 80, le32(3));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B7 leave shooting', RSN.SCREEN, 0);
+  o.writeHex(mgr + 80, le32(2));
+  o.tick();
+  assert.equal(o.st().owner, 1, 'B7: returning to Shooting restarts without unplugging');
+  assert.equal(o.u8(PERM_ADDR), 1);
+
+  // B8. NULL mgr while charging: stops & latches
+  startIntoCharging();
+  o.writeHex(SUBAPP_MGR, le32(0));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B8 null mgr', RSN.NULL, 1);
+
+  // B9. Charge state 4 (Full), 5 (Temp), 6 (Error), unknown 9
+  for (const [chgVal, wantRsn, tag] of [[4, RSN.FULL, 'B9 full'], [5, RSN.TEMP, 'B9 temp'], [6, RSN.ERR, 'B9 err'], [9, RSN.ERR, 'B9 unknown']]) {
+    startIntoCharging();
+    o.writeHex(CHG_STATE, le16(chgVal));
+    o.tick();
+    assertStoppedZeroWrites(o, tag, wantRsn, 1);
+  }
+
+  // B10. Charge state 1 (NTC open): allowed up to 40 ticks, stops at tick 41!
+  startIntoCharging();
+  const p = o.st().ptr;
+  o.writeHex(p + CO_CHG_TICKS, le16(39)); // next tick increments to 40 (still within first 40 ticks)
+  o.writeHex(CHG_STATE, le16(1));
+  o.tick();
+  assert.equal(o.st().owner, 1, 'B10: state 1 allowed at tick 40');
+  o.writeHex(SM_STATE, le16(3)); o.writeHex(SM_SUB, le16(2)); o.writeHex(CHG_STATE, le16(1));
+  o.tick(); // tick 41 (> 40) -> STOP!
+  assertStoppedZeroWrites(o, 'B10 ntc >40 ticks', RSN.NTC, 1);
+
+  // B11. 30-minute limit (> 1800 ticks)
+  startIntoCharging();
+  o.writeHex(p + CO_CHG_TICKS, le16(1800)); // next tick increments to 1801 -> STOP!
+  o.tick();
+  assertStoppedZeroWrites(o, 'B11 >30 min', RSN.TIME, 1);
+
+  // B12. Unreadable charger (0x60060b88 returns 0xffff)
+  startIntoCharging();
+  o.setI2cReadRet(0xffff);
+  o.tick();
+  assertStoppedZeroWrites(o, 'B12 unreadable', RSN.UNREAD, 1);
+
+  // B13. Paused SM (0xa2715d1e == 0): 29 ticks continue, 30th tick stops & calls 0x600607fd immediately!
+  startIntoCharging();
+  o.writeHex(EN_VAL, '00');
+  for (let i = 1; i <= 29; i++) {
+    o.tick();
+    assert.equal(o.st().owner, 1, `B13: paused tick ${i} must keep charging`);
+    assert.equal(o.st().pausedTicks, i);
+  }
+  o.tick(); // tick 30 -> STOP + immediate 0x600607fd!
+  assertStoppedZeroWrites(o, 'B13 paused 30 ticks', RSN.PAUSED, 1);
+
+  console.log(`[PASS] 4. Stop conditions (${label}): all 15 Decision 6 & 8 stops zero 0x3E/0x14/0x15 in 1 SM call with exact reasons & latch rules (emulator-only)`);
+
+  // --- C. BCHK MESSAGE 7 WHILE CHARGING (Decision 4 + Proof (b)) ---
+  startIntoCharging();
+  o.clearSpy();
+  // Call 0x600613fa with d0=0 (exact path from 0x600611a0 on msg 7!)
+  o.call(FN_MSG7_GATE, 'd0=0,limit=5000000');
+  assert.equal(o.u8(EN_VAL), 0, 'C: msg 7 cleared 0xa2715d1e = 0');
+  assertStoppedZeroWrites(o, 'C msg 7', RSN.MSG7, 1);
+  // Confirm msg 6 (d0=1) restores 0xa2715d1e = 1 cleanly
+  o.call(FN_MSG7_GATE, 'd0=1');
+  assert.equal(o.u8(EN_VAL), 1, 'C: msg 6 restored 0xa2715d1e = 1');
+  console.log(`[PASS] 5. BCHK message 7 (${label}): stops owned charge, calls 0x600607fd (0x3E/0x14/0x15=0), clears en=0 before returning (emulator-only)`);
+
+  // --- D. POWER-OFF WITH CABLE IN HANDOVER @ 0x60cd5ffb (Decision 5) ---
+  startIntoCharging();
+  o.clearSpy();
+  const qPo = o.ok(`call:${h(FN_PWROFF)}:frame=0x00/4,stop=${h(FN_PWROFF_RESUME)}`);
+  assert.equal(parseInt(qPo.regs.pc, 16), FN_PWROFF_RESUME, 'D: 0x60cd5ffb resumed stock');
+  assert.equal(o.st().owner, 0, 'D: owner cleared at 0x60cd5ffb');
+  assert.equal(o.st().latch, 1, 'D: latch set at 0x60cd5ffb');
+  assert.equal(o.st().lastRsn, RSN.PWROFF, 'D: lastRsn == PWROFF');
+  assert.equal(o.u8(PERM_ADDR), 0, 'D: 0xa2715d00 cleared without waiting');
+  assert.equal(o.u8(STOP_D15), 1, 'D: 0xa2715d15 armed for next SM tick');
+  assert.equal(o.spyWrites().length, 0, 'D: 0x60cd5ffb did NOT call 0x600607fd or wait on CA_MAIN');
+  // Next tick runs stock SM -> zeroes 0x3E/0x14/0x15 and clears d15
+  o.tick();
+  assertStoppedZeroWrites(o, 'D post-pwroff tick', RSN.PWROFF, 1);
+  // Stock SubAppStateCharge then starts its own charge (0xa2715d00 = 1, owner == 0)
+  o.writeHex(PERM_ADDR, '01');
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  o.writeHex(mgr + 80, le32(5)); // SubAppStateMisc / Charge
+  o.tick();
+  assert.equal(o.u8(PERM_ADDR), 1, 'D: controller does NOT touch stock off-charge after handover');
+  assert.equal(o.st().owner, 0);
+  o.writeHex(PERM_ADDR, '00'); // end simulated stock off-charge before next test
+  console.log(`[PASS] 6. Power-off handover (${label}): 0x60cd5ffb clears owner & 0xa2715d00 without wait; subsequent stock charge untouched (emulator-only)`);
+
+  // --- E. UNOWNED STOCK CHARGE MUST BE LEFT COMPLETELY ALONE (Decision 11) ---
+  resetClean(true);
+  const stopCntBefore = o.st().stopCnt;
+  o.writeHex(PERM_ADDR, '01'); // externally started stock charge (CO_OWNER == 0)
+  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  // Bombard with heat, movie, USB data, Play screen, chg=4/5/6, paused 35 ticks, msg 7, 0x60cd5ffb, unplug
+  o.writeHex(HEAT_STATE, le16(4));
+  o.writeHex(MOVIE_STATE, le32(15));
+  o.writeHex(USB_IP_STATE, le16(1));
+  o.writeHex(mgr + 80, le32(3));
+  o.writeHex(CHG_STATE, le16(5));
+  o.tick();
+  assert.equal(o.u8(PERM_ADDR), 1, 'E: unowned stock charge untouched by heat/movie/usb/screen/temp');
+  o.writeHex(EN_VAL, '00');
+  for (let i = 0; i < 32; i++) o.tick();
+  assert.equal(o.u8(PERM_ADDR), 1, 'E: unowned stock charge untouched after 32 paused ticks');
+  o.call(FN_MSG7_GATE, 'd0=0');
+  assert.equal(o.u8(PERM_ADDR), 1, 'E: unowned stock charge untouched by msg 7');
+  o.ok(`call:${h(FN_PWROFF)}:frame=0x00/4,stop=${h(FN_PWROFF_RESUME)}`);
+  assert.equal(o.u8(PERM_ADDR), 1, 'E: unowned stock charge untouched by 0x60cd5ffb');
+  o.setCable(false);
+  o.tick();
+  assert.equal(o.u8(PERM_ADDR), 1, 'E: unowned stock charge untouched by unplug');
+  assert.equal(o.st().owner, 0);
+  assert.equal(o.st().stopCnt, stopCntBefore, 'E: stopCnt unchanged on unowned stock charge');
+  o.writeHex(PERM_ADDR, '00');
+  console.log(`[PASS] 7. Unowned stock charge (${label}): untouched by every stop condition, pause, msg 7, 0x60cd5ffb, and unplug (emulator-only)`);
+
+  // --- F. VERIFY # usbchg v3 LOG FORMAT & EXTRA START/STOP ROWS (Decision 10) ---
+  resetClean(false);
+  // Flush any remaining ring entries to card
+  for (let i = 0; i < 6; i++) o.tick();
+  const logOut = path.join(TMP, `usbchg_${label}.txt`);
+  const txt = o.cardText('EM10MOD\\USBCHG.TXT', logOut);
+  const lines = txt.trim().split(/\r?\n/);
+  assert.equal(
+    lines[0],
+    '# usbchg v3 ms ticks ca usb bat vbat tmp perm en chg src st sub dp db if own rsn ht scr r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e',
+    'F: exact v3 header'
+  );
+  const dataRows = lines.slice(1).map((l) => l.trim().split(/\s+/));
+  assert.ok(dataRows.length >= 20, `F: expected >=20 rows, got ${dataRows.length}`);
+  for (const cols of dataRows) {
+    assert.equal(cols.length, 31, `F: expected 31 columns, got ${cols.length}: ${cols.join(' ')}`);
+  }
+  const rsnSet = new Set(dataRows.map((c) => c[17]));
+  // Check start (01) and key stops appear in log with vbat=0356 and Control0 r39=1000
+  for (const want of ['01', '02', '03', '04', '05', '06', '07', '08', '09', '0a', '0b', '0c', '0d', '0e', '0f', '10', '11', '12']) {
+    assert.ok(rsnSet.has(want), `F: missing rsn=${want} in USBCHG.TXT (have ${[...rsnSet].sort().join(',')})`);
+  }
+  const startRow = dataRows.find((c) => c[17] === '01');
+  assert.equal(startRow[16], '1', 'F: start row own=1');
+  assert.equal(startRow[5], '0356', 'F: start row vbat=0356');
+  assert.equal(startRow[22], '1000', 'F: start row Control0 r39=1000');
+  console.log(`[PASS] 8. Log v3 (${label}): ${dataRows.length} rows, 31 cols, header # usbchg v3, vbat/r39/own/ht/scr + all 18 reason codes 01..12 logged (emulator-only)`);
+
+  o.close();
+}
+
+// 9. exFAT (64 GiB SDXC): confirm "C:\EM10MOD\USBCHG.ON " works on exFAT
+async function testExfatOptIn() {
+  const card64 = path.join(TMP, 'card_64g.bin');
+  const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', card64, '--model', 'E140', '--size', '64'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, `card.mjs new 64G failed: ${r.stderr}\n${r.stdout}`);
+  const onFile = path.join(TMP, 'usbchg_exfat.on');
+  fs.writeFileSync(onFile, 'on\n');
+  const s = await openSession({
+    model: 'E140',
+    patch: [EDITS_B],
+    card: card64,
+    cardPut: [`EM10MOD\\USBCHG.ON=${onFile}`],
+    say: () => {},
+  });
+  const o = wrap(s, 'exfat');
+  firstAppEvent(s);
+  o.installMocks();
+  o.tick();
+  assert.equal(o.st().optin, 1, 'exFAT card: BCHK_MAIN must find EM10MOD/USBCHG.ON -> CO_OPTIN=1');
+  o.close();
+  console.log('[PASS] 9. exFAT (64 GiB SDXC): BCHK_MAIN finds EM10MOD/USBCHG.ON -> CO_OPTIN=1 (emulator-only)');
+}
+
+try {
+  buildEditsAndMock();
+  await testClosedGatesPreReady();
+  await testWithoutOptIn();
+  await testFullDecision11(EDITS_B, 'B-only');
+  await testFullDecision11(EDITS_AB, 'A+B');
+  await testExfatOptIn();
+  console.log('ALL feature_usb_charge_on om-emu checks PASSED (emulator-only).');
+} finally {
+  fs.rmSync(TMP, { recursive: true, force: true });
+}

@@ -75,8 +75,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_usb_charge_log: stock bytes at {name} mismatch ({got} != {want})")
 
     svc = cfg["services"]
+    with_co = "feature_usb_charge_on" in selected
     syms = {
         **SYMS,
+        "ENABLE_CHARGE_ON": int(with_co),
+        "E140_HEAT_STATE": 0xA2716006,
+        "E140_SUBAPP_MGR": 0x6233A3A0,
+        "E140_PCAPP_MGR": 0x6233A3A8,
         "E140_MALLOC": svc["malloc"],
         "E140_FOPEN": svc["fopen"],
         "E140_FCLOSE": svc["fclose"],
@@ -99,48 +104,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     for audit in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
         helpers[audit](code, at, "feature_usb_charge_log")
 
-    # 1. Replace call 0x6006143d,[],4 -> call 0x6006140d,[],8 at 0x60061194 (5 B, d16)
-    call_src = f".am33_2\n.text\n.global _start\n_start:\n call . + {0x6006140D - SITE_CALL_WRAP},[],8\n"
-    call_blob, _ = asm(call_src, SITE_CALL_WRAP, {}, audit=True)
-    if len(call_blob) != 5:
-        raise RuntimeError(f"feature_usb_charge_log: expected 5 B call at 0x60061194, got {len(call_blob)}")
-
-    # 2. In-place Section 0 READY-bit-8 gate at 0x600613fa (17 B + 2 nop = 19 B; 0x60061426 adds -4 to sp -> ret [],8)
-    gate_word = sg.gate_word(layout)
-    gate_src = (
-        ".am33_2\n.text\n.global _start\n_start:\n"
-        f" btst 1,({gate_word:#x})\n"
-        " beq 1f\n"
-        " jmp E140_USBCHG_TICK\n"
-        "1: ret [],8\n"
-        " nop\n"
-        " nop\n"
-    )
-    gate_blob, _ = asm(gate_src, SITE_GATE, {"E140_USBCHG_TICK": out["usbchg_tick"]}, audit=True)
-    if len(gate_blob) != 19 or gate_blob[:7] != sg.gate_prefix(layout):
-        raise RuntimeError(f"feature_usb_charge_log: bad sec0 gate ({len(gate_blob)} B, {gate_blob[:7].hex()})")
-
-    # 3. Stock 0x60061426 tick body with cmd {1,0} inlined at (4,sp) (never (0,sp): MN10300 call writes retPC at (0,sp)),
-    #    ending in branch to sec0 gate at 0x600613fa (29 B + 2 nop = 31 B)
-    tick_src = (
-        ".am33_2\n.text\n.global _start\n_start:\n"
-        " add -4,sp\n"
-        " movbu (0xa2715d1e),d0\n"
-        " cmp 1,d0\n"
-        f" bne _start + ({SITE_GATE - SITE_TICK})\n"
-        " mov sp,a0\n"
-        " inc4 a0\n"
-        " movhu d0,(a0)\n"
-        f" call _start + ({0x60061324 - SITE_TICK}),[d2,a2],12\n"
-        f" call _start + ({0x600607FD - SITE_TICK}),[d2,d3],12\n"
-        f" bra _start + ({SITE_GATE - SITE_TICK})\n"
-        " nop\n"
-        " nop\n"
-    )
-    tick_blob, _ = asm(tick_src, SITE_TICK, {}, audit=True)
-    if len(tick_blob) != 31:
-        raise RuntimeError(f"feature_usb_charge_log: expected 31 B tick body at 0x60061426, got {len(tick_blob)}")
-
     edits = [
         {
             "kind": "0x100",
@@ -150,33 +113,79 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": f"feature_usb_charge_log: read-only USB charger logger in Sec 1 ext ({size} B, "
                    f"usbchg_tick=0x{out['usbchg_tick']:08x})",
         },
-        {
-            "kind": "0x100",
-            "addr": f"0x{SITE_CALL_WRAP:08x}",
-            "expect": STOCK_CALL_WRAP,
-            "new": call_blob.hex(),
-            "why": "feature_usb_charge_log: bypass 8 B wrapper 0x6006143d -> call 0x6006140d,[],8",
-        },
-        {
-            "kind": "0x100",
-            "addr": f"0x{SITE_GATE:08x}",
-            "expect": STOCK_GATE,
-            "new": gate_blob.hex(),
-            "why": f"feature_usb_charge_log: Sec 0 READY-bit-8 gate @ 0x600613fa -> usbchg_tick 0x{out['usbchg_tick']:08x}",
-        },
-        {
-            "kind": "0x100",
-            "addr": f"0x{SITE_TICK:08x}",
-            "expect": STOCK_TICK,
-            "new": tick_blob.hex(),
-            "why": "feature_usb_charge_log: inline cmd {1,0} in 0x60061426 and tail-branch to Sec 0 gate 0x600613fa",
-        },
     ]
-    allow = [
-        (SITE_CALL_WRAP, SITE_CALL_WRAP + 5),
-        (SITE_GATE, SITE_GATE + 19),
-        (SITE_TICK, SITE_TICK + 31),
-    ]
+    allow: list[tuple[int, int]] = []
+    if not with_co:
+        # 1. Replace call 0x6006143d,[],4 -> call 0x6006140d,[],8 at 0x60061194 (5 B, d16)
+        call_src = f".am33_2\n.text\n.global _start\n_start:\n call . + {0x6006140D - SITE_CALL_WRAP},[],8\n"
+        call_blob, _ = asm(call_src, SITE_CALL_WRAP, {}, audit=True)
+        if len(call_blob) != 5:
+            raise RuntimeError(f"feature_usb_charge_log: expected 5 B call at 0x60061194, got {len(call_blob)}")
+
+        # 2. In-place Section 0 READY-bit-8 gate at 0x600613fa (17 B + 2 nop = 19 B; 0x60061426 adds -4 to sp -> ret [],8)
+        gate_word = sg.gate_word(layout)
+        gate_src = (
+            ".am33_2\n.text\n.global _start\n_start:\n"
+            f" btst 1,({gate_word:#x})\n"
+            " beq 1f\n"
+            " jmp E140_USBCHG_TICK\n"
+            "1: ret [],8\n"
+            " nop\n"
+            " nop\n"
+        )
+        gate_blob, _ = asm(gate_src, SITE_GATE, {"E140_USBCHG_TICK": out["usbchg_tick"]}, audit=True)
+        if len(gate_blob) != 19 or gate_blob[:7] != sg.gate_prefix(layout):
+            raise RuntimeError(f"feature_usb_charge_log: bad sec0 gate ({len(gate_blob)} B, {gate_blob[:7].hex()})")
+
+        # 3. Stock 0x60061426 tick body with cmd {1,0} inlined at (4,sp) (never (0,sp): MN10300 call writes retPC at (0,sp)),
+        #    ending in branch to sec0 gate at 0x600613fa (29 B + 2 nop = 31 B)
+        tick_src = (
+            ".am33_2\n.text\n.global _start\n_start:\n"
+            " add -4,sp\n"
+            " movbu (0xa2715d1e),d0\n"
+            " cmp 1,d0\n"
+            f" bne _start + ({SITE_GATE - SITE_TICK})\n"
+            " mov sp,a0\n"
+            " inc4 a0\n"
+            " movhu d0,(a0)\n"
+            f" call _start + ({0x60061324 - SITE_TICK}),[d2,a2],12\n"
+            f" call _start + ({0x600607FD - SITE_TICK}),[d2,d3],12\n"
+            f" bra _start + ({SITE_GATE - SITE_TICK})\n"
+            " nop\n"
+            " nop\n"
+        )
+        tick_blob, _ = asm(tick_src, SITE_TICK, {}, audit=True)
+        if len(tick_blob) != 31:
+            raise RuntimeError(f"feature_usb_charge_log: expected 31 B tick body at 0x60061426, got {len(tick_blob)}")
+
+        edits.extend([
+            {
+                "kind": "0x100",
+                "addr": f"0x{SITE_CALL_WRAP:08x}",
+                "expect": STOCK_CALL_WRAP,
+                "new": call_blob.hex(),
+                "why": "feature_usb_charge_log: bypass 8 B wrapper 0x6006143d -> call 0x6006140d,[],8",
+            },
+            {
+                "kind": "0x100",
+                "addr": f"0x{SITE_GATE:08x}",
+                "expect": STOCK_GATE,
+                "new": gate_blob.hex(),
+                "why": f"feature_usb_charge_log: Sec 0 READY-bit-8 gate @ 0x600613fa -> usbchg_tick 0x{out['usbchg_tick']:08x}",
+            },
+            {
+                "kind": "0x100",
+                "addr": f"0x{SITE_TICK:08x}",
+                "expect": STOCK_TICK,
+                "new": tick_blob.hex(),
+                "why": "feature_usb_charge_log: inline cmd {1,0} in 0x60061426 and tail-branch to Sec 0 gate 0x600613fa",
+            },
+        ])
+        allow = [
+            (SITE_CALL_WRAP, SITE_CALL_WRAP + 5),
+            (SITE_GATE, SITE_GATE + 19),
+            (SITE_TICK, SITE_TICK + 31),
+        ]
     return {
         "name": "feature_usb_charge_log",
         "edits": edits,

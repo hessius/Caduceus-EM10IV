@@ -1030,6 +1030,26 @@
         "0x60cc9e20"
       ],
       "description": "Experimental phase-2 Part A USB live-view keep (build option --usb-live, OFF by default, docs/usb_charging_phase2.md): skips the USB menu only when C:\\EM10MOD\\USBLIVE.ON is present at start-up and a fresh source-type check (0x60060aa5) returns 4; keeps all other sources and power-off charging stock."
+    },
+    "feature_usb_charge_on": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_usb_charge_log"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1200,
+      "hooks": [
+        "0x60061194",
+        "0x600611a0",
+        "0x600613fa",
+        "0x60061426",
+        "0x60cd5ffb"
+      ],
+      "description": "Experimental phase-2 Part B USB charging while camera is on (build option --usb-charge-on, OFF by default, docs/usb_charging_phase2.md): starts charging only via L1 0x60060a0c(1) when C:\\EM10MOD\\USBCHG.ON is present and all Decision 7 guards pass; stops via stock 0x600607fd (0xa2715d15=1, 0xa2715d00=0) on every Decision 4/5/6/8 stop condition; logs v3 rows with reason/owner/heat/screen/vbat."
     }
   }
 }
