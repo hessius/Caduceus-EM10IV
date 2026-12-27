@@ -544,3 +544,203 @@ Spying `0x60060b88` (`ret [d2,d3,a2],28`) on stock E140 across all 16 `(state, s
 - **Exhaustiveness:** Every other non-debug xref to `0x60040cc2` sends only msg `3`, `4`, `5`, `6`, or `10` (`0x600608ce` msg 10; `0x600613ac` msg 4; `0x602d9039` msg 4; `0x6030649d` msg 5; `0x6030654c/5c` msgs 4/3; `0x60bddd68/92` msgs 4/3; `0x60be04bc` msg 5; `0x60c489bd` msg 5; `0x6143cc81` msg 6; `0x613c3a3f..0x613c418c` serial debug shell).
 
 **Conclusion for Proof (b):** Settled. All three senders block in `0x60054b33` until `BCHK_MAIN`'s msg-7 handler at `0x6006119f` finishes and replies at `0x600611f3`. No separate sender-entry stops are needed for standby, full power-off, or firmware update; hooking `0x6006119f` in `BCHK_MAIN` stops charging and runs `0x600607fd` once before any sender can cut power, enter standby, or start flashing.
+
+---
+
+## Implementation: Part B (`--usb-charge-on`, `port/patches/feature_usb_charge_on/`)
+
+All firmware disassembly arguments below are **`analysis/guess`** and all runtime test results are **`emulator-only`** (`AGENTS.md` Rule 9). Nothing in Part B is `camera-tested` yet; no flashable image has been built and full regression (`test_em10iv_emu.mjs`) was skipped pending assembly review.
+
+### 12. Architecture, hook sites, space, fixed RAM, and load-order argument
+
+- **Build option:** `--usb-charge-on`, **OFF by default** (`port/config/modules.json`, `port/config/e140.json` `usb_charge_on_sites` with `only_with: "feature_usb_charge_on"`, `port/scripts/build_em10iv.py`). Automatically enables `feature_usb_charge_log` (logger v3) and requires layout `v2` + `feature_sec1_ext`. **Independent of Part A (`--usb-live`):** A-only, B-only, and A+B all build and pass independently; all options OFF remain byte-identical to `v0.5.2-test16`.
+- **Opt-in file:** `EM10MOD/USBCHG.ON` (opened read-only once at start-up as `"C:\\EM10MOD\\USBCHG.ON "` from `BCHK_MAIN` — a `camera-tested` safe file context — only when `MEDIA_STATUS == 0xf000`, `*(u16*)0x6233921c == 0`, and DevLink is idle).
+- **Hard limits enforced:**
+  - Zero direct charger register writes (only stock `0x600607fd` writes charger registers).
+  - Zero changes to stock current, voltage, time, or temperature limits; Control0 (`0x39`) left untouched (`0x1000`, 175 s timeout enabled) and logged in `r39`.
+  - Starts ONLY via L1 `0x60060a0c(1)`; never calls `0x60060a0c(0)` or L2..L5.
+  - Stops ONLY when `CO_OWNER == 1`: stores `1` to `0xa2715d15` (Proof (a) Event 3 selector) and `0` to `0xa2715d00`, clears `CO_OWNER = 0`, and lets/calls stock `0x600607fd` once (zeroing `0x3E`, `0x14`, `0x15` via `0x600600f0`), then clears `0xa2715d15 = 0`. Never touches any unowned stock charge.
+  - Refuses to start on any NULL pointer or unknown value.
+  - Reserved addresses untouched: fixed RAM `0xa2682cec..0xa2682cff` and hook sites `0x6017430c`, `0x60e96c7f`, `0x60dc9e46`, `0x60e96df9`.
+
+#### 12.1 Hook sites (`analysis/guess`)
+
+| Hook site | Sec | Width | Target (via `reloc1`) | Task | Purpose |
+|---|---|---|---|---|---|
+| `0x60061194` | 0 | 5 B | `0x6006140d` (Sec 0) | `BCHK_MAIN` | Bypasses 8 B wrapper `0x6006143d` (`call 0x6006140d,[],8`), freeing `0x6006143d..0x60061445`. |
+| `0x600611a0` | 0 | 5 B | `0x600613fa` (Sec 0) | `BCHK_MAIN` | Routes BCHK msg 6/7 (`call 0x60061369,[],0`) through the in-place Sec 0 READY-bit-8 gate at `0x600613fa`. |
+| `0x600613fa` | 0 | 19 B | `usbco_msg7` (Sec 1 ext) | `BCHK_MAIN` | In-place Sec 0 READY-bit-8 gate (`btst 1,(0xa272e471); beq 1f; jmp usbco_msg7; 1: jmp 0x60061369`). On msg 7 (`d0==0`) if `owner==1`: stops charge, calls `0x600607fd` once, logs `STOP_MSG7`, restores `MDR`, tail-jumps `0x60061369(0)`. |
+| `0x60061426` | 0 | 31 B | `usbco_tick` (Sec 1 ext) | `BCHK_MAIN` | In-place Sec 0 READY-bit-8 gate (`btst 1,(0xa272e471); beq 1f; jmp usbco_tick; 1: btst 1,(0xa2715d1e); beq 2f; call 0x600607fd,[d2,d3],12; 2: ret [],4`). When open: runs `usbco_pre_tick` BEFORE `0x600607fd` (for both `en==1` and `en==0`), then stock `{1,0}` + `0x600607fd` when `en==1`, clears `0xa2715d15`, then calls `uc_body` (logger v3). |
+| `0x60cd5ffb` | 6 | 6 B | `usbco_pwroff_cable` (Sec 1 ext) | `CA_MAIN` | Entry of power-off with cable in (sends no msg 7). If `owner==1`: under `bus_lock(0)` clears `owner=0`, sets `CO_LATCH=1`, `0xa2715d15=1`, `0xa2715d00=0` without waiting; executes displaced `mov 0x60f32d0b,a0` and jumps to `0x60cd6001`. |
+
+#### 12.2 Section, space, and fixed RAM budget
+
+- **Section 1 extension (allocated dynamically via `reloc1`, zero fixed addresses, zero image stores, zero `clr aN`):**
+  - `feature_usb_charge_on`: **1,616 B** (`0x60214520` in B-only; `0x602147a0` in A+B).
+  - `feature_usb_charge_log` (v3 mode with Part B): **1,552 B** (`0x60213f10` in B-only; `0x60214190` in A+B). Solo `--usb-charge-log` stays 100% unchanged v2 (`1,340 B`).
+  - `feature_usb_live` (Part A, moved to 2 B fixed RAM): **620 B** (`0x60211000` in A-only and A+B).
+- **Stock sites modified:** 60 B in Sec 0 (`0x60061194` 5 B, `0x600611a0` 5 B, `0x600613fa` 19 B, `0x60061426` 31 B), 6 B in Sec 6 (`0x60cd5ffb`).
+- **Fixed RAM:** **0 extra bytes** for `feature_usb_charge_on`. All Part B state (owner, opt-in, latch, timers, counters — 28 B at offsets `3456..3483`) lives inside the existing 4,096 B heap block pointed to by `feature_usb_charge_log`'s `USBCHG_STP` (`0xa2682ce8..0xa2682ceb`). Part A (`feature_usb_live`) was moved from reserved `0xa2682cec..0xa2682cef` into the unused 2 B slot `0xa2682ce6..0xa2682ce7`. Every USB module sits strictly inside `0xa2682cdc..0xa2682ceb`, leaving `0xa2682cec..0xa2682cff` completely untouched.
+- **Log v3 (`# usbchg v3`, 31 columns):** appends `own rsn ht scr` (using the 4 unused bytes `52..55` inside each 56 B ring record) alongside existing `vbat` and `r39`, fixes `ca` to read live `SubAppStatePc`/`SubApp` `+172`, and emits one extra forced row on every start (`rsn=01`) and stop (`rsn=02..12`) without perturbing the 10 s periodic cadence.
+
+#### 12.3 Load-order argument (Hard Rule 5, `analysis/guess`)
+
+E140 loads sections strictly in order `1, 2, 3, 4, 5, 6, 7, 8, 9`.
+1. **Sec 0 sites (`0x60061194`, `0x600611a0`, `0x600613fa`, `0x60061426`) -> Sec 1 ext:** Both Sec 0 -> Sec 1 ext transfers (`0x600613fa -> usbco_msg7` and `0x60061426 -> usbco_tick`) are guarded by **in-place Sec 0 READY-bit-8 gates** (`btst 1,(0xa272e471); beq ...; jmp ...`) sitting in Sec 0 itself (`gate_sec = 0 <= site_sec = 0`). Before Sec 1 ext is copied (`0xa272e471` bit 0 == 0), `0x600613fa` jumps directly to stock `0x60061369` and `0x60061426` runs stock `0x600607fd` directly with zero Sec 1 references.
+2. **Sec 6 site (`0x60cd5ffb`) -> Sec 1 ext (`usbco_pwroff_cable`):** `target_sec = 1 <= site_sec = 6` (backward crossing; Sec 1 is already copied long before Sec 6 loads). Everything reachable from `usbco_pwroff_cable` stays in Sec 0, Sec 1 ext, or Sec 6 (`0x60f32d0b`, `0x60cd6001`). Verified by `section_gate.reach_audit`.
+
+#### 12.4 Table of every start and stop condition
+
+| Type | Condition | E140 address / check | Latch? | Log `rsn` | `om-emu` test (`verify_usb_charge_on_emu.mjs`) |
+|---|---|---|---|---|---|
+| **Start** | Opt-in file `EM10MOD/USBCHG.ON` present at boot | One-shot `fopen("C:\\EM10MOD\\USBCHG.ON ", "rb")` in `BCHK_MAIN` -> `CO_OPTIN == 1` | — | `01` | Test 2 (absent), Test 3 (FAT32), Test 9 (exFAT 64 GiB) |
+| **Start** | Cable present `>= 3` consecutive ticks | `0x60116927(0x400) == 0` -> `CO_CABLE_TICKS >= 3` | — | `01` | Test 3 A1–A2 (absent, ticks 1–2 no start, tick 3 starts) |
+| **Start** | Source type `4` read after plug-in | `*(u16*)0xa2715d04 == 4` (zeroed on unplug; one-shot `0x60060aa5` if `0` and PHY unprobed) | — | `01` | Test 3 A1 (unplug zeroes stale `4`), A3 (`0/2/3/5`), A3b (fresh probe) |
+| **Start** | Battery level `>= 30` (known stock value) | `*(u16*)0xa2715cc2 ∈ {30, 60, 100}` (refuses `0, 1, 5, 29, 99, 101, 0xffff`) | — | `01` | Test 3 A4 (`0/1/5/29/99/101/0xffff` refused; `30` starts) |
+| **Start** | Camera heat state `< 2` | `*(u16*)0xa2716006 < 2` (`0` or `1`) | — | `01` | Test 3 A5 (`2/3/4/0xffff` refused) |
+| **Start** | No movie recording | `*(u32*)0x61fa74fc < 34 && ∉ {15..18}` and `*(u32*)(obj+172) != 0x5306` | — | `01` | Test 3 A6 (`15..18`, unknown `34`, CA `0x5306` refused) |
+| **Start** | No USB data session | `*(u16*)0x6233921c == 0`, DevLink bits `1..7 == 0` (`0x61fa90a8`), `pcobj+172 != 0x6003` | — | `01` | Test 3 A7 (`0x6233921c=1`, DevLink busy, `0x6003` refused) |
+| **Start** | Main screen Shooting (`idx 2`) or USB select menu (`0x6000`) | `mgr=*(void**)0x6233a3a0 != NULL`, `idx=*(u32*)(mgr+80) < 8`; `idx==2 && obj!=NULL`, OR `pcobj+172==0x6000 && idx!=5` | — | `01` | Test 3 A8 (non-shooting, unknown `8`, NULL `mgr`/`obj` refused), A9 (`0x6000` starts, `0x6003` refused) |
+| **Start** | Charger readable, SM enabled, not owned, not latched, no stock charge | `0x60060b88(2,0x39,19) != 0xffff`, `*(u8*)0xa2715d1e == 1`, `CO_LATCH == 0`, `*(u8*)0xa2715d00 == 0` | — | `01` | Test 3 A10 (unreadable, `en=0`), Test 7 (stock charge untouched) |
+| **Stop** | Unplug | `0x60116927(0x400) != 0` -> stops, zeroes `0xa2715d04=0` & `0x623392a8=0` | Clears latch | `02` | Test 4 B1 (`0x3E/0x14/0x15=0`, `0xa2715d04=0`) |
+| **Stop** | Source type `!= 4` | `*(u16*)0xa2715d04 != 4` | Yes | `03` | Test 4 B2 (stops, latches until unplug) |
+| **Stop** | Battery level `< 5` or `> 100` | `*(u16*)0xa2715cc2 < 5 \|\| > 100` (`5` continues!) | Yes | `04` | Test 4 B3 (`5` continues; `1` stops & latches) |
+| **Stop** | Camera heat warning | `*(u16*)0xa2716006 >= 2` | Yes | `05` | Test 4 B4 |
+| **Stop** | Movie recording / unknown seq | `*(u32*)0x61fa74fc ∈ {15..18}` or `>= 34` or CA `0x5306` | Yes | `06` | Test 4 B5 |
+| **Stop** | USB data session | `*(u16*)0x6233921c != 0` or DevLink busy or `pcobj+172 == 0x6003` | Yes | `07` | Test 4 B6 |
+| **Stop** | Leaving shooting / USB select screen | Valid `mgr != NULL, idx < 8`, neither `idx==2` nor `0x6000` | **No** | `08` | Test 4 B7 (`idx=3` stops with `CO_LATCH=0`; returning to `2` restarts without unplug) |
+| **Stop** | NULL pointer / unknown screen index | `mgr == NULL` or `idx >= 8` or (`idx == 2 && obj == NULL`) | Yes | `12` | Test 4 B8 (NULL `mgr` stops & latches) |
+| **Stop** | Charge state `4` (Full) | `*(u16*)0xa2715d02 == 4` | Yes | `09` | Test 4 B9 (`chg=4`) |
+| **Stop** | Charge state `5` (Temperature) | `*(u16*)0xa2715d02 == 5` | Yes | `0a` | Test 4 B9 (`chg=5`) |
+| **Stop** | Charge state `6` (Error) or unknown `chg` | `*(u16*)0xa2715d02 == 6` or `∉ {1..6}` | Yes | `0b` | Test 4 B9 (`chg=6`, `chg=9`) |
+| **Stop** | Charge state `1` (NTC open) after 40 ticks | `*(u16*)0xa2715d02 == 1 && CO_CHG_TICKS > 40` | Yes | `0c` | Test 4 B10 (tick 40 continues, tick 41 stops) |
+| **Stop** | `> 30` minutes since start | `CO_CHG_TICKS > 1800` or `(now_ms - CO_START_MS) >= 1800000` | Yes | `0d` | Test 4 B11 (tick 1801 stops) |
+| **Stop** | Unreadable charger | `0x60060b88(2, 0x39, 19) == 0xffff` (checked every tick when `en == 1`) | Yes | `0e` | Test 4 B12 |
+| **Stop** | Paused SM `>= 30` consecutive ticks | `*(u8*)0xa2715d1e == 0` for 30 ticks -> stop + immediate `0x600607fd()` | Yes | `0f` | Test 4 B13 (ticks 1–29 continue, tick 30 stops & zeroes regs) |
+| **Stop** | BCHK message 7 (standby / power-off / firmup) | `0x600611a0 -> 0x600613fa -> usbco_msg7` -> stop + immediate `0x600607fd()` before `0x60061369(0)` & RPC reply | Yes | `10` | Test 5 (stops & zeroes regs before returning; msg 6 untouched) |
+| **Stop** | Power-off with cable in | `0x60cd5ffb -> usbco_pwroff_cable` -> clears `owner=0, 0xa2715d00=0, 0xa2715d15=1` without waiting | Yes | `11` | Test 6 (no wait on `CA_MAIN`; next tick zeroes regs; stock off-charge untouched) |
+
+---
+
+### 13. Part B verification results (verbatim, `emulator-only` / host audits)
+
+All checks below ran on commits `c55c041`..`9c5b16e` (`agy/usb-charge-on`). Full regression (`test_em10iv_emu.mjs`) was NOT run per instructions.
+
+#### 13.1 Part B Decision 11 verifier (`node port/scripts/emu_harness/verify_usb_charge_on_emu.mjs`, `emulator-only`)
+
+```text
+[PASS] 1. Section 0 READY-bit-8 gates (0x60061426 tick & 0x600613fa msg 6/7) stay closed before READY (emulator-only)
+[PASS] 2. Missing EM10MOD/USBCHG.ON: CO_OPTIN=2, refuses to start with all other conditions valid (emulator-only)
+[PASS] 3. Start conditions (B-only): every Decision 7 guard, NULL/unknown refusal, fresh probe & USB select menu verified (emulator-only)
+[PASS] 4. Stop conditions (B-only): all 15 Decision 6 & 8 stops zero 0x3E/0x14/0x15 in 1 SM call with exact reasons & latch rules (emulator-only)
+[PASS] 5. BCHK message 7 (B-only): stops owned charge, calls 0x600607fd (0x3E/0x14/0x15=0), clears en=0 before returning (emulator-only)
+[PASS] 6. Power-off handover (B-only): 0x60cd5ffb clears owner & 0xa2715d00 without wait; subsequent stock charge untouched (emulator-only)
+[PASS] 7. Unowned stock charge (B-only): untouched by every stop condition, pause, msg 7, 0x60cd5ffb, and unplug (emulator-only)
+[PASS] 8. Log v3 (B-only): 45 rows, 31 cols, header # usbchg v3, vbat/r39/own/ht/scr + all 18 reason codes 01..12 logged (emulator-only)
+[PASS] 3. Start conditions (A+B): every Decision 7 guard, NULL/unknown refusal, fresh probe & USB select menu verified (emulator-only)
+[PASS] 4. Stop conditions (A+B): all 15 Decision 6 & 8 stops zero 0x3E/0x14/0x15 in 1 SM call with exact reasons & latch rules (emulator-only)
+[PASS] 5. BCHK message 7 (A+B): stops owned charge, calls 0x600607fd (0x3E/0x14/0x15=0), clears en=0 before returning (emulator-only)
+[PASS] 6. Power-off handover (A+B): 0x60cd5ffb clears owner & 0xa2715d00 without wait; subsequent stock charge untouched (emulator-only)
+[PASS] 7. Unowned stock charge (A+B): untouched by every stop condition, pause, msg 7, 0x60cd5ffb, and unplug (emulator-only)
+[PASS] 8. Log v3 (A+B): 45 rows, 31 cols, header # usbchg v3, vbat/r39/own/ht/scr + all 18 reason codes 01..12 logged (emulator-only)
+[PASS] 9. exFAT (64 GiB SDXC): BCHK_MAIN finds EM10MOD/USBCHG.ON -> CO_OPTIN=1 (emulator-only)
+ALL feature_usb_charge_on om-emu checks PASSED (emulator-only).
+```
+
+#### 13.2 Existing modules' tests (`verify_usb_live_emu.mjs` & `verify_usb_charge_log_emu.mjs`, `emulator-only`)
+
+```text
+[PASS] 1. RAM write-probe: 0xa2682ce6..0xa2682ce7 (and cached 0x62682ce6..e7) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)
+[PASS] 2. Without EM10MOD/USBLIVE.ON: source stub 0, 1, 3 all stay 100% stock on plug, unplug, isUsbConnected, and boot-with-cable (emulator-only)
+[PASS] 3. With EM10MOD/USBLIVE.ON: raw=0/1 stock, raw=3 skips USB menu (0x60116927 untouched, isUsbConnected(0)==1 for power-off, (1)==0 for UI), 2nd call cached, USB IP active safe, unplug suppresses event 8 in Shoot & emits in Misc/Charge, stale 0xa2715d04==4 beaten by fresh check, power-on with cable works for raw=0/1/3 (emulator-only)
+[PASS] 4. exFAT (64 GiB SDXC): sd_gate finds EM10MOD/USBLIVE.ON -> UL_OPTIN=1 (emulator-only)
+ALL feature_usb_live om-emu checks PASSED (emulator-only).
+[PASS] 1. RAM write-probe: 0xa2682ce8 (and cached 0x62682ce8) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)
+[PASS] 2. Live BCHK_MAIN + vbat + silent chip (enBoot=0): gate closed pre-READY, en=1 reads vbat via 0x6005f444(1) (0000 live, 0356 stubbed, ffff when PER_ADCONV suspended) & I2C timeout returns cleanly (if=2, ffff), en=0 skips vbat+I2C (if=0), rate-limited >=10s, Storage+MTP buffered in RAM and flushed post-disconnect (emulator-only)
+[PASS] 3. Missing EM10MOD/ folder: silent stock behaviour, open_fail counted, no crash (emulator-only)
+[PASS] 4. File size cap: stops cleanly at 65,536 B without appending further (emulator-only)
+ALL feature_usb_charge_log om-emu checks PASSED (emulator-only).
+```
+
+#### 13.3 Build matrix, OFF byte-identical, fixed RAM, and host audits
+
+```text
+OFF byte-identical vs port/releases/v0.5.2-test16/edits.json: PASS (848 edits, 0x100 sha256=62f3bca31af9eff26d555fbc4b0d7fc195173eae35869211f1fc39f4da5ca4f2)
+FIXED_RAM_RANGES declared across port/patches:
+  feature_crash_log ['0xa2ae8100..0xa2aea5b3 (9396 B)']
+  feature_lens_corr ['0xa2682cd8..0xa2682cd8 (1 B)']
+  feature_screenshot ['0xa2682cdc..0xa2682cdf (4 B)']
+  feature_trace ['0xa2682ce0..0xa2682ce5 (6 B)']
+  feature_usb_charge_log ['0xa2682ce8..0xa2682ceb (4 B)']
+  feature_usb_live ['0xa2682ce6..0xa2682ce7 (2 B)']
+A only: edits=644 ul=620B@0x60211000 cl=- co=-
+B only: edits=646 ul=- cl=1552B@0x60213f10 co=1616B@0x60214520
+A+B: edits=651 ul=620B@0x60211000 cl=1552B@0x60214190 co=1616B@0x602147a0
+[PASS] 36 gate templates: stock bytes match firmware, closed path == stock control flow
+[PASS] negative: ungated later-section hook and transitive reach are refused
+[PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
+ok   refused: latch in the blob (test1 form)
+ok   refused: absolute store, cached
+ok   refused: absolute store, uncached alias
+ok   refused: store through aN, displacement
+ok   allowed: heap P (uncached, above the image)
+ok   allowed: read from the image
+ok   allowed: aN reloaded before the store
+ok   allowed: stack store
+PASS
+PASS v0.4.0: 79 edits identical (feature_art_ux excluded)
+PASS v0.4.1: 89 edits identical (feature_art_ux excluded)
+repository guard: PASS (441 tracked files)
+PASS v2 v0.5.2 defaults + usb_charge_log: 648 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_live: 649 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 653 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_charge_on (B only): 651 edits pass both audits
+PASS v2 v0.5.2 defaults + usb_live + usb_charge_on (A+B): 656 edits pass both audits
+PASS legacy crash_log: 331 edits pass both audits
+PASS negative: unregistered site refused
+PASS negative: movie_rate window is exactly 5 B
+PASS negative 3: overlapping fixed RAM refused at build time
+```
+
+#### 13.4 What remains `emulator-only` / NOT yet `camera-tested`
+
+- Real-camera hardware charging while camera is powered on (actual ISL923x current `0x14`, voltage `0x15`, `0x3E`, `0x4D` status, real `vbat` trend under live view load, and thermal rise of body & battery).
+- Real-camera `EM10MOD/USBCHG.ON` and `EM10MOD/USBLIVE.ON` open with trailing space (`"USBCHG.ON "`, `"USBLIVE.ON "`) on FAT32 and exFAT SD cards.
+- Real-camera `0x6233a3a0` (`mgr+80` screen index, `mgr+76 -> +172` live `ca` state) and `0x6233a3a8` (`pcobj+172 == 0x6000` USB select menu vs `0x6003` PC session) pointer values.
+- Real-camera `0x600607fd` single-tick zeroing (`0x3E=0, 0x14=0, 0x15=0`) on stop, BCHK msg 7 (standby / full power-off), and `0x60cd5ffb` power-off handover to stock off-charging.
+- Real-camera data cable into a computer (including BC1.2 CDP ports) confirming stock USB Storage / MTP behavior.
+
+---
+
+### 14. Draft camera test sheet (for after Claude assembly review & full regression)
+
+**Pre-conditions (do NOT flash until Claude reviews assembly and approves a test build):**
+- Stock Olympus BLS-50 battery at **50–80 %** charge (so `bat >= 30`, not full, and `vbat` rise is measurable).
+- Stock Olympus USB wall adapter + known-good cable.
+- Attended test (~10 minutes max); check camera grip/battery door temperature by hand every 2 minutes; **unplug immediately** if unusually warm, flickering, or anything behaves unexpectedly.
+- Pre-flight: verify `OK + Power` stock restore card is on hand; ensure `EM10MOD/` exists on the test SD card.
+
+**Test sequence (A+B build, or B-only first on the USB select menu):**
+1. **Opt-in OFF baseline (neither `USBLIVE.ON` nor `USBCHG.ON` on card):**
+   - Boot camera in P/A/S/M, plug wall adapter -> confirm stock USB menu appears, `EM10MOD/USBCHG.TXT` shows `own=0`, `perm=00`, `r14=0000`. Unplug, power off.
+2. **Arm Part B (`EM10MOD/USBCHG.ON`, plus `EM10MOD/USBLIVE.ON` if testing A+B):**
+   - Create empty `EM10MOD/USBCHG.ON` (and `EM10MOD/USBLIVE.ON` for live view). Power on in P/A/S/M, wait 5 s.
+   - Plug wall adapter -> wait 5 s:
+     - With A+B: live view stays active; after ~3 s charging starts (`own=1`, `rsn=01` extra row, `perm=01`, `r14=0320`, `r15=2098`, `r3e=1780`, `r39=1000`).
+     - With B-only: USB select menu appears (`ca=6000`), charging starts after ~3 s.
+3. **Live view + temperature check (5–8 minutes, attended):**
+   - Leave camera in live view with adapter plugged in; hand-check grip & battery door every 2 min.
+   - Take 2–3 still photos (`<= 1 s` shutter) -> verify normal focus/capture and charging continues (no 30 s pause stop).
+4. **Screen-leave stop & resume (non-latching):**
+   - Press Playback (`Play`) for 5 s -> charging stops (`rsn=08`, `own=0`, `r14=0000`, `r15=0000`, `r3e=0000`).
+   - Half-press shutter back to Shooting -> wait 5 s -> charging resumes (`rsn=01`, `own=1`) without unplugging.
+5. **Movie recording stop (latching):**
+   - Press Movie REC for 5 s, then stop REC -> charging stops (`rsn=06`, `own=0`, `r14=0000`, `r15=0000`, `r3e=0000`) and stays latched off until unplug.
+6. **Unplug & replug:**
+   - Unplug adapter (no power-off!), wait 5 s, replug -> after ~3 s charging restarts (`rsn=01`, `own=1`).
+7. **Power-off handover to stock off-charging:**
+   - While charging (`own=1`), switch camera OFF with adapter still plugged in -> confirm orange charging LED lights up normally (stock `SubAppStateCharge` handover), wait 15 s, unplug (LED turns off), switch ON cleanly.
+8. **Computer data cable check (separate short test):**
+   - With a real data cable into a Mac/PC: confirm USB menu opens and Storage/MTP mounts normally, and `USBCHG.TXT` buffers during Storage/MTP without corrupting the card.
+9. **Post-test log inspection (`EM10MOD/USBCHG.TXT`):**
+   - Confirm `# usbchg v3` header, `r39=1000` (Control0 bit 7 = 0 throughout), `vbat` trend while charging vs idle, `ht=00`/`01`, `scr=02` (shooting) / `03` (play), and every start/stop reason row (`01`, `08`, `06`, `02`, `11`) has `r14=0000 r15=0000 r3e=0000` on stop.
