@@ -329,6 +329,47 @@ const CASES = {
     o.close();
     return 'Lens Corr. on Delete and SCP flips once per press, in Video mode too';
   },
+  async sign(n) {
+    /* "SAVING" while a live view / menu picture is saved: in the shown menu layer's memory during the save, not in the file, the
+     * one color back afterwards; a press refused meanwhile turns it black on white; never in playback. The emulator's screen
+     * capture is not redrawn from memory written behind the GUI's back, so the sign is checked in memory, the file and the
+     * screen against the screen before. */
+    const o = await open(n); o.do(`SET:48=${FUNC}`); o.takes(1, 1, 'first');      // the task and its buffers are made
+    const diff = (a, b) => { let c = 0; for (let i = 0; i < a.px.length; i++) c += a.px[i] !== b.px[i]; return c; };
+    const area = (q, at) => Array.from({ length: 22 }, (_, y) => o.read(at + (q.sign.y + y) * q.sign.pitch + q.sign.x, 84));
+    const run = (t, k, refuse) => {
+      const before = o.shot(`${t}_before`); let during, inverted, place, refused = false;
+      o.do('rec:down', 'wait:5', 'rec:up');
+      for (let i = 0; i < 4000 && o.st().busy; i++) {
+        const q = o.st();
+        if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); }
+        if (refuse && during && !refused) { o.do('rec:down', 'wait:5', 'rec:up'); refused = true; }
+        if (refused && q.inv && q.sign.n && !inverted) inverted = area(q, q.sign.at[0]);
+        o.do('wait:5');
+      }
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent], [0, k, 0, 1], `${t}: saved`);
+      assert.ok(place, `${t}: the sign was drawn`); assert.ok(q.sign.layer >= 3 && q.sign.layer <= 5, `${t}: a menu layer (${q.sign.layer})`);
+      const ink = place.sign.ink >> 8, ground = place.sign.ink & 255, was = place.sign.was & 255;
+      const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
+      assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `${t}: letters and ground in the layer (${count(during, ink)}, ${count(during, ground)})`);
+      assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, `${t}: the one color is back`);
+      assert.equal(q.sign.n, 0, `${t}: no buffer left with the sign`);
+      assert.equal(diff(before, o.shot(`${t}_after`)), 0, `${t}: the screen is as before afterwards`);
+      same(o.file(k - 1), before, `${t}: the file has no sign`);
+      if (refuse) {
+        assert.deepEqual([q.refused, q.nack - q.nackAt > 0, q.inv], [R_BUSY, true, 1], `${t}: refused, counted, shown`);
+        assert.ok(inverted && count(inverted, ink) === count(during, ground) && count(inverted, ground) === count(during, ink), `${t}: black on white`);
+      }
+      return `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][q.sign.layer]} at ${q.sign.x},${q.sign.y}`;
+    };
+    for (let i = 0; i < 6; i++) { o.do('info', 'wait:600'); let c = 0; for (const v of o.shot('look').px) c += v > 128; if (c > 3000) break; }   // a live view screen with icons
+    const lv = run('live_view', 2, false); o.do('menu', 'wait:2500'); const menu = run('menu', 3, true);
+    assert.equal(o.files().length, 3, 'the refused press made no file');
+    o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
+    { const q = o.press('rec', 'playback'); assert.deepEqual([q.written, q.lent, q.sign.n, q.inv], [4, 0, 0, 0], 'playback: no sign'); }
+    o.close();
+    return `the sign is in the shown menu layer while saving (live view: ${lv}; menu: ${menu}), the color is back afterwards, not in the files; a refused press inverts it; none in playback`;
+  },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */
     const r = spawnSync('python3', ['-c', `
