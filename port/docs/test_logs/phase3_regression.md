@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-26T13:51:14.075Z
+**Date:** 2026-12-27T10:10:07.530Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: fe38246223c1d553c11fd09706fdf90d2ebb89b20c769917d9451a5ea0ae7768
-- Build 2 SHA256SUMS hash: fe38246223c1d553c11fd09706fdf90d2ebb89b20c769917d9451a5ea0ae7768
+- Build 1 SHA256SUMS hash: 994d0f14491b2e694d4388e97931931b9fc155a4f3ba72e531dbeb83939cdf2a
+- Build 2 SHA256SUMS hash: 994d0f14491b2e694d4388e97931931b9fc155a4f3ba72e531dbeb83939cdf2a
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -409,15 +409,15 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 581 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 583 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 631 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 633 edits pass both audits
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 698 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 700 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 835 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 923 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
@@ -481,7 +481,7 @@ sec1 probe: PASS (emulator-only)
 verify_lv_bloom_emu: PASS (emulator-only)
 
 ## Look lists and colour mix limit (feature_art_types, feature_mix_scale)
-verify_art_types_emu: PASS (all 31 ART types listed in P, movie and ART dial with type switches off; types selectable in movie) (emulator-only)
+verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial and the second strip with type switches off; types selectable in movie) (emulator-only)
 [PASS] base: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix2: fs_apply matches the reference on 8 looks (emulator-only)
@@ -491,8 +491,8 @@ verify_mix_scale_emu: PASS
 
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
-  [PASS] values: every button keeps all its stock choices, plus the new one before Off
   [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
+  [PASS] values: every button keeps all its stock choices, plus the new one before Off
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
@@ -509,11 +509,12 @@ verify_mix_scale_emu: PASS
   [PASS] stack: less than half of the 6 KB stack is used
   [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
   [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] calls: all 22 stock routines are called as stock code does it
   [PASS] delete_scp: Lens Corr. on Delete and SCP flips once per press, in Video mode too
   [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
-  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1bd6bc0); nothing is written into the image
-- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)
+  [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1f974c0); nothing is written into the image
+  [PASS] sign: the sign is in the shown menu layer while saving (live view: OSD1 at 628,4; menu: OSD1 at 628,4), the color is back afterwards, not in the files; a refused press inverts it; none in playback
+- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)
 
 ## Summary
 - Deterministic build: **PASS**
