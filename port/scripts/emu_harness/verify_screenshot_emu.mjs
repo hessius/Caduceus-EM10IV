@@ -23,7 +23,7 @@ const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
-const STP = 0xa2682cdc, ST_LEN = 0x5c, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const STP = 0xa2682cdc, ST_LEN = 0x94, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
 const R_MOVIE = 1, R_BUSY = 2, R_USB = 3;
 const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, BSIZE = 0x1efa000, R_NOMEM = 15, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
@@ -56,7 +56,9 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
   };
   o.at = () => o.u32(STP);                                   // the state, 0 = no key event yet
   o.st = () => { const a = o.at(), b = a ? o.read(a, ST_LEN) : Buffer.alloc(ST_LEN);
-    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88) }; };
+    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88),
+      sign: { layer: b.readUInt32LE(92), pitch: b.readUInt32LE(96), x: b.readUInt32LE(100), y: b.readUInt32LE(104), was: b.readUInt32LE(108), ink: b.readUInt32LE(112), n: b.readUInt32LE(116), at: [120, 124, 128].map((k) => b.readUInt32LE(k)) },
+      nack: b.readUInt32LE(132), nackAt: b.readUInt32LE(136), inv: b.readUInt32LE(140), crcs: b.readUInt32LE(144) }; };
   o.free = () => o.read(PRIM + 0x14, 2).readUInt16LE(0);
   o.files = () => (o.ok('card-ls').card ?? []).map((f) => f.path).filter((f) => /^SHOT/.test(f));
   o.file = (i) => { const f = path.join(SHOTS, `${name}_SHOT${i}.png`); o.ok(`card-get:SHOT${String(i).padStart(4, '0')}.PNG=${f}`); return png(f); };
