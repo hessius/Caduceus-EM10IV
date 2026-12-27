@@ -1062,6 +1062,8 @@ RELEASE_FLAG_MODULES.update({
     "usb_charge_log": "feature_usb_charge_log",
     "usb_live": "feature_usb_live",
     "usb_charge_on": "feature_usb_charge_on",
+    "battery_pct": "feature_battery_pct",   # opt-in, not a variant key
+    "battery_pct_raw": "feature_battery_pct_raw",   # opt-in calibration, needs battery_pct
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1779,6 +1781,11 @@ def main():
     ap.add_argument("--trace", action="store_true",
                     help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--battery-pct", action="store_true",
+                    help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")
+    ap.add_argument("--battery-pct-raw", action="store_true",
+                    help="With --battery-pct: show the A/D count instead of the percentage (calibration; 10-bit scale in steps of 4)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1882,8 +1889,11 @@ def main():
         ap.error("--myset-save needs --myset-recall")
     if args.usb_charge_on and args.release:
         args.usb_charge_log = True
-    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
-    if rel_flags and not args.release:
+    if args.battery_pct_raw and not args.battery_pct:
+        ap.error("--battery-pct-raw needs --battery-pct")
+    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f, False)]
+    module_flags = ("battery_pct", "battery_pct_raw")   # these also work with a --module dev build
+    if rel_flags and not args.release and not (args.module and set(rel_flags) <= set(module_flags)):
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
                  "(--package-all builds caduceus_art_ux_sharp_off / caduceus_art_ux_tier1)")
 
@@ -1952,7 +1962,7 @@ def main():
     elif args.module:
         if args.no_art_thumbnails:
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
-        modules = args.module
+        modules = args.module + [RELEASE_FLAG_MODULES[f] for f in rel_flags]
     elif args.film_entry:
         target = FILM_ENTRY_TARGETS[args.film_entry]
         modules = list(TARGETS[target])
