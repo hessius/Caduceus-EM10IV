@@ -744,3 +744,29 @@ PASS negative 3: overlapping fixed RAM refused at build time
    - With a real data cable into a Mac/PC: confirm USB menu opens and Storage/MTP mounts normally, and `USBCHG.TXT` buffers during Storage/MTP without corrupting the card.
 9. **Post-test log inspection (`EM10MOD/USBCHG.TXT`):**
    - Confirm `# usbchg v3` header, `r39=1000` (Control0 bit 7 = 0 throughout), `vbat` trend while charging vs idle, `ht=00`/`01`, `scr=02` (shooting) / `03` (play), and every start/stop reason row (`01`, `08`, `06`, `02`, `11`) has `r14=0000 r15=0000 r3e=0000` on stop.
+
+## Part B code review, round 1 (`73a3829`, 2026-12-27)
+Static review of `usbco.s`; nothing here is `camera-tested`. These replace decisions 1-11 where they differ.
+
+**Approved**
+- **R1. Stop selector.** Store 1 to `0xa2715d15`, then 0 to `0xa2715d00`. This replaces decision 3. It is the stock stop's own selector value, and proof (a), case B, shows all three
+  zero writes from every charging state. (The value 1 means "cable in", not "cable removed": see `0x6006092a`.) **Don't clear `0xa2715d15` afterwards.** Stock leaves it set until the next
+  start clears it (`0x600608f3`), and our late clear could land between the two stores of a stock stop in another task. Remove `CO_NEED_CLR_D15`. First re-check that both
+  readers (`0x6005fd48`, `0x60060835`) behave as after a stock stop.
+- **R2. The 30 minutes are a total per cable insertion.** Keep a separate total of owned ticks (paused ticks included) and milliseconds, reset only when the cable has been out.
+  The 40-tick limit for state 1 keeps its own counter, reset at each start.
+
+**Fixes**
+- **R3. Lost stop.** In `BCHK_MAIN`, every stop runs `0x600607fd` once inside `usbco_do_stop`, whatever `0xa2715d1e` is. It has no check of that byte itself, and the 30-tick stop already
+  does this. The normal tick may then run it again; from state 1 that writes nothing. Drop the run-now flag. The only stop that can't do this is the power-off hand-over (R4).
+- **R4. Start during power-off.** At `0x60cd5ffb`, set a `CO_CLOSING` flag **always**, not only when owner, in the same locked block that clears owner and permission. Message 7 sets the
+  latch even when not owner. The start becomes: all slow checks first, then under the same lock re-read closing, latch, `0xa2715d1e`, `0xa2715d00`, cable and source; only then set
+  owner and call `0x60060a0c(1)`. Confirm that this call only stores bytes, so it is safe under the lock; if not, report. While closing is set, the controller writes no
+  stock RAM (including `0xa2715d04` and `0x623392a8`) and starts nothing. Only an unplug clears closing.
+  Also show that `0xa2715d15` = 1 left at this hand-over can't stop or alter the charge stock starts next, both when a tick runs in between and when none does.
+- **R5. No card or charger reads in the message 7 handler.** Remove the `uc_body` call there; keep the forced row for a later tick. While closing is set, the logger doesn't open the card file.
+- **R6. Closed gate equals stock.** Before Sec 1 is ready, the tick must still send `{1,0}` (`0x600613fa` in stock). Look for room in proven loaded Sec 0 bytes. If there is none, keep the current
+  code, say so here, and show how many ticks can run before the gate opens.
+
+**Tests to add:** a stop with `0xa2715d1e` going 1 to 0 between the check and the state machine; power-off arriving during each slow start check; hand-over with and without a tick
+in between, then a stock charge that must keep running; message 7 with no file or I2C read calls; 30 minutes split over three visits to the shooting screen; closed-gate tick against stock.
