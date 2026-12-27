@@ -461,3 +461,86 @@ These replace the work order where they differ. All of it is `analysis/guess` un
     must leave alone.
 
 Part A keeps its own arming file `EM10MOD/USBLIVE.ON`. A and B must each work without the other.
+
+---
+
+## Pre-implementation Proofs (Part B, settled before writing Part B code)
+
+### Proof (a): Single-call stop of `0x600607fd` across every state/sub-state (`analysis/guess` + `emulator-only` confirmation)
+
+#### Critical discovery in `0x6005fd3c` (`0xa2715d15` selector)
+Disassembly of `0x6005fd3c` (the first check entry for outer States `3, 4, 5, 6, 7`):
+- `0x6005fd3c`: reads `*(u8*)0xa2715d00`. If non-zero, returns `0` (no event).
+- `0x6005fd46`: if `0xa2715d00 == 0`, reads `*(u8*)0xa2715d15`:
+  - `0xa2715d15 == 1` -> returns **Event `3`**.
+  - `0xa2715d15 != 1` -> returns **Event `12`**.
+- On every charge start (`State 1 -> 2`), `0x600601e4` calls `0x600608f3`, which explicitly **clears `0xa2715d15 = 0` and `0xa2715d16 = 0`**. In stock firmware, only `0x60060a0c(0) -> 0x60060966 -> 0x6006092a` sets `0xa2715d15 = (0x60116927(0x400) == 0 ? 1 : 0)`.
+- **Consequence:**
+  - Clearing **only** `0xa2715d00 = 0` (leaving `0xa2715d15 == 0`) ALWAYS fires **Event `12`**:
+    - States `3, 4, 5, 6` (`0x60060343 / 0x60060350 / 0x6006035d / 0x6006036a -> 0x600601a8 -> 0x6006018f`) write **only `0x3E = 0` and `0x14 = 0`** — **`0x15` is NOT zeroed**!
+    - State `7` (`0x60060377 -> 0x600601b5`) writes **none** of `0x3E`, `0x14`, `0x15` (leaving `0x15 = 8344` from `0x6006016a`).
+  - Storing **`1` to `0xa2715d15`** (stock's own Event-3 selector) **before** clearing `0xa2715d00 = 0` ALWAYS fires **Event `3`**, which in **every** outer state `3..7` invokes **`0x600600e3 -> 0x600600f0`** (`0x3E = 0`, `0x14 = 0`, `0x15 = 0`) + **`0x600601b5`** (`0xa2715cfc = 1`, `0xa2715cfe = 0`, `0xa2715d02 = 2`, `0xa2715d13 = 0`) and returns `1`.
+  - Side-effect check on all 6 ROM xrefs of `0xa2715d15`: `0x6005fd48` (read in `0x6005fd3c`), `0x60060835` (read in `0x60060829` gated on `0xa2715d16 == 1 && 0xa2715d15 == 1`, cleared by `0x600608f3`), `0x600608f6` (clear to 0), `0x60060938`/`0x60060943` (`0x6006092a`), `0x613c4519` (debug shell). Clearing `0xa2715d15 = 0` once `0x600607fd` returns to State `1` leaves zero residual state difference vs stock.
+
+#### Exhaustive outer check table (`0x600bb908`, 17 entries) & sub-state tables (`0x600bb990`, `0x600bb9b8`)
+`0x600607fd` loops `d3 = 0..16`, re-reading live `*(u16*)0xa2715cfc` on each iteration, calling `0x600606ef(d3, state)` and returning immediately when `d0 == 1` (continuing to `d3 + 1` when `d0 == 2`).
+
+| Table idx & addr | Outer state / subs | Check fn | With `0xa2715d15=1, 0xa2715d00=0` | Action & `0x60060b88` writes in 1 call | End state & return |
+|---|---|---|---|---|---|
+| `[0] 0x600bb908` | `1` (Idle) | `0x6005fcd4` | Returns Event `2` (`0x600bba1c`) | `0x60060208` -> `0x600608ea(0)` (no I2C; charging never started) | `(1, 0)`, ret `1` |
+| `[1] 0x600bb910` | `2` (Init, transient) | `0x6005fcfa` | Writes init regs, Event `4` (`0x600bba8c`) -> `0x6006021b` sets `(3,1)`, ret `2`; **same call** immediately hits `[2]` (`0x6005fd3c`) -> Event `3` | Init writes then `0x6006022c -> 0x600600e3 -> 0x600600f0`: **`0x3E=0, 0x14=0, 0x15=0`** + `0x600601b5` | `(1, 0)`, `chg=2`, ret `1` |
+| `[2] 0x600bb918` | `3` (all subs `1, 2, 3`) | `0x6005fd3c` | Checked **first** (before `[3] 0x6005fd58` & `[4] fn=0` sub-SM `0x600bb990`); Event `3` (`0x600bbae4`) | `0x6006022c -> 0x600600e3 -> 0x600600f0`: **`0x3E=0, 0x14=0, 0x15=0`** + `0x600601b5` | `(1, 0)`, `chg=2`, ret `1` |
+| `[3..4] 0x600bb920..28` | `3` (`sub 1..3`) | `0x6005fd58`, `NULL` | Unreachable when `0xa2715d00 == 0` (`[2]` already returned `1`) | — | — |
+| `[5] 0x600bb930` | `4` (Config, transient) | `0x6005fd3c` | Checked **first** (before `[6] 0x6005fd7f` & `[7] 0x6005fdd5`); Event `3` (`0x600bbb44`) | `0x60060329 -> 0x600600e3 -> 0x600600f0`: **`0x3E=0, 0x14=0, 0x15=0`** + `0x600601b5` (overwrites matrix `next_state=4` -> `1`) | `(1, 0)`, `chg=2`, ret `1` |
+| `[6..7] 0x600bb938..40` | `4` | `0x6005fd7f`, `0x6005fdd5` | Unreachable when `0xa2715d00 == 0` (`[5]` already returned `1`) | — | — |
+| `[8] 0x600bb948` | `5` (all subs `4, 5, 6, 7, 8, 9, 10, 11`) | `0x6005fd3c` | Checked **first** (before `[9] 0x6005fe30`, `[10] 0x6005fd58`, `[11] 0x6005fe10`, and `[12] fn=0` sub-SM `0x600bb9b8`); Event `3` (`0x600bbba4`) | `0x60060239 -> 0x600600e3 -> 0x600600f0`: **`0x3E=0, 0x14=0, 0x15=0`** + `0x600601b5` | `(1, 0)`, `chg=2`, ret `1` |
+| `[9..12] 0x600bb950..68` | `5` (`sub 4..11`) | `0x6005fe30`, `0x6005fd58`, `0x6005fe10`, `NULL` | Unreachable when `0xa2715d00 == 0` (`[8]` already returned `1`) | — | — |
+| `[13] 0x600bb970` | `6` (Full) | `0x6005fd3c` | Checked **first** (before `[14] 0x6005fcd4`); Event `3` (`0x600bbc04`) | `0x60060336 -> 0x600600e3 -> 0x600600f0`: **`0x3E=0, 0x14=0, 0x15=0`** + `0x600601b5` | `(1, 0)`, `chg=2`, ret `1` |
+| `[14] 0x600bb978` | `6` | `0x6005fcd4` | Unreachable when `0xa2715d00 == 0` (`[13]` already returned `1`) | — | — |
+| `[15] 0x600bb980` | `7` (Error) | `0x6005fd3c` | Checked **first** (before `[16] 0x6005fe47`); Event `3` (`0x600bbc64`) | `0x600602ff -> 0x600600e3 -> 0x600600f0`: **`0x3E=0, 0x14=0, 0x15=0`** + `0x600601b5` | `(1, 0)`, `chg=2`, ret `1` |
+| `[16] 0x600bb988` | `7` | `0x6005fe47` | Unreachable when `0xa2715d00 == 0` (`[15]` already returned `1`) | — | — |
+
+- **Pending transitions:** `0x600607fd` has no separate pending-transition queue (`0x600606e9`/`0x600606ec` are `retf [],0` no-ops; every transition writes `0xa2715cfc`/`0xa2715cfe` synchronously inside `0x60060638`/`0x60060714`/`0x6006015b`). Any multi-step chain returning `2` (`1 -> 2 -> 3/1 -> 3/2`, `3/3 -> 4 -> 5/4 -> 5/5`) finishes inside the single `BCHK_MAIN` call, and `BCHK_MAIN` is single-threaded so our controller runs strictly between calls. Even if entered directly in a transient state (`(2,0)`, `(3,1)`, `(4,0)`, `(5,4)`, `(5,8)`, `(5,10)`), one call with `0xa2715d15=1, 0xa2715d00=0` ends with `W(0x3e=0), W(0x14=0), W(0x15=0)` and `(1,0)`.
+
+#### `om-emu` confirmation recording `0x60060b88` calls (`emulator-only`)
+Spying `0x60060b88` (`ret [d2,d3,a2],28`) on stock E140 across all 16 `(state, sub)` combinations confirmed the static proof verbatim:
+```text
+=== Case A: 0xa2715d00=0 ONLY (0xa2715d15=0, stock value while charging) ===
+  (1,0) -> end=(1,0) chg=3 pend=0 | (none)
+  (2,0) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x3f=448), W(0x3b=448), W(0x15=8344), W(0x3e=0), W(0x14=0)
+  (3,1)..(3,3), (4,0), (5,4)..(5,11), (6,0) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0)   [0x15 NOT ZEROED]
+  (7,0) -> end=(1,0) chg=2 pend=0 | (none)                                                      [NONE ZEROED]
+
+=== Case B: 0xa2715d15=1 then 0xa2715d00=0 ===
+  (1,0) -> end=(1,0) chg=3 pend=0 | (none)
+  (2,0) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x3f=448), W(0x3b=448), W(0x15=8344), W(0x3e=0), W(0x14=0), W(0x15=0)
+  (3,1) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+  (3,2) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+  (3,3) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+  (4,0) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+  (5,4)..(5,11) (all 8) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+  (6,0) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+  (7,0) -> end=(1,0) chg=2 pend=0 | W(0x3e=0), W(0x14=0), W(0x15=0)
+
+=== Case C: Pending transition (start from (1,0) perm=1 -> 1 tick -> stop with d15=1, perm=0 -> 1 tick) ===
+  start (1,0) perm=1 -> end=(3,3) chg=5 d15=0 | W(0x3e=0), W(0x14=0), W(0x3f=448), W(0x3b=448), W(0x15=8344), W(0x3c=899), W(0x3d=40960), W(0x3e=0), W(0x14=0), W(0x15=8344)
+  stop  (3,3) d15=1,perm=0 -> end=(1,0) chg=2 | W(0x3e=0), W(0x14=0), W(0x15=0)
+```
+**Conclusion for Proof (a):** Settled. Part B's stop routine MUST write `*(u8*)0xa2715d15 = 1` AND `*(u8*)0xa2715d00 = 0` (then clear `0xa2715d15 = 0` once `0x600607fd` completes), guaranteeing that a single stock `0x600607fd` call writes `0x3E = 0`, `0x14 = 0`, `0x15 = 0` via `0x600600f0` from every charging state and sub-state with zero direct charger writes.
+
+---
+
+### Proof (b): Every sender of BCHK message 7 waits synchronously until the handler runs (`analysis/guess`)
+
+#### Mechanism (`0x60054b33` `~sync_rpc` + `BCHK_MAIN` `0x600610e0..0x60061217`)
+- `*(u16*)0x60040cc2 == 0x000a` (queue ID 10, bit 15 clear -> local path `0x60054b47`).
+- `0x60054b33(d0=qid, d1=msg, a0=arg)` allocates a per-call reply mailbox `d2` (`0x60051bad`, `"MBF_QIFIMDF_RES1"`), sends `{reply_qid=d2, tid, msg, arg}` to `qid` via `0x600514b6` (`0x60054ba2`), and **blocks unconditionally** in `0x600513e6(d2, ..., timeout=-1)` (`0x60054bb8`) until the receiver sends the reply on `d2`.
+- In `BCHK_MAIN`: msg `7` dispatches at `0x6006116e..0x60061170` -> `0x6006119f` (`clr d0; call 0x60061369,[],0; clr d0; bra 0x600611d4`). Only **after** `0x6006119f..0x600611a6` completes does `0x600611d4..0x600611f3` check `(68,sp) != 0` and call `0x600514b6(reply_qid, ..., -1)` to unblock the sender.
+
+#### All three senders of BCHK message 7 (all 30 ROM xrefs to `0x60040cc2` audited)
+1. **Full power-off (`0x60060f2f -> 0x60061398`):** `0x60061398..0x600613a3` calls `0x60054b33(10, 7, 0)` synchronously. Only after it returns does `0x600613b7` send msg `4`, `0x600613ea` call `0x60060829`, and `0x60060f2f` later cut hardware power at `0x60061011 -> 0x47000afc`.
+2. **Firmware update (`0x602d8f8b`, `api_firmup.c`):** `0x602d9059..0x602d906a` calls `0x602d8d33(10, 7, 0)` -> `0x602d8d9d` calls `0x60054b33(10, 7, 0)` synchronously. Only after `0x602d8d33` returns `d0 == 0` (`0x602d9072`) does `0x602d907b..0x602d908b` send msg `3` to `*(u16*)0x60040d82` to start flashing.
+3. **Standby (`0x6143cafc` / `0x6143cb37`, SRAM-relocated to `0x47000937`):** `0x6143cb33..0x6143cb3c` calls `dd f7 41 05 19 f0 48` (`0x4700093c + 0x190541f7 = 0x60054b33(10, 7, 0)`) synchronously. Only after it returns does standby shut down peripherals (`0x6143cb43..0x6143cb9f`) and enter the sleep loop (`0x6143cbb0`).
+- **Exhaustiveness:** Every other non-debug xref to `0x60040cc2` sends only msg `3`, `4`, `5`, `6`, or `10` (`0x600608ce` msg 10; `0x600613ac` msg 4; `0x602d9039` msg 4; `0x6030649d` msg 5; `0x6030654c/5c` msgs 4/3; `0x60bddd68/92` msgs 4/3; `0x60be04bc` msg 5; `0x60c489bd` msg 5; `0x6143cc81` msg 6; `0x613c3a3f..0x613c418c` serial debug shell).
+
+**Conclusion for Proof (b):** Settled. All three senders block in `0x60054b33` until `BCHK_MAIN`'s msg-7 handler at `0x6006119f` finishes and replies at `0x600611f3`. No separate sender-entry stops are needed for standby, full power-off, or firmware update; hooking `0x6006119f` in `BCHK_MAIN` stops charging and runs `0x600607fd` once before any sender can cut power, enter standby, or start flashing.
