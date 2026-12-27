@@ -7,9 +7,10 @@
  *   - NEVER writes any charger register directly (only stock 0x600607fd writes charger registers).
  *   - NEVER changes any stock current, voltage, time, or temperature limit.
  *   - Starts ONLY via L1 0x60060a0c(1). Never calls 0x60060a0c(0) or L2..L5.
- *   - Stops ONLY when CO_OWNER == 1: writes 0xa2715d15 = 1 (Proof (a) Event 3 selector) and
- *     0xa2715d00 = 0, clears CO_OWNER = 0, and lets/calls stock 0x600607fd once -> 0x600600f0
- *     writes 0x3E = 0, 0x14 = 0, 0x15 = 0. Never acts on a charge it didn't start.
+ *   - Stops ONLY when CO_OWNER == 1: writes 0xa2715d15 = 1 (stock stop's Event 3 selector;
+ *     left set until the next stock start clears it via 0x600608f3 — R1) and 0xa2715d00 = 0,
+ *     clears CO_OWNER = 0, and runs stock 0x600607fd once inside usbco_do_stop (R3) ->
+ *     0x600600f0 writes 0x3E = 0, 0x14 = 0, 0x15 = 0. Never acts on a charge it didn't start.
  *   - Refuses to start on any NULL pointer or unknown value.
  *
  * Shares the 4096 B heap block pointed to by E140_USBCHG_STP (0xa2682ce8, magic 'UCHG'),
@@ -27,7 +28,7 @@
 .equ CO_SRC_PROBED,    3459             /* u8: 1 already called 0x60060aa5 once this insertion */
 .equ CO_EVENT_RSN,     3460             /* u8: event reason for next forced log row */
 .equ CO_FORCE_LOG,     3461             /* u8: 1 trigger one extra logger row immediately */
-.equ CO_NEED_CLR_D15,  3462             /* u8: 1 clear 0xa2715d15 = 0 after 0x600607fd */
+.equ CO_RSVD_3462,     3462             /* u8: reserved (CO_CLOSING in R4) */
 .equ CO_LAST_RSN,      3463             /* u8: diagnostic last non-zero start/stop reason */
 .equ CO_CABLE_TICKS,   3464             /* u16: consecutive ticks with cable physically in */
 .equ CO_CHG_TICKS,     3466             /* u16: ticks elapsed since charge start */
@@ -69,7 +70,6 @@
 .equ L_T1,             12               /* get_tim high32 */
 .equ L_EN,             16               /* 0xa2715d1e */
 .equ L_SCR,            20               /* screen classification (0..3) */
-.equ L_FLAGS,          24               /* stop helper flags */
 
 .am33_2
 .text
@@ -120,16 +120,6 @@ usbco_tick_body:
     call E140_BCHK_CMD,[d2,a2],12   /* 0x60061324 */
     call E140_CHG_SM,[d2,d3],12     /* 0x600607fd */
 
-    /* Clear 0xa2715d15 back to 0 once stock SM finished handling our Event-3 stop */
-    cmp  0,a2
-    beq  .Ltb_log
-    movbu (CO_NEED_CLR_D15,a2),d0
-    cmp  0,d0
-    beq  .Ltb_log
-    clr  d0
-    movbu d0,(E140_STOP_D15)
-    movbu d0,(CO_NEED_CLR_D15,a2)
-
 .Ltb_log:
     /* 3. Logger tick (periodic + forced extra row on start/stop) */
     call E140_UC_BODY,[d2,d3,a2,a3],36
@@ -165,7 +155,7 @@ usbco_on_msg7:
     cmp  1,d0
     bne  .Lm7_ret                   /* never act on a charge we didn't start */
     mov  RSN_STOP_MSG7,d0
-    mov  3,d1                       /* bit 0 = run_sm_now (1), bit 1 = set_latch (1) */
+    mov  1,d1                       /* set_latch = 1 (usbco_do_stop always runs 0x600607fd, R3) */
     call usbco_do_stop,[d2,d3,a2,a3],24
     call E140_UC_BODY,[d2,d3,a2,a3],36
 .Lm7_ret:
@@ -205,8 +195,7 @@ usbco_on_pwroff:
     mov  1,d0
     movbu d0,(CO_LATCH,a2)
     movbu d0,(CO_FORCE_LOG,a2)
-    movbu d0,(CO_NEED_CLR_D15,a2)
-    movbu d0,(E140_STOP_D15)        /* Proof (a): Event 3 selector if tick runs before stock start */
+    movbu d0,(E140_STOP_D15)        /* R1: Event 3 selector; left set until next stock start clears it */
     mov  RSN_STOP_PWROFF,d0
     movbu d0,(CO_EVENT_RSN,a2)
     movbu d0,(CO_LAST_RSN,a2)
@@ -253,14 +242,16 @@ usbco_ensure_st:
     ret  [d2,a2],12
 
 /* =========================================================================
- * usbco_do_stop(a2 = ST, d0 = reason, d1 = flags)
- *   flags bit 0 (1): run stock 0x600607fd once immediately and clear 0xa2715d15
- *   flags bit 1 (2): set CO_LATCH = 1 (stay stopped until cable has been out)
- * Acts ONLY when CO_OWNER == 1. Frame [d2,d3,a2,a3],24.
+ * usbco_do_stop(a2 = ST, d0 = reason, d1 = set_latch)
+ *   set_latch != 0: set CO_LATCH = 1 (stay stopped until cable has been out)
+ * Acts ONLY when CO_OWNER == 1.
+ * R1: stores 1 to 0xa2715d15 then 0 to 0xa2715d00; never clears 0xa2715d15.
+ * R3: unconditionally runs stock 0x600607fd once after releasing bus_lock,
+ *     whatever 0xa2715d1e is. Frame [d2,d3,a2,a3],24.
  * ========================================================================= */
 usbco_do_stop:
     mov  d0,d3                      /* d3 = reason */
-    mov  d1,a3                      /* a3 = flags */
+    mov  d1,a3                      /* a3 = set_latch */
     clr  d0
     call E140_BUS_LOCK,[d2],8
     mov  d0,d2                      /* d2 = bus_lock token */
@@ -270,7 +261,7 @@ usbco_do_stop:
     clr  d0
     movbu d0,(CO_OWNER,a2)
     mov  a3,d0
-    btst 2,d0
+    cmp  0,d0
     beq  1f
     mov  1,d0
     movbu d0,(CO_LATCH,a2)
@@ -278,8 +269,7 @@ usbco_do_stop:
     movbu d3,(CO_LAST_RSN,a2)
     mov  1,d0
     movbu d0,(CO_FORCE_LOG,a2)
-    movbu d0,(CO_NEED_CLR_D15,a2)
-    movbu d0,(E140_STOP_D15)        /* Proof (a): 0xa2715d15 = 1 -> Event 3 -> 0x600600f0 */
+    movbu d0,(E140_STOP_D15)        /* R1: 0xa2715d15 = 1 -> Event 3 -> 0x600600f0 (left set) */
     mov  (CO_STOP_CNT,a2),d0
     inc  d0
     mov  d0,(CO_STOP_CNT,a2)
@@ -288,13 +278,7 @@ usbco_do_stop:
     mov  d2,d0
     call E140_BUS_UNLOCK,[d2],8
 
-    mov  a3,d0
-    btst 1,d0
-    beq  .Lds_ret
-    call E140_CHG_SM,[d2,d3],12     /* run 0x600607fd once right now */
-    clr  d0
-    movbu d0,(E140_STOP_D15)
-    movbu d0,(CO_NEED_CLR_D15,a2)
+    call E140_CHG_SM,[d2,d3],12     /* R3: always run 0x600607fd once (outside lock) */
     bra  .Lds_ret
 
 .Lds_not_owner:
@@ -363,12 +347,8 @@ usbco_pre_tick:
     cmp  1,d1
     bne  .Lpt_unplug_unowned
     /* We owned the charge -> stop cleanly (unplug itself clears latch & 0xa2715d04) */
-    mov  (L_EN,sp),d0
-    clr  d1
-    cmp  1,d0
-    beq  1f
-    mov  1,d1                       /* en == 0: run SM immediately so regs zero now */
-1:  mov  RSN_STOP_UNPLUG,d0
+    mov  RSN_STOP_UNPLUG,d0
+    clr  d1                         /* set_latch = 0 */
     call usbco_do_stop,[d2,d3,a2,a3],24
     clr  d0
     movbu d0,(CO_LATCH,a2)
@@ -424,14 +404,6 @@ usbco_pre_tick:
     movbu d0,(CO_LATCH,a2)
     jmp  .Lpt_ret
 1:
-    /* Compute default stop flags: bit 1 = set_latch (2), bit 0 = (en != 1) */
-    mov  2,d1
-    mov  (L_EN,sp),d0
-    cmp  1,d0
-    beq  2f
-    mov  3,d1                       /* en == 0 -> run_sm_now | set_latch */
-2:  mov  d1,(L_FLAGS,sp)
-
     /* Increment charge duration ticks (saturating u16) */
     movhu (CO_CHG_TICKS,a2),d0
     mov  0xffff,d1
@@ -450,7 +422,7 @@ usbco_pre_tick:
     cmp  PAUSE_MAX_TICKS,d0
     bcs  .Low_chk_opt
     mov  RSN_STOP_PAUSED,d0
-    mov  3,d1                       /* run_sm_now=1, set_latch=1 */
+    mov  1,d1                       /* set_latch = 1 */
     call usbco_do_stop,[d2,d3,a2,a3],24
     jmp  .Lpt_ret
 .Low_en_ok:
@@ -583,13 +555,12 @@ usbco_pre_tick:
 .Low_stop_screen:
     /* Decision 8: leaving shooting screen does NOT latch */
     mov  RSN_STOP_SCREEN,d0
-    mov  (L_FLAGS,sp),d1
-    and  1,d1                       /* clear bit 1 (set_latch = 0), preserve run_sm_now */
+    clr  d1                         /* set_latch = 0 */
     call usbco_do_stop,[d2,d3,a2,a3],24
     jmp  .Lpt_ret
 
 .Low_stop_latched:
-    mov  (L_FLAGS,sp),d1
+    mov  1,d1                       /* set_latch = 1 */
     call usbco_do_stop,[d2,d3,a2,a3],24
     jmp  .Lpt_ret
 

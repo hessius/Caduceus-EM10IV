@@ -49,7 +49,6 @@ const CO_LATCH = 3458;
 const CO_SRC_PROBED = 3459;
 const CO_EVENT_RSN = 3460;
 const CO_FORCE_LOG = 3461;
-const CO_NEED_CLR_D15 = 3462;
 const CO_LAST_RSN = 3463;
 const CO_CABLE_TICKS = 3464;
 const CO_CHG_TICKS = 3466;
@@ -114,11 +113,16 @@ const FN_PWROFF_RESUME = 0x60cd6001;
 const FN_BCHK_CMD = 0x60061324;
 const FN_ADC_READ = 0x6005f444;
 
-// Scratch buffer in unused RAM for I2C mock spy (0xa2ae0000: u32 count, u32 read_ret, then [u16 op, u16 reg, u32 val] x 64)
+// Scratch buffer in unused RAM for I2C mock spy:
+//   0xa2ae0000: u32 count
+//   0xa2ae0004: u32 read_ret
+//   0xa2ae0008: [u16 op, u16 reg, u32 val] x 64
+//   0xa2ae0208: u32 read_hook_mode (0=none, 1=clear 0xa2715d1e on next read, 2=call 0x60cd5ffb on next read)
 const SPY_BASE = 0xa2ae0000;
 const SPY_CNT = SPY_BASE;
 const SPY_RET = SPY_BASE + 4;
 const SPY_LOG = SPY_BASE + 8;
+const SPY_HOOK = SPY_BASE + 0x208;
 
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le16 = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v & 0xffff); return b.toString('hex'); };
@@ -149,7 +153,7 @@ for path, flags in [
     open(path, "w").write(json.dumps(spec))
 
 # Mock for 0x60060b88 (ret [d2,d3,a2],28): logs (op, reg, val) into SPY_LOG; returns 0 on writes (d0==1),
-# returns *(u32*)SPY_RET on reads (d0==2).
+# returns *(u32*)SPY_RET on reads (d0==2). If *(u32*)SPY_HOOK == 1 on a read, clears 0xa2715d1e = 0 (one-shot).
 mock_src = """
 .am33_2
 .text
@@ -171,7 +175,13 @@ _start:
     beq  2f
     clr  d0
     ret  [d2,d3,a2],28
-2:  mov  (0xa2ae0004),d0
+2:  mov  (0xa2ae0208),d2
+    cmp  1,d2
+    bne  3f
+    clr  d2
+    mov  d2,(0xa2ae0208)
+    movbu d2,(0xa2715d1e)
+3:  mov  (0xa2ae0004),d0
     ret  [d2,d3,a2],28
 """
 b, _ = B.assemble_asm(mock_src, 0x60060b88, {}, audit=False)
@@ -206,7 +216,8 @@ function wrap(s, name) {
       o.clearSpy();
     },
     setI2cReadRet(v) { o.writeHex(SPY_RET, le32(v)); },
-    clearSpy() { o.writeHex(SPY_CNT, '00'.repeat(4) + o.read(SPY_RET, 4).toString('hex') + '00'.repeat(64 * 8)); },
+    setI2cReadHook(m) { o.writeHex(SPY_HOOK, le32(m)); },
+    clearSpy() { o.writeHex(SPY_CNT, '00'.repeat(4) + o.read(SPY_RET, 4).toString('hex') + '00'.repeat(64 * 8) + '00'.repeat(4)); },
     spyCalls() {
       const cnt = o.u32(SPY_CNT);
       const out = [];
@@ -242,7 +253,6 @@ function wrap(s, name) {
         srcProbed: o.u8(p + CO_SRC_PROBED),
         eventRsn: o.u8(p + CO_EVENT_RSN),
         forceLog: o.u8(p + CO_FORCE_LOG),
-        needClrD15: o.u8(p + CO_NEED_CLR_D15),
         lastRsn: o.u8(p + CO_LAST_RSN),
         cableTicks: o.u16(p + CO_CABLE_TICKS),
         chgTicks: o.u16(p + CO_CHG_TICKS),
@@ -269,7 +279,7 @@ function assertStoppedZeroWrites(o, label, wantRsn, wantLatch) {
   assert.equal(st.lastRsn, wantRsn, `${label}: expected lastRsn=${h(wantRsn)}, got ${h(st.lastRsn)}`);
   assert.equal(st.latch, wantLatch, `${label}: expected latch=${wantLatch}, got ${st.latch}`);
   assert.equal(o.u8(PERM_ADDR), 0, `${label}: 0xa2715d00 must be 0`);
-  assert.equal(o.u8(STOP_D15), 0, `${label}: 0xa2715d15 cleared back to 0`);
+  assert.equal(o.u8(STOP_D15), 1, `${label}: R1 leaves 0xa2715d15 == 1 until next stock start clears it`);
   assert.equal(o.u16(SM_STATE), 1, `${label}: SM returned to state 1`);
   assert.equal(o.u16(SM_SUB), 0, `${label}: SM sub returned to 0`);
   assert.equal(o.u16(CHG_STATE), 2, `${label}: 0xa2715d02 == 2 (idle)`);
@@ -648,7 +658,22 @@ async function testFullDecision11(editsPath, label) {
   o.tick(); // tick 30 -> STOP + immediate 0x600607fd!
   assertStoppedZeroWrites(o, 'B13 paused 30 ticks', RSN.PAUSED, 1);
 
-  console.log(`[PASS] 4. Stop conditions (${label}): all 15 Decision 6 & 8 stops zero 0x3E/0x14/0x15 in 1 SM call with exact reasons & latch rules (emulator-only)`);
+  // B14 (R3). Stop when 0xa2715d1e flips 1 -> 0 between controller check and tick_body SM call!
+  startIntoCharging();
+  o.clearSpy();
+  o.setI2cReadRet(0xffff);
+  o.setI2cReadHook(1); // clears 0xa2715d1e = 0 during 0x60060b88(2, 0x39) read!
+  o.call(FN_TICK, 'frame=0x00/4,limit=5000000');
+  assert.equal(o.u8(EN_VAL), 0, 'B14: mock flipped 0xa2715d1e from 1 -> 0 mid-tick');
+  assertStoppedZeroWrites(o, 'B14 R3 en 1->0 mid-tick', RSN.UNREAD, 1);
+  // Confirm next stock start from state 1 clears 0xa2715d15 back to 0 via 0x600608f3 (R1)!
+  startIntoCharging();
+  o.writeHex(STOP_D15, '01');
+  o.writeHex(SM_STATE, le16(1)); o.writeHex(SM_SUB, le16(0)); o.writeHex(CHG_STATE, le16(2));
+  o.tick();
+  assert.equal(o.u8(STOP_D15), 0, 'B14/R1: stock start (State 1->2 -> 0x600608f3) clears 0xa2715d15 to 0');
+
+  console.log(`[PASS] 4. Stop conditions (${label}): all 16 stops (incl. R3 en 1->0 mid-tick & R1 d15) zero 0x3E/0x14/0x15 in 1 SM call (emulator-only)`);
 
   // --- C. BCHK MESSAGE 7 WHILE CHARGING (Decision 4 + Proof (b)) ---
   startIntoCharging();
