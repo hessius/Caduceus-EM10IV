@@ -49,6 +49,7 @@ const CO_LATCH = 3458;
 const CO_SRC_PROBED = 3459;
 const CO_EVENT_RSN = 3460;
 const CO_FORCE_LOG = 3461;
+const CO_CLOSING = 3462;
 const CO_LAST_RSN = 3463;
 const CO_CABLE_TICKS = 3464;
 const CO_CHG_TICKS = 3466;
@@ -89,6 +90,7 @@ const KEY_GRP0 = 0xa272bd40;        // bit 3 (0x08): 1 = no cable, 0 = cable pre
 const PERM_ADDR = 0xa2715d00;
 const CHG_STATE = 0xa2715d02;
 const SRC_TYPE = 0xa2715d04;
+const TEMP_ADC = 0xa2715ccc;        // battery NTC ADC read by 0x6005fc1c (51..142 = normal temp)
 const TEMP_VAL = 0xa2715d06;
 const STOP_D15 = 0xa2715d15;
 const EN_VAL = 0xa2715d1e;
@@ -108,29 +110,41 @@ const FN_KEY_STATE = 0x60116927;
 const FN_PHY_PROBE = 0x60023710;
 const FN_GPIO_READ = 0x60021ffe;
 const FN_CHG_I2C = 0x60060b88;
+const FN_CHG_START = 0x60060a0c;
 const FN_TICK = 0x60061426;
 const FN_MSG7_GATE = 0x600613fa;
 const FN_PWROFF = 0x60cd5ffb;
 const FN_PWROFF_RESUME = 0x60cd6001;
 const FN_BCHK_CMD = 0x60061324;
 const FN_ADC_READ = 0x6005f444;
+const FN_FOPEN = 0x60634d6b;
 
-// Scratch buffer in unused RAM for I2C mock spy:
-//   0xa2ae0000: u32 count
-//   0xa2ae0004: u32 read_ret
+// Scratch buffer in unused RAM for I2C/fopen/pwroff mock spies:
+//   0xa2ae0000: u32 i2c_count
+//   0xa2ae0004: u32 i2c_read_ret
 //   0xa2ae0008: [u16 op, u16 reg, u32 val] x 64
-//   0xa2ae0208: u32 read_hook_mode (0=none, 1=clear 0xa2715d1e on next read, 2=call 0x60cd5ffb on next read)
+//   0xa2ae0208: u32 i2c_read_hook (0=none, 1=clear 0xa2715d1e, 2=call usbco_on_pwroff)
+//   0xa2ae0210: u32 fopen_count
+//   0xa2ae0214: u32 fopen_pwroff_arm (1=call usbco_on_pwroff on next fopen, one-shot)
+//   0xa2ae0218: u32 usbco_on_pwroff_addr (populated per build)
+//   0xa2ae0300: fopen spy code
+//   0xa2ae0380: phy probe + pwroff stub code
 const SPY_BASE = 0xa2ae0000;
 const SPY_CNT = SPY_BASE;
 const SPY_RET = SPY_BASE + 4;
 const SPY_LOG = SPY_BASE + 8;
 const SPY_HOOK = SPY_BASE + 0x208;
+const FOPEN_CNT = SPY_BASE + 0x210;
+const FOPEN_ARM = SPY_BASE + 0x214;
+const PWROFF_FN_SLOT = SPY_BASE + 0x218;
+const FOPEN_SPY_CODE = SPY_BASE + 0x300;
+const PHY_PWROFF_CODE = SPY_BASE + 0x380;
 
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le16 = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v & 0xffff); return b.toString('hex'); };
 const le32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b.toString('hex'); };
 
-let I2C_MOCK_HEX = '';
+const MOCKS = {};
 
 function buildEditsAndMock() {
   const py = `
@@ -143,9 +157,9 @@ dec = by_kind[0x100]["dec"]
 V052 = ["sharp_off", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "border", "exif_name",
         "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look",
         "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "lv_bloom", "crash_log", "panapring"]
-for path, flags in [
-    (${JSON.stringify(EDITS_B)}, V052 + ["usb_charge_log", "usb_charge_on"]),
-    (${JSON.stringify(EDITS_AB)}, V052 + ["usb_live", "usb_charge_log", "usb_charge_on"]),
+for tag, path, flags in [
+    ("B-only", ${JSON.stringify(EDITS_B)}, V052 + ["usb_charge_log", "usb_charge_on"]),
+    ("A+B", ${JSON.stringify(EDITS_AB)}, V052 + ["usb_live", "usb_charge_log", "usb_charge_on"]),
 ]:
     extra = [B.RELEASE_FLAG_MODULES[f] for f in flags]
     spec, _, _ = B.build_release_spec(cfg, by_kind, "usbco-emu", "art_filter", "0.5", "full-ux", extra, "v2")
@@ -153,10 +167,17 @@ for path, flags in [
     sec1 = B.sec1_ext_end_for(cfg, spec["modules"])
     B.audit_edits_against_tails(cfg, dec, spec["edits"], B.cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6, sec1_ext_end=sec1)
     open(path, "w").write(json.dumps(spec))
+    co_edit = [e for e in spec["edits"] if "feature_usb_charge_on: Part B" in e.get("why", "")][0]
+    co_at = int(co_edit["addr"], 16)
+    mod = B.load_patch_module("feature_usb_charge_on")
+    svc = cfg["services"]
+    syms = {**mod.SYMS, "E140_MALLOC": svc["malloc"], "E140_FOPEN": svc["fopen"], "E140_FCLOSE": svc["fclose"],
+            "E140_UC_BODY": 0x60211000, "E140_UC_DEV_STATE": 0x60211000}
+    _, out = B.assemble_asm((mod.HERE / "usbco.s").read_text(), co_at, syms, audit=False)
+    po = out["usbco_on_pwroff"]
+    msym = {"E140_ON_PWROFF": po}
 
-# Mock for 0x60060b88 (ret [d2,d3,a2],28): logs (op, reg, val) into SPY_LOG; returns 0 on writes (d0==1),
-# returns *(u32*)SPY_RET on reads (d0==2). If *(u32*)SPY_HOOK == 1 on a read, clears 0xa2715d1e = 0 (one-shot).
-mock_src = """
+    mock_src = """
 .am33_2
 .text
 .global _start
@@ -183,17 +204,73 @@ _start:
     clr  d2
     mov  d2,(0xa2ae0208)
     movbu d2,(0xa2715d1e)
-3:  mov  (0xa2ae0004),d0
+    bra  4f
+3:  cmp  2,d2
+    bne  4f
+    clr  d2
+    mov  d2,(0xa2ae0208)
+    mov  (0xa2682ce8),a0
+    call E140_ON_PWROFF,[d2,d3,a2,a3],24
+4:  mov  (0xa2ae0004),d0
     ret  [d2,d3,a2],28
 """
-b, _ = B.assemble_asm(mock_src, 0x60060b88, {}, audit=False)
-print("MOCK", b.hex())
+    mb, _ = B.assemble_asm(mock_src, 0x60060b88, msym, audit=False)
+
+    fopen_jmp, _ = B.assemble_asm(".am33_2\\n.text\\n.global _start\\n_start:\\n jmp E140_FOPEN_SPY\\n", 0x60634d6b, {"E140_FOPEN_SPY": 0xa2ae0300}, audit=False)
+    fopen_spy_src = """
+.am33_2
+.text
+.global _start
+_start:
+    add  -12,sp
+    mov  a0,(4,sp)
+    mov  a1,(8,sp)
+    mov  (0xa2ae0210),d0
+    inc  d0
+    mov  d0,(0xa2ae0210)
+    mov  (0xa2ae0214),d0
+    cmp  1,d0
+    bne  1f
+    clr  d0
+    mov  d0,(0xa2ae0214)
+    mov  (0xa2682ce8),a0
+    call E140_ON_PWROFF,[d2,d3,a2,a3],24
+1:  mov  (4,sp),a0
+    mov  (8,sp),a1
+    add  12,sp
+    clr  d0
+    call E140_FOPEN_INNER,[d2,d3,a2,a3],44
+    ret  [],4
+"""
+    fs_b, _ = B.assemble_asm(fopen_spy_src, 0xa2ae0300, {**msym, "E140_FOPEN_INNER": 0x60636107}, audit=False)
+
+    phy_jmp, _ = B.assemble_asm(".am33_2\\n.text\\n.global _start\\n_start:\\n jmp E140_PHY_SPY\\n", 0x60023710, {"E140_PHY_SPY": 0xa2ae0380}, audit=False)
+    phy_spy_src = """
+.am33_2
+.text
+.global _start
+_start:
+    mov  (0xa2682ce8),a0
+    call E140_ON_PWROFF,[d2,d3,a2,a3],24
+    mov  3,d0
+    ret  [d2,d3,a2],16
+"""
+    ps_b, _ = B.assemble_asm(phy_spy_src, 0xa2ae0380, msym, audit=False)
+    print("MOCKJSON", tag, json.dumps({
+        "i2c": mb.hex(), "fopenJmp": fopen_jmp.hex(), "fopenSpy": fs_b.hex(),
+        "phyJmp": phy_jmp.hex(), "phySpy": ps_b.hex(),
+    }))
 `;
   const r = spawnSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, `build failed: ${r.stderr}\n${r.stdout}`);
-  const m = r.stdout.match(/MOCK ([0-9a-f]+)/);
-  assert.ok(m, `no mock hex in output: ${r.stdout}`);
-  I2C_MOCK_HEX = m[1];
+  for (const line of r.stdout.trim().split(/\r?\n/)) {
+    if (line.startsWith('MOCKJSON ')) {
+      const sp1 = line.indexOf(' ', 9);
+      const tag = line.slice(9, sp1);
+      MOCKS[tag] = JSON.parse(line.slice(sp1 + 1));
+    }
+  }
+  assert.ok(MOCKS['B-only'] && MOCKS['A+B'], `missing MOCKS: ${r.stdout}`);
 }
 
 function wrap(s, name) {
@@ -209,14 +286,22 @@ function wrap(s, name) {
       const q = o.ok(tok);
       return { d0: parseInt(q.d0, 16), regs: q.regs };
     },
-    installMocks() {
-      o.writeHex(FN_CHG_I2C, I2C_MOCK_HEX);
+    installMocks(tag = 'B-only') {
+      const m = MOCKS[tag];
+      o.writeHex(FN_CHG_I2C, m.i2c);
       o.writeHex(FN_GPIO_READ, '8001df8014');       // mov 1,d0; ret [d2],20
       o.writeHex(FN_BCHK_CMD, '00dfa00c');          // clr d0; ret [d2,a2],12 (avoid real ADC/temp overwrite during controlled tests)
       o.writeHex(FN_ADC_READ, '2c5603dff03c');      // mov 0x356,d0; ret [d2,d3,a2,a3],60 (deterministic vbat=0356)
+      o.writeHex(FOPEN_SPY_CODE, m.fopenSpy);
+      o.writeHex(FN_FOPEN, m.fopenJmp);
+      o.writeHex(PHY_PWROFF_CODE, m.phySpy);
+      o.writeHex(FOPEN_CNT, le32(0));
+      o.writeHex(FOPEN_ARM, le32(0));
       o.setI2cReadRet(0x1000);                      // Control0 = 0x1000 (readable, bit 7 = 0 timeout enabled)
       o.clearSpy();
     },
+    fopenCount() { return o.u32(FOPEN_CNT); },
+    armFopenPwroff() { o.writeHex(FOPEN_ARM, le32(1)); },
     setI2cReadRet(v) { o.writeHex(SPY_RET, le32(v)); },
     setI2cReadHook(m) { o.writeHex(SPY_HOOK, le32(m)); },
     clearSpy() { o.writeHex(SPY_CNT, '00'.repeat(4) + o.read(SPY_RET, 4).toString('hex') + '00'.repeat(64 * 8) + '00'.repeat(4)); },
@@ -230,6 +315,7 @@ function wrap(s, name) {
       return out;
     },
     spyWrites() { return o.spyCalls().filter((c) => c.op === 1); },
+    spyReads() { return o.spyCalls().filter((c) => c.op === 2); },
     setCable(plugged) {
       const b = o.u8(KEY_GRP0);
       const nb = plugged ? (b & ~0x08) : (b | 0x08);
@@ -255,6 +341,7 @@ function wrap(s, name) {
         srcProbed: o.u8(p + CO_SRC_PROBED),
         eventRsn: o.u8(p + CO_EVENT_RSN),
         forceLog: o.u8(p + CO_FORCE_LOG),
+        closing: o.u8(p + CO_CLOSING),
         lastRsn: o.u8(p + CO_LAST_RSN),
         cableTicks: o.u16(p + CO_CABLE_TICKS),
         chgTicks: o.u16(p + CO_CHG_TICKS),
@@ -365,7 +452,7 @@ async function testFullDecision11(editsPath, label) {
   });
   const o = wrap(s, `d11_${label}`);
   firstAppEvent(s);
-  o.installMocks();
+  o.installMocks(label);
 
   // Save clean stock pointers so we can perturb & restore them cleanly
   const mgr = o.u32(SUBAPP_MGR);
@@ -399,13 +486,16 @@ async function testFullDecision11(editsPath, label) {
     o.writeHex(MOVIE_STATE, le32(0));
     o.writeHex(HEAT_STATE, le16(0));
     o.writeHex(BAT_LVL, le16(60));
+    o.writeHex(TEMP_ADC, '5a');
     o.writeHex(TEMP_VAL, '5a');
     o.writeHex(EN_VAL, '01');
     o.setI2cReadRet(0x1000);
     o.setCable(false);
-    o.tick(); // unplug tick clears latch, cableTicks, srcProbed, and 0xa2715d04
+    o.tick(); // unplug tick clears closing/latch/cableTicks/srcProbed; if closing was 1, leaves stock RAM alone
+    if (o.u16(SRC_TYPE) !== 0) o.tick(); // second unplug tick (closing==0) clears 0xa2715d04=0
     assert.equal(o.u16(SRC_TYPE), 0, 'unplug clears 0xa2715d04 to 0');
     assert.equal(o.st().latch, 0, 'unplug clears CO_LATCH');
+    assert.equal(o.st().closing, 0, 'unplug clears CO_CLOSING');
     if (cableIn) {
       o.setCable(true);
       o.writeHex(SRC_TYPE, le16(4));
@@ -748,41 +838,152 @@ async function testFullDecision11(editsPath, label) {
 
   console.log(`[PASS] 4. Stop conditions (${label}): all 16 stops (incl. R3 en 1->0 mid-tick & R1 d15) zero 0x3E/0x14/0x15 in 1 SM call (emulator-only)`);
 
-  // --- C. BCHK MESSAGE 7 WHILE CHARGING (Decision 4 + Proof (b)) ---
+  // --- C. BCHK MESSAGE 7 (Decision 4 + R4 latch-when-unowned + R5 zero card/I2C reads) ---
   startIntoCharging();
   o.clearSpy();
-  // Call 0x600613fa with d0=0 (exact path from 0x600611a0 on msg 7!)
+  const fopenBeforeM7 = o.fopenCount();
+  // Call msg7 gate with d0=0 (exact path from 0x600611a0 on msg 7!)
   o.call(FN_MSG7_GATE, 'd0=0,limit=5000000');
   assert.equal(o.u8(EN_VAL), 0, 'C: msg 7 cleared 0xa2715d1e = 0');
   assertStoppedZeroWrites(o, 'C msg 7', RSN.MSG7, 1);
-  // Confirm msg 6 (d0=1) restores 0xa2715d1e = 1 cleanly
+  assert.equal(o.spyReads().length, 0, 'C/R5: msg 7 handler did ZERO charger I2C reads');
+  assert.equal(o.fopenCount(), fopenBeforeM7, 'C/R5: msg 7 handler did ZERO card file opens');
+  assert.equal(o.st().forceLog, 1, 'C/R5: forced msg7 log row preserved for a later tick');
+  assert.equal(o.st().eventRsn, RSN.MSG7, 'C/R5: eventRsn == RSN_STOP_MSG7 preserved');
+  // Confirm msg 6 (d0=1) restores 0xa2715d1e = 1 cleanly, and a later tick logs the deferred msg 7 row
   o.call(FN_MSG7_GATE, 'd0=1');
   assert.equal(o.u8(EN_VAL), 1, 'C: msg 6 restored 0xa2715d1e = 1');
-  console.log(`[PASS] 5. BCHK message 7 (${label}): stops owned charge, calls 0x600607fd (0x3E/0x14/0x15=0), clears en=0 before returning (emulator-only)`);
+  o.tick();
+  assert.equal(o.st().forceLog, 0, 'C/R5: later tick flushed deferred msg7 forced row');
+  // R4: msg 7 sets CO_LATCH = 1 even when NOT owner, with zero I2C or file calls
+  resetClean(true);
+  assert.equal(o.st().owner, 0);
+  assert.equal(o.st().latch, 0);
+  o.clearSpy();
+  const fopenBeforeM7u = o.fopenCount();
+  o.call(FN_MSG7_GATE, 'd0=0,limit=5000000');
+  assert.equal(o.st().latch, 1, 'C/R4: msg 7 sets CO_LATCH = 1 even when not owner');
+  assert.equal(o.spyCalls().length, 0, 'C/R5: unowned msg 7 does zero I2C calls');
+  assert.equal(o.fopenCount(), fopenBeforeM7u, 'C/R5: unowned msg 7 does zero card opens');
+  o.call(FN_MSG7_GATE, 'd0=1');
+  console.log(`[PASS] 5. BCHK message 7 (${label}): R4 latch when unowned, R5 zero card/I2C reads, deferred row logged later (emulator-only)`);
 
-  // --- D. POWER-OFF WITH CABLE IN HANDOVER @ 0x60cd5ffb (Decision 5) ---
+  // --- D. POWER-OFF WITH CABLE IN HANDOVER @ 0x60cd5ffb (Decision 5 + R4 + R5) ---
+  // D1. Hand-over WITH a tick in between, then real stock 0x60060a0c(1) charge must keep running!
   startIntoCharging();
   o.clearSpy();
+  const fopenBeforeD1 = o.fopenCount();
   const qPo = o.ok(`call:${h(FN_PWROFF)}:frame=0x00/4,stop=${h(FN_PWROFF_RESUME)}`);
-  assert.equal(parseInt(qPo.regs.pc, 16), FN_PWROFF_RESUME, 'D: 0x60cd5ffb resumed stock');
-  assert.equal(o.st().owner, 0, 'D: owner cleared at 0x60cd5ffb');
-  assert.equal(o.st().latch, 1, 'D: latch set at 0x60cd5ffb');
-  assert.equal(o.st().lastRsn, RSN.PWROFF, 'D: lastRsn == PWROFF');
-  assert.equal(o.u8(PERM_ADDR), 0, 'D: 0xa2715d00 cleared without waiting');
-  assert.equal(o.u8(STOP_D15), 1, 'D: 0xa2715d15 armed for next SM tick');
-  assert.equal(o.spyWrites().length, 0, 'D: 0x60cd5ffb did NOT call 0x600607fd or wait on CA_MAIN');
-  // Next tick runs stock SM -> zeroes 0x3E/0x14/0x15 and clears d15
+  assert.equal(parseInt(qPo.regs.pc, 16), FN_PWROFF_RESUME, 'D1: 0x60cd5ffb resumed stock');
+  assert.equal(o.st().closing, 1, 'D1/R4: CO_CLOSING set at 0x60cd5ffb');
+  assert.equal(o.st().owner, 0, 'D1: owner cleared at 0x60cd5ffb');
+  assert.equal(o.st().latch, 1, 'D1: latch set at 0x60cd5ffb');
+  assert.equal(o.st().lastRsn, RSN.PWROFF, 'D1: lastRsn == PWROFF');
+  assert.equal(o.u8(PERM_ADDR), 0, 'D1: 0xa2715d00 cleared without waiting');
+  assert.equal(o.u8(STOP_D15), 1, 'D1: 0xa2715d15 = 1 armed');
+  assert.equal(o.spyWrites().length, 0, 'D1: 0x60cd5ffb did NOT call 0x600607fd or wait on CA_MAIN');
+  // In-between tick: stock SM zeroes 0x3E/0x14/0x15, d15 stays 1, logger does NOT open card while closing (R5)!
   o.tick();
-  assertStoppedZeroWrites(o, 'D post-pwroff tick', RSN.PWROFF, 1);
-  // Stock SubAppStateCharge then starts its own charge (0xa2715d00 = 1, owner == 0)
-  o.writeHex(PERM_ADDR, '01');
-  o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
+  assertStoppedZeroWrites(o, 'D1 in-between tick', RSN.PWROFF, 1);
+  assert.equal(o.fopenCount(), fopenBeforeD1, 'D1/R5: logger did NOT open card while CO_CLOSING == 1');
+  // Stock SubAppStateCharge starts its own charge via real 0x60060a0c(1)
+  o.setI2cReadRet(0x1010); // reg 0x3A bit 4=1 (in CC charge) & low byte >= 4 (not full)
   o.writeHex(mgr + 80, le32(5)); // SubAppStateMisc / Charge
-  o.tick();
-  assert.equal(o.u8(PERM_ADDR), 1, 'D: controller does NOT touch stock off-charge after handover');
+  o.call(FN_CHG_START, 'd0=1,frame=0x80/20');
+  assert.equal(o.u8(PERM_ADDR), 1, 'D1: stock 0x60060a0c(1) set perm=1');
+  for (let i = 0; i < 4; i++) o.tick();
+  assert.equal(o.u8(PERM_ADDR), 1, 'D1: stock off-charge kept running after in-between tick');
+  assert.equal(o.u8(STOP_D15), 0, 'D1/R4: stock start (State 1->2 -> 0x600608f3) cleared 0xa2715d15 = 0');
+  assert.equal(o.u16(SM_STATE), 5, 'D1: stock SM reached active charging state 5');
+  assert.equal(o.u16(CHG_STATE), 3, 'D1: stock charge state == 3 (charging)');
+  assert.ok(o.spyWrites().some((w) => w.reg === 0x14 && w.val === 800), 'D1: stock SM actively writing 800 mA to 0x14');
   assert.equal(o.st().owner, 0);
-  o.writeHex(PERM_ADDR, '00'); // end simulated stock off-charge before next test
-  console.log(`[PASS] 6. Power-off handover (${label}): 0x60cd5ffb clears owner & 0xa2715d00 without wait; subsequent stock charge untouched (emulator-only)`);
+  assert.equal(o.st().closing, 1, 'D1/R4: CO_CLOSING still 1 until unplug');
+  assert.equal(o.fopenCount(), fopenBeforeD1, 'D1/R5: zero card opens during stock off-charge while closing');
+  o.setI2cReadRet(0x1000);
+  o.writeHex(PERM_ADDR, '00');
+
+  // D2. Hand-over WITHOUT a tick in between: 0xa2715d15 == 1 stays set while stock 0x60060a0c(1) resumes immediately!
+  startIntoCharging();
+  o.clearSpy();
+  const fopenBeforeD2 = o.fopenCount();
+  o.ok(`call:${h(FN_PWROFF)}:frame=0x00/4,stop=${h(FN_PWROFF_RESUME)}`);
+  assert.equal(o.st().closing, 1);
+  assert.equal(o.u8(PERM_ADDR), 0);
+  assert.equal(o.u8(STOP_D15), 1);
+  // Immediately (NO tick in between!) stock starts its own charge via real 0x60060a0c(1)
+  o.setI2cReadRet(0x1010);
+  o.writeHex(mgr + 80, le32(5));
+  o.call(FN_CHG_START, 'd0=1,frame=0x80/20');
+  assert.equal(o.u8(PERM_ADDR), 1);
+  assert.equal(o.u8(STOP_D15), 1, 'D2: 0xa2715d15 is still 1 with no tick in between');
+  for (let i = 0; i < 4; i++) {
+    o.tick();
+    assert.equal(o.u8(PERM_ADDR), 1, `D2: stock charge kept running on tick ${i + 1}`);
+    assert.equal(o.u16(SM_STATE), 5, `D2: SM stayed in active charging state 5 on tick ${i + 1}`);
+    assert.equal(o.u16(CHG_STATE), 3, `D2: chg state stayed 3 on tick ${i + 1}`);
+    assert.ok(o.spyWrites().some((w) => w.reg === 0x14 && w.val === 800), `D2: stock SM kept writing 800 mA on tick ${i + 1}`);
+  }
+  assert.equal(o.fopenCount(), fopenBeforeD2, 'D2/R5: zero card opens while closing');
+  o.setI2cReadRet(0x1000);
+  o.writeHex(PERM_ADDR, '00');
+
+  // D3. R4: 0x60cd5ffb sets CO_CLOSING even when NOT owner; no stock RAM written while closing; only unplug clears it
+  resetClean(true);
+  assert.equal(o.st().owner, 0);
+  o.ok(`call:${h(FN_PWROFF)}:frame=0x00/4,stop=${h(FN_PWROFF_RESUME)}`);
+  assert.equal(o.st().closing, 1, 'D3/R4: CO_CLOSING set even when owner == 0');
+  const fopenBeforeD3 = o.fopenCount();
+  o.writeHex(SRC_TYPE, le16(4));
+  o.writeHex(PHY_CACHE_FLG, '01');
+  for (let i = 0; i < 5; i++) o.tick();
+  assert.equal(o.st().owner, 0, 'D3/R4: refuses to start while closing');
+  assert.equal(o.u8(PERM_ADDR), 0);
+  assert.equal(o.st().closing, 1, 'D3/R4: closing stays 1 while cable in');
+  assert.equal(o.fopenCount(), fopenBeforeD3, 'D3/R5: zero card opens while closing');
+  // Unplug clears closing WITHOUT writing 0xa2715d04 or 0x623392a8 on the closing tick
+  o.setCable(false);
+  o.tick();
+  assert.equal(o.st().closing, 0, 'D3/R4: unplug cleared CO_CLOSING');
+  assert.equal(o.u16(SRC_TYPE), 4, 'D3/R4: 0xa2715d04 was NOT written while closing was set');
+  assert.equal(o.u8(PHY_CACHE_FLG), 1, 'D3/R4: 0x623392a8 was NOT written while closing was set');
+
+  // D4. R4: power-off (0x60cd5ffb / usbco_on_pwroff) arriving DURING EACH slow start check!
+  // D4a: During slow start check 1: fopen (EM10MOD/USBCHG.ON opt-in probe)
+  resetClean(true);
+  o.tick(); o.tick(); // cableTicks = 2
+  o.writeHex(p + CO_OPTIN, '00'); // re-arm one-shot opt-in fopen
+  o.armFopenPwroff(); // triggers usbco_on_pwroff mid-fopen!
+  o.tick(); // tick 3: fopen runs, power-off arrives during fopen -> MUST NOT start!
+  assert.equal(o.st().closing, 1, 'D4a: power-off during fopen set CO_CLOSING=1');
+  assert.equal(o.st().owner, 0, 'D4a: power-off during fopen aborted start');
+  assert.equal(o.u8(PERM_ADDR), 0);
+
+  // D4b: During slow start check 2: 0x60060aa5 / 0x60023710 (fresh source-type PHY probe)
+  resetClean(false);
+  o.setCable(true);
+  o.writeHex(SRC_TYPE, le16(0));
+  o.writeHex(PHY_CACHE_FLG, '00');
+  o.tick(); o.tick(); // cableTicks = 2
+  o.writeHex(FN_PHY_PROBE, MOCKS[label].phyJmp); // calls usbco_on_pwroff mid-probe then returns 3 (src=4)!
+  o.tick(); // tick 3: 0x60060aa5 runs, power-off arrives during probe -> MUST NOT start!
+  assert.equal(o.u16(SRC_TYPE), 4, 'D4b: 0x60060aa5 completed and wrote src=4');
+  assert.equal(o.st().closing, 1, 'D4b: power-off during 0x60060aa5 set CO_CLOSING=1');
+  assert.equal(o.st().owner, 0, 'D4b: power-off during 0x60060aa5 aborted start');
+  assert.equal(o.u8(PERM_ADDR), 0);
+
+  // D4c: During slow start check 3: 0x60060b88(2, 0x39, 19) (charger readability I2C check)
+  resetClean(true);
+  o.tick(); o.tick(); // cableTicks = 2
+  o.clearSpy();
+  o.setI2cReadRet(0x1000);
+  o.setI2cReadHook(2); // calls usbco_on_pwroff mid-I2C-read right before locked commit!
+  o.call(FN_TICK, 'frame=0x00/4,limit=5000000'); // tick 3: locked re-read catches CO_CLOSING=1 -> MUST NOT start!
+  assert.equal(o.st().closing, 1, 'D4c: power-off during 0x60060b88 set CO_CLOSING=1');
+  assert.equal(o.st().owner, 0, 'D4c: locked re-read caught CO_CLOSING=1 and aborted start');
+  assert.equal(o.u8(PERM_ADDR), 0);
+
+  console.log(`[PASS] 6. Power-off handover & R4/R5 (${label}): with/without tick in between, closing when unowned, zero card opens, & power-off during all 3 slow start checks (emulator-only)`);
 
   // --- E. UNOWNED STOCK CHARGE MUST BE LEFT COMPLETELY ALONE (Decision 11) ---
   resetClean(true);

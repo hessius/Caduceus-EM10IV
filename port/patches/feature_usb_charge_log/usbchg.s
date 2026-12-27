@@ -74,6 +74,7 @@
 .equ CO_OWNER,     3456             /* shared heap block offsets owned by feature_usb_charge_on */
 .equ CO_EVENT_RSN, 3460
 .equ CO_FORCE_LOG, 3461
+.equ CO_CLOSING,   3462
 .endif
 
 /* uc_body stack locals */
@@ -378,9 +379,16 @@ uc_maybe_flush:
     bne  uc_ret
 
     /* Re-check live MEDIA_STATUS + DevLink card-mount safety BEFORE touching the SD card */
+.if ENABLE_CHARGE_ON
+    /* R5: while closing is set, never open the card file (keep rows buffered in RAM) */
+    movbu (CO_CLOSING,a2),d0
+    cmp  0,d0
+    bne  uc_skip_write
+.endif
     call uc_dev_state,[d2],8
     cmp  0,d0
     beq  uc_safe_write
+uc_skip_write:
     mov  (H_SKIP_WR,a2),d0
     inc  d0
     mov  d0,(H_SKIP_WR,a2)

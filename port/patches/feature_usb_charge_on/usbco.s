@@ -28,7 +28,7 @@
 .equ CO_SRC_PROBED,    3459             /* u8: 1 already called 0x60060aa5 once this insertion */
 .equ CO_EVENT_RSN,     3460             /* u8: event reason for next forced log row */
 .equ CO_FORCE_LOG,     3461             /* u8: 1 trigger one extra logger row immediately */
-.equ CO_RSVD_3462,     3462             /* u8: reserved (CO_CLOSING in R4) */
+.equ CO_CLOSING,       3462             /* u8: R4 1 once 0x60cd5ffb ran; cleared ONLY on unplug */
 .equ CO_LAST_RSN,      3463             /* u8: diagnostic last non-zero start/stop reason */
 .equ CO_CABLE_TICKS,   3464             /* u16: consecutive ticks with cable physically in */
 .equ CO_CHG_TICKS,     3466             /* u16: per-start ticks (for 40-tick state-1 NTC grace; reset each start) */
@@ -153,21 +153,30 @@ usbco_on_msg7:
     mov  (H_MAGIC,a2),d0
     cmp  ST_MAGIC,d0
     bne  .Lm7_ret
-    movbu (CO_OWNER,a2),d0
-    cmp  1,d0
+    /* R4: message 7 sets CO_LATCH = 1 even when not owner (atomic with owner check) */
+    clr  d0
+    call E140_BUS_LOCK,[d2],8
+    mov  d0,d2
+    mov  1,d0
+    movbu d0,(CO_LATCH,a2)
+    movbu (CO_OWNER,a2),d3
+    mov  d2,d0
+    call E140_BUS_UNLOCK,[d2],8
+    cmp  1,d3
     bne  .Lm7_ret                   /* never act on a charge we didn't start */
     mov  RSN_STOP_MSG7,d0
     mov  1,d1                       /* set_latch = 1 (usbco_do_stop always runs 0x600607fd, R3) */
     call usbco_do_stop,[d2,d3,a2,a3],24
-    call E140_UC_BODY,[d2,d3,a2,a3],36
+    /* R5: no uc_body / card / charger reads in msg 7 handler; forced row stays armed for a later tick */
 .Lm7_ret:
     ret  [d2,d3,a2,a3],36
 
 /* =========================================================================
  * Entry 3: usbco_pwroff_cable (from Section 6 @ 0x60cd5ffb, CA_MAIN).
- * Decision 5: power-off with cable in (sends no msg 7). If owner, clear
- * 0xa2715d00 (with 0xa2715d15 = 1) and clear owner WITHOUT waiting, then
- * run stock 0x60cd5ffb so stock starts its own off-charge.
+ * Decision 5 & R4: power-off with cable in (sends no msg 7). ALWAYS sets
+ * CO_CLOSING = 1 under bus_lock(0), even when not owner. If owner, clears
+ * CO_OWNER = 0, sets CO_LATCH = 1, stores 1 to 0xa2715d15 then 0 to
+ * 0xa2715d00 WITHOUT waiting, then runs stock 0x60cd5ffb.
  * ========================================================================= */
 usbco_pwroff_cable:
     mov  (E140_USBCHG_STP),a0
@@ -175,9 +184,6 @@ usbco_pwroff_cable:
     beq  .Lpo_stock
     mov  (H_MAGIC,a0),d0
     cmp  ST_MAGIC,d0
-    bne  .Lpo_stock
-    movbu (CO_OWNER,a0),d0
-    cmp  1,d0
     bne  .Lpo_stock
     call usbco_on_pwroff,[d2,d3,a2,a3],24
 .Lpo_stock:
@@ -189,6 +195,8 @@ usbco_on_pwroff:
     clr  d0
     call E140_BUS_LOCK,[d2],8
     mov  d0,d2
+    mov  1,d0
+    movbu d0,(CO_CLOSING,a2)        /* R4: set CO_CLOSING ALWAYS, even when not owner */
     movbu (CO_OWNER,a2),d0
     cmp  1,d0
     bne  .Lpo_unlock
@@ -307,7 +315,10 @@ usbco_pre_tick:
     movbu (E140_EN_VAL),d0
     mov  d0,(L_EN,sp)
 
-    /* One-shot opt-in probe for C:\EM10MOD\USBCHG.ON (safe BCHK_MAIN file context) */
+    /* One-shot opt-in probe for C:\EM10MOD\USBCHG.ON (safe BCHK_MAIN file context; skipped while closing, R5) */
+    movbu (CO_CLOSING,a2),d0
+    cmp  0,d0
+    bne  .Lpt_cable
     movbu (CO_OPTIN,a2),d0
     cmp  0,d0
     bne  .Lpt_cable
@@ -340,13 +351,29 @@ usbco_pre_tick:
     cmp  0,d0
     beq  .Lpt_cable_in
 
-    /* Cable physically OUT: reset insertion counters (incl. R2 totals), clear latch, clear stale 0xa2715d04 */
+    /* Cable physically OUT: reset insertion counters (incl. R2 totals), clear closing/latch */
     clr  d0
     movhu d0,(CO_CABLE_TICKS,a2)
     movbu d0,(CO_SRC_PROBED,a2)
     movhu d0,(CO_PAUSED_TICKS,a2)
     movhu d0,(CO_TOTAL_TICKS,a2)
     mov  d0,(CO_TOTAL_MS,a2)
+    /* R4: only an unplug clears CO_CLOSING; if closing was set, write NO stock RAM on this tick */
+    clr  d0
+    call E140_BUS_LOCK,[d2],8
+    mov  d0,d2
+    movbu (CO_CLOSING,a2),d3
+    clr  d0
+    movbu d0,(CO_CLOSING,a2)
+    mov  d2,d0
+    call E140_BUS_UNLOCK,[d2],8
+    cmp  0,d3
+    beq  .Lpt_unplug_normal
+    clr  d0
+    movbu d0,(CO_LATCH,a2)
+    jmp  .Lpt_ret
+
+.Lpt_unplug_normal:
     movbu (CO_OWNER,a2),d1
     cmp  1,d1
     bne  .Lpt_unplug_unowned
@@ -358,7 +385,7 @@ usbco_pre_tick:
     movbu d0,(CO_LATCH,a2)
     movhu d0,(E140_SRC_TYPE)        /* Decision 7: store 0 to 0xa2715d04 on unplug */
     movbu d0,(E140_PHY_CACHE_FLG)
-    bra  .Lpt_ret
+    jmp  .Lpt_ret
 
 .Lpt_unplug_unowned:
     clr  d0
@@ -366,11 +393,16 @@ usbco_pre_tick:
     /* Never touch stock RAM if an unowned stock charge is active */
     movbu (E140_PERM_VAL),d1
     cmp  0,d1
-    bne  .Lpt_ret
+    bne  .Lpt_ret_jmp
     movhu d0,(E140_SRC_TYPE)        /* Decision 7: store 0 to 0xa2715d04 so old 4 can't be reused */
-    bra  .Lpt_ret
+.Lpt_ret_jmp:
+    jmp  .Lpt_ret
 
 .Lpt_cable_in:
+    /* R4: while closing is set, write NO stock RAM and start nothing */
+    movbu (CO_CLOSING,a2),d0
+    cmp  0,d0
+    bne  .Lpt_ret_jmp
     /* Increment cable-present ticks (saturating u16) */
     movhu (CO_CABLE_TICKS,a2),d0
     mov  0xffff,d1
@@ -599,6 +631,9 @@ usbco_pre_tick:
  * Never act if stock charge is already active (0xa2715d00 != 0).
  * ------------------------------------------------------------------------- */
 .Lpt_try_start:
+    movbu (CO_CLOSING,a2),d0
+    cmp  0,d0
+    bne  .Lpt_ret                   /* R4: closing set -> never write stock RAM or start */
     movbu (E140_PERM_VAL),d0
     cmp  0,d0
     bne  .Lpt_ret                   /* stock charge active -> never touch */
@@ -638,6 +673,9 @@ usbco_pre_tick:
     mov  1,d0
     movbu d0,(CO_SRC_PROBED,a2)
     call E140_USB_SRC_CHECK,[],4    /* 0x60060aa5: writes fresh src to 0xa2715d04 */
+    movbu (CO_CLOSING,a2),d0
+    cmp  0,d0
+    bne  .Lpt_ret                   /* R4: power-off arrived during slow source check */
 
 .Lts_chk_src:
     movhu (E140_SRC_TYPE),d0
@@ -684,7 +722,32 @@ usbco_pre_tick:
     cmp  d1,d0
     beq  .Lpt_ret
 
-    /* ALL Decision 7 start conditions met -> start via L1 0x60060a0c(1)! */
+    /* R4: all slow checks done; under bus_lock(0) re-read closing, latch, en, perm, cable, source;
+     * only then set CO_OWNER = 1 and call 0x60060a0c(1) (proven byte-stores-only, lock-safe). */
+    clr  d0
+    call E140_BUS_LOCK,[d2],8
+    mov  d0,d2                      /* d2 = bus_lock token */
+    movbu (CO_CLOSING,a2),d0
+    cmp  0,d0
+    bne  .Lts_unlock_abort
+    movbu (CO_LATCH,a2),d0
+    cmp  0,d0
+    bne  .Lts_unlock_abort
+    movbu (E140_EN_VAL),d0
+    cmp  1,d0
+    bne  .Lts_unlock_abort
+    movbu (E140_PERM_VAL),d0
+    cmp  0,d0
+    bne  .Lts_unlock_abort
+    mov  0x400,d0
+    call E140_KEY_STATE,[d2,d3,a2,a3],24   /* fast RAM/ROM table read, lock-safe */
+    cmp  0,d0
+    bne  .Lts_unlock_abort
+    movhu (E140_SRC_TYPE),d0
+    cmp  4,d0
+    bne  .Lts_unlock_abort
+
+    /* ALL Decision 7 + R4 locked re-reads passed -> start via L1 0x60060a0c(1) under lock! */
     mov  1,d0
     movbu d0,(CO_OWNER,a2)
     movbu d0,(CO_EVENT_RSN,a2)      /* RSN_START = 1 */
@@ -699,7 +762,10 @@ usbco_pre_tick:
     inc  d0
     mov  d0,(CO_START_CNT,a2)
     mov  1,d0
-    call E140_CHG_START,[d2],20     /* 0x60060a0c(1) — Layer L1 ONLY */
+    call E140_CHG_START,[d2],20     /* 0x60060a0c(1) — Layer L1 ONLY (byte stores only) */
+.Lts_unlock_abort:
+    mov  d2,d0
+    call E140_BUS_UNLOCK,[d2],8
 
 .Lpt_ret:
     add  28,sp
