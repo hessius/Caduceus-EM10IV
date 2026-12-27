@@ -770,3 +770,63 @@ Static review of `usbco.s`; nothing here is `camera-tested`. These replace decis
 
 **Tests to add:** a stop with `0xa2715d1e` going 1 to 0 between the check and the state machine; power-off arriving during each slow start check; hand-over with and without a tick
 in between, then a stock charge that must keep running; message 7 with no file or I2C read calls; 30 minutes split over three visits to the shooting screen; closed-gate tick against stock.
+
+### Round 1 pre-fix proofs (R1, R4, R6) (`analysis/guess`)
+
+All addresses below are E140 v1.1 runtime addresses verified by disassembly (`fw.py func`/`xref` and `mn10300-elf-objdump`).
+
+#### 1. R1 check: both readers of `0xa2715d15` (`0x6005fd48`, `0x60060835`) behave as after a stock stop
+
+All 6 ROM xrefs to `0xa2715d15` and all 5 ROM xrefs to `0xa2715d16`:
+- **Writers of `0xa2715d15`:** `0x600608f6` (`0x600608f3`: clears both `0xa2715d15 = 0` and `0xa2715d16 = 0`; called at boot init `0x600609f4`, charge start `0x600601fe` inside `0x600601e4`, end of `0x60060829` at `0x6006088e`, and `0x600613f2` from `0x60061026`), and `0x60060938`/`0x60060943` (`0x6006092a`, called via `0x60060966` inside stock stop `0x60060a0c(0)`: stores `1` if cable in, `0` if cable out).
+- **Writers of `0xa2715d16`:** `0x600608fc` (`0x600608f3`: clears to `0`) and `0x60060954`/`0x6006095f` (`0x6006094a`, called via `0x60060966` inside `0x60060a0c(0)`: stores `1` iff `0xa2715d02 == 4`, else `0`). Part B never calls `0x60060a0c(0)` and never writes `0xa2715d16`, so `0xa2715d16` stays `0` after any Part B start/stop.
+- **Non-functional debug print:** `0x613c4517` (`movbu (0xa2715d15),d0; call 0x60022694`) and `0x613c452a` (`0xa2715d16`) in the serial debug shell.
+- **Reader 1 (`0x6005fd48` in `0x6005fd3c`):**
+  - Only placed in outer check table `0x600bb908` for states `3` (`0x600bb91c`), `4` (`0x600bb934`), `5` (`0x600bb94c`), `6` (`0x600bb974`), `7` (`0x600bb984`). Never called in state `1` (Idle) or `2` (Init).
+  - First reads `*(u8*)0xa2715d00` (`0x6005fd3c..0x6005fd44`): if non-zero, returns `0` immediately without reading `0xa2715d15`.
+  - Only when `0xa2715d00 == 0`: reads `0xa2715d15` (`0x6005fd46..0x6005fd54`), returning Event `3` if `== 1` (`0x600600e3 -> 0x600600f0` zeroes `0x3E/0x14/0x15` + `0x600601b5` -> state `(1,0)`, `chg=2`, `0xa2715d13=0`) or Event `12` otherwise.
+  - Leaving `0xa2715d15 = 1` after a Part B stop matches stock stop-with-cable-in: once `0x600607fd` returns to state `1`, `0x6005fd3c` is not called again until the next charge start, whose `State 1 -> 2` action `0x600601e4` calls `0x600608f3` to clear `0xa2715d15 = 0`.
+- **Reader 2 (`0x60060835` in `0x60060829`):**
+  - Sole caller: `0x600613ea` inside full power-off `0x60061398` (after sending BCHK msgs `7` and `4`).
+  - Checks `*(u8*)0xa2715d16 == 1` **first** (`0x60060829..0x60060831`); if `0`, jumps straight to `0x6006085e` without reading `0xa2715d15`, writes `0x39=0x1000, 0x3C=0x3a3, 0x4E=0x1000, 0x15=8344`, and calls `0x600608f3` (clearing both `0xa2715d15` and `0xa2715d16`).
+  - Because `0xa2715d16 == 0` after any Part B stop, `0x60060829` always takes the standard full-reset branch `0x6006085e` — identical to after a stock non-full stop.
+- **Result:** **Proven.** Removing `CO_NEED_CLR_D15` and leaving `0xa2715d15 = 1` behaves as after a stock stop at both readers.
+
+#### 2. R4 check A: `0x60060a0c(1)` only stores bytes (safe under `bus_lock(0)`)
+
+Exact instruction path of `0x60060a0c(d0=1)` (`0x60060a0c..0x60060aa5`):
+- `0x60060a0c`: `movbu (0xa2715d00),d1`
+- `0x60060a12..0x60060a15`: `mov d0,d2; exthu d2; cmp d1,d2; bne 0x60060a1a` (if already `1`, jumps to `0x60060aa1`: `clr d0; ret [d2],20`)
+- `0x60060a1a..0x60060a2c`: `cmp 1,d2; bne 0x60060a2e; mov 1,d0; movbu d0,(0xa2715d00); clr d0; call 0x600608ea,[],0; bra 0x60060aa1`
+- `0x600608ea..0x600608f3`: `movbu d0,(0xa2715d13); retf [],0`
+- Zero waits, zero locks, zero I2C, zero file I/O, zero debug prints — only one byte read (`0xa2715d00`) and at most two byte stores (`0xa2715d00 = 1`, `0xa2715d13 = 0`).
+- **Result:** **Proven.** Calling `0x60060a0c(1)` while holding `bus_lock(0)` (`0x6006a932`) is safe.
+
+#### 3. R4 check B: `0xa2715d15 = 1` left at power-off hand-over (`0x60cd5ffb`) cannot stop or alter the next stock charge
+
+At `0x60cd5ffb`, `usbco_on_pwroff` (under `bus_lock(0)`) sets `CO_CLOSING = 1` unconditionally, and if `CO_OWNER == 1` clears `CO_OWNER = 0`, sets `CO_LATCH = 1`, stores `1` to `0xa2715d15`, and stores `0` to `0xa2715d00` without waiting. Stock `0x60cd5ffb` then calls `shutDownBeforeChargeStart(1, 1)` + `changeMediaAutoMount(0)` and enters `SubAppStateCharge` (`0x60cf0763`), which calls `startCharging()` -> `0x60060a0c(1)` (`0xa2715d00 = 1`, `0xa2715d13 = 0`).
+
+- **Case 1 — A `BCHK_MAIN` tick runs in between (`0x60cd5ffb` -> tick -> `0x60060a0c(1)` -> ticks):**
+  - On the in-between tick, `CO_CLOSING == 1` and `CO_OWNER == 0`, so Part B writes no stock RAM and starts nothing.
+  - Stock `0x600607fd` sees `0xa2715d00 == 0, 0xa2715d15 == 1`: from any state `2..7`, `0x6005fd3c` returns Event `3` -> `0x600600e3` (`0x600600f0` zeroes `0x3E/0x14/0x15` + `0x600601b5` -> `(1,0)`, `chg=2`, `0xa2715d13=0`). `0xa2715d15` remains `1`.
+  - Stock `0x60cf0763` calls `0x60060a0c(1)` (`0xa2715d00 = 1`).
+  - On the next tick, SM is in state `1`: `[0] 0x6005fcd4` returns Event `1` -> `0x600601e4` calls `0x600608f3`, clearing `0xa2715d15 = 0` and `0xa2715d16 = 0`. Stock charging then runs `1 -> 2 -> 3 -> 4 -> 5` identically to stock.
+- **Case 2 — No `BCHK_MAIN` tick runs in between (`0x60cd5ffb` -> `0x60060a0c(1)` -> ticks):**
+  - Stock `0x60cf0763` calls `0x60060a0c(1)` before `BCHK_MAIN` ticks: sees `0xa2715d00 == 0 != 1`, stores `0xa2715d00 = 1` and `0xa2715d13 = 0`.
+  - If SM was still in state `1`: identical to Case 1 (`0x600601e4 -> 0x600608f3` clears `0xa2715d15 = 0`).
+  - If SM was already in state `3`, `4`, or `5` (active charging): `0xa2715d00 == 1`, so `0x6005fd3c` returns `0` at `0x6005fd44` without reading `0xa2715d15`. No other function in `0x600607fd` or its sub-states reads `0xa2715d15`, so `0xa2715d15 = 1` cannot stop or alter current, voltage, temperature, or timeout behavior.
+  - Every `SubAppStateCharge` exit (Full `0x60cf0864`, Unplug `0x60cf0b4c`, Power-ON `0x60cf0aef`, Battery-remove `0x60cf0a28`, Error `0x60cf0b9c`) calls `stopCharging()` -> `0x60060a0c(0) -> 0x60060966` (`0x6006092a` + `0x6006094a`), overwriting both `0xa2715d15` and `0xa2715d16` with fresh live values. If full power-off (`0x60061398 -> 0x60060829`) ran without `0x60060a0c(0)`, `0xa2715d16 == 0` forces `0x6006085e` (ignoring `0xa2715d15`) and clears both flags via `0x600608f3`.
+  - *(Note unrelated to `0xa2715d15`: in the narrow Case 2 window where SM stayed in state `5` (`0xa2715d02 == 3`) across `0x60cd5ffb` without a tick in between, `0x60060114` will not re-emit `0x040a0075` until the next state change, so `SubAppStateCharge`'s orange LED handler `0x60cf081e` wouldn't get a fresh `ACTIVE` transition event; in practice `shutDownBeforeChargeStart(1,1)` does settings save + display/peripheral shutdown + SD unmount before `0x60cf0763`, and charging itself continues unaffected regardless.)*
+- **Result:** **Proven.** `0xa2715d15 = 1` left at `0x60cd5ffb` cannot stop or alter the next stock charge with or without a tick in between.
+
+#### 4. R6 check: room in proven loaded Section 0 bytes for a stock-identical closed tick gate
+
+- Unloaded/forbidden Sec 0 gaps (`0x600cb320`, `0x600d00a0..0x600d0800`, `0x600d0800..0x600d7800`) remain strictly forbidden per `crash_log.md` §3 and `space_sources.md` §1.3.
+- **Proven loaded room found directly inside `BCHK_MAIN`'s own Sec 0 code:**
+  - `0x600613f2..0x600613fa` (**8 B**): 2-instruction wrapper `call 0x600608f3,[],0; ret [],4`. Full-image abs32 + relative branch/call scan confirms **sole caller `0x60061026`** (`call 0x600613f2,[],4`, 5 B; next insn `0x6006102b: mov a2,d0`, so `d0`/`MDR` are dead; the two raw `0xcc` byte hits `0x6006130f` and `0x6006376d` were verified mid-instruction inside `0x6006130e: call 0x6005fbda` and `0x6006376c: mov 0x600bdc86,d0`). Bypassing `0x60061026` to `call 0x600608f3,[],0` (5 B, d16, identical behavior) frees `0x600613f2..0x600613fa` (8 B), contiguous with `0x600613fa..0x6006140d` (19 B, sole caller `0x60061430`) -> **27 contiguous proven loaded bytes (`0x600613f2..0x6006140d`)**.
+  - Together with `0x60061426..0x60061445` (**31 B**, freeing 8 B wrapper `0x6006143d` via sole caller `0x60061194`), we have **58 proven loaded bytes** in `BCHK_MAIN`:
+    1. `0x60061119` & `0x6006112a` (the only 2 callers of `0x60061426`, 5 B each): `call 0x60061426,[],4` -> `call 0x60061426,[],8` (pre-allocates `(4,sp)` local slot; `BCHK_MAIN` at `0x60038b10` has a `0x500` = 1,280 B stack, and peak stack during `{1,0}` is 4 B less than stock).
+    2. `0x600613f2..0x6006140d` (**27 B exact**): closed-gate tick body: `movbu (0xa2715d1e),d0; cmp 1,d0; bne 2f; mov sp,a0; inc4 a0; movhu d0,(a0); call 0x60061324,[d2,a2],12; call 0x600607fd,[d2,d3],12; 2: ret [],8`. Sends `{1,0}` via `0x60061324` and calls `0x600607fd` when `0xa2715d1e == 1`, matching stock `0x60061426` + `0x600613fa` identically.
+    3. `0x60061426..0x60061434` (**14 B exact**): tick READY-bit-8 gate: `btst 1,(0xa272e471); beq 0x600613f2; jmp usbco_tick` (`usbco_tick` returns `ret [],8`).
+    4. `0x60061434..0x60061445` (**17 B exact**): msg 6/7 READY-bit-8 gate (called from `0x600611a0: call 0x60061434,[],0`): `btst 1,(0xa272e471); beq 1f; jmp usbco_msg7; 1: jmp 0x60061369`.
+- **Result:** **Proven.** Exact fit (`27/27 B` and `14 + 17 = 31/31 B`) inside proven loaded Sec 0 `BCHK_MAIN` bytes; closed gate now equals stock (`{1,0}` + `0x600607fd`).
