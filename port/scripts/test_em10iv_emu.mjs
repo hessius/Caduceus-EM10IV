@@ -2992,7 +2992,7 @@ async function testScreenshot() {
   const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
   if (r.status !== 0) throw new Error(`verify_screenshot_emu failed:\n${r.stdout}\n${r.stderr}`);
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
-  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
+  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)');
 }
 
 // feature_boot_look (--boot-look): om-emu never gets past wait(7), so the USRSTART5 site is not executed; the test calls

@@ -27,7 +27,9 @@ WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x61
 # State: 0x5C B from fw_malloc, allocated and zeroed by sh_hook at the first key event of a power-on. Only its address is at a
 # fixed place: STP, a 4 B pad of the main .bss (cleared at every start) below the lens context buffer, behind
 # feature_lens_corr's switch. (A state at the fixed 0xa2aea600 is the suspect of the camera fail, docs/v0.5.2_screenshot_s1.md.)
-STP, STATE_LEN = 0xA2682CDC, 0x5C          # 0x5C: + base (address of the block used), 2026-12-24
+STP, STATE_LEN = 0xA2682CDC, 0x94          # 0x5C: + base (address of the block used), 2026-12-24; 0x94: + the sign, crcs
+# The sign's code (sections .sh_sign*) goes to the Section 1 extension only: nothing new in the Sec 6 windows.
+OWN_ROOM = (".sh_sign",)
 
 
 # Stock calls that take and return their values as the C compiler does: name -> address, saved registers, frame.
@@ -121,7 +123,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # into the Section 6 code would be a way past the gate (section_gate's reach audit refuses it)
     for n in sorted(names, key=lambda n: (n != ".sh_glue", -len(sized[n]))):
         size, align = len(sized[n]), 4 if n == ".rodata" else 1          # code needs no alignment
-        for w in room:
+        for w in ([] if n.startswith(OWN_ROOM) else room):
             lo = w[0] + align - 1 & -align
             if lo + size <= w[1]:
                 regions[n], w[0] = (lo, lo + size), lo + size
