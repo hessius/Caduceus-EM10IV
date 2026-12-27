@@ -8,21 +8,23 @@
  * Strictly Part A only:
  *   - NEVER writes any charger register, NEVER touches 0xa2715d00, NEVER calls start/stop charge.
  *   - NEVER fakes "no cable" at 0x60116927.
- *   - Skips the USB menu ONLY when UL_OPTIN == 1 AND a fresh source-type check (0x60060aa5 ->
+ *   - Skips the USB menu ONLY when OPTIN == 1 AND a fresh source-type check (0x60060aa5 ->
  *     0x60023639 -> 0x60023710, NOT cached 0xa2715d04) returns 4, and USB device IP
  *     (0x6233921c) is 0. Every other result (0/2/3 or missing USBLIVE.ON) is 100% stock.
  *
- * Fixed .bss RAM (4 B, 0xa2682cec..0xa2682cef, cleared to 0 at every boot by stock hw_fill_zero):
- *   +0 (0xa2682cec) u8 UL_OPTIN    0 = unprobed, 1 = USBLIVE.ON present, 2 = absent
- *   +1 (0xa2682ced) u8 UL_SUPP     0 = normal, 1 = suppressed current wall-adapter session
- *   +2 (0xa2682cee) u8 UL_BUSY     0 = idle, 1 = fresh source-type check in progress
- *   +3 (0xa2682cef) u8 UL_LAST_SRC diagnostic: last source type returned by 0x60060aa5 (0..4)
+ * Fixed .bss RAM (2 B, 0xa2682ce6..0xa2682ce7, cleared to 0 at every boot by stock hw_fill_zero):
+ *   +0 (0xa2682ce6) u8 UL_FLAGS  bits [1:0]=OPTIN (0 unprobed, 1 present, 2 absent),
+ *                                bit  [2]  =SUPP  (0 normal, 1 suppressed wall-adapter session),
+ *                                bits [6:4]=LAST_SRC (0..4 diagnostic last 0x60060aa5 result).
+ *                                All writes serialized under bus_lock(0) via ul_update_flags.
+ *   +1 (0xa2682ce7) u8 UL_BUSY   0 = idle, 1 = fresh source-type check in progress.
  */
 
 .am33_2
 .text
 .global _start
 .global ul_probe_stub
+.global ul_update_flags
 .global ul_probe
 .global ul_check_wall
 .global ul_hfw_conn
@@ -43,11 +45,33 @@ ul_probe_stub:
     jmp  E140_UL_NEXT
 
 /* =========================================================================
+ * ul_update_flags(d0 = keep_mask, d1 = set_bits) -> d0 = old UL_FLAGS.
+ * Atomically updates E140_UL_FLAGS under bus_lock(0): new = (old & d0) | d1.
+ * Frame [d2,d3,a2,a3],24.
+ * ========================================================================= */
+ul_update_flags:
+    mov  d0,d2
+    mov  d1,d3
+    clr  d0
+    call E140_BUS_LOCK,[d2],8
+    mov  d0,a2
+    movbu (E140_UL_FLAGS),d0
+    mov  d0,a3
+    and  d2,d0
+    or   d3,d0
+    movbu d0,(E140_UL_FLAGS)
+    mov  a2,d0
+    call E140_BUS_UNLOCK,[d2],8
+    mov  a3,d0
+    ret  [d2,d3,a2,a3],24
+
+/* =========================================================================
  * ul_probe(): probe C:\EM10MOD\USBLIVE.ON once at start-up (read-only).
  * Frame [d2,d3,a2,a3],36.
  * ========================================================================= */
 ul_probe:
-    movbu (E140_UL_OPTIN),d0
+    movbu (E140_UL_FLAGS),d0
+    and  3,d0
     cmp  0,d0
     bne  .Lpr_ret                   /* already probed this boot */
     mov  (E140_MEDIA_STATUS),d0
@@ -63,24 +87,27 @@ ul_probe:
     cmp  0,a0
     beq  .Lpr_absent
     call E140_FCLOSE,[d2,a2,a3],16
-    mov  1,d0
-    movbu d0,(E140_UL_OPTIN)
+    mov  0xfc,d0
+    mov  1,d1
+    call ul_update_flags,[d2,d3,a2,a3],24
     bra  .Lpr_ret
 .Lpr_absent:
-    mov  2,d0
-    movbu d0,(E140_UL_OPTIN)
+    mov  0xfc,d0
+    mov  2,d1
+    call ul_update_flags,[d2,d3,a2,a3],24
 .Lpr_ret:
     ret  [d2,d3,a2,a3],36
 
 /* =========================================================================
- * ul_check_wall() -> d0 = 1 ONLY if UL_OPTIN == 1, cable physically present,
+ * ul_check_wall() -> d0 = 1 ONLY if OPTIN == 1, cable physically present,
  * USB device IP idle (0x6233921c == 0), and fresh 0x60060aa5() returns 4.
  * Serialized across HLS_TID and CA_MAIN via UL_BUSY (never holds bus_lock
  * while sleeping). Frame [d2,d3,a2,a3],24 + local add -8,sp.
  * ========================================================================= */
 ul_check_wall:
     add  -8,sp
-    movbu (E140_UL_OPTIN),d0
+    movbu (E140_UL_FLAGS),d0
+    and  3,d0
     cmp  1,d0
     bne  .Lcw_no
     mov  0x400,d0
@@ -127,7 +154,11 @@ ul_check_wall:
     bne  .Lcw_unlock_no
     call E140_USB_SRC_CHECK,[],4    /* 0x60060aa5: fresh PHY probe if 0x623392a8==0 */
     mov  d0,d2
-    movbu d2,(E140_UL_LAST_SRC)
+    mov  d2,d1
+    and  7,d1
+    asl  4,d1
+    mov  0x8f,d0
+    call ul_update_flags,[d2,d3,a2,a3],24
     clr  d0
     movbu d0,(E140_UL_BUSY)
     cmp  4,d2
@@ -151,12 +182,14 @@ ul_hfw_conn:
     call ul_check_wall,[d2,d3,a2,a3],24
     cmp  1,d0
     bne  .Lhc_stock
-    mov  1,d0
-    movbu d0,(E140_UL_SUPP)
+    mov  0xfb,d0
+    mov  4,d1
+    call ul_update_flags,[d2,d3,a2,a3],24
     jmp  E140_HFW_RET1              /* 0x6076f12b: mov 1,d0; ret [d2,a2,a3],24 */
 .Lhc_stock:
-    clr  d0
-    movbu d0,(E140_UL_SUPP)
+    mov  0xfb,d0
+    clr  d1
+    call ul_update_flags,[d2,d3,a2,a3],24
     call E140_GET_SYSEVT,[],4       /* displaced 0x6076f100: call 0x6081e646,[],4 */
     mov  7,d0                       /* displaced 0x6076f107: mov 7,d0 */
     jmp  E140_HFW_POST              /* 0x6076f123: clr d1; call 0x6081f1a5 */
@@ -175,10 +208,11 @@ ul_on_unplug:
     beq  1f
     clr  d0
     movbu d0,(E140_PHY_CACHE_FLG)
-1:  movbu (E140_UL_SUPP),d2
-    clr  d0
-    movbu d0,(E140_UL_SUPP)
-    cmp  1,d2
+1:  mov  0xfb,d0
+    clr  d1
+    call ul_update_flags,[d2,d3,a2,a3],24
+    and  4,d0
+    cmp  4,d0
     bne  .Lou_emit                  /* connect was not suppressed -> stock event 8 */
 
     /* Never suppress unplug when in Boot (0) or Misc / PowerOff / SubAppStateCharge (5) */
@@ -225,15 +259,18 @@ ul_boot_hook:
     jmp  E140_BOOT_RESUME           /* 0x60cd55a9: cmp 1,d0; ... */
 
 ul_boot_eval:
-    movbu (E140_UL_OPTIN),d0
+    movbu (E140_UL_FLAGS),d0
+    and  3,d0
     cmp  0,d0
     bne  1f
     call ul_probe,[d2,d3,a2,a3],36  /* one-shot fallback if sd_gate has not run yet */
 1:  call ul_check_wall,[d2,d3,a2,a3],24
     cmp  1,d0
     bne  .Lbe_stock
+    mov  0xfb,d0
+    mov  4,d1
+    call ul_update_flags,[d2,d3,a2,a3],24
     mov  1,d0
-    movbu d0,(E140_UL_SUPP)
     mov  d0,(E140_BOOT_WORK_RAM)    /* 0x6233a26c = 1 (Shooting, so 0x60cd583f sees 1 too) */
     ret  [d2,d3,a2,a3],36
 .Lbe_stock:
@@ -244,18 +281,16 @@ ul_boot_eval:
  * Hook 3 (Sec 6, 0x60cc9e20, isUsbConnected, CA_MAIN):
  * Keep d0 == 0 100% stock (power-off -> SubAppStateCharge, Boot, Pc).
  * For d0 == 1 (Play/Shoot/HDMI UI transitions that would otherwise kick to
- * req 35 USB menu), return 0 while UL_SUPP == 1 && UL_OPTIN == 1 && USB IP == 0.
+ * req 35 USB menu), return 0 while SUPP == 1 && OPTIN == 1 && USB IP == 0.
  * ========================================================================= */
 ul_is_usb:
     mov  d0,d2                      /* displaced 0x60cc9e20 */
     clr  d3                         /* displaced 0x60cc9e21 */
     cmp  1,d2                       /* displaced 0x60cc9e22 */
     bne  .Liu_d0_zero               /* displaced 0x60cc9e24 */
-    movbu (E140_UL_SUPP),d0
-    cmp  1,d0
-    bne  .Liu_d0_one
-    movbu (E140_UL_OPTIN),d0
-    cmp  1,d0
+    movbu (E140_UL_FLAGS),d0
+    and  7,d0
+    cmp  5,d0                       /* OPTIN == 1 (0x01) && SUPP == 1 (0x04) */
     bne  .Liu_d0_one
     movhu (E140_USB_IP_STATE),d0
     cmp  0,d0

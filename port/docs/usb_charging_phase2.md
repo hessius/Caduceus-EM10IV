@@ -293,9 +293,9 @@ Disassembly of `0x6005f444`, its callback `0x6005f55e`, and `PER_ADCONV` (`0x600
 | `0x60cc9e20` (`isUsbConnected`) | 6 | 6 B | `ul_is_usb` (`0x602111d8`) | `CA_MAIN` | **`d0 == 0` stays 100% stock** (power-off `0x60cef4c6`/`0x60cef56e` -> `SubAppStateCharge`, Boot, `SubAppStatePc`). Only for **`d0 == 1`** (Play/Shoot/PlayHdmi UI mode transitions that otherwise kick to req `35` USB menu), returns `0` while `UL_SUPP == 1 && UL_OPTIN == 1 && *(u16*)0x6233921c == 0`. |
 
 - **Space used (v2 `v0.5.2` defaults):**
-  - Sec 1 ext (`reloc1`): **552 B** at `0x60211000..0x60211227` (zero image stores; zero `clr aN`).
+  - Sec 1 ext (`reloc1`): **620 B** (allocated dynamically via `reloc1`; zero image stores; zero `clr aN`).
   - Stock sites: **31 B** total (20 B in Sec 5, 11 B in Sec 6).
-  - Fixed RAM (`.bss`, zeroed at boot by `hw_fill_zero`, 0 stock ROM xrefs): **4 B** at `0xa2682cec..0xa2682cef` (`UL_OPTIN`, `UL_SUPP`, `UL_BUSY`, `UL_LAST_SRC`), immediately after `USBCHG_STP` (`0xa2682ce8..0xa2682ceb`) and below `0xa2682d00`.
+  - Fixed RAM (`.bss`, zeroed at boot by `hw_fill_zero`, 0 stock ROM xrefs): **2 B** at `0xa2682ce6..0xa2682ce7` (`UL_FLAGS` bitfield `[1:0]=OPTIN, [2]=SUPP, [6:4]=LAST_SRC` updated under `bus_lock(0)`, plus `UL_BUSY`), moved out of `0xa2682cec..0xa2682cef` (reserved for another branch) into the unused 2 B gap between `feature_trace` (`0xa2682ce0..0xa2682ce5`) and `USBCHG_STP` (`0xa2682ce8..0xa2682ceb`).
 - **Load-order argument (Hard Rule 5, `analysis/guess`):** E140 copies sections strictly in order `1, 2, 3, 4, 5, 6, 7, 8, 9`. Every Part A hook site sits in Section 3 (`sd_loader`), Section 5 (`0x6076f100`, `0x6076f11a`), or Section 6 (`0x60cd55a4`, `0x60cc9e20`), and every target sits in the Section 1 extension (`target_sec = 1 <= site_sec ∈ {3, 5, 6}`). Zero forward section crossings occur, so no section gate is needed.
 - **Unchanged stock behaviors:**
   - `0x60116927(0x400)` is **never** modified or faked.
@@ -313,7 +313,7 @@ Disassembly of `0x6005f444`, its callback `0x6005f55e`, and `PER_ADCONV` (`0x600
 - **Why a second call is safe:**
   1. During the same insertion, `0x60023639` sees `0x623392a8 == 1` and returns the cached result without re-probing the PHY.
   2. Between insertions, stock key-edge callback `0x60c59bd3` clears `0x623392a8[0..2] = 0` on key `0x400` rising edge, and `ul_on_unplug` also clears `0x623392a8 = 0` when `0x60116927(0x400) != 0`, guaranteeing the next plug-in always runs a fresh probe (never fooled by stale `0xa2715d04 == 4`).
-  3. Cross-task overlap (`HLS_TID` vs `CA_MAIN` at boot) is serialized by `UL_BUSY` (`0xa2682cee`), acquired/checked under `bus_lock(0)`/`bus_unlock(0)` (released before `dly_tsk(20)`, bounded `50 × 20 ms = 1 s` timeout failing safe to stock).
+  3. Cross-task overlap (`HLS_TID` vs `CA_MAIN` at boot) is serialized by `UL_BUSY` (`0xa2682ce7`), acquired/checked under `bus_lock(0)`/`bus_unlock(0)` (released before `dly_tsk(20)`, bounded `50 × 20 ms = 1 s` timeout failing safe to stock).
 - **Why a call during an active USB session is safe:**
   - `ul_check_wall` calls `0x60023607()` (`*(u16*)0x6233921c`) both before acquiring `UL_BUSY` and immediately before calling `0x60060aa5`; if non-zero, it immediately returns `0` (stock) without calling `0x60060aa5`.
   - Belt-and-suspenders: `0x60023639` itself also checks `0x60023607()` before powering/touching the PHY and returns `1` (`src = 3 != 4`).
@@ -334,13 +334,13 @@ FIXED_RAM_RANGES declared across port/patches:
   feature_screenshot ['0xa2682cdc..0xa2682cdf (4 B)']
   feature_trace ['0xa2682ce0..0xa2682ce5 (6 B)']
   feature_usb_charge_log ['0xa2682ce8..0xa2682ceb (4 B)']
-  feature_usb_live ['0xa2682cec..0xa2682cef (4 B)']
+  feature_usb_live ['0xa2682ce6..0xa2682ce7 (2 B)']
 ```
 
 #### 11.2 Part A `om-emu` verifier (`node port/scripts/emu_harness/verify_usb_live_emu.mjs`, `emulator-only`)
 
 ```text
-[PASS] 1. RAM write-probe: 0xa2682cec..0xa2682cef (and cached 0x62682cec..ef) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)
+[PASS] 1. RAM write-probe: 0xa2682ce6..0xa2682ce7 (and cached 0x62682ce6..e7) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)
 [PASS] 2. Without EM10MOD/USBLIVE.ON: source stub 0, 1, 3 all stay 100% stock on plug, unplug, isUsbConnected, and boot-with-cable (emulator-only)
 [PASS] 3. With EM10MOD/USBLIVE.ON: raw=0/1 stock, raw=3 skips USB menu (0x60116927 untouched, isUsbConnected(0)==1 for power-off, (1)==0 for UI), 2nd call cached, USB IP active safe, unplug suppresses event 8 in Shoot & emits in Misc/Charge, stale 0xa2715d04==4 beaten by fresh check, power-on with cable works for raw=0/1/3 (emulator-only)
 [PASS] 4. exFAT (64 GiB SDXC): sd_gate finds EM10MOD/USBLIVE.ON -> UL_OPTIN=1 (emulator-only)

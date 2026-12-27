@@ -34,19 +34,16 @@ STOCK_BOOT_WORK = "cd5c030000"                                      # 5 B:  call
 SITE_IS_USB = 0x60CC9E20
 STOCK_IS_USB = "820caa01c915"                                       # 6 B:  mov d0,d2; clr d3; cmp 1,d2; bne 0x60cc9e39
 
-# 4 B in main .bss alignment slack right after feature_usb_charge_log's USBCHG_STP (0xa2682ce8..eb),
-# below lens context buffer 0xa2682d00; cleared to 0 at every boot by stock hw_fill_zero.
-UL_OPTIN = 0xA2682CEC       # u8: 0 = unprobed, 1 = USBLIVE.ON present, 2 = absent
-UL_SUPP = 0xA2682CED        # u8: 0 = normal, 1 = suppressed current wall-adapter session
-UL_BUSY = 0xA2682CEE        # u8: 0 = idle, 1 = fresh source check in progress
-UL_LAST_SRC = 0xA2682CEF    # u8: diagnostic last source type from 0x60060aa5 (0..4)
-FIXED_RAM_RANGES = [(UL_OPTIN, UL_LAST_SRC + 1)]
+# 2 B in main .bss alignment slack at 0xa2682ce6..0xa2682ce7 (between feature_trace 0xa2682ce0..e5
+# and feature_usb_charge_log 0xa2682ce8..eb; cleared to 0 at every boot by stock hw_fill_zero).
+# Keeps 0xa2682cec..0xa2682cff untouched (reserved for another branch).
+UL_FLAGS = 0xA2682CE6       # u8 bitfield: [1:0]=OPTIN (0..2), [2]=SUPP (0..1), [6:4]=LAST_SRC (0..4)
+UL_BUSY = 0xA2682CE7        # u8: 0 = idle, 1 = fresh source check in progress
+FIXED_RAM_RANGES = [(UL_FLAGS, UL_BUSY + 1)]
 
 SYMS = {
-    "E140_UL_OPTIN": UL_OPTIN,
-    "E140_UL_SUPP": UL_SUPP,
+    "E140_UL_FLAGS": UL_FLAGS,
     "E140_UL_BUSY": UL_BUSY,
-    "E140_UL_LAST_SRC": UL_LAST_SRC,
     "E140_MEDIA_STATUS": 0x61FA9020,
     "E140_KEY_STATE": 0x60116927,
     "E140_USB_SRC_CHECK": 0x60060AA5,

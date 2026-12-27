@@ -31,12 +31,10 @@ function makeCard(name) {
   return c;
 }
 
-// Fixed RAM slots & verified E140 addresses
-const UL_OPTIN = 0xa2682cec;
-const UL_SUPP = 0xa2682ced;
-const UL_BUSY = 0xa2682cee;
-const UL_LAST_SRC = 0xa2682cef;
-const UL_BASE_CACHED = 0x62682cec;
+// Fixed RAM slots & verified E140 addresses (moved to 2 B slot 0xa2682ce6..0xa2682ce7; 0xa2682cec..cff reserved)
+const UL_FLAGS = 0xa2682ce6;        // [1:0]=OPTIN (0..2), [2]=SUPP (0..1), [6:4]=LAST_SRC (0..4)
+const UL_BUSY = 0xa2682ce7;         // 0 = idle, 1 = fresh check busy
+const UL_BASE_CACHED = 0x62682ce6;
 
 const KEY_GRP0 = 0xa272bd40;        // byte 0 bit 3 (0x08): 1 = no cable, 0 = cable present (0x60116927(0x400))
 const MOD9_STATE = 0x61fa74a0 + 9 * 4; // 0x6076a695(9) table entry; 0 = normal (om-emu S-TAKEOVER sets 2)
@@ -107,6 +105,9 @@ function wrap(s, name) {
     u32(a) { return o.read(a, 4).readUInt32LE(0); },
     u16(a) { return o.read(a, 2).readUInt16LE(0); },
     u8(a) { return o.read(a, 1)[0]; },
+    optin() { return o.u8(UL_FLAGS) & 3; },
+    supp() { return (o.u8(UL_FLAGS) >> 2) & 1; },
+    lastSrc() { return (o.u8(UL_FLAGS) >> 4) & 7; },
     writeHex(a, hex) { o.ok(`write:${h(a)}=${hex}`); },
     call(fn, opts = '') {
       const tok = opts ? `call:${h(fn)}:${opts}` : `call:${h(fn)}`;
@@ -144,21 +145,21 @@ function wrap(s, name) {
   return o;
 }
 
-// 1. RAM write-probe on 0xa2682cec..0xa2682cef (and cached 0x62682cec..ef) on stock firmware (AGENTS.md Rule 7)
+// 1. RAM write-probe on 0xa2682ce6..0xa2682ce7 (and cached 0x62682ce6..e7) on stock firmware (AGENTS.md Rule 7)
 async function testRamProbe() {
   const s = await openSession({ model: 'E140', say: () => {} });
   const o = wrap(s, 'ram_probe');
-  assert.equal(o.u32(UL_OPTIN), 0, '0xa2682cec..ef must start 0 at boot');
-  assert.equal(o.u32(UL_BASE_CACHED), 0, '0x62682cec..ef must start 0 at boot');
-  const sentinel = 0x3c965ae1;
-  o.writeHex(UL_OPTIN, le32(sentinel));
+  assert.equal(o.u16(UL_FLAGS), 0, '0xa2682ce6..e7 must start 0 at boot');
+  assert.equal(o.u16(UL_BASE_CACHED), 0, '0x62682ce6..e7 must start 0 at boot');
+  const sentinel = 0x5ae1;
+  o.writeHex(UL_FLAGS, le16(sentinel));
   for (const step of ['wait:1500', 'info', 'wait:500', 'menu', 'wait:500', 'menu', 'wait:500', 's1', 'wait:400', 's2', 'wait:600', 'play', 'wait:500']) {
     o.ok(step);
-    assert.equal(o.u32(UL_OPTIN), sentinel, `0xa2682cec..ef overwritten after ${step}`);
-    assert.equal(o.u32(UL_BASE_CACHED), sentinel, `0x62682cec..ef overwritten after ${step}`);
+    assert.equal(o.u16(UL_FLAGS), sentinel, `0xa2682ce6..e7 overwritten after ${step}`);
+    assert.equal(o.u16(UL_BASE_CACHED), sentinel, `0x62682ce6..e7 overwritten after ${step}`);
   }
   o.close();
-  console.log('[PASS] 1. RAM write-probe: 0xa2682cec..0xa2682cef (and cached 0x62682cec..ef) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)');
+  console.log('[PASS] 1. RAM write-probe: 0xa2682ce6..0xa2682ce7 (and cached 0x62682ce6..e7) starts 0 and untouched across LV/menu/S1/S2/play (emulator-only)');
 }
 
 // 2. Without EM10MOD/USBLIVE.ON: 100% stock behaviour for PHY probe 0, 1, and 3 (plug, unplug, boot-with-cable)
@@ -174,7 +175,7 @@ async function testWithoutOptIn() {
   });
   const o = wrap(s, 'no_optin');
   firstAppEvent(s);
-  assert.equal(o.u8(UL_OPTIN), 2, 'sd_gate must probe EM10MOD/USBLIVE.ON once and set UL_OPTIN=2 when absent');
+  assert.equal(o.optin(), 2, 'sd_gate must probe EM10MOD/USBLIVE.ON once and set OPTIN=2 when absent');
   o.writeHex(MOD9_STATE, le32(0)); // enable native getUsbState()
 
   for (const raw of [0, 1, 3]) {
@@ -183,7 +184,7 @@ async function testWithoutOptIn() {
     o.setCable(true);
     const conn = o.runHfwBranch(FN_HFW_CONN_SITE);
     assert.deepEqual(conn, { posted: true, evt: 7 }, `without opt-in, raw=${raw} must emit stock HFW event 7`);
-    assert.equal(o.u8(UL_SUPP), 0, `UL_SUPP stays 0 without opt-in (raw=${raw})`);
+    assert.equal(o.supp(), 0, `SUPP stays 0 without opt-in (raw=${raw})`);
     assert.equal(o.call(FN_IS_USB, 'd0=0').d0, 1, `isUsbConnected(0) == 1 without opt-in`);
     assert.equal(o.call(FN_IS_USB, 'd0=1').d0, 1, `isUsbConnected(1) == 1 without opt-in`);
 
@@ -198,14 +199,14 @@ async function testWithoutOptIn() {
     assert.deepEqual(disc, { posted: true, evt: 8 }, `without opt-in, unplug must emit stock HFW event 8`);
   }
 
-  // Also test cold-boot lazy fallback with UL_OPTIN=0 (before sd_gate) and absent USBLIVE.ON -> UL_OPTIN becomes 2, returns 4
-  o.writeHex(UL_OPTIN, '00');
+  // Also test cold-boot lazy fallback with OPTIN=0 (before sd_gate) and absent USBLIVE.ON -> OPTIN becomes 2, returns 4
+  o.writeHex(UL_FLAGS, '00');
   o.stubPhyProbe(3);
   o.writeHex(PHY_CACHE_FLG, '00');
   o.setCable(true);
   o.writeHex(BOOT_WORK, le32(4));
   assert.equal(o.runBootHook(), 4, 'boot fallback without USBLIVE.ON must stay 4');
-  assert.equal(o.u8(UL_OPTIN), 2, 'boot fallback probed once and cached UL_OPTIN=2');
+  assert.equal(o.optin(), 2, 'boot fallback probed once and cached OPTIN=2');
   assert.equal(o.u8(PERM_ADDR), 0, '0xa2715d00 untouched');
   o.close();
   console.log('[PASS] 2. Without EM10MOD/USBLIVE.ON: source stub 0, 1, 3 all stay 100% stock on plug, unplug, isUsbConnected, and boot-with-cable (emulator-only)');
@@ -225,7 +226,7 @@ async function testWithOptIn() {
   });
   const o = wrap(s, 'with_optin');
   firstAppEvent(s);
-  assert.equal(o.u8(UL_OPTIN), 1, 'sd_gate must probe EM10MOD/USBLIVE.ON once and set UL_OPTIN=1 when present');
+  assert.equal(o.optin(), 1, 'sd_gate must probe EM10MOD/USBLIVE.ON once and set OPTIN=1 when present');
   o.writeHex(MOD9_STATE, le32(0)); // enable native getUsbState()
 
   // 3a. Source stub 0 (-> src 2) and 1 (-> src 3): MUST stay 100% stock!
@@ -235,8 +236,8 @@ async function testWithOptIn() {
     o.setCable(true);
     const conn = o.runHfwBranch(FN_HFW_CONN_SITE);
     assert.deepEqual(conn, { posted: true, evt: 7 }, `with opt-in, raw=${raw} (src=${wantSrc}) must emit stock HFW event 7`);
-    assert.equal(o.u8(UL_SUPP), 0, `UL_SUPP=0 for raw=${raw}`);
-    assert.equal(o.u8(UL_LAST_SRC), wantSrc, `UL_LAST_SRC=${wantSrc} for raw=${raw}`);
+    assert.equal(o.supp(), 0, `SUPP=0 for raw=${raw}`);
+    assert.equal(o.lastSrc(), wantSrc, `LAST_SRC=${wantSrc} for raw=${raw}`);
     assert.equal(o.u16(SRC_TYPE_RAM), wantSrc, `0xa2715d04=${wantSrc} updated by fresh check`);
     assert.equal(o.call(FN_IS_USB, 'd0=1').d0, 1, `isUsbConnected(1) stays 1 for raw=${raw}`);
     o.setCable(false);
@@ -251,8 +252,8 @@ async function testWithOptIn() {
   o.setCable(true);
   const wallConn = o.runHfwBranch(FN_HFW_CONN_SITE);
   assert.deepEqual(wallConn, { posted: false, evt: null }, 'with opt-in + raw=3 (src=4), HFW event 7 must be suppressed');
-  assert.equal(o.u8(UL_SUPP), 1, 'UL_SUPP=1 on wall adapter');
-  assert.equal(o.u8(UL_LAST_SRC), 4, 'UL_LAST_SRC=4');
+  assert.equal(o.supp(), 1, 'SUPP=1 on wall adapter');
+  assert.equal(o.lastSrc(), 4, 'LAST_SRC=4');
   assert.equal(o.u16(SRC_TYPE_RAM), 4, '0xa2715d04=4');
   assert.equal(o.u8(PHY_CACHE_FLG), 1, 'PHY cache populated by 0x60023639');
   assert.equal(o.call(FN_KEY_STATE, 'd0=0x400').d0, 0, '0x60116927(0x400) NEVER faked (still 0 = cable present)');
@@ -273,13 +274,13 @@ async function testWithOptIn() {
   assert.equal(o.call(FN_IS_USB, 'd0=1').d0, 1, 'isUsbConnected(1) reverts to stock 1 when USB IP active');
   o.writeHex(USB_IP_STATE, le16(0));
 
-  // 3e. Unplug while in Shooting (mgr+80 == 2): suppresses HFW event 8 (prevents 0x60cd89ae CAM_MISC_POWER_OFF!), clears UL_SUPP & PHY cache
+  // 3e. Unplug while in Shooting (mgr+80 == 2): suppresses HFW event 8 (prevents 0x60cd89ae CAM_MISC_POWER_OFF!), clears SUPP & PHY cache
   const mgr = o.u32(SUBAPP_MGR);
   assert.equal(o.u32(mgr + 80), 2, 'camera is in SubAppStateShooting (idx=2)');
   o.setCable(false);
   const wallDisc = o.runHfwBranch(FN_HFW_DISC_SITE);
   assert.deepEqual(wallDisc, { posted: false, evt: null }, 'unplug from suppressed Shooting session suppresses HFW event 8');
-  assert.equal(o.u8(UL_SUPP), 0, 'UL_SUPP cleared on unplug');
+  assert.equal(o.supp(), 0, 'SUPP cleared on unplug');
   assert.equal(o.u8(PHY_CACHE_FLG), 0, 'PHY cache cleared on unplug');
   assert.equal(o.u16(SRC_TYPE_RAM), 4, '0xa2715d04 is STILL stale 4 after unplug (stock behaviour)');
 
@@ -288,27 +289,26 @@ async function testWithOptIn() {
   o.setCable(true);
   const freshComp = o.runHfwBranch(FN_HFW_CONN_SITE);
   assert.deepEqual(freshComp, { posted: true, evt: 7 }, 'fresh check overrides stale 0xa2715d04==4 and emits stock event 7 for computer (raw=0)');
-  assert.equal(o.u8(UL_SUPP), 0, 'UL_SUPP=0 for computer');
+  assert.equal(o.supp(), 0, 'SUPP=0 for computer');
   assert.equal(o.u16(SRC_TYPE_RAM), 2, '0xa2715d04 updated to 2 by fresh check');
   o.setCable(false);
   assert.deepEqual(o.runHfwBranch(FN_HFW_DISC_SITE), { posted: true, evt: 8 }, 'computer unplug emits stock event 8');
 
-  // 3g. Power-off / SubAppStateCharge handover: plug wall adapter (UL_SUPP=1), switch SubApp idx -> 5 (MISC/Charge), unplug -> MUST emit event 8!
+  // 3g. Power-off / SubAppStateCharge handover: plug wall adapter (SUPP=1), switch SubApp idx -> 5 (MISC/Charge), unplug -> MUST emit event 8!
   o.stubPhyProbe(3);
   o.writeHex(PHY_CACHE_FLG, '00');
   o.setCable(true);
   assert.deepEqual(o.runHfwBranch(FN_HFW_CONN_SITE), { posted: false, evt: null }, 'wall adapter suppressed');
-  assert.equal(o.u8(UL_SUPP), 1);
+  assert.equal(o.supp(), 1);
   o.writeHex(mgr + 80, le32(5)); // simulate SubAppStateMisc / SubAppStateCharge
   o.setCable(false);
   assert.deepEqual(o.runHfwBranch(FN_HFW_DISC_SITE), { posted: true, evt: 8 }, 'unplug during SubAppStateMisc/Charge MUST emit event 8 so charging stops cleanly');
-  assert.equal(o.u8(UL_SUPP), 0);
+  assert.equal(o.supp(), 0);
   o.writeHex(mgr + 80, le32(2));
 
-  // 3h. Power-on with cable already in (startServiceBootSubAppStateBoot 0x60cd55a4 -> ul_boot_hook), starting with UL_OPTIN=0 (cold boot before sd_gate!)
+  // 3h. Power-on with cable already in (startServiceBootSubAppStateBoot 0x60cd55a4 -> ul_boot_hook), starting with OPTIN=0 (cold boot before sd_gate!)
   for (const [raw, wantWork, wantSupp] of [[0, 4, 0], [1, 4, 0], [3, 1, 1]]) {
-    o.writeHex(UL_OPTIN, '00');
-    o.writeHex(UL_SUPP, '00');
+    o.writeHex(UL_FLAGS, '00');
     o.writeHex(PHY_CACHE_FLG, '00');
     o.stubPhyProbe(raw);
     o.setCable(true);
@@ -317,8 +317,8 @@ async function testWithOptIn() {
     const gotWork = o.runBootHook();
     assert.equal(gotWork, wantWork, `boot with cable (raw=${raw}) must produce boot_service_work=${wantWork}, got ${gotWork}`);
     assert.equal(o.u32(BOOT_WORK), wantWork, `0x6233a26c updated to ${wantWork}`);
-    assert.equal(o.u8(UL_OPTIN), 1, 'boot fallback probed USBLIVE.ON once -> UL_OPTIN=1');
-    assert.equal(o.u8(UL_SUPP), wantSupp, `UL_SUPP=${wantSupp} after boot with raw=${raw}`);
+    assert.equal(o.optin(), 1, 'boot fallback probed USBLIVE.ON once -> OPTIN=1');
+    assert.equal(o.supp(), wantSupp, `SUPP=${wantSupp} after boot with raw=${raw}`);
     o.setCable(false);
   }
 
@@ -343,7 +343,7 @@ async function testExfatOptIn() {
   });
   const o = wrap(s, 'exfat_optin');
   firstAppEvent(s);
-  assert.equal(o.u8(UL_OPTIN), 1, 'exFAT card: sd_gate must find EM10MOD/USBLIVE.ON -> UL_OPTIN=1');
+  assert.equal(o.optin(), 1, 'exFAT card: sd_gate must find EM10MOD/USBLIVE.ON -> OPTIN=1');
   o.close();
   console.log('[PASS] 4. exFAT (64 GiB SDXC): sd_gate finds EM10MOD/USBLIVE.ON -> UL_OPTIN=1 (emulator-only)');
 }
