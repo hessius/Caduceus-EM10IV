@@ -204,3 +204,10 @@ Result (`emulator-only`): all three pass. Both builds (module list of `v0.5.2-te
   `OM_EMU_DIR=/home/user/om-emu node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json>`.
 - om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
   then `play`, `wait:1500`, `play`, `wait:1500`, `shot:FILE`.
+
+## Camera result 1 (2026-12-28, v0.0.0-autotest2, `--battery-pct-raw`)
+`camera-tested` (Jesper): the raw number draws under the battery icon, in live view and in Playback's full-information view (not the other
+playback views). Read 772 (no charging files), 768 at boot, 764 after 60 s, 780 about a minute after 9 minutes of charging. These match the
+USB log's 10-bit column (772-775; 773/767; 775-782). Highest while charging: 807. So tap A2, B, C and D work on camera.
+Not yet tested: percentage mode. Scale still open: no full-battery or low-battery reading. With 9.77 mV per count, 772 gives 7.54 V, which looks low for a
+"fairly full" battery (`analysis/guess`), so do not release percentage mode before calibrating.
