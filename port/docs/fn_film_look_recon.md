@@ -101,3 +101,16 @@ Setting Shortcut to Picture Mode uses the configurable-button dispatch and keeps
 **Emulator-only.** The [Mode Menu toggle recipe](../releases/v0.5.1-test-mode-menu-toggle/edits.json) gives Mode Menu separate title and help text and leaves its icon slot empty. When the native mode-menu state is active (`0x0403`, tracked at `0x61fb1df0`), an Fn or REC press assigned to Mode Menu is translated into the stock Shortcut close event `0x9734` with payload 2. The press-again test also covers unassigned Fn presses, key releases, and reopening after closing. The physical Fn behavior still needs camera verification.
 
 **Camera-tested (user report, 2026-12-28).** The Mode Menu toggle build worked on the user's E-M10 IV. This confirms the fix reported above on the physical body for their setup.
+
+## Aspect Ratio and Photo Border actions
+
+**Emulator-only.** The [camera-test recipe](../releases/v0.5.1-test-border-aspect-buttons/edits.json) adds two stills actions to Button Function. Aspect Ratio reuses the direct editor for SID 270 and the build's installed aspect list. Photo Border reuses the Group 8 popup for SID 878 and the shared border setting. The action checks for the installed Caduceus Border property mapping before opening the popup.
+
+In the direct Aspect Ratio editor, scrolling writes a preview, so cancellation restores the saved SID 270 value. The Border popup keeps a pending index and writes the selection as it tears down. Cancellation restores the original index in the verified viewer before the stock close reply so the highlighted change is discarded. OK uses the native commit in both pickers. Pressing the assigned button again follows the same route as MENU.
+
+```sh
+node port/scripts/emu_harness/verify_button_setting_pickers_emu.mjs port/releases/v0.5.1-test-border-aspect-buttons/edits.json aspect
+node port/scripts/emu_harness/verify_button_setting_pickers_emu.mjs port/releases/v0.5.1-test-border-aspect-buttons/edits.json border
+```
+
+The exact recipe places the relocated button dispatch and label code at `0x6121ed00` after the compiled ART UX code. The combined firmware audit verifies that those spans do not overlap and that the original stock hook bytes match.

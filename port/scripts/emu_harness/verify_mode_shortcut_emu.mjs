@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openSession } from '../../../refs/om-emu/emu/host/session.mjs';
 
 const recipe = process.argv[2];
+const assignmentList = recipe && JSON.parse(readFileSync(recipe, 'utf8')).edits
+  .find(edit => edit.addr === '0x604cd57c');
+const extraPickerCount = assignmentList?.new.match(/.{4}/g).includes('4643') ? 2 : 0;
 const buttonMenu = ['menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'ok'];
 const value = sid => step(`setting:${sid}`).setting.value;
 const session = await openSession({ model: 'E140', patch: recipe ? [recipe] : [], say: () => {} });
@@ -38,7 +42,7 @@ try {
   assert.match(step('menu').gui, /ID_ST_MENU$/);
   assert.match(step('menu').gui, /ID_ST_CA_REQ_DISP/);
   if (process.argv.includes('--assign')) {
-    for (const token of [...buttonMenu, 'down', 'down', 'right', 'up', 'up', 'up', 'ok']) step(token);
+    for (const token of [...buttonMenu, 'down', 'down', 'right', ...Array(3 + extraPickerCount).fill('up'), 'ok']) step(token);
     assert.equal(value(48), 0x4345);
     leaveMenu();
     for (let i = 0; i < 2; i++) {
@@ -68,7 +72,7 @@ try {
   if (process.argv.includes('--remap')) {
     const ael = value(47);
     const rec = value(48);
-    for (const token of [...buttonMenu, 'down', 'down', 'down', 'right', 'up', 'up', 'ok']) step(token);
+    for (const token of [...buttonMenu, 'down', 'down', 'down', 'right', ...Array(2 + extraPickerCount).fill('up'), 'ok']) step(token);
     assert.equal(value(571), 0x4344, 'Shortcut stores its own Picture Mode assignment');
     assert.equal(value(47), ael, 'Shortcut assignment preserves AEL');
     assert.equal(value(48), rec, 'Shortcut assignment preserves REC');

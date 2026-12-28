@@ -1,4 +1,4 @@
-"""Add a stock Picture Mode editor action to the E140 Button Function list."""
+"""Add native editor actions and the Shortcut button to E140 Button Function."""
 
 import struct
 from pathlib import Path
@@ -51,12 +51,23 @@ def build(cfg, main_dec, helpers):
     symbols = {
         "GET": 0x6005E96F, "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "NATIVE_OK": 0x60E4CB6D,
         "ENTRY_OPEN": 0x60E4D2EA, "NATIVE_MODE_MENU": 0x60CEC66F,
+        "VIEWER_LOOKUP": 0x60E413DE, "ENTRY_VIEWER_READY": 0x60E4D30A,
     }
     symbols.update({name.upper(): shortcut_labels[name] for name in (
         "mode_menu_close", "mode_menu_label", "mode_menu_help",
     )})
     symbols.update({addr_label: addr + len(bytes.fromhex(old))
                     for addr, _, addr_label, old in HOOKS if addr_label})
+    actions_base = 0x6121ED00
+    actions_src = Path(__file__).with_name("actions.s").read_text()
+    actions, action_labels = assemble(actions_src, actions_base, symbols, audit=False)
+    helpers["audit_mn10300_code"](actions[:action_labels["data_start"]-actions_base],
+                                 actions_base, "Button picker actions")
+    if actions_base + len(actions) > 0x6121F000:
+        raise RuntimeError("Button picker actions overlap ART menu data")
+    put(actions_base, b"\xff" * len(actions), actions, "Picture Mode button actions and labels", stock=False)
+
+    symbols.update(STATE_PTR=action_labels["state_ptr"], RESTORE=action_labels["restore"])
     source = Path(__file__).with_name("picker.s").read_text()
     code, labels = assemble(source, CODE, symbols, audit=False)
     helpers["audit_mn10300_code"](code[:labels["data_start"]-CODE], CODE, "Picture Mode button")
@@ -71,6 +82,12 @@ def build(cfg, main_dec, helpers):
     put(ACTION_DISPATCH + 4, struct.pack("<I", 0x60CDC32B), struct.pack("<I", labels["mode_menu_action"]),
         "Mode Menu shooting action dispatcher")
 
+    for action_offset, label in ((2, "aspect_action"), (3, "border_action")):
+        put(ACTION_CLASS + action_offset * 12, bytes(4), struct.pack("<I", 2),
+            "Picture Mode button picker action class")
+        put(ACTION_DISPATCH + action_offset * 4, struct.pack("<I", 0x60CDC32B),
+            struct.pack("<I", labels[label]), "Picture Mode button picker dispatcher")
+
     shortcut_jump, _ = assemble(".am33_2\n.text\n.global _start\n_start:\n jmp TARGET\n",
                                 0x60CEC66F, {"TARGET": shortcut_base})
     put(0x60CEC66F, bytes.fromhex("cff0fafe7cfe4304"), shortcut_jump + b"\xcb" * 3,
@@ -82,7 +99,7 @@ def build(cfg, main_dec, helpers):
     put(0x611AE08C, bytes.fromhex("0400f30484601a61"),
         struct.pack("<HHI", 5, 0, shortcut_labels["shortcut_label"]), "Shortcut button row label")
     put(0x604CFF64, struct.pack("<HHIIHHBBH", 571, 128, 0x604CD5C4, 0, 56, 2, 0, 5, 0),
-        struct.pack("<HHIIHHBBH", 571, 128, 0x604CD57C, 0, 60, 2, 0, 5, 0),
+        struct.pack("<HHIIHHBBH", 571, 128, 0x604CD57C, 0, 64, 2, 0, 5, 0),
         "Shortcut button option validator")
 
     put(0x6112DD04, struct.pack("<I", 0xC3), struct.pack("<I", 0x160),
@@ -93,7 +110,7 @@ def build(cfg, main_dec, helpers):
     for addr, label, _, expected in HOOKS:
         old = bytes.fromhex(expected)
         jump, _ = assemble(".am33_2\n.text\n.global _start\n_start:\n jmp TARGET\n",
-                           addr, {"TARGET": labels[label]})
+                           addr, {"TARGET": (action_labels | labels)[label]})
         if len(jump) != 5:
             raise RuntimeError(f"button_picture_mode: hook at {addr:#x} needs a 5-byte jump")
         put(addr, old, jump + b"\xcb" * (len(old) - len(jump)), f"Picture Mode button {label}")

@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openSession } from '../../../refs/om-emu/emu/host/session.mjs';
 
 const recipe = process.argv[2];
 assert.ok(recipe, 'pass an E140 Picture Mode button edits.json');
+const assignmentList = JSON.parse(readFileSync(recipe, 'utf8')).edits
+  .find(edit => edit.addr === '0x604cd57c');
+assert.ok(assignmentList, 'recipe includes the Button Function list');
+const newerActions = ['4543', '4643', '4743'].filter(value =>
+  assignmentList.new.match(/.{4}/g).includes(value)).length;
 const session = await openSession({ model: 'E140', patch: [recipe], say: () => {} });
 const step = token => {
   const result = session.step(token);
@@ -33,7 +39,7 @@ try {
   // Custom Menu B → Button Function → REC → Picture Mode.
   for (const token of [
     'menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right',
-    'ok', 'down', 'down', 'right', 'up', 'up', 'up', 'up', 'ok',
+    'ok', 'down', 'down', 'right', ...Array(3 + newerActions).fill('up'), 'ok',
   ]) step(token);
   assert.equal(value(48), 0x4344);
   let liveView = false;

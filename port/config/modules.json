@@ -625,9 +625,9 @@
       "depends_on": ["feature_button_options", "feature_sd_loader", "feature_sec6_ext"],
       "conflicts": [],
       "sections": [6],
-      "estimated_bytes": 768,
+      "estimated_bytes": 1760,
       "hooks": [],
-      "description": "Open the native stills Picture Mode picker from a stock Button Function assignment."
+      "description": "Remappable Shortcut button and native stills Picture Mode, Mode Menu, Aspect Ratio and Photo Border actions."
     },
     "feature_button_options": {
       "kind": "feature",
