@@ -137,6 +137,11 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Used: Sec 1 tail `0x60210768..0x602107b0`; button function 285 / action 28 (unused stock TFT_BACKLIGHT); value lists rewritten from `0x604cd5c4` (to `0x604cd666`, longer with `feature_screenshot`; room to `0x604cd714`).
 - Button action switch: table `0x60f34ed0` (action 1..89, index action-1), dispatch `0x60f25a24` (55 x `{value, action, 69}`), permission records `0x60f2c380` (79 x 24 B).
 
+## AF area Small (`feature_small_target`, `--small-target`; works on the camera in 0.5.2J, `camera-tested` as a whole; addresses from disassembly, detail in `small_target_af.md`)
+- AF area sid 163 (0 all, 1 single, 2 small, 3 group), validator record `0x604cf500`; small flag sid 1557 = property `0x9a41`, read by the AF driver at `0x60692df6` into `0xa2785dcb`.
+- Size of the focus area (640 x 480 units): window `0x60662698` (47 x 33, small 34 x 34 at `0x606627a5`/`a7`), evaluation window `0x60685cf3` (46 x 30, small 34 x 34 at `0x60685cff`; 72 x 72 with lenses that report no data).
+- Box pictures: tables `0x611c5580` and `0x611c58c8` (rows `{class, entries, count}`, entry `{kind, picture}`, kind `0x15` = one target). `osd_bitmap_get` `0x60d0c4ff` is hooked by this module, `0x60d0c509` by `feature_aspect_pano`, which needs d0 and d1 = the picture id.
+
 ## Screenshot button (`feature_screenshot`, `--screenshot`; `camera-tested` in a local test build: menu, live view, photo and burst afterwards; detail in `screenshot.md`)
 - Display unit: latched layer addresses (`0x9c000438..`) lack the top bit on the camera (`camera-tested`: `5f02e000` = `0xdf02e000`); om-emu gives the full address.
 - Key filter hook `0x602d70b4` (Sec 2, gated). Key codes: AEL/AFL `0x1208` = sid 47, magnifier `0x1209` = 49, movie button `0x120a` = 48, L-Fn `0x2202` = 56. Button function 3265 (stock name, no action).

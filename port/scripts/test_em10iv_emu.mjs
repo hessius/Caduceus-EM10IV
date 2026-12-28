@@ -3090,6 +3090,14 @@ async function testBootLook() {
   log('- **feature_boot_look: PASS** (stock site without the flag; jmp + trampoline with it; bp_send with READY loads LOOKS.BIN without a key, without READY posts nothing; 64 posts no hang) (emulator-only)');
 }
 
+async function testSmallTarget() {
+  log('\n## AF area Small (feature_small_target, --small-target)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_small_target_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_small_target_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -3133,6 +3141,7 @@ const TESTS = [
   ['testLookLists', testLookLists],
   ['testLensCorr', testLensCorr],
   ['testScreenshot', testScreenshot],
+  ['testSmallTarget', testSmallTarget],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -3143,7 +3152,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -3214,6 +3223,7 @@ async function main() {
     log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
     log('- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)');
     log('- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)');
+    log('- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

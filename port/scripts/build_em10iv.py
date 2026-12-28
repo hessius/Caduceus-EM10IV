@@ -983,6 +983,9 @@ TARGETS["caduceus_both_full_ux_screenshot"] = TARGETS["caduceus_both_full_ux_max
 TARGET_FILM_ENTRY["caduceus_both_full_ux_screenshot"] = "both"
 TARGETS["caduceus_art_ux_screenshot"] = TARGETS["caduceus_art_ux"] + ["feature_screenshot"]
 TARGET_FILM_ENTRY["caduceus_art_ux_screenshot"] = "art-mode"
+# AF area Small (docs/small_target_af.md), next to every other flag (space).
+TARGETS["caduceus_both_full_ux_small_target"] = TARGETS["caduceus_both_full_ux_screenshot"] + ["feature_small_target"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_small_target"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1030,6 +1033,7 @@ RELEASE_FLAG_MODULES.update({
     "panapring": "feature_panapring",
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
+    "small_target": "feature_small_target",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1733,6 +1737,9 @@ def main():
     ap.add_argument("--screenshot", action="store_true",
                     help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--small-target", action="store_true",
+                    help="With --release: add feature_small_target (AF area Small: one focus point with a focus area about half "
+                         "as large). Opt-in, off by default, layout v2 with the Section 1 extension only (see the doc)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")

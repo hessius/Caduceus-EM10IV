@@ -980,6 +980,26 @@
         "0x602d70b4"
       ],
       "description": "Button function 'Screenshot' (build option --screenshot, docs/screenshot.md): saves what the display shows as C:\\SHOTnnnn.PNG. Reuses the unused stock button function 3265; own task, state at 0x61229e10."
+    },
+    "feature_small_target": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext", "feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "estimated_bytes": 1200,
+      "hooks": [
+        "0x60d0c4ff",
+        "0x60dbe7f0",
+        "0x60dbfa15",
+        "0x60dbfd22"
+      ],
+      "description": "AF area 'Small' (build option --small-target, docs/small_target_af.md): puts the missing value of setting 163 back, sets the small AF windows of the stock driver to about half of the normal area, own icon and boxes. Code and pictures in the Section 1 extension."
     }
   }
 }
