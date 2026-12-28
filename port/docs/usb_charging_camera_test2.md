@@ -25,3 +25,22 @@ Log: `port/docs/test_logs/usbchg_autotest2.txt`. Everything here is `camera-test
 
 ## Still untested
 The 30-minute limit, a full battery, a warm or low battery, standby, the pause and heat stops, and what a computer reads as (needs a data cable).
+
+# 30-minute run (same firmware, Jesper, 2026-12-28)
+Logs: `test_logs/usbchg_autotest2_30min.txt` (last section) and `test_logs/trace_autotest2.txt`. `camera-tested` unless marked.
+
+- Start at raw 744 with two bars (level 60), wall adapter, live view, Sleep off. After: 764. No more warmth than in the short test.
+- Charge began 84.7 s after start-up. Rows show steady charging until 1138 s, 17.5 minutes in, where the log hit its 64 KiB cap (`FILE_CAP`). Older runs were still in the file.
+- **The 30-minute stop is seen in the trace, not in the log.** Event `03000075` (charge state changed) appears twice: at 86.1 s, right after the start, and at `306fe64e` = 812.6 s.
+  The log shows no change at 812.6 s. If the trace clock wraps at 2^30 us (`analysis/guess`), the second is at 1886.3 s, 1800.2 s after the first. It also follows in file order.
+- Battery sensor 96 to 81 in the logged part (stock stops at 48). Camera heat state 0.
+- **Drain without a cable, for comparison:** 767 at 3 minutes to 747 at 27 minutes. So 30 minutes of charging in live view gained roughly what 25 minutes of live view uses.
+- The level went from 100 to 60 between two rows at raw 742-747, 29.5 minutes into the drain.
+- Not done yet: the computer test. The first section of this log is the wall-adapter baseline from the earlier test.
+
+## For the next build
+1. Raise `FILE_CAP`, and mark in the file when it is reached.
+2. Charging on the USB menu: handle state `0x6002`.
+3. Trace: check the clock wrap and sort by it, since the last rows came out of order.
+4. The `ca` column of the charger log holds no real state in live view (`ffff`, `f7ff`, `c6f5`). Fix or drop it.
+5. The charging time limit, once Jesper has chosen it.
