@@ -3,14 +3,14 @@
 ## v0.5.2 — Assignable Delete and SCP buttons, button actions, MySets, Screenshot
 
 > **Status:** features were camera-tested on test builds up to 2026-12-28 (`port/docs/v0.5.2_camera_checklist.md`).
-> The Screenshot sign in playback, the faster save and the full ART quick menu are `emulator-only`.
+> The faster screenshot save is `emulator-only`; the Screenshot sign in playback and the full ART quick menu are `camera-tested` (test18).
 > Full notes: `port/docs/v0.5.2_release_notes.md`.
 
 ### New (`camera-tested` unless said otherwise)
 - **Delete and SCP buttons** are assignable (#158, #159).
 - **Button actions:** Border, Log, Next Look, Prev Look, IR Swap, Next MySet, Toggle SCP, Lens Corr., Screenshot,
   Self-test now. Lens Corr. and Screenshot by jbierling (PR #167).
-- **Screenshot** to `SHOTnnnn.PNG` in the card root, with a SAVING sign (in playback: `emulator-only`).
+- **Screenshot** to `SHOTnnnn.PNG` in the card root, with a SAVING sign, also in playback (`camera-tested`).
 - **MySets** C1..C4 in Shooting Menu 1; recall keeps the button functions and an empty preset does nothing.
   **Saving overwrites the camera's stored C1..C4.**
 - **AE bracketing** in P/A/S/M; **ISO-Auto Default = LOW** (set it back to 200 before flashing stock).
@@ -18,7 +18,7 @@
 - **Delete asks with Yes selected** (#155).
 - **Panasonic/Leica aperture ring** (#127, by jbierling) is on by default (DJI 15 mm; other lenses untested).
 - **Looks:** slow motion and time-lapse movie (#161), look name in playback, recipe in the photo comment, wide colour
-  mix, every look in the ART quick menu (`emulator-only`).
+  mix, every look in the ART quick menu (`camera-tested`).
 - **Boot self-test** (`EM10MOD/SELFTEST.TXT`).
 
 ### Fixed
@@ -26,7 +26,7 @@
 - Live view Bloom no longer shakes.
 
 ### Known limits
-- Screenshots are not saved in DCIM; going into the menu or playback before SAVING disappears cancels the shot;
+- Screenshots are not saved in DCIM yet (planned for 0.5.3); going into the menu or playback before SAVING disappears cancels the shot;
   Screenshot is not offered on Delete and SCP.
 - The Video quick menu shows initials instead of tiles.
 - Highlights, Midtones and Shadows in a look are not applied (planned for 0.5.3).
