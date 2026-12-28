@@ -182,6 +182,10 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 Found a problem? See [troubleshooting](docs/TROUBLESHOOTING.md) or
 [open an issue](https://github.com/hessius/Caduceus-EM10IV/issues). Please never attach firmware files.
 
+## Contributing
+
+Help is welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Credits
 
 Based on Caduceus for the Olympus PEN E-P7 by **cakelesscoder**
