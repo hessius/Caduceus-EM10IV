@@ -98,6 +98,7 @@ def main() -> int:
         ("v2 v0.5.2 experimental + usb A+B + trace + battery_pct_raw", "v2", "full-ux",
          V052 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "play_name", "lens_corr", "screenshot",
                  "usb_live", "usb_charge_log", "usb_charge_on", "trace", "battery_pct", "battery_pct_raw"], "feature_battery_pct_raw"),
+        ("v2 v0.5.2 defaults + battery_pct_raw", "v2", "full-ux", V052 + ["battery_pct", "battery_pct_raw"], "feature_battery_pct_raw"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0
