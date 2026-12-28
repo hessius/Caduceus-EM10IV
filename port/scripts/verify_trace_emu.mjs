@@ -307,6 +307,47 @@ try {
     console.log(`[PASS] Test 5 (drop counters + 508-entry chunked flush, minimal build): raw=128 raw_drop=${dp.info.raw_drop} ca=380 ca_drop=${dp.info.ca_drop} END ok`);
   }
 
+  // ---- Test 5b: clock across wraps of the 30-bit counter (1073.7 s) ----
+  {
+    const spec = JSON.parse(fs.readFileSync(TRACE_MIN, 'utf8'));
+    const blob = spec.edits.find((e) => /^feature_trace: event/.test(e.why));
+    const off = blob.new.indexOf('00420442083c50');   // clr d0; mov d0,(4,sp); mov d0,(8,sp); mov sp,a0; inc4 a0
+    assert.ok(off > 0 && off % 2 === 0, 'tr_time entry');
+    const fn = parseInt(blob.addr, 16) + off / 2;
+    const out = path.join(TMP, 'trace_wrap.txt');
+    const s = await openSession({
+      model: 'E140', patch: [TRACE_MIN], card: freshCard('wrap'),
+      cardPut: [`EM10MOD\\TRACE.TXT=${EMPTY_FILE}`], cardGet: [`EM10MOD\\TRACE.TXT=${out}`], say: () => {},
+    });
+    const le = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b.toString('hex'); };
+    try {
+      for (const t of ['wait:1000', 's1', 'wait:400']) assert.equal(s.step(t).ok, true, t);
+      const stock = s.step('read:0x600317f0:32').hex;
+      const time = () => { const q = s.input({ type: 'debug', op: 'call', fn, regs: {}, frame: [0xf0, 28] }).debug; assert.ok(q?.ok, JSON.stringify(q)); return (parseInt(q.d0 ?? q.regs.d0, 16) >>> 0) * 8; };
+      const clock = (ms, rc = 0) => s.step(`write:0x600317f0=fccc${le(ms)}60fccc${le(rc)}df300c`);   // mov ms,d0; mov d0,(a0); mov rc,d0; ret [a2,a3],12
+      const t0 = (clock(0, -25), time());                              // OS time unreadable: the plain 30-bit value
+      assert.ok(t0 > 0 && t0 < 60e6, `30-bit time ${t0}`);
+      for (const k of [0, 1, 2, 3, 4, 7, 20]) for (const skew of [-400, 0, 400]) {
+        clock(Math.round((k * 2 ** 30 + t0) / 1000) + skew * 1000 < 0 ? 0 : Math.round((k * 2 ** 30 + t0) / 1000) + skew * 1000);
+        const got = time(), want = k * 2 ** 30 + t0;
+        assert.ok(Math.abs(got - want) < 60e6, `wrap ${k}, clocks ${skew} s apart: ${got} vs ${want}`);
+      }
+      s.step(`write:0x600317f0=${stock}`);
+      // Merge order: like the first real trace (rows 1800 s and more apart), and hours apart
+      const tr = Buffer.from(s.step(`read:0x${TR_PTR.toString(16)}:4`).hex, 'hex').readUInt32LE(0);
+      const raw = [89e6, 2312e6, 9000e6, 30000e6], ca = [90e6, 1886e6, 2313e6, 8999e6, 29999e6];
+      const put = (base, list) => list.forEach((t, i) => s.step(`write:0x${(tr + base + 16 * i).toString(16)}=${le(t / 8)}${le(0)}${le(i + 1)}${le(0)}`));
+      put(64, raw); put(2112, ca);
+      s.step(`write:0x${(tr + 20).toString(16)}=${le(raw.length)}`); s.step(`write:0x${(tr + 28).toString(16)}=${le(ca.length)}`);
+      s.step(`write:0x${TR_REQ.toString(16)}=01`); s.step(`write:0x${(getP(s) + 28).toString(16)}=00`);
+      s.step('s1'); s.step('wait:600');
+    } finally { try { s.close(); } catch {} }
+    const got = parseTraceText(fs.readFileSync(out, 'latin1')).entries.map((e) => e.time_us).filter((t) => t >= 89e6);
+    const want = [89e6, 90e6, 1886e6, 2312e6, 2313e6, 8999e6, 9000e6, 29999e6, 30000e6];
+    assert.deepEqual(got.slice(0, want.length), want, 'rows in time order');
+    console.log('[PASS] Test 5b (clock): 30-bit wraps undone with the OS time (clocks up to 400 s apart), rows up to hours apart in order');
+  }
+
   // ---- Test 6: trace_diff.mjs CLI (Toggle SCP rehearsal: match + synthetic camera divergence) ----
   {
     // Build a clean reference trace file from dial 2 (mode menu 0x5006) with Delete=Toggle SCP x2 + shortcut x2

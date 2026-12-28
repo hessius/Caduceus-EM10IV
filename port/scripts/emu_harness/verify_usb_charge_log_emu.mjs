@@ -41,7 +41,7 @@ const MEDIA_STATUS = 0x61fa9020;
 const DEVLINK_PTR = 0x61fa90a8;
 const DEVLINK_OBJ = 0x622ca890;
 const ST_MAGIC = 0x55434847;
-const FILE_CAP = 65536;
+const FILE_CAP = 524288;
 
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
 const le32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b.toString('hex'); };
@@ -300,8 +300,28 @@ async function testMissingFolder() {
   console.log('[PASS] 3. Missing EM10MOD/ folder: silent stock behaviour, open_fail counted, no crash (emulator-only)');
 }
 
-// 4. File size cap (64 KiB)
+// 4. File size cap (512 KiB): a full file is left alone; the row that crosses the cap is followed by one marker, once
 async function testFileCap() {
+  const near = path.join(TMP, 'near_usbchg.txt');
+  fs.writeFileSync(near, Buffer.alloc(FILE_CAP - 200, 0x41));   // header (~115 B) + the first row (~120 B) cross the cap
+  const card = makeCard('cap_near');
+  let size = 0;
+  for (const boot of [1, 2]) {
+    const s1 = await openSession({
+      model: 'E140', patch: [EDITS_ON], card, ...(boot === 1 ? { cardPut: [`EM10MOD\\USBCHG.TXT=${near}`] } : {}), say: () => {},
+    });
+    const o1 = wrap(s1, `file_cap_near_${boot}`);
+    o1.do('wait:16000');   // more than one 10 s sample
+    const st1 = o1.st();
+    assert.equal(st1.capped, 1, `boot ${boot}: capped`);
+    assert.equal(st1.wr_ok, boot === 1 ? 1 : 0, `boot ${boot}: rows written`);
+    const t = o1.cardText('EM10MOD\\USBCHG.TXT', path.join(TMP, `near_out_${boot}.txt`));
+    assert.equal(t.split('# FULL: 512 KiB reached').length - 1, 1, `boot ${boot}: exactly one marker`);
+    assert.match(t, /[0-9a-f]{4}\r\n# FULL: 512 KiB reached, nothing more is logged\. Delete this file to start again\.\r\n$/, `boot ${boot}: marker follows the last row`);
+    if (boot === 1) size = t.length; else assert.equal(t.length, size, 'boot 2 adds nothing');
+    o1.close();
+  }
+
   const full = path.join(TMP, 'full_usbchg.txt');
   fs.writeFileSync(full, Buffer.alloc(FILE_CAP, 0x41));
   const s = await openSession({
@@ -314,13 +334,13 @@ async function testFileCap() {
   const o = wrap(s, 'file_cap');
   o.do('wait:5000');
   const st = o.st();
-  assert.ok(st && st.capped === 1, `capped flag set at 64 KiB: ${JSON.stringify(st)}`);
-  assert.equal(st.wr_ok, 0, 'zero writes past 64 KiB cap');
+  assert.ok(st && st.capped === 1, `capped flag set at 512 KiB: ${JSON.stringify(st)}`);
+  assert.equal(st.wr_ok, 0, 'zero writes past the cap');
   const gotPath = path.join(TMP, 'capped_out.txt');
   o.ok(`card-get:EM10MOD\\USBCHG.TXT=${gotPath}`);
-  assert.equal(fs.statSync(gotPath).size, FILE_CAP, 'file size unchanged at 65536 B');
+  assert.equal(fs.statSync(gotPath).size, FILE_CAP, 'file size unchanged');
   o.close();
-  console.log('[PASS] 4. File size cap: stops cleanly at 65,536 B without appending further (emulator-only)');
+  console.log('[PASS] 4. File size cap: one marker line after the row that crosses 512 KiB, none on the next boot, a full file is untouched (emulator-only)');
 }
 
 try {

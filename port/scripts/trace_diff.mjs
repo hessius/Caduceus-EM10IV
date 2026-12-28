@@ -84,13 +84,14 @@ export function parseTraceText(text) {
       header = { run: parseInt(m[1], 16), build: m[2] };
       continue;
     }
-    if ((m = /^INFO flush ([0-9a-f]{8}) raw ([0-9a-f]{8}) ca ([0-9a-f]{8}) raw_drop ([0-9a-f]{8}) ca_drop ([0-9a-f]{8})$/i.exec(line))) {
+    if ((m = /^INFO flush ([0-9a-f]{8}) raw ([0-9a-f]{8}) ca ([0-9a-f]{8}) raw_drop ([0-9a-f]{8}) ca_drop ([0-9a-f]{8})(?: tick ([0-9a-f]{8}))?$/i.exec(line))) {
       info = {
         flush: parseInt(m[1], 16),
         raw: parseInt(m[2], 16),
         ca: parseInt(m[3], 16),
         raw_drop: parseInt(m[4], 16),
         ca_drop: parseInt(m[5], 16),
+        tick: m[6] ? parseInt(m[6], 16) : 1,   // us per unit of the time column (older files: 1 us, 30 bits, wrapping every 1073.7 s)
       };
       continue;
     }
@@ -102,7 +103,7 @@ export function parseTraceText(text) {
       entries.push({
         idx: entries.length,
         kind: m[1],
-        time_us: parseInt(m[2], 16) >>> 0,
+        time_us: (parseInt(m[2], 16) >>> 0) * (info?.tick ?? 1),
         raw_ev: parseInt(m[3], 16) >>> 0,
         ca_ev: parseInt(m[4], 16) >>> 0,
         ca_before: parseInt(m[5], 16) & 0xffff,

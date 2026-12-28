@@ -22,7 +22,7 @@
  */
 .equ ST_SIZE,      4096
 .equ ST_MAGIC,     0x55434847       /* 'UCHG' */
-.equ FILE_CAP,     65536            /* 64 KiB hard cap on USBCHG.TXT */
+.equ FILE_CAP,     524288           /* 512 KiB hard cap on USBCHG.TXT; s_cap is written once when it is reached */
 .equ SAMPLE_MS,    10000            /* >= 10 s between samples */
 .equ SAMPLE_TICKS, 10               /* fallback if OS timer is static */
 .equ RING_OFF,     64
@@ -238,26 +238,34 @@ uc_skip_ts:
     mov  (H_TICKS,a2),d0
     mov  d0,(R_TICKS,a3)
 .if ENABLE_CHARGE_ON
-    /* Authoritative CA state (SubAppStatePc +172 if active, else main SubApp +76 -> +172) + scr + heat + own + rsn */
-    mov  0xffff,d0
+    /* CA state, scr, heat, own, rsn. The USB SubApp object exists from start-up with an uninitialised state, so it counts
+     * only with a real USB state (0x6000..0x600f); otherwise the active main SubApp (mgr+76 -> +172). */
+.endif
     mov  (E140_PCAPP_MGR),a0
     cmp  0,a0
     beq  .Luc_ca_main
     mov  (88,a0),a1
     cmp  0,a1
     beq  .Luc_ca_main
-    mov  (172,a1),d0
-    bra  .Luc_ca_store
+    movhu (172,a1),d0
+    mov  0x6000,d1
+    cmp  d1,d0
+    bcs  .Luc_ca_main
+    mov  0x600f,d1
+    cmp  d1,d0
+    bls  .Luc_ca_store
 .Luc_ca_main:
+    mov  0xffff,d0
     mov  (E140_SUBAPP_MGR),a0
     cmp  0,a0
     beq  .Luc_ca_store
     mov  (76,a0),a1
     cmp  0,a1
     beq  .Luc_ca_store
-    mov  (172,a1),d0
+    movhu (172,a1),d0
 .Luc_ca_store:
     movhu d0,(R_CA,a3)
+.if ENABLE_CHARGE_ON
     movbu (CO_OWNER,a2),d0
     movbu d0,(R_OWN,a3)
     mov  (L_RSN,sp),d0
@@ -276,9 +284,6 @@ uc_skip_ts:
     bcs  2f
     mov  255,d0
 2:  movbu d0,(R_SCR,a3)
-.else
-    movhu (E140_CA_STATE),d0
-    movhu d0,(R_CA,a3)
 .endif
     movhu (E140_BAT_LVL),d0
     movhu d0,(R_BAT,a3)
@@ -444,12 +449,12 @@ uc_flush_init:
     mov  FLUSH_MAX,d0
     mov  d0,(L_CNT,sp)
 uc_flush_loop:
+    mov  (H_FILE_B,a2),d0           /* cap first: the row that crosses it is followed by the marker at once */
+    cmp  FILE_CAP,d0
+    bcc  uc_hit_cap
     movhu (H_COUNT,a2),d0
     cmp  0,d0
     beq  uc_close
-    mov  (H_FILE_B,a2),d0
-    cmp  FILE_CAP,d0
-    bcc  uc_hit_cap
     mov  (L_CNT,sp),d0
     cmp  0,d0
     beq  uc_close
@@ -502,6 +507,10 @@ uc_flush_loop:
 uc_hit_cap:
     mov  1,d0
     movbu d0,(H_CAPPED,a2)
+    mov  s_cap,a0
+    mov  s_cap_end-s_cap,d1
+    mov  (L_FP,sp),a1
+    call E140_FWRITE,[d2,d3,a2,a3],24
 uc_close:
     mov  (L_FP,sp),a0
     call E140_FCLOSE,[d2,a2,a3],16
@@ -702,4 +711,7 @@ s_hdr:
     .ascii "# usbchg v2 ms ticks ca usb bat vbat tmp perm en chg src st sub dp db if r14 r15 r39 r3a r3b r3c r3d r3e r3f r4d r4e\r\n"
 .endif
 s_hdr_end:
+s_cap:
+    .ascii "# FULL: 512 KiB reached, nothing more is logged. Delete this file to start again.\r\n"
+s_cap_end:
     .balign 4

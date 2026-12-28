@@ -21,7 +21,8 @@ HERE = Path(__file__).resolve().parent
 BASE = 0x60020020
 SLOT = 0x60F57978                 # vtable slot -> ca_dispatch
 CA_DISPATCH = 0x60CF1535          # stock ca_dispatch
-CA_STATE_ADDR = 0x61BFE2CC        # u16 CA state (0x61bfe220 + 172)
+SUBAPP_MGR = 0x6233A3A0           # u32 -> main SubApp manager; +76 -> active SubApp, u16 state at +172
+GET_TIM = 0x600317F0              # OS time, u64 ms
 TIMER_US = 0x9890014C             # stock E140 free-running microsecond down-counter (0x60022321)
 
 # 6 bytes in main .bss alignment padding right after feature_screenshot STP (0xa2682cdc) and below 0xa2682d00.
@@ -51,7 +52,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_TR_STATE": TR_STATE,
         "E140_TR_REQ": TR_REQ,
         "E140_TIMER_US": TIMER_US,
-        "E140_CA_STATE_ADDR": CA_STATE_ADDR,
+        "E140_SUBAPP_MGR": SUBAPP_MGR,
+        "E140_GET_TIM": GET_TIM,
         "E140_CA_DISPATCH_STOCK": CA_DISPATCH,
         "E140_APPEVENT_RESUME": resume,
         "E140_MALLOC": svc["malloc"],

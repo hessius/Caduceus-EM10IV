@@ -61,8 +61,9 @@
 .equ RSN_STOP_PWROFF,  0x11
 .equ RSN_STOP_NULL,    0x12
 
-.equ MAX_CHG_TICKS,    1800             /* 30 minutes at 1 tick/s */
-.equ MAX_CHG_MS,       1800000          /* 30 minutes in ms */
+.equ CHG_LIMIT_MIN,    30               /* THE charging time limit, minutes per cable insertion (1..1000: CO_TOTAL_TICKS is u16) */
+.equ MAX_CHG_TICKS,    CHG_LIMIT_MIN*60 /* 1 tick/s */
+.equ MAX_CHG_MS,       CHG_LIMIT_MIN*60000
 .equ NTC_GRACE_TICKS,  40               /* state 1 allowed only during first 40 ticks */
 .equ PAUSE_MAX_TICKS,  30               /* stop after 30 consecutive ticks with en == 0 */
 .equ CABLE_MIN_TICKS,  3                /* cable present >= 3 ticks before start */
@@ -775,7 +776,7 @@ usbco_pre_tick:
  *   0 = NULL pointer or unknown screen index (>= 8) -> refuse / latch stop
  *   1 = valid non-shooting screen (Play/HDMI/WiFi/Misc/PC active) -> stop no latch
  *   2 = Shooting (idx == 2, obj != NULL)
- *   3 = USB select menu (pcobj != NULL, *(pcobj+172) == 0x6000, idx != 5)
+ *   3 = USB select menu (pcobj != NULL, u16 *(pcobj+172) == 0x6002, idx != 5)
  * Also updates CO_LAST_SCR. Frame [d2,d3,a2,a3],24.
  * ========================================================================= */
 usbco_check_screen:
@@ -789,15 +790,17 @@ usbco_check_screen:
     bcc  .Lcs_null                  /* unknown index >= 8 -> refuse */
     movbu d2,(CO_LAST_SCR,a2)
 
-    /* Check SubAppStatePc (USB select menu 0x6000 vs active PC 0x6003) */
+    /* USB SubApp state (table 0x60f3fee8): 0x6000 = entry step, 0x6002 = USB menu open (service 0x8d, seen on camera),
+     * 0x6003..0x6008 = PC / print / camera control, 0x6009..0x600c = leaving or waiting. Its object exists from start-up with
+     * an uninitialised state, so anything outside 0x6000..0x600f means "no USB screen" */
     mov  (E140_PCAPP_MGR),a1
     cmp  0,a1
     beq  .Lcs_main
     mov  (88,a1),a1
     cmp  0,a1
     beq  .Lcs_main
-    mov  (172,a1),d0
-    mov  0x6000,d1
+    movhu (172,a1),d0
+    mov  0x6002,d1
     cmp  d1,d0
     bne  .Lcs_pc_other
     cmp  5,d2                       /* never allow during MISC (power-off/sleep/firmup/charge) */
@@ -805,9 +808,12 @@ usbco_check_screen:
     mov  3,d0                       /* USB select menu */
     ret  [d2,d3,a2,a3],24
 .Lcs_pc_other:
-    mov  0x6003,d1
+    mov  0x6000,d1
     cmp  d1,d0
-    beq  .Lcs_other                 /* active PC session -> not allowed */
+    bcs  .Lcs_main
+    mov  0x600f,d1
+    cmp  d1,d0
+    bls  .Lcs_other                 /* any other USB screen state -> not allowed */
 
 .Lcs_main:
     cmp  2,d2                       /* idx 2 = Shooting */
@@ -876,10 +882,13 @@ usbco_is_usbdata:
     mov  (88,a0),a1
     cmp  0,a1
     beq  .Lud_no
-    mov  (172,a1),d0
+    movhu (172,a1),d0
     mov  0x6003,d1
     cmp  d1,d0
-    beq  .Lud_yes                   /* SubAppStatePc active PC session */
+    bcs  .Lud_no
+    mov  0x6008,d1
+    cmp  d1,d0
+    bls  .Lud_yes                   /* 0x6003..0x6008: PC, print or camera control session */
 .Lud_no:
     clr  d0
     ret  [d2,d3,a2,a3],24

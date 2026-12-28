@@ -679,15 +679,46 @@ async function testFullDecision11(editsPath, label) {
   o.tick(); o.tick(); o.tick();
   assert.equal(o.st().owner, 0, 'A8: NULL SubApp obj must not start');
 
-  // A9. USB select menu (pcobj+172 == 0x6000 with idx=7 != 5) MUST start; active PC (0x6003) MUST NOT start!
+  // A9. USB select menu (pcobj+172 == 0x6002 with idx=7 != 5) MUST start; the entry step 0x6000 and every other USB state MUST NOT
   const fakePcObj = 0xa2ae1000;
-  o.writeHex(fakePcObj + 172, le32(0x6000));
+  o.writeHex(fakePcObj + 172, le32(0x6002));
   assert.ok(pcmgr !== 0, 'PCAPP_MGR non-null');
   resetClean(true);
   o.writeHex(mgr + 80, le32(7));
   o.writeHex(pcmgr + 88, le32(fakePcObj));
   o.tick(); o.tick(); o.tick();
-  assert.equal(o.st().owner, 1, 'A9: USB select menu (0x6000) starts charging without Part A');
+  assert.equal(o.st().owner, 1, 'A9: USB select menu (0x6002) starts charging without Part A');
+  // Choosing Storage / MTP / Print leaves the menu: the charge stops on the next tick
+  for (const next of [0x6000, 0x6003]) {
+    o.writeHex(fakePcObj + 172, le32(0x6002));
+    resetClean(true);
+    o.writeHex(mgr + 80, le32(7));
+    o.writeHex(pcmgr + 88, le32(fakePcObj));
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 1, 'A9: charging on the menu');
+    o.writeHex(fakePcObj + 172, le32(next));
+    o.tick();
+    assert.equal(o.st().owner, 0, `A9: menu left for ${next.toString(16)}: stopped`);
+    assert.equal(o.u8(PERM_ADDR), 0, `A9: menu left for ${next.toString(16)}: permission cleared`);
+  }
+  for (const other of [0x6000, 0x6001, 0x6004, 0x6005, 0x6007, 0x6008, 0x6009, 0x600c]) {
+    for (const idx of [2, 7]) {
+      o.writeHex(fakePcObj + 172, le32(other));
+      resetClean(true);
+      o.writeHex(mgr + 80, le32(idx));
+      o.writeHex(pcmgr + 88, le32(fakePcObj));
+      o.tick(); o.tick(); o.tick();
+      assert.equal(o.st().owner, 0, `A9: USB state ${other.toString(16)} (idx ${idx}) must not start`);
+    }
+  }
+  // The object exists from start-up with an uninitialised state (camera: ffff, f7ff, c6f5): live view must still charge
+  for (const junk of [0xffff, 0xf7ff, 0xc6f5, 0xdead6010]) {
+    o.writeHex(fakePcObj + 172, le32(junk));
+    resetClean(true);
+    o.writeHex(pcmgr + 88, le32(fakePcObj));
+    o.tick(); o.tick(); o.tick();
+    assert.equal(o.st().owner, 1, `A9: uninitialised USB state ${junk.toString(16)} does not block live view`);
+  }
 
   o.writeHex(fakePcObj + 172, le32(0x6003));
   resetClean(true);
