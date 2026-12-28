@@ -99,3 +99,5 @@ Setting Shortcut to Picture Mode uses the configurable-button dispatch and keeps
 **Camera-tested (user report, 2026-12-28).** The remappable Shortcut build worked on the E-M10 IV. The user saw clipped text in Mode Menu's icon slot and the wrong description. The physical Shortcut closed the open mode menu, while a reassigned Fn press left it open.
 
 **Emulator-only.** The [Mode Menu toggle recipe](../releases/v0.5.1-test-mode-menu-toggle/edits.json) gives Mode Menu separate title and help text and leaves its icon slot empty. When the native mode-menu state is active (`0x0403`, tracked at `0x61fb1df0`), an Fn or REC press assigned to Mode Menu is translated into the stock Shortcut close event `0x9734` with payload 2. The press-again test also covers unassigned Fn presses, key releases, and reopening after closing. The physical Fn behavior still needs camera verification.
+
+**Camera-tested (user report, 2026-12-28).** The Mode Menu toggle build worked on the user's E-M10 IV. This confirms the fix reported above on the physical body for their setup.
