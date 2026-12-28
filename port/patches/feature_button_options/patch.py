@@ -39,7 +39,7 @@ def build(cfg, main_dec, helpers):
     # Preserve the dedicated Record assignment, which the donor list lacks.
     options = (*donor[:-1], 426)
     if "feature_button_picture_mode" in helpers.get("selected_modules", ()):
-        options += (0x4344,)
+        options += (0x4344, 0x4345)
     expanded = struct.pack(f"<{len(options) + 1}H", *options, donor[-1])
     edit(LIST, (short * 3)[:len(expanded)], expanded, "Button Function shared stock action list")
     for sid, address, pointer in RECORDS:

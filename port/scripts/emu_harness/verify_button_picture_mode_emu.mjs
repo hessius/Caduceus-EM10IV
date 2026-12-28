@@ -33,7 +33,7 @@ try {
   // Custom Menu B → Button Function → REC → Picture Mode.
   for (const token of [
     'menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right',
-    'ok', 'down', 'down', 'right', 'up', 'up', 'up', 'ok',
+    'ok', 'down', 'down', 'right', 'up', 'up', 'up', 'up', 'ok',
   ]) step(token);
   assert.equal(value(48), 0x4344);
   let liveView = false;

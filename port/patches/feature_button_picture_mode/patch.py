@@ -37,7 +37,7 @@ def build(cfg, main_dec, helpers):
 
     symbols = {
         "GET": 0x6005E96F, "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "NATIVE_OK": 0x60E4CB6D,
-        "ENTRY_OPEN": 0x60E4D2EA,
+        "ENTRY_OPEN": 0x60E4D2EA, "NATIVE_MODE_MENU": 0x60CEC66F,
     }
     symbols.update({addr_label: addr + len(bytes.fromhex(old))
                     for addr, _, addr_label, old in HOOKS if addr_label})
@@ -50,6 +50,41 @@ def build(cfg, main_dec, helpers):
     put(ACTION_CLASS, bytes(4), struct.pack("<I", 2), "Picture Mode shooting action class")
     put(ACTION_DISPATCH, struct.pack("<I", 0x60CDC32B), struct.pack("<I", labels["action"]),
         "Picture Mode shooting action dispatcher")
+
+    put(ACTION_CLASS + 12, bytes(4), struct.pack("<I", 2), "Mode Menu shooting action class")
+    put(ACTION_DISPATCH + 4, struct.pack("<I", 0x60CDC32B), struct.pack("<I", labels["mode_menu_action"]),
+        "Mode Menu shooting action dispatcher")
+
+    # FN6 has a stock settings slot and menu row, but its body key is absent on E140.
+    # Its stock Off value falls back to the original Shortcut handler on upgraded bodies.
+    shortcut_base = 0x6122B520
+    shortcut_src = Path(__file__).with_name("shortcut.s").read_text()
+    shortcut, shortcut_labels = assemble(shortcut_src, shortcut_base, {
+        "SID_GET": 0x602DA97C, "GENERIC_KEY": 0x60CDBE8C, "NATIVE_RESUME": 0x60CEC677,
+    }, audit=False)
+    helpers["audit_mn10300_code"](shortcut[:shortcut_labels["data_start"]-shortcut_base],
+                                 shortcut_base, "Shortcut button")
+    if shortcut_base + len(shortcut) > 0x6122B600:
+        raise RuntimeError("Shortcut button overlaps the next Section 6 window")
+    put(shortcut_base, b"\xff" * len(shortcut), shortcut, "Shortcut button code", stock=False)
+    shortcut_jump, _ = assemble(".am33_2\n.text\n.global _start\n_start:\n jmp TARGET\n",
+                                0x60CEC66F, {"TARGET": shortcut_base})
+    put(0x60CEC66F, bytes.fromhex("cff0fafe7cfe4304"), shortcut_jump + b"\xcb" * 3,
+        "Shortcut button dispatch")
+    put(0x60F25928, struct.pack("<II", 3560, 3560), struct.pack("<II", 571, 571),
+        "Shortcut button assignment descriptor")
+    put(0x6113745C, struct.pack("<II", 0x61136FE2, 3),
+        struct.pack("<II", shortcut_labels["shortcut_rows"], 4), "Shortcut button menu rows")
+    put(0x611AE08C, bytes.fromhex("0400f30484601a61"),
+        struct.pack("<HHI", 5, 0, shortcut_labels["shortcut_label"]), "Shortcut button row label")
+    put(0x604CFF64, struct.pack("<HHIIHHBBH", 571, 128, 0x604CD5C4, 0, 56, 2, 0, 5, 0),
+        struct.pack("<HHIIHHBBH", 571, 128, 0x604CD57C, 0, 60, 2, 0, 5, 0),
+        "Shortcut button option validator")
+
+    put(0x6112DD04, struct.pack("<I", 0xC3), struct.pack("<I", 0x160),
+        "Shortcut button picker transition")
+    put(0x61130344, struct.pack("<I", 0x101), struct.pack("<I", 0x160),
+        "Shortcut button picker alternate transition")
 
     for addr, label, _, expected in HOOKS:
         old = bytes.fromhex(expected)

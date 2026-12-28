@@ -6,7 +6,7 @@
 
 .am33_2
 .text
-.global _start, on_menu, on_exit, shortcut_press, action, option_to_action, action_metadata, button_label, data_start
+.global _start, on_menu, on_exit, shortcut_press, mode_menu_action, action, option_to_action, action_metadata, button_label, data_start
 _start:
     movm [d2,a2],(sp)
     add -400,sp
@@ -49,7 +49,14 @@ shortcut_press:
     cmp 0x9012,d0
     beq shortcut_rec
     cmp 0x9059,d0
+    beq shortcut_fn2
+    cmp 0x9734,d0
     bne shortcut_post
+    cmp 2,d1
+    bne shortcut_post
+    mov 571,a0
+    bra shortcut_check
+shortcut_fn2:
     mov 49,a0
     bra shortcut_check
 shortcut_fn:
@@ -72,10 +79,10 @@ shortcut_check:
     cmp 0x4344,d0
     bne shortcut_keep
     mov 0x900e,d0
-    bra shortcut_restore_payload
+    clr d1
+    bra shortcut_post
 shortcut_keep:
     mov (16,sp),d0
-shortcut_restore_payload:
     mov (20,sp),d1
 shortcut_post:
     mov sp,a2
@@ -211,10 +218,24 @@ action:
 action_done:
     ret [d2,d3,a2,a3],60
 
+mode_menu_action:
+    mov a3,a1
+    mov NATIVE_MODE_MENU,a0
+    mov a2,d0
+    mov a0,a2
+    mov d0,a0
+    calls (a2)
+    ret [d2,d3,a2,a3],60
+
 option_to_action:
     cmp 0x4344,d0
-    bne option_stock
+    bne option_mode_menu
     mov 82,d0
+    retf [d2,d3],8
+option_mode_menu:
+    cmp 0x4345,d0
+    bne option_stock
+    mov 83,d0
     retf [d2,d3],8
 option_stock:
     mov d0,d3
@@ -226,7 +247,10 @@ option_stock:
 /* Reuse the stock stills action's execution checks. */
 action_metadata:
     cmp 82,d0
+    beq shortcut_metadata
+    cmp 83,d0
     bne metadata_stock
+shortcut_metadata:
     mov 11,d0
 metadata_stock:
     mov 0,a1
@@ -234,8 +258,19 @@ metadata_stock:
     jmp METADATA_RESUME
 
 button_label:
-    cmp 0x4344,d0
+    cmp 3200,d0
+    bne button_label_option
+    cmp 571,d2
     bne stock
+    cmp 0x611a9e8c,a1
+    bne stock
+    mov 0x4345,d0
+button_label_option:
+    cmp 0x4344,d0
+    beq button_label_table
+    cmp 0x4345,d0
+    bne stock
+button_label_table:
     cmp 0x611b8798,a1
     beq help
     cmp 0x611b8594,a1
@@ -245,10 +280,19 @@ button_label:
     cmp 0x611a9e8c,a1
     bne stock
 name:
+    cmp 0x4345,d0
+    beq mode_menu_name
     mov label_name,a1
     bra use
 help:
+    cmp 0x4345,d0
+    beq mode_menu_name
     mov label_help,a1
+    bra use
+mode_menu_name:
+    cmp 0x611b8864,a1
+    beq stock
+    mov label_mode_menu,a1
 use:
     mov 1,d1
 stock:
@@ -275,3 +319,9 @@ label_help:
     .long 0x4344
     .hword 3,0xb0b
     .long 0x611b84f0
+label_mode_menu:
+    .long 0x4345
+    .hword 5,0
+    .long mode_menu_text
+mode_menu_text:
+    .asciz "Mode Menu"
