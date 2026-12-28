@@ -68,18 +68,25 @@ shortcut_check:
     mov a0,(24,sp)
     mov d0,(16,sp)
     mov d1,(20,sp)
+    mov (24,sp),d0
+    call SID_GET,[],4
+    cmp 0x4345,d0
+    beq shortcut_mode_menu
+    cmp 0x4344,d0
+    bne shortcut_keep
     call state_ptr,[],4
     cmp 0,a0
     beq shortcut_keep
     movhu (252,a0),d0
     cmp 0,d0
     beq shortcut_keep
-    mov (24,sp),d0
-    call SID_GET,[],4
-    cmp 0x4344,d0
-    bne shortcut_keep
     mov 0x900e,d0
     clr d1
+    bra shortcut_post
+shortcut_mode_menu:
+    call MODE_MENU_CLOSE,[],4
+    cmp 0,d0
+    beq shortcut_keep
     bra shortcut_post
 shortcut_keep:
     mov (16,sp),d0
@@ -286,13 +293,16 @@ name:
     bra use
 help:
     cmp 0x4345,d0
-    beq mode_menu_name
+    beq stock
     mov label_help,a1
     bra use
 mode_menu_name:
     cmp 0x611b8864,a1
-    beq stock
-    mov label_mode_menu,a1
+    bne mode_menu_title
+    mov MODE_MENU_HELP,a1
+    bra use
+mode_menu_title:
+    mov MODE_MENU_LABEL,a1
 use:
     mov 1,d1
 stock:
@@ -319,9 +329,3 @@ label_help:
     .long 0x4344
     .hword 3,0xb0b
     .long 0x611b84f0
-label_mode_menu:
-    .long 0x4345
-    .hword 5,0
-    .long mode_menu_text
-mode_menu_text:
-    .asciz "Mode Menu"

@@ -35,10 +35,26 @@ def build(cfg, main_dec, helpers):
             "expect": old.hex(), "new": new.hex(), "why": label,
         })
 
+    # FN6 has a stock settings slot and menu row, but its body key is absent on E140.
+    # Its stock Off value falls back to the original Shortcut handler on upgraded bodies.
+    shortcut_base = 0x6122B520
+    shortcut_src = Path(__file__).with_name("shortcut.s").read_text()
+    shortcut, shortcut_labels = assemble(shortcut_src, shortcut_base, {
+        "SID_GET": 0x602DA97C, "GENERIC_KEY": 0x60CDBE8C, "NATIVE_RESUME": 0x60CEC677,
+    }, audit=False)
+    helpers["audit_mn10300_code"](shortcut[:shortcut_labels["data_start"]-shortcut_base],
+                                 shortcut_base, "Shortcut button")
+    if shortcut_base + len(shortcut) > 0x6122B600:
+        raise RuntimeError("Shortcut button overlaps the next Section 6 window")
+    put(shortcut_base, b"\xff" * len(shortcut), shortcut, "Shortcut button code", stock=False)
+
     symbols = {
         "GET": 0x6005E96F, "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "NATIVE_OK": 0x60E4CB6D,
         "ENTRY_OPEN": 0x60E4D2EA, "NATIVE_MODE_MENU": 0x60CEC66F,
     }
+    symbols.update({name.upper(): shortcut_labels[name] for name in (
+        "mode_menu_close", "mode_menu_label", "mode_menu_help",
+    )})
     symbols.update({addr_label: addr + len(bytes.fromhex(old))
                     for addr, _, addr_label, old in HOOKS if addr_label})
     source = Path(__file__).with_name("picker.s").read_text()
@@ -55,18 +71,6 @@ def build(cfg, main_dec, helpers):
     put(ACTION_DISPATCH + 4, struct.pack("<I", 0x60CDC32B), struct.pack("<I", labels["mode_menu_action"]),
         "Mode Menu shooting action dispatcher")
 
-    # FN6 has a stock settings slot and menu row, but its body key is absent on E140.
-    # Its stock Off value falls back to the original Shortcut handler on upgraded bodies.
-    shortcut_base = 0x6122B520
-    shortcut_src = Path(__file__).with_name("shortcut.s").read_text()
-    shortcut, shortcut_labels = assemble(shortcut_src, shortcut_base, {
-        "SID_GET": 0x602DA97C, "GENERIC_KEY": 0x60CDBE8C, "NATIVE_RESUME": 0x60CEC677,
-    }, audit=False)
-    helpers["audit_mn10300_code"](shortcut[:shortcut_labels["data_start"]-shortcut_base],
-                                 shortcut_base, "Shortcut button")
-    if shortcut_base + len(shortcut) > 0x6122B600:
-        raise RuntimeError("Shortcut button overlaps the next Section 6 window")
-    put(shortcut_base, b"\xff" * len(shortcut), shortcut, "Shortcut button code", stock=False)
     shortcut_jump, _ = assemble(".am33_2\n.text\n.global _start\n_start:\n jmp TARGET\n",
                                 0x60CEC66F, {"TARGET": shortcut_base})
     put(0x60CEC66F, bytes.fromhex("cff0fafe7cfe4304"), shortcut_jump + b"\xcb" * 3,

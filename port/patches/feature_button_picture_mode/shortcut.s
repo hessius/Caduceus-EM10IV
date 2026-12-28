@@ -1,7 +1,7 @@
 /* Route CUSTOM7 through the stock configurable-button dispatcher. */
 .am33_2
 .text
-.global _start, data_start, shortcut_rows, shortcut_label
+.global _start, data_start, shortcut_rows, shortcut_label, mode_menu_close, mode_menu_label, mode_menu_help
 _start:
     mov (a1),d0
     cmp 0x0100008a,d0
@@ -32,9 +32,34 @@ shortcut_stock:
     mov a0,(4,sp)
     jmp NATIVE_RESUME
 
+/* Reuse the GUI event and payload posted by the physical Shortcut. */
+mode_menu_close:
+    mov (0x61fb1df0),d0
+    cmp 0x0403,d0
+    bne mode_menu_inactive
+    mov 0x9734,d0
+    mov 2,d1
+    ret [],4
+mode_menu_inactive:
+    clr d0
+    ret [],4
+
     .balign 4
 data_start:
 shortcut_rows:
     .hword 47,49,48,571
 shortcut_label:
     .asciz "Shortcut"
+    .balign 4
+mode_menu_label:
+    .long 0x4345
+    .hword 5,0
+    .long mode_menu_text
+mode_menu_help:
+    .long 0x4345
+    .hword 5,0
+    .long mode_menu_help_text
+mode_menu_text:
+    .asciz "Mode Menu"
+mode_menu_help_text:
+    .asciz "Open or close the mode menu."

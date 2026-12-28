@@ -43,8 +43,26 @@ try {
     leaveMenu();
     for (let i = 0; i < 2; i++) {
       verifyOpen('rec');
-      assert.match(step('menu').gui, /ID_ST_MENU$/);
-      assert.match(step('menu').gui, /ID_ST_CA_REQ_DISP/);
+      assert.match(step('rec').gui, /ID_ST_CA_REQ_DISP/,
+        'pressing the assigned button again closes Mode Menu');
+    }
+    verifyOpen('rec');
+    assert.match(step('menu').gui, /ID_ST_MENU$/);
+    assert.match(step('menu').gui, /ID_ST_CA_REQ_DISP/);
+
+    // E140 does not expose these physical controls in OM-Emu.
+    for (const [sid, press] of [[47, 87], [49, 89]]) {
+      verifyOpen('rec');
+      assert.match(step(`EV:${press}:0`).gui, /ID_ST_MENU_DTL_SCP/,
+        'an unassigned button does not close Mode Menu');
+      const assignment = session.input({
+        type: 'debug', op: 'call', fn: 0x602c0aaa, frame: [0xc0, 12],
+        regs: { d0: sid, d1: 0x4345 }, restore: false,
+      });
+      assert.equal(assignment.debug?.end, 'return');
+      assert.match(step(`EV:${press + 1}:0`).gui, /ID_ST_MENU_DTL_SCP/,
+        'a key release does not close Mode Menu');
+      assert.match(step(`EV:${press}:0`).gui, /ID_ST_CA_REQ_DISP/);
     }
   }
   if (process.argv.includes('--remap')) {
