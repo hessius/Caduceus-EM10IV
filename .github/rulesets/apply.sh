@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repository rules for working with a second contributor. Run once, as the repository owner:
+# Repository rules and token environment for working with a second contributor. Run once, as the repository owner:
 #   bash .github/rulesets/apply.sh
 # Safe to re-run: a ruleset with the same name is updated. Undo under Settings > Rules > Rulesets.
 # actor_id 5 is the "Repository admin" role, which may bypass.
@@ -158,3 +158,12 @@ JSON
 gh api -X PATCH "$R" --input - --jq '"secret scanning: " + .security_and_analysis.secret_scanning_push_protection.status' <<'JSON'
 {"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}
 JSON
+
+# Environment that holds the Claude token: only workflows running from main can read it.
+# Then add the token (see the pull request).
+gh api -X PUT "$R/environments/claude" --input - --jq '"environment: " + .name' <<'JSON'
+{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+JSON
+if ! gh api "$R/environments/claude/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main; then
+  gh api -X POST "$R/environments/claude/deployment-branch-policies" -f name=main -f type=branch --jq '"allowed branch: " + .name'
+fi
