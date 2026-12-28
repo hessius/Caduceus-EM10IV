@@ -1020,6 +1020,42 @@
       ],
       "description": "Drive modes Pro CapH / Pro CapL (build option --pro-capture): the camera's own Pro Capture, with arrows around the focus mark while it runs. Code and drive icon lists in the Section 1 extension."
     },
+    "feature_high_res": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_pro_capture",
+        "feature_small_target",
+        "feature_menu_a2", "feature_art_ux"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        3,
+        5,
+        6
+      ],
+      "estimated_bytes": 12000,
+      "hooks": [
+        "0x603f3698",
+        "0x603ee40f",
+        "0x603f8f8c",
+        "0x6062fa30",
+        "0x602aa5f9",
+        "0x602aaa85",
+        "0x602b4015",
+        "0x602b2490",
+        "0x602b01ba",
+        "0x602b0113",
+        "0x6011596a",
+        "0x602b38a1",
+        "0x602ac937",
+        "0x6093b750",
+        "0x6092e1f1", "0x60dde9b0", "0x60df2bef"
+      ],
+      "description": "High Res Shot and Live ND Shooting, two rows of Shooting Menu 1 (build option --high-res, docs/high_res.md): the camera's own 8-frame sensor-shift burst, merged on the camera into an 80 MP raw file, or 2, 4 or 8 frames averaged into a 20 MP one (ND2, ND4, ND8). Code and tables in the Section 1 extension."
+    },
     "feature_menu_a2": {
       "kind": "feature",
       "depends_on": [

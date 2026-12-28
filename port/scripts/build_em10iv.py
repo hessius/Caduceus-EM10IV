@@ -540,6 +540,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     if "feature_pro_capture" in build_order and "feature_border" in build_order:   # feature_border calls into it
         build_order.remove("feature_pro_capture")
         build_order.insert(build_order.index("feature_border"), "feature_pro_capture")
+    if "feature_high_res" in build_order:   # feature_pro_capture calls into it; feature_art_ux copies its popup records
+        build_order.remove("feature_high_res")
+        build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture") if m in build_order],
+                               default=len(build_order)), "feature_high_res")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
@@ -558,6 +562,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
             if ckind in component_patches:
                 raise RuntimeError(f"Duplicate component patcher for {ckind:#x} in {mname}")
             component_patches[ckind] = patch_fn
+
+    for mname, res in built.items():
+        if "copies" in res:
+            _carry_changes(mname, res, [e for m, r in built.items() if m != mname for e in r["edits"]])
 
     # Fail closed on duplicate hook ownership across modules.
     ml.check_hook_ownership({m: list(res.get("allowlisted_sites", [])) for m, res in built.items()})
@@ -605,6 +613,31 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         for mk, mv in (res.get("metadata") or {}).items():
             spec[mk] = mv
     return spec, rows, component_patches
+
+
+def _carry_changes(mname: str, res: dict, others: list[dict]) -> None:
+    """A module that points the firmware at its own copy of a stock table hides what other modules change in that table. `copies`
+    {stock address, bytes, address of the copy}: their changes go into the copy too. `reads`: every stock range the module was made
+    from; a change of another module there that no copy takes along refuses the build."""
+    mine = [(int(e["addr"], 16), e) for e in res["edits"]]
+    for o in others:
+        lo, new = int(o["addr"], 16), bytes.fromhex(o["new"])
+        hi, left = lo + len(new), set()
+        for a, b in res["reads"]:
+            left |= set(range(max(a, lo), min(b, hi)))
+        for src, n, dst in res["copies"]:
+            hit = range(max(src, lo), min(src + n, hi))
+            if not hit:
+                continue
+            at, e = next((a, e) for a, e in mine if a <= dst and dst + n <= a + len(e["new"]) // 2)
+            data = bytearray.fromhex(e["new"])
+            for i in hit:
+                data[dst - at + i - src] = new[i - lo]
+            e["new"] = data.hex()
+            e["why"] += f"; with {o['why'].split(':')[0]}'s change of {lo:#x}"
+            left -= set(hit)
+        if left:
+            raise RuntimeError(f"{mname} is made from {min(left):#x}, which another module changes: {o['why'][:120]}")
 
 
 def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
@@ -996,6 +1029,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_pro_capture"] = "both"
 # The SCP button options (docs/scp_button.md), next to every other flag.
 TARGETS["caduceus_both_full_ux_scp_button"] = TARGETS["caduceus_both_full_ux_pro_capture"] + ["feature_scp_toggle", "feature_scp_button"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_scp_button"] = "both"
+# High Res Shot and Live ND Shooting (feature_high_res), next to every other flag; feature_myset_menu changes the same menu.
+TARGETS["caduceus_both_full_ux_high_res"] = TARGETS["caduceus_both_full_ux_scp_button"] + ["feature_myset_menu", "feature_high_res"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_high_res"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1046,6 +1082,7 @@ RELEASE_FLAG_MODULES.update({
     "small_target": "feature_small_target",
     "pro_capture": "feature_pro_capture",
     "menu_a2": "feature_menu_a2",
+    "high_res": "feature_high_res",
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1743,6 +1780,9 @@ def main():
     ap.add_argument("--scp-button", action="store_true",
                     help="With --release --scp-toggle: add feature_scp_button (a real Off for the SCP button, Toggle SCP on L-Fn and the "
                          "arrow buttons, Screenshot on Delete / SCP; port/docs/scp_button.md). Opt-in, off by default")
+    ap.add_argument("--high-res", action="store_true",
+                    help="With --release --pro-capture --menu-a2: add feature_high_res (Shooting Menu 1 rows High Res Shot, an 80 MP raw file from "
+                         "the camera's 8-frame sensor-shift burst, and Live ND Shooting; port/docs/high_res.md). Opt-in, off by default")
     ap.add_argument("--boot-refresh", action="store_true",
                     help="With --release --boot-look: add feature_boot_refresh (refresh the live view look after the boot load, "
                          "and a test button action 'Refresh look'). Opt-in, emulator-only")
@@ -1857,6 +1897,8 @@ def main():
         ap.error("--movie-s2-focus needs --movie-s2-tolerant")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
+    if args.high_res and not (args.pro_capture and args.menu_a2):
+        ap.error("--high-res needs --pro-capture and --menu-a2")
     if args.scp_button and not args.scp_toggle:
         ap.error("--scp-button needs --scp-toggle")
     if args.boot_refresh and not args.boot_look:

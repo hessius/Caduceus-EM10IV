@@ -22,6 +22,7 @@ const { openSession } = await import('./e140_session.mjs'); // section 9 READY, 
 const TMP = process.env.LENS_CORR_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'e140-lenscorr-'));
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const MYSET_MENU = () => fs.existsSync(EDITS) && JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules?.includes('feature_myset_menu');
+const HIGH_RES = () => fs.existsSync(EDITS) && JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules?.includes('feature_high_res');
 const SHOTS = process.env.LENS_CORR_SHOTS || TMP;
 const OFF = 0xa2682cd8, FUNC = 285, NONE = 3200, SIDS = [47, 48, 49, 571, 572, 573, 56, 51, 53];
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
@@ -122,7 +123,9 @@ async function sign(n, device) {
     if (process.env.LENS_CORR_VERBOSE) console.log(device, t, 'stock/on', differ(stock[t], on[t]), 'on/off', seen[t]);
     // feature_myset_menu renames Shooting Menu 1's first row ("Reset" -> "Reset / Custom Modes"): that row, and only it, may differ
     const vsStock = differ(stock[t], on[t]);
-    if (t === 'menu' && vsStock && MYSET_MENU()) assert.ok(vsStock[0] >= 160 && vsStock[1] >= 70 && vsStock[2] <= 560 && vsStock[3] <= 108,
+    // feature_high_res adds two rows to that page: only on = off is checked there
+    if (t === 'menu' && HIGH_RES()) assert.ok(vsStock, 'menu: the two new rows');
+    else if (t === 'menu' && vsStock && MYSET_MENU()) assert.ok(vsStock[0] >= 160 && vsStock[1] >= 70 && vsStock[2] <= 560 && vsStock[3] <= 108,
       `${t}: only the renamed MySet menu row differs from stock: ${vsStock}`);
     else assert.equal(vsStock, null, `${t}: the same as the stock firmware while on`);
     if (['menu', 'play', 'last'].includes(t)) assert.equal(seen[t], null, `${t}: no sign (${seen[t]})`);

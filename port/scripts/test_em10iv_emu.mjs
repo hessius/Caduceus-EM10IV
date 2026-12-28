@@ -3114,6 +3114,14 @@ async function testScpButton() {
   log('- **SCP button (`--scp-button`): Off, Toggle SCP on the arrow buttons and L-Fn, Screenshot on Delete / SCP, playback as stock PASS** (emulator-only)');
 }
 
+async function testHighRes() {
+  log('\n## High Res Shot and Live ND Shooting (feature_high_res, --high-res)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_high_res_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_high_res_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -3160,6 +3168,7 @@ const TESTS = [
   ['testSmallTarget', testSmallTarget],
   ['testProCapture', testProCapture],
   ['testScpButton', testScpButton],
+  ['testHighRes', testHighRes],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -3170,7 +3179,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton', 'testHighRes'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();

@@ -56,7 +56,7 @@ _start:
     .global pc_lv_tick_cb
 pc_lv_tick_cb:
     add   -4, sp
-    movbu (KEY_HALF), d0
+@TICK@    movbu (KEY_HALF), d0
     cmp   1, d0
     bne   .Loff
     mov   0x53F1, d0                 /* sid 1158: 1 in Pro CapH / Pro CapL */
@@ -122,12 +122,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if "feature_border" not in helpers.get("selected_modules", ()):
         raise RuntimeError("feature_pro_capture: needs feature_border (draws the arrows)")
     base = int(cfg["stock"]["main_base"], 16)
+    high_res = "feature_high_res" in helpers.get("selected_modules", ())    # it has drive modes 36 and 37, which look like 30 and 35
 
     def stock(addr: int, n: int) -> bytes:
         return bytes(main_dec[addr - base : addr - base + n])
 
     asm = helpers["assemble_asm"]
-    syms_in, src = dict(SYMS), SRC
+    syms_in, src = dict(SYMS), SRC.replace("@TICK@", "    call  HR_OFF, [], 8\n" if high_res else "")
+    if high_res:
+        syms_in["HR_OFF"] = helpers["symbols"]["hr_off"]
     size = len(asm(src, alloc.start, syms_in, audit=False)[0])
     at = alloc.allocate("feature_pro_capture", size, align=4)
     blob, syms = asm(src, at, syms_in, audit=False)
@@ -160,12 +163,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         for v, like in ((38, 31), (39, 32)):
             if rows_new[v] != rows_new[like][:36] + struct.pack("<I", 1) + rows_new[like][40:]:
                 raise RuntimeError(f"feature_pro_capture: drive row {v} is not row {like} with sid 1158 = 1")
+        if high_res:                             # its copies of these tables, with drive modes 36 and 37
+            r1, v1, n1 = (x + y for x, y in zip(helpers["drive_tables"], (0, 0, 0) if n1 == 19 else (64, 4, -1)))
         put(desc + 4, struct.pack("<IIHH", r0, v0, 64 * n0, 64), struct.pack("<IIHH", r1, v1, 64 * n1, 64),
             f"drive descriptor: {n0} -> {n1} rows (+ Pro CapH after H Silent, Pro CapL after L Silent)")
     for addr, value, sid in DRIVE_SHOW:
         put(addr, struct.pack("<3I", value, 0, sid), struct.pack("<3I", value, 0, 0), f"drive list: show value {value}")
     icon = lambda rid: struct.pack("<4I", 0xFFFF, 7, 7, rid)
-    new_icons = DRIVE_ICONS_NEW
+    new_icons = (2017, *DRIVE_ICONS_NEW[1:], 2022) if high_res else DRIVE_ICONS_NEW      # 36 and 37 look like 30 and 35
     more = len(new_icons)
     lists = []
     for pair, start, n in DRIVE_ICONS:
