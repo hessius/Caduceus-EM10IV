@@ -79,3 +79,11 @@ The build matrix was deterministic across two builds. Its binary audit passed al
 **Camera-tested (user report, 2026-12-28).** With the original Picture Mode test recipe, AEL opened the picker, OK applied the selection, MENU cancelled, and the assignment survived reboot.
 
 **Emulator-only.** The [toggle test recipe](../releases/v0.5.1-test-picture-mode-toggle/edits.json) redirects the press of an assigned Fn, Fn2, or REC shortcut to the native MENU event while the shortcut's picker is open. The REC input test verifies cancellation restores Pop Art II. Synthetic Fn and Fn2 GUI events verify that only assigned presses cancel and that key releases leave the picker open. Repeated physical AEL presses still need a camera test.
+
+## Left-side Shortcut button
+
+**Emulator-only.** E140 control `shortcut` (UI_IN key `0x1224`) produces application press/release events `0x0100008a` and `0x0100008b`. Event-map rows at `0x60f261ac` resolve them to button descriptor 21. The descriptor at `0x60f25924` supplies fixed value 3560 for both edges. From startup live view, a physical-input emulation of Shortcut sent GUI request 183 with payload 3 and opened `SS_MENU_LV/ID_ST_MENU_DTL_SCP`.
+
+Two recipe probes distinguish the work needed on each side. Extending the REC validator and storing 3560 gave the expected setting and action lookup but REC still entered the recording state. Substituting SID 48 in the physical Shortcut descriptor resolved the stored Picture Mode option (0x4344) on both edges but still sent the stock Shortcut request. The stock dispatch has an additional route keyed on the physical event, so neither table edit alone provides remapping.
+
+The implementation needs the stock mode-dependent route behind a callable button action, and the physical Shortcut press routed through the normal configurable action dispatcher when an override is set. A fourth Button Function entry needs its own persistent assignment and should default to the native behavior. Probe the active-mode request and application return state before reusing either, and account for Shortcut in Picture Mode's press-again cancellation.
