@@ -748,6 +748,7 @@ TARGETS = {
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
+    "look_hms": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_hms"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
@@ -863,7 +864,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 # --from-edits accept recipes that carry it).
 TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
-TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = "both"
+TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = TARGET_FILM_ENTRY["look_hms"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
@@ -887,6 +888,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "myset_menu": "feature_myset_menu",   # opt-in, MySet presets in Shooting Menu 1 (#46), not a variant key
     "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
+    "look_hms": "feature_look_hms",   # opt-in per-look Highlights/Midtones/Shadows, not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
@@ -1688,6 +1690,9 @@ def main():
     ap.add_argument("--mix-scale2", action="store_true",
                     help="With --release --mix-scale: camera PROBE build (matrixScale 2, coefficient limit opened). "
                          "Not for daily use")
+    ap.add_argument("--look-hms", action="store_true",
+                    help="With --release: apply a look's Highlights / Midtones / Shadows (LOOKS.BIN +35..37) with the camera's "
+                         "own tone control (experimental, OFF by default; port/docs/look_hms.md)")
     ap.add_argument("--myset-recall", action="store_true",
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
     ap.add_argument("--myset-save", action="store_true",

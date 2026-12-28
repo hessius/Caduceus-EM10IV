@@ -790,6 +790,10 @@ stage_tone:
     beq   stage_done
 
 tone_fresh:
+.if ENABLE_LOOK_HMS
+    /* look_hms.s: Highlights/Midtones/Shadows bend; returns the clamped B, W */
+    call  E140_HMS_TONE,[d2,d3,a2,a3],64
+.else
     /* Clamp B = rec[33], W = rec[34] to -5..5 */
     movbu (33,a1),d0
     extb  d0
@@ -811,6 +815,7 @@ tone_fresh:
     bge   4f
     mov   -5,d1
 4:
+.endif
     mov   d0,d2
     or    d1,d2
     beq   stage_done
