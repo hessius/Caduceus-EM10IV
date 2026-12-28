@@ -6,7 +6,7 @@
 
 .am33_2
 .text
-.global _start, on_menu, on_exit, action, option_to_action, action_metadata, button_label, data_start
+.global _start, on_menu, on_exit, shortcut_press, action, option_to_action, action_metadata, button_label, data_start
 _start:
     movm [d2,a2],(sp)
     add -400,sp
@@ -40,6 +40,48 @@ on_menu:
 menu_stock:
     mov 18,d0
     jmp MENU_RESUME
+
+/* At GUI posting, turn assigned shortcut presses into MENU presses only
+ * while this shortcut owns the editor. Leave key releases alone. */
+shortcut_press:
+    cmp 0x9057,d0
+    beq shortcut_fn
+    cmp 0x9012,d0
+    beq shortcut_rec
+    cmp 0x9059,d0
+    bne shortcut_post
+    mov 49,a0
+    bra shortcut_check
+shortcut_fn:
+    mov 47,a0
+    bra shortcut_check
+shortcut_rec:
+    mov 48,a0
+shortcut_check:
+    mov a0,(24,sp)
+    mov d0,(16,sp)
+    mov d1,(20,sp)
+    call state_ptr,[],4
+    cmp 0,a0
+    beq shortcut_keep
+    movhu (252,a0),d0
+    cmp 0,d0
+    beq shortcut_keep
+    mov (24,sp),d0
+    call SID_GET,[],4
+    cmp 0x4344,d0
+    bne shortcut_keep
+    mov 0x900e,d0
+    bra shortcut_restore_payload
+shortcut_keep:
+    mov (16,sp),d0
+shortcut_restore_payload:
+    mov (20,sp),d1
+shortcut_post:
+    mov sp,a2
+    add 32,a2
+    mov a2,(4,sp)
+    jmp SHORTCUT_RESUME
 
 state_ptr:
     movhu (0x622ca682),d0

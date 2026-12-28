@@ -75,3 +75,7 @@ node port/scripts/emu_harness/verify_button_picture_mode_emu.mjs port/releases/v
 **Camera test pending.** Exercise the physical Fn and REC buttons in a stills mode. Confirm that scrolling previews a look, OK retains it, and MENU restores it and returns to shooting. Reopen the picker after each exit and confirm the shutter still works.
 
 The build matrix was deterministic across two builds. Its binary audit passed all 51 targets. The exact release recipe also passed the stock-byte, section-tail and overlap checks, and the REC harness passed both with and without the starter LOOKS.BIN. Packaging remains pending because the upstream installer variant build and max-stack Border emulator check exceeded their timeouts on this machine. Neither test contains the Picture Mode module.
+
+**Camera-tested (user report, 2026-12-28).** With the original Picture Mode test recipe, AEL opened the picker, OK applied the selection, MENU cancelled, and the assignment survived reboot.
+
+**Emulator-only.** The [toggle test recipe](../releases/v0.5.1-test-picture-mode-toggle/edits.json) redirects the press of an assigned Fn, Fn2, or REC shortcut to the native MENU event while the shortcut's picker is open. The REC input test verifies cancellation restores Pop Art II. Synthetic Fn and Fn2 GUI events verify that only assigned presses cancel and that key releases leave the picker open. Repeated physical AEL presses still need a camera test.

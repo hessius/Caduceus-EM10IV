@@ -70,7 +70,25 @@ try {
   assert.equal(value(111), 8, 'reopen after cancellation');
   assert.match(step('ok').gui, /ID_ST_CA_REQ_DISP/);
   assert.equal(value(363), 2, 'OK without a change preserves the ART variation');
-  console.log('PASS: Button Function assignment, REC opens three times, OK applies, MENU restores ART variation');
+  openPicker();
+  for (let i = 0; i < 3 && value(111) === 8; i++) step('right');
+  assert.notEqual(value(111), 8, 'preview a different mode before pressing REC again');
+  assert.match(step('rec').gui, /ID_ST_CA_REQ_DISP/);
+  assert.equal(value(111), 8, 'second REC press restores the original ART filter');
+  assert.equal(value(363), 2, 'second REC press restores the original ART variation');
+
+  // The E140 emulator exposes these through its GUI event map.
+  for (const [sid, event] of [[47, 87], [49, 89]]) {
+    openPicker();
+    assert.match(step(`EV:${event}:0`).gui, /ID_ST_MENU_FUNC_DIRECT/,
+      'unassigned Fn press leaves the picker open');
+    set(sid, 0x4344);
+    assert.match(step(`EV:${event + 1}:0`).gui, /ID_ST_MENU_FUNC_DIRECT/,
+      'Fn release leaves the picker open');
+    assert.match(step(`EV:${event}:0`).gui, /ID_ST_CA_REQ_DISP/,
+      'assigned Fn press cancels the picker');
+  }
+  console.log('PASS: Button Function assignment, REC reopens picker, OK applies, MENU and assigned shortcuts cancel');
 } finally {
   session.close();
 }

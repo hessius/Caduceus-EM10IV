@@ -7,6 +7,7 @@ from pathlib import Path
 CODE = 0x6122B100
 LIMIT = 0x6122B400
 HOOKS = (
+    (0x60DCEBBD, "shortcut_press", "SHORTCUT_RESUME", "3e22204b04"),
     (0x60E4D228, "_start", "ENTRY_RESUME", "cfa0fafe70fe82"),
     (0x60E4CBE9, "on_menu", "MENU_RESUME", "f8fefc8012"),
     (0x60E4C826, "on_exit", "EXIT_RESUME", "cf20f8fefc"),
