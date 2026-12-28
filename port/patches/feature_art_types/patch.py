@@ -41,6 +41,13 @@ STRIP2_SITES = (
 NAME_TABLES = (0x6114E0F0, 0x6114E834)
 TYPE_NAMES = {8: 0xA75, 10: 0xA77, 12: 0xA79, 13: 0xA7B, 14: 0xA7E, 15: 0xA80, 17: 0xA82, 18: 0xA84, 19: 0xA86, 26: 0xA88,
               27: 0xA8B, 60: 0xD25}
+# Its focused icons (0x6114d280, rows {type << 16 | filter, icon}): stock gives Bleach Bypass the small icons and has no row for
+# Instant Film, so that look had no icon while selected. Use the icons of the other strip (0x6114cfd4); filter 62 is unused.
+STRIP2_ICONS = (
+    (0x6114D5A4, "3c00010003002a1c", "3c0001000300271c", "strip icon, focused: Bleach Bypass I, large"),
+    (0x6114D5B0, "3c00020003002c1c", "3c0002000300281c", "strip icon, focused: Bleach Bypass II, large"),
+    (0x6114D448, "3e00000003002c1c", "3f0000000300ca1c", "strip icon, focused: Instant Film (row of unused filter 62)"),
+)
 MOVIE_SITES = (
     # mov 0x61138998,d0 -> mov 0x61138b8c,d0 (address operand only)
     (0x60DDE191, "98891361", "8c8b1361", "movie Picture Mode rows: per-filter table -> per-type table"),
@@ -127,7 +134,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not is_type_switch(u32(at + 4)) or u32(at) != u32(ROWS + 20 * (i + ROW_FIRST)):
             raise RuntimeError(f"feature_art_types: {at:#x} is not an ART type row")
         sites.append((at + 16, "00000000", struct.pack("<I", RET_ONE).hex(), f"ART dial position row {i}: always shown"))
-    for addr, expect, new, why in (*STRIP2_SITES, *quick_menu_sites(main_dec, base, u32)):
+    for addr, expect, new, why in (*STRIP2_SITES, *STRIP2_ICONS, *quick_menu_sites(main_dec, base, u32)):
         if isinstance(expect, int):
             expect = main_dec[addr - base:addr - base + expect].hex()
         sites.append((addr, expect, new, why))

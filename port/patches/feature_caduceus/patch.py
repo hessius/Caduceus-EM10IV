@@ -314,6 +314,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "E140_LBL_B_NEXT": hk_lb["next"],
         }
         lbl_src = (here / "art_labels.s").read_text()
+        if "feature_art_ux" in helpers.get("selected_modules", ()):   # osd_icon_hook draws the look tiles
+            lbl_src = ".set ICON_TILES, 1\n" + lbl_src
         lbl_blob, lbl_out = _assemble_blob(
             assemble_asm, lbl_src, SEC9_AT, lbl_syms, "art_tables"
         )
