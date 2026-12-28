@@ -3106,6 +3106,14 @@ async function testProCapture() {
   log('- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera\'s own sequence, menu pages and settings PASS** (emulator-only)');
 }
 
+async function testScpButton() {
+  log('\n## The SCP button: Off, Toggle SCP on more buttons, Screenshot on Delete / SCP (feature_scp_button)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_scp_button_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_scp_button_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **SCP button (`--scp-button`): Off, Toggle SCP on the arrow buttons and L-Fn, Screenshot on Delete / SCP, playback as stock PASS** (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -3151,6 +3159,7 @@ const TESTS = [
   ['testScreenshot', testScreenshot],
   ['testSmallTarget', testSmallTarget],
   ['testProCapture', testProCapture],
+  ['testScpButton', testScpButton],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -3161,7 +3170,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();

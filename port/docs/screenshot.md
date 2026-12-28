@@ -40,7 +40,7 @@ Memory from `0xc4000000` on is not in the CPU's own view. It is read through the
 - Code and data: Sec 6 extension `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00` (end of the sidebar icon data's budget), the rest in the Section 1 extension (`reloc1`), or in the Sec 6 relocation window when a build has no `feature_sec1_ext`. Layout v2 only.
 - State: 148 B from the camera's memory pool, asked for and cleared at the first key event of a power-on. Its address is at `0xa2682cdc`, which the camera clears at every start and the stock firmware never writes (`emulator-only`). `shot.c` reaches it only through `stp()`. Fields: see `struct state`.
 - Last result: 0 written; 1, 3, 14 card write failed; 2 card, USB or memory changed in the middle; 10 no card; 11 no free number; 12 unknown display; 13 file not opened; 15 live view or menu and no usable picture block (nothing written).
-- With `feature_btn_fn` that module owns the lists and picker tables of 47, 49 and 48 and offers Screenshot there. **Not on Delete / SCP**: the key hook knows four key codes, theirs are not among them.
+- With `feature_btn_fn` that module owns the lists and picker tables of 47, 49 and 48 and offers Screenshot there. **Not on Delete / SCP**: the key hook knows four key codes, theirs are not among them. With `--scp-button` it knows them too, see `scp_button.md`.
 - With `feature_lens_corr` that module writes the value lists for both (`value_lists` in its `patch.py`); a build without this module is byte-identical to before.
 - `shot.gen.s` is the compiled `shot.c`: run `regen.sh` after a change. The builder needs only the assembler.
 

@@ -806,6 +806,7 @@
       "description": "Opt-in --boot-refresh: after the boot load of LOOKS.BIN post a private CA event, feature_btn_fn re-selects the look (away and back) to clear the boot vignette; test action 'Refresh look'. Emulator-only."
     },
     "feature_scp_toggle": {"kind": "feature", "depends_on": ["feature_btn_fn"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "Opt-in --scp-toggle: Button Function action 'Toggle SCP'. Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_button_parity.md)."},
+    "feature_scp_button": {"kind": "feature", "depends_on": ["feature_scp_toggle"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "Opt-in --scp-button: a real Off for the SCP button, Toggle SCP on L-Fn and the arrow buttons, Screenshot on Delete / SCP. Marker module; the code is in feature_btn_fn (port/docs/scp_button.md)."},
     "feature_movie_s2": {
       "kind": "feature",
       "depends_on": [],

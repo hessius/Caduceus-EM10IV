@@ -177,21 +177,22 @@ const CASES = {
     return 'chosen by key presses for AEL/AFL and the movie button, just before Off; the first press saves the button page';
   },
   async lists(n) {
-    const lens = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_lens_corr'), SIDS = [47, 48, 49, 51, 53, 54, 55, 56, 571, 572, 573, 1266];
+    const modules = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules, lens = modules.includes('feature_lens_corr'), SIDS = [47, 48, 49, 51, 53, 54, 55, 56, 571, 572, 573, 1266];
     const lists = async (tag, opts) => {                       // one camera at a time
       const q = await open(`${n}_${tag}`, opts), all = SIDS.map((sid) => { const b = q.read(parseInt(q.call(0x602c9604, { d0: sid }).regs.a0, 16), 16), len = b.readUInt16LE(12) / 2, v = q.read(b.readUInt32LE(4), 2 * len); return Array.from({ length: len }, (_, i) => v.readUInt16LE(2 * i)); });
       q.close(); return all;
     };
     const stock = await lists('stock', { patch: [] }), build = await lists('build');
     /* feature_btn_fn owns 47, 48, 49, 572, 573: Caduceus actions (0x7c01..) and MySet recall (3470..3473) before ours; Delete and SCP
-     * (572, 573) have the movie button's choices without Preview (106) and without Screenshot */
-    const btn = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
+     * (572, 573) have the movie button's choices without Preview (106) and without Screenshot. With feature_scp_button they have it, the
+     * SCP button has its own Off (0x7c0e) and no Toggle SCP (3200 is that there), and 51, 53, 56 have Toggle SCP */
+    const btn = modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
     const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473) || v === 1303;   // 1303: Preset MF, with feature_menu_a2
     SIDS.forEach((sid, i) => {
-      const virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
-      const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter(own) : [];
-      if (extra.length || virtual) assert.ok(extra.length >= 4, `setting ${sid}: the Caduceus actions stay`);
-      assert.deepEqual(build[i], [...first.slice(0, -1), ...extra, ...(lens ? [LENS] : []), ...([47, 48, 49, 56].includes(sid) ? [FUNC] : []), OFF], `setting ${sid}`);
+      const scpb = modules.includes('feature_scp_button'), virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
+      const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter((v) => own(v) && !(scpb && sid === 573 && v === 0x7c0e)) : scpb && [51, 53, 56].includes(sid) ? [0x7c0a] : [];
+      if (extra.length > 1 || virtual) assert.ok(extra.length >= 4, `setting ${sid}: the Caduceus actions stay`);
+      assert.deepEqual(build[i], [...first.slice(0, -1), ...extra, ...(lens ? [LENS] : []), ...([47, 48, 49, 56, ...(scpb ? [572, 573] : [])].includes(sid) ? [FUNC] : []), OFF, ...(scpb && sid === 573 ? [0x7c0e] : [])], `setting ${sid}`);
     });
     return `the four buttons keep all their stock choices${lens ? ' and Lens Corr.' : ''}, plus Screenshot before Off; the arrow buttons do not get it`;
   },

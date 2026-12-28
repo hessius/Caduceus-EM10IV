@@ -897,6 +897,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "movie_s2_focus": "feature_movie_s2_focus",   # opt-in camera test: half-press focus, needs movie_s2_tolerant
     "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
     "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
+    "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
@@ -992,6 +993,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_small_target"] = "both"
 # Drive modes Pro CapH / Pro CapL (feature_pro_capture) and Custom Menu page A2 (feature_menu_a2), next to every other flag.
 TARGETS["caduceus_both_full_ux_pro_capture"] = TARGETS["caduceus_both_full_ux_small_target"] + ["feature_pro_capture", "feature_menu_a2"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_pro_capture"] = "both"
+# The SCP button options (docs/scp_button.md), next to every other flag.
+TARGETS["caduceus_both_full_ux_scp_button"] = TARGETS["caduceus_both_full_ux_pro_capture"] + ["feature_scp_toggle", "feature_scp_button"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_scp_button"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1736,6 +1740,9 @@ def main():
                          "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
     ap.add_argument("--scp-toggle", action="store_true",
                     help="With --release: add feature_scp_toggle (Button Function action 'Toggle SCP'). Opt-in, emulator-only")
+    ap.add_argument("--scp-button", action="store_true",
+                    help="With --release --scp-toggle: add feature_scp_button (a real Off for the SCP button, Toggle SCP on L-Fn and the "
+                         "arrow buttons, Screenshot on Delete / SCP; port/docs/scp_button.md). Opt-in, off by default")
     ap.add_argument("--boot-refresh", action="store_true",
                     help="With --release --boot-look: add feature_boot_refresh (refresh the live view look after the boot load, "
                          "and a test button action 'Refresh look'). Opt-in, emulator-only")
@@ -1850,6 +1857,8 @@ def main():
         ap.error("--movie-s2-focus needs --movie-s2-tolerant")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
+    if args.scp_button and not args.scp_toggle:
+        ap.error("--scp-button needs --scp-toggle")
     if args.boot_refresh and not args.boot_look:
         ap.error("--boot-refresh needs --boot-look")
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons

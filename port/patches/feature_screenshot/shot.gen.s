@@ -5,7 +5,7 @@
 _put:
 	movm [d2],(sp)
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -56,7 +56,7 @@ _chunk:
 	mov d1,(20,sp)
 	call _put32,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -71,7 +71,7 @@ _chunk:
 _chunk_end:
 	add -12,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -84,7 +84,7 @@ _chunk_end:
 	.type	_out_start, @function
 _out_start:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -151,7 +151,7 @@ _layers:
 	mov (-1677721352),d3
 	mov (-1677721348),d2
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -169,7 +169,7 @@ _layers:
 	beq .L24
 .L23:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -186,7 +186,7 @@ _layers:
 	mov d2,(24,sp)
 	clr d2
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -309,7 +309,7 @@ _layers:
 .L29:
 	mov (1626156764,a3),a0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a1
 # 0 "" 2
 #NO_APP
@@ -384,7 +384,7 @@ _layers:
 	cmp 640,d0
 	bne .L75
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -428,7 +428,7 @@ _layers:
 	cmp 127,d3
 	bls .L28
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -454,7 +454,7 @@ _sign_word:
 	movm [d2,d3,a2,a3],(sp)
 	add -8,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a1
 # 0 "" 2
 #NO_APP
@@ -532,7 +532,7 @@ _sign_do:
 	add -20,sp
 	mov d1,a3
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -593,7 +593,7 @@ _sign_strip:
 	movm [d2,d3,a2,a3],(sp)
 	add -20,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -666,7 +666,7 @@ _head:
 	mov 13,d0
 	call _chunk,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -701,7 +701,7 @@ _head:
 	cmp 8,a3
 	bls .L120
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -759,7 +759,7 @@ _put_row:
 	movm [d2,d3,a2,a3],(sp)
 	add -16,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a1
 # 0 "" 2
 #NO_APP
@@ -869,7 +869,7 @@ _put_row:
 	jmp .L128
 .L133:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -922,7 +922,7 @@ _number:
 	movm [d2,d3,a2],(sp)
 	add -12,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -952,7 +952,7 @@ _number:
 	add -1,d3
 	bne .L143
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -960,7 +960,7 @@ _number:
 	mov d0,(20,a0)
 .L141:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -977,7 +977,7 @@ _number:
 	jmp .L144
 .L147:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -990,7 +990,7 @@ _sign_hide:
 	movm [d2,d3,a2,a3],(sp)
 	add -16,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -1152,7 +1152,7 @@ _send:
 	movm [d2,d3,a2],(sp)
 	add -16,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -1187,7 +1187,7 @@ _draw:
 	mov d0,a1
 	mov d1,d2
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -1251,7 +1251,7 @@ _draw:
 	mov (28,sp),a1
 .L195:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -1537,7 +1537,7 @@ _block_ok:
 	mov (8,a0),d1
 	movhu (24,a0),d0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -1569,7 +1569,7 @@ _stop:
 	movm [a2],(sp)
 	add -12,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -1602,7 +1602,7 @@ _copy_all:
 	mov d0,(44,sp)
 	clr d2
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -1741,7 +1741,7 @@ _copy_all:
 	mov (40,a2),d1
 	mov d1,(4,a2)
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -1780,7 +1780,7 @@ _sign_show:
 	movm [d2,d3,a2,a3],(sp)
 	add -28,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -2042,7 +2042,7 @@ _save:
 	movm [d2,d3,a2],(sp)
 	add -20,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2076,7 +2076,7 @@ _save:
 	bhi .L348
 	call _sign_show,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2106,7 +2106,7 @@ _make_file:
 	movm [d2,d3,a2,a3],(sp)
 	add -28,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2121,7 +2121,7 @@ _make_file:
 	call _out_start,[],0
 .L357:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a3
 # 0 "" 2
 #NO_APP
@@ -2171,7 +2171,7 @@ _make_file:
 	add d2,d1
 	mov d1,(16,sp)
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2195,7 +2195,7 @@ _make_file:
 	call _put,[],0
 .L363:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2227,7 +2227,7 @@ _make_file:
 	beq .L382
 	clr d0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2256,7 +2256,7 @@ _make_file:
 	clr d0
 	call _put,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2269,7 +2269,7 @@ _make_file:
 	jmp .L365
 .L382:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2284,7 +2284,7 @@ _make_file:
 .L369:
 	call _chunk_end,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2329,7 +2329,7 @@ _shoot:
 	clr d0
 	movhu d0,(14,sp)
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a3
 # 0 "" 2
 #NO_APP
@@ -2355,7 +2355,7 @@ _shoot:
 .L389:
 	call _sign_show,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2400,7 +2400,7 @@ _shoot:
 	cmp 0,d0
 	beq .L391
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2412,7 +2412,7 @@ _shoot:
 	call _fw_block_free,[],0
 .L390:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2434,7 +2434,7 @@ _shoot:
 	mov a0,d0
 	call _path_of,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2454,7 +2454,7 @@ _shoot:
 	mov a0,d0
 	call _fw_open,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a1
 # 0 "" 2
 #NO_APP
@@ -2471,7 +2471,7 @@ _shoot:
 .L429:
 	mov d0,a3
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2488,7 +2488,7 @@ _shoot:
 	beq .L394
 .L398:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2507,7 +2507,7 @@ _shoot:
 	mov 13,a3
 .L394:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2522,7 +2522,7 @@ _shoot:
 	cmp 0,a3
 	bne .L384
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2545,22 +2545,20 @@ _shoot:
 	.global _shot_key
 	.type	_shot_key, @function
 _shot_key:
-	movm [d2,d3,a2],(sp)
-	add -16,sp
+	movm [d2,d3,a2,a3],(sp)
+	add -12,sp
 	mov d0,d2
-	movbu (1643847153),d0
-	mov d0,a2
-	mov d2,d0
+	movbu (1643847153),d3
 	lsr 24,d0
 	cmp 2,d0
 	bne .L432
 	mov 1024,d0
 	call _fw_key,[],0
-	mov d0,d3
+	mov d0,a3
 	cmp 1,d0
 	beq .L433
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2570,131 +2568,140 @@ _shot_key:
 	mov 1,d0
 	mov d0,(8,a0)
 .L433:
-	mov d2,d1
-	exthu d1
-	mov d1,(12,sp)
-	mov 4,d0
-	mov _keys,a0
+	mov d2,d0
+	exthu d0
+	mov d0,a1
+	mov 6,d0
+	mov _keys,a2
 	jmp .L434
 .L437:
 	add -1,d0
 	beq .L432
-	add 6,a0
+	add 8,a2
 .L434:
-	movhu (a0),d1
-	mov d1,a1
-	mov (12,sp),d1
-	cmp d1,a1
+	movhu (a2),d1
+	cmp a1,d1
 	bne .L437
-	movhu (4,a0),d1
-	movhu (2,a0),d0
+	movhu (4,a2),d1
+	movhu (2,a2),d0
 	call _fw_prop,[],0
 	exthu d0
 	cmp 3265,d0
-	beq .L462
+	beq .L469
 .L432:
 	clr d0
 	jmp .L431
-.L462:
+.L469:
+	movhu (6,a2),d0
+	cmp 0,d0
+	beq .L438
+	mov d3,d1
+	extbu d1
+	cmp 17,d1
+	bhi .L432
+	mov 131094,d0
+	lsr d1,d0
+	btst 1,d0
+	beq .L432
+.L438:
 	lsr 16,d2
 	cmp 512,d2
-	bne .L438
+	bne .L439
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
 	mov (80,a0),d0
 	inc d0
 	mov d0,(80,a0)
-.L438:
+.L439:
 	mov (1643803900),d0
 	add -15,d0
 	cmp 4,d0
-	bhi .L439
-	mov a2,d0
-	extbu d0
-	cmp 6,d0
-	beq .L439
-	cmp 17,d0
-	beq .L439
+	bhi .L440
+	extbu d3
+	cmp 6,d3
+	beq .L440
+	cmp 17,d3
+	beq .L440
 	cmp 512,d2
 	bne .L432
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
 	mov 1,d0
 	mov d0,(84,a0)
 	jmp .L432
-.L439:
+.L440:
 	cmp 512,d2
-	bne .L440
+	bne .L441
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
 	mov (4,a2),d0
 	cmp 0,d0
-	beq .L441
+	beq .L442
 	mov 2,d0
 	mov d0,(84,a2)
 	mov (132,a2),d0
 	inc d0
 	mov d0,(132,a2)
-	jmp .L440
-.L441:
-	cmp 1,d3
-	beq .L442
-	mov 3,d0
-	jmp .L460
+	jmp .L441
 .L442:
+	cmp 1,a3
+	beq .L443
+	mov 3,d0
+	jmp .L467
+.L443:
 	mov d0,(8,a2)
 	mov (12,a2),d0
 	cmp 0,d0
-	bne .L443
+	bne .L444
 	mov 16384,d0
 	call _fw_malloc,[],0
 	mov a0,(12,a2)
-.L443:
+.L444:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
 	mov (12,a2),d0
 	cmp 0,d0
-	bne .L444
+	bne .L445
 	mov 4,d0
-.L460:
+.L467:
 	mov d0,(84,a2)
-.L440:
+.L441:
 	mov 1,d0
 	jmp .L431
-.L444:
+.L445:
 	clr d0
 	mov d0,(84,a2)
 	mov (a2),d0
 	cmp 0,d0
-	ble .L445
+	ble .L446
 	mov 1,d0
 	mov d0,(4,a2)
 	mov (a2),d0
 	call _fw_wake,[],0
-	jmp .L440
-.L445:
+	jmp .L441
+.L446:
 	mov (68,a2),d0
 	cmp 0,d0
-	bne .L446
+	bne .L447
 	mov 16384,d0
 	call _fw_malloc,[],0
 	cmp 0,a0
-	bne .L447
+	bne .L448
 	mov 5,d0
-	jmp .L460
-.L447:
+	jmp .L467
+.L448:
 	mov a0,(16,a2)
 	mov 6207,d0
 	add a0,d0
@@ -2710,9 +2717,9 @@ _shot_key:
 	mov d0,(72,a2)
 	add 4608,a0
 	mov a0,(76,a2)
-.L446:
+.L447:
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a2
 # 0 "" 2
 #NO_APP
@@ -2723,13 +2730,13 @@ _shot_key:
 	call _fw_task,[],0
 	mov d0,(a2)
 	cmp 0,d0
-	bgt .L440
+	bgt .L441
 	clr d0
 	mov d0,(4,a2)
 	mov 6,d0
-	jmp .L460
+	jmp .L467
 .L431:
-	ret [d2,d3,a2],28
+	ret [d2,d3,a2,a3],28
 	.size	_shot_key, .-_shot_key
 	.section	.text.shot_task,"ax",@progbits
 	.global _shot_task
@@ -2738,7 +2745,7 @@ _shot_task:
 	movm [d2,d3,a2],(sp)
 	add -12,sp
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2746,7 +2753,7 @@ _shot_task:
 	mov 312,d2
 	add a1,d2
 	clr d0
-.L464:
+.L471:
 	mov d0,d1
 	and 15,d1
 	asl2 d1
@@ -2771,18 +2778,18 @@ _shot_task:
 	mov d1,(312,a2)
 	inc d0
 	cmp 256,d0
-	bne .L464
+	bne .L471
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
 	mov d2,(144,a0)
 	clr d2
-.L465:
+.L472:
 	call _shoot,[],0
 #APP
-# 132 "shot.c" 1
+# 135 "shot.c" 1
 	mov _ST,a0
 # 0 "" 2
 #NO_APP
@@ -2790,7 +2797,7 @@ _shot_task:
 	mov d2,(4,a0)
 	mov -1,d0
 	call _fw_wait,[],0
-	jmp .L465
+	jmp .L472
 	.size	_shot_task, .-_shot_task
 	.section	.rodata
 	.align 1
@@ -2885,18 +2892,30 @@ _crc4:
 	.long	-1111625188
 	.align 1
 	.type	_keys, @object
-	.size	_keys, 24
+	.size	_keys, 48
 _keys:
 	.hword	4616
 	.hword	-4926
 	.hword	0
+	.hword	0
 	.hword	4618
 	.hword	-4926
 	.hword	1
+	.hword	0
 	.hword	4617
 	.hword	-4926
 	.hword	2
+	.hword	0
+	.hword	132
+	.hword	-4926
+	.hword	5
+	.hword	1
+	.hword	4644
+	.hword	-4926
+	.hword	3
+	.hword	1
 	.hword	8706
 	.hword	-4894
+	.hword	0
 	.hword	0
 	.ident	"GCC: (GNU) 16.2.0"
