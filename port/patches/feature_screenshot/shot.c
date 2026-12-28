@@ -8,8 +8,9 @@
  * Nothing is written while a USB cable is in (asked at each press), and a file being written is given up when a key event
  * sees one: the camera's idea of the card may then be out of date.
  * "SAVING" stands on the display while a live view or menu picture is saved: drawn into the uppermost menu layer, only where
- * that is all one color, so it is taken out of our copy and off the display exactly; nowhere if there is no such place (and
- * never in playback, where the file is read straight from the display). A press refused because a file is being saved turns
+ * that is all one color, so it is taken out of our copy and off the display exactly; nowhere if there is no such place. In
+ * playback the file is read straight from the display: the sign is taken out of each line as it is read (sign_strip); never
+ * in movie mode. A press refused because a file is being saved turns
  * the sign black on white until the end. The sign is drawn by our task only; the key event only counts the refusal.
  *
  * Method, and the rules for the borrowed block: fenykl (sdk/lib/shot.c, shot_pix.c), MIT License, Copyright (c) 2026 Josef
@@ -412,6 +413,12 @@ static int direct(void)
 	return movie() || R8(GUI_SUPER) == SS_PLAY;
 }
 
+/* Playback (not movie mode): the sign is drawn, and taken out of each line of the file as it is read (sign_strip) */
+static int play(void)
+{
+	return !movie() && R8(GUI_SUPER) == SS_PLAY;
+}
+
 /* Is the block we hold (ST.base, from pool 0) one we may use: as large as we need, inside pool 0 */
 static int block_fits(void)
 {
@@ -510,7 +517,7 @@ static PART void sign_show(void)
 	const u8 *c;
 	u32 a, i, n, x, y, ink = 0;
 
-	if (!s->sign_layer || !s->lent)	/* playback: the file is read straight from the display, so never a sign there */
+	if (!s->sign_layer || !(s->lent || play()))	/* movie mode: never */
 		return;
 	if (s->nack != s->nack_at && !s->inv && s->sign_n) {
 		for (i = 0; i < s->sign_n; i++)
@@ -565,6 +572,24 @@ static PART void sign_show(void)
 found:
 	s->sign_at[s->sign_n++] = a;
 	sign_do(a, s->sign_pitch, 1);
+}
+
+/* Playback: the file is read straight from the display. Row `row` of the sign's layer, just read into ST.line: every word
+ * that is a word of the sign (either way round: it may have been inverted meanwhile) gets the one color back. */
+static PART void sign_strip(u32 row)
+{
+	struct state *const s = stp();
+	u32 x, y = row - s->sign_y, k, v, *d = (u32 *)ST.line + s->sign_x / 4;
+
+	if (y >= SIGN_H)
+		return;
+	for (x = 0; x < SIGN_W; x += 4, d++)
+		for (k = 0; k < 2; k++) {
+			v = sign_word(x, y);
+			s->inv ^= 1;
+			if (*d == v)
+				*d = s->sign_was;
+		}
 }
 
 /* Off the display: twice, as the camera may have copied it to its other buffer meanwhile */
@@ -650,6 +675,8 @@ static PART void draw(u32 p, int y)
 	if (!l->at || y < 0 || y >= l->h)
 		return;
 	lines_in((u32)ST.line, l, (u32)y * l->sv >> 12, 1);
+	if (p == ST.sign_layer && ST.sign_ink && !ST.lent)
+		sign_strip((u32)y * l->sv >> 12);
 	for (; x < end; x++, d += 3, at += step) {
 		k = at >> 12;
 		if ((unsigned)x >= (unsigned)w)
@@ -817,7 +844,7 @@ static PART int shoot(void)
 	u16 id = 0;
 	int r = 0;
 
-	ST.sign_n = ST.inv = 0;
+	ST.sign_n = ST.inv = ST.sign_ink = 0;	/* sign_ink: set once a place for the sign was looked for */
 	ST.nack_at = ST.nack;
 	fw_flush();				/* nothing of the write buffer left in the cache */
 	if (!fw_mounted())
@@ -841,8 +868,8 @@ static PART int shoot(void)
 		if (!ST.lent)
 			return 15;
 	}
+	sign_show();				/* at once, before anything that takes time (live view, menus, playback) */
 	if (ST.lent) {				/* the file is opened when it is ready: the camera can be switched off at any time */
-		sign_show();			/* at once, before anything that takes time */
 		copy_all(ST.base);
 		r = make_file();
 	}
