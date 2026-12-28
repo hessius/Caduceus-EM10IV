@@ -21,7 +21,7 @@ This replaces the matching statements in `usb_charging_phase2.md` (USB menu = `0
 
 ## First real trace against om-emu (`trace_autotest2.txt`)
 `trace_diff.mjs trace_autotest2.txt --patch <all-on edits> --dial 8 --ignore-boot`: first difference at row 0. A whole-file comparison means nothing for this run:
-- 12 of the 20 button rows are `02022301`, others `02021229`, `02022402`, `02020400` (cable), `0301003x`: not key presses. The tool replays only `0200xxxx`, here one half-press and one Delete.
+- 12 of the 21 button rows are `02022301`, others `02021229`, `02022402`, `02020400` (cable), `0301003x`: not key presses. The tool replays only `0200xxxx`, here one half-press and one Delete.
 - The camera's button rows carry the wrong state (item 5), so every `R` row differs.
 - Start-up, charger, cable and focus events have no counterpart in om-emu.
 
