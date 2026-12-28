@@ -50,6 +50,56 @@ MOVIE_SITES = (
     (0x60DDE3B9, "5864a04c", "ca23cbcb", "movie current row: compare filter and type, as in P/A/S/M"),
 )
 
+# ART quick menu (Live Control in the ART dial position): the look list is sid 280, stock builder 0x60ddf97b, one row per
+# filter.  The builder's place holds two icon tables (one row per type, same look icons as the P/A/S/M strip) and
+# art_strip.s: the ART dial list (0x60de270a) plus an action handler that stores the type and then runs the stock handler.
+QM_BUILDER = 0x611383F4          # kind 0 table: {sid 280, builder}
+QM_AREA, QM_END = 0x60DDF97B, 0x60DDFD23
+QM_ICONS, QM_CODE = 0x60DDF97C, 0x60DDFC64
+QM_REC = 0x6114FD10              # values strip record 0: {0, icons, icons current, rows, .., names (+36), rows (+40)}
+QM_ICON_SRC = (0x6114CB18, 0x6114D0F4)   # rows keyed filter << 8 | type; the first is in ART dial list order
+QM_NAMES = 0x61140C14            # ART dial names, keyed like the ART dial list
+QM_ASM = (
+    "cfb0f8fefc92f80a34f82e38faff9a2af81a34f83e38fccc86fcdd60f8124cdfb010cff0f8fef8928287fcc80c900000c80a"
+    "fcc82b970000c941f8665a55f82264f314fcdfdc7e1361801ff8270cf195c80a231028ffc9f5ca21faff350077faff240088"
+    "8d98faff682f82faff2400f8070cfaff110088ca09888d98faff522fdff018f8625a54f82264f350de0000cfa0f8fefcf803"
+    "08fac8800cc81efb14e803f80b0cf102dd0f2aa1ff0004f008f00af80308f1e904f0f2dfa00c"
+)
+
+
+def quick_menu_sites(main_dec: bytes, base: int, u32) -> list:
+    keys = [u32(STRIP + 16 * i + 12) for i in range(STRIP_N)]
+    blob = bytearray(b"\xcb" * (QM_END - QM_AREA))
+    order = [u32(QM_ICON_SRC[0] + 12 * i) for i in range(STRIP_N)]
+    for key, src_key in zip(keys, order):
+        if src_key & 0xFF != key % 1000 and src_key > 0xFF or (src_key > 0xFF) != (key >= 1000):
+            raise RuntimeError("feature_art_types: strip icon row order differs")
+    for t, src in enumerate(QM_ICON_SRC):
+        rows = {u32(src + 12 * i): src + 12 * i for i in reversed(range(STRIP_N + 1))}
+        for i, key in enumerate(keys):
+            row = rows[order[i]]
+            if u32(row + 4) & 0xFFFF != 3:
+                raise RuntimeError(f"feature_art_types: {row:#x} is not an icon row")
+            at = QM_ICONS - QM_AREA + 12 * (t * STRIP_N + i)
+            blob[at:at + 12] = struct.pack("<3I", key, u32(row + 4), u32(row + 8))
+    if [u32(QM_NAMES + 12 * i) for i in range(STRIP_N)] != keys:
+        raise RuntimeError("feature_art_types: ART dial name rows differ")
+    asm = bytes.fromhex(QM_ASM)
+    if QM_CODE + len(asm) > QM_END or QM_ICONS + 24 * STRIP_N > QM_CODE:
+        raise RuntimeError("feature_art_types: ART quick menu code does not fit")
+    blob[QM_CODE - QM_AREA:QM_CODE - QM_AREA + len(asm)] = asm
+    icons2 = QM_ICONS + 12 * STRIP_N
+
+    def words(*w: int) -> str:
+        return struct.pack(f"<{len(w)}I", *w).hex()
+
+    return [
+        (QM_AREA, QM_END - QM_AREA, bytes(blob).hex(), "ART quick menu: per-type icon tables, list builder, action handler"),
+        (QM_BUILDER, words(280, QM_AREA), words(280, QM_CODE), "ART quick menu list (sid 280): one row per type"),
+        (QM_REC + 4, words(0x61148F08, 0x61148FD4, 17), words(QM_ICONS, icons2, STRIP_N), "ART quick menu strip: per-type icons"),
+        (QM_REC + 36, words(0x611490A0, 17), words(QM_NAMES, STRIP_N), "ART quick menu strip: per-type names"),
+    ]
+
 
 def is_type_switch(sid: int) -> bool:
     return 1050 <= sid <= 1074 or sid in (1452, 1453, 352, 354, 359, 1460)
@@ -77,7 +127,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not is_type_switch(u32(at + 4)) or u32(at) != u32(ROWS + 20 * (i + ROW_FIRST)):
             raise RuntimeError(f"feature_art_types: {at:#x} is not an ART type row")
         sites.append((at + 16, "00000000", struct.pack("<I", RET_ONE).hex(), f"ART dial position row {i}: always shown"))
-    for addr, expect, new, why in STRIP2_SITES:
+    for addr, expect, new, why in (*STRIP2_SITES, *quick_menu_sites(main_dec, base, u32)):
         if isinstance(expect, int):
             expect = main_dec[addr - base:addr - base + expect].hex()
         sites.append((addr, expect, new, why))

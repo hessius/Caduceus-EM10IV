@@ -7,6 +7,7 @@
  * ART dial list; patched, all types stay listed in P, movie and the ART dial list.
  * ART dial position (sid 26 = 69): same with its own table. Second strip (sid 3544): stock lists one row per filter with the
  * type used last; patched it lists every type in P, movie and ART, opens on the current one, and OK stores filter + type.
+ * ART quick menu (sid 280): stock one row per filter; patched every type, with matching icon/name rows, stored and restored.
  */
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
@@ -53,7 +54,14 @@ async function run(patch, mode, fn) {
     const r = s.input({ type: 'debug', op: 'call', fn: STRIP_OK, frame: [0xf0, 16], limit: 3000000, regs: { d0: 36876, d1: 0, a0: m } });
     assert.equal(r.debug?.end, 'return', JSON.stringify(r).slice(0, 300));
   };
-  const out = await fn(st, list, (id) => st(`setting:${id}`).setting.value, ok);
+  // any handler on row idx of a model; returns d0
+  const call = (fn2, m, idx, act) => {
+    st(`write:0x${(m + 90).toString(16)}=${Buffer.from([idx & 255, idx >> 8]).toString('hex')}`);
+    const r = s.input({ type: 'debug', op: 'call', fn: fn2, frame: [0, 0], limit: 3000000, regs: { d0: act, d1: 0, a0: m } });
+    assert.equal(r.debug?.end, 'return', JSON.stringify(r).slice(0, 300));
+    return parseInt(r.debug.regs.d0, 16);
+  };
+  const out = await fn(st, list, (id) => st(`setting:${id}`).setting.value, ok, rd, call);
   s.close();
   return out;
 }
@@ -139,4 +147,34 @@ for (const mode of [P_MODE, MOVIE, ART_MODE]) {
     }
   });
 }
-console.log('verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial and the second strip with type switches off; types selectable in movie) (emulator-only)');
+// ART quick menu (Live Control values strip, sid 280)
+const QM = 280;
+const qmStock = await run([], ART_MODE, (st, list) => list(QM).rows);
+assert.equal(qmStock.length, 16, 'stock ART quick menu: one row per filter');
+await run([EDITS], ART_MODE, (st, list, val, ok, rd, call) => {
+  hide(st);
+  assert.deepEqual(list(QM).rows, artAll, 'ART quick menu lists every type');
+  const rec = rd(0x6114fd10, 48), w = (o) => rec.readUInt32LE(o);
+  for (const [tab, n] of [[w(4), w(12)], [w(8), w(12)], [w(36), w(40)]]) {
+    const b = rd(tab, 12 * n);
+    assert.deepEqual(Array.from({ length: n }, (_, i) => b.readUInt32LE(12 * i)), artAll, 'strip icon and name rows match the list');
+    assert.equal(new Set(Array.from({ length: n }, (_, i) => b.readUInt16LE(12 * i + 6))).size, n, 'one icon or name per type');
+  }
+  const DIAL = new Map(Array.from({ length: 31 }, (_, i) => { const b = rd(0x61137edc + 16 * i, 16); return [b.readUInt32LE(12), [b.readUInt32LE(0), b.readUInt32LE(8)]]; }));
+  // the stock handler ends in a live view mode request that never completes in om-emu: return at once
+  st('write:0x607f2826=de0000');
+  for (const act of [36876, 38699]) {
+    for (const v of [...artAll, ...artAll.slice(0, 5).reverse()]) {
+      const l = list(QM);
+      const r = call(rd(l.m + 76, 4).readUInt32LE(0), l.m, l.rows.indexOf(v), act);
+      const [code, sid] = DIAL.get(v);
+      assert.equal(val(QM), code, `action ${act} stores filter of ${v}`);
+      if (sid !== 3200) assert.equal(val(sid), v - 1000 * sid, `action ${act} stores type of ${v}`);
+      assert.deepEqual(list(QM).rows[list(QM).cur], v, `ART quick menu opens on ${v}`);
+      const b = rd(rd(l.m + 100, 4).readUInt32LE(0) + 4 * l.rows.indexOf(v), 4).readUInt32LE(0);
+      assert.equal(b, v, 'list value restored');
+      assert.equal(r, 3, 'return value of the stock handler');
+    }
+  }
+});
+console.log('verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial, the second strip and the ART quick menu with type switches off; types selectable in movie) (emulator-only)');
