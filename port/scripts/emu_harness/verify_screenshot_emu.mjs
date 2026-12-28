@@ -209,6 +209,12 @@ const CASES = {
     put(0x104, 0x11); put(0x108, 2048); put(0x110, 2048);
     { const p = take('scaled picture'); let worst = 0; for (let y = 0; y < 480; y += 5) for (let x = 0; x < 720; x++) { const w = rgb((x * 2048 + 2048) >> 12, y >> 1); for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(p.px[3 * (y * 720 + x) + c] - w[c])); } assert.ok(worst <= 1.6, `scaled: ${worst}`); }
     put(0x104, 0);
+    /* live view as the camera has it on the monitor: a window of 640 that starts 8 columns before the picture. Those are old memory and stay black */
+    { const live = (cut, dx) => (x, y) => (x < 40 + cut || x >= 680 ? [0, 0, 0] : rgb(x - 40 + dx, y));
+      area(0xf8, 0x1e, 8, 720, 480); area(0xa4, 0x46, 8, 640, 480); put(0x438, IMG + 0x40); colors(take('live view: the edge stays black'), live(8, 32));
+      put(0x438, IMG); colors(take('a picture without that edge'), live(0, 0));
+      put(0x438, IMG + 0x40); area(0xf8, 0x1e, 8, 1024, 768); area(0xa4, 0x46, 8, 640, 480); colors(take('the viewfinder has no such edge'), (x, y) => (y < 480 ? live(0, 32)(x, y) : [0, 0, 0]));
+      put(0x438, IMG); lcd(); }
     /* a second layer in a window of its own, 32 bits a pixel with its own transparency (color wheel) */
     const WHEEL = 0xa6400000, b = Buffer.alloc(1024 * 200), alpha = (x) => [0, 64, 128, 255][x >> 6 & 3], tint = [200, 100, 50];
     for (let y = 0; y < 200; y++) for (let x = 0; x < 256; x++) b.set([alpha(x), tint[2], tint[1], tint[0]], 1024 * y + 4 * x);
@@ -244,7 +250,7 @@ const CASES = {
     /* a display we do not know */
     area(0xf8, 0, 0, 1920, 1080); assert.equal(o.none(k, 12, 'HDMI'), k); lcd();
     colors(take('and on'), rgb); o.close();
-    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display';
+    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, the black edge of live view, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display';
   },
   async rules(n) {
     const card = path.join(TMP, 'rules.bin'), one = path.join(TMP, 'one'); fs.writeFileSync(one, 'x');
@@ -331,14 +337,17 @@ const CASES = {
   },
   async sign(n) {
     /* "SAVING" while a live view / menu picture is saved: in the shown menu layer's memory during the save, not in the file, the
-     * one color back afterwards; a press refused meanwhile turns it black on white; never in playback. The emulator's screen
-     * capture is not redrawn from memory written behind the GUI's back, so the sign is checked in memory, the file and the
-     * screen against the screen before. */
+     * one color back afterwards; a press refused meanwhile turns it black on white. The emulator makes its picture of the screen
+     * anew only when the camera's own menus draw (then with the sign in it, some versions), so the sign and its removal are
+     * checked in the memory of the menu layers, and the file against the screen before. */
     const o = await open(n); o.do(`SET:48=${FUNC}`); o.takes(1, 1, 'first');      // the task and its buffers are made
-    const diff = (a, b) => { let c = 0; for (let i = 0; i < a.px.length; i++) c += a.px[i] !== b.px[i]; return c; };
+    const big = (at) => Buffer.concat(Array.from({ length: 9 }, (_, i) => o.read(at + i * 65536, i < 8 ? 65536 : 0x3400)));
+    /* the three menu layers as they are shown now, or the same memory as before */
+    const layers = (as) => [0, 1, 2].map((k) => { const at = as ? as[k].at : (o.u32(0x9c000444 + 4 * k) | 0x80000000) >>> 0; return { at, b: big(at) }; });
+    const diff = (a, b) => a.reduce((c, l, k) => { for (let i = 0; i < l.b.length; i++) c += l.b[i] !== b[k].b[i]; return c; }, 0);
     const area = (q, at) => Array.from({ length: 22 }, (_, y) => o.read(at + (q.sign.y + y) * q.sign.pitch + q.sign.x, 84));
     const run = (t, k, refuse) => {
-      const before = o.shot(`${t}_before`); let during, inverted, place, refused = false;
+      const before = o.shot(`${t}_before`), mem = layers(); let during, inverted, place, refused = false;
       o.do('rec:down', 'wait:5', 'rec:up');
       for (let i = 0; i < 4000 && o.st().busy; i++) {
         const q = o.st();
@@ -354,7 +363,7 @@ const CASES = {
       assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `${t}: letters and ground in the layer (${count(during, ink)}, ${count(during, ground)})`);
       assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, `${t}: the one color is back`);
       assert.equal(q.sign.n, 0, `${t}: no buffer left with the sign`);
-      assert.equal(diff(before, o.shot(`${t}_after`)), 0, `${t}: the screen is as before afterwards`);
+      assert.equal(diff(mem, layers(mem)), 0, `${t}: the menu layers are as before afterwards`);
       same(o.file(k - 1), before, `${t}: the file has no sign`);
       if (refuse) {
         assert.deepEqual([q.refused, q.nack - q.nackAt > 0, q.inv], [R_BUSY, true, 1], `${t}: refused, counted, shown`);
@@ -368,7 +377,7 @@ const CASES = {
     o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
     /* playback: drawn into the shown layer, taken out of each line of the file as it is read (straight from the display) */
     let pb;
-    { const before = o.shot('playback_before'); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
+    { const before = o.shot('playback_before'), mem = layers(); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
       for (let i = 0; i < 4000 && o.st().busy; i++) { const q = o.st(); if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); } o.do('wait:5'); }
       const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent, q.sign.n], [0, 4, 0, 0, 0], 'playback: saved, no buffer left with the sign');
       assert.ok(place && place.sign.layer >= 3, 'playback: the sign was drawn in a menu layer');
@@ -376,7 +385,7 @@ const CASES = {
       const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
       assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `playback: letters and ground in the layer`);
       assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, 'playback: the one color is back');
-      assert.equal(diff(before, o.shot('playback_after')), 0, 'playback: the screen is as before afterwards');
+      assert.equal(diff(mem, layers(mem)), 0, 'playback: the menu layers are as before afterwards');
       same(o.file(3), before, 'playback: the file has no sign');
       pb = `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][place.sign.layer]} at ${place.sign.x},${place.sign.y}`; }
     o.close();

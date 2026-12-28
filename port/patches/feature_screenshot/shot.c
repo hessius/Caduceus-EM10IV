@@ -7,6 +7,8 @@
  * the block is in use, the layers are read straight from the display's memory; nothing is borrowed then.
  * Nothing is written while a USB cable is in (asked at each press), and a file being written is given up when a key event
  * sees one: the camera's idea of the card may then be out of date.
+ * Fast: the picture is copied right after the press, before the card is searched for a free number; the copy is read through
+ * the cache, the file is put together four bytes at a time.
  * "SAVING" stands on the display while a live view or menu picture is saved: drawn into the uppermost menu layer, only where
  * that is all one color, so it is taken out of our copy and off the display exactly; nowhere if there is no such place. In
  * playback the file is read straight from the display: the sign is taken out of each line as it is read (sign_strip); never
@@ -55,6 +57,9 @@ typedef unsigned int u32;
 #define BLOCK_SIZE 0x1EFA000u		/* what we need of a block: the layers, and the finished file from +BLOCK_FILE */
 #define BLOCK_FILE 0x1000000u		/* the block is any one fw_block_get hands out (ST.base), not only the first (0xb0000000) */
 
+#define LIVE_W 640u			/* live view on the monitor: the window starts 8 columns before the picture */
+#define LIVE_SKIP 8u
+
 #define SIGN_W 84u			/* bytes = pixels of a menu layer */
 #define SIGN_H 22u
 #define SIGN_BUFS 3u			/* the camera may show a layer from more than one buffer */
@@ -90,6 +95,7 @@ struct plane {
 	u32 sh, sv;			/* source steps for each pixel of the display, 1/4096 */
 	u32 kind, solid;		/* below; RGB: no alpha of its own */
 	u32 bytes, rows;		/* of the source that are used */
+	u32 skip;			/* columns at the left that stay black */
 };
 enum { YC, RGB, OSD };
 struct state {
@@ -117,10 +123,16 @@ struct state {
 	u32 inv;			/* 140: sign drawn black on white */
 	u32 *crcs;			/* 144: 256 entries, in the task's block; 0 = not yet */
 };
-/* ST is at a run-time address: sh_hook (glue.s) allocates and zeroes it and keeps its address at SH_STP, and patch.py
- * (through_pointer) rewrites each access of the compiled code. shot_key in shot.gen.s was edited by hand along with this
- * file (no compiler at hand, 2026-12-24); regen.sh gives an equivalent one. */
-extern struct state ST;
+/* ST is at a run-time address: sh_hook (glue.s) allocates and zeroes it and keeps its address at SH_STP. Every use goes through
+ * this pointer: "mov _ST,aN", which patch.py (through_pointer) turns into the load of SH_STP. */
+static inline struct state *stp(void)
+{
+	struct state *p;
+
+	__asm__("mov _ST,%0" : "=a"(p));
+	return p;
+}
+#define ST (*stp())
 enum { R_NONE, R_MOVIE, R_BUSY, R_USB, R_BUF, R_STACK, R_TASK };
 
 struct key { u16 code, prop, element; };
@@ -363,6 +375,9 @@ static PART int layers(void)
 		}
 		if (l->bytes <= 4096 && l->pitch >= l->bytes)
 			l->at = shown(p);
+		/* what is left of the picture is old memory; the camera's own screen does not show it (seen on the camera) */
+		l->skip = !p && l->kind == YC && l->w == (int)LIVE_W && ST.w == 720 && l->sh == 4096 && (l->at & 0xFF) == 0x40
+			&& R8(GUI_SUPER) != SS_PLAY ? LIVE_SKIP : 0;
 		/* the sign goes into the uppermost menu layer (drawn last: OSD1, then OSD3, OSD2), one we reach directly */
 		if (p > 2 && l->at && l->at < 0xC0000000u && !(l->pitch & 3) && l->bytes >= 128 && ST.sign_layer != 3) {
 			ST.sign_layer = p;
@@ -450,17 +465,13 @@ static int block_ok(void)
 	return 1;
 }
 
-/* --- the sign --- */
-
-/* &ST, hidden from the compiler: it would index the state by its link address ((_ST+n,a0)), which through_pointer (patch.py)
- * cannot rewrite. "mov _ST,aN" becomes the load of the pointer. */
-static inline struct state *stp(void)
+/* 0 = go on */
+static PART int stop(void)
 {
-	struct state *p;
-
-	__asm__("mov _ST,%0" : "=a"(p));
-	return p;
+	return ST.usb_seen || !fw_mounted() || (ST.lent && !block_ok()) ? 2 : 0;
 }
+
+/* --- the sign --- */
 
 /* four pixels of it, at x (bytes, a multiple of 4) and y of the sign */
 static PART u32 sign_word(u32 x, u32 y)
@@ -614,8 +625,8 @@ static PART void sign_hide(void)
 	s->sign_n = 0;
 }
 
-/* Copies the shown layers into the block and points the layers at the copy. */
-static PART void copy_all(u32 to)
+/* Copies the shown layers into the block and points the layers at the copy. 0 = done */
+static PART int copy_all(u32 to)
 {
 	u32 p, i, y, n, a, tries, changes, per;
 	const u32 buf = out_start();
@@ -634,10 +645,18 @@ static PART void copy_all(u32 to)
 			if (!a)
 				break;
 			for (y = changes = 0; y < l->rows; y += n) {
+				u32 d = to + y * l->bytes, s = buf;
+
 				n = l->rows - y < per ? l->rows - y : per;
-				lines_in(buf, l, y, n);
-				for (i = 0; i < n * l->bytes; i += 4)
-					R32(to + y * l->bytes + i) = R32(buf + i);
+				if (stop())
+					return 2;
+				if (a < 0xC0000000u) {		/* both in reach at the same time */
+					lines_in(d, l, y, n);
+				} else {
+					lines_in(buf, l, y, n);
+					for (i = n * l->bytes / 4; i; i--, d += 4, s += 4)
+						R32(d) = R32(s);
+				}
 				if (shown(p) != a) {
 					a = shown(p);
 					changes++;
@@ -654,6 +673,8 @@ static PART void copy_all(u32 to)
 			sign_do(to, l->bytes, 2);	/* our sign is not part of the picture */
 		to += l->rows * l->bytes;
 	}
+	fw_flush();				/* the copy is read through the cache from here on */
+	return 0;
 }
 
 /* --- a line of the picture --- */
@@ -667,16 +688,23 @@ static PART void draw(u32 p, int y)
 {
 	const struct plane *l = ST.plane + p;
 	const u8 *s = (const u8 *)ST.line, *pal = ST.pal + 512 * p - 1536, *c;
-	u32 at = 2048, step = l->sh, kind = l->kind, a = 256, k, v;
-	int x = l->x, end = x + l->w, w = (int)ST.w, r = 0, g = 0, b = 0;
+	u32 at = 2048, step = l->sh, kind = l->kind, a = 256, k, v, pair = 0xFFFFFFFF;
+	int x = l->x, end = x + l->w, w = (int)ST.w, r = 0, g = 0, b = 0, cr = 0, cg = 0, cb = 0;
 	u8 *d = ST.row + 3 * x;
 
 	y -= l->y;
 	if (!l->at || y < 0 || y >= l->h)
 		return;
-	lines_in((u32)ST.line, l, (u32)y * l->sv >> 12, 1);
+	k = (u32)y * l->sv >> 12;
+	if (ST.lent)
+		s = (const u8 *)CACHED(l->at + k * l->pitch);
+	else
+		lines_in((u32)ST.line, l, k, 1);
 	if (p == ST.sign_layer && ST.sign_ink && !ST.lent)
-		sign_strip((u32)y * l->sv >> 12);
+		sign_strip(k);
+	x += (int)l->skip;
+	d += 3 * l->skip;
+	at += l->skip * step;
 	for (; x < end; x++, d += 3, at += step) {
 		k = at >> 12;
 		if ((unsigned)x >= (unsigned)w)
@@ -684,8 +712,14 @@ static PART void draw(u32 p, int y)
 		if (kind == OSD) {
 			c = pal + 4 * (s[k] & 127);
 			a = c[3];
-			if (!a)
+			if (!a) {			/* mostly: four at once */
+				if (step == 4096 && !(k & 3) && *(const u32 *)(s + k) == s[k] * 0x01010101u) {
+					x += 3;
+					d += 9;
+					at += 3 * 4096;
+				}
 				continue;
+			}
 			a *= 8;
 			r = c[0]; g = c[1]; b = c[2];
 		} else if (kind == RGB) {
@@ -694,15 +728,21 @@ static PART void draw(u32 p, int y)
 			a += a >> 7;
 			b = c[1]; g = c[2]; r = c[3];
 		} else {
-			v = ((const u32 *)s)[k >> 1];
-			{
-				int cb = (int)(v >> 8 & 255) - 128, cr = (int)(v >> 24) - 128;
-				int lum = (int)(k & 1 ? v >> 16 & 255 : v & 255) << 16;
+			int lum;
 
-				r = (int)clamp(lum + 91881 * cr + 32768);
-				g = (int)clamp(lum - 22554 * cb - 46802 * cr + 32768);
-				b = (int)clamp(lum + 116130 * cb + 32768);
+			v = ((const u32 *)s)[k >> 1];
+			if (k >> 1 != pair) {		/* two pixels have the same color */
+				int u = (int)(v >> 8 & 255) - 128, t = (int)(v >> 24) - 128;
+
+				pair = k >> 1;
+				cr = 91881 * t + 32768;
+				cg = 32768 - 22554 * u - 46802 * t;
+				cb = 116130 * u + 32768;
 			}
+			lum = (int)(k & 1 ? v >> 16 & 255 : v & 255) << 16;
+			r = (int)clamp(lum + cr);
+			g = (int)clamp(lum + cg);
+			b = (int)clamp(lum + cb);
 		}
 		if (a == 256) {
 			d[0] = (u8)r; d[1] = (u8)g; d[2] = (u8)b;
@@ -742,40 +782,40 @@ static PART void head(void)
 	chunk_end();
 }
 
-/* put for the whole line, with the picture's own checksum */
+/* put for the whole line, with the picture's own checksum; four bytes at a time go out, this memory is slow */
 static PART void put_row(void)
 {
 	const u8 *s = ST.row, *end = s + 3 * ST.w;
-	volatile u8 *to = (volatile u8 *)ST.out;
-	u32 c = ST.crc, a = ST.a, b = ST.b;
-	const u32 *crcs = ST.crcs;
+	const u32 *t = ST.crcs;
+	u32 to = ST.out, c = ST.crc, a = ST.a, b = ST.b, w = 0, v;
 
 	while (s < end) {
-		u32 v = *s++;
-
-		*to++ = (u8)v;
+		v = *s++;
 		a += v;
 		b += a;
-		c ^= v;
-		c = c >> 8 ^ crcs[c & 255];
+		c = t[(c ^ v) & 255] ^ c >> 8;
+		if ((to & 3) == 0 && end - s >= 3) {
+			w = v;
+			v = *s++; a += v; b += a; c = t[(c ^ v) & 255] ^ c >> 8; w |= v << 8;
+			v = *s++; a += v; b += a; c = t[(c ^ v) & 255] ^ c >> 8; w |= v << 16;
+			v = *s++; a += v; b += a; c = t[(c ^ v) & 255] ^ c >> 8; w |= v << 24;
+			R32(to) = w;
+			to += 4;
+		} else {
+			R8(to++) = (u8)v;
+		}
 	}
-	ST.out = (u32)to;
+	ST.out = to;
 	ST.crc = c;
 	ST.a = a % 65521;
 	ST.b = b % 65521;
-}
-
-/* 0 = go on */
-static PART int stop(void)
-{
-	return ST.usb_seen || !fw_mounted() || (ST.lent && !block_ok()) ? 2 : 0;
 }
 
 /* The file, to the card piece by piece, or into the borrowed memory. 0 = done */
 static PART int make_file(void)
 {
 	static const u8 order[6] = { 0, 1, 2, 4, 5, 3 };	/* from the bottom to the top */
-	u32 line = 3 * ST.w + 1, per = (BUF_SIZE - 64 - 32) / line, y = 0, n, i;
+	u32 line = 3 * ST.w + 1, per = (BUF_SIZE - 64 - 32) / line, y = 0, turn = 0, n, i;
 
 	ST.out = ST.lent ? ST.base + BLOCK_FILE : out_start();
 	head();
@@ -814,7 +854,8 @@ static PART int make_file(void)
 		if (!send())
 			return 3;
 		sign_show();
-		fw_sleep(1);			/* the rest of the camera gets its turn */
+		if (!(++turn & 7))
+			fw_sleep(1);		/* the rest of the camera gets its turn */
 	}
 	return 0;
 }
@@ -849,12 +890,8 @@ static PART int shoot(void)
 	fw_flush();				/* nothing of the write buffer left in the cache */
 	if (!fw_mounted())
 		return 10;
-	n = number();
-	if (n > 9999)
-		return 11;
 	if (!layers())
 		return 12;
-	path_of(path, n);
 	ST.lent = 0;
 	ST.base = 0;
 	if (!direct()) {			/* live view, menus: from a copy, or not at all (a torn picture otherwise) */
@@ -869,10 +906,14 @@ static PART int shoot(void)
 			return 15;
 	}
 	sign_show();				/* at once, before anything that takes time (live view, menus, playback) */
-	if (ST.lent) {				/* the file is opened when it is ready: the camera can be switched off at any time */
-		copy_all(ST.base);
+	if (ST.lent)				/* the picture first: looking for a free number reads the card */
+		r = copy_all(ST.base);
+	n = number();
+	if (n > 9999)
+		r = 11;
+	path_of(path, n);
+	if (ST.lent && !r)			/* the file is opened when it is ready: the camera can be switched off at any time */
 		r = make_file();
-	}
 	if (!r) {
 		ST.fp = (u32)fw_open(path, wr);
 		if (!ST.fp) {
@@ -885,8 +926,10 @@ static PART int shoot(void)
 				fw_remove(path);
 		}
 	}
-	if (ST.lent)
+	if (ST.lent) {
+		fw_flush();			/* nothing of the block stays in the cache */
 		fw_block_free(id);
+	}
 	sign_hide();
 	if (r)
 		return r;
