@@ -9,6 +9,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [load_order_check.md](load_order_check.md) | Section copy order (`1..9`) and section-gate rules |
 | [v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md) | v0.5.2 Section 1 extension: evidence, camera boot probe, how to read it |
 | [v0.5.2_camera_checklist.md](v0.5.2_camera_checklist.md) | v0.5.2 camera tests (test1) |
+| [v0.5.3_groundwork.md](v0.5.3_groundwork.md) | v0.5.3: reserved values list, instruction check, RAM write test, and what they found |
 | [v0.5.2_plan.md](v0.5.2_plan.md), [v0.5.2_buttons.md](v0.5.2_buttons.md), [v0.5.2_rec_delete_actions.md](v0.5.2_rec_delete_actions.md), [v0.5.2_exif_recipe.md](v0.5.2_exif_recipe.md) | v0.5.2 plan (start here) and its research |
 | [lv_bloom_jitter.md](lv_bloom_jitter.md) | Live-view jitter with Glow = Bloom (#166): cause, fix, `--lv-bloom` option, camera checklist |
 | [v0.5.2_probe_looks.md](v0.5.2_probe_looks.md) | Looks missing from the quick menu (`--art-types`) and black probe looks (mix limit 511): causes, fixes, camera checks |
