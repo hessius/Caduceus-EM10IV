@@ -528,6 +528,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
             helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
+    ram_claims: dict[str, list[tuple[int, int]]] = {}
     build_order = list(mod_names)
     if "feature_border" in build_order and "feature_halation_cpu" in build_order:
         if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
@@ -548,10 +549,32 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
                            "feature_selftest")
+    if "feature_trace" in build_order:      # sd_loader/selftest/btn_fn link against tr_raw/tr_ca/tr_flush_stub; finalize before selftest
+        build_order.remove("feature_trace")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_selftest", "feature_sd_loader", "feature_btn_fn") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_trace")
+    if "feature_usb_live" in build_order:   # sd_loader links against ul_probe_stub; finalize before selftest
+        build_order.remove("feature_usb_live")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_trace", "feature_selftest", "feature_sd_loader") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_usb_live")
+    if "feature_usb_charge_on" in build_order:  # links against uc_body / uc_dev_state from feature_usb_charge_log
+        if "feature_usb_charge_log" not in build_order:
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
+            helpers["selected_modules"].add("feature_usb_charge_log")
+        elif build_order.index("feature_usb_charge_log") > build_order.index("feature_usb_charge_on"):
+            build_order.remove("feature_usb_charge_log")
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
+        ram_claims[mname] = list(getattr(mod, "FIXED_RAM_RANGES", ())) + list(res.get("fixed_ram", ()))
         helpers.setdefault("symbols", {}).update(res.get("symbols", {}))
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
@@ -567,8 +590,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if "copies" in res:
             _carry_changes(mname, res, [e for m, r in built.items() if m != mname for e in r["edits"]])
 
-    # Fail closed on duplicate hook ownership across modules.
+    # Fail closed on duplicate hook ownership or fixed RAM collisions across modules.
     ml.check_hook_ownership({m: list(res.get("allowlisted_sites", [])) for m, res in built.items()})
+    ml.check_fixed_ram(ram_claims)
 
     # Route every far hook through a section-load gate and fail closed on any hook that can
     # run before its target section is copied (#114; port/scripts/section_gate.py).
@@ -781,6 +805,7 @@ TARGETS = {
     "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
     "myset_menu": ["feature_myset_menu", "feature_myset_keep_btn"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
+    "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
@@ -791,6 +816,11 @@ TARGETS = {
     "scp_toggle": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_scp_toggle"],
     "boot_refresh": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look", "feature_btn_fn",
                      "feature_boot_refresh"],
+    "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
+    "usb_live": ["feature_sec1_ext", "feature_sd_loader", "feature_usb_live"],
+    "usb_charge_on": ["feature_sec1_ext", "feature_usb_charge_log", "feature_usb_charge_on"],
+    "battery_pct": ["feature_sec1_ext", "feature_battery_pct"],
+    "battery_pct_raw": ["feature_sec1_ext", "feature_battery_pct", "feature_battery_pct_raw"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -934,6 +964,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
     "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
+    "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1085,6 +1116,11 @@ RELEASE_FLAG_MODULES.update({
     "pro_capture": "feature_pro_capture",
     "menu_a2": "feature_menu_a2",
     "high_res": "feature_high_res",
+    "usb_charge_log": "feature_usb_charge_log",
+    "usb_live": "feature_usb_live",
+    "usb_charge_on": "feature_usb_charge_on",
+    "battery_pct": "feature_battery_pct",   # opt-in, not a variant key
+    "battery_pct_raw": "feature_battery_pct_raw",   # opt-in calibration, needs battery_pct
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1807,6 +1843,25 @@ def main():
     ap.add_argument("--menu-a2", action="store_true",
                     help="With --release: add feature_menu_a2 (Custom Menu page A2: AF settings, Preset MF, Drive Mode Customization; opt-in, "
                          "needs --small-target)")
+    ap.add_argument("--usb-charge-log", action="store_true",
+                    help="With --release: add feature_usb_charge_log (phase-1 read-only USB charger logger to "
+                         "EM10MOD/USBCHG.TXT, needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-live", action="store_true",
+                    help="With --release: add feature_usb_live (phase-2 Part A: keep live view on wall adapter src==4 "
+                         "when EM10MOD/USBLIVE.ON is present at start-up; needs feature_sec1_ext + feature_sd_loader, "
+                         "layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-charge-on", action="store_true",
+                    help="With --release: add feature_usb_charge_on + feature_usb_charge_log (phase-2 Part B: "
+                         "charge while camera is on when EM10MOD/USBCHG.ON is present and all Decision 7/8 guards "
+                         "pass; needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--trace", action="store_true",
+                    help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
+                         "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--battery-pct", action="store_true",
+                    help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")
+    ap.add_argument("--battery-pct-raw", action="store_true",
+                    help="With --battery-pct: show the A/D count instead of the percentage (calibration; 10-bit scale in steps of 4)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1914,8 +1969,13 @@ def main():
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
     if args.myset_save and not args.myset_recall:
         ap.error("--myset-save needs --myset-recall")
-    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
-    if rel_flags and not args.release:
+    if args.usb_charge_on and args.release:
+        args.usb_charge_log = True
+    if args.battery_pct_raw and not args.battery_pct:
+        ap.error("--battery-pct-raw needs --battery-pct")
+    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f, False)]
+    module_flags = ("battery_pct", "battery_pct_raw")   # these also work with a --module dev build
+    if rel_flags and not args.release and not (args.module and set(rel_flags) <= set(module_flags)):
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
                  "(--package-all builds caduceus_art_ux_sharp_off / caduceus_art_ux_tier1)")
 
@@ -1984,7 +2044,7 @@ def main():
     elif args.module:
         if args.no_art_thumbnails:
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
-        modules = args.module
+        modules = args.module + [RELEASE_FLAG_MODULES[f] for f in rel_flags]
     elif args.film_entry:
         target = FILM_ENTRY_TARGETS[args.film_entry]
         modules = list(TARGETS[target])

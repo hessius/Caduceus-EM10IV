@@ -602,8 +602,9 @@ bf_fixed:
 	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	cmp	VAL_STNOW,d0
-	bne	.Lstock
-/* No card I/O here: two bytes of P, sd_loader does the rest in its own context. */
+	beq	.Lstnow
+	bra	.Lstock
+/* No card I/O here: two bytes of P (+ TR_REQ when TRACE is built), sd_loader does the rest in its own context. */
 .Lstnow:
 	mov	(CA_STATE,a2),d0
 	exthu	d0
@@ -614,6 +615,11 @@ bf_fixed:
 	clr	d0
 	movbu	d0,(P_ST_DONE,a0)
 	movbu	d0,(P_LGON,a0)
+.if TRACE
+	mov	1,d0
+	mov	E140_TR_REQ,a0
+	movbu	d0,(a0)
+.endif
 	mov	(CA_STATE,a2),d0
 	and	0xff00,d0
 	cmp	0x3000,d0

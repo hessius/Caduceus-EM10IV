@@ -145,9 +145,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         })
         allow_sites.append((site, site + len(exp)))
 
+    pana_state = int(cfg["ram_slots"]["panapring_state"], 16)
     return {
         "name": "feature_panapring",
         "edits": edits,
         "allowlisted_sites": allow_sites,
+        "fixed_ram": [(pana_state, pana_state + 16)],
         "symbols": {k: hex(v) for k, v in out.items()},
     }

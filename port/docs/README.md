@@ -13,6 +13,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [v0.5.2_plan.md](v0.5.2_plan.md), [v0.5.2_buttons.md](v0.5.2_buttons.md), [v0.5.2_rec_delete_actions.md](v0.5.2_rec_delete_actions.md), [v0.5.2_exif_recipe.md](v0.5.2_exif_recipe.md) | v0.5.2 plan (start here) and its research |
 | [lv_bloom_jitter.md](lv_bloom_jitter.md) | Live-view jitter with Glow = Bloom (#166): cause, fix, `--lv-bloom` option, camera checklist |
 | [v0.5.2_probe_looks.md](v0.5.2_probe_looks.md) | Looks missing from the quick menu (`--art-types`) and black probe looks (mix limit 511): causes, fixes, camera checks |
+| [camera_test_automation.md](camera_test_automation.md) | Work order for a separate agent: fewer manual camera test rounds (plan only, nothing built) |
 | [architecture.md](architecture.md) | Module layout and data flow |
 | [known_issues.md](known_issues.md) | Open and fixed issues |
 | [hardware_release_checklist.md](hardware_release_checklist.md) | Camera gate for a release; results go in [test_logs/phase4_hardware.md](test_logs/phase4_hardware.md) |
@@ -24,6 +25,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [look_hms.md](look_hms.md) | Per-look Highlights / Midtones / Shadows (`--look-hms`, emulator-only) |
+| [v0.5.3_test2.md](v0.5.3_test2.md) | What is in the combined v0.5.3 test build, how charging is turned on |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
 | [pro_capture.md](pro_capture.md) | Pro Capture drive modes (`--pro-capture`); Custom Menu A2, Preset MF, Drive Mode Customization (`--menu-a2`) |

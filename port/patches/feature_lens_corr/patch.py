@@ -11,6 +11,7 @@ from pathlib import Path
 
 FUNC, ACTION, OFF_FUNC = 285, 28, 3200
 LC_OFF = 0xA2682CD8        # alignment pad below the lens context buffer (0xa2682d00), after panapring_state (16 B)
+FIXED_RAM_RANGES = [(LC_OFF, LC_OFF + 1)]
 SEC1_AT, SEC1_LIMIT = 0x60210768, 0x602107D4     # Sec 1 tail: after feature_panapring, before .hlc_ztab
 
 LIVE_SITE, LIVE_STOCK = 0x601F8B21, "c805cc9200"        # beq 0x601f8b26; jmp 0x601f8bb5

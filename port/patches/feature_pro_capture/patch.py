@@ -10,6 +10,7 @@ from __future__ import annotations
 import struct
 
 PC_BADGE_AT = 0xA27948FC                       # 1 = arrows on (free: docs/pro_capture.md, RAM)
+FIXED_RAM_RANGES = [(0xA27948F8, 0xA27948FA), (0xA27948FC, 0xA27948FD)]
 PROP_GETTER = 0x6005E96F
 
 # Take task, command search: cmp a2,d0; bne next; mov a2,d2; bra done

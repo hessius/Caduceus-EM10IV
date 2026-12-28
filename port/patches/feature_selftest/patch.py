@@ -138,7 +138,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         real = helpers["symbols"].get("looks_check")
         if real is None:
             raise RuntimeError("feature_selftest: sd_loader exported no looks_check")
-        nxt = 0x61228C00 if "feature_crash_log" in selected else helpers["symbols"]["debug_log"]
+        if "feature_trace" in selected:
+            nxt = int(helpers["symbols"]["tr_flush_stub"], 16)
+        else:
+            nxt = 0x61228C00 if "feature_crash_log" in selected else helpers["symbols"]["debug_log"]
         linked = asm(src, at, dict(syms, E140_LOOKS_CHECK=real, E140_NEXT=nxt), audit=False)[0]
         if len(linked) != size:
             raise RuntimeError("feature_selftest: size changed on relink")

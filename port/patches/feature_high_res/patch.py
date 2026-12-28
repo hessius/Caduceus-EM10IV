@@ -12,6 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 HR_B = 0xA27948F4                                # u32, pointer to the block (free bytes: docs/high_res.md, RAM)
+FIXED_RAM_RANGES = [(0xA27948F3, 0xA27948F8)]   # HR_MODE, HR_B
 EQU = {
     "HR_MODE": 0xA27948F3, "TK_FCNT": 0x6223D958, "SR_TAB": 0x601A9A7C,
     "HR_B": HR_B, "HR_MAGIC": 0x34455248, "HR_HEAP_LO": 0xA1DD8D40, "HR_HEAP_HI": 0xA1E85800,   # malloc's 16 KB class (0x600227DD)

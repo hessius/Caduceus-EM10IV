@@ -893,6 +893,20 @@
       "hooks": [],
       "description": "On-camera self-test (--selftest): if EM10MOD/SELFTEST.TXT exists, one run per boot overwrites it with checks of every changed byte range, LOOKS.BIN, two settings, crash marks and a card read-back. Code + table in the Section 1 extension, called from sd_loader. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_selftest.md)."
     },
+    "feature_trace": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1400,
+      "hooks": [],
+      "description": "On-camera event & CA-state tracer (--trace, opt-in, off by default): keeps a heap ring buffer of raw key events and ca_dispatch events with timestamps and CA state before/after, and writes EM10MOD/TRACE.TXT from sd_gate when requested (Phase 2 of port/docs/camera_test_automation.md)."
+    },
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [
@@ -969,6 +983,35 @@
         "0x603f809b"
       ],
       "description": "Button function 'Lens Corr.' (build option --lens-corr, docs/lens_correction.md): distortion (live view, photos, raw development) and colour fringe correction (photos, raw development) off for every lens. Reuses the unused stock button function 285 (TFT_BACKLIGHT, action 28); state byte 0xa2682cd8, 0 at every start."
+    },
+    "feature_battery_pct": {
+      "kind": "feature",
+      "depends_on": ["feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1,
+        6
+      ],
+      "estimated_bytes": 520,
+      "hooks": [
+        "0x6017430c",
+        "0x60e96c7f",
+        "0x60dc9e46"
+      ],
+      "description": "Battery percentage under the live-view icon (--battery-pct, docs/battery_percent.md). State 0xa2682cec..0xa2682cff. Sample tap A2 at 0x6017430c (stock battery check, about every 10 s). Emulator-only."
+    },
+    "feature_battery_pct_raw": {
+      "kind": "feature",
+      "depends_on": ["feature_battery_pct"],
+      "conflicts": [],
+      "sections": [
+        6
+      ],
+      "estimated_bytes": 2,
+      "hooks": [
+        "0x60e96df9"
+      ],
+      "description": "--battery-pct-raw: the raw A/D count instead of the percentage, for calibration. Emulator-only."
     },
     "feature_screenshot": {
       "kind": "feature",
@@ -1072,6 +1115,62 @@
       "estimated_bytes": 3072,
       "hooks": [],
       "description": "Custom Menu page A2: six unlisted AF/MF rows and Drive Mode Customization (build option --menu-a2), page A renamed A1. Tables and texts in the Section 1 extension."
+    },
+    "feature_usb_charge_log": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1400,
+      "hooks": [
+        "0x60061194",
+        "0x600613fa",
+        "0x60061426"
+      ],
+      "description": "Experimental phase-1 read-only USB charger logger (build option --usb-charge-log, OFF by default, docs/usb_charging_log.md): samples battery/charger state, raw 10-bit pack voltage via 0x6005f444(1), and 11 ISL923x I2C registers from BCHK_MAIN every >=10 s to C:\\EM10MOD\\USBCHG.TXT, buffering in RAM while USB Storage/MTP is active."
+    },
+    "feature_usb_live": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 700,
+      "hooks": [
+        "0x6076f100",
+        "0x6076f11a",
+        "0x60cd55a4",
+        "0x60cc9e20"
+      ],
+      "description": "Experimental phase-2 Part A USB live-view keep (build option --usb-live, OFF by default, docs/usb_charging_phase2.md): skips the USB menu only when C:\\EM10MOD\\USBLIVE.ON is present at start-up and a fresh source-type check (0x60060aa5) returns 4; keeps all other sources and power-off charging stock."
+    },
+    "feature_usb_charge_on": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_usb_charge_log"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1200,
+      "hooks": [
+        "0x60061194",
+        "0x600611a0",
+        "0x600613fa",
+        "0x60061426",
+        "0x60cd5ffb"
+      ],
+      "description": "Experimental phase-2 Part B USB charging while camera is on (build option --usb-charge-on, OFF by default, docs/usb_charging_phase2.md): starts charging only via L1 0x60060a0c(1) when C:\\EM10MOD\\USBCHG.ON is present and all Decision 7 guards pass; stops via stock 0x600607fd (0xa2715d15=1, 0xa2715d00=0) on every Decision 4/5/6/8 stop condition; logs v3 rows with reason/owner/heat/screen/vbat."
     }
   }
 }
