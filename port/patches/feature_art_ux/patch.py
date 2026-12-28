@@ -79,7 +79,8 @@ LABEL_BY_VALUE = 0x60DEAECA
 OSD_ICON_DRAW_SITE = 0x60D05896
 OSD_ICON_DRAW_EXPECT = "938683b500c905"   # mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne 0x60d058a0
 OSD_ICON_DRAW_RESUME = 0x60D058A0
-OSD_ICON_BLIT_INNER = 0x60D05939
+OSD_RECT_ORIGIN = 0x60D0C664      # (a0 = canvas, a1 = i16 rect[4]): move into the window
+OSD_RECT_CLIP = 0x60D0C5C1        # (a0 = rect, a1 = clip rect, d0 = out rect) -> 0 when nothing is visible
 ICON_TBL_PTR = 0x61FC0E58
 
 # LV Super Control Panel Picture Mode tile: tail of the ART tag record builder 0x60df9494
@@ -495,7 +496,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_LABEL_BY_VALUE": LABEL_BY_VALUE,
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
         "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
-        "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
+        "E140_OSD_RECT_ORIGIN": OSD_RECT_ORIGIN,
+        "E140_OSD_RECT_CLIP": OSD_RECT_CLIP,
         "E140_GUI_SET_VISIBLE": GUI_SET_VISIBLE,
         "E140_GUI_SET_ICON": GUI_SET_ICON,
         "E140_GUI_SEL_ICON": GUI_SEL_ICON,

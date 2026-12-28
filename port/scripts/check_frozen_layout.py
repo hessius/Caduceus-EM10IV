@@ -22,7 +22,9 @@ FROZEN_TAGS = ("v0.4.0", "v0.4.1")
 # Built before feature_art_ux changed (v0.5.0 LV SCP Film Sim tiles 17..20, docs/scp_art_tiles.md):
 # feature_art_ux edits are left out of the comparison; every other module's edits must still be
 # identical. The recipes themselves replay unchanged with --from-edits.
-ART_UX_WHYS = ("feature_art_ux", "Hook global osd_", "ART ", "LV SCP ", "PM ", "#119 ")
+# Last two (v0.5.3 look tiles): with feature_art_ux the label code leaves the look icons alone, so it is shorter and hookB moved.
+ART_UX_WHYS = ("feature_art_ux", "Hook global osd_", "ART ", "LV SCP ", "PM ", "#119 ",
+               "entry_art_mode look labels/initials", "section gate (label_from_src -> hookB)")
 CHANGED_SINCE = {t: ART_UX_WHYS for t in FROZEN_TAGS}
 
 
