@@ -107,7 +107,7 @@ Generating canonical LOOKS.BIN fixtures...
 - English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
 - Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)
-- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)
+- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key); Refresh look not offered, boot refresh kept: PASS (emulator-only)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
 ## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)
@@ -409,15 +409,15 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 581 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 584 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 631 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 634 edits pass both audits
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 698 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 701 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 835 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 928 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 648 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
@@ -483,7 +483,7 @@ sec1 probe: PASS (emulator-only)
 verify_lv_bloom_emu: PASS (emulator-only)
 
 ## Look lists and colour mix limit (feature_art_types, feature_mix_scale)
-verify_art_types_emu: PASS (all 31 ART types listed in P, movie and ART dial with type switches off; types selectable in movie) (emulator-only)
+verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial, the second strip and the ART quick menu with type switches off; types selectable in movie) (emulator-only)
 [PASS] base: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix2: fs_apply matches the reference on 8 looks (emulator-only)
@@ -511,11 +511,12 @@ verify_mix_scale_emu: PASS
   [PASS] stack: less than half of the 6 KB stack is used
   [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
   [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] calls: all 22 stock routines are called as stock code does it
   [PASS] delete_scp: Lens Corr. on Delete and SCP flips once per press, in Video mode too
   [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
-  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1bd6bc0); nothing is written into the image
-- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)
+  [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1f974c0); nothing is written into the image
+  [PASS] sign: the sign is in the shown menu layer while saving (live view: OSD1 at 628,4; menu: OSD1 at 628,4; playback: OSD1 at 628,4), the color is back afterwards, not in the files; a refused press inverts it
+- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)
 
 ## Summary
 - Deterministic build: **PASS**

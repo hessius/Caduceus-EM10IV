@@ -884,12 +884,11 @@ async function testBtnFn() {
   // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
-  // opt-in actions (--scp-toggle, --boot-refresh, --selftest): Toggle SCP, Refresh look, Self-test
+  // opt-in actions (--scp-toggle, --selftest): Toggle SCP, Self-test. Refresh look (0x7C0B) is gone (test17: froze live view in P)
   const HAS_SCPT = btnEdits.some((e) => /^feature_btn_fn: action Toggle SCP/.test(e.why) || /\+ Toggle SCP/.test(e.why));
-  const HAS_REF = btnEdits.some((e) => /^boot refresh/.test(e.why));
   const HAS_STNOW = btnEdits.some((e) => /^feature_selftest:/.test(e.why));                          // Self-test now
   const HAS_NEXTMY = btnEdits.some((e) => /\(Next MySet\)/.test(e.why));                               // with feature_myset_recall
-  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : []), ...(HAS_STNOW ? [0x7c0c] : []), ...(HAS_NEXTMY ? [0x7c0d] : [])];
+  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_STNOW ? [0x7c0c] : []), ...(HAS_NEXTMY ? [0x7c0d] : [])];
   const ACTS = [...[0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs - OPT.length), ...OPT];  // Border, Log, next / previous look, IR swap (toggle builds)
   const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
@@ -1621,8 +1620,8 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
 
-// --scp-toggle / --boot-refresh: Toggle SCP opens and closes the panel like the SCP key (P and Video), Refresh look posts the
-// private CA event. CA state 0x5100 still, 0x5704 SCP open; 0x5300 movie standby, 0x5307 movie SCP (read little endian).
+// --scp-toggle / --boot-refresh: Toggle SCP opens and closes the panel like the SCP key (P and Video); no Refresh look action.
+// CA state 0x5100 still, 0x5704 SCP open; 0x5300 movie standby, 0x5307 movie SCP (read little endian).
 async function testBtnFnOpt(mainEdits, mainPath, IDX) {
   let edits = mainPath;
   if (!(mainEdits.some((e) => /\+ Toggle SCP/.test(e.why)) && mainEdits.some((e) => /^boot refresh/.test(e.why)))) {
@@ -1686,21 +1685,14 @@ async function testBtnFnOpt(mainEdits, mainPath, IDX) {
     }
   });
   log('- Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)');
-  // Refresh look: ART look selected, one press posts the event and the look is set away and back
-  await withEmuSession('btn_fn_opt_refresh', [edits], { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] }, async (s) => {
-    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn refresh: ${x} failed: ${r.error}`); return r; };
-    st('wait:3000');
-    s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: 111, d1: 13 }, limit: 5e7 });
-    st('wait:2000'); st('s1'); st('wait:1000');
-    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[572], a0: 0, a1: 0x7c0b } });
-    st('trace:0x60cf855a,0x60ccc1f5');
-    const hits = ['delete:down', 'wait:250', 'delete:up', 'wait:900'].flatMap((k) => st(k).hits || []);
-    const sets = hits.filter((h) => Number(h.regs.d0) === 111).map((h) => Number(h.regs.d1));
-    assert.equal(hits.filter((h) => Number(h.regs.d0) === 0x03007c0b).length, 1, 'Refresh look: one post');
-    assert.deepEqual(sets, [2, 13], `Refresh look: away and back: ${JSON.stringify(sets)}`);
-    assert.equal(st('setting:111').setting.value, 13);
-  });
-  log('- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)');
+  // Refresh look (0x7C0B) was removed (camera-tested test17: froze live view in P); the boot-time event stays (testBootRefresh)
+  const opt = JSON.parse(fs.readFileSync(edits, 'utf8')).edits;
+  assert.ok(opt.some((e) => /^boot refresh/.test(e.why)), 'boot refresh event must stay');
+  assert.ok(!opt.some((e) => /Refresh look/.test(e.why)), 'Refresh look must not be offered');
+  const blob = Buffer.from(opt.find((e) => /^feature_btn_fn: Delete \/ SCP event wrapper/.test(e.why)).new, 'hex');
+  const at = [...blob.keys()].filter((i) => i % 2 === 0 && blob.readUInt16LE(i) === 0x7c0a);   // Toggle SCP in bf_values / bf_fn_values
+  assert.ok(at.length >= 2 && at.every((i) => blob.readUInt16LE(i + 2) !== 0x7c0b), 'value 0x7C0B must not follow Toggle SCP in the value lists');
+  log('- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key); Refresh look not offered, boot refresh kept: PASS (emulator-only)');
 }
 
 // #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs
@@ -3000,7 +2992,7 @@ async function testScreenshot() {
   const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
   if (r.status !== 0) throw new Error(`verify_screenshot_emu failed:\n${r.stdout}\n${r.stderr}`);
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
-  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
+  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)');
 }
 
 // feature_boot_look (--boot-look): om-emu never gets past wait(7), so the USRSTART5 site is not executed; the test calls

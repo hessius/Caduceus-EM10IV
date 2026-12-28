@@ -23,7 +23,7 @@ const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
-const STP = 0xa2682cdc, ST_LEN = 0x5c, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const STP = 0xa2682cdc, ST_LEN = 0x94, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
 const R_MOVIE = 1, R_BUSY = 2, R_USB = 3;
 const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, BSIZE = 0x1efa000, R_NOMEM = 15, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
@@ -56,7 +56,9 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
   };
   o.at = () => o.u32(STP);                                   // the state, 0 = no key event yet
   o.st = () => { const a = o.at(), b = a ? o.read(a, ST_LEN) : Buffer.alloc(ST_LEN);
-    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88) }; };
+    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88),
+      sign: { layer: b.readUInt32LE(92), pitch: b.readUInt32LE(96), x: b.readUInt32LE(100), y: b.readUInt32LE(104), was: b.readUInt32LE(108), ink: b.readUInt32LE(112), n: b.readUInt32LE(116), at: [120, 124, 128].map((k) => b.readUInt32LE(k)) },
+      nack: b.readUInt32LE(132), nackAt: b.readUInt32LE(136), inv: b.readUInt32LE(140), crcs: b.readUInt32LE(144) }; };
   o.free = () => o.read(PRIM + 0x14, 2).readUInt16LE(0);
   o.files = () => (o.ok('card-ls').card ?? []).map((f) => f.path).filter((f) => /^SHOT/.test(f));
   o.file = (i) => { const f = path.join(SHOTS, `${name}_SHOT${i}.png`); o.ok(`card-get:SHOT${String(i).padStart(4, '0')}.PNG=${f}`); return png(f); };
@@ -326,6 +328,59 @@ const CASES = {
     for (const k of [DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `Video mode: ${k[0]} flips it too`); }
     o.close();
     return 'Lens Corr. on Delete and SCP flips once per press, in Video mode too';
+  },
+  async sign(n) {
+    /* "SAVING" while a live view / menu picture is saved: in the shown menu layer's memory during the save, not in the file, the
+     * one color back afterwards; a press refused meanwhile turns it black on white; never in playback. The emulator's screen
+     * capture is not redrawn from memory written behind the GUI's back, so the sign is checked in memory, the file and the
+     * screen against the screen before. */
+    const o = await open(n); o.do(`SET:48=${FUNC}`); o.takes(1, 1, 'first');      // the task and its buffers are made
+    const diff = (a, b) => { let c = 0; for (let i = 0; i < a.px.length; i++) c += a.px[i] !== b.px[i]; return c; };
+    const area = (q, at) => Array.from({ length: 22 }, (_, y) => o.read(at + (q.sign.y + y) * q.sign.pitch + q.sign.x, 84));
+    const run = (t, k, refuse) => {
+      const before = o.shot(`${t}_before`); let during, inverted, place, refused = false;
+      o.do('rec:down', 'wait:5', 'rec:up');
+      for (let i = 0; i < 4000 && o.st().busy; i++) {
+        const q = o.st();
+        if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); }
+        if (refuse && during && !refused) { o.do('rec:down', 'wait:5', 'rec:up'); refused = true; }
+        if (refused && q.inv && q.sign.n && !inverted) inverted = area(q, q.sign.at[0]);
+        o.do('wait:5');
+      }
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent], [0, k, 0, 1], `${t}: saved`);
+      assert.ok(place, `${t}: the sign was drawn`); assert.ok(q.sign.layer >= 3 && q.sign.layer <= 5, `${t}: a menu layer (${q.sign.layer})`);
+      const ink = place.sign.ink >> 8, ground = place.sign.ink & 255, was = place.sign.was & 255;
+      const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
+      assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `${t}: letters and ground in the layer (${count(during, ink)}, ${count(during, ground)})`);
+      assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, `${t}: the one color is back`);
+      assert.equal(q.sign.n, 0, `${t}: no buffer left with the sign`);
+      assert.equal(diff(before, o.shot(`${t}_after`)), 0, `${t}: the screen is as before afterwards`);
+      same(o.file(k - 1), before, `${t}: the file has no sign`);
+      if (refuse) {
+        assert.deepEqual([q.refused, q.nack - q.nackAt > 0, q.inv], [R_BUSY, true, 1], `${t}: refused, counted, shown`);
+        assert.ok(inverted && count(inverted, ink) === count(during, ground) && count(inverted, ground) === count(during, ink), `${t}: black on white`);
+      }
+      return `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][q.sign.layer]} at ${q.sign.x},${q.sign.y}`;
+    };
+    for (let i = 0; i < 6; i++) { o.do('info', 'wait:600'); let c = 0; for (const v of o.shot('look').px) c += v > 128; if (c > 3000) break; }   // a live view screen with icons
+    const lv = run('live_view', 2, false); o.do('menu', 'wait:2500'); const menu = run('menu', 3, true);
+    assert.equal(o.files().length, 3, 'the refused press made no file');
+    o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
+    /* playback: drawn into the shown layer, taken out of each line of the file as it is read (straight from the display) */
+    let pb;
+    { const before = o.shot('playback_before'); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
+      for (let i = 0; i < 4000 && o.st().busy; i++) { const q = o.st(); if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); } o.do('wait:5'); }
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent, q.sign.n], [0, 4, 0, 0, 0], 'playback: saved, no buffer left with the sign');
+      assert.ok(place && place.sign.layer >= 3, 'playback: the sign was drawn in a menu layer');
+      const ink = place.sign.ink >> 8, ground = place.sign.ink & 255, was = place.sign.was & 255;
+      const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
+      assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `playback: letters and ground in the layer`);
+      assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, 'playback: the one color is back');
+      assert.equal(diff(before, o.shot('playback_after')), 0, 'playback: the screen is as before afterwards');
+      same(o.file(3), before, 'playback: the file has no sign');
+      pb = `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][place.sign.layer]} at ${place.sign.x},${place.sign.y}`; }
+    o.close();
+    return `the sign is in the shown menu layer while saving (live view: ${lv}; menu: ${menu}; playback: ${pb}), the color is back afterwards, not in the files; a refused press inverts it`;
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

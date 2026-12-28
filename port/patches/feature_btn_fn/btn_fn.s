@@ -57,11 +57,10 @@
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
 	.equ VAL_SCPT,    0x7C0A             /* feature_scp_toggle */
 	.equ P_FN_SCP,    0x40               /* latch bit: AEL / REC / tele-con press rewritten to the SCP key */
-	.equ VAL_REFRESH, 0x7C0B             /* test action of feature_boot_refresh */
 	.equ VAL_STNOW,   0x7C0C             /* feature_selftest: run the self-test again */
 	.equ P_LGON,      28                 /* sd_loader debug_log one-shot; 0 = sd_hook calls sd_gate again */
 	.equ P_ST_DONE,   255                /* st.s once-per-boot byte */
-	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
+	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done (boot only) */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
 	.equ VAL_NEXTMY,  0x7C0D             /* next saved MySet (feature_myset_recall) */
 	.equ EV_NEXTMY,   0x03007C10         /* +0..3: private original event of "recall MySet 1..4" (no stock event) */
@@ -209,10 +208,6 @@ bf_dispatch:
 	beq	.Llook
 	cmp	VAL_IR,d0
 	beq	.Lir
-.if BOOT_REFRESH
-	cmp	VAL_REFRESH,d0
-	beq	.Lpost
-.endif
 	cmp	VAL_LOG,d0
 	bne	.Lmark
 	mov	(CA_STATE,a2),d1
@@ -731,16 +726,6 @@ bf_fixed:
 	jmp	.Lmark
 
 .if BOOT_REFRESH
-/* Test action "Refresh look": the same CA queue post as bl_done. call keeps d2, d3, a2, a3; (0,sp) is our free slot. */
-.Lpost:
-	mov	(E140_CA_QUEUE_PTR),a0
-	cmp	0,a0
-	beq	.Lmark
-	mov	EV_LVREF,d0
-	clr	d1
-	call	E140_CA_QUEUE_POST,[a2],32
-	bra	.Lmark
-
 /* Private event EV_LVREF (feature_boot_refresh): re-select the current look, away and back (#137), so live view is
  * rebuilt with LOOKS.BIN loaded. ART looks in still / movie standby only. Always swallowed: stock never sees it. */
 .Lrefresh:
