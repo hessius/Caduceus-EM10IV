@@ -23,7 +23,7 @@ About 20 minutes at the camera, plus flashing.
 5. Setup > Firmware should say `Caduceus 0.5.2`. Switch off and delete `DCOLYMP/E1409999.BIN` from the card.
 6. Use the camera until the battery is at 50-80 %, or put in another original battery at that level.
 7. Switch on, mode dial on **P**, no cable. In the Custom Menu:
-   - **Sleep**: Off, and **Backlit LCD**: Hold. Note the old values. If the camera goes to sleep, charging stops until you unplug.
+   - **K. Utility > Sleep** (Swedish: **K. Hjälpprogram > Pausläge**): Off. Note the old value. (The E-M10 IV manual, p. 137, lists no Backlit LCD there.) If the camera goes to sleep, charging stops until you unplug.
    - Button Function: **Delete** = `Self-test`. **REC** = normal movie recording (the last test set it to `Self-test`).
 8. Switch off.
 
@@ -69,7 +69,7 @@ About 20 minutes at the camera, plus flashing.
 ## Turn charging off again
 1. Unplug the cable and switch the camera **off**.
 2. Delete `EM10MOD/USBLIVE.ON` and `EM10MOD/USBCHG.ON` from the card. The camera then behaves as normal, also with this firmware.
-3. Set Sleep, Backlit LCD and the Delete button back.
+3. Set Sleep (Pausläge) and the Delete button back.
 
 To go back to stock: put the restore card in, camera off, hold **OK** and switch on, and wait as when flashing.
 
