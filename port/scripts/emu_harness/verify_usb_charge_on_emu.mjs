@@ -61,6 +61,10 @@ const CO_START_CNT = 3476;
 const CO_STOP_CNT = 3480;
 const CO_TOTAL_TICKS = 3484;
 const CO_TOTAL_MS = 3488;
+// The one charging time limit, read from the source so the tests follow it
+const LIMIT_MIN = Number(/^\.equ CHG_LIMIT_MIN,\s+(\d+)/m.exec(fs.readFileSync(path.join(ROOT, 'port/patches/feature_usb_charge_on/usbco.s'), 'utf8'))[1]);
+const LIMIT_S = LIMIT_MIN * 60, THIRD_MS = LIMIT_MIN * 20000;
+const T1_COUNT = 0xa2715d08;   // stock CC timer, stops at 7200 (0x6005ff85)
 
 // Reason codes (must match usbco.s)
 const RSN = {
@@ -821,7 +825,7 @@ async function testFullDecision11(editsPath, label) {
   o.tick(); // tick 41 (> 40) -> STOP!
   assertStoppedZeroWrites(o, 'B10 ntc >40 ticks', RSN.NTC, 1);
 
-  // B11 (R2). 30-minute total split over 3 visits to the shooting screen (ticks incl. paused + ms; NTC resets per start)
+  // B11 (R2). The time limit as a total split over 3 visits to the shooting screen (ticks incl. paused + ms; NTC resets per start)
   // Visit 1: start -> 600 ticks (incl. 5 paused ticks) -> leave to Play (non-latching, banks ms)
   startIntoCharging();
   o.writeHex(p + CO_TOTAL_TICKS, le16(595));
@@ -845,51 +849,51 @@ async function testFullDecision11(editsPath, label) {
   o.tick(); // chgTicks=40 (allowed!), totalTicks=602
   assert.equal(o.st().owner, 1, 'B11: NTC grace uses per-start CO_CHG_TICKS, not CO_TOTAL_TICKS');
   o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
-  o.writeHex(p + CO_TOTAL_TICKS, le16(1200));
+  o.writeHex(p + CO_TOTAL_TICKS, le16(LIMIT_S - 600));
   o.writeHex(mgr + 80, le32(3)); // leave to Play after visit 2
   o.tick(); // totalTicks=1201, stops with RSN_STOP_SCREEN (latch=0)
   assertStoppedZeroWrites(o, 'B11 visit 2 leave', RSN.SCREEN, 0);
-  // Visit 3: return to Shooting -> advance to tick 1800 (continues), tick 1801 -> STOP & LATCH!
+  // Visit 3: return to Shooting -> advance to the limit (continues), one tick more -> STOP & LATCH!
   o.writeHex(mgr + 80, le32(2));
   o.tick();
   assert.equal(o.st().owner, 1, 'B11: visit 3 started without unplug');
   o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
-  o.writeHex(p + CO_TOTAL_TICKS, le16(1799));
-  o.tick(); // totalTicks=1800 -> still allowed
-  assert.equal(o.st().owner, 1, 'B11: totalTicks=1800 still charging');
+  o.writeHex(p + CO_TOTAL_TICKS, le16(LIMIT_S - 1));
+  o.tick(); // totalTicks = limit -> still allowed
+  assert.equal(o.st().owner, 1, 'B11: at the limit still charging');
   o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
-  o.tick(); // totalTicks=1801 -> STOP!
-  assertStoppedZeroWrites(o, 'B11 >30 min ticks over 3 visits', RSN.TIME, 1);
+  o.tick(); // limit + 1 -> STOP!
+  assertStoppedZeroWrites(o, 'B11 over the limit in ticks, 3 visits', RSN.TIME, 1);
 
-  // B11b (R2). 30-minute ms total split over 3 visits (simulate 600s + 600s banked + 600s elapsed = 1,800,000 ms)
+  // B11b (R2). The same limit in ms, a third per visit
   startIntoCharging();
   // Visit 1: simulate 600,000 ms elapsed by backdating CO_START_MS by 600,000 ms, then leave to Play -> banks 600,000 ms
-  const ms1 = (o.st().startMs - 600000) >>> 0;
+  const ms1 = (o.st().startMs - THIRD_MS) >>> 0;
   o.writeHex(p + CO_START_MS, le32(ms1));
   o.writeHex(mgr + 80, le32(3));
   o.tick();
   assertStoppedZeroWrites(o, 'B11b visit 1 leave', RSN.SCREEN, 0);
-  assert.ok(o.st().totalMs >= 600000 && o.st().totalMs < 700000, `B11b: banked visit 1 ms (${o.st().totalMs})`);
+  assert.ok(o.st().totalMs >= THIRD_MS && o.st().totalMs < THIRD_MS + 100000, `B11b: banked visit 1 ms (${o.st().totalMs})`);
   // Visit 2: return, simulate 600,000 ms more, leave -> banks ~1,200,000 ms
   o.writeHex(mgr + 80, le32(2));
   o.tick();
   assert.equal(o.st().owner, 1, 'B11b: visit 2 started');
   o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
-  const ms2 = (o.st().startMs - 600000) >>> 0;
+  const ms2 = (o.st().startMs - THIRD_MS) >>> 0;
   o.writeHex(p + CO_START_MS, le32(ms2));
   o.writeHex(mgr + 80, le32(3));
   o.tick();
   assertStoppedZeroWrites(o, 'B11b visit 2 leave', RSN.SCREEN, 0);
-  assert.ok(o.st().totalMs >= 1200000 && o.st().totalMs < 1300000, `B11b: banked visit 1+2 ms (${o.st().totalMs})`);
+  assert.ok(o.st().totalMs >= 2 * THIRD_MS && o.st().totalMs < 2 * THIRD_MS + 100000, `B11b: banked visit 1+2 ms (${o.st().totalMs})`);
   // Visit 3: return, simulate 600,000 ms more -> total >= 1,800,000 ms -> STOP & LATCH!
   o.writeHex(mgr + 80, le32(2));
   o.tick();
   assert.equal(o.st().owner, 1, 'B11b: visit 3 started');
   o.writeHex(SM_STATE, le16(5)); o.writeHex(SM_SUB, le16(6)); o.writeHex(CHG_STATE, le16(3));
-  const ms3 = (o.st().startMs - 600000) >>> 0;
+  const ms3 = (o.st().startMs - THIRD_MS) >>> 0;
   o.writeHex(p + CO_START_MS, le32(ms3));
   o.tick();
-  assertStoppedZeroWrites(o, 'B11b >30 min ms over 3 visits', RSN.TIME, 1);
+  assertStoppedZeroWrites(o, 'B11b over the limit in ms, 3 visits', RSN.TIME, 1);
   // Confirm unplug resets both CO_TOTAL_TICKS and CO_TOTAL_MS to 0
   o.setCable(false);
   o.tick();
@@ -912,6 +916,27 @@ async function testFullDecision11(editsPath, label) {
   }
   o.tick(); // tick 30 -> STOP + immediate 0x600607fd!
   assertStoppedZeroWrites(o, 'B13 paused 30 ticks', RSN.PAUSED, 1);
+
+  // B15. Stock's own 7200 s timer (T1, CC phase) fires before our limit: stock turns the charge off itself in that tick
+  // (error state 6), our next tick stops for good with reason ERR
+  startIntoCharging();
+  o.setI2cReadRet(0x1010);   // reg 0x3A bit 4 set: stays in the CC phase, where T1 counts
+  o.writeHex(T1_COUNT, le16(7200));
+  o.clearSpy();
+  o.tick();
+  assert.equal(o.u16(CHG_STATE), 6, 'B15: T1 sets charge state 6');
+  assert.equal(o.u16(SM_STATE), 7, 'B15: T1 sets machine state 7');
+  for (const reg of [0x3e, 0x14]) assert.equal(o.spyWrites().filter((w) => w.reg === reg).at(-1)?.val, 0, `B15: T1 itself zeroes 0x${reg.toString(16)}`);
+  o.setI2cReadRet(0x1000);
+  o.clearSpy();
+  o.tick();
+  assertStoppedZeroWrites(o, 'B15 after T1', RSN.ERR, 1);
+  // Both due in the same tick: our limit is checked first
+  startIntoCharging();
+  o.writeHex(T1_COUNT, le16(7200));
+  o.writeHex(p + CO_TOTAL_TICKS, le16(LIMIT_S));
+  o.tick();
+  assertStoppedZeroWrites(o, 'B15 limit and T1 together', RSN.TIME, 1);
 
   // B14 (R3). Stop when 0xa2715d1e flips 1 -> 0 between controller check and tick_body SM call!
   startIntoCharging();

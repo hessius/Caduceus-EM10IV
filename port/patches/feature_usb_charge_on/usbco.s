@@ -61,7 +61,7 @@
 .equ RSN_STOP_PWROFF,  0x11
 .equ RSN_STOP_NULL,    0x12
 
-.equ CHG_LIMIT_MIN,    30               /* THE charging time limit, minutes per cable insertion (1..1000: CO_TOTAL_TICKS is u16) */
+.equ CHG_LIMIT_MIN,    120              /* THE charging time limit, minutes per cable insertion (1..1000: CO_TOTAL_TICKS is u16) */
 .equ MAX_CHG_TICKS,    CHG_LIMIT_MIN*60 /* 1 tick/s */
 .equ MAX_CHG_MS,       CHG_LIMIT_MIN*60000
 .equ NTC_GRACE_TICKS,  40               /* state 1 allowed only during first 40 ticks */
@@ -532,7 +532,7 @@ usbco_pre_tick:
     bne  .Low_stop_err              /* unknown charge state -> stop */
 
 .Low_chk_time:
-    /* R2: > 30 minutes total per cable insertion (CO_TOTAL_TICKS > 1800 OR CO_TOTAL_MS + elapsed >= 1,800,000 ms) */
+    /* R2: over CHG_LIMIT_MIN in total per cable insertion (CO_TOTAL_TICKS > limit OR CO_TOTAL_MS + elapsed >= limit) */
     movhu (CO_TOTAL_TICKS,a2),d0
     cmp  MAX_CHG_TICKS + 1,d0
     bcc  .Low_stop_time
@@ -649,7 +649,7 @@ usbco_pre_tick:
     movhu (CO_CABLE_TICKS,a2),d0
     cmp  CABLE_MIN_TICKS,d0
     bcs  .Lpt_ret                   /* cable present < 3 ticks */
-    /* R2: refuse restart if 30-minute insertion budget already exhausted */
+    /* R2: refuse restart if this insertion's time is used up */
     movhu (CO_TOTAL_TICKS,a2),d0
     cmp  MAX_CHG_TICKS,d0
     bcc  .Lpt_ret
