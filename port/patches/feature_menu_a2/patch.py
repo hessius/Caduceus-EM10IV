@@ -45,7 +45,9 @@ AF_ICONS = {16: (0x61157DB4,),
 PRE_ICON = {6372: 0x7E18, 6670: 0x7E19}         # small, large: icons.PRE_RID ..
 PRE_WIDGETS = ((0x61049070, 0x61048310), (0x61077708, 0x610740E8), (0x6107EDDC, 0x6107B27C), (0x610D5154, 0x610D41AC))   # .. live view and others: {u8 2, u8 n, u16 0, list ->, next ->}, the word with n before; their lists end after C-AF+TR
 PRE_LISTS = (0x610456A8, 0x61046A20)            # live view (screen, viewfinder): the list of pictures, entry 7 = bitmap 6372
-FOCUS_HELP = ((0x60DD1D74, 0x2F), (0x60DF692A, 0x2C), (0x60E35F4C, 0x2D)), 3147, 0x7FE7   # mov 3147,dN:        # help line of the screen that takes the distance from the lens: "@A0B3@ to update distance"; ours, labels.FOCUS_HELP
+# Only one place loads that text number. 2f 4b 0c at 0x60dd1d74 (inside a call) and 2d 4b 0c at 0x60e35f4c (a branch and the next instruction) are not
+# it: 0.8.0 to 0.9.0B changed them too, and Right on the AF target screen with area All went astray.
+FOCUS_HELP = ((0x60DF692A, 0x2C),), 3147, 0x7FE7   # mov 3147,d0:        # help line of the screen that takes the distance from the lens: "@A0B3@ to update distance"; ours, labels.FOCUS_HELP
 LABEL, HELP = b"Drive Mode Customization\0", b"Frame rate and frame limit\r\nof the sequential and\r\nPro Capture modes\0"
 
 TAB_REC, TAB_LIST = 0x61137968, 0x611378F4     # {u16 0, u16 n, u32 list}
@@ -54,6 +56,7 @@ TRANS_TAB = (0x6112EDD4 + 48, 0x6112EEF4 + 48)      # the donor's transitions in
 CASES, CASE_RET, OPEN_PAGE = 0x61134100, 0x60DD5F85, 0x60DD5F7F   # 16 x {u32 page - 3323, u32 target}, hashed by & 15
 PAGE_KIND = 0x6113E96C                         # {donor, 88, 0}
 PAGE_TITLE = 0x6115FED8                        # {donor, 0, 4, string, strings}
+TITLE_COUNT = 0x60E08187                       # cmp 11,d3: the title search ends before that entry, the twelfth
 TITLE_A = (0x6115FE5A, 0x61145FD2, 0x611635B2)      # page A's title: title table, both trees
 NODES = ((0x61145FE0, 0x61142950, 0x61144DC0), (0x611635C0, 0x6115E618, 0x61162400))   # A2's node {id, n, 4, string, strings, rows, 0}
 PAGE_MODE = (0x61163756, 11, 4, (0x60E08B5D,), (0x60E08B72,))          # {page, column mode}: table, n, size, address / count sites
@@ -139,6 +142,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         pack(a, "6I", (1, DONOR, fn, 15, 1, 0), (1, A2, fn, 15, 1, 0), f"the tab opens page {A2} instead of {DONOR}")
     pack(PAGE_KIND, "3I", (DONOR, KIND, 0), (A2, KIND, 0), "page A2: 2CNL kind")
     pack(PAGE_TITLE, "4H", (DONOR, 0, 4, 3358), (A2, 0, 4, STR_A2), "page A2: title")
+    put(TITLE_COUNT, bytes.fromhex("af0bd4"), bytes.fromhex("af0cd4"), "title table: 12 entries")
     for a in TITLE_A:
         pack(a, "H", (STR_A,), (STR_A1,), "page A: title A1. AF/MF")
     cases = [u("2I", CASES + 8 * k) for k in range(16)]

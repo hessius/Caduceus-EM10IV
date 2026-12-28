@@ -14,6 +14,8 @@ Upstream Credits & Acknowledgments:
   Pro Capture drive modes and the full-press fix for the camera's own sequence, Custom Menu
   page A2, Release Priority and Drive Mode Customization (patches/pro_capture, menu_a2, rls_page, af_limiter and
   drive_menu by piratenpanda), adapted for E140 in feature_pro_capture and feature_menu_a2.
+  High Res Shot (patches/high_res: sensor-shift burst, merge on the camera's CPUs, notices, ND modes), adapted for E140 in
+  feature_high_res.
 - flatpanda/om-emu (own licence):
   MN10300 emulator and test harness.
 - emudojo/caduceus (Apache-2.0):

@@ -33,6 +33,9 @@ typedef unsigned int u32;
 #define PROP_FUNC_LENS 0xECE2u
 
 #define GUI_SUPER 0x61FB1DF1u
+#define SS_LIVE 1u
+#define SS_REC 2u			/* live view with a value being changed, or without icons */
+#define SS_MENU_LIVE 4u			/* Super Control Panel, Live Control */
 #define SS_PLAY 6u
 #define SS_MENU 0x11u
 #define MOVIE_STATE 0x61FA74FCu		/* 15..19 in movie mode */
@@ -116,12 +119,14 @@ struct state {
 };
 extern struct state ST;
 
-struct key { u16 code, prop, element; };
-static const struct key keys[4] = {		/* the buttons of this camera that a function can be given to, but the arrows */
-	{ 0x1208, PROP_FUNC, 0 },	/* AEL/AFL */
-	{ 0x120A, PROP_FUNC, 1 },	/* movie button */
-	{ 0x1209, PROP_FUNC, 2 },	/* magnifier */
-	{ 0x2202, PROP_FUNC_LENS, 0 },	/* L-Fn */
+struct key { u16 code, prop, element, shy; };	/* shy: keeps its own job in playback and its erase questions */
+static const struct key keys[6] = {		/* the buttons of this camera that a function can be given to, but the arrows */
+	{ 0x1208, PROP_FUNC, 0, 0 },	/* AEL/AFL */
+	{ 0x120A, PROP_FUNC, 1, 0 },	/* movie button */
+	{ 0x1209, PROP_FUNC, 2, 0 },	/* magnifier */
+	{ 0x0084, PROP_FUNC, 5, 1 },	/* Delete (feature_btn_fn) */
+	{ 0x1224, PROP_FUNC, 3, 1 },	/* SCP (feature_btn_fn) */
+	{ 0x2202, PROP_FUNC_LENS, 0, 0 },	/* L-Fn */
 };
 static const u32 crc4[16] = {
 	0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
@@ -166,9 +171,11 @@ int shot_key(u32 event)
 		give_back(1);
 	}
 	for (k = keys; k->code != (event & 0xFFFF); k++)
-		if (k == keys + 3)
+		if (k == keys + 5)
 			return 0;
 	if ((fw_prop(k->prop, k->element) & 0xFFFF) != FUNC_ID)
+		return 0;
+	if (k->shy && super != SS_LIVE && super != SS_REC && super != SS_MENU_LIVE && super != SS_MENU)
 		return 0;
 	if (movie() && super != SS_PLAY && super != SS_MENU)
 		return 0;

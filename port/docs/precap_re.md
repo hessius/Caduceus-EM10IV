@@ -204,7 +204,7 @@ address was found again in the E140 image. Tests: `verify_pro_capture_emu.mjs`.
 - **Zero Lag High.** The HsCont states have no entry for take command 20 (the full press), as on the E-P7, where nothing was saved without a fix. With it, 12 pictures were saved (`camera-tested`).
   Hook in the command search `0x60298A4D` -> handler `0x602B2411`, only while a Zero Lag burst is buffering. Stock Zero Lag speeds: L 5.0, H 11.0 fps.
 - **Start.** The engine's task starts from the live-view sign builder when the drive mode asks for it, also after switching on.
-- **State bytes** (`0xA27948xx`): F8 u16 live-view width, FC badge (1 ready, 2 waiting, 3 error, 4 Zero Lag), FD Low, FE Zero Lag chosen, FF Zero Lag now.
+- **State bytes** (`0xA27948xx`): F3 High Res Shot's mode (0 High Res, else the ND frames), F4 u32 its block ([high_res.md](high_res.md)), F8 u16 live-view width, FC badge (1 ready, 2 waiting, 3 error, 4 Zero Lag), FD Low, FE Zero Lag chosen, FF Zero Lag now.
   A search of the stock image finds no direct address in `0xA2794800..0xA27948FF`; its nearest static objects start at `0xA2794940` (analysis).
 - **Badge.** Ring around the stock focus mark (widget `0xD3`, 24 x 24 at width - 28, 13). Without a border the redraw tag now carries the badge state and the
   lens sign, so every change redraws. With a border preview on, a change of colour may show only at the next redraw. The old error colour `0x7C`

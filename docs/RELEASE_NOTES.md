@@ -1,5 +1,21 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.9.0 — High Res Shot and Live ND Shooting
+
+> **Status:** works on an E-M10 IV (`camera-tested`, user, 2026-12-28), with the AF target screen fix. High Res Shot, ND8 and the menus were tested in 0.9.0A to
+> 0.9.0C. ND2 and ND4 were not reported and count as `emulator-only`. The release image `DCOLYMP/E1409999.BIN` = `a73ff563…`. Checklist: `port/docs/v0.9.0_checklist.md`.
+> Build: `--release v0.9.0 --film-entry full-ux --fw-version 0.9.0 --sharp-off --ir-swap --lens-corr --screenshot --small-target --pro-capture --menu-a2 --high-res`.
+> Firmware screen: Caduceus 0.9.0.
+
+- **High Res Shot** (Shooting Menu 1): 8 exposures with a moved sensor become one 80 MP raw file, `H....ORF`. Start delay 2 s unless changed; 4 s was good on the camera.
+- **Live ND Shooting** (Shooting Menu 1, S and M only): ND2, ND4 or ND8 averages 2, 4 or 8 exposures into one 20 MP raw file, `N....ORF`.
+- While one of them is on, only *Silent Single* and *Silent Custom Timer* can be chosen; the old drive mode and quality come back afterwards.
+- **Buttons:** SCP as a button function; Screenshot on Delete and SCP; *Off* on the SCP button really switches it off.
+- **Fixed:** with the AF area on *All*, Right on the AF target screen ran into memory without code (v0.8.0; confirmed on the camera). A second wrong change of v0.8.0, in
+  code for the phone app, is gone too ([details](../port/docs/pro_capture.md)).
+- **Fixed:** the title of page A2 reads *A2. AF/MF*.
+- High Res Shot is ported from the E-P7 project (see `NOTICE`). Details: [high_res.md](../port/docs/high_res.md), [scp_button.md](../port/docs/scp_button.md).
+
 ## v0.8.0 — Pro Capture and Custom Menu A2
 
 > **Status:** Pro CapH, Pro CapL and PreMF are `camera-tested` (user, 2026-12-27, in the test builds 0.8.0B and 0.8.0C; v0.8.0 is 0.8.0C with another version

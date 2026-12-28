@@ -53,7 +53,9 @@ you make your own.
   (stills in Muted stay stock).
 - **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
   cameras only).
-- **New in 0.8:** [Pro Capture and new menu pages](#new-in-08). Two more drive modes keep the moments before you press the shutter, using the
+- **New in 0.9:** [High Res Shot and Live ND Shooting](#new-in-09). On a tripod, one press gives an 80 megapixel raw file, or averages
+  2, 4 or 8 pictures into one so that water blurs as with an ND filter.
+- **From 0.8:** [Pro Capture and new menu pages](#new-in-08). Two more drive modes keep the moments before you press the shutter, using the
   camera's own code. A new menu page **A2** adds settings such as drive mode speeds, Preset MF and release priority.
 - **From 0.6.0:** [a small focus point and two button functions](#new-in-060). **Small** is an AF area about half the size
   of *Single*. **Lens Corr.** switches the lens distortion and colour-fringe corrections off and on. **Screenshot** saves what
@@ -95,13 +97,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.8.0/edits.json --dist dist/v0.8.0
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.9.0/edits.json --dist dist/v0.9.0
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.8.0/`.
+Your files are now in `dist/v0.9.0/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -113,14 +115,14 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.8.0/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.9.0/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
 4. **Hold OK while switching the camera on**, until the status light comes on.
 5. **Wait while the light is solid.** Do not switch off, open the battery door or remove the card.
 6. When the light **blinks steadily**, it is finished. Switch off and on again.
-7. *Setup → Firmware* should read **Caduceus 0.8.0**.
+7. *Setup → Firmware* should read **Caduceus 0.9.0**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 The [full install guide](docs/INSTALL.md) covers checks and what to do if something goes wrong.
@@ -164,6 +166,30 @@ colours, for a cleaner JPEG.
   [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
   here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
+
+## New in 0.9
+
+Both are in **Shooting Menu 1**. Only one can be on at a time. Use a tripod. The pictures are RAW only.
+
+**High Res Shot**
+- Choose **On**. The camera takes 8 pictures, moves its sensor a tiny bit between them, and makes one 80 megapixel raw file. Its name starts with `H`; the normal
+  20 megapixel file is saved too.
+- **Shutter Delay** lets the camera settle after you press: 2 seconds unless you change it. If the picture has jagged edges, use 4 seconds.
+- **Charge Time** is a pause between the pictures, so a flash can recharge.
+
+**Live ND Shooting** (only in S and M)
+- Choose **On** and an **ND Number**: ND2, ND4 or ND8. The camera averages 2, 4 or 8 pictures into one 20 megapixel raw file whose name starts with `N`.
+  Moving water or people blur, and the picture has less noise. The brightness stays as you set it. There is no preview of the effect.
+
+While one of them is on, the drive mode is *Silent Single* or *Silent Custom Timer*. Your own drive mode and picture quality come back when you switch it off.
+Wait until the card light is off after each shot.
+
+**Buttons:** **SCP** (Super Control Panel) is a new choice in *Button Function*, and **Screenshot** can be set on the Delete and SCP buttons too.
+
+**Fixed:** in 0.8.0 the camera can stop when the AF area is *All* and you press Right on the AF target screen.
+
+**Tested on a real E-M10 IV:** High Res Shot, ND8 and the menus. ND2 and ND4 have only run in the emulator
+([test checklist](port/docs/v0.9.0_checklist.md), [details](port/docs/high_res.md)).
 
 ## New in 0.8
 
@@ -228,7 +254,7 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Tested on a real camera:** version 0.5 passed its camera tests on an E-M10 IV
-  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, 0.8.0 was tested for Pro Capture and PreMF, and some of their new
+  ([test log](port/docs/test_logs/phase4_hardware.md)). Versions 0.5.1 and 0.6.0 passed shorter tests, 0.8.0 was tested for Pro Capture and PreMF, 0.9.0 for High Res Shot, ND8 and its menus, and some of their new
   options have only run in the emulator ([release notes](docs/RELEASE_NOTES.md)). Restoring the official firmware was tested earlier in
   the project. It is a hobby project, so expect rough edges.
 - **One freeze has been seen**, after several quick shots with a Bloom look. It has not happened again.

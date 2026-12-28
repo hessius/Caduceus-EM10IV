@@ -2277,13 +2277,13 @@ _shot_key:
 	call _give_back,[],0
 	mov (16,sp),d1
 .L411:
-	mov 4,d0
+	mov 6,d0
 	mov _keys,a3
 	jmp .L412
 .L415:
 	add -1,d0
 	beq .L409
-	add 6,a3
+	add 8,a3
 .L412:
 	movhu (a3),d3
 	cmp d1,d3
@@ -2293,58 +2293,69 @@ _shot_key:
 	call _fw_prop,[],0
 	exthu d0
 	cmp 3265,d0
-	beq .L438
+	beq .L445
 .L409:
 	clr d0
 	jmp .L408
-.L438:
+.L445:
+	movhu (6,a3),d0
+	cmp 0,d0
+	beq .L416
+	movbu (15,sp),d1
+	cmp 17,d1
+	bhi .L409
+	mov 131094,d0
+	lsr d1,d0
+	btst 1,d0
+	beq .L409
+.L416:
 	mov (1643803900),d0
 	add -15,d0
 	cmp 4,d0
-	bhi .L416
+	bhi .L417
 	movbu (15,sp),d3
 	cmp 6,d3
-	beq .L416
+	beq .L417
 	cmp 17,d3
 	bne .L409
-.L416:
+.L417:
 	lsr 16,d2
 	cmp 512,d2
-	bne .L417
+	bne .L418
 	mov (_ST+4),d0
 	mov (_ST+8),d1
 	or d1,d0
-	beq .L418
-.L417:
+	beq .L419
+.L418:
 	mov 1,d0
 	jmp .L408
-.L418:
+.L419:
 	mov (_ST+12),d0
 	cmp 0,d0
-	bne .L419
+	bne .L420
 	mov 16384,d0
 	call _fw_malloc,[],0
 	mov a0,(_ST+12)
 	cmp 0,a0
-	beq .L417
-.L419:
+	beq .L418
+.L420:
 	movhu (a3),d0
 	mov d0,(_ST+100)
 	mov (_ST),d0
 	cmp 0,d0
-	ble .L420
+	ble .L421
 	mov 1,d1
 	mov d1,(_ST+4)
 	call _fw_wake,[],0
-	jmp .L417
-.L420:
+	jmp .L418
+.L421:
 	mov (_ST+68),d0
 	cmp 0,d0
-	bne .L421
+	bne .L422
 	mov 16384,d0
 	call _fw_malloc,[],0
 	cmp 0,a0
-	beq .L417
+	beq .L418
 	mov a0,(_ST+16)
 	mov 6207,d0
 	add a0,d0
@@ -2363,7 +2374,7 @@ _shot_key:
 	mov d0,(_ST+76)
 	add 4920,a0
 	mov a0,(_ST+84)
-.L421:
+.L422:
 	mov 1,d0
 	mov d0,(_ST+4)
 	mov 6144,d1
@@ -2371,10 +2382,10 @@ _shot_key:
 	call _fw_task,[],0
 	mov d0,(_ST)
 	cmp 0,d0
-	bgt .L417
+	bgt .L418
 	clr d0
 	mov d0,(_ST+4)
-	jmp .L417
+	jmp .L418
 .L408:
 	ret [d2,d3,a2,a3],36
 	.size	_shot_key, .-_shot_key
@@ -2386,7 +2397,7 @@ _shot_task:
 	add -12,sp
 	mov (_ST+84),a1
 	clr d0
-.L440:
+.L447:
 	mov d0,d1
 	and 15,d1
 	asl2 d1
@@ -2411,15 +2422,15 @@ _shot_task:
 	mov d1,(a2)
 	inc d0
 	cmp 256,d0
-	bne .L440
+	bne .L447
 	mov 0,a2
-.L441:
+.L448:
 	call _shoot,[],0
 	mov d0,(_ST+28)
 	mov a2,(_ST+4)
 	mov -1,d0
 	call _fw_wait,[],0
-	jmp .L441
+	jmp .L448
 	.size	_shot_task, .-_shot_task
 	.section	.rodata
 	.align 1
@@ -2514,18 +2525,30 @@ _crc4:
 	.long	-1111625188
 	.align 1
 	.type	_keys, @object
-	.size	_keys, 24
+	.size	_keys, 48
 _keys:
 	.hword	4616
 	.hword	-4926
 	.hword	0
+	.hword	0
 	.hword	4618
 	.hword	-4926
 	.hword	1
+	.hword	0
 	.hword	4617
 	.hword	-4926
 	.hword	2
+	.hword	0
+	.hword	132
+	.hword	-4926
+	.hword	5
+	.hword	1
+	.hword	4644
+	.hword	-4926
+	.hword	3
+	.hword	1
 	.hword	8706
 	.hword	-4894
+	.hword	0
 	.hword	0
 	.ident	"GCC: (GNU) 16.2.0"

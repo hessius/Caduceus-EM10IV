@@ -149,16 +149,19 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     adds = [(FUNC, SOURCES)]
     if "feature_screenshot" in helpers["selected_modules"]:       # its button function is in the same lists
         adds.append(helpers["load_module"]("feature_screenshot").LIST_ENTRY)
-    value_lists(at, patch, adds, helpers["selected_modules"])
+    value_lists(at, patch, adds, helpers["selected_modules"], helpers["load_module"]("feature_btn_fn").SCP_LIST_ENTRY)
 
     return {"name": "feature_lens_corr", "edits": edits, "allowlisted_sites": allow,
             "symbols": {"lens_corr_off": hex(LC_OFF), **{k: hex(v) for k, v in out.items() if k.startswith("lc_")}}}
 
 
-def value_lists(at, patch, adds, selected=()) -> None:
+def value_lists(at, patch, adds, selected=(), scp=None) -> None:
     """New lists with more functions, each before Off. adds: [(function, records that get it)]. One module does it for all.
-    With feature_btn_fn, that module owns the records of its five buttons (BTN_FN) and offers the functions there itself."""
+    With feature_btn_fn, that module owns the records of its five buttons (BTN_FN) and offers the functions there itself;
+    scp = its SCP_LIST_ENTRY, for the other buttons."""
     skip = BTN_FN if "feature_btn_fn" in selected else ()
+    if skip and scp:                      # its function "SCP" for the buttons that are not its own, before ours
+        adds = [scp, *adds]
     lists, new, where = {}, b"", {}
     for rec, (addr, n) in SOURCES.items():
         if rec in skip:

@@ -10,7 +10,10 @@ no section gate is needed for the Sec 6 vtable slot):
      (stock shows 44 = REC in another row only while the REC button is not REC itself). All of them have entries in
      the picker's name / help tables (43 rows each, counts in the picker page records), so nothing is read past a table;
   4. the Caduceus actions are also offered on the stock buttons AEL/AFL (47), tele-con (49) and REC (48): same value
-     list, name / help / label tables; bf_dispatch acts on their assignable press.
+     list, name / help / label tables; bf_dispatch acts on their assignable press;
+  5. "SCP" (open the Super Control Panel) is a choice of every button. On the SCP button it is the stock value 3200 with
+     another name, so a camera whose SCP button was never changed shows SCP and behaves as before; its real Off is a value
+     of ours. On the others it is VAL_SCP: action 22 (LIVE_GUIDE, in no list on this body) now runs the SCP button's handler.
 """
 from __future__ import annotations
 
@@ -62,18 +65,31 @@ MYSET_SAVES = {0x7C06 + k: ("feature_myset_save", 2782 + k) for k in range(4)}
 # PR #167: stock functions nobody can choose, with a new text and action from their own module. This module owns the value
 # lists and picker tables of its five buttons, so it offers them there; feature_lens_corr.value_lists does the other buttons.
 # function -> (module, offered on Delete / SCP). Screenshot takes the key events of 47 / 48 / 49 by key code before any screen
-# sees them and does not know the Delete / SCP keys, so it is not offered on those two.
-SHARED_FNS = {285: ("feature_lens_corr", True), 3265: ("feature_screenshot", False)}
+# sees them, on Delete / SCP only in live view and menus, so Delete still deletes in playback.
+SHARED_FNS = {285: ("feature_lens_corr", True), 3265: ("feature_screenshot", True)}
 # Stock functions with their stock texts and action, offered nowhere on this body: function -> module. Preset MF (action 39)
 # goes with the row Preset MF distance of Custom Menu A2.
 STOCK_FNS = {1303: "feature_menu_a2"}
 FN_TABLE, FN_ROWS = 0x60F25A24, 55                  # {u16? value, ..} 12 B rows: Caduceus values must not be stock functions
+# "SCP": value for the buttons other than SCP, "Off" for the SCP button (there 3200 = SCP, see above).
+VAL_SCP, VAL_NONE, VAL_OFF = 0x7C0A, 0x7C0B, 3200
+SCP_LABEL, SCP_HELP = 807, b"Open Super Control Panel"        # 807 = "SCP"
+SCP_ROW, SCP_ROW_STOCK = 0x60F25B08, (15132, 22, 69)          # function table row of LIVE_GUIDE: its value becomes VAL_SCP
+SCP_SWITCH, SCP_SWITCH_STOCK = 0x60F34ED0 + 4 * 21, 0x60CDC195   # jump table of the button actions: action 22
+SCP_PERM, SCP_PERM_STOCK = 0x60F2C560, (22, 3200, 0, 0, 0x60F2B8A8, 21)   # permission record: action, .., check list, count
+# Checks before the action: only these states refuse; the SCP button's own handler, run after them, has its own checks. Indexes of
+# 0x60f2b19c: photo session, dark frame, preview held, multi-exposure saving, display changing, taking a picture, camera off.
+SCP_CHECKS = (0x0E, 0x15, 0x21, 0x3D, 0x3E, 0x3F, 0x40)
+SCP_LIST_ENTRY = (VAL_SCP, (218, 219, 220))                   # feature_lens_corr.value_lists: settings 56 (L-Fn), 51, 53 (arrows)
+# their picker page record, page id and row records (2 trees): stock tables, now ours (they have the row of VAL_SCP)
+SCP_PAGES = {56: (0x611B8C58, 5, (0x611A1600, 0x611AE238), 1418), 51: (0x611B8C04, 4, (0x611A14E0, 0x611AE118), 382),
+             53: (0x611B8BE8, 3, (0x611A14BC, 0x611AE0F4), 381)}
 # AEL/AFL, tele-con and REC (stock sids) take the Caduceus actions too:
 # sid -> (validator record, stock value list = VALUES, picker page record, page id, row records (2 trees), stock title id)
 FN_SIDS = {47: (0x604CFF28, 0x604CD57C, 0x611B8B5C, 10, (0x611A13E4, 0x611AE01C), 1267),
            49: (0x604CFF3C, 0x604CD594, 0x611B8B78, 11, (0x611A1408, 0x611AE040), 3602),
            48: (0x604CFF50, 0x604CD5AC, 0x611B8B40, 2, (0x611A142C, 0x611AE064), 379)}
-FN_KEYS = [(0x0100002E, 47), (0x01000006, 48), (0x01000032, 49)]   # original event of an assignable press -> sid
+FN_KEYS = [(0x0100002E, 47), (0x01000006, 48), (0x01000032, 49), (0x01000058, 56)]   # original event of an assignable press -> sid
 # sid 789 "Shutter Function" row (only with feature_movie_s2; stock meaning 0 = photo, 1 = shutter records). The record
 # is copied over the never row-listed sid 1269 record, and the unused transition 15 of the page is retargeted to it and
 # to the dormant stock picker state 326 (port/docs/v0.5.2_shutter_menu.md sections 4, 7-9).
@@ -133,6 +149,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not set(VALUES) | set(more) <= have:
             raise RuntimeError(f"feature_btn_fn: page label table {t:#x} lacks {set(VALUES) - have}")
 
+    if fn_vals & {VAL_SCP, VAL_NONE}:
+        raise RuntimeError("feature_btn_fn: the SCP values are stock function values")
     if not set(mysets) <= fn_vals:
         raise RuntimeError("feature_btn_fn: MySet values are not stock function values")
     assert len(LOOK_SLOTS) == 31
@@ -142,8 +160,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + more + list(shared) + VALUES[-1:]          # Off stays last
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + more + [VAL_SCP] + list(shared) + VALUES[-1:]          # Off stays last
     btn_values = [v for v in values if v not in NO_VIRTUAL_KEY and shared.get(v, (0, True))[1]]          # sids 572 / 573 (bf_values)
+    scp_values = [v for v in btn_values if v not in (VAL_SCP, VAL_OFF)] + [VAL_OFF, VAL_NONE]        # sid 573: 3200 = SCP
     rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
     def table(src, n, extra, label, id_col=None):              # stock rows + one 12-byte row per action
@@ -157,12 +176,18 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_btn_fn: {label} already has an action value")
         # rows of the shared functions: stock rows of this table, now plain text (kind 5) from the blob's own copy
         words, col = [], "help" if id_col == 1 else "name"
+        off = None
         for i in range(0, len(out), 12):
             v, a, b = struct.unpack("<III", out[i:i + 12])
+            off = (a, b) if v == VAL_OFF else off
             words += [str(v), "5", f"bf_text_{col}_{v}"] if v in shared else [str(v), str(a), str(b)]
         if sum(v in shared for v in struct.unpack(f"<{n * 3}I", bytes(out[:12 * n]))[::3]) != len(shared):
             raise RuntimeError(f"feature_btn_fn: {label} lacks a row of {sorted(shared)}")
-        return ",".join(words)
+        # last row: SCP. In front, for the SCP button only (its tables start two rows earlier; the first row of a value
+        # counts): 3200 = SCP, VAL_NONE = the stock Off row.
+        scp = "5,bf_text_scp" if col == "help" else f"{SCP_LABEL << 16 | 4},{struct.unpack('<I', tail)[0]}"
+        words += [str(VAL_SCP), *scp.split(",")]
+        return (",".join([str(VAL_OFF), *scp.split(","), str(VAL_NONE), *map(str, off)]), ",".join(words))
 
     labels = {**actions, **saves, **mysets}
     # Custom ids only with feature_art_ux: the stock getter has no bounds check. MySet recall keeps the stock strings.
@@ -174,16 +199,19 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
     label_ids = {v: bf.ids(v) for v in (*actions, *saves)} if "feature_art_ux" in selected else {}
     tables = {}
-    if labels or shared:
-        tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names", 0)
-        tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help", 1)
-        for k, t in enumerate(PAGE_LABELS):
-            tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels", 0)
-    tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n{n}:\n\t.long {words}" for n, words in tables.items())
+    tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names", 0)
+    tables["bf_help"] = table(PICKER_HELP, PICKER_ROWS, labels, "picker help", 1)
+    for k, t in enumerate(PAGE_LABELS):
+        tables[f"bf_labels{k}"] = table(t, PAGE_LABEL_ROWS, labels, "page labels", 0)
+    tdata = "".join(f"\n\t.balign 4\n\t.global {n}\n\t.global {n}_scp\n{n}_scp:\n\t.long {front}\n{n}:\n\t.long {words}"
+                    for n, (front, words) in tables.items())
+    tdata += f'\n\t.balign 4\nbf_text_scp:\n\t.asciz "{SCP_HELP.decode()}"'
     tdata += "".join(f'\n\t.balign 4\nbf_text_{col}_{v}:\n\t.asciz "{text.decode("ascii")}"'
                      for v, m in texts.items() for col, text in (("name", m.LABEL), ("help", m.HELP)))
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
-            + ",".join(map(str, btn_values)) + ",0\n\t.global bf_fn_values\nbf_fn_values:\n\t.short "
+            + ",".join(map(str, btn_values)) + ",0\n\t.global bf_scp_values\nbf_scp_values:\n\t.short "
+            + ",".join(map(str, scp_values)) + ",0\n\t.balign 4\n\t.global bf_scp_checks\nbf_scp_checks:\n\t.long "
+            + ",".join(map(str, SCP_CHECKS)) + "\n\t.global bf_fn_values\nbf_fn_values:\n\t.short "
             + ",".join(map(str, values)) + ",0\n\t.global bf_still_only\nbf_still_only:\n\t.short "
             + ",".join(map(str, still_only)) + ",0\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
@@ -193,7 +221,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + "\n\t.balign 4\n\t.global bf_rows\nbf_rows:\n\t.short "
             + ",".join(map(str, rows)) + "\n\t.balign 4\n" + tdata + "\n\t.balign 4\n")
     src = f"\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
-    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
+    syms = {"E140_CA_DISPATCH": CA_DISPATCH, "E140_SCP_PRESS": 0x60CEC66F, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
             "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_MYSET_SAVE": 0x602C3338, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
@@ -220,41 +248,44 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
-    n = len(labels)
+    n = len(labels) + 1                # + the row of VAL_SCP
+    for a, old, new, why in ((SCP_ROW, SCP_ROW_STOCK, (VAL_SCP, 22, 69), "function table: LIVE_GUIDE's value -> SCP"),
+                             (SCP_SWITCH, (SCP_SWITCH_STOCK,), (sym["bf_scp_act"],), "button action 22 -> bf_scp_act"),
+                             (SCP_PERM, SCP_PERM_STOCK, SCP_PERM_STOCK[:4] + (sym["bf_scp_checks"], len(SCP_CHECKS)), "checks of action 22")):
+        old, new = (struct.pack(f"<{len(x)}I", *x) for x in (old, new))
+        need(a, old, why)
+        k = next(i for i in range(len(old)) if old[i] != new[i]) & -4        # only the words that change
+        m = 4 if a != SCP_PERM else 8
+        put(a + k, new[k:k + m], why)
     extra = (f"{len(actions)} Caduceus actions" + "".join(f" + function {v}" for v in more)) + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")
-        put(rec + 4, struct.pack("<IIH", sym["bf_values"], 0, 2 * len(btn_values)),
-            f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra}")
-    if labels or shared:
-        for sid, pg in PICKER_PAGES.items():
-            need(pg, struct.pack("<HHHH", sid - 559, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
-            need(pg + 12, struct.pack("<I", PICKER_NAMES, ), f"picker page {sid} names")
-            need(pg + 20, struct.pack("<I", PICKER_HELP), f"picker page {sid} help")
-            put(pg + 2, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: names count + actions")
-            put(pg + 6, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: help count + actions")
-            put(pg + 12, struct.pack("<I", sym["bf_names"]), f"picker page {sid}: names -> table with action labels")
-            put(pg + 20, struct.pack("<I", sym["bf_help"]), f"picker page {sid}: help -> table with action labels")
-        for sid, (_new, _old, recs) in TITLES.items():
-            for k, r in enumerate(recs):
-                need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
-                put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
-    if labels or shared:
-        for sid, (rec, lst, pg, page_id, recs, title) in FN_SIDS.items():
-            need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 24), f"validator record {sid}")
-            need(lst, vals, f"value list {sid}")
-            need(pg, struct.pack("<HHHH", page_id, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
-            need(pg + 12, struct.pack("<I", PICKER_NAMES), f"picker page {sid} names")
-            need(pg + 20, struct.pack("<I", PICKER_HELP), f"picker page {sid} help")
-            put(rec + 4, struct.pack("<IIH", sym["bf_fn_values"], 0, 2 * len(values)), f"sid {sid} value list + actions")
-            put(pg + 2, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: names count + actions")
-            put(pg + 6, struct.pack("<H", PICKER_ROWS + n), f"picker page {sid}: help count + actions")
-            put(pg + 12, struct.pack("<I", sym["bf_names"]), f"picker page {sid}: names -> table with action labels")
-            put(pg + 20, struct.pack("<I", sym["bf_help"]), f"picker page {sid}: help -> table with action labels")
-            for k, r in enumerate(recs):
+        name, vals_n = ("bf_scp_values", scp_values) if sid == 573 else ("bf_values", btn_values)
+        put(rec + 4, struct.pack("<IIH", sym[name], 0, 2 * len(vals_n)),
+            f"sid {sid} value list -> the 11 REC / Fn values without Preview + {extra} + SCP")
+    # picker pages and page rows -> our tables. The SCP button's start two rows earlier (3200 = SCP, VAL_NONE = Off).
+    pages = {sid: (pg, sid - 559, TITLES[sid][2], None) for sid, pg in PICKER_PAGES.items()}
+    pages.update({sid: (pg, page_id, recs, title) for sid, (_r, _l, pg, page_id, recs, title) in FN_SIDS.items()})
+    if selected & {"feature_lens_corr", "feature_screenshot"}:            # one of them writes these lists, with VAL_SCP
+        pages.update(SCP_PAGES)
+    for sid, (pg, page_id, recs, title) in pages.items():
+        end, m = ("_scp", n + 2) if sid == 573 else ("", n)
+        need(pg, struct.pack("<HHHH", page_id, PICKER_ROWS, 17, PICKER_ROWS), f"picker page record {sid}")
+        need(pg + 12, struct.pack("<I", PICKER_NAMES), f"picker page {sid} names")
+        need(pg + 20, struct.pack("<I", PICKER_HELP), f"picker page {sid} help")
+        put(pg + 2, struct.pack("<H", PICKER_ROWS + m), f"picker page {sid}: names count + actions")
+        put(pg + 6, struct.pack("<H", PICKER_ROWS + m), f"picker page {sid}: help count + actions")
+        put(pg + 12, struct.pack("<I", sym["bf_names" + end]), f"picker page {sid}: names -> table with action labels")
+        put(pg + 20, struct.pack("<I", sym["bf_help" + end]), f"picker page {sid}: help -> table with action labels")
+        for k, r in enumerate(recs):
+            if title is not None:
                 need(r, struct.pack("<IHH", sid, 4, title), f"row record {sid}")
-                need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
-                put(r + 12, struct.pack("<II", sym[f"bf_labels{k}"], PAGE_LABEL_ROWS + n), f"row {sid} labels -> table with action labels")
+            need(r + 12, struct.pack("<II", PAGE_LABELS[k], PAGE_LABEL_ROWS), f"row record {sid} labels")
+            put(r + 12, struct.pack("<II", sym[f"bf_labels{k}{end}"], PAGE_LABEL_ROWS + m), f"row {sid} labels -> table with action labels")
+    for sid, (rec, lst, *_rest) in FN_SIDS.items():
+        need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 24), f"validator record {sid}")
+        need(lst, vals, f"value list {sid}")
+        put(rec + 4, struct.pack("<IIH", sym["bf_fn_values"], 0, 2 * len(values)), f"sid {sid} value list + actions")
     if shutter:
         xid = ({k: struct.pack("<H", bf.shutter_id(k)) for k in range(len(bf.SHUTTER_STRINGS))}
                if "feature_art_ux" in selected else {})          # custom ids need art_ux's string hook

@@ -51,3 +51,11 @@ From v0.8.0B. Replaces our own capture engine (`feature_precap`, v0.7.0 to v0.8.
 - **Max fps lists.** Pro CapL 1 to 10; Pro CapH 5 to 11 and 15; Sequential H 4 to 8 and 8.7; L Silent 1 to 10, 6.3 and 15. Stored values without a label
   (8.7, 6.3) got one. The lists the settings allow were changed to match.
 - **Icons.** The firmware has "A1" / "A2" only for the open page. The other two pairs are drawn by `icons.py` and served by `feature_small_target`'s picture table.
+
+## Fault in 0.8.0 to the first 0.9.0C build (confirmed on the camera by the user, 2026-12-28), fixed in 0.9.0 (`camera-tested`)
+The help line of Preset MF ("Focus to update distance") was changed wherever the bytes `mov 3147,dN` were found. Only 0x60df692a is that instruction.
+0x60dd1d74 lies inside the `call` at 0x60dd1d73: with the AF area on All, Right on the AF target screen called 0x615d04a2, outside the loaded code (0.7.1 does
+not have this). 0x60e35f4c is the second byte of a branch and the start of the next instruction, in a routine of the camera's interface for the phone app that
+reads the mode dial (its log texts `IOlyApiCameraCommon::API_MODE_DIAL_*`); what the phone app made of it is not known (`analysis/guess`).
+The other 326 changes of stock code and tables near code were checked against the disassembly: each is a whole instruction, its number, or table data.
+Test: job `af_target` of `verify_pro_capture_emu.mjs`. A byte search is a lead: disassemble from a known start before patching.

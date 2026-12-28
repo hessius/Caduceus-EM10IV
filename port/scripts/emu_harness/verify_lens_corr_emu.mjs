@@ -119,7 +119,9 @@ async function sign(n, device) {
   for (const t of Object.keys(stock)) {
     seen[t] = differ(on[t], off[t]);
     if (process.env.LENS_CORR_VERBOSE) console.log(device, t, 'stock/on', differ(stock[t], on[t]), 'on/off', seen[t]);
-    assert.equal(differ(stock[t], on[t]), null, `${t}: the same as the stock firmware while on`);
+    /* the menu page has rows of its own with these modules; on = off is still checked below */
+    const rows = t === 'menu' && JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.some((m) => ['feature_pro_capture', 'feature_high_res'].includes(m));
+    if (!rows) assert.equal(differ(stock[t], on[t]), null, `${t}: the same as the stock firmware while on`);
     if (['menu', 'play', 'last'].includes(t)) assert.equal(seen[t], null, `${t}: no sign (${seen[t]})`);
     else if (seen[t]) assert.ok(seen[t][0] >= 95 && seen[t][1] >= 48 && seen[t][2] <= 300 && seen[t][3] <= 76, `${t}: only the sign differs: ${seen[t]}`);
   }

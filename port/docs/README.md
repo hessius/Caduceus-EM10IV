@@ -21,8 +21,11 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [movie_log.md](movie_log.md), [movie_4k_stutter.md](movie_4k_stutter.md), [movie_artcrash.md](movie_artcrash.md), [video_rotation.md](video_rotation.md) | Video feature specs & Diorama movie notes |
 | [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
+| [scp_button.md](scp_button.md) | "SCP" as a button function, Screenshot on Delete and SCP (**not camera-tested**) |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
+| [v0.9.0_checklist.md](v0.9.0_checklist.md) | **v0.9.0**: High Res Shot, Live ND Shooting, SCP and Screenshot buttons; flashing and camera test |
+| [high_res.md](high_res.md), [v0.9.0A_checklist.md](v0.9.0A_checklist.md), [v0.9.0C_checklist.md](v0.9.0C_checklist.md) | High Res Shot, 80 MP raw files (0.9.0A, first files from the camera 2026-12-27, more tests open), and Live ND Shooting, ND2, ND4, ND8 (from 0.9.0B, menus since 0.9.0C; ND8 and the menus work on the camera) |
 | [pro_capture.md](pro_capture.md), [v0.8.0B_checklist.md](v0.8.0B_checklist.md) | v0.8.0B: the camera's own Pro Capture as drive modes, Custom Menu A1 / A2 with Drive Mode Customization (**not camera-tested**) |
 | [v0.8.0_checklist.md](v0.8.0_checklist.md) | **v0.8.0**: Pro Capture drive modes, Custom Menu A1 / A2, PreMF; flashing and camera test |
 | [v0.8.0C_checklist.md](v0.8.0C_checklist.md) | 0.8.0C: PreMF picture and help line |

@@ -789,7 +789,8 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
       assert.ok(pick.has(title) && !pick.has(old), `picker title must be string ${title}`);
       for (const x of ['menu', 'wait:500', move, 'wait:300']) st(x);
     }
-    const LENS = btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : [];   // feature_lens_corr: Lens Corr. on Delete / SCP too
+    // SCP (0x7c0a), then feature_lens_corr / feature_screenshot. On the SCP button SCP is 3200 and Off 0x7c0b (verify_scp_button_emu.mjs)
+    const LENS = [0x7c0a, ...(btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : []), ...(btnEdits.some((e) => /^screenshot:/.test(e.why)) ? [3265] : [])];
     const LIST = [3453, 84, 85, 88, 3461, 34, 3474, 568, 426, ...ACTS, ...SAVES, ...MYSETS, ...LENS, 3200];
     const seen = new Set(), drawn = new Set();                    // walk the whole Delete picker, one OK per entry
     for (let i = 0; i < LIST.length + 1; i++) {
@@ -805,7 +806,7 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'ids': {v: l
     assert.equal(v, 88, 'Delete = MF through the menu');
     for (const x of ['down', 'wait:300']) st(x);
     v = val(573);
-    for (let i = 0; i < LIST.length && v !== 568; i++) v = set(573, ['down']);
+    for (let i = 0; i < LIST.length + 1 && v !== 568; i++) v = set(573, ['down']);
     assert.equal(v, 568, 'SCP = Peaking through the menu');
     for (const x of ['menu', 'menu', 'menu', 'menu', 'wait:600', 's1', 'wait:600']) st(x);
     st('trace:0x60cdbeb7');
@@ -1224,7 +1225,7 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       'down', 'down', 'down', 'wait:300']) st(x);
     const acts = [0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05, 0x7c06, 0x7c07, 0x7c08, 0x7c09];
     const drawn = new Set(), chosen = new Set();
-    for (let i = 0; i < 25; i++) {                                // more than the list: every entry is opened and confirmed
+    for (let i = 0; i < 28; i++) {                                // more than the list: every entry is opened and confirmed
       for (const id of ids(['right', 'wait:500', 'down', 'wait:300'])) drawn.add(id);
       const page = ids(['ok', 'wait:600']), v = st('setting:572').setting.value;
       for (const id of page) drawn.add(id);
@@ -1259,7 +1260,7 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
       for (const x of PAGE) st(x);
       const drawn = new Set();
       for (const [sid, list, move] of [[47, STOCK12.filter((v) => v !== 44), 'down'], [49, STOCK12.filter((v) => v !== 44), 'down'], [48, STOCK12, null]]) {
-        const EXTRA = [...(btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : []),   // feature_lens_corr / feature_screenshot (PR 167)
+        const EXTRA = [0x7c0a, ...(btnEdits.some((e) => /^lens_corr:/.test(e.why)) ? [285] : []),   // feature_lens_corr / feature_screenshot (PR 167)
                        ...(btnEdits.some((e) => /^screenshot:/.test(e.why)) ? [3265] : [])];
         const want = [...list.slice(0, -1), ...ACTS, ...SAVES, ...MYSETS, ...EXTRA, 3200], seen = new Set();
         const others = () => [47, 48, 49, 572, 573].filter((n) => n !== sid).map(val), before = others();
@@ -2602,6 +2603,14 @@ async function testProCapture() {
   log('- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera\'s own sequence, menu pages and settings PASS** (emulator-only)');
 }
 
+async function testHighRes() {
+  log('\n## High Res Shot (feature_high_res, --high-res)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_high_res_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_high_res_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **High Res Shot (`feature_high_res`, `--high-res`): menu, drive mode, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
+}
+
 async function testScreenshot() {
   log('\n## Screenshot button (feature_screenshot, --screenshot)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
@@ -2659,6 +2668,7 @@ const TESTS = [
   ['testScreenshot', testScreenshot],
   ['testButtonMix', testButtonMix],
   ['testProCapture', testProCapture],
+  ['testHighRes', testHighRes],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -2669,7 +2679,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix', 'testProCapture'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLensCorr', 'testSmallTarget', 'testScreenshot', 'testButtonMix', 'testProCapture', 'testHighRes'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();

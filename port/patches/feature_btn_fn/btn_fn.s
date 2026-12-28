@@ -34,7 +34,9 @@
 	.equ CA_STATE,   172
 	.equ SID_DEL,    572
 	.equ SID_SCP,    573
-	.equ VAL_OFF,    3200
+	.equ VAL_OFF,    3200                /* on the SCP button this is the choice "SCP" (stock: it opens the panel) */
+	.equ VAL_SCP,    0x7C0A              /* any other button: action 22 -> bf_scp_act */
+	.equ VAL_NONE,   0x7C0B              /* SCP button: Off; swallowed as an assigned press without an action */
 	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
 	.equ PREV_KEY,    0xF5F1             /* 25-byte per-ART settings array; idx 15 has no sid (FACTS.md) */
 	.equ LOOK_PREV_IDX, 15              /* sid 111 UI index + 1 before the Log action, 0 = none */
@@ -85,10 +87,8 @@ bf_dispatch:
 	/* a press always starts clean: a release lost to another state must not rewrite a later one */
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d2,d1
-.if MYSET
 	asl	2,d1                         /* bits 2, 3: swallowed press */
 	or	d2,d1
-.endif
 	not	d1
 	and	d1,d0
 	movbu	d0,(P_BTN_LATCH,a0)
@@ -96,6 +96,8 @@ bf_dispatch:
 	exthu	d0
 	cmp	0x5300,d0
 	beq	.Lread
+	cmp	0x5704,d0
+	beq	.Lclose
 	cmp	0x5100,d0
 	bne	.Lstock
 	cmp	1,d2
@@ -112,6 +114,10 @@ bf_dispatch:
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	cmp	VAL_OFF,d0
 	beq	.Lstock
+	cmp	VAL_SCP,d0
+	beq	.Lfound
+	cmp	VAL_NONE,d0
+	beq	.Lmark
 	/* unknown value (other firmware, damaged settings): stock */
 	mov	bf_values,a0
 .Lscan:
@@ -259,7 +265,6 @@ bf_dispatch:
 	movbu	(P_BTN_LATCH,a0),d0
 	mov	d0,d1
 	and	d2,d1
-.if MYSET
 	bne	2f
 	mov	d2,d1                        /* swallowed press: swallow its release too */
 	asl	2,d1
@@ -270,9 +275,6 @@ bf_dispatch:
 	movbu	d0,(P_BTN_LATCH,a0)
 	bra	.Lret
 2:
-.else
-	beq	.Lstock
-.endif
 	xor	d2,d0
 	movbu	d0,(P_BTN_LATCH,a0)
 	mov	EV_ASSIGN+1,d0
@@ -326,7 +328,11 @@ bf_dispatch:
 	exthu	d0
 	cmp	0x5300,d0
 	beq	2f
-	cmp	0x5100,d0
+	cmp	0x5704,d0
+	bne	5f
+	mov	0,d2
+	jmp	.Lclose
+5:	cmp	0x5100,d0
 	bne	.Lstock
 2:	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
@@ -369,12 +375,13 @@ bf_dispatch:
 	asl	2,d2
 	or	d2,d0
 	movbu	d0,(P_BTN_LATCH,a0)
+	bra	.Lret
+.endif
 .Lret:
 	clr	d0
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	rets
-.endif
 
 .if MYSAVE
 /* Save MySet n: stock myset_save writes bank slot n and its flag 2999+n. Recall loads bank slot n+4 and needs both
@@ -478,6 +485,38 @@ bf_dispatch:
 	mov	(12,sp),d2
 	add	16,sp
 	jmp	.Lmark
+
+/* The Super Control Panel is open (0x5704): the button set to SCP closes it again, as the SCP button does. The press goes on
+ * as that button's press; the release of Delete is swallowed. d2 = button bit (0: AEL / REC / tele-con / L-Fn), d3 = sid. */
+.Lclose:
+	mov	d3,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	cmp	VAL_SCP,d0
+	bne	1f
+	cmp	0,d2
+	beq	2f
+	mov	(4,sp),a0
+	movbu	(P_BTN_LATCH,a0),d0
+	mov	d2,d1
+	asl	2,d1
+	or	d1,d0
+	movbu	d0,(P_BTN_LATCH,a0)
+2:	mov	EV_SCP,d0
+	mov	d0,(8,sp)
+	mov	d0,(a3)
+	mov	d0,(4,a3)
+1:	jmp	.Lstock
+
+/* Button action 22 (stock LIVE_GUIDE, not reachable on this body), a case of the stock action switch 0x60cdbfee:
+ * a2 = CA, a3 = event record, frame [d2,d3,a2,a3],60. Runs the handler of the SCP button's press in live view and movie
+ * standby (0x60cec66f, a0 = CA, a1 = record; entered by calls, it saves d2,d3,a2,a3 itself). */
+	.global bf_scp_act
+bf_scp_act:
+	mov	a2,a0
+	mov	a3,a1
+	mov	E140_SCP_PRESS,a2
+	calls	(a2)
+	ret	[d2,d3,a2,a3],60
 
 /* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
  * bf_prev_set_look: 0xF5F1 idx 15 = d3. Clobbers d0, d1, a0, a1. Both call [],0 -> ret [],0 with their own frame. */

@@ -88,9 +88,9 @@ const CASES = {
       assert.deepEqual([row(b.readUInt32LE(12), b.readUInt16LE(2), +v), row(b.readUInt32LE(20), b.readUInt16LE(6), +v)], [label, help], `picker of ${sid}`);
       for (const r of ROWS[sid]) { const q = o.read(r + 12, 8); assert.equal(row(q.readUInt32LE(0), q.readUInt32LE(4), +v), label, `page row of ${sid}`); }
     }
-    o.do('menu', 'left', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'wait:300', 'right', 'wait:500', 'down', 'down', 'down'); o.shot('page');
-    o.do('right', 'wait:500', 'up', 'wait:1500'); o.shot('delete_picker'); o.do('ok', 'wait:500'); assert.equal(o.get(572), LENS, 'Delete: the choice before Off is Lens Corr.');
-    o.do('down', 'right', 'wait:500', 'up', 'wait:1500'); o.do('ok', 'wait:500'); assert.equal(o.get(573), LENS, 'SCP too'); o.shot('page_after');
+    o.do('menu', 'left', 'down', 'down', 'down', 'down', 'right', ...(JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_menu_a2') ? ['down'] : []), 'down', 'right', 'wait:300', 'right', 'wait:500', 'down', 'down', 'down'); o.shot('page');
+    o.do('right', 'wait:500', 'up', 'wait:200', 'up', 'wait:1500'); o.shot('delete_picker'); o.do('ok', 'wait:500'); assert.equal(o.get(572), LENS, 'Delete: Lens Corr., Screenshot, Off');
+    o.do('down', 'right', 'wait:500', 'up', 'wait:200', 'up', 'wait:1500'); o.do('ok', 'wait:500'); assert.equal(o.get(573), LENS, 'SCP button: Lens Corr., Screenshot, SCP, Off'); o.shot('page_after');
     o.do('up', 'up', 'right', 'wait:500'); o.shot('real_button_picker'); o.close();
     return 'Lens Corr. and Screenshot have their names and help lines in all five pickers and the page; chosen by key presses for Delete and SCP';
   },

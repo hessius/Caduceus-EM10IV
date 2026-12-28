@@ -43,8 +43,8 @@ Memory from `0xc4000000` on is not in the CPU's own view. It is read through the
 - Code and data: Sec 6 extension `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229ec0..0x6122a000`, `0x61224d80..0x61224f00` (end of the sidebar icon data's budget), the rest in the Section 1 extension (`reloc1`, code and constants only), or in the Sec 6 relocation window when a build has no `feature_sec1_ext`. Layout v2 only.
 - State: `0x61229e10` (176 B) in the Sec 6 extension (stores there are `camera-tested`); the on-camera self-test does not check those bytes, because they change. v0.5.2-rc2 kept it in RAM at `0xa2aea600`.
 - Last result: 0 written; 1, 3, 14 card write failed; 2 card, USB or memory changed in the middle; 10 no card; 11 no free number; 12 unknown display; 13 file not opened.
-- With `feature_btn_fn` (0.5.2) that module writes the lists and picker tables of AEL/AFL, magnifier and movie button, with Screenshot in them. Delete and SCP do
-  not get it: the key hook knows four key codes, theirs are not among them, and Delete must keep deleting in playback.
+- With `feature_btn_fn` (0.5.2) that module writes the lists and picker tables of AEL/AFL, magnifier and movie button, with Screenshot in them. Delete and SCP have
+  it too, but only in live view and menus, so Delete keeps deleting in playback (`emulator-only`, [scp_button.md](scp_button.md)).
 - With `feature_lens_corr` that module writes the value lists for both (`value_lists` in its `patch.py`); a build without this module is byte-identical to before.
 - `shot.gen.s` is the compiled `shot.c`: run `regen.sh` after a change. The builder needs only the assembler.
 

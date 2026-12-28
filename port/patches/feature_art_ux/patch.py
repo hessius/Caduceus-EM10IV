@@ -979,6 +979,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 if a + len(nb) > tbl_end:
                     raise RuntimeError(f"feature_art_ux: edit {a:#x} straddles the popup table end")
                 tbl[a - POPUP_TBL:a - POPUP_TBL + len(nb)] = nb
+        extra_descs = extra_descs + helpers.get("popup_extra", [])     # of modules built before this one (feature_high_res)
         for d in extra_descs:
             lab = struct.unpack_from("<I", d, 0)[0]
             if lab in ids:

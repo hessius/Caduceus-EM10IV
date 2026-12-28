@@ -126,7 +126,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_screenshot: row {row:#x} is not stock")
         patch(row, stock, struct.pack("<IHHI", FUNC, 5, 0, where[text]), why)
     if "feature_lens_corr" not in helpers["selected_modules"]:      # otherwise that module makes the lists, with ours in them
-        helpers["load_module"]("feature_lens_corr").value_lists(at, patch, [LIST_ENTRY], helpers["selected_modules"])
+        helpers["load_module"]("feature_lens_corr").value_lists(
+            at, patch, [LIST_ENTRY], helpers["selected_modules"], helpers["load_module"]("feature_btn_fn").SCP_LIST_ENTRY)
 
     return {"name": "feature_screenshot", "edits": edits, "allowlisted_sites": allow,
             "symbols": {"shot_state": hex(STATE_AT), "shot_key": hex(sym["_shot_key"]), "shot_task": hex(sym["_shot_task"])}}

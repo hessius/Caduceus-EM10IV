@@ -126,6 +126,10 @@ const JOBS = {
     o.keys('ok,down,right,right'); o.keys('ok'); assert.equal(o.sid(290), 2, 'MF is still MF'); toggle(); assert.equal(o.sid(290), 9); toggle(); assert.equal(o.sid(290), 2, 'back to MF');
     o.keys('ok,right,right,right'); o.shot('pmf_pick'); o.keys('info'); o.shot('pmf_info'); o.keys('menu'); o.shot('pmf_back'); if (o.sid(290) !== 9) o.keys('ok'); assert.equal(o.sid(290), 9, 'chosen in the AF mode list');
     o.step('power:off'); o.step('restart'); o.step('wait:3500'); assert.equal(o.sid(290), 9, 'kept'); assert.equal(dist(), 89, 'distance kept'); return 'distance, button function and AF mode, kept after a restart'; },
+  // 0.8.0 to 0.9.0B changed 3 bytes inside a call here, and the camera's code ran off; the stock code at both places stays as it is
+  async af_target() { const o = await open('af_target'); o.keys('left,info'); assert.equal(o.sid(163), 0, 'AF area All');
+    assert.equal(o.rd(0x60dd1d73, 7).toString('hex'), 'dd2f4b0c002014'); assert.equal(o.rd(0x60e35f4b, 4).toString('hex'), 'ca2d4b0c');
+    o.keys('info,right,left,up,down,ok'); for (let i = 0; i < 4; i++) { o.keys('left,info,down,info,right,left,up,down,ok'); } return 'AF target screen: every direction with every AF area'; },
   async menu_release() { return menu('release', 'down,down,down,down,down,ok,right,down,ok,down,right,up,ok', { 79: 1, 80: 0 }, 'evf', A2); },
   // On cannot be chosen in om-emu: the camera only allows it with a lens that reports its focus range, which the emulated lenses do not
   async menu_af_limiter() { const o = await open('limiter'); o.step('SET:1149=1'); o.keys(`${TO_A},right,down,down,down,down,down,down`); o.shot('limiter_0');
