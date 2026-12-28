@@ -213,3 +213,6 @@ Not yet tested: percentage mode. Scale still open: no full-battery or low-batter
 "fairly full" battery (`analysis/guess`), so do not release percentage mode before calibrating.
 - Calibration point (`camera-tested`, Jesper 2026-12-28): the stock icon had dropped one of its three bars at raw 748. Full-charge and
   low-battery-warning readings still to come.
+- Calibration run (`camera-tested`, 2026-12-28, log `USBCHG_autotest2_30min.txt`): drain in live view without cable, 10-bit 767 at 3 min, 760
+  at 12, 753 at 18, 747 at 27. Stock level 100 -> 60 at about 29.5 min, at 742-747. After charging: 744 -> 764 (screen) in 30 min. Still no
+  low-battery or completely-full reading.
