@@ -67,6 +67,9 @@ MYSET_SAVES = {0x7C06 + k: ("feature_myset_save", 2782 + k) for k in range(4)}
 # function -> (module, offered on Delete / SCP). Screenshot takes the key events of 47 / 48 / 49 by key code before any screen
 # sees them and does not know the Delete / SCP keys, so it is not offered on those two.
 SHARED_FNS = {285: ("feature_lens_corr", True), 3265: ("feature_screenshot", False)}
+# Stock functions with their stock texts and action, offered nowhere on this body: function -> module. Preset MF (action 39)
+# goes with the row Preset MF distance of Custom Menu A2.
+STOCK_FNS = {1303: "feature_menu_a2"}
 # Next MySet: btn_fixed_action 0x60cc529a (event -> fixed action) calls bf_fixed for its first half; the rest stays stock.
 # Stock there: call arrow-key mode?, cmp 1, bne (table loop), mov d3,d0. New: call bf_fixed,[d2],8; mov d0,d2; bra 0x60cc52c5.
 FIXED_SITE, FIXED_STOCK, FIXED_JOIN = 0x60CC529C, bytes.fromhex("cdc3068008a001c90b8c"), 0x60CC52C5
@@ -134,6 +137,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if saves and not mysets:
         raise RuntimeError("feature_btn_fn: feature_myset_save needs feature_myset_recall")
     shared = {v: f for v, f in SHARED_FNS.items() if f[0] in selected}
+    more = [v for v, m in STOCK_FNS.items() if m in selected]
     texts = {v: helpers["load_module"](mod) for v, (mod, _d) in shared.items()}      # .LABEL, .HELP
     still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
 
@@ -155,11 +159,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"feature_btn_fn: action values {fn_vals & (set(ACTIONS) | set(MYSET_SAVES))} are stock function values")
     for t in (PICKER_NAMES, PICKER_HELP):
         have = {struct.unpack("<I", stock(t + 12 * i, 4))[0] for i in range(PICKER_ROWS)}
-        if not set(VALUES) <= have:
+        if not set(VALUES) | set(more) <= have:
             raise RuntimeError(f"feature_btn_fn: picker table {t:#x} lacks {set(VALUES) - have}")
     for t in PAGE_LABELS:
         have = {struct.unpack("<I", stock(t + 12 * i, 4))[0] for i in range(PAGE_LABEL_ROWS)}
-        if not set(VALUES) <= have:
+        if not set(VALUES) | set(more) <= have:
             raise RuntimeError(f"feature_btn_fn: page label table {t:#x} lacks {set(VALUES) - have}")
 
     if not set(mysets) <= fn_vals:
@@ -173,7 +177,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     refresh = int("feature_boot_refresh" in selected)
     # code, zero-terminated value lists, row list: one blob in the Section 1 extension. Read-only: the latch is in P
     # (a store into the image crashed v0.5.2-test1 on the camera; audit_no_image_stores refuses one).
-    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + list(shared) + VALUES[-1:]          # Off stays last
+    values = VALUES[:-1] + list(actions) + list(saves) + list(mysets) + more + list(shared) + VALUES[-1:]          # Off stays last
     btn_values = [v for v in values if v not in NO_VIRTUAL_KEY and shared.get(v, (0, True))[1]]          # sids 572 / 573 (bf_values)
     rows = ROWS + ([SID_SHUTTER] if shutter else [])   # 789 stays the last row
 
@@ -263,6 +267,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + bytes([FIXED_JOIN - (FIXED_SITE + 8)]), "btn_fixed_action -> bf_fixed (Next MySet)")
     n = len(labels)
     extra = f"{len(actions)} Caduceus actions" + (f" + {len(mysets)} MySet recall" if mysets else "") + (f" + {len(saves)} MySet save" if saves else "") + "".join(f" + {m.LABEL.decode()}" for m in texts.values())
+    extra += "".join(f" + function {v}" for v in more)
     extra += " + Toggle SCP" if "feature_scp_toggle" in selected else ""
     for sid, (rec, lst) in VALIDATORS.items():
         need(rec, struct.pack("<HHIIH", sid, 0x80, lst, 0, 56), f"validator record {sid}")

@@ -3098,6 +3098,14 @@ async function testSmallTarget() {
   log('- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)');
 }
 
+async function testProCapture() {
+  log('\n## Drive modes Pro CapH / Pro CapL and Custom Menu A2 (feature_pro_capture, feature_menu_a2)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_pro_capture_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_pro_capture_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera\'s own sequence, menu pages and settings PASS** (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -3142,6 +3150,7 @@ const TESTS = [
   ['testLensCorr', testLensCorr],
   ['testScreenshot', testScreenshot],
   ['testSmallTarget', testSmallTarget],
+  ['testProCapture', testProCapture],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -3152,7 +3161,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -3224,6 +3233,7 @@ async function main() {
     log('- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)');
     log('- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)');
     log('- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)');
+    log('- Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

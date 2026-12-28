@@ -169,7 +169,8 @@ const CASES = {
     const o = await open(n), get = (sid) => o.ok(`setting:${sid}`).setting.value;
     o.do('rec', 'wait:1500', 'rec', 'wait:1000'); assert.deepEqual([o.files(), o.st().task], [[], 0], 'nothing before it is chosen');
     /* the button's list as the menu shows it: open the page, walk to the entry before the last */
-    o.do('menu', 'wait:300'); const S = 'down'; o.do(S, S, S, S, 'right', 'wait:300', 'down', 'right', 'wait:300', 'right', 'wait:400'); o.shot('buttons');
+    o.do('menu', 'wait:300'); const S = 'down', a2 = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_menu_a2');   // page A2 comes before page B
+    o.do(S, S, S, S, 'right', 'wait:300', 'down', ...(a2 ? ['down'] : []), 'right', 'wait:300', 'right', 'wait:400'); o.shot('buttons');
     assert.equal(get(47), 3453); o.do('right', 'wait:400'); o.shot('list'); o.do('up', 'wait:200'); o.shot('off'); o.do('up', 'wait:1500'); o.shot('screenshot');
     o.do('ok', 'wait:400'); assert.equal(get(47), FUNC); o.shot('chosen'); o.do('down', 'down', 'right', 'wait:300', 'up', 'up', 'up', 'ok', 'wait:400'); assert.equal(get(48), FUNC, 'the movie button too');
     o.takes(1, 1, 'REC in the menu'); same(o.file(0), o.shot('after'), 'the button page'); o.close();
@@ -185,7 +186,7 @@ const CASES = {
     /* feature_btn_fn owns 47, 48, 49, 572, 573: Caduceus actions (0x7c01..) and MySet recall (3470..3473) before ours; Delete and SCP
      * (572, 573) have the movie button's choices without Preview (106) and without Screenshot */
     const btn = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
-    const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473);
+    const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473) || v === 1303;   // 1303: Preset MF, with feature_menu_a2
     SIDS.forEach((sid, i) => {
       const virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
       const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter(own) : [];

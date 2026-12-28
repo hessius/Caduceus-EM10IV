@@ -25,6 +25,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
+| [pro_capture.md](pro_capture.md) | Pro Capture drive modes (`--pro-capture`); Custom Menu A2, Preset MF, Drive Mode Customization (`--menu-a2`) |
 | [v0.5.1_plan.md](v0.5.1_plan.md) | Handoff plan for the next point release |
 | [hybrid_shutter_research.md](hybrid_shutter_research.md), [clean_hdmi_em10iv_plan.md](clean_hdmi_em10iv_plan.md) | Open Tier 1 research notes (#123, #126) |
 | `test_logs/` | Generated regression/audit logs + the hardware log |

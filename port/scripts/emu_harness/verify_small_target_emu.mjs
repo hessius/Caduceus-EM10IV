@@ -103,7 +103,9 @@ const CASES = {
   async others(n) {
     for (const area of [ALL, SINGLE, GROUP]) {
       const pics = [];
-      for (const [k, p] of [['without', [BASE]], ['with', [EDITS]]]) {
+      /* feature_menu_a2 needs this module's pictures, so a build with them cannot lose it: the stock firmware instead */
+      const own = JSON.parse(fs.readFileSync(EDITS)).modules.includes('feature_menu_a2');
+      for (const [k, p] of [['without', own ? [] : [BASE]], ['with', [EDITS]]]) {
         const o = await open(`${n}_${area}_${k}`, p); choose(o, area); const L = [o.shot('info')];
         o.do('info', 'right', 'up'); L.push(o.shot('screen')); o.do('ok'); L.push(o.shot('live')); o.do('shortcut'); L.push(o.shot('scp'));
         pics.push(L.map(sha)); o.close();

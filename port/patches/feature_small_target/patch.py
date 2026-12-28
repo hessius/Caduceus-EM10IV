@@ -6,6 +6,7 @@ module puts the row back, makes the AF windows about half as large as the normal
 """
 from __future__ import annotations
 
+import importlib.util
 import struct
 from itertools import groupby
 from pathlib import Path
@@ -225,6 +226,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # ---- pictures and code (Section 1 extension) ----
     pics = pictures()
+    if "feature_menu_a2" in helpers.get("selected_modules", ()):      # its page icons follow ours (feature_menu_a2/icons.py)
+        spec = importlib.util.spec_from_file_location("menu_a2_icons", Path(__file__).resolve().parents[1] / "feature_menu_a2/icons.py")
+        icons = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(icons)
+        if icons.RID0 != RID0 + len(pics):
+            raise RuntimeError("feature_small_target: the ids of the menu icons do not follow this module's pictures")
+        pics += icons.pictures()
     first4, strips = len(pics), {}
     for width, _, (pitch, _) in GRIDS:
         if (width, pitch) not in strips:
