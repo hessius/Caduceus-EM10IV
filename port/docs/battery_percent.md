@@ -211,3 +211,5 @@ playback views). Read 772 (no charging files), 768 at boot, 764 after 60 s, 780 
 USB log's 10-bit column (772-775; 773/767; 775-782). Highest while charging: 807. So tap A2, B, C and D work on camera.
 Not yet tested: percentage mode. Scale still open: no full-battery or low-battery reading. With 9.77 mV per count, 772 gives 7.54 V, which looks low for a
 "fairly full" battery (`analysis/guess`), so do not release percentage mode before calibrating.
+- Calibration point (`camera-tested`, Jesper 2026-12-28): the stock icon had dropped one of its three bars at raw 748. Full-charge and
+  low-battery-warning readings still to come.
