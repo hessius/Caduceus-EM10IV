@@ -854,3 +854,7 @@ All `emulator-only`, on an edit set with everything on (`--usb-live --usb-charge
 - All four options off: `0x100` SHA-256 `62f3bca31af9eff26d555fbc4b0d7fc195173eae35869211f1fc39f4da5ca4f2`, the recorded `v0.5.2-test16` value: PASS.
 
 Not `camera-tested`. Open: does the camera report source 4 for a computer too (cable test with `v0.0.0-autotest1`)? Part B relies on 4 meaning wall adapter.
+
+### First camera test of parts A and B (2026-12-28, `v0.0.0-autotest2`, `camera-tested`)
+Live view stays, charging runs at stock 800 mA / 8344 mV and the battery gains charge with live view on; Playback, unplug and movie stops work. Numbers, limits of the test and
+what is still open: `combined_test2_camera.md`, "Result".

@@ -60,7 +60,7 @@ About 20 minutes at the camera, plus flashing.
 15. Press **Delete** once (saves the trace), then half-press the shutter once. Wait 10 seconds.
     Switch the camera **off with the adapter still in**. The **orange charging light** should come on. Wait 15 seconds, then unplug. The light should go out.
 16. No cable. Switch **on**. Live view should be normal. Wait 20 seconds. Switch **off**.
-    Do not press Delete here: it would overwrite the trace.
+    **Correction after the test:** switching on with `TRACE.TXT` on the card always starts a new, empty trace. Copy `TRACE.TXT` off the card before this step.
 
 ## Send me
 - From `EM10MOD`: `USBCHG.TXT`, `TRACE.TXT`, and `CRASH.BIN` if there is one.
@@ -82,3 +82,17 @@ To go back to stock: put the restore card in, camera off, hold **OK** and switch
   own builds. Audits PASS. All new options off: `0x100` equals `v0.5.2-test16`. Rebuilding from the tested edits gives the same image.
 - Untested off a camera: real charging, the battery task (om-emu has none, so the number was tested by calling its code), and the full plug-in flow with all features at once.
 - `bp_sample` skips samples while `0xa2715d00` = 1, so the number stands still while charging. `vbat` in `USBCHG.TXT` has the voltage.
+
+## Result, 2026-12-28 (`camera-tested`, one run, Jesper)
+Every step went as written. Battery "fairly full" (stock level 100 throughout), not the 50-80 % asked for. No crash file reported.
+- **Charging while on works.** With both `.ON` files: 800 mA / 8344 mV set, state 3, screen in live view, 7.6 min in one stretch. Pack reading (`vbat`, 10 bit):
+  falling 773 -> 766 in 3 min before; 795 -> 807 while charging; 782 -> 778 in the 100 s after unplugging. Owner's number: 764 before, 780 after. So the battery gained charge
+  with live view on. How much is not known: the reading is not calibrated, and the actual current is not logged.
+- Without the `.ON` files: stock USB menu, source 4, no charging.
+- Stops seen in the log: Playback (`08`, twice, charging restarted after), unplug (`02`), movie (`06`, stayed off until replug). Four restarts as designed.
+  Switch-off with the adapter in: orange light, seen by the owner; not logged, by design.
+- Warmth: slightly warm to the touch. Camera heat state 0 throughout. Battery sensor 90 -> 78 (lower is warmer; stock pauses at 48).
+- **Battery number** matches the log (772 / 768 / 764 / 780). Without the `.ON` files it was seen only in Playback's full information view; in part B also in live view. Not explained.
+- The E-M10 II scale (9770 uV per count) would call this fairly full battery about 44 % (770 counts), so percent mode is not usable yet.
+- **`TRACE.TXT` is empty.** Delete was set to Off, so nothing was saved; step 16 would have wiped it anyway (`tr_flush` writes a new header at every start). Sheet error.
+- Not tested: a half-empty battery, charge until full, the 30-minute limit, heat stop, a computer on the cable.
