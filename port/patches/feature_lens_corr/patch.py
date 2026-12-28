@@ -149,6 +149,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     adds = [(FUNC, SOURCES)]
     if "feature_screenshot" in helpers["selected_modules"]:       # its button function is in the same lists
         adds.append(helpers["load_module"]("feature_screenshot").LIST_ENTRY)
+    if "feature_scp_button" in helpers["selected_modules"]:       # Toggle SCP on L-Fn and the arrows, before ours
+        adds.insert(0, helpers["load_module"]("feature_btn_fn").SCP_LIST_ENTRY)
     value_lists(at, patch, adds, helpers["selected_modules"])
 
     return {"name": "feature_lens_corr", "edits": edits, "allowlisted_sites": allow,

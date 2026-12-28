@@ -11,13 +11,12 @@ Custom Menu B > Button Function > AEL/AFL, magnifier, movie button (or L-Fn on l
 Each press saves what the screen shows as `SHOT0000.PNG`, `SHOT0001.PNG`, ... in the top folder of the card. A number that is there already is
 never overwritten. 720 x 480 from the monitor, 1024 x 768 from the viewfinder.
 
-- Works in live view, menus and playback. A button set to Screenshot does nothing else, on any screen. No sound, no message.
+- Works in live view, menus and playback. A button set to Screenshot does nothing else, on any screen. No sound. **SAVING** stands near the top until the file is closed; it is not in the file.
 - The movie button no longer starts a movie while it is set to Screenshot. In movie mode the buttons keep their normal job.
 - The arrow buttons cannot be chosen: the menus need them.
 - Nothing is saved without a card, on a display of another size (HDMI), while the last one is still being written, or once a USB cable was
   seen, until the camera was off and on again: the camera's idea of the card can be out of date after a computer changed it.
-- Wait about ten seconds before switching off or taking the card out (`analysis/guess`: the first version took about two seconds for a black
-  picture, one with contents takes longer).
+- Wait until SAVING is gone before switching off or taking the card out.
 - Focus frames and face frames may be missing if the camera draws them on a layer of their own that is not read (`analysis/guess`).
 
 ## How it works
@@ -28,7 +27,8 @@ never overwritten. 720 x 480 from the monitor, 1024 x 768 from the viewfinder.
 | Key events | `0x602d70b4` (Sec 2, `call 0x6030b210,[d2],8`, the key filter; gated): the event of a Screenshot button is answered with 0, "for nobody" |
 | Buttons | event `0x0200kkkk` press, `0x0201kkkk` release. `0x1208` AEL/AFL = setting 47, `0x1209` magnifier = 49, `0x120a` movie button = 48 (prop `0xecc2`), `0x2202` L-Fn = 56 (prop `0xece2`). All four seen in om-emu |
 | Work | own task `CADSHOT`, priority 55, made at the first press; two 16 KB blocks from the camera's memory pool, never given back |
-| Copy | live view and menus: any block of picture pool 0 (`fw_block_get`, address from `fw_block_at`, element size checked >= `0x1efa000`), borrowed and given back with the camera's own calls, and only if every other pool that lies over it is idle. If one gets busy before the file is finished, it is given up and removed |
+| Copy | live view and menus: any block of picture pool 0 (`fw_block_get`, address from `fw_block_at`, element size checked >= `0x1efa000`), borrowed and given back with the camera's own calls, and only if every other pool that lies over it is idle. If one gets busy before the file is finished, it is given up and removed. The copy is made right after the sign, before the card is searched for a free number; it is then read through the CPU's cache, which is emptied before and after |
+| Left edge of live view | on the monitor the window of the live picture (640 wide) starts 8 columns before the picture. Those columns are old memory (seen in files from the camera: pink, green, gray); the camera's own screen does not show them, so they are written black. Only for a YCbCr picture 1, 640 wide on the 720 display, address ending in `0x40`, not in playback |
 | No copy | playback and movie mode: straight from the display's memory. Live view or menu with no usable block: nothing is saved (result 15) rather than a torn picture (2026-12-24, `emulator-only`) |
 | File | PNG without compression. With the borrowed block the whole file is made in memory first (from block + `0x1000000`, behind the copied layers); only then is it opened on the card, written in 16 KB pieces and closed. Without the block it goes to the card 5 to 7 lines at a time. A comment in it holds the display's registers, to find out about a wrong picture, the result of the press before, if the block was borrowed and its address |
 
@@ -38,9 +38,9 @@ transparency), three menu layers (palettes at `0x60ed2ee8`), windows, scaling. O
 Memory from `0xc4000000` on is not in the CPU's own view. It is read through the stock window (`0x60066719`, put back with `0x600668d1`), interrupts off, 8 KB at a time.
 
 - Code and data: Sec 6 extension `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00` (end of the sidebar icon data's budget), the rest in the Section 1 extension (`reloc1`), or in the Sec 6 relocation window when a build has no `feature_sec1_ext`. Layout v2 only.
-- State: RAM `0xa2aea600` (80 B, uncached; `analysis/guess`: behind the crash-log record, in a range no stock code refers to; write-probed `emulator-only`). It is not cleared at a start, so the first key event clears it while the ready byte `0xa2682cd9` (cleared by the camera at every start) is 0. The PR kept it at `0x61229e10`, inside the loaded image: that worked on the contributor's camera, but a store into the image crashed v0.5.2-test1 ([v0.5.2_buttons.md](v0.5.2_buttons.md)) and the on-camera self-test would report the changed bytes. Fields: task, busy, USB seen, buffer, next number, searched, files written, last result, copied.
+- State: 148 B from the camera's memory pool, asked for and cleared at the first key event of a power-on. Its address is at `0xa2682cdc`, which the camera clears at every start and the stock firmware never writes (`emulator-only`). `shot.c` reaches it only through `stp()`. Fields: see `struct state`.
 - Last result: 0 written; 1, 3, 14 card write failed; 2 card, USB or memory changed in the middle; 10 no card; 11 no free number; 12 unknown display; 13 file not opened; 15 live view or menu and no usable picture block (nothing written).
-- With `feature_btn_fn` that module owns the lists and picker tables of 47, 49 and 48 and offers Screenshot there. **Not on Delete / SCP**: the key hook knows four key codes, theirs are not among them.
+- With `feature_btn_fn` that module owns the lists and picker tables of 47, 49 and 48 and offers Screenshot there. **Not on Delete / SCP**: the key hook knows four key codes, theirs are not among them. With `--scp-button` it knows them too, see `scp_button.md`.
 - With `feature_lens_corr` that module writes the value lists for both (`value_lists` in its `patch.py`); a build without this module is byte-identical to before.
 - `shot.gen.s` is the compiled `shot.c`: run `regen.sh` after a change. The builder needs only the assembler.
 

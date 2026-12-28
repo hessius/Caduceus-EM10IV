@@ -806,6 +806,7 @@
       "description": "Opt-in --boot-refresh: after the boot load of LOOKS.BIN post a private CA event, feature_btn_fn re-selects the look (away and back) to clear the boot vignette; test action 'Refresh look'. Emulator-only."
     },
     "feature_scp_toggle": {"kind": "feature", "depends_on": ["feature_btn_fn"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "Opt-in --scp-toggle: Button Function action 'Toggle SCP'. Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_button_parity.md)."},
+    "feature_scp_button": {"kind": "feature", "depends_on": ["feature_scp_toggle"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "Opt-in --scp-button: a real Off for the SCP button, Toggle SCP on L-Fn and the arrow buttons, Screenshot on Delete / SCP. Marker module; the code is in feature_btn_fn (port/docs/scp_button.md)."},
     "feature_movie_s2": {
       "kind": "feature",
       "depends_on": [],
@@ -981,6 +982,96 @@
         "0x602d70b4"
       ],
       "description": "Button function 'Screenshot' (build option --screenshot, docs/screenshot.md): saves what the display shows as C:\\SHOTnnnn.PNG. Reuses the unused stock button function 3265; own task, state at 0x61229e10."
+    },
+    "feature_small_target": {
+      "kind": "feature",
+      "depends_on": ["feature_sec6_ext", "feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "estimated_bytes": 1200,
+      "hooks": [
+        "0x60d0c4ff",
+        "0x60dbe7f0",
+        "0x60dbfa15",
+        "0x60dbfd22"
+      ],
+      "description": "AF area 'Small' (build option --small-target, docs/small_target_af.md): puts the missing value of setting 163 back, sets the small AF windows of the stock driver to about half of the normal area, own icon and boxes. Code and pictures in the Section 1 extension."
+    },
+    "feature_pro_capture": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_border"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        4,
+        5
+      ],
+      "estimated_bytes": 2560,
+      "hooks": [
+        "0x60298a4d"
+      ],
+      "description": "Drive modes Pro CapH / Pro CapL (build option --pro-capture): the camera's own Pro Capture, with arrows around the focus mark while it runs. Code and drive icon lists in the Section 1 extension."
+    },
+    "feature_high_res": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_pro_capture",
+        "feature_small_target",
+        "feature_menu_a2", "feature_art_ux"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        2,
+        3,
+        5,
+        6
+      ],
+      "estimated_bytes": 12000,
+      "hooks": [
+        "0x603f3698",
+        "0x603ee40f",
+        "0x603f8f8c",
+        "0x6062fa30",
+        "0x602aa5f9",
+        "0x602aaa85",
+        "0x602b4015",
+        "0x602b2490",
+        "0x602b01ba",
+        "0x602b0113",
+        "0x6011596a",
+        "0x602b38a1",
+        "0x602ac937",
+        "0x6093b750",
+        "0x6092e1f1", "0x60dde9b0", "0x60df2bef"
+      ],
+      "description": "High Res Shot and Live ND Shooting, two rows of Shooting Menu 1 (build option --high-res, docs/high_res.md): the camera's own 8-frame sensor-shift burst, merged on the camera into an 80 MP raw file, or 2, 4 or 8 frames averaged into a 20 MP one (ND2, ND4, ND8). Code and tables in the Section 1 extension."
+    },
+    "feature_menu_a2": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_small_target"
+      ],
+      "conflicts": [],
+      "sections": [
+        1,
+        5,
+        6
+      ],
+      "estimated_bytes": 3072,
+      "hooks": [],
+      "description": "Custom Menu page A2: six unlisted AF/MF rows and Drive Mode Customization (build option --menu-a2), page A renamed A1. Tables and texts in the Section 1 extension."
     }
   }
 }

@@ -56,6 +56,7 @@
 	.equ VAL_IR,        0x7C05
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
 	.equ VAL_SCPT,    0x7C0A             /* feature_scp_toggle */
+	.equ VAL_NONE,   0x7C0E              /* feature_scp_button, SCP button: Off; 3200 is Toggle SCP there */
 	.equ P_FN_SCP,    0x40               /* latch bit: AEL / REC / tele-con press rewritten to the SCP key */
 	.equ VAL_STNOW,   0x7C0C             /* feature_selftest: run the self-test again */
 	.equ P_LGON,      28                 /* sd_loader debug_log one-shot; 0 = sd_hook calls sd_gate again */
@@ -146,6 +147,10 @@ bf_dispatch:
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	cmp	VAL_OFF,d0
 	beq	.Lstock
+.if SCPB
+	cmp	VAL_NONE,d0
+	beq	.Lmark                       /* swallowed as an assigned press without an action */
+.endif
 	/* unknown value (other firmware, damaged settings): stock */
 	mov	bf_values,a0
 .Lscan:
@@ -758,6 +763,20 @@ bf_fixed:
 	add	12,sp
 	movm	(sp),[d2,d3,a2,a3]
 	rets
+.endif
+
+.if SCPB
+/* Button action 22 (stock LIVE_GUIDE, not reachable on this body), a case of the stock action switch 0x60cdbfee: Toggle SCP on
+ * the arrow buttons, whose direct functions come here without an assignable press. a2 = CA, a3 = event record, frame
+ * [d2,d3,a2,a3],60. Runs the handler of the SCP button's press in live view and movie standby (0x60cec66f, a0 = CA,
+ * a1 = record; entered by calls, it saves d2,d3,a2,a3 itself). */
+	.global bf_scp_act
+bf_scp_act:
+	mov	a2,a0
+	mov	a3,a1
+	mov	E140_SCP_PRESS,a2
+	calls	(a2)
+	ret	[d2,d3,a2,a3],60
 .endif
 
 /* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
