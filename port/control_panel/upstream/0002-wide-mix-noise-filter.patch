@@ -1,0 +1,354 @@
+diff --git a/webapp/src/cameras.ts b/webapp/src/cameras.ts
+index a013f60..091fada 100644
+--- a/webapp/src/cameras.ts
++++ b/webapp/src/cameras.ts
+@@ -15,6 +15,7 @@ export interface CameraProfile {
+   settings: boolean;                       // Contrast, Sharpness and Shading are saved in the look
+   lookNr: boolean;                         // NR is saved in the look (OM-3); E-P7 v0.27: Grain and NR belong to each COLOR profile
+   lookHw: boolean;                         // base curve + colour matrix (E-P7 v0.34, docs/LOOK_FORMAT_V4.md)
++  mixMax?: number;                         // colour mix slider range where wider than the format's 64 (E-M10 IV)
+   halo: boolean;                           // the Halo row (E-P7 0.31+; OM-3: Halation from its v0.28, translated in targets/om3.ts)
+ }
+ export const CAMERAS: Record<Cam, CameraProfile> = {
+@@ -23,8 +24,8 @@ export const CAMERAS: Record<Cam, CameraProfile> = {
+   em5ii: { short: 'E-M5 II', hl: 7, sat: 5, wb: 7, mono: true, tints: true, lensCorrection: false, arts: ['off'], settings: false, lookNr: false, lookHw: true, halo: true,
+     port: { name: 'Olympus OM-D E-M5 Mark II', by: 'yogihybo', repo: 'https://github.com/yogihybo/Olympus-EM5ii-Firmware', target: 'em5ii-caduceus',
+       help: 'For the E-M5 II fw 4.1 port. Exports E118MOD/LOOKS.BIN. The firmware is a separate project: never use E-P7 firmware on an E-M5 II.' } },
+-  // E-M10 IV: no monochrome slots (sent as grey) or Art Effects; Grain is the camera's own row (record +24 is translated in targets/em10iv.ts).
+-  em10iv: { short: 'E-M10 IV', hl: 7, sat: 5, wb: 7, mono: false, monoAsGrey: true, tints: true, lensCorrection: false, arts: ['off'], settings: false, lookNr: false, lookHw: true, halo: true,
++  // E-M10 IV: no monochrome slots (sent as grey) or Art Effects; Grain is the camera's own row; record +24 is the look's Noise Filter.
++  em10iv: { short: 'E-M10 IV', hl: 7, sat: 5, wb: 7, mono: false, monoAsGrey: true, tints: true, lensCorrection: false, arts: ['off'], settings: false, lookNr: true, lookHw: true, mixMax: 128, halo: true,
+     port: { name: 'Olympus OM-D E-M10 Mark IV', by: 'hessius', repo: 'https://github.com/hessius/Caduceus-EM10IV', target: 'em10iv-caduceus',
+-      help: 'For Caduceus for the E-M10 IV v0.3 or later (fw 1.1). Exports EM10MOD/LOOKS.BIN for the ART Filter slots. The firmware is a separate project: never use E-P7 firmware on an E-M10 IV.' } },
++      help: 'For Caduceus for the E-M10 IV v0.5.2 or later (fw 1.1). Exports EM10MOD/LOOKS.BIN for the ART Filter slots. The firmware is a separate project: never use E-P7 firmware on an E-M10 IV.' } },
+ };
+diff --git a/webapp/src/colourmix.ts b/webapp/src/colourmix.ts
+index a107e8a..6bb0dd7 100644
+--- a/webapp/src/colourmix.ts
++++ b/webapp/src/colourmix.ts
+@@ -25,9 +25,9 @@ export function offDiagonals(M: number[][]): number[] | undefined {
+ export const rowSelf = (m: number[] | undefined, r: number) => fullMatrix(m)[r][r];
+ 
+ /** The matrix with entry i set to v (clamped to the format's range); undefined = identity (field left out). */
+-export function setMixEntry(m: number[] | undefined, i: number, v: number): number[] | undefined {
++export function setMixEntry(m: number[] | undefined, i: number, v: number, max = MATRIX_MAX): number[] | undefined {
+   const out = [...(m ?? [0, 0, 0, 0, 0, 0])];
+-  out[i] = Math.max(-MATRIX_MAX, Math.min(MATRIX_MAX, Math.round(v)));
++  out[i] = Math.max(-max, Math.min(max, Math.round(v)));
+   return matrixIsZero(out) ? undefined : out;
+ }
+ 
+diff --git a/webapp/src/format.ts b/webapp/src/format.ts
+index 43aa770..dfb4aa5 100644
+--- a/webapp/src/format.ts
++++ b/webapp/src/format.ts
+@@ -11,7 +11,7 @@
+ // and from v0.24 for every colour look (#56), so a Film pick always sets tone and saturation.
+ // tests/encoder.test.ts checks the output against the Python tools and the released card files.
+ import {
+-  ARTS, CURVES, MATRIX_MAX, matrixIsZero, EFFECTS, FILM_GRAINS, GRAINS, GRAIN_BYTE, grainFromByte, defaultProfile, profileOf, MAX_LOOKS, NAME_MAX, NOTE_MAX, PACK_SCHEMA, SLOT_NAMES, TINTS, TONE_BW_MAX, TONE_KEYS,
++  ARTS, CURVES, MATRIX_MAX, MATRIX_MAX_WIDE, matrixIsZero, EFFECTS, FILM_GRAINS, GRAINS, GRAIN_BYTE, grainFromByte, defaultProfile, profileOf, MAX_LOOKS, NAME_MAX, NOTE_MAX, PACK_SCHEMA, SLOT_NAMES, TINTS, TONE_BW_MAX, TONE_KEYS,
+   HALOS, blankLook, lookSplitOk, toneIsZero, toneLimit, zeroTone, type Look, type Pack, type ProfileSettings,
+ } from './pack';
+ import { hasSplit } from './split';
+@@ -88,6 +88,8 @@ export const RANGE_LO = new Int8Array(64), RANGE_HI = new Int8Array(64);   // un
+ for (const [off, n, lo, hi] of FIELDS) for (let k = off; k < off + n; k++) { RANGE_LO[k] = lo; RANGE_HI[k] = hi; }
+ const s8 = (b: number) => (b >= 128 ? b - 256 : b);
+ const u8 = (v: number) => v & 0xff;
++/** The E-P7 card files hold -64..64; a wider port-only mix is clamped there. */
++const mix64 = (v: number) => Math.max(-MATRIX_MAX, Math.min(MATRIX_MAX, v));
+ 
+ // ---- validation (same rules and limits as the tools; messages are for people)
+ export interface Problem { look?: number; field: string; message: string }
+@@ -133,8 +135,8 @@ export function validateLook(l: Look, i?: number): Problem[] {
+     if (!intIn(l.tone[k], -lim, lim)) add('tone', `Tone ${k}: a whole number in -${lim}..${lim}.`);
+   }
+   if (l.curve !== undefined && !CURVES.includes(l.curve)) add('curve', 'Unknown base curve.');
+-  if (l.matrix !== undefined && (!Array.isArray(l.matrix) || l.matrix.length !== 6 || !l.matrix.every((v) => intIn(v, -MATRIX_MAX, MATRIX_MAX))))
+-    add('matrix', `Colour matrix: 6 whole numbers in -${MATRIX_MAX}..${MATRIX_MAX}.`);
++  if (l.matrix !== undefined && (!Array.isArray(l.matrix) || l.matrix.length !== 6 || !l.matrix.every((v) => intIn(v, -MATRIX_MAX_WIDE, MATRIX_MAX_WIDE))))
++    add('matrix', `Colour matrix: 6 whole numbers in -${MATRIX_MAX_WIDE}..${MATRIX_MAX_WIDE}.`);
+   if (!ARTS.includes(l.art_effect)) add('art_effect', 'Unknown Art Effect.');
+   else if (l.art_effect !== 'off' && l.kind === 'mono') add('art_effect', 'Art Effects are for colour looks (COLOR slots).');
+   return p;
+@@ -224,7 +226,7 @@ export function lookExt(l: Look): Uint8Array {
+   const e = new Uint8Array(EXT_LEN);
+   if (l.kind !== 'colour') return e;
+   if (l.curve) e[0] = CURVES.indexOf(l.curve) + 1;
+-  if (!matrixIsZero(l.matrix)) l.matrix!.forEach((v, i) => { e[1 + i] = u8(v); });
++  if (!matrixIsZero(l.matrix)) l.matrix!.forEach((v, i) => { e[1 + i] = u8(mix64(v)); });
+   return e;
+ }
+ 
+@@ -389,7 +391,7 @@ export function placeLook(l: Look, slot: string, prof: ProfileSettings = default
+     }
+     if (FW >= 34) {                    // v0.34: base curve and colour matrix (COLOR slots only)
+       if (l.curve) b[B_CURVE] = CURVES.indexOf(l.curve) + 1;
+-      if (!matrixIsZero(l.matrix)) l.matrix!.forEach((v, i) => { b[B_MTX + i] = u8(v); });
++      if (!matrixIsZero(l.matrix)) l.matrix!.forEach((v, i) => { b[B_MTX + i] = u8(mix64(v)); });
+     }
+     profileBytes(b, prof);
+   } else if (l.kind === 'colour') {
+diff --git a/webapp/src/main.ts b/webapp/src/main.ts
+index c93b3ac..30e731c 100644
+--- a/webapp/src/main.ts
++++ b/webapp/src/main.ts
+@@ -3,7 +3,7 @@ import { decodeLooksBin, encodeBundlesBin, hasTone, nameProblem, PackError, vali
+ import {
+   ARTS, HALO_CHOICES, MAX_LOOKS, MONO_FILTERS, NAME_MAX, NOTE_MAX, PACK_SCHEMA, SECTORS, SLOT_NAMES, TONE_KEYS, blankLook, cloneLook, haloChoice, haloLabel, setHaloChoice, profileHalo, setProfileHalo,
+   exportable, defaultProfile, parsePack, toneIsZero, toneLimit, profileOf, type FilmGrain, type Grain, type Look, type Pack, type Sharp, type SlotName, type Tone,
+-  CURVES, CURVE_LABEL, MATRIX_MAX, matrixIsZero, NAMED_MIXES, type Curve,
++  CURVES, CURVE_LABEL, MATRIX_MAX, matrixIsZero, NAMED_MIXES, SWAP_MIXES, type Curve,
+ } from './pack';
+ import { History } from './history';
+ import { fromLibrary, libraryOrigin, migratePack, originRef, replaceRetiredLooks, resetLook, standardPack } from './reset';
+@@ -1149,6 +1149,8 @@ const mixPick = new WeakMap<Look, string>();
+ function colourMixPanel(l: Look, changed: () => void): HTMLElement {
+   const set = (m: number[] | undefined) => { if (m) l.matrix = m; else delete l.matrix; };
+   const sliders: { inp: HTMLInputElement; out: HTMLOutputElement; i: number }[] = [];
++  const max = cam().mixMax ?? MATRIX_MAX, swaps = max >= 128 ? SWAP_MIXES : [];
++  const swapOf = () => swaps.find((s) => s.m.every((v, i) => v === l.matrix?.[i]));
+   const selfs: HTMLElement[] = [];
+   const rows = MIX_ROWS.map((r) => {
+     const self = h('span', { class: 'mx-self', title: `${r.out}'s own amount: 128 minus the two values below, so the row sums to 1.0` });
+@@ -1156,8 +1158,8 @@ function colourMixPanel(l: Look, changed: () => void): HTMLElement {
+     return h('div', { class: `mx-row mx-${r.key}`, role: 'group', 'aria-label': `${r.out} output` },
+       h('div', { class: 'mx-t' }, h('span', { class: 'mx-dot' }), h('span', {}, r.out), self),
+       ...r.from.map(([src, i]) => {
+-        const { inp, out } = slider(-MATRIX_MAX, MATRIX_MAX, l.matrix?.[i] ?? 0, (v) => {
+-          set(setMixEntry(l.matrix, i, v)); mixPick.delete(l); sync(); changed();
++        const { inp, out } = slider(-max, max, l.matrix?.[i] ?? 0, (v) => {
++          set(setMixEntry(l.matrix, i, v, max)); mixPick.delete(l); sync(); changed();
+         }, undefined, `${r.out} from ${src}`);
+         sliders.push({ inp, out, i });
+         return sliderRow(`from ${src}`, { inp, out }, undefined, 'mx-sl');
+@@ -1167,12 +1169,13 @@ function colourMixPanel(l: Look, changed: () => void): HTMLElement {
+     class: 'chip mx-p', 'data-mix': name, 'aria-pressed': 'false',
+     onclick: () => {
+       if (name === 'off') { delete l.matrix; mixPick.delete(l); }
++      else if (swaps.some((s) => s.name === name)) { set([...swaps.find((s) => s.name === name)!.m]); mixPick.delete(l); }
+       else { const st = mixState(l.matrix, mixPick.get(l)); set(applyMix(name, st && st.name !== name ? st.pct : 100)); mixPick.set(l, name); }
+       sync(); changed();
+     },
+   }, label);
+   const presets = h('div', { class: 'chips', role: 'group', 'aria-label': 'Named mixes' },
+-    presetBtn('off', 'Off'), ...NAMED_MIXES.map((m) => presetBtn(m.name)));
++    presetBtn('off', 'Off'), ...NAMED_MIXES.map((m) => presetBtn(m.name)), ...swaps.map((m) => presetBtn(m.name)));
+   const own = h('span', { class: 'badge-soft' }, 'Own numbers');
+   const str = slider(1, 10, 10, (v) => {
+     const st = mixState(l.matrix, mixPick.get(l));
+@@ -1186,16 +1189,16 @@ function colourMixPanel(l: Look, changed: () => void): HTMLElement {
+   function sync() {
+     const M = fullMatrix(l.matrix), st = mixState(l.matrix, mixPick.get(l));
+     for (const s of sliders) {
+-      const v = Math.max(-MATRIX_MAX, Math.min(MATRIX_MAX, l.matrix?.[s.i] ?? 0));
++      const v = Math.max(-max, Math.min(max, l.matrix?.[s.i] ?? 0));
+       if (Number(s.inp.value) !== v) s.inp.value = String(v);
+       s.out.textContent = v > 0 ? `+${v}` : String(v); fillRange(s.inp, s.out);
+     }
+     selfs.forEach((e, r) => { e.textContent = `self ${M[r][r]}`; });
+     presets.querySelectorAll<HTMLButtonElement>('.mx-p').forEach((b) => {
+-      const on = b.dataset.mix === 'off' ? matrixIsZero(l.matrix) : st?.name === b.dataset.mix;
++      const on = b.dataset.mix === 'off' ? matrixIsZero(l.matrix) : (st?.name ?? swapOf()?.name) === b.dataset.mix;
+       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+     });
+-    own.hidden = !l.matrix || !!st;
++    own.hidden = !l.matrix || !!st || !!swapOf();
+     strRow.hidden = !st;
+     if (st) { str.inp.value = String(st.pct / 10); str.out.textContent = `${st.pct} %`; fillRange(str.inp); }
+     reset.hidden = matrixIsZero(l.matrix);
+diff --git a/webapp/src/pack.ts b/webapp/src/pack.ts
+index db5fbfe..7d32504 100644
+--- a/webapp/src/pack.ts
++++ b/webapp/src/pack.ts
+@@ -121,6 +121,14 @@ export const CURVE_LABEL: Record<Curve, string> = {
+   standard: 'Standard', auto: 'Gradation Auto', pale: 'Pale & Light', light: 'Light Tone', pop: 'Pop Art II', flat: 'Flat', log: 'Log',
+ };
+ export const MATRIX_MAX = 64;
++/** Widest mix a look may hold. Only ports with `mixMax` (cameras.ts) apply more than MATRIX_MAX; the E-P7 card files clamp to it. */
++export const MATRIX_MAX_WIDE = 128;
++/** Exact channel swaps (need MATRIX_MAX_WIDE), in the shared field's order [m01, m02, m10, m12, m20, m21]. */
++export const SWAP_MIXES: { name: string; m: number[] }[] = [
++  { name: 'Swap R/B', m: [0, 128, 0, 0, 128, 0] },
++  { name: 'Swap R/G', m: [128, 0, 128, 0, 0, 0] },
++  { name: 'Swap G/B', m: [0, 0, 0, 128, 0, 128] },
++];
+ export const MATRIX_KEYS = ['m01', 'm02', 'm10', 'm12', 'm20', 'm21'] as const;
+ export const matrixIsZero = (m?: number[]) => !m || m.every((v) => v === 0);
+ // Named colour mixes: the same names and numbers as the camera's Extras "Mix" item (E-P7 v0.34b, patches/look_hw_ui/build.py
+diff --git a/webapp/src/targets/em10iv.ts b/webapp/src/targets/em10iv.ts
+index 36cd3e5..f869c9a 100644
+--- a/webapp/src/targets/em10iv.ts
++++ b/webapp/src/targets/em10iv.ts
+@@ -3,24 +3,27 @@
+ // mean something else on this body, so the export translates them (CONTROL_PANEL.md: body differences go in the target):
+ //  - Split toning: the E-M10 IV firmware (v0.3) reads it from the v4 extension, ext[7] (shadows) / ext[8] (highlights),
+ //    packed as on the E-P7 (colour | strength << 4), not from record +61/+62. The export writes it there instead.
+-//  - Record +24: per-look NR on the E-P7, the look's Grain level (0..3) on the E-M10 IV. NR is not an E-M10 IV look
+-//    setting and Grain is a camera setting (its Grain row), so the export writes 0: the look never picks a grain.
++//  - Wide colour mix (firmware v0.5.2): a mix beyond +-64 is stored halved, with ext[10] (matrixScale) = 1. The camera
++//    weakens a mix whose final coefficients exceed about +-511 (an estimate, not a measured hardware limit).
++// Record +24 is the shared NR byte: the E-M10 IV reads it as the look's Noise Filter (firmware v0.5.1).
+ // Everything else is the shared record byte for byte. The E-M10 IV has no monochrome (Mono Profile) slots, and
+ // saturation -5 alone leaves blues and greens coloured there, so a monochrome look is sent as a colour record with
+ // saturation -5 and a colour mix whose three rows are identical (R = G = B out): see greyLook.
+ import { crc32, decodeLooksBin, encodeLooksBin, firmware, looksHeader, setFirmware, validateLook, type Fw } from '../format';
+-import { blankLook, lookSplitOk, type Look, type Pack } from '../pack';
++import { MATRIX_MAX, blankLook, lookSplitOk, type Look, type Pack } from '../pack';
+ import type { Target } from './types';
+ 
+ export const EM10IV_REPO = 'https://github.com/hessius/Caduceus-EM10IV';
+ export const EM10IV_DIR = 'EM10MOD';
+ 
+-const HDR = 64, REC = 64, EXT = 16, SPLIT_SH = 7, SPLIT_HL = 8, GRAIN = 24;
++const HDR = 64, REC = 64, EXT = 16, SPLIT_SH = 7, SPLIT_HL = 8, MIX = 1, MIX_SCALE = 10;
+ /** The E-P7 file layout the E-M10 IV firmware reads (v0.24 saturation nibbles, v0.34 v4 extension). Pinned so later
+  *  E-P7-only record changes do not reach this body unreviewed. */
+ const FW_LAYOUT: Fw = 36;
+ const packSplit = (c: number, v: number) => (c & 15) | ((v & 15) << 4);
+ const unpackSplit = (b: number): [number, number] => [b & 15, (b >> 4) > 7 ? (b >> 4) - 16 : b >> 4];
++const isWide = (l: Look) => l.kind === 'colour' && !!l.matrix?.some((v) => Math.abs(v) > MATRIX_MAX);
++const half = (v: number) => Math.sign(v) * Math.round(Math.abs(v) / 2);
+ const splitOn = (l: Look) => !!l.split && (l.split.sh !== 0 || l.split.hl !== 0) && lookSplitOk(l.split);   // as lookRecord
+ 
+ /** Grey colour mixes, [m01, m02, m10, m12, m20, m21] in 1/128 (hessius/Caduceus-EM10IV starter looks Tri-X 400 and
+@@ -53,7 +56,11 @@ export function encodeEm10ivLooksBin(pack: Pack): Uint8Array {
+   const out = new Uint8Array(v3len + (v4 ? EXT * n : 0));
+   out.set(base.subarray(0, Math.min(base.length, out.length)));
+   looks.forEach((l, j) => {
+-    out[HDR + REC * j + GRAIN] = 0;
++    if (isWide(l)) {
++      const e = v3len + EXT * j;
++      l.matrix!.forEach((v, i) => { out[e + MIX + i] = half(v) & 0xff; });
++      out[e + MIX_SCALE] = 1;
++    }
+     if (splitOn(l)) {
+       const e = v3len + EXT * j;
+       out[e + SPLIT_SH] = packSplit(l.split!.sh_color, l.split!.sh);
+@@ -66,22 +73,26 @@ export function encodeEm10ivLooksBin(pack: Pack): Uint8Array {
+ }
+ 
+ /** Open an EM10MOD/LOOKS.BIN (this export, or one from the port's own make_looks_bin.py with values in the shared
+- *  ranges): split back from ext[7]/ext[8],
+- *  then the shared decoder. Record +24 (the E-M10 IV look grain) is not a shared look field and is dropped. */
++ *  ranges): split back from ext[7]/ext[8] and a wide mix from ext[10], then the shared decoder. */
+ export function decodeEm10ivLooksBin(d: Uint8Array, name?: string): Pack {
+   const ver = d.length >= 6 ? d[4] | (d[5] << 8) : 0;
+   const n = d.length >= 26 ? d[24] | (d[25] << 8) : 0, v3len = HDR + REC * n;
+-  if (ver !== 4 || n < 1 || d.length !== v3len + EXT * n) return clearGrain(decodeLooksBin(canonicalHeader(d, n, ver), name));
++  if (ver !== 4 || n < 1 || d.length !== v3len + EXT * n) return decodeLooksBin(canonicalHeader(d, n, ver), name);
+   const c = Uint8Array.from(d);
+   const splits: ([number, number, number, number] | null)[] = [];
++  const wides: (number[] | null)[] = [];
+   for (let j = 0; j < n; j++) {
+     const e = v3len + EXT * j, sh = c[e + SPLIT_SH], hl = c[e + SPLIT_HL];
+     splits.push(sh || hl ? [...unpackSplit(sh), ...unpackSplit(hl)] : null);
+     c[e + SPLIT_SH] = c[e + SPLIT_HL] = 0;
++    const wide = c[e + MIX_SCALE] === 1;
++    wides.push(wide ? Array.from(c.subarray(e + MIX, e + MIX + 6), (b) => ((b << 24) >> 24) * 2) : null);
++    if (wide) c[e + MIX_SCALE] = 0;
+   }
+-  const p = clearGrain(decodeLooksBin(canonicalHeader(c, n, ver), name));
++  const p = decodeLooksBin(canonicalHeader(c, n, ver), name);
+   p.looks.forEach((l, j) => {
+-    const s = splits[j];
++    const s = splits[j], w = wides[j];
++    if (w && l.kind === 'colour') l.matrix = w;
+     if (s && l.kind === 'colour' && (s[1] || s[3])) l.split = { sh_color: s[0], sh: s[1], hl_color: s[2], hl: s[3] };
+   });
+   return p;
+@@ -96,16 +107,15 @@ function canonicalHeader(d: Uint8Array, n: number, ver: number): Uint8Array {
+   new DataView(c.buffer).setUint32(16, crc32(c.subarray(0, 16), c.subarray(20, v3len)), true);
+   return c;
+ }
+-function clearGrain(p: Pack): Pack { for (const l of p.looks) l.grain = 'off'; return p; }
+ 
+ export const em10iv: Target = {
+   id: 'em10iv-caduceus',
+   label: 'Olympus OM-D E-M10 Mark IV (Caduceus port)',
+   status: 'ready',
+   doc: EM10IV_REPO,
+-  note: 'For Caduceus for the E-M10 IV v0.3 (hessius/Caduceus-EM10IV, camera-tested by its author). EM10MOD/LOOKS.BIN: '
++  note: 'For Caduceus for the E-M10 IV v0.5.2 (hessius/Caduceus-EM10IV, camera-tested by its author). EM10MOD/LOOKS.BIN: '
+     + 'the ART Filter slots hold the first 31 looks, in order. Applied: 12-sector hue / lightness / saturation, '
+-    + 'colour mix, base curve (not yet camera-checked), Blacks and Whites, split toning, Glow / Clarity and Halo (with its colour). '
++    + 'colour mix (to +-128, very strong mixes are weakened), per-look noise reduction, base curve (not yet camera-checked), Blacks and Whites, split toning, Glow / Clarity and Halo (with its colour). '
+     + 'Not applied: Highlights / Midtones / Shadows, WB shift, vignette, Art Effects and lens correction. '
+     + 'Grain is chosen on the camera (Grain row); monochrome looks are sent as grey colour looks (yellow filter or flat).',
+   supports(look) {
+diff --git a/webapp/tests/em10iv-target.test.ts b/webapp/tests/em10iv-target.test.ts
+index b2d98b2..18d417c 100644
+--- a/webapp/tests/em10iv-target.test.ts
++++ b/webapp/tests/em10iv-target.test.ts
+@@ -2,7 +2,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { CAMERAS } from '../src/cameras';
+ import { crc32, encodeLooksBin, firmware, setFirmware } from '../src/format';
+-import { blankLook, parsePack, type Look, type Pack } from '../src/pack';
++import { blankLook, parsePack, type Look, type Pack, GRAIN_BYTE } from '../src/pack';
+ import { targetById } from '../src/targets';
+ import { decodeEm10ivLooksBin, em10iv, encodeEm10ivLooksBin } from '../src/targets/em10iv';
+ import libraryJson from '../src/data/packs/standard-1.0.json';
+@@ -75,7 +75,7 @@ describe('E-M10 IV export target', () => {
+     expect(fwCheck(d)).toBe('');
+     expect(dv(d).getUint16(24, true)).toBe(LIB.looks.length);
+     for (let j = 0; j < LIB.looks.length; j++) {
+-      expect(d[64 + 64 * j + 24]).toBe(0);    // record +24 is the look's Grain on this body: never set by the export
++      expect(d[64 + 64 * j + 24]).toBe(GRAIN_BYTE[LIB.looks[j].grain]);    // record +24: the look's Noise Filter
+       expect(d[64 + 64 * j + 45]).toBe(0);    // colour class
+     }
+   });
+@@ -150,7 +150,7 @@ describe('E-M10 IV export target', () => {
+       back.looks.forEach((l, j) => {
+         const want = looks()[j];
+         for (const k of ['hue', 'light', 'sat', 'tone', 'curve', 'matrix', 'effect', 'split'] as const) expect([j, k, l[k]]).toEqual([j, k, want[k]]);
+-        expect(l.grain).toBe('off');
++        expect(l.grain).toBe(want.grain);
+       });
+     }
+     // Re-export of what was opened is byte-identical
+@@ -158,12 +158,29 @@ describe('E-M10 IV export target', () => {
+     expect(Buffer.from(encodeEm10ivLooksBin(decodeEm10ivLooksBin(once))).equals(Buffer.from(once))).toBe(true);
+   });
+ 
+-  it('a pack without split toning is the shared v4 file with record +24 cleared', () => {
++  it('a pack without split toning or a wide mix is the shared v4 file', () => {
+     const ls = looks().map((l) => ({ ...l, split: undefined }));
+     const shared = Uint8Array.from(encodeLooksBin(pack(ls)));
+     const ours = encodeEm10ivLooksBin(pack(ls));
+     expect(ours.length).toBe(shared.length);
+-    for (let j = 0; j < ls.length; j++) shared[64 + 64 * j + 24] = 0;
+     expect(Buffer.from(ours.subarray(20)).equals(Buffer.from(shared.subarray(20)))).toBe(true);
+   });
++
++  it('stores a wide mix halved with matrixScale 1 (ext[10]), reads it back, and keeps narrow mixes unchanged', () => {
++    const swap = { ...blankLook('colour', 'Swap'), matrix: [0, 128, 0, 0, 128, 0] };
++    const narrow = { ...blankLook('colour', 'Narrow'), matrix: [64, -64, 0, 0, 0, 0] };
++    const d = encodeEm10ivLooksBin(pack([swap, narrow]));
++    expect(fwCheck(d)).toBe('');
++    const e = 64 + 64 * 2;
++    expect([...d.subarray(e + 1, e + 7)]).toEqual([0, 64, 0, 0, 64, 0]);
++    expect([d[e + 10], d[e + 16 + 10]]).toEqual([1, 0]);
++    const back = decodeEm10ivLooksBin(d);
++    expect(back.looks.map((l) => l.matrix)).toEqual([swap.matrix, narrow.matrix]);
++    expect(Buffer.from(encodeEm10ivLooksBin(back)).equals(Buffer.from(d))).toBe(true);
++  });
++
++  it('clamps a wide mix to -64..64 in the shared E-P7 file', () => {
++    const d = encodeLooksBin(pack([{ ...blankLook('colour', 'Swap'), matrix: [-128, 128, 0, 0, 128, 0] }]));
++    expect([...d.subarray(128 + 1, 128 + 7)].map((b) => (b << 24) >> 24)).toEqual([-64, 64, 0, 0, 64, 0]);
++  });
+ });
+diff --git a/webapp/tests/lookhw.test.ts b/webapp/tests/lookhw.test.ts
+index de81eab..fa26cb8 100644
+--- a/webapp/tests/lookhw.test.ts
++++ b/webapp/tests/lookhw.test.ts
+@@ -17,7 +17,7 @@ describe('look_hw fields', () => {
+     const b = parseLook({ ...blankLook(), curve: 'bogus', matrix: [0, 0, 0, 0, 0, 0] });
+     expect(b.curve).toBeUndefined();
+     expect(b.matrix).toBeUndefined();
+-    expect(validateLook({ ...look(), matrix: [65, 0, 0, 0, 0, 0] }).some((p) => p.field === 'matrix')).toBe(true);
++    expect(validateLook({ ...look(), matrix: [129, 0, 0, 0, 0, 0] }).some((p) => p.field === 'matrix')).toBe(true);
+   });
+ 
+   it('COLOR slot gets +53 curve, +54..+59 matrix for v0.34; MONO slots and older firmware do not', () => {
