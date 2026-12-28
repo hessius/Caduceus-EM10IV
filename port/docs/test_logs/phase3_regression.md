@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-27T10:10:07.530Z
+**Date:** 2026-12-28T06:52:31.065Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 994d0f14491b2e694d4388e97931931b9fc155a4f3ba72e531dbeb83939cdf2a
-- Build 2 SHA256SUMS hash: 994d0f14491b2e694d4388e97931931b9fc155a4f3ba72e531dbeb83939cdf2a
+- Build 1 SHA256SUMS hash: c8ae22304759e75cda9a1166f333d87c2870647999edd9f4ec382fee0935b7a2
+- Build 2 SHA256SUMS hash: c8ae22304759e75cda9a1166f333d87c2870647999edd9f4ec382fee0935b7a2
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -107,7 +107,7 @@ Generating canonical LOOKS.BIN fixtures...
 - English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
 - Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)
-- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)
+- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key); Refresh look not offered, boot refresh kept: PASS (emulator-only)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
 ## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)
@@ -409,15 +409,15 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 583 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 584 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 633 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 634 edits pass both audits
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 700 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 701 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 923 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 928 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
@@ -481,7 +481,7 @@ sec1 probe: PASS (emulator-only)
 verify_lv_bloom_emu: PASS (emulator-only)
 
 ## Look lists and colour mix limit (feature_art_types, feature_mix_scale)
-verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial and the second strip with type switches off; types selectable in movie) (emulator-only)
+verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial, the second strip and the ART quick menu with type switches off; types selectable in movie) (emulator-only)
 [PASS] base: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix2: fs_apply matches the reference on 8 looks (emulator-only)
@@ -513,7 +513,7 @@ verify_mix_scale_emu: PASS
   [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
   [PASS] calls: all 22 stock routines are called as stock code does it
   [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1f974c0); nothing is written into the image
-  [PASS] sign: the sign is in the shown menu layer while saving (live view: OSD1 at 628,4; menu: OSD1 at 628,4), the color is back afterwards, not in the files; a refused press inverts it; none in playback
+  [PASS] sign: the sign is in the shown menu layer while saving (live view: OSD1 at 628,4; menu: OSD1 at 628,4; playback: OSD1 at 628,4), the color is back afterwards, not in the files; a refused press inverts it
 - **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)
 
 ## Summary
