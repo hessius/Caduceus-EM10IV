@@ -36,9 +36,11 @@
     .equ LV_BDR_TAG_HI6,     0x2C    /* (0xB000 >> 10) */
 .ifdef ENABLE_LENS_CORR
     .equ LV_SIGN_BIT,        0x80    /* the lens-correction sign is on (feature_lens_corr) */
+    .equ LV_SIGN_ONLY,       0xB087
+.endif
+.ifdef ENABLE_PRO_CAPTURE
     .equ LV_PC_BIT,          0x200   /* the Pro Capture arrows are on (feature_pro_capture) */
     .equ LV_SIGN_BASE,       0xB080  /* base tag for LV signs without border (lvl 5..7) */
-    .equ LV_SIGN_ONLY,       0xB087
 .endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
     .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */

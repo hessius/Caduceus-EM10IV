@@ -90,6 +90,7 @@ def main() -> int:
          "feature_screenshot"),
         ("v2 v0.5.2 defaults + lens_corr + screenshot + small_target", "v2", "full-ux", V052 + ["lens_corr", "screenshot", "small_target"],
          "feature_small_target"),
+        ("v2 v0.5.2 defaults + small_target + pro_capture, without lens_corr", "v2", "full-ux", V052 + ["small_target", "pro_capture"], "feature_pro_capture"),
         ("v2 v0.5.2 experimental + small_target + pro_capture + menu_a2", "v2", "full-ux",
          V052 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "play_name", "lens_corr", "screenshot",
                  "small_target", "pro_capture", "menu_a2"], "feature_pro_capture"),
