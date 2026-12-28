@@ -2847,8 +2847,8 @@ async function testPanapring() {
 
 // v0.5.2_probe_looks.md: every look slot listed in the quick menu (--art-types); colour mix kept inside the hardware range (--mix-scale)
 async function testLookLists() {
-  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale)');
-  for (const v of ['verify_art_types_emu', 'verify_mix_scale_emu']) {
+  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale, feature_look_hms)');
+  for (const v of ['verify_art_types_emu', 'verify_mix_scale_emu', 'verify_look_hms_emu']) {
     const r = runCmd('node', [`port/scripts/emu_harness/${v}.mjs`], { timeout: 900000 });
     if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
     log(r.stdout.trim());
