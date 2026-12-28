@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../../..');
 const { omEmu } = await import('./om_emu.mjs');
 const { openSession } = await import('./e140_session.mjs');
-const EDITS = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.8.0/edits.json');
+const EDITS = process.env.E140_EDITS || path.join(ROOT, 'port/releases/v0.9.0/edits.json');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-procap-'));
 const BADGE = 0xa27948fc, MODE = 0x6223ded0, CONT = 0x6223d97d, TAKE = 0x62234e80;
 const edits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
