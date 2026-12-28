@@ -31,7 +31,7 @@
 - The Video quick menu shows initials instead of tiles.
 - Highlights, Midtones and Shadows in a look are not applied (planned for 0.5.3).
 - ART and Video have no Super Control Panel.
-- The per-look Noise Filter in EXIF and spot metering at the AF target, earlier planned for 0.5.2, are not included.
+- The EXIF Noise Filter tag shows the look's own Noise Filter (e.g. a look with `Nf-1` reads Low; `camera-tested` on test17 photos). Spot metering at the AF target, earlier planned for 0.5.2, is not included.
 
 ## v0.5.1 — 9-hour video, Noise Filter per look, hidden settings, sound and mono fixes
 
