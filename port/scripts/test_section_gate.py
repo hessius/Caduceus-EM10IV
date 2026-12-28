@@ -6,7 +6,8 @@
    same instructions in order; a conditional branch may be inverted around a `jmp` to the same target;
    the path ends by jumping to the instruction after the displaced bytes (unless the stock sequence ends
    in an unconditional transfer). So a CLOSED gate runs exactly the stock instructions.
-3. Every gate, assembled in both layouts, starts `btst 1,(0xa272e475); beq <stock path>; jmp <target>` and
+3. Every gate, assembled in both layouts, starts `btst 1,(<gate word>); beq <stock path>; jmp <target>`
+   (gate word: READY 0xa272e471 in v2, COPIED 0xa272e475 in legacy/frozen) and
    its stock path assembles to the template path.
 4. Negative tests: ungated later-section hook (audit), transitive reach into a later section (reach audit),
    gate pool exhaustion, template/stock mismatch, relocation-window stale edit.
@@ -83,13 +84,15 @@ def main() -> int:
         n = sw[len(want)][0] - site
         assert [x for _a, x in stock] == want, (name, stock, want)
         check_equivalent(site, n, stock, path_insns(path_asm))
-        # 3. gate encoding in a pool, both layouts produce the same per-gate body
-        gbody, gsyms = G._symbolize(f"    btst 1,({G.COPIED_HI:#x})\n    beq 9f\n    jmp 0x61225000\n9:\n {path_asm}\n")
-        gblob, _ = B.assemble_asm(f".am33_2\n.text\n.global _start\n_start:\n{gbody}", 0x6055B690, gsyms, audit=True)
-        assert gblob[:7] == bytes.fromhex("fe0275e472a201"), name
-        g = sorted(G._sweep(B.OBJDUMP, gblob, 0x6055B690).items())
-        assert g[1][1][0] == "beq" and g[2][1][0] == "jmp" and _tgt(g[2][1][1]) == 0x61225000, (name, g[:3])
-        assert _tgt(g[1][1][1]) == g[3][0], (name, "beq must skip exactly the far jmp")
+        # 3. gate encoding in a pool, both gate words produce the same per-gate body
+        for layout in ("legacy", "v2"):
+            gbody, gsyms = G._symbolize(
+                f"    btst 1,({G.gate_word(layout):#x})\n    beq 9f\n    jmp 0x61225000\n9:\n {path_asm}\n")
+            gblob, _ = B.assemble_asm(f".am33_2\n.text\n.global _start\n_start:\n{gbody}", 0x6055B690, gsyms, audit=True)
+            assert gblob[:7] == G.gate_prefix(layout), name
+            g = sorted(G._sweep(B.OBJDUMP, gblob, 0x6055B690).items())
+            assert g[1][1][0] == "beq" and g[2][1][0] == "jmp" and _tgt(g[2][1][1]) == 0x61225000, (name, g[:3])
+            assert _tgt(g[1][1][1]) == g[3][0], (name, "beq must skip exactly the far jmp")
         n_ok += 1
     print(f"[PASS] {n_ok} gate templates: stock bytes match firmware, closed path == stock control flow")
 
@@ -135,6 +138,11 @@ def main() -> int:
     # 4e. gated hook placed in v2 lands in Sec 2 and the site jumps to it
     out, _allow, rep = G.apply([dict(hook), blob], B.assemble_asm, have_ext=True, objdump=B.OBJDUMP, layout="v2")
     assert rep and not G.loads_later(G.section_of(rep[0]["gate"]), 2), rep
+    for layout, prefix in (("v2", "fe0271e472a201"), ("legacy", "fe0275e472a201"),
+                           (G.LAYOUT_FROZEN, "fe0275e472a201")):
+        o, _a2, r2 = G.apply([dict(hook), blob], B.assemble_asm, have_ext=True, objdump=B.OBJDUMP, layout=layout)
+        gate = next(e for e in o if int(e["addr"], 16) == r2[0]["gate"])
+        assert gate["new"].startswith(prefix), (layout, gate["new"][:14])
     # 4g. both-orders rule: a Sec 2 site may use gates only in Sec 1/2, never Sec 7 (loaded after Sec 6 in 1..9)
     for site_sec in (2, 3, 4, 5, 6):
         assert G.loads_later(7, site_sec) and not G.loads_later(1, site_sec), site_sec

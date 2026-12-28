@@ -94,6 +94,23 @@ osd_str_hook:
 /* osd_str_resolve(d0 = str_id) -> a0 = wchar* or 0 for stock fallback */
 osd_str_resolve:
     mov     d0, d2                   /* d2 = str_id */
+.if ENABLE_PLAY_NAME
+    /* feature_play_name: 0x7ff2 -> the shown look name in its block (P+44 -> block+40), else stock */
+    cmp     PN_STRID, d2
+    bne     .Lpn_done
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lres_null
+    mov     (44, a0), a0
+    cmp     0, a0
+    beq     .Lres_null
+    add     40, a0
+    movhu   (a0), d0
+    cmp     0, d0
+    beq     .Lres_null
+    ret     [d2, d3, a2, a3], 24
+.Lpn_done:
+.endif
     /* 1a-pre. Custom Halo Color IDs (0x7f00..0x7f05) active even without LOOKS.BIN */
     mov     ux_custom_str_tbl, a0
 .Lcust_loop:
@@ -105,6 +122,19 @@ osd_str_resolve:
     add     4, a0
     bra     .Lcust_loop
 .Lcust_xstr:
+.if ENABLE_BF_XSTR
+    mov     d2, d0                  /* Button Function action labels; works without LOOKS.BIN */
+    mov     BF_XSTR_FIRST, d1
+    sub     d1, d0
+    cmp     BF_XSTR_CNT, d0
+    bcc     .Lbf_xstr_done          /* unsigned: id outside the range */
+    asl2    d0
+    mov     E140_BF_XSTR_PTRS, a0
+    add     d0, a0
+    mov     (a0), a0                /* never 0: the array is dense */
+    ret     [d2, d3, a2, a3], 24
+.Lbf_xstr_done:
+.endif
 .if ENABLE_EXT_SB
     mov     d2, d0
     mov     SB_XSTR_FIRST, d1

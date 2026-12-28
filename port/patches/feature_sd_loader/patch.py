@@ -43,6 +43,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_BOOT_DIAG": enable_diag,
         "ENABLE_CRASH_LOG": enable_crash,
         "E140_CL_FIRST": "0x61228c00",
+        "ENABLE_SELFTEST": int("feature_selftest" in selected),
+        "E140_ST_RUN": helpers.get("symbols", {}).get("st_run", "0"),
+        "ENABLE_BOOT_REFRESH": int("feature_boot_refresh" in selected),
+        "E140_BL_DONE": helpers.get("symbols", {}).get("bl_done", "0"),
     }
     # First get symbol offset of strings_start so opcode audit only inspects instructions
     _, pre_syms = assemble_asm(s_path.read_text(), cave_at, syms, audit=False)

@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const EDITS = path.resolve(process.argv[2] || path.join(ROOT, 'tmp/sp_full.json'));
 const EARLY = process.argv[3] === 'early';
 const CARD = path.join(ROOT, 'tmp/e140_space_probe_card.bin');

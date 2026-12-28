@@ -5,7 +5,7 @@ Pattern of feature_sharp_off (camera-tested hook): the stills capture snapshot g
 The row (Look / Off / Low / Std / Camera) is built by feature_art_ux when this module is selected. Its storage is
 sid 879, the dropped Add Effect of an ART, re-pointed from key 0xF5E1 idx 7 to 0xF5F1 idx 12 (no stock reader of idx 12).
 Its validator (record 546, [0,2,4,3,6,7]) is pointed at the stock 5-value list [0..4]. "Look" = look record +24 (the
-shared v3 look format's NR byte). EXIF NoiseFilter keeps the camera-wide setting. See port/docs/v0.5.1_noise_filter.md.
+shared v3 look format's NR byte). The EXIF NoiseFilter tag follows capture+24028. See port/docs/v0.5.1_noise_filter.md.
 """
 from __future__ import annotations
 

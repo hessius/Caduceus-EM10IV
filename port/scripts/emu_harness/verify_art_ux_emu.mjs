@@ -32,7 +32,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession, firstAppEvent } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS = process.env.E140_EDITS || tp('caduceus_both_full_ux.json');
 if (!fs.existsSync(EDITS)) {
@@ -198,6 +198,7 @@ console.log('=== verify_art_ux_emu ===');
   const s = await openSession({ model: 'E140', patch: [EDITS], card: CARD, say: () => {} });
   try {
     s.step('wait:800');
+    firstAppEvent(s);
 
     // 1. Check Sec 6 extension & sentinel
     const r6 = s.input({ type: 'debug', op: 'call', fn: 0x60045794, regs: { d0: 6 } });
@@ -631,6 +632,7 @@ console.log('=== verify_art_ux_emu ===');
   const s = await openSession({ model: 'E140', patch: [EDITS], card: BASE_CARD, say: () => {} });
   try {
     s.step('wait:800');
+    firstAppEvent(s);
     assert.equal(getOsdStr(s, 0x0044).text, 'Soft Focus');
     assert.equal(getOsdStr(s, 0x0040).text, 'Grainy Film');
     assert.equal(getOsdStr(s, 0x0249).text, 'Color Filter');

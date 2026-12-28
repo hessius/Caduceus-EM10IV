@@ -45,8 +45,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_halation with feature_art_ux requires ux_hl_should_run, ux_hl_weight & ux_glow_lv")
     # #113: live-view Bloom preview (stills LV, type 0x0030), ART-UX builds only (the
     # shipping config; the non-UX + halation_cpu layout has no room for it in the
-    # Section 7 tail). Build-config switch: cfg["features"]["lv_bloom"] (default on).
-    enable_lv_bloom = int(enable_ux and bool(cfg.get("features", {}).get("lv_bloom", True)))
+    # Section 7 tail). Build option: marker module feature_lv_bloom (#166). Recipes from before the option always had
+    # the preview, so the frozen-layout rebuild keeps it.
+    enable_lv_bloom = int(enable_ux and ("feature_lv_bloom" in selected or helpers.get("layout") == "legacy-frozen"))
 
     src = (Path(__file__).resolve().parent / "halation.s").read_text()
     syms = {

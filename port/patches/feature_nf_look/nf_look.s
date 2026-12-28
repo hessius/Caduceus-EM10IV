@@ -14,8 +14,8 @@
  *     2 Low    -> -1
  *     3 Std    ->  0
  *     4 Camera -> stock value
- * Not hooked: the EXIF NoiseFilter tag (reads the prop at 0x6029c08a) and the RAW develop
- * path 0x60c64f8e: both keep the camera-wide setting.
+ * The EXIF NoiseFilter tag follows: cap_exif_setup copies capture+24028 into it (0x6030fe44,
+ * emulator-only). Not hooked: the RAW develop path 0x60c64f8e, which keeps the camera-wide setting.
  *
  * Registers: the stock site needs d0 (value) and d3 (capture ptr, callee-saved by all
  * calls); resolve_look saves d2,d3,a2,a3. Locals (32: look byte, 36: stock value) sit above

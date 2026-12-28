@@ -205,5 +205,11 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 
 ## 12. v0.5.1 items not checked on a camera
 - Shipped as `emulator-only`: recordings past 30:00 and the shown time past 1:59:18 (#143), `_` in Edit Filename (#42), Noise Filter per look (#146), the hidden settings Focus Ring, Lens Info Settings, EV Step and Peaking page (#145). Open rows: [v0.5.1_camera_checklist.md](v0.5.1_camera_checklist.md).
-- Opt-in and never run on a camera: Panasonic/Leica aperture ring (`--panapring`, #127). Feedback wanted; on by default planned for a later version.
+- Panasonic/Leica aperture ring (`--panapring`, #127): on by default from v0.5.2. `camera-tested` only with the DJI 15 mm (contributor reports on #127); other lenses are untested. Opt out with `--no-panapring`.
 - The EXIF Noise Filter tag shows the camera-wide setting, not the per-look value (0.5.2).
+
+## 13. Jittery live view in ART with Glow = Bloom (#166)
+- **Symptom (`camera-tested`, reporter, v0.5.1):** live view shakes with Glow Bloom or Bloom+; calm during half-press; fine through Color Creator.
+- **Likely cause (`analysis/guess`):** the stock Soft Focus pass runs at the slot's 60 fps; stock limits it to 30.
+- **Fix (`emulator-only`):** Bloom preview at 30 fps, option `--lv-bloom` / `--no-lv-bloom`. Waiting for the camera check: [lv_bloom_jitter.md](lv_bloom_jitter.md).
+- **Workaround now:** Glow Off in the Art menu while framing (the photo then has no glow either).

@@ -13,9 +13,9 @@ OM-3 and E-M1 II ports. Looks and `pk1_` share codes stay portable.
 
 1. Open the live **[Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/)**.
 2. Pick/tweak looks, or paste a share code.
-3. Export `LOOKS.BIN`. Until the E-M10 IV target lands upstream, choose the **E-P7** target.
-4. Copy it to `EM10MOD/LOOKS.BIN` on the card (create `EM10MOD/` at the card root if needed). The E-P7 export
-   is byte-identical; only the folder name changes (`EP7MOD/` → `EM10MOD/`).
+3. Export `LOOKS.BIN` with the **E-M10 IV** target (upstream ep7#96/#111, merged 2026-12). Per-look grain is not
+   exported (written as 0), and black-and-white export is not yet tried on the camera.
+4. Copy it to `EM10MOD/LOOKS.BIN` on the card (create `EM10MOD/` at the card root if needed).
 5. Reboot the camera (looks auto-load on boot).
 
 The build includes a 32-look starter pack (`Portra 400`, `Ektar 100`, `Gold 200` and more) in
@@ -33,7 +33,7 @@ emulator-verified. Color Creator exposes up to 30 look positions via its Hue whe
 | Blacks / Whites tone | ✅ | 256-entry u16 tone LUT remap |
 | v4 colour matrix (6 values) | ✅ | `N = L * M` on the stock CCM |
 | Base curve (`v4` +0) | ✅ | since v0.3.0 |
-| Highlights / Midtones / Shadows | ✅ | since v0.3.0 |
+| Highlights / Midtones / Shadows | ❌ | read and kept in the file, but not applied (`analysis/guess`, from the code; earlier docs said applied since v0.3.0). Blacks / Whites and the base curve set the tone |
 | Split tone (shadow and highlight tint) | ✅ | since v0.3.0 |
 | Grain, halation, glow, clarity | ✅ | Art menu only, photos only |
 | Vignette, stock art effect | ❌ | not implemented on this port |

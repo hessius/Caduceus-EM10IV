@@ -34,6 +34,10 @@
     .equ P_LV_BDR_TAG,       250     /* u16 in P block (bytes 48..248 used by ring/scp) */
     .equ LV_BDR_TAG_PREFIX,  0xB000
     .equ LV_BDR_TAG_HI6,     0x2C    /* (0xB000 >> 10) */
+.ifdef ENABLE_LENS_CORR
+    .equ LV_SIGN_BIT,        0x80    /* the lens-correction sign is on (feature_lens_corr) */
+    .equ LV_SIGN_ONLY,       0xB087
+.endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
     .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */
     .equ LV_PAL_BAND_BLACK,  0x2B    /* 80% translucent black */
@@ -548,6 +552,9 @@ lv_bdr_build:
     clr   d0
     movhu d0, (1820, a3)             /* default Topic 39 +260 = 0 (Off) */
     mov   d0, (4, sp)
+.ifdef ENABLE_LENS_CORR
+    mov   d0, (8, sp)                /* 1 = a live view screen: the lens-correction sign may show without a border */
+.endif
 
     /* 1. Stills / Photo mode ONLY (reject Movie & S&Q) */
     mov   (1400, a3), d0             /* *(obj + 1392 + 8) == 0 */
@@ -605,6 +612,10 @@ lv_bdr_build:
     bra   .Llv_bail
 
 .Llv_scr_ok:
+.ifdef ENABLE_LENS_CORR
+    mov   1, d0
+    mov   d0, (8, sp)
+.endif
     /* 3. LOOKS.BIN loaded + active ART look ONLY (excludes CC pm==9 & unassigned) */
     call  E140_RESOLVE_LOOK, [d2, d3, a2, a3], 32
     cmp   0, a0
@@ -690,6 +701,13 @@ lv_bdr_build:
     mov   LV_BDR_TAG_HI6, d0
     asl   10, d0
     or    d0, d2
+.ifdef ENABLE_LENS_CORR
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   6f
+    or    LV_SIGN_BIT, d2
+6:
+.endif
     movhu d2, (1820, a3)
     movhu d2, (P_LV_BDR_TAG, a2)
     ret   [d2, d3, a2, a3], 40
@@ -703,6 +721,17 @@ lv_bdr_build:
     clr   d0
     movhu d0, (P_LV_BDR_TAG, a2)
 9:
+.ifdef ENABLE_LENS_CORR
+    mov   (8, sp), d0
+    cmp   0, d0
+    beq   7f
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   7f
+    mov   LV_SIGN_ONLY, d0           /* level 7 = no border */
+    movhu d0, (1820, a3)
+7:
+.endif
     ret   [d2, d3, a2, a3], 40
 
 /* Hook 2 @ 0x60d9a1b6 (7 B): Widget 29 updater. Caller saves [d2, a2, a3] ONLY (NOT d3!).
@@ -740,6 +769,14 @@ lv_bdr_draw:
     bne   .Ldraw_stock
     mov   a3, a0                     /* a0 = gc */
     call  lv_bdr_paint, [d2, d3, a2, a3], 48
+.ifdef ENABLE_LENS_CORR
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   1f
+    mov   a3, a0
+    call  lc_sign_paint, [d2, d3, a2, a3], 36
+1:
+.endif
     ret   [d2, d3, a2, a3], 40
 .Ldraw_stock:
     mov   (a1), d0

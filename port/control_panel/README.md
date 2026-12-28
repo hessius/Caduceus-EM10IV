@@ -1,3 +1,5 @@
+> **Superseded (2026-12):** this target was merged upstream as cakelesscoder/caduceus-ep7#96 and #111. Kept for history; use the upstream panel.
+
 # Control Panel integration — E-M10 IV (`E140`)
 
 > **Validated** against upstream `1bda928` (v0.36.1): patch applies cleanly, E-M10 IV target tests 3/3,

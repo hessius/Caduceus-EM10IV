@@ -90,13 +90,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.2/edits.json --dist dist/v0.5.2
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.1/`.
+Your files are now in `dist/v0.5.2/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -108,7 +108,7 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.2/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
@@ -156,8 +156,8 @@ colours, for a cleaner JPEG.
 - **EXIF tags:** every still taken with an active look records the look's name in `ImageDescription` and
   `Caduceus <name>` in `UserComment` on both JPEG and ORF files.
 - **Change the looks:** make your own in the
-  [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the same file works
-  here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
+  [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-M10 IV** (it writes
+  `EM10MOD/LOOKS.BIN`; per-look grain is not exported), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera. More in the
   [looks guide](docs/LOOKS.md).
 
 ## Going back to normal

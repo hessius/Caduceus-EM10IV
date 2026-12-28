@@ -22,6 +22,12 @@ Upstream Credits & Acknowledgments:
   chroma gains; firmware/src/xblock.s and research/NOTES.md).
 - tadejs/caduceus-om5 (Apache-2.0):
   5-step hardware safety ladder methodology.
+- fenykl by Josef Gajdusek (MIT, Copyright (c) 2026 Josef Gajdusek; licence text in
+  port/patches/feature_screenshot/LICENSE.fenykl):
+  method of the Screenshot button (sdk/lib/shot.c, shot_pix.c): reading and putting
+  together the display's layers, borrowing picture memory, the PNG file.
+- yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):
+  idea of the Screenshot button function and of the second picture layer in its own window.
 
 "Olympus", "OM-D", "PEN", "OM SYSTEM" and film names are trademarks of their
 respective owners. Not affiliated with OM Digital Solutions, Fujifilm, or Kodak.

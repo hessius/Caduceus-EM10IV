@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const EDITS = path.resolve(process.env.E140_EDITS);
 const HAS_BORDER = (JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules || []).includes('feature_border');
 const OUT = tp('e140_sidebar_draw.json');

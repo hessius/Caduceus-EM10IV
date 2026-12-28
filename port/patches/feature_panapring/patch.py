@@ -66,14 +66,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             syms=syms,
             audit=False,
         )
-        av_at = reloc.allocate("feature_panapring_av", len(sized_secs[".text_av"]))
+        # v0.5.2-test15: the Section 6 window is full (the mix-scale clamp grew core), so the AV code goes to the
+        # Section 1 extension when there is one (Sec 1 is copied first; .text_av calls only Sec 1/2 code)
+        av_alloc = helpers.get("reloc1") or reloc
+        av_at = av_alloc.allocate("feature_panapring_av", len(sized_secs[".text_av"]))
         secs, out = assemble_multi_asm(
             src,
             regions={".text": (sec1_at, SEC1_LIMIT), ".text_av": (av_at, av_at + len(sized_secs[".text_av"]) + 32)},
             syms=syms,
             audit=True,
         )
-        if len(secs[".text_av"]) != reloc.placements[-1].size:
+        if len(secs[".text_av"]) != av_alloc.placements[-1].size:
             raise RuntimeError(
                 f"feature_panapring: .text_av size changed after relocation ({len(secs['.text_av'])} != {reloc.placements[-1].size})"
             )
