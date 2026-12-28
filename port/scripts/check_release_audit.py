@@ -29,6 +29,7 @@ def main() -> int:
     V052 = ["sharp_off", "ir_swap", "video_rot", "xpan", "movie_log", "movie_rate", "movie_still_fx", "border", "exif_name", "rec_limit",
             "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "del_yes", "movie_s2", "sec1_ext",
             "btn_fn", "selftest", "lv_bloom", "crash_log", "panapring"]
+    V053 = V052 + ["look_hms"]
     cases = [
         ("legacy xpan", "legacy", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
         ("v2 xpan", "v2", "full-ux", ["sharp_off", "xpan", "video_rot"], "feature_aspect_pano"),
@@ -88,6 +89,7 @@ def main() -> int:
         ("v2 v0.5.2 experimental + lens_corr + screenshot", "v2", "full-ux",
          V052 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "look_hms", "play_name", "lens_corr", "screenshot"],
          "feature_screenshot"),
+        ("v2 v0.5.3 defaults + lens_corr + screenshot", "v2", "full-ux", V053 + ["lens_corr", "screenshot"], "feature_look_hms"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0

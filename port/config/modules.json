@@ -922,7 +922,7 @@
       "description": "#46 experiment (--myset-recall, opt-in): stock MYSET_1..4 recall values in the Button Function pickers, guarded so an unregistered slot does nothing. Marker module; the code is in feature_btn_fn (port/docs/v0.5.2_mysets.md)."
     },
     "feature_mix_scale": {"kind": "feature", "depends_on": ["feature_caduceus"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "#35 (--mix-scale, opt-in): wide colour mix via LOOKS.BIN ext[10]. Marker module; code is in feature_caduceus (port/docs/v0.5.2_mix_range.md)."},
-    "feature_look_hms": {"kind": "feature", "depends_on": ["feature_caduceus", "feature_sec1_ext"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--look-hms (opt-in): per-look Highlights/Midtones/Shadows (LOOKS.BIN +35..37) through the stock tone bend. Marker module; code is in feature_caduceus/look_hms.s (port/docs/look_hms.md)."},
+    "feature_look_hms": {"kind": "feature", "depends_on": ["feature_caduceus", "feature_sec1_ext"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--look-hms (release default from v0.5.3): per-look Highlights/Midtones/Shadows (LOOKS.BIN +35..37) through the stock tone bend. Marker module; code is in feature_caduceus/look_hms.s (port/docs/look_hms.md)."},
     "feature_mix_scale2": {"kind": "feature", "depends_on": ["feature_mix_scale"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "PROBE ONLY (--mix-scale2): matrixScale 2 and coefficient limit 32767. Marker module; needs feature_mix_scale."},
     "feature_myset_menu": {
       "kind": "feature",

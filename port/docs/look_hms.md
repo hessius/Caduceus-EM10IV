@@ -1,6 +1,6 @@
 # Per-look Highlights, Midtones and Shadows (`--look-hms`)
 
-**Status (2026-12-28):** implemented, opt-in, OFF by default, `emulator-only`. Needs a camera test.
+**Status (2026-12-28):** implemented, `emulator-only`. On by default in release builds from v0.5.3 (Jesper's decision); `--no-look-hms` leaves it out. Needs a camera test.
 
 ## Before
 `LOOKS.BIN` record bytes +35 Highlights, +36 Midtones, +37 Shadows (s8, -7..7) were stored but no code read them. Only
@@ -24,7 +24,8 @@ Blacks +33 and Whites +34 changed the tone LUT. The camera's own Highlight/Shado
   Python model of the same control (`refs/caduceus-ep7/tools/ep7_tone_model.py`), plus Blacks/Whites.
 - `check_release_audit.py` passes with every v0.5.2 option and this one selected.
 - Option off: every module of the test17 recipe builds to the committed bytes, except the later `--art-types` fix.
-- Not run: the full regression suite, and any build with this option on a camera.
+- Full regression (42 tests) passed with the option merged into the final v0.5.2 code, while it was still off by default.
+- Not run: any build with this option on a camera.
 
 ## What changes for existing packs
 Looks that already carry H/M/S values will look different with the option on. Most looks in `make_starter_looks.py` do.
@@ -37,4 +38,4 @@ Values beyond +-7 are clamped.
 4. Live view must stay smooth when switching looks and turning the dials.
 
 ## Next steps
-Merge into the v0.5.x branch, add `--look-hms` to the test build, camera-test, then decide on default-on and update `docs/LOOKS.md`.
+Camera-test in v0.5.3-test1, then relabel it here and in `docs/LOOKS.md`.

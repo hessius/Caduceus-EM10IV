@@ -2247,6 +2247,7 @@ async function testEntrypointMatrix() {
     for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring', 'feature_lv_bloom']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.2)`);
     }
+    assert.ok(relSpec.modules.includes('feature_look_hms'), '--release must include feature_look_hms by default (v0.5.3)');
     for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
