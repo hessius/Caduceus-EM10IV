@@ -47,7 +47,6 @@ ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 
            0x7C04: ("feature_caduceus", 796),        # previous look; 796 = "Back"
            0x7C05: ("feature_ir_swap", 1063),         # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
            0x7C0A: ("feature_scp_toggle", 807),       # open / close the SCP (the SCP key's events); 807 = "SCP"
-           0x7C0B: ("feature_boot_refresh", 796),     # TEST: post the boot refresh event again; 796 = "Back"
            0x7C0C: ("feature_selftest", 796),         # run the self-test again (every CA state)
            0x7C0D: ("feature_myset_recall", 2122)}    # recall the next saved MySet; 2122 = "Next"
 # Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as

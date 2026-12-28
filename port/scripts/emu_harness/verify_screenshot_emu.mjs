@@ -366,9 +366,21 @@ const CASES = {
     const lv = run('live_view', 2, false); o.do('menu', 'wait:2500'); const menu = run('menu', 3, true);
     assert.equal(o.files().length, 3, 'the refused press made no file');
     o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
-    { const q = o.press('rec', 'playback'); assert.deepEqual([q.written, q.lent, q.sign.n, q.inv], [4, 0, 0, 0], 'playback: no sign'); }
+    /* playback: drawn into the shown layer, taken out of each line of the file as it is read (straight from the display) */
+    let pb;
+    { const before = o.shot('playback_before'); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
+      for (let i = 0; i < 4000 && o.st().busy; i++) { const q = o.st(); if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); } o.do('wait:5'); }
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent, q.sign.n], [0, 4, 0, 0, 0], 'playback: saved, no buffer left with the sign');
+      assert.ok(place && place.sign.layer >= 3, 'playback: the sign was drawn in a menu layer');
+      const ink = place.sign.ink >> 8, ground = place.sign.ink & 255, was = place.sign.was & 255;
+      const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
+      assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `playback: letters and ground in the layer`);
+      assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, 'playback: the one color is back');
+      assert.equal(diff(before, o.shot('playback_after')), 0, 'playback: the screen is as before afterwards');
+      same(o.file(3), before, 'playback: the file has no sign');
+      pb = `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][place.sign.layer]} at ${place.sign.x},${place.sign.y}`; }
     o.close();
-    return `the sign is in the shown menu layer while saving (live view: ${lv}; menu: ${menu}), the color is back afterwards, not in the files; a refused press inverts it; none in playback`;
+    return `the sign is in the shown menu layer while saving (live view: ${lv}; menu: ${menu}; playback: ${pb}), the color is back afterwards, not in the files; a refused press inverts it`;
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

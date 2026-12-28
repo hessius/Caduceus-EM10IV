@@ -18,6 +18,16 @@ as `~name [ep7-lead]` (leads only, never proof — Rules 6–7). Promote newly v
 8. **SD loader must fail safe:** validate existence, magic, version, bounds, checksum; anything missing/corrupt → silent 100% stock behaviour.
 9. **Label every claim** `camera-tested` (seen on a real E-M10 IV) / `emulator-only` / `analysis/guess`. Never present emulator or static results as camera results — static reading has repeatedly produced builds that failed on camera.
 
+## Contributors (anyone who isn't `hessius`)
+
+If the person you work for is not the maintainer (check `gh api user --jq .login`), read `CONTRIBUTING.md` and follow it. In short:
+
+- Branch `<their-username>/<topic>` from `main`, one feature or fix per PR, open it as a draft, fill in the PR template. Never merge, release, tag, or push to someone else's branch.
+- New behaviour is off by default. Leave version numbers, `port/releases/`, README, installer files and regenerated test logs out of the PR. This overrides the "committed recipe" rule in the release ops doc: keep your test recipes local.
+- `camera-tested` needs **their** report of what they saw on a camera. Ask them; never infer it from a build, a test run or an earlier version of the code.
+- They may be new to Git and open source: explain what you are about to do in plain words, and ask before anything that is hard to undo (flashing, force-push, deleting).
+- Changes to `.github/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `.gitignore` or `check_repo_guard.py` go in their own PR.
+
 ## MN10300 gotchas
 
 - `call f,[regs],N` writes the return address at `(0,sp)` and **overwrites MDR**.

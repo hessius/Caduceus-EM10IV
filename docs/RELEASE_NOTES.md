@@ -1,19 +1,37 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
-## v0.5.2 (unreleased)
+## v0.5.2 — Assignable Delete and SCP buttons, button actions, MySets, Screenshot
 
-### New, on by default
-- **Panasonic/Leica lens aperture ring (#127, by jbierling):** the ring on these lenses sets the aperture in A and M
-  modes. Contributors reported it working with the DJI 15 mm (`camera-tested`, reported on #127); **other lenses are untested**.
-  `--no-panapring` (installer: answer **n**) leaves it out. v0.5.0 and v0.5.1 recipes still install exactly as before.
-- **Delete asks with Yes selected (#155):** deleting a single picture opens the confirmation with **Yes** highlighted, so
-  one OK erases it. All Erase, Format and the reset prompts still start on **No**. Status: `emulator-only`
-  (1 byte in place; `--no-del-yes` leaves it out).
-- **Shutter button starts and stops video (#156):** in **Video mode** the shutter button now always starts and stops
-  recording. **The REC button then does nothing in Video mode** (only one trigger can be registered). In P/A/S/M the REC
-  button records as before. Half-press focus is expected to be unchanged. Status: `emulator-only` (the emulator cannot
-  record video; 3 x 2 bytes in place; `--no-movie-s2` leaves it out). Please test: shutter starts, shutter stops,
-  half-press AF before and during recording.
+> **Status:** features were camera-tested on test builds up to 2026-12-28 (`port/docs/v0.5.2_camera_checklist.md`).
+> The faster screenshot save is `emulator-only`; the Screenshot sign in playback and the full ART quick menu are `camera-tested` (test18).
+> Full notes: `port/docs/v0.5.2_release_notes.md`.
+
+### New (`camera-tested` unless said otherwise)
+- **Delete and SCP buttons** are assignable (#158, #159).
+- **Button actions:** Border, Log, Next Look, Prev Look, IR Swap, Next MySet, Toggle SCP, Lens Corr., Screenshot,
+  Self-test now. Lens Corr. and Screenshot by jbierling (PR #167).
+- **Screenshot** to `SHOTnnnn.PNG` in the card root, with a SAVING sign, also in playback (`camera-tested`).
+- **MySets** C1..C4 in Shooting Menu 1; recall keeps the button functions and an empty preset does nothing.
+  **Saving overwrites the camera's stored C1..C4.**
+- **AE bracketing** in P/A/S/M; **ISO-Auto Default = LOW** (set it back to 200 before flashing stock).
+- **Shutter in Video** option (default Stock): the shutter starts and stops recording, half-press focuses.
+- **Delete asks with Yes selected** (#155).
+- **Panasonic/Leica aperture ring** (#127, by jbierling) is on by default (DJI 15 mm; other lenses untested).
+- **Looks:** slow motion and time-lapse movie (#161), look name in playback, recipe in the photo comment, wide colour
+  mix, every look in the ART quick menu (`camera-tested`).
+- **Boot self-test** (`EM10MOD/SELFTEST.TXT`).
+
+### Fixed
+- A saved look with vignetting no longer shows dark corners at start-up.
+- Live view Bloom no longer shakes.
+
+### Known limits
+- Screenshots are not saved in DCIM yet (planned for 0.5.3); going into the menu or playback before SAVING disappears cancels the shot;
+  Screenshot is not offered on Delete and SCP.
+- The Video quick menu shows initials instead of tiles.
+- Highlights, Midtones and Shadows in a look are not applied (planned for 0.5.3).
+- ART and Video have no Super Control Panel.
+- The EXIF Noise Filter tag shows the look's own Noise Filter (e.g. a look with `Nf-1` reads Low; `camera-tested` on test17 photos). Spot metering at the AF target, earlier planned for 0.5.2, is not included.
 
 ## v0.5.1 — 9-hour video, Noise Filter per look, hidden settings, sound and mono fixes
 
@@ -61,7 +79,8 @@
   same bytes (`port/scripts/test_no_numpy.py`, random data). An existing `.venv` is still used.
 
 ### Known limits, planned for later
-- Time-lapse movie mode doesn't offer the film looks, as in stock (#161).
+- ~~Time-lapse movie mode doesn't offer the film looks, as in stock (#161).~~ Correction (2026-12-28): time-lapse movie with a
+  look works (`camera-tested` by Jesper); the earlier report came from a mixed-up mode. #161 is closed.
 - The EXIF Noise Filter tag doesn't show the per-look value yet, and spot metering at the AF target is not included. Both are
   planned for 0.5.2.
 

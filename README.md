@@ -90,13 +90,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.2/edits.json --dist dist/v0.5.2
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.1/`.
+Your files are now in `dist/v0.5.2/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -108,7 +108,7 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.2/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
@@ -181,6 +181,10 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 
 Found a problem? See [troubleshooting](docs/TROUBLESHOOTING.md) or
 [open an issue](https://github.com/hessius/Caduceus-EM10IV/issues). Please never attach firmware files.
+
+## Contributing
+
+Help is welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
