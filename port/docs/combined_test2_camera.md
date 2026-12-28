@@ -100,3 +100,15 @@ Every step went as written. Battery "fairly full" (stock level 100 throughout), 
 ## Calibration points for the battery number (`camera-tested`, one battery)
 - 2026-12-28, running down in live view, no cable: the camera's icon had gone from three bars to two when the number read **748**. It still showed three at 764.
   So stock drops the first bar somewhere in 748..764 (level 100 -> 60 in the log, `analysis/guess` until a log shows it).
+- The log of that run: stock level went 100 -> 60 at 1770 s of live view, reading 748 -> 742 (`camera-tested`). First bar = about 745.
+- Live view without a cable used 780 -> 748 in 29 min.
+
+## Result 2, 2026-12-28: 30 minutes from two bars (`camera-tested`, one run, Jesper)
+- Number 744 before, 764 after; no more warmth than in the first test. Battery sensor 96 -> 81 in the logged part (stock pauses at 48), heat state 0.
+- 800 mA / 8344 mV, state 3, `vbat` 750 -> 791 in the logged 17.6 min, no interruption.
+- **The 30-minute stop:** `USBCHG.TXT` ends 17.6 min into charging because it reached its 64 KiB cap. `TRACE.TXT` (saved with Delete = Self-test, works) has CA event
+  `03000075` at 86.1 s, one second after the charge start, and again at 812.6 s on the trace clock. That clock is 30 bits of microseconds (`0x60022321`), so it wraps every 1073.74 s;
+  the log rules out 12.1 min, which gives **1800.3 s** after the first. Reading the event as "charge state changed" is `analysis/guess`; the exact 30 minutes supports it.
+  The registers after the stop were not logged.
+- No computer connection in the log (only sources 0 and 4), so that test is still open.
+- **Before the next test, delete `USBCHG.TXT`**: at its cap the logger writes nothing more.
