@@ -96,3 +96,7 @@ Every step went as written. Battery "fairly full" (stock level 100 throughout), 
 - The E-M10 II scale (9770 uV per count) would call this fairly full battery about 44 % (770 counts), so percent mode is not usable yet.
 - **`TRACE.TXT` is empty.** Delete was set to Off, so nothing was saved; step 16 would have wiped it anyway (`tr_flush` writes a new header at every start). Sheet error.
 - Not tested: a half-empty battery, charge until full, the 30-minute limit, heat stop, a computer on the cable.
+
+## Calibration points for the battery number (`camera-tested`, one battery)
+- 2026-12-28, running down in live view, no cable: the camera's icon had gone from three bars to two when the number read **748**. It still showed three at 764.
+  So stock drops the first bar somewhere in 748..764 (level 100 -> 60 in the log, `analysis/guess` until a log shows it).
