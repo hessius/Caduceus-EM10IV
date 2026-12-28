@@ -61,7 +61,8 @@
   same bytes (`port/scripts/test_no_numpy.py`, random data). An existing `.venv` is still used.
 
 ### Known limits, planned for later
-- Time-lapse movie mode doesn't offer the film looks, as in stock (#161).
+- ~~Time-lapse movie mode doesn't offer the film looks, as in stock (#161).~~ Correction (2026-12-28): time-lapse movie with a
+  look works (`camera-tested` by Jesper); the earlier report came from a mixed-up mode. #161 is closed.
 - The EXIF Noise Filter tag doesn't show the per-look value yet, and spot metering at the AF target is not included. Both are
   planned for 0.5.2.
 
