@@ -21,6 +21,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [xpan_aspect.md](xpan_aspect.md), [xpan_af.md](xpan_af.md), [xpan_liveview.md](xpan_liveview.md), [xpan_labels.md](xpan_labels.md), [xpan_scp_tile.md](xpan_scp_tile.md) | XPan 65:24 & 21:9 specs |
 | [art_sidebar_rows.md](art_sidebar_rows.md), [art_sidebar_scroll.md](art_sidebar_scroll.md), [art_sidebar_values.md](art_sidebar_values.md), [cc_quick_menu.md](cc_quick_menu.md), [cc_label_sites.md](cc_label_sites.md) | ART sidebar & Color Creator UI specs |
 | [movie_log.md](movie_log.md), [movie_4k_stutter.md](movie_4k_stutter.md), [movie_artcrash.md](movie_artcrash.md), [video_rotation.md](video_rotation.md) | Video feature specs & Diorama movie notes |
+| [om3_study.md](om3_study.md) | What to borrow from the OM-3 fork: film simulation and other areas |
 | [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
