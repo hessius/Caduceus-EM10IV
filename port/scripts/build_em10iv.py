@@ -558,6 +558,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_look_curves")
         build_order.insert(min([build_order.index(m) for m in ("feature_sd_loader", "feature_gamma") if m in build_order],
                                default=len(build_order)), "feature_look_curves")
+    if "feature_look_iso" in build_order and "feature_look_wb" in build_order:   # look WB's lw_set jumps to li_set
+        build_order.remove("feature_look_iso")
+        build_order.insert(build_order.index("feature_look_wb"), "feature_look_iso")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
@@ -835,6 +838,7 @@ TARGETS = {
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
     "look_hms": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_hms"],
     "look_wb": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_wb"],
+    "look_iso": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_iso"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
@@ -956,7 +960,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
 TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = TARGET_FILM_ENTRY["look_hms"] = "both"
-TARGET_FILM_ENTRY["look_wb"] = "both"
+TARGET_FILM_ENTRY["look_wb"] = TARGET_FILM_ENTRY["look_iso"] = "both"
 TARGETS["look_curves"] = ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus",
                           "feature_gamma", "feature_look_curves"]
 TARGET_FILM_ENTRY["look_curves"] = "both"
@@ -985,6 +989,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
     "look_hms": "feature_look_hms",   # per-look Highlights/Midtones/Shadows (docs/look_hms.md), not a variant key
     "look_wb": "feature_look_wb",   # #191: white balance per look (docs/v0.5.4_look_wb.md), opt-in, not a variant key
+    "look_iso": "feature_look_iso",   # #194: ISO per look (docs/v0.5.4_look_iso.md), opt-in, not a variant key
     "look_curves": "feature_look_curves",   # #193: R/G/B curves per look (docs/v0.5.4_look_curves.md), opt-in, not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
@@ -1820,6 +1825,9 @@ def main():
     ap.add_argument("--look-wb", action="store_true",
                     help="With --release or --module: add feature_look_wb, white balance per look (port/docs/v0.5.4_look_wb.md). "
                          "Off by default, emulator-only; needs --sec1-ext (a full build also needs --sec1-ext2)")
+    ap.add_argument("--look-iso", action="store_true",
+                    help="With --release or --module: add feature_look_iso, ISO per look (port/docs/v0.5.4_look_iso.md). "
+                         "Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
     ap.add_argument("--look-curves", action="store_true",
                     help="With --release or --module: add feature_look_curves, red / green / blue tone curves per look "
                          "(port/docs/v0.5.4_look_curves.md). Off by default, emulator-only; needs --sec1-ext (a full build "
@@ -2013,6 +2021,8 @@ def main():
         ap.error("--sec1-ext2 needs --sec1-ext")
     if args.look_wb and not args.sec1_ext:
         ap.error("--look-wb needs --sec1-ext")
+    if args.look_iso and not args.sec1_ext:
+        ap.error("--look-iso needs --sec1-ext")
     if args.look_curves and not args.sec1_ext:
         ap.error("--look-curves needs --sec1-ext")
     if args.boot_refresh and not args.boot_look:

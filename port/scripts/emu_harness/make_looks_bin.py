@@ -47,6 +47,9 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
     +13..14 2 x s8 A-B / G-M shift
     +15     0
 
+Extension byte +15 (--look-iso firmware only, port/docs/v0.5.4_look_iso.md): look key "iso", 100 (LOW) or 200..25600;
+0 = none.
+
 v4 with curves (--look-curves firmware only, port/docs/v0.5.4_look_curves.md section 4): look key
 "rgb": {"r": [5], "g": [5], "b": [5]} (-7..7, a missing channel is 0). Header +38 u16 = 8, +40 u32 CRC of a block of
 8 B per look after the extension records (15 signed nibbles, low first). Written only if a look has a non-zero value.
@@ -147,6 +150,10 @@ def mix_bytes(spec: dict) -> tuple[int, list[int]]:
     return s, [(1 if v >= 0 else -1) * ((abs(int(v)) + ((1 << s) >> 1)) >> s) for v in mat]
 
 
+ISO_VALUES = (100, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400,
+              8000, 10000, 12800, 16000, 20000, 25600)   # the camera's list without Auto
+
+
 def pack_ext_record(spec: dict) -> bytes:
     e = bytearray(16)
     curve = spec.get("curve")
@@ -167,6 +174,11 @@ def pack_ext_record(spec: dict) -> bytes:
         if "kelvin" in wb:
             e[12] = int(wb["kelvin"]) // 100
         e[13:15] = struct.pack("<2b", int(wb.get("ab", 0)), int(wb.get("gm", 0)))
+    iso = spec.get("iso")
+    if iso is not None:   # --look-iso (port/docs/v0.5.4_look_iso.md): index into the camera's ISO list, 0 = none
+        if iso not in ISO_VALUES:
+            raise ValueError(f"iso: {iso!r} is not one of {ISO_VALUES} (100 = LOW)")
+        e[15] = ISO_VALUES.index(iso) + 1
     return bytes(e)
 
 
@@ -190,7 +202,8 @@ def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     assert 1 <= n <= 32
     cur = b"".join(pack_curve_record(l) for l in looks)
     cur = cur if any(cur) else b""
-    use_v4 = force_v4 or bool(cur) or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb") for l in looks)
+    use_v4 = force_v4 or bool(cur) or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb")
+                                        or l.get("iso") is not None for l in looks)
     recs = b"".join(pack_look_record(l) for l in looks)
     ext = b"".join(pack_ext_record(l) for l in looks) if use_v4 else b""
     ext_crc = (zlib.crc32(ext) & 0xFFFFFFFF) if use_v4 else 0

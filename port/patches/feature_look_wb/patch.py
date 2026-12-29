@@ -64,7 +64,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_look_wb: prop_getter differs from e140.json")
     syms = {
         "E140_PROP_GETTER": PROP_GETTER,
-        "E140_SID_CHECK": SID_CHECK,
+        # --look-iso: lw_set goes on to li_set, which ends in the stock check
+        "E140_SID_CHECK": int(helpers.get("symbols", {}).get("li_set", hex(SID_CHECK)), 16),
         "E140_SID_GET": SID_GET,
         "E140_PROP_PICMODE_KEY": ui["prop_picmode_key"],
         "E140_PROP_ART_VAR_KEY": ui["prop_art_var_key"],
