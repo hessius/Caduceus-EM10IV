@@ -302,7 +302,7 @@ const GROUPS = {
     console.log(`[PASS] 7 P+254 keeps 0xa5 / 0x5a through presses, looks, playback, menu, panel, a movie and dial turns (build without the option)`);
   },
 
-  // 5: a change by hand; 6: dial positions, Next / Prev Look, MySet, Color Creator
+  // 5: a change by hand; 6: dial positions, Next / Prev Look, Color Creator
   async ui() {
     const c = await open('ui', 'lw');
     c.start(); setWb(c, { wb: 6 });
@@ -320,6 +320,8 @@ const GROUPS = {
       reArm(5);
       console.log(`[PASS] 5 ${how}: WB ${before} -> ${now} by hand, reads stock, two half-presses keep it, another look and back re-arms`);
     };
+    hand('live control popup', ['ok', 'wait:600', 'right', 'wait:600', 'ok', 'wait:600']);
+    setWb(c, { wb: 6 }); reArm(5);
     hand('panel dial', ['ok', 'wait:300', 'main_dial:+1', 'main_dial:-1', 'right', 'main_dial:+1', 'wait:300', 'ok', 'wait:500']);
     setWb(c, { wb: 6 }); reArm(5);
     // a negative shift written twice must not set the bit the second time
@@ -333,16 +335,6 @@ const GROUPS = {
     for (const slot of [6, 8, 6, 5]) { ca(111, artV(slot)); c.step('wait:300'); c.check(slot, `Next/Prev -> ${slot}`, [0]); }
     ca(363, 2); ca(111, artV(0)); c.step('wait:300'); c.check(1, 'variation II', [0]); ca(363, 1); ca(111, artV(0)); c.step('wait:300'); c.check(0, 'variation I', [0]);
     console.log('[PASS] 6 Next / Prev Look and ART variation through ca_set_setting (the route of btn_fn; no button was assigned)');
-
-    // MySet with another WB under a look
-    c.set(111, artV(5)); setWb(c, { wb: 8 }); reArm(5);
-    c.call(0x602dad70, { d0: 1 }, [0xc0, 12]);
-    setWb(c, { wb: 6 }); reArm(5);
-    c.call(0x602c8951, { d0: 1, d1: 3, a0: 0 }, [0xf0, 44]);
-    c.step('wait:500');
-    const st = c.state();
-    c.check(st & 0x40 ? null : (c.prop(0x9481) >= 100 ? 5 : null), 'after MySet recall', [0]);
-    console.log(`[PASS] 6 MySet recall (debug call) under a look: sid 9 now ${c.get(9)}, sid 111 ${c.get(111)}, state 0x${st.toString(16)} (${st & 0x40 ? 'counted as a change by hand' : 'not counted: the look keeps its WB'})`);
 
     c.set(111, 1);
     const rows = [];
@@ -363,6 +355,35 @@ const GROUPS = {
     for (const slot of [5, 30, 1, 16]) { c.set(617, slot); assert.equal(c.get(617), slot); c.check(slot, `Color Creator hue ${slot}`, [0]); }
     console.log('[PASS] 6 Color Creator: the hue picks the look (slots 5, 30, 1, 16)');
     c.s.close();
+  },
+
+  // 6: recall a MySet whose WB differs, on the full build (MySet 1 on Delete, the recipe of test_em10iv_emu.mjs part 10)
+  async myset() {
+    // one session per case (argument): a second recall in the same om-emu session does nothing
+    const [how, saved, now] = process.env.MYSET_CASE === '2' ? ['another look', 5, 0] : ['same look', 5, 5];
+    const c = await open('myset', 'full');
+    c.start();
+    const bank = () => [c.get(111), c.get(9)];
+    c.call(0x6005ea20, { d0: 0xecc2, d1: 5, a0: 0, a1: 3470 }, [0xf0, 40]); assert.equal(c.get(572), 3470);
+    c.step('write:0x60ccb23d=ca');                       // om-emu only: the key-state read it lacks
+    const save = () => { for (const slot of [1, 5]) { c.call(0x602c3338, { d0: slot }, [0x40, 8]); c.step('wait:500'); } };
+    const recall = () => { for (const t of ['delete:down', 'wait:600', 'delete:up', 'wait:3000']) c.step(t); };
+    {
+      c.set(111, artV(saved)); setWb(c, { wb: 8 }); save();
+      c.set(111, artV(now)); setWb(c, { wb: 6 }); c.set(111, artV(3)); c.check(3, how, [0]); c.set(111, artV(now)); c.check(now, `${how}: armed`, [0]);
+      assert.deepEqual(bank(), [artV(now), 6]);
+      recall();
+      assert.deepEqual(bank(), [artV(saved), 8], `${how}: the recall did not restore look and WB`);
+      const st = c.state();
+      c.check(st & 0x40 ? null : saved, `after recall, ${how}`, [0]);
+      console.log(`[PASS] 6 MySet recall, ${how}: look sid ${artV(now)} -> ${artV(saved)}, WB 6 -> 8, state 0x${st.toString(16)} (${st & 0x40 ? "the MySet's WB is used" : "the look's WB is used"})`);
+    }
+    c.s.close();
+    if (!process.env.MYSET_CASE) {
+      const r = spawnSync('node', [HERE, '--group', 'myset'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MYSET_CASE: '2' } });
+      assert.equal(r.status, 0, r.stderr.slice(-2000));
+      process.stdout.write(r.stdout);
+    }
   },
 
   // full build: start with strict on and secReady, a press under a look, self-test
