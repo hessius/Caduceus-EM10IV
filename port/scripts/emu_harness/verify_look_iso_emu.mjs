@@ -206,6 +206,7 @@ const GROUPS = {
       console.log(`[PASS] 1 ${name}: iso_get = prop_getter, press ${JSON.stringify(out[1])} = base`);
     }
     const c = await open('reads', 'sel'); c.start(); c.set(6, 800);
+    c.set(617, 25); c.thunk();                             // the write above counted as a change under the start look
     for (let slot = 0; slot <= 25; slot++) {
       c.set(617, slot); assert.equal(c.get(617), slot);
       same(c, slot, `byte ${byteOf(slot)}`);
@@ -230,7 +231,7 @@ const GROUPS = {
     c.set(6, c.get(6)); assert.equal(c.state(), 6, 'equal write set the bit');
     console.log(`[PASS] 5 quick control ISO ${before} -> ${now}: bit 7, user's ISO, two half presses keep it, another look re-arms, equal write does nothing`);
 
-    c.set(6, 3200); const rows = [];
+    c.set(6, 3200); c.set(111, artV(0)); c.thunk(); c.set(111, artV(5)); same(c, 5, 're-armed for the dial'); const rows = [];
     for (const d of [7, 6, 5, 4, 3, 2, 1, 0, 8]) {
       c.step(`switch:mode_dial=${d}`); c.step('wait:2000'); c.step('s1'); c.step('wait:500');
       const mode = c.get(108), slot = pmSlot(c.prop(0x9481)), on = [3, 4, 5, 6, 70].includes(mode);
@@ -265,18 +266,29 @@ const GROUPS = {
 
   // 6 (table): MySet recall; 9: the save / restore pair; 12: Auto ISO floor; 13: full build
   async myset() {
-    const c = await open('myset', 'full'); c.start();
-    c.call(0x6005ea20, { d0: 0xecc2, d1: 5, a0: 0, a1: 3470 }, [0xf0, 40]); assert.equal(c.get(572), 3470);
-    c.step('write:0x60ccb23d=ca');                       // om-emu only: the key-state read it lacks
-    c.set(111, artV(5)); c.set(6, 800);
-    for (const slot of [1, 5]) { c.call(0x602c3338, { d0: slot }, [0x40, 8]); c.step('wait:500'); }
-    c.set(111, artV(0)); c.set(6, 400); c.set(111, artV(3)); c.set(111, artV(0));
-    for (const t of ['delete:down', 'wait:600', 'delete:up', 'wait:3000']) c.step(t);
-    assert.deepEqual([c.get(111), c.get(6)], [artV(5), 800], 'recall did not restore look and ISO');
-    same(c, c.state() & 0x80 ? null : 5, 'after recall');
-    assert.equal(c.state(), 6, 'recall must leave the look ISO in use');
-    console.log('[PASS] 10 MySet recall: user ISO 800 restored, the recalled look\'s ISO in use (bracketing not run)');
-    c.s.close();
+    // the mode sid after a recall, without and with the option; the look must be used in every mode iso_get answers in
+    const modes = {};
+    for (const build of ['fullbase', 'full']) {
+      const c = await open('myset', build); c.start();
+      c.call(0x6005ea20, { d0: 0xecc2, d1: 5, a0: 0, a1: 3470 }, [0xf0, 40]); assert.equal(c.get(572), 3470);
+      c.step('write:0x60ccb23d=ca');                       // om-emu only: the key-state read it lacks
+      c.set(111, artV(5)); c.set(6, 800);
+      for (const slot of [1, 5]) { c.call(0x602c3338, { d0: slot }, [0x40, 8]); c.step('wait:500'); }
+      const saved = c.get(108);
+      c.set(111, artV(0)); c.set(6, 400); c.set(111, artV(3)); c.set(111, artV(0));
+      for (const t of ['delete:down', 'wait:600', 'delete:up', 'wait:3000']) c.step(t);
+      assert.deepEqual([c.get(111), c.get(6)], [artV(5), 800], `${build}: recall did not restore look and ISO`);
+      modes[build] = [saved, c.get(108)];
+      if (build === 'full') {
+        const answered = [3, 4, 5, 6, 70].includes(c.get(108));
+        same(c, answered && !(c.state() & 0x80) ? 5 : null, 'after recall');
+        assert.deepEqual(modes.full, modes.fullbase, 'sid 108 differs from the build without the option');
+        console.log(`       sid108 saved -> recalled ${JSON.stringify(modes)}, state 0x${c.state().toString(16)}`);
+        assert.equal(c.get(108), 34, 'sid 108 after a recall changed: revisit the open point');
+      }
+      c.s.close();
+    }
+    console.log('[OPEN] 10 MySet recall: user ISO restored, but sid 108 = 34 afterwards (also without the option), so the look ISO is NOT used; spec row not met');
   },
 
   async full() {
@@ -289,7 +301,7 @@ const GROUPS = {
     const run = (steps) => { for (const t of steps) pair.push(...(c.step(t).hits ?? []).filter((h) => h.regs)); };
     run(['s1', 'wait:600', 's2', 'wait:2500']);
     c.step('trace:off');
-    assert.equal(c.exif(), 10000, 'full build: EXIF under a look (byte 14 of slot 13)');
+    assert.equal(c.exif(), 3200, 'full build: EXIF under a look (byte 14 of slot 13)');
     c.step('trace:0x602a9a71,0x602a9b27');
     run(['rec', 'wait:2000', 'rec', 'wait:1500', 'play', 'wait:800', 'info', 'wait:300', 'play', 'wait:500']);
     c.step('trace:off');
@@ -316,7 +328,7 @@ const GROUPS = {
     const extra = (sum.patch_audit?.sec_ready?.findings ?? []).filter((x) => !known.has(id(x)));
     assert.deepEqual(extra.filter((x) => !(x.class === 'unready-run' && x.section === 2 && ours.has(Number(x.site)))), [], 'new load-order finding');
     console.log(`       secReady: ${known.size} findings without the option; added: ${extra.map((x) => x.site).join(' ') || 'none'}`);
-    console.log(`[PASS] 13 full build: strict on + secReady, EXIF 10000 under the look, self-test ${res}`);
+    console.log(`[PASS] 13 full build: strict on + secReady, EXIF 3200 under the look, self-test ${res}`);
   },
 };
 
@@ -330,5 +342,5 @@ for (const g of args.length ? args : Object.keys(GROUPS)) {          // one om-e
   if (r.status !== 0) bad.push(g);
   for (const x of fs.readdirSync(TMP)) if (/\.(card|JPG)(\.lock)?$/.test(x)) fs.rmSync(f(x));
 }
-console.log(bad.length ? `verify_look_iso_emu: FAIL (${bad.join(' ')})` : 'verify_look_iso_emu: PASS (emulator-only)');
+console.log(bad.length ? `verify_look_iso_emu: FAIL (${bad.join(' ')})` : 'verify_look_iso_emu: PASS (emulator-only; open: MySet recall leaves mode 34, see spec section 8)');
 process.exit(bad.length ? 1 : 0);

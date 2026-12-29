@@ -10,6 +10,7 @@
  * cannot be active in a capture that writes it. The `lwsel` variant changes one byte of lw_state (`cmp 9` -> `cmp 2`):
  * the Natural picture mode then picks its look by the hue setting, like Color Creator. Sites, thunk and state are the
  * production code. The unchanged build is checked on a real ART capture at the reads that do run.
+ * LOOK_ISO=1: every build also has feature_look_iso, so the setter site is chained (lw_set -> li_set).
  * usage: verify_look_wb_emu.mjs [group ...]
  */
 import assert from 'node:assert/strict';
@@ -80,18 +81,20 @@ import build_em10iv as B, test_sec1_ext2 as T, make_looks_bin as m
 out = sys.argv[1]; looks = json.loads(sys.argv[2])
 cfg = B.load_cfg(); dec = B.check_stock_and_decode(cfg)[2][0x100]['dec']
 lw = B.TARGETS['look_wb']
+iso = ['feature_look_iso'] if sys.argv[3] == '1' else []
+lw = lw + iso
 specs = {'lw': B.build_dev_modules(cfg, dec, lw, film_entry='both')[0],
          'base': B.build_dev_modules(cfg, dec, [x for x in lw if x != 'feature_look_wb'], film_entry='both')[0],
-         'full': B.build_modules(cfg, dec, T.V053 + ['feature_sec1_ext2', 'feature_look_wb'], film_entry='both', layout='v2', version='0.5.3')[0]}
+         'full': B.build_modules(cfg, dec, T.V053 + ['feature_sec1_ext2', 'feature_look_wb'] + iso, film_entry='both', layout='v2', version='0.5.3')[0]}
 sel = json.loads(json.dumps(specs['lw']))
 hits = 0
 for e in sel['edits']:
     b = bytearray.fromhex(e['new']); i = b.find(bytes.fromhex('fcccf1e80000'))     # mov 0xe8f1,d0 (hue key)
-    if e['why'].startswith('feature_look_wb: WB per') and i >= 4:
+    if e['why'].startswith(('feature_look_wb: WB per', 'feature_look_iso: ISO per')) and i >= 4:
         assert b[i-4:i-2] == bytes.fromhex('a009'), b[i-4:i].hex(); b[i-3] = 2; e['new'] = b.hex(); hits += 1
-assert hits == 1
+assert hits == 1 + len(iso)                          # with look ISO both resolvers share P+254: patch both
 specs['lwsel'] = sel
-specs['fullbase'] = B.build_modules(cfg, dec, T.V053 + ['feature_sec1_ext2'], film_entry='both', layout='v2', version='0.5.3')[0]
+specs['fullbase'] = B.build_modules(cfg, dec, T.V053 + ['feature_sec1_ext2'] + iso, film_entry='both', layout='v2', version='0.5.3')[0]
 for k, v in specs.items(): open(f'{out}/{k}.json', 'w').write(json.dumps(v))
 rec = lambda i: {'name': f'L{i}', 'flags': 3, 'slot_mask': 3, **({'wb': looks[str(i)]} if str(i) in looks else {})}
 open(f'{out}/wb.bin', 'wb').write(m.build_looks_bin([rec(i) for i in range(32)]))
@@ -100,7 +103,7 @@ open(f'{out}/v3.bin', 'wb').write(m.build_looks_bin(plain))
 open(f'{out}/v4zero.bin', 'wb').write(m.build_looks_bin([dict(p, wb={'mode': 0, 'ab': 5, 'gm': -5, 'kelvin': 3000}) for p in plain], force_v4=True))
 r = cfg['ram_slots']
 json.dump({k: int(str(r[k]), 16) for k in ('p_handle_u16', 'p_base')}, open(f'{out}/meta.json', 'w'))
-`, TMP, JSON.stringify(LOOKS)]);
+`, TMP, JSON.stringify(LOOKS), process.env.LOOK_ISO === '1' ? '1' : '0']);
 }
 
 let cardNo = 0;
@@ -286,6 +289,7 @@ const GROUPS = {
     }
     for (const k of ['after', 'again']) assert.deepEqual(diffSettings(snaps.base[k], snaps.lw[k]).changed, [], `${k}: differs from the build without the option`);
     console.log(`[PASS] 4 ${snaps.lw.sids.length} sids: 5 looks picked and left: no WB sid changed (changed: ${snaps.lw.d.changed.map((x) => x.sid).join(' ') || 'none'}); every sid equals the build without the option, also after a restart (both reload their stored settings)`);
+    if (process.env.LOOK_ISO === '1') return;            // look ISO itself writes P+254: the probe needs a build without both
     // write probe: a build without the option keeps a pattern in P+254
     const c = await open('settings', 'base');
     c.start();
