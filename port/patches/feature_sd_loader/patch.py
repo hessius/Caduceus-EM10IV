@@ -41,6 +41,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_FTELL": svc["ftell"],
         "E140_FSEEK": svc["fseek"],
         "ENABLE_LOOK_CURVES": int("feature_look_curves" in selected),
+        "E140_LC_LOAD": helpers.get("symbols", {}).get("lc_load", "0"),
         "E140_LC_CHECK": helpers.get("symbols", {}).get("lc_check", "0"),
         "ENABLE_BOOT_DIAG": enable_diag,
         "ENABLE_CRASH_LOG": enable_crash,

@@ -26,11 +26,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_look_curves: needs feature_gamma, feature_sd_loader and feature_caduceus")
     base = int(cfg["stock"]["main_base"], 16)
 
-    src = (HERE / "look_curves.s").read_text() + gamma_parts()
+    paths = '\n    .balign 4\nlc_path:\n    .asciz "C:\\\\EM10MOD\\\\CURVES.BIN"\nlc_mode:\n    .asciz "rb"\n    .balign 4\n'
+    src = (HERE / "look_curves.s").read_text() + gamma_parts() + paths
+    svc = cfg["services"]
+    syms = {f"E140_{k.upper()}": svc[k] for k in ("fopen", "fread", "fclose")}
     asm = helpers["assemble_asm"]
-    size = len(asm(src, alloc.start, {}, audit=False)[0])
+    size = len(asm(src, alloc.start, syms, audit=False)[0])
     at = alloc.allocate("feature_look_curves", size, align=4)
-    blob, sym = asm(src, at, {}, audit=False)
+    blob, sym = asm(src, at, syms, audit=False)
     code = blob[:sym["lc_data"] - at]
     for audit in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
         helpers[audit](code, at, "feature_look_curves")
@@ -40,4 +43,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     edits = [{"kind": "0x100", "addr": f"0x{at:08x}", "expect": "ff" * size, "new": blob.hex(),
               "why": f"feature_look_curves: R/G/B curves per look, tables code in the Section 1 extension ({size} B)"}]
     return {"name": "feature_look_curves", "edits": edits, "allowlisted_sites": [],
-            "symbols": {k: hex(sym[k]) for k in ("lc_find", "lc_tables", "lc_check")}}
+            "symbols": {k: hex(sym[k]) for k in ("lc_find", "lc_tables", "lc_load", "lc_check")}}

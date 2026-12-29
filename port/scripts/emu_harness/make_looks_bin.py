@@ -50,9 +50,10 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
 Extension byte +15 (--look-iso firmware only, port/docs/v0.5.4_look_iso.md): look key "iso", 100 (LOW) or 200..25600;
 0 = none.
 
-v4 with curves (--look-curves firmware only, port/docs/v0.5.4_look_curves.md section 4): look key
-"rgb": {"r": [5], "g": [5], "b": [5]} (-7..7, a missing channel is 0). Header +38 u16 = 8, +40 u32 CRC of a block of
-8 B per look after the extension records (15 signed nibbles, low first). Written only if a look has a non-zero value.
+Curves (--look-curves firmware only, port/docs/v0.5.4_look_curves.md section 4): look key
+"rgb": {"r": [5], "g": [5], "b": [5]} (-7..7, a missing channel is 0). Not part of LOOKS.BIN: build_curves_bin writes
+EM10MOD/CURVES.BIN ('E14C', u16 version 1, u16 n, u32 CRC of the records, u32 0, then 8 B per look: 15 signed
+nibbles, low first).
 """
 from __future__ import annotations
 
@@ -200,9 +201,7 @@ def pack_curve_record(spec: dict) -> bytes:
 def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     n = len(looks)
     assert 1 <= n <= 32
-    cur = b"".join(pack_curve_record(l) for l in looks)
-    cur = cur if any(cur) else b""
-    use_v4 = force_v4 or bool(cur) or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb")
+    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb")
                                         or l.get("iso") is not None for l in looks)
     recs = b"".join(pack_look_record(l) for l in looks)
     ext = b"".join(pack_ext_record(l) for l in looks) if use_v4 else b""
@@ -216,13 +215,19 @@ def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
         + E140_SHA_PREFIX
         + struct.pack("<HHIIH", n, 64, 0, ext_crc, ext_len)
     )
-    if cur:
-        hdr0 += struct.pack("<HI", 8, zlib.crc32(cur) & 0xFFFFFFFF)   # +38 cur_len, +40 CRC
     hdr0 += bytes(64 - len(hdr0))
     v3_part = bytearray(hdr0 + recs)
     crc = zlib.crc32(v3_part[:16] + v3_part[20:]) & 0xFFFFFFFF
     struct.pack_into("<I", v3_part, 16, crc)
-    return bytes(v3_part) + ext + cur
+    return bytes(v3_part) + ext
+
+
+def build_curves_bin(looks: list[dict]) -> bytes:
+    """EM10MOD/CURVES.BIN for --look-curves (port/docs/v0.5.4_look_curves.md section 4), b"" if no look has a curve."""
+    cur = b"".join(pack_curve_record(l) for l in looks)
+    if not any(cur):
+        return b""
+    return struct.pack("<4sHHII", b"E14C", 1, len(looks), zlib.crc32(cur) & 0xFFFFFFFF, 0) + cur
 
 
 DIAGNOSTIC_LOOKS = [
@@ -333,6 +338,12 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(blob)
     print(f"Wrote {args.out} ({len(blob)} B, {len(looks)} looks, v{struct.unpack_from('<H', blob, 4)[0]})")
+    curves, curves_path = build_curves_bin(looks), args.out.with_name("CURVES.BIN")
+    if curves:
+        curves_path.write_bytes(curves)
+        print(f"Wrote {curves_path} ({len(curves)} B)")
+    elif curves_path.exists():
+        print(f"warning: {curves_path} is left from an earlier run and no look here has a curve; remove it from the card")
 
     if args.fixtures_dir:
         d = args.fixtures_dir

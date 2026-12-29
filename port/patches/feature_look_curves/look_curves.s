@@ -2,52 +2,67 @@
  * Curve maths based on cv_prm / cv_d / st_run of Caduceus for OM-3 (androidfanman, Apache-2.0).
  * lc_find: a1 = extension record, a2 = P, d1 = looks_meta. Out d0 = record or 0, a0 = T. Uses d0 d1 a0.
  * lc_tables: a0 = record, a1 = base table, d0 = split word, d1 = obj, a2 = T. Out a0 = R table. Uses d0 d1 a0 a1 MDR.
-* lc_check: the v4 curve-block test for sd_loader (its Section 3 window has no room for it).
+* lc_load reads CURVES.BIN; lc_check is the v4 extension test for sd_loader (its Section 3 window has no room).
  * patch.py appends split_decode, st_k and st_k_tbl from feature_gamma/gamma.s. */
     .am33_2
     .text
     .global _start
 _start:
-lc_find:
-    mov   (8,a2),a0
-    movhu (38,a0),d0
-    cmp   8,d0
-    bne   lf_no
+lc_find:                         /* a2 = P, d0 = slot, d1 = looks_meta -> d0 = record or 0, a0 = T, a1 = ext, or 0 = stock */
+    mov   (8,a2),a1              /* LOOKS.BIN buffer; X (curve data, see lc_load) sits behind the file */
     mov   d1,d2
-    exthu d2
+    exthu d2                     /* n */
+    lsr   16,d1                  /* version */
     mov   d2,d3
     asl   6,d3
-    mov   a1,d0
-    sub   a0,d0
-    sub   d3,d0
-    add   -64,d0
-    lsr   1,d0
+    add   64,d3                  /* 64 + 64 n */
+    cmp   4,d1
+    bne   lf_v3
     asl   4,d2
-    add   d3,d2
-    add   64,d2
-    add   a0,d2
-    add   d2,d0
-    mov   d0,a0
+    add   d3,d2                  /* v4 file size 64 + 80 n */
+    add   a1,d2
+    mov   d2,a3                  /* X */
+    mov   d0,d1
+    asl   4,d1
+    add   d3,d1
+    add   a1,d1
+    mov   d1,a1                  /* v4 ext record */
+    bra   lf_rec
+lf_v3:
+    add   a1,d3
+    mov   d3,a3                  /* X */
+    add   8,d3
+    mov   d3,a1                  /* 16 zero bytes: no base curve, no split */
+lf_rec:
+    mov   (a3),d1                /* slot count of CURVES.BIN, 0 = none */
+    cmp   d1,d0
+    bcc   lf_no
+    asl   3,d0
+    add   24,d0
+    mov   a3,d1
+    add   d1,d0
+    mov   d0,a0                  /* record */
     mov   (a0),d1
-    mov   (4,a0),d0
-    mov   d0,d3
+    mov   (4,a0),d2
+    mov   d2,d3
     lsr   28,d3
     cmp   0,d3
     bne   lf_no
-    or    d1,d0
-    cmp   0,d0
+    or    d1,d2
+    cmp   0,d2
     beq   lf_no
-    mov   a0,d0
-    mov   (8,a2),a0
-    movhu (24,a0),d1
-    mov   88,d2
-    mul   d2,d1
-    add   64,d1
-    add   d1,a0
-    ret   [d2,d3],12
+    mov   a3,a0
+    add   288,a0                 /* T */
+    ret   [d2,d3,a3],16
 lf_no:
+    mov   (12,a2),d1
+    lsr   16,d1
+    cmp   4,d1
+    beq   1f
+    mov   0,a1                   /* v3 without a curve: stock */
+1:
     clr   d0
-    ret   [d2,d3],12
+    ret   [d2,d3,a3],16
 
 lc_tables:
     mov   a0,(4,sp)
@@ -193,19 +208,76 @@ lt_out:
     add   16,a0
     ret   [d2,d3,a2,a3],76
 
-/* Called from sd_loader's looks_check (v4): a2 = buf, d2 = n, d3 = file size. Out d0 = the file size this header
- * asks for (0 = refuse); if it is d3, both CRCs matched. With a curve block it marks T as "no tables built". */
-lc_check:
-    movhu (38,a2),d1             /* cur_len: 0, or 8 = curve block of 8 n B */
-    cmp   0,d1
-    beq   1f
-    cmp   8,d1
-    bne   lk_bad
-1:
+/* Called from sd_loader's looks_load once LOOKS.BIN is accepted, before its pointer is published: a2 = buf,
+ * d3 = file size. Reads C:\EM10MOD\CURVES.BIN (16 B header + 8 n) into X = buf + d3:
+ *   X+0 u32 slot count (0 = no curves), X+8 16 B zero ext (the header is read there, then cleared),
+ *   X+24 records (up to 32 x 8 B), X+288 T (table block, T+0 = 0 = not built).
+ * Missing, short, long or bad file: slot count stays 0, the looks are not touched. */
+lc_load:
+    mov   a2,d0
+    add   d3,d0
+    mov   d0,a2                  /* X */
+    clr   d0
+    mov   d0,(a2)
+    mov   d0,(288,a2)
+    mov   lc_path,a0
+    mov   lc_mode,a1
+    call  E140_FOPEN,[],4
+    cmp   0,a0
+    beq   ll_zero
+    mov   a0,a3
+    mov   a2,a0
+    add   8,a0
+    mov   1,d0
+    mov   273,d1                 /* one more than the largest valid file */
+    mov   a3,a1
+    call  E140_FREAD,[d2,d3,a2,a3],24
+    mov   d0,d2                  /* bytes read */
+    mov   a3,a0
+    call  E140_FCLOSE,[d2,a2,a3],16
+    cmp   24,d2
+    bcs   ll_zero
+    mov   (8,a2),d0
+    cmp   0x43343145,d0          /* 'E14C' */
+    bne   ll_zero
+    movhu (12,a2),d0             /* version */
+    cmp   1,d0
+    bne   ll_zero
+    movhu (14,a2),d1             /* n */
+    cmp   32,d1
+    bhi   ll_zero
     mov   d1,d0
-    add   80,d0
+    asl   3,d0
+    add   16,d0
+    cmp   d0,d2
+    bne   ll_zero
+    mov   (20,a2),d0             /* reserved */
+    cmp   0,d0
+    bne   ll_zero
+    mov   d1,d2                  /* n */
+    asl   3,d1
+    mov   a2,a0
+    add   24,a0
+    call  lc_crc,[d3],8
+    mov   (16,a2),d1
+    cmp   d1,d0
+    bne   ll_zero
+    mov   d2,(a2)
+ll_zero:
+    clr   d0
+    mov   d0,(8,a2)
+    mov   d0,(12,a2)
+    mov   d0,(16,a2)
+    mov   d0,(20,a2)
+    ret   [d2,d3,a2,a3],20
+
+/* Called from sd_loader's looks_check (v4): a2 = buf, d2 = n, d3 = file size. Out d0 = the file size this header
+ * asks for (0 = refuse); if it is d3, the extension CRC matched. Same test as the loader's own, moved here to make
+ * room in its Section 3 window for the lc_load call. */
+lc_check:
+    mov   80,d0
     mul   d2,d0
-    add   64,d0                  /* 64 + (80 + cur_len) n */
+    add   64,d0                  /* 64 + 80 n */
     cmp   d0,d3
     bne   lk_ret                 /* the caller refuses the size */
     mov   d2,d1
@@ -215,24 +287,10 @@ lc_check:
     add   d1,a0
     mov   d2,d1
     asl   4,d1
-    call  lc_crc,[d3],8          /* extension records; leaves a0 behind them */
+    call  lc_crc,[d3],8
     mov   (32,a2),d1
     cmp   d1,d0
     bne   lk_bad
-    movhu (38,a2),d1
-    cmp   0,d1
-    beq   2f
-    mov   d2,d1
-    asl   3,d1
-    call  lc_crc,[d3],8
-    mov   (40,a2),d1
-    cmp   d1,d0
-    bne   lk_bad
-    mov   a2,a0
-    add   d3,a0                  /* T = buf + size */
-    clr   d1
-    mov   d1,(a0)
-2:
     mov   d3,d0
 lk_ret:
     ret   [d2,d3],12

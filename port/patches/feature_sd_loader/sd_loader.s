@@ -30,11 +30,9 @@
 .equ LB_HDR,   64
 .equ LB_MIN,   128           /* v3 header + 1 look (64 + 64) */
 .if ENABLE_LOOK_CURVES
-.equ LB_MAX,   2880          /* v4 + curve block: 64 + 32*(64+16+8) */
-.equ LB_TABLES, 1616         /* feature_look_curves table block behind the file */
-.else
-.equ LB_MAX,   2624          /* v4 max: header + 32*(64+16) = 64 + 2560 */
+.equ LB_CURVES, 1904         /* feature_look_curves data and tables behind the file (look_curves.s, lc_load) */
 .endif
+.equ LB_MAX,   2624          /* v4 max: header + 32*(64+16) = 64 + 2560 */
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
 
@@ -334,7 +332,7 @@ looks_load:
     /* Allocate d3 bytes from firmware heap (Pool 1/2) */
     mov  d3,d0
 .if ENABLE_LOOK_CURVES
-    add  LB_TABLES,d0
+    add  LB_CURVES,d0
 .endif
     call E140_MALLOC,[],4
     mov  a0,a2
@@ -369,6 +367,9 @@ looks_load:
        misalign every extension record (wrong CCM) for 32-look packs. The ART
        table tops out at slot 30 and Color Creator at Hue 29, so no caller can
        reach an out-of-range slot. */
+.if ENABLE_LOOK_CURVES
+    call E140_LC_LOAD,[d2,d3,a2,a3],20    /* CURVES.BIN, before the pointer is visible */
+.endif
     mov  (4,sp),a0
     mov  a2,(P_LOOKS_PTR,a0)
     movhu (24,a2),d0           /* d0 = n from file (1..32) */
@@ -457,7 +458,7 @@ looks_check:
     cmp  16,d0
     bne  chk_bad
 .if ENABLE_LOOK_CURVES
-    /* feature_look_curves does the size test and both CRCs here (ext, curve block): no room in this window */
+    /* feature_look_curves does the size test and the ext CRC here: room for its lc_load call */
     call E140_LC_CHECK,[d2,d3],12
     cmp  d0,d3
     bne  chk_bad

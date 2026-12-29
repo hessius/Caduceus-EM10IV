@@ -5,7 +5,8 @@
  * Calls the real gamma stage (0x603bbdb6), stops after gm_hook at 0x603bbdd5 and reads the three table pointers.
  *   tables: 3 x 256 entries against look_curves_ref.py (spec vectors, 7 base curves, 60 random curves with split);
  *   change: same look twice leaves the tables alone, A -> B, split only, none, back; cached R pointer cleared;
- *   loader: real card files (v3, v4, curves with 1 / 4 / 32 looks, bad CRC, cur_len 4, cut file, reserved nibble).
+ *   loader: real card files (LOOKS.BIN v3 / v4, CURVES.BIN with 1 / 4 / 32 looks, missing, short, long, bad magic,
+ *           version, size, CRC, reserved word or nibble); bad CURVES.BIN = no curves, looks still load.
  * Builds its own edits unless E140_EDITS is set. Run from the repository root.
  */
 import { omEmu } from './om_emu.mjs';
@@ -22,6 +23,7 @@ const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('lc_base_card.bin');
 const CARD = tp('lc_card.bin');
 const LOOKS = tp('lc_looks.bin');
+const CURVES = tp('lc_curves.bin');
 const STD = 0x604ef3a8;
 const BASES = [STD, 0x604ef5a8, 0x604f53a8, 0x604ef7a8, 0x604ef9a8, 0x604f57a8, 0x604f59a8];  // ext[0] 1..7
 const META = { handle: 0x622ca682, base: 0xa1b00000 };
@@ -40,17 +42,21 @@ if (!EDITS) {
 }
 run('node', [CARD_MJS, 'new', BASE_CARD, '--model', 'E140', '--force']);
 
-/* build_looks_bin over n copies of a diagnostic look without curve or split, `extra` merged in */
-function looksBin(n, extra = {}, { v3 = false } = {}) {
+/* n copies of a diagnostic look without curve or split, `extra` merged in -> { looks: LOOKS.BIN, curves: CURVES.BIN } */
+function files(n, extra = {}, { v3 = false } = {}) {
   const py = `
 import json, sys
 sys.path.insert(0, 'port/scripts/emu_harness')
-from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin
+from make_looks_bin import DIAGNOSTIC_LOOKS, build_looks_bin, build_curves_bin
 base = {k: v for k, v in DIAGNOSTIC_LOOKS[0].items() if k not in ('curve', 'matrix', 'split')}
 extra, n, v3 = json.load(sys.stdin)
-sys.stdout.write(build_looks_bin([dict(base, name=f'C{i}', **extra) for i in range(n)], force_v4=not v3).hex())
+looks = [dict(base, name=f'C{i}', **extra) for i in range(n)]
+blob = build_looks_bin(looks, force_v4=not v3)
+assert blob == build_looks_bin([{k: v for k, v in l.items() if k != 'rgb'} for l in looks], force_v4=not v3)
+print(blob.hex()); print(build_curves_bin(looks).hex())
 `;
-  return Buffer.from(run('python3', ['-c', py], { input: JSON.stringify([extra, n, v3]) }), 'hex');
+  const [looks, curves] = run('python3', ['-c', py], { input: JSON.stringify([extra, n, v3]) }).split('\n');
+  return { looks: Buffer.from(looks, 'hex'), curves: curves ? Buffer.from(curves, 'hex') : null };
 }
 
 const read = (s, addr, size) => {
@@ -61,10 +67,14 @@ const read = (s, addr, size) => {
 const write = (s, addr, buf) => assert.equal(s.step(`write:0x${(addr >>> 0).toString(16)}=${buf.toString('hex')}`).ok, true);
 const u32 = (s, a) => read(s, a, 4).readUInt32LE(0);
 
-function open(blob) {
-  fs.writeFileSync(LOOKS, blob);
+function open({ looks, curves }) {
+  fs.writeFileSync(LOOKS, looks);
   fs.copyFileSync(BASE_CARD, CARD);
   run('node', [CARD_MJS, 'put', CARD, LOOKS, 'EM10MOD/LOOKS.BIN']);
+  if (curves) {
+    fs.writeFileSync(CURVES, curves);
+    run('node', [CARD_MJS, 'put', CARD, CURVES, 'EM10MOD/CURVES.BIN']);
+  }
   return openSession({ model: 'E140', patch: [EDITS], card: CARD, say: () => {} });
 }
 
@@ -113,11 +123,12 @@ const record = (values) => {
 /* ---- 2 + 4: tables and change detection, one session, look bytes rewritten in the loaded buffer ---- */
 {
   const N = 4;
-  const s = await toColorCreator(looksBin(N, { rgb: { b: [3, 1, 0, 0, 0] } }));
+  const s = await toColorCreator(files(N, { rgb: { b: [3, 1, 0, 0, 0] } }));
   const first = callGamma(s);
   const p = P(s);
   const buf = u32(s, p + 8);
-  const T = buf + 64 + 88 * N;
+  const X = buf + 64 + 80 * N;                     // curve data behind the file (lc_load)
+  const T = X + 288;
   const mine = [T + 16, T + 528, T + 1040];
   assert.deepEqual(first.ptrs, mine, 'table pointers');
   const set = (curveId, split, rec) => {
@@ -125,7 +136,7 @@ const record = (values) => {
       const ext = buf + 64 + 64 * N + 16 * i;
       write(s, ext, Buffer.from([curveId]));
       write(s, ext + 7, Buffer.from([split & 255, split >> 8]));
-      write(s, buf + 64 + 80 * N + 8 * i, rec);
+      write(s, X + 24 + 8 * i, rec);
     }
   };
   const bases = BASES.map((a) => { const b = read(s, a, 512); return Array.from({ length: 256 }, (_, i) => b.readUInt16LE(2 * i)); });
@@ -195,43 +206,43 @@ const record = (values) => {
 /* ---- 3: real card files ---- */
 {
   const rgb = { r: [0, -2, 0, 3, 2], b: [4, 2, 0, -3, -4] };
-  const good = looksBin(4, { rgb });
-  const crcBad = Buffer.from(good); crcBad[crcBad.length - 1] ^= 1;
-  const mainCrc = (b) => {   // header +16: CRC of [0..15] + [20 .. 63 + 64 n]
-    const n = b.readUInt16LE(24);
-    const py = 'import sys,zlib; b=bytes.fromhex(sys.stdin.read()); sys.stdout.write(str(zlib.crc32(b[:16]+b[20:])))';
-    b.writeUInt32LE(Number(run('python3', ['-c', py], { input: b.subarray(0, 64 + 64 * n).toString('hex') })), 16);
-    return b;
-  };
-  const len4 = Buffer.from(good); len4.writeUInt16LE(4, 38); mainCrc(len4);
-  const reserved = Buffer.from(good);
-  for (let i = 0; i < 4; i++) reserved[64 + 80 * 4 + 8 * i + 7] |= 0x10;
-  const zlibCrc = 'import sys,zlib; sys.stdout.write(str(zlib.crc32(bytes.fromhex(sys.stdin.read()))))';
-  reserved.writeUInt32LE(Number(run('python3', ['-c', zlibCrc], { input: reserved.subarray(64 + 80 * 4).toString('hex') })), 40);
-  mainCrc(reserved);
-  /* [name, file, looks loaded (version, n) or null = refused, curves applied] */
-  const files = [
-    ['v3', looksBin(4, {}, { v3: true }), [3, 4], false],
-    ['v4 without curves', looksBin(4), [4, 4], false],
-    ['curves, 1 look', looksBin(1, { rgb }), [4, 1], null],
+  const good = files(4, { rgb });
+  const zcrc = (b) => Number(run('python3', ['-c', 'import sys,zlib; sys.stdout.write(str(zlib.crc32(bytes.fromhex(sys.stdin.read()))))'], { input: b.toString('hex') }));
+  const bad = (change) => { const c = Buffer.from(good.curves); return { looks: good.looks, curves: change(c) ?? c }; };
+  const reserved = bad((c) => {
+    for (let i = 0; i < 4; i++) c[16 + 8 * i + 7] |= 0x10;
+    c.writeUInt32LE(zcrc(c.subarray(16)), 8);
+  });
+  const badLooks = Buffer.from(good.looks); badLooks[16] ^= 1;
+  /* [name, card files, looks loaded (version, n) or null = refused, curves applied (null: depends on the slot)] */
+  const list = [
+    ['v3, no CURVES.BIN', files(4, {}, { v3: true }), [3, 4], false],
+    ['v3 with curves', files(4, { rgb }, { v3: true }), [3, 4], true],
+    ['v4, no CURVES.BIN', files(4), [4, 4], false],
+    ['curves, 1 look', files(1, { rgb }), [4, 1], null],
     ['curves, 4 looks', good, [4, 4], true],
-    ['curves, 32 looks', looksBin(32, { rgb }), [4, 32], true],
-    ['wrong curve CRC', crcBad, null, false],
-    ['cur_len 4', len4, null, false],
-    ['cut file', good.subarray(0, good.length - 8), null, false],
+    ['curves, 32 looks', files(32, { rgb }), [4, 32], true],
+    ['wrong CRC', bad((c) => { c[c.length - 1] ^= 1; }), [4, 4], false],
+    ['bad magic', bad((c) => { c[0] ^= 1; }), [4, 4], false],
+    ['version 2', bad((c) => { c[4] = 2; }), [4, 4], false],
+    ['count 3 of 4', bad((c) => { c[6] = 3; }), [4, 4], false],
+    ['reserved word', bad((c) => { c[12] = 1; }), [4, 4], false],
+    ['cut by 8 B', bad((c) => c.subarray(0, c.length - 8)), [4, 4], false],
+    ['header only, 10 B', bad((c) => c.subarray(0, 10)), [4, 4], false],
+    ['1 B too long', bad((c) => Buffer.concat([c, Buffer.alloc(1)])), [4, 4], false],
     ['reserved nibble', reserved, [4, 4], false],
+    ['bad LOOKS.BIN, good CURVES.BIN', { looks: badLooks, curves: good.curves }, null, false],
   ];
-  for (const [name, blob, meta, curves] of files) {
-    const s = await toColorCreator(blob);
+  for (const [name, card, meta, curves] of list) {
+    const s = await toColorCreator(card);
     const { ptrs } = callGamma(s);
     const p = P(s);
-    const got = u32(s, p + 12);
-    assert.equal(got, meta ? ((meta[0] << 16) | meta[1]) >>> 0 : 0, `${name}: looks meta`);
-    const T = meta ? u32(s, p + 8) + blob.length : 0;
+    assert.equal(u32(s, p + 12), meta ? ((meta[0] << 16) | meta[1]) >>> 0 : 0, `${name}: looks meta`);
+    const T = meta ? u32(s, p + 8) + card.looks.length + 288 : 0;
     const applied = meta !== null && ptrs[0] === T + 16;
     if (curves !== null) assert.equal(applied, curves, `${name}: curves applied`);
     if (!applied) assert.deepEqual(ptrs, [STD, STD, STD], `${name}: stock pointers`);
-    console.log(`  [PASS] loader: ${name} (${blob.length} B): ${meta ? 'loaded' : 'refused'}, ${applied ? 'curve tables' : 'stock tables'}`);
+    console.log(`  [PASS] loader: ${name} (${card.curves?.length ?? 0} B): looks ${meta ? 'loaded' : 'refused'}, ${applied ? 'curve tables' : 'stock tables'}`);
     s.close();
   }
 }

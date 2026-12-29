@@ -142,6 +142,15 @@ gm_hook:
     mov   d2,(L_CC,sp)
 
     /* a0 = P, a1 = rec, d0 = slot, d1 = looks_meta (n | ver<<16) */
+.if ENABLE_LOOK_CURVES
+    /* --look-curves: lc_find gives the ext pointer (v3: zeros if this slot has a curve, else 0 = stock) */
+    mov   a0,a2                   /* a2 = P */
+    call  E140_LC_FIND,[d2,d3,a3],16     /* keeps a2 */
+    mov   d0,(20,sp)                     /* curve record, or 0 */
+    mov   a0,(28,sp)                     /* table block T */
+    cmp   0,a1
+    beq   gm_none
+.else
     mov   d1,d3
     lsr   16,d3                   /* d3 = LOOKS.BIN version */
     cmp   4,d3
@@ -158,6 +167,7 @@ gm_hook:
     add   d3,d2
     add   a3,d2
     mov   d2,a1                   /* a1 = v4 ext */
+.endif
 
     /* R/G/B gamma slots (must collapse to one source curve) */
     mov   (CALLER_R,sp),d2
@@ -180,12 +190,6 @@ gm_hook:
     mov   (a3),d2                 /* d2 = base-curve-selected source */
 gm_nosel:
     mov   d2,(L_SRC,sp)           /* source curve (after base-curve selection) */
-.if ENABLE_LOOK_CURVES
-    /* --look-curves: a1 = ext, a2 = P, d1 = looks_meta */
-    call  E140_LC_FIND,[d2,d3],12        /* keeps a1 a2 a3 */
-    mov   d0,(20,sp)                     /* curve record, or 0 */
-    mov   a0,(28,sp)                     /* table block T */
-.endif
 
     /* split: defaults from ext[7]/ext[8], overridden by the 4 sliders */
     movbu (7,a1),d0
