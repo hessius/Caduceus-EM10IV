@@ -1,0 +1,8 @@
+# Menu open and close, no shooting.
+expect state 5100
+key menu
+await state 5701 3000
+key down
+key up
+key menu
+await state 5100 3000
