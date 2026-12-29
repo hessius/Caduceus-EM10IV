@@ -714,6 +714,27 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
+### Target `debug_log` (feature_sec1_ext, feature_sec1_ext2, feature_sd_loader, feature_usb_charge_log, feature_debug_log)
+- **Package:** `firmware/builds/debug_log/E140_debug_log.pkg.bin` (`26,214,400` B, SHA-256 `2f99da9ac0759f1ada4b5c55dd3a974c8c5a4992bc8b08568c96b66160bb81a6`)
+- **Edits:** `12` spans, `4485` bytes modified in `0x100` (`4507` B in proven section tails, `67` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 2 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x6023f800 (+188 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60220800..0x60220810` | 16 | 16 | `section_1_tail` | Section 1 extension, part 2: sentinel @ 0x60220800 (16 B) |
+| `0x6023f7f0..0x6023f800` | 16 | 16 | `section_1_tail` | Section 1 extension, part 2: sentinel @ 0x6023f7f0 (16 B) |
+| `0x60211000..0x60211804` | 2052 | 2016 | `section_1_tail` | feature_debug_log: opt-in EM10MOD/CADLOG.TXT log in Section 1 extension (2052 B) |
+| `0x605b1900..0x605b1c68` | 872 | 852 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (872 B) |
+| `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
+| `0x60211810..0x60211df4` | 1508 | 1482 | `section_1_tail` | feature_usb_charge_log: read-only USB charger logger in Sec 1 ext (1508 B, usbchg_tick=0x60211810) |
+| `0x60061194..0x60061199` | 5 | 2 | `allowlisted_hook_or_data` | feature_usb_charge_log: bypass 8 B wrapper 0x6006143d -> call 0x6006140d,[],8 |
+| `0x600613fa..0x6006140d` | 19 | 19 | `allowlisted_hook_or_data` | feature_usb_charge_log: Sec 0 READY-bit-8 gate @ 0x600613fa -> usbchg_tick 0x60211810 |
+| `0x60061426..0x60061445` | 31 | 31 | `allowlisted_hook_or_data` | feature_usb_charge_log: inline cmd {1,0} in 0x60061426 and tail-branch to Sec 0 gate 0x600613fa |
+| `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
+
 ### Target `btn_fn_shutter` (feature_sec1_ext, feature_sd_loader, feature_movie_s2, feature_btn_fn)
 - **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `46f46a14583fa84ed664eb3534c8835a40fbbd7ef6dd2264f9a178cade01c9bb`)
 - **Edits:** `25` spans, `2651` bytes modified in `0x100` (`2618` B in proven section tails, `147` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
@@ -929,8 +950,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a3a1 |
 
 ### Target `look_iso` (feature_sec1_ext, feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_look_iso)
-- **Package:** `firmware/builds/look_iso/E140_look_iso.pkg.bin` (`26,214,400` B, SHA-256 `c781fe7f54c222dd79b14330a528370f6e42a49c45e7ed9272f390f20eff2042`)
-- **Edits:** `33` spans, `5831` bytes modified in `0x100` (`5870` B in proven section tails, `94` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/look_iso/E140_look_iso.pkg.bin` (`26,214,400` B, SHA-256 `bf7767d5e1c29cc8a779fa359aeb01809c1aa3ec93a2da81f57921d1a2b6ebbb`)
+- **Edits:** `33` spans, `5843` bytes modified in `0x100` (`5882` B in proven section tails, `94` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -955,11 +976,11 @@
 | `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
 | `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
 | `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b01e] |
-| `0x60211000..0x60211284` | 644 | 636 | `section_1_tail` | feature_look_iso: ISO per look, read thunk and setter note in the Section 1 extension (644 B) |
+| `0x60211000..0x60211290` | 656 | 648 | `section_1_tail` | feature_look_iso: ISO per look, read thunk and setter note in the Section 1 extension (656 B) |
 | `0x60435ac1..0x60435ac8` | 7 | 3 | `allowlisted_hook_or_data` | feature_look_iso: ISO read -> 0x60211000 |
 | `0x602b6f65..0x602b6f6c` | 7 | 3 | `allowlisted_hook_or_data` | feature_look_iso: ISO read -> 0x60211000 |
 | `0x603f9b56..0x603f9b5d` | 7 | 3 | `allowlisted_hook_or_data` | feature_look_iso: ISO read -> 0x60211000 |
-| `0x602c0b58..0x602c0b5f` | 7 | 4 | `allowlisted_hook_or_data` | feature_look_iso: setter: note a change -> 0x60211071 |
+| `0x602c0b58..0x602c0b5f` | 7 | 4 | `allowlisted_hook_or_data` | feature_look_iso: setter: note a change -> 0x6021107f |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |
 | `0x6055b6c9..0x6055b6e8` | 31 | 29 | `section_2_tail` | section gate (color_selector -> cc_sel (#51)): wait for all sections before 0x612251e5 |
@@ -2935,8 +2956,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `look_curves` (feature_sec1_ext, feature_sd_loader, feature_sec6_ext, feature_caduceus, feature_gamma, feature_look_curves)
-- **Package:** `firmware/builds/look_curves/E140_look_curves.pkg.bin` (`26,214,400` B, SHA-256 `9a98d6a41ddb057ca6a1cb5db4e6303897710b01e95f8be4452a74a8803808ec`)
-- **Edits:** `32` spans, `6878` bytes modified in `0x100` (`6944` B in proven section tails, `71` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/look_curves/E140_look_curves.pkg.bin` (`26,214,400` B, SHA-256 `0b7c9d7c77367d9f8e8ba6e8ef87edaedd271cdcf88cee92b75ba4e6bc41d720`)
+- **Edits:** `32` spans, `7013` bytes modified in `0x100` (`7080` B in proven section tails, `71` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -2944,8 +2965,8 @@
 |---|---|---|---|---|
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60211000..0x6021133c` | 828 | 814 | `section_1_tail` | feature_look_curves: R/G/B curves per look, tables code in the Section 1 extension (828 B) |
-| `0x605b1900..0x605b1e24` | 1316 | 1293 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1316 B) |
+| `0x60211000..0x602113d4` | 980 | 966 | `section_1_tail` | feature_look_curves: R/G/B curves per look, tables code in the Section 1 extension (980 B) |
+| `0x605b1900..0x605b1e2c` | 1324 | 1300 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1324 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x600457cc..0x600457d0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 6 loaded_end 0x6121c000 -> 0x6122c000 (+64 KiB) |
 | `0x6121c000..0x6121c010` | 16 | 16 | `section_6_tail` | Section 6 +64 KiB extension header sentinel @ 0x6121c000 (16 B) |
@@ -2962,7 +2983,7 @@
 | `0x6143a1f0..0x6143a688` | 1176 | 1158 | `section_9_tail` | entry_art_mode look labels/initials in proven sec-9 tail (1176 B, hookA=0x6143a1f0 hookB=0x6143a3a1) |
 | `0x60deaf1e..0x60deaf24` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_by_value @ 0x60deaf1e -> entry_art_mode hookA [via section gate 0x6122b000] |
 | `0x60deaf9b..0x60deafa1` | 6 | 6 | `allowlisted_hook_or_data` | Hook label_from_src @ 0x60deaf9b -> entry_art_mode hookB [via section gate 0x6122b01e] |
-| `0x61228000..0x6122837c` | 892 | 881 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (892 B, gm_hook=0x61228000) |
+| `0x61228000..0x61228364` | 868 | 857 | `section_6_tail` | feature_gamma base curve + split tone wrapper in extended Sec 6 (868 B, gm_hook=0x61228000) |
 | `0x603bbdd0..0x603bbdd5` | 5 | 5 | `allowlisted_hook_or_data` | Hook gamma_stage @ 0x603bbdd0 -> feature_gamma gm_hook (base curve + split tone) [via section gate 0x6055b756] |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 | `0x6055b6ab..0x6055b6c9` | 30 | 28 | `section_2_tail` | section gate (wb_gain_calc -> cc_wb): wait for all sections before 0x605b1e5d |

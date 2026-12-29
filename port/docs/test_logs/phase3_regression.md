@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T17:22:18.044Z
+**Date:** 2026-12-29T18:33:27.846Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,21 +8,21 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: baf096324dec9979cacdd8afce2a323ebdc106340c8495476e81f13423e197d7
-- Build 2 SHA256SUMS hash: baf096324dec9979cacdd8afce2a323ebdc106340c8495476e81f13423e197d7
+- Build 1 SHA256SUMS hash: 6eaf20f2444f9732a5133d44a9057ce585bcf6a2c46bc494dfdc4d8357604ed0
+- Build 2 SHA256SUMS hash: 6eaf20f2444f9732a5133d44a9057ce585bcf6a2c46bc494dfdc4d8357604ed0
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 91 targets (PASS)
-- clr aN instructions: 0 (PASS across 91 targets)
-- OE re-parse & checksum: PASS across 91 targets
+- Inter-section gap bytes: 0 across all 92 targets (PASS)
+- clr aN instructions: 0 (PASS across 92 targets)
+- OE re-parse & checksum: PASS across 92 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testMovieS2Af, testMovieS2Tolerant, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testMysetMenu, testMysetKeepBtn, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testBootLook, testFilmSims, testArtFilter, testSec1Probe, testFlows: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T17:26:20.318Z
+**Date:** 2026-12-29T18:37:32.228Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -291,7 +291,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T17:26:20.318Z
+**Date:** 2026-12-29T18:37:32.228Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -358,7 +358,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T17:26:20.318Z
+**Date:** 2026-12-29T18:37:32.228Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -469,7 +469,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLvBloom, testLookLists, testLensCorr, testScreenshot, testSmallTarget, testProCapture, testScpButton, testHighRes: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T17:26:20.318Z
+**Date:** 2026-12-29T18:37:32.228Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -617,8 +617,8 @@ verify_look_hms_emu: PASS
   [PASS] shapes: box 29 x 29 of the 720 x 480 screen (Single: 51 x 37 in 4:3) in shapes 1, 2, 3, 4, 9, 6, 7; live view goes on
   [PASS] movie: video mode and back with Small chosen: nothing stops
   [PASS] viewfinder: viewfinder: AF target screen, live view, half and full press
-  [PASS] others: All, Single and Group: AF target screen, live view and Super Control Panel are the same pictures as without this module
   [PASS] power: kept after power-off; the stock firmware starts with area 3 and choosing an area there clears the small flag
+  [PASS] others: All, Single and Group: AF target screen, live view and Super Control Panel are the same pictures as without this module
   [PASS] area: focus area (640 x 480 units): Single and Group 47 x 33, evaluated 46 x 30; Small 26 x 26, evaluated 26 x 26 (44% / 49% of the area)
   [PASS] feature_small_target: 9 cases (emulator-only)
 - **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)
@@ -662,16 +662,16 @@ verify_look_hms_emu: PASS
   [PASS] menu: Shooting Menu 1, High Res Shot: On opens its page with Shutter Delay (every value) and Charge Time
   [PASS] drive: High Res Shot On: Silent Single (36) or Silent Custom Timer (37) and RAW alone; Off: all drive modes, the quality is back
   [PASS] neighbours: Reset / Custom Modes opens its page; Image Aspect has all its names
-  [PASS] tab_title: Custom Menu: the title search takes in A2 (picture title_a2)
   [PASS] settings: Live ND Shooting and ND Number do not share a byte with the Log button and are kept after switching off and on
+  [PASS] tab_title: Custom Menu: the title search takes in A2 (picture title_a2)
   [PASS] menu_nd: Live ND Shooting: grey outside S and M, On opens its page with ND Number (ND2, ND4, ND8), one of the two is On at a time
   [PASS] evf: the same in the viewfinder
   [PASS] stock_paths: 26 hooks leave the stock result with High Res off
   [PASS] sequence: High Res sequence only with High Res Shot On, its drive modes and Bracketing Off; stock property otherwise
   [PASS] notices: start delay, frames and merge drawn in both buffers and cleared; attribute taken off at the 8th frame
   [PASS] merge: 9492 merged pixels equal to the reference (first, middle, last strip); with light evened out within 0.57 of it
-  [PASS] hot_pixels: 5 hot pixels replaced in all 8 frames, a bright spot in one frame left alone, nothing else changed
   [PASS] light: sum 25129337 of 639611 samples; levels raised only for differences from 0.1 % to a factor 1.5
+  [PASS] hot_pixels: 5 hot pixels replaced in all 8 frames, a bright spot in one frame left alone, nothing else changed
   [PASS] nd: modes 2, 4, 8: burst length, sensor still, shutter let go early, requests in pairs; High Res unchanged; start delay 0 = 2 s, 1 = none; the custom timer waits its seconds
   [PASS] file: size, crop and length in the header, the name H... (ND: N..., 20 MP) with the next number, fallback name, memory given back
 - **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)
