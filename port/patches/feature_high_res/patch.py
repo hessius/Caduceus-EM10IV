@@ -24,6 +24,7 @@ EQU = {
     "TK_CMODE": 0x6223D97D, "TK_PREQ": 0x6223CE44, "TK_HELDQ": 0x6223DF5C, "TK_NREQ": 0x6223CE38, "TK_PEND7": 0x6223E1FC, "TK_ABORT": 0x6223E1F8,
 }
 SYMS = {
+    "E140_gr_level": 0x60B8EE50,                 # feature_grain CODE_AT: its first function (hr_grain is called by that module only)
     "E140_malloc": 0x60022782, "E140_sid_get": 0x602DA97C, "E140_fget": 0x607F2719, "E140_ovclr": 0x6005DABD, "E140_getter": 0x6005E96F,
     "E140_dly": 0x600313EF, "E140_isrs": 0x6029D411, "E140_cmbrel": 0x6090F76A, "E140_grp": 0x603E8C59, "E140_uisv": 0x607F37E0,
     "E140_hct": 0x602AFDD8,
@@ -101,7 +102,7 @@ MENU_VALUES = ((0x6115FD9C, 0x6115FAE8, 6, "in the menu"), (0x6115FDA4, 0x6115EC
 MENU_COLUMN = (0x611638EA, 19, 0x60E08F30, 0x60E08F4C)     # {u16 sid, u16 1}: how a row's value is looked up; address and count in the code
 CANEXEC = (0x60AD1140, (685, 0x60AD00A6, 17), 0x60AD117C, (775, 0x60AD0118, 18))    # {sid, conditions (bytes), n} that grey a row
 PREDICATES = (0x60ACF8AC, 172, (0x608222CC, 0x608223A6), 55, 0x6082281F)   # the conditions' functions; 55: the drive mode is 36
-ND_LABEL, ND_HELP = b"Live ND Shooting\0", b"Averages shots like an ND filter\0"
+ND_LABEL, ND_HELP = b"Live ND Shooting (S/M)\0", b"S and M only: averages 2-8 shots\0"
 NUMBER_LABEL, DELAY_LABEL = b"ND Number\0", b"Shutter Delay\0"
 NUMBERS = ((2, b"ND2(1EV)\0", b"2 shots averaged, 20 MP\0"), (4, b"ND4(2EV)\0", b"4 shots averaged, 20 MP\0"), (0, b"ND8(3EV)\0", b"8 shots averaged, 20 MP\0"))   # the menu copies a text of our own into 33 characters, unchecked
 # Page High Res Shot, screen (14, 85): Shutter Delay (759) and Charge Time (setting 760, ms between the frames for a flash: the take sequencer

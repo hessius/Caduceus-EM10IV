@@ -154,6 +154,16 @@ hr_dr:                                  /* call hr_dr,[],4: d0 = 1 in drive mode
     clr   d0
     ret   [], 4
 
+    .global hr_grain
+hr_grain:                               /* call hr_grain,[],4 (feature_grain, a save job): d0 = 0 in drive mode 36 or 37, else the look's grain level */
+    call  hr_dr, [], 4
+    cmp   0, d0
+    bne   1f
+    jmp   E140_gr_level                 /* feature_grain's first function, same frame: its ret goes to our caller */
+1:
+    clr   d0
+    ret   [], 4
+
 hr_hd:                                  /* call hr_hd,[],4: as hr_on, and the quality is RAW alone */
     call  hr_on, [], 4
     cmp   0, d0

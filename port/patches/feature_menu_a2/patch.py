@@ -46,6 +46,9 @@ AF_ICONS = {16: (0x61157DB4,),
             12: (0x6114B64C, 0x6114B694, 0x6114B730, 0x6114B778, 0x6115B5FC, 0x6115B644, 0x6115B9BC, 0x6115BA04)}
 PRE_ICON = {6372: 0x7E18, 6670: 0x7E19}         # small, large: icons.PRE_RID ..
 PRE_WIDGETS = ((0x61049070, 0x61048310), (0x61077708, 0x610740E8), (0x6107EDDC, 0x6107B27C), (0x610D5154, 0x610D41AC))   # .. live view and others: {u8 2, u8 n, u16 0, list ->, next ->}, the word with n before; their lists end after C-AF+TR
+# The Super Control Panel's AF mode tile: table 0x611527B0 gives mode 9 the sixth picture of a list that ends after five, so the tile kept
+# showing S-AF (camera-tested 2026-12-29). Widget as in PRE_WIDGETS; sixth picture icons.preset_mf_panel.
+SCP_WIDGET, SCP_LIST, SCP_PICS, SCP_RID = 0x6108B26C, 0x61087E98, (5948, 5947, 5946, 5945, 5944), 0x7E1A
 PRE_LISTS = (0x610456A8, 0x61046A20)            # live view (screen, viewfinder): the list of pictures, entry 7 = bitmap 6372
 # Only one place loads that text number. 2f 4b 0c at 0x60dd1d74 (inside a call) and 2d 4b 0c at 0x60e35f4c (a branch and the next instruction) are not
 # it (docs/pro_capture.md): changing them sends the camera into unloaded code.
@@ -232,6 +235,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     lst6 = add("AF mode pictures", pics[0][:80] + struct.pack("<4I", 0xFFFF, 7, 7, PRE_ICON[6372]) + bytes(16))
     for a, lst in PRE_WIDGETS:
         pack(a - 4, "2I", (0x502, lst), (0x602, lst6), "Preset MF: own picture in live view (list with six pictures)")
+    scp = struct.pack("<20I", *(w for b in SCP_PICS for w in (0xFFFF, 7, 7, b)))
+    need(stock(SCP_LIST, 80) == scp and stock(SCP_LIST + 80, 12) == bytes(12), "the control panel's AF mode pictures")
+    pack(SCP_WIDGET - 4, "2I", (0x502, SCP_LIST), (0x602, add("AF mode pictures of the control panel", scp + struct.pack("<4I", 0xFFFF, 7, 7, SCP_RID) + bytes(16))),
+         "Preset MF: own picture in the control panel (list with six pictures)")
     if "feature_btn_fn" in helpers["selected_modules"] and "feature_art_ux" in helpers["selected_modules"]:
         spec = importlib.util.spec_from_file_location("bf_labels", Path(__file__).resolve().parents[1] / "feature_btn_fn/labels.py")
         labels = importlib.util.module_from_spec(spec)

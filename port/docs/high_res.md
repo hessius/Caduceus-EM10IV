@@ -23,9 +23,17 @@ Both rows are in Shooting Menu 1 because Shooting Menu 2, where other bodies hav
 **High Res needs a start delay.** Without one two of three pictures were jagged, because the frames were up to 11 pixels off up and down; the one tried with 4 s was good
 (`camera-tested`). 2 s is the default. A delay already set in the menu is kept.
 
-**ND2, ND4, ND8** (ND8 `camera-tested` 2026-12-27: 3 of 3 files, moving water blurred, and the noise of flat areas is 1/2.8 of the single frame's, as for 8 frames averaged; ND2 and ND4 `emulator-only`): one press takes 2, 4 or 8 normal exposures without moving the sensor and averages them into one 20 MP raw file whose name starts with `N`.
+**ND2, ND4, ND8** (row text "Live ND Shooting (S/M)"; ND8 `camera-tested` 2026-12-27: 3 of 3 files, moving water blurred, and the noise of flat areas is 1/2.8 of the single frame's, as for 8 frames averaged; ND2 and ND4 `emulator-only`): one press takes 2, 4 or 8 normal exposures without moving the sensor and averages them into one 20 MP raw file whose name starts with `N`.
 Moving water or people blur as if the exposure were 2, 4 or 8 times as long, and noise goes down. The brightness is that of one exposure, so set the exposure as for a normal
 picture. There are short gaps between the exposures, so fast things show as steps. A bright drop that is white in only some of the frames can get a pink edge. No live preview. Tripod, RAW only, the same start delay and the same waiting as High Res.
+
+**No film grain while one of them is on.** The look's grain goes into the preview of the normal 20 MP file only, never into the 80 MP one. On v0.5.3-test2 with a grain look the capture
+worked, but the normal file was destroyed (`camera-tested` 2026-12-29): the first 835,584 bytes of its raw data were the same in two different pictures and hold the grain's noise table
+(resource `0x8001`). `analysis/guess`: the noise table is unpacked into memory where this drive mode's compressed raw data still waits to be saved. `hr_grain` now answers level 0 in
+drive modes 36 and 37 (`emulator-only`). A stock ART filter with its own grain (Grainy Film) takes the stock path and could still do it; not tried.
+
+**The thin frame in playback.** With another aspect ratio than 4:3 the camera draws the chosen ratio as a line on these files. They are raw files and always hold the full 4:3 picture; the
+ratio is only noted in the file (tag `AspectFrame`). `analysis/guess`: the same as for any stock raw file.
 
 Limits, all known from the E-P7:
 - Tripod, still subject, constant light. Moving things get jagged edges, flickering or changing light gives fine lines.

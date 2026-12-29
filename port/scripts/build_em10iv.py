@@ -541,9 +541,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     if "feature_pro_capture" in build_order and "feature_border" in build_order:   # feature_border calls into it
         build_order.remove("feature_pro_capture")
         build_order.insert(build_order.index("feature_border"), "feature_pro_capture")
-    if "feature_high_res" in build_order:   # feature_pro_capture calls into it; feature_art_ux copies its popup records
+    if "feature_high_res" in build_order:   # feature_pro_capture calls into it; feature_art_ux copies its popup records; feature_grain calls hr_grain
         build_order.remove("feature_high_res")
-        build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture") if m in build_order],
+        build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture", "feature_grain") if m in build_order],
                                default=len(build_order)), "feature_high_res")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")

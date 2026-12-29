@@ -54,7 +54,7 @@ def pictures() -> list[list[list[int]]]:
                             INK if c >= 0.5 else EDGE if c >= 0.15 else GROUND)
             rows.append(line)
         out.append(rows)
-    return out + [preset_mf(False), preset_mf(True)]
+    return out + [preset_mf(False), preset_mf(True), preset_mf_panel()]
 
 
 # "Preset MF", in the coordinates of the small picture (50 x 38); the large one is 1.27 times that in 64 x 48.
@@ -96,5 +96,26 @@ def preset_mf(large: bool) -> list[list[int]]:
                 row.append((90 if ink >= 0.5 else 45) if large else 6)
             else:
                 row.append(16 if away <= 1.4 else 17 if away <= 2.0 else 18 if away <= 2.6 else 0)
+        out.append(row)
+    return out
+
+
+# "Pre MF" for the Super Control Panel's AF mode tile: 86 x 31 and the main theme colour of its stock pictures (5944 .. 5948).
+PANEL_RID = PRE_RID + 2
+_PANEL = [((3.5, 26.0), (3.5, 5.5), (9.0, 5.5), (12.5, 6.6), (13.8, 9.0), (13.8, 11.6), (12.5, 14.2), (9.0, 15.4), (3.5, 15.4)),
+          ((20.5, 11.8), (20.5, 26.0)), ((20.5, 15.6), (22.4, 12.7), (25.8, 11.9)),
+          ((29.6, 18.6), (39.0, 18.6), (38.6, 15.2), (36.8, 12.7), (34.2, 11.9), (31.4, 12.9), (29.6, 15.8), (29.4, 19.4), (30.2, 22.8), (32.4, 25.0),
+           (35.0, 25.6), (38.4, 24.8)),
+          ((48.0, 26.0), (49.4, 5.8), (57.0, 23.6), (64.6, 5.8), (66.0, 26.0)), ((73.5, 26.0), (73.5, 5.5), (83.0, 5.5)), ((73.5, 15.4), (82.0, 15.4))]
+
+
+def preset_mf_panel() -> list[list[int]]:
+    out = []
+    for y in range(31):
+        row = []
+        for x in range(86):
+            ink = sum(4.6 <= y + (j + 0.5) / SS <= 27.0 and _near(_PANEL, x + (i + 0.5) / SS, y + (j + 0.5) / SS) <= 1.45
+                      for i in range(SS) for j in range(SS)) / SS ** 2
+            row.append(0x16 if ink >= 0.5 else 0)        # no softened edges: 189 B less, and the Sec 1 window is nearly full
         out.append(row)
     return out

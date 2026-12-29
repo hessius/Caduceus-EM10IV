@@ -100,6 +100,13 @@ const JOBS = {
     o.keys('shortcut:down,shortcut:up'); o.shot('scp_37'); o.keys('shortcut:down,shortcut:up,menu,ok,down,ok'); assert.equal(o.sid(775), 0); assert.deepEqual([3281, 10].map(o.sid), [35, 11], 'Off: the drive mode it looked like, the old quality');
     return 'High Res Shot On: Silent Single (36) or Silent Custom Timer (37) and RAW alone; Off: all drive modes, the quality is back';
   },
+  // feature_grain's level for a save job: the look's own (here a stand-in that returns 3), but 0 in our two drive modes (camera-tested 2026-12-29: the grain's noise table destroyed the 20 MP file)
+  async grain() {
+    const o = await open('grain'), level = () => o.call(sy.hr_grain, {}, { frame: [0, 4] }).d0; o.step('write:0x60b8ee50=8003df0004');
+    assert.equal(level(), 3, 'Off'); o.highRes(); assert.deepEqual([o.sid(3281), level()], [36, 0]); assert.deepEqual(o.drives(1), [37]); assert.equal(level(), 0, 'Custom Timer'); o.step('ok'); o.step('wait:600');
+    o.keys('menu,ok,down,ok'); assert.deepEqual([o.sid(775), level()], [0, 3], 'Off again');
+    return 'no grain while High Res Shot or Live ND is on, the look\'s own level otherwise';
+  },
   async modes() {
     const o = await open('modes'), now = () => [3281, 10].map(o.sid); o.step('SET:775=1');
     for (const [d, want] of [[7, 36], [6, 36], [5, 36], [4, 12], [3, 12], [2, 12], [1, 12], [0, 12], [8, 36]]) { o.dial(d); assert.deepEqual(now(), want === 36 ? [36, 0] : [12, 11], `High Res Shot, dial ${d}`); }

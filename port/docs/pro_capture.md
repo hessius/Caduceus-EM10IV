@@ -56,6 +56,8 @@ a button were not reported one by one.
   - The AF mode list then offers "Preset MF", with INFO to set the distance on what is in focus. This body has no pictures
     for it (bitmaps 6372, 6670 are empty); from 0.8.0C ours, "Pre" above "MF" (`icons.py`), 0.8.0B showed those of MF. The help line of the INFO screen
     (string 3147) uses the symbol `@A0B3@`, which this body draws as other text; from 0.8.0C it is our own string.
+  - The Super Control Panel's AF mode tile showed S-AF for it (`camera-tested` 2026-12-29, v0.5.3-test2). Its widget (`0x6108B268`, list `0x61087E98`) has five pictures and table
+    `0x611527B0` asks for a sixth. The list is now a copy with a sixth one, "Pre MF" (`icons.preset_mf_panel`, `emulator-only`).
   - Button function 1303 (`0x60821990`, "startFixedFocussetting") switches to mode 9 and back to the mode before. `feature_btn_fn` offers it on its five buttons.
     It asks for the take sequence in standby, movies and recording off; om-emu never reaches that standby, so the test writes `0x61FA74FC` = 1.
   - The lens goes to the saved distance by itself (0.8.0B, `camera-tested`); om-emu does not model it.
