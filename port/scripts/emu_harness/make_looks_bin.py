@@ -46,6 +46,10 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
     +12     u8 Kelvin / 100 (custom only)
     +13..14 2 x s8 A-B / G-M shift
     +15     0
+
+v4 with curves (--look-curves firmware only, port/docs/v0.5.4_look_curves.md section 4): look key
+"rgb": {"r": [5], "g": [5], "b": [5]} (-7..7, a missing channel is 0). Header +38 u16 = 8, +40 u32 CRC of a block of
+8 B per look after the extension records (15 signed nibbles, low first). Written only if a look has a non-zero value.
 """
 from __future__ import annotations
 
@@ -166,10 +170,27 @@ def pack_ext_record(spec: dict) -> bytes:
     return bytes(e)
 
 
+def pack_curve_record(spec: dict) -> bytes:
+    rgb = spec.get("rgb") or {}
+    if set(rgb) - {"r", "g", "b"}:
+        raise ValueError(f"rgb: unknown channel(s) {sorted(set(rgb) - {'r', 'g', 'b'})}")
+    vals = []
+    for ch in "rgb":
+        pts = rgb.get(ch) or [0] * 5
+        if len(pts) != 5 or not all(isinstance(v, int) and -7 <= v <= 7 for v in pts):
+            raise ValueError(f"rgb.{ch}: five integers -7..7 expected, got {pts!r}")
+        vals += pts
+    if any(vals) and spec.get("class") == 1:
+        raise ValueError("rgb curves are not allowed on a mono look (class 1)")
+    return sum((v & 15) << 4 * i for i, v in enumerate(vals)).to_bytes(8, "little")
+
+
 def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     n = len(looks)
     assert 1 <= n <= 32
-    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb") for l in looks)
+    cur = b"".join(pack_curve_record(l) for l in looks)
+    cur = cur if any(cur) else b""
+    use_v4 = force_v4 or bool(cur) or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb") for l in looks)
     recs = b"".join(pack_look_record(l) for l in looks)
     ext = b"".join(pack_ext_record(l) for l in looks) if use_v4 else b""
     ext_crc = (zlib.crc32(ext) & 0xFFFFFFFF) if use_v4 else 0
@@ -182,11 +203,13 @@ def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
         + E140_SHA_PREFIX
         + struct.pack("<HHIIH", n, 64, 0, ext_crc, ext_len)
     )
+    if cur:
+        hdr0 += struct.pack("<HI", 8, zlib.crc32(cur) & 0xFFFFFFFF)   # +38 cur_len, +40 CRC
     hdr0 += bytes(64 - len(hdr0))
     v3_part = bytearray(hdr0 + recs)
     crc = zlib.crc32(v3_part[:16] + v3_part[20:]) & 0xFFFFFFFF
     struct.pack_into("<I", v3_part, 16, crc)
-    return bytes(v3_part) + ext
+    return bytes(v3_part) + ext + cur
 
 
 DIAGNOSTIC_LOOKS = [
