@@ -112,24 +112,20 @@ hr_gr:                                  /* a condition that greys a menu row, `c
 hr_nd:                                  /* call hr_nd,[],4: d0 = 0 in the exposure modes S and M, else 1 */
     mov   24, d0
     call  E140_sid_get, [], 4
-    cmp   5, d0
-    beq   1f
-    cmp   6, d0
-    beq   1f
-    mov   1, d0
-    ret   [], 4
-1:
+    add   -5, d0
+    cmp   2, d0
+    mov   1, d0                         /* keeps the flags */
+    bcc   1f
     clr   d0
+1:
     ret   [], 4
 
 hr_on:                                  /* call hr_on,[],4: d0 = 1 with hr_want and drive mode 36 or 37, else 0 */
     call  hr_want, [], 4
-    cmp   1, d0
-    bne   1f
+    cmp   0, d0
+    beq   1f
     call  hr_dr, [], 4
-    ret   [], 4
 1:
-    clr   d0
     ret   [], 4
 
     .global hr_gd
@@ -147,11 +143,11 @@ hr_dr:                                  /* call hr_dr,[],4: d0 = 1 in drive mode
     call  E140_sid_get, [], 4
     add   -12, d0
     cmp   2, d0
-    bcc   1f
-    mov   1, d0
-    ret   [], 4
+    mov   1, d0                         /* keeps the flags */
+    bcs   2f
 1:
     clr   d0
+2:
     ret   [], 4
 
     .global hr_grain
@@ -192,11 +188,10 @@ hr_raw:                                 /* call hr_raw,[d2,d3,a2,a3],28: d0 = 1 
     mov   (28, a3), a3
     calls (a3)
     cmp   d2, d0
-    bne   1f
-    mov   1, d0
-    ret   [d2, d3, a2, a3], 28
-1:
+    mov   1, d0                         /* keeps the flags */
+    beq   1f
     clr   d0
+1:
     ret   [d2, d3, a2, a3], 28
 
 hr_set:                                 /* call hr_set,[d2],8 (a0 = B): property 0xF0C1 reads 1 from now on: the override table as the
@@ -552,8 +547,7 @@ hr_cl:                                  /* "recording done", a sequence with the
     mov   (716, a3), a0
     cmp   0, a0
     bne   1f
-    mov   1414688768, d1                /* point 7 */
-    call  hr_hook, [], 4
+    call  att_off, [], 0                /* as at the 8th frame */
     jmp   E140_clskip
 1:
     call  E140_cmbrel, [d2, d3, a2, a3], 36
@@ -561,24 +555,23 @@ hr_cl:                                  /* "recording done", a sequence with the
 
     .global hr_pb
 hr_pb:                                  /* "end of paint black", its first read of the shooting state (frame of `call shstate,[d2],20`): d0 = 1, a3 = the sequence.
-                                           The picture is taken, but the High Res attribute is still set and there is no combined-shot controller: stock would
-                                           start the combine through 0. The attribute is taken off here, so the sequence ends as a normal one
-                                           (port/docs/v0.5.4_high_res_guard.md) */
+                                           The pictures are taken, but there is no combined-shot controller: with the High Res attribute still set stock would start
+                                           the combine through 0. It is taken off here, so the sequence ends as a normal one (port/docs/v0.5.4_high_res_guard.md) */
     call  E140_shstate, [d2], 20
-    mov   d0, d2
-    and   0x10000004, d0                /* stock's own test: the sequence ends now */
+    btst  4, d0                         /* stock's own test: the sequence ends now */
     beq   1f
-    mov   (716, a3), d0
-    cmp   0, d0
+    mov   (716, a3), d1
+    cmp   0, d1
     bne   1f
-    mov   (HR_SEQATT), d0
-    btst  16384, d0
-    beq   1f
-    and   -16385, d0
-    mov   d0, (HR_SEQATT)
+    call  att_off, [], 0
 1:
-    mov   d2, d0
     ret   [d2], 20
+
+att_off:                                /* call att_off,[],0: the High Res attribute (ATT_PIXSHIFT 0x4000) off. Uses d1 alone */
+    mov   (HR_SEQATT), d1
+    and   -16385, d1
+    mov   d1, (HR_SEQATT)
+    retf  [], 0
 
     .global hr_rl
 hr_rl:                                  /* a sequence is broken off (power off during the burst): its controller let go, a0; nothing to do when there is none */
