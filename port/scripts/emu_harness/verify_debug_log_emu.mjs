@@ -132,3 +132,50 @@ if (want('dev')) {
     console.log(`[PASS] 3 LOOKS.BIN ${name}: LOOKS warning first`);
   }
 }
+
+// 7: the writer. Only the battery task's own ticks call dl_tick.
+if (want('tick')) {
+  const c = (await open('dlog', { put: [['EM10MOD/CADLOG.TXT', f('bad.bin')]], opts: { strict: 'on', secReady: true } })).boot();
+  const dl = c.DL();
+  const st = () => ({ total: c.word(dl + 4), conv: c.word(dl + 8), written: c.word(dl + 12), quiet: c.word(dl + 20), since: c.word(dl + 48), fails: c.read(dl + 33, 1)[0] });
+  const get = (name) => {
+    const out = f(`${name}.out`);
+    fs.rmSync(out, { force: true });
+    const r = c.s.step(`card-get:EM10MOD\\${name}=${out}`);
+    return r.ok && fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : null;
+  };
+  for (let i = 0; i < 4; i++) c.step('wait:5000');
+  assert.equal(st().written, 0, 'written although the exposure byte 0xa2715d1e is 0');
+  c.step('write:0x6005fc14=df0004');        // emulator RAM only: stock divides by an ADC channel om-emu lacks
+  c.step('write:0xa2715d1e=01');          // om-emu leaves it 0; stock keeps 1 outside an exposure
+  c.step('wait:5000');
+  console.log('state', JSON.stringify(st()));
+  const txt = get('CADLOG.TXT');
+  console.log(String(txt).slice(0, 700));
+  assert.match(txt, /^CADUCEUS LOG BUILD dlog-test E140 1\.1 RUN MS \d{8}\r\n/);
+  assert.match(txt, /  \d{8} LOOKS   a 0101 b [0-9a-f]{8} us \d{8}\r\n/);
+  assert.ok(txt.endsWith('END\r\n'));
+  assert.equal(get('CADLOG1.TXT'), fs.readFileSync(f('bad.bin'), 'latin1'), 'CADLOG1.TXT is the old log');
+  const a = st();
+  assert.equal(a.written, a.total);
+  for (let i = 0; i < 4; i++) c.step('wait:5000');
+  assert.equal(st().total, a.total, 'no endless writing');
+  const sum = c.s.close();
+  assert.deepEqual(sum.strict?.findings ?? [], [], `strict ${JSON.stringify(sum.strict?.findings).slice(0, 600)}`);
+  console.log('[PASS] 7 writer: one write per quiet period, CADLOG1.TXT is the old log, strict on');
+}
+
+// Full build with --debug-log: strict on, secReady, self-test, LOOKS entry.
+if (want('full')) {
+  const c = await open('fulllog', { put: [['EM10MOD/SELFTEST.TXT', f('empty')]], opts: { strict: 'on', secReady: true } });
+  c.boot();
+  c.step('wait:2000');
+  c.step(`card-get:EM10MOD\\SELFTEST.TXT=${f('selftest.txt')}`);
+  const res = fs.readFileSync(f('selftest.txt'), 'latin1').match(/RESULT[^\r\n]*/)?.[0] ?? '(no RESULT line)';
+  const looks = c.entries().filter((x) => x.code === 1);
+  const sum = c.s.close();
+  assert.match(res, /fail 0+$/, `self-test: ${res}`);
+  assert.equal(looks[0]?.a, 0x0101, JSON.stringify(looks));
+  assert.deepEqual(sum.strict?.findings ?? [], [], `strict ${JSON.stringify(sum.strict?.findings).slice(0, 600)}`);
+  console.log(`[PASS] full build: strict on + secReady, LOOKS entry, self-test ${res}`);
+}

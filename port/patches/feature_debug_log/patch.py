@@ -6,6 +6,7 @@ Built before the modules that link to dl_*; their addresses are relinked in fina
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -15,8 +16,9 @@ TIMER_US = 0x9890014C             # stock E140 free-running microsecond down-cou
 # call targets in other modules: (symbol in dl.s, symbol of the module, placeholder in the same far region)
 LINKS = [
     ("E140_LOOKS_LOAD", "looks_load", 0x605B1A00),
+    ("E140_UC_DEV_STATE", "uc_dev_state", None),   # Sec 1 extension, after this module
 ]
-EXPORTS = ("dl_emit", "dl_arm", "dl_looks")
+EXPORTS = ("dl_emit", "dl_arm", "dl_looks", "dl_tick")
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -24,10 +26,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     alloc = helpers.get("reloc1")
     if alloc is None or not {"feature_sec1_ext", "feature_sec1_ext2"} <= selected:
         raise RuntimeError("feature_debug_log: needs feature_sec1_ext, feature_sec1_ext2 and layout v2")
-    if "feature_sd_loader" not in selected:
-        raise RuntimeError("feature_debug_log: needs feature_sd_loader")
+    if not {"feature_sd_loader", "feature_usb_charge_log"} <= selected:
+        raise RuntimeError("feature_debug_log: needs feature_sd_loader and feature_usb_charge_log")
 
-    src = (HERE / "dl.s").read_text()
+    tag = helpers.get("release_tag") or "dev"
+    if not re.fullmatch(r"[A-Za-z0-9._+-]{1,48}", tag):
+        raise RuntimeError(f"feature_debug_log: unusable build tag {tag!r}")
+    src = (HERE / "dl.s").read_text().replace("@BUILD@", tag)
     svc = cfg["services"]
     ram = cfg["ram_slots"]
     syms = {
@@ -36,8 +41,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_P_BASE": ram["p_base"],
         "E140_MALLOC": svc["malloc"],
         "E140_FOPEN": svc["fopen"],
+        "E140_FREE": svc["free"],
         "E140_FCLOSE": svc["fclose"],
-        **{name: ph for name, _sym, ph in LINKS},
+        "E140_FREAD": svc["fread"],
+        "E140_FWRITE": svc["fwrite"],
+        "E140_GET_TIM": 0x600317F0,
+        "E140_KEY_STATE": 0x60116927,
+        "E140_SUBAPP_MGR": 0x6233A3A0,
+        "E140_EN_VAL": 0xA2715D1E,
+        "E140_USBCHG_STP": 0xA2682CE8,
+        "ENABLE_CHARGE_ON": int("feature_usb_charge_on" in selected),
+        **{name: ph or alloc.start + 0x1000 for name, _sym, ph in LINKS},
     }
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
