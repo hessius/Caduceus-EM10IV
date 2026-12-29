@@ -2,6 +2,7 @@
  * Curve maths based on cv_prm / cv_d / st_run of Caduceus for OM-3 (androidfanman, Apache-2.0).
  * lc_find: a1 = extension record, a2 = P, d1 = looks_meta. Out d0 = record or 0, a0 = T. Uses d0 d1 a0.
  * lc_tables: a0 = record, a1 = base table, d0 = split word, d1 = obj, a2 = T. Out a0 = R table. Uses d0 d1 a0 a1 MDR.
+* lc_check: the v4 curve-block test for sd_loader (its Section 3 window has no room for it).
  * patch.py appends split_decode, st_k and st_k_tbl from feature_gamma/gamma.s. */
     .am33_2
     .text
@@ -191,6 +192,77 @@ lt_out:
     mov   (16,sp),a0
     add   16,a0
     ret   [d2,d3,a2,a3],76
+
+/* Called from sd_loader's looks_check (v4): a2 = buf, d2 = n, d3 = file size. Out d0 = the file size this header
+ * asks for (0 = refuse); if it is d3, both CRCs matched. With a curve block it marks T as "no tables built". */
+lc_check:
+    movhu (38,a2),d1             /* cur_len: 0, or 8 = curve block of 8 n B */
+    cmp   0,d1
+    beq   1f
+    cmp   8,d1
+    bne   lk_bad
+1:
+    mov   d1,d0
+    add   80,d0
+    mul   d2,d0
+    add   64,d0                  /* 64 + (80 + cur_len) n */
+    cmp   d0,d3
+    bne   lk_ret                 /* the caller refuses the size */
+    mov   d2,d1
+    asl   6,d1
+    add   64,d1
+    mov   a2,a0
+    add   d1,a0
+    mov   d2,d1
+    asl   4,d1
+    call  lc_crc,[d3],8          /* extension records; leaves a0 behind them */
+    mov   (32,a2),d1
+    cmp   d1,d0
+    bne   lk_bad
+    movhu (38,a2),d1
+    cmp   0,d1
+    beq   2f
+    mov   d2,d1
+    asl   3,d1
+    call  lc_crc,[d3],8
+    mov   (40,a2),d1
+    cmp   d1,d0
+    bne   lk_bad
+    mov   a2,a0
+    add   d3,a0                  /* T = buf + size */
+    clr   d1
+    mov   d1,(a0)
+2:
+    mov   d3,d0
+lk_ret:
+    ret   [d2,d3],12
+lk_bad:
+    clr   d0
+    ret   [d2,d3],12
+
+/* a0 = data, d1 = length (> 0) -> d0 = CRC-32 (zlib), a0 = end */
+lc_crc:
+    mov   -1,d0
+1:
+    movbu (a0),d3
+    xor   d3,d0
+    mov   8,d3
+2:
+    btst  1,d0
+    beq   3f
+    lsr   1,d0
+    xor   0xedb88320,d0
+    bra   4f
+3:
+    lsr   1,d0
+4:
+    add   -1,d3
+    bne   2b
+    inc   a0
+    add   -1,d1
+    bne   1b
+    not   d0
+    ret   [d3],8
 
 /* a0 = record, d0 = channel, a1 = block -> d0 = block or 0 (flat) */
 lc_prm:

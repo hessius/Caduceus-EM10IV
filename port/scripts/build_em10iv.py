@@ -554,9 +554,10 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_high_res")
         build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture", "feature_grain") if m in build_order],
                                default=len(build_order)), "feature_high_res")
-    if "feature_look_curves" in build_order and "feature_gamma" in build_order:   # gm_hook links against lc_find / lc_tables
+    if "feature_look_curves" in build_order:   # gm_hook and sd_loader link against lc_find / lc_tables / lc_check
         build_order.remove("feature_look_curves")
-        build_order.insert(build_order.index("feature_gamma"), "feature_look_curves")
+        build_order.insert(min([build_order.index(m) for m in ("feature_sd_loader", "feature_gamma") if m in build_order],
+                               default=len(build_order)), "feature_look_curves")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,

@@ -40,4 +40,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     edits = [{"kind": "0x100", "addr": f"0x{at:08x}", "expect": "ff" * size, "new": blob.hex(),
               "why": f"feature_look_curves: R/G/B curves per look, tables code in the Section 1 extension ({size} B)"}]
     return {"name": "feature_look_curves", "edits": edits, "allowlisted_sites": [],
-            "symbols": {k: hex(sym[k]) for k in ("lc_find", "lc_tables")}}
+            "symbols": {k: hex(sym[k]) for k in ("lc_find", "lc_tables", "lc_check")}}
