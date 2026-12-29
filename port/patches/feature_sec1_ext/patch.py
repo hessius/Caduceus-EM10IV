@@ -34,6 +34,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError(f"Unexpected sec1_end_imm config: {hk}")
     if bytes(main_dec[site - 2 - base:site - base]) != b"\xfc\xcc":
         raise RuntimeError("feature_sec1_ext: section_end(1) is not a mov imm32,d0")
+    if "feature_sec1_ext2" in helpers.get("selected_modules", ()):   # same word, one owner: that module's end wins
+        end = int(hk["ext2_end"], 16)
+        if end != SEC1_EXT_CEILING:
+            raise RuntimeError(f"Unexpected sec1_end_imm config: {hk}")
     if set(main_dec[SEC1_EXT_BASE - base:end - base]) != {0xFF}:
         raise RuntimeError("feature_sec1_ext: extension range is not erased flash")
     mark = sentinel()
@@ -41,7 +45,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "name": "feature_sec1_ext",
         "edits": [
             {"kind": "0x100", "addr": f"0x{site:08x}", "expect": hk["stock_hex"], "new": struct.pack("<I", end).hex(),
-             "why": f"Extend Section 1 loaded_end 0x60210800 -> 0x{end:08x} (+64 KiB)"},
+             "why": f"Extend Section 1 loaded_end 0x60210800 -> 0x{end:08x} (+{(end - SEC1_EXT_BASE) >> 10} KiB)"},
             {"kind": "0x100", "addr": f"0x{SEC1_EXT_BASE:08x}", "expect": "ff" * len(mark), "new": mark.hex(),
              "why": f"Section 1 +64 KiB extension header sentinel @ 0x{SEC1_EXT_BASE:08x} (16 B)"},
         ],

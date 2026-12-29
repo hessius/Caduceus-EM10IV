@@ -61,6 +61,8 @@ SECTIONS = {                     # (start, loaded_end), port/docs/space_audit.md
 }
 SEC6_EXT = (0x6121C000, 0x6122C000)   # copied with section 6 when feature_sec6_ext raises its end
 SEC1_EXT = (0x60210800, 0x60220800)   # copied with section 1 when feature_sec1_ext raises its end
+SEC1_END_WORD = 0x600457AC            # section_end(1), written by feature_sec1_ext
+SEC1_EXT2 = (0x60220800, 0x6023F800)  # the rest of the gap, only with feature_sec1_ext2 (port/docs/v0.5.4_space.md)
 # Section extensions: {section: (lo, hi, module that raises section_end)}. An extension is copied with its section,
 # so it counts as that section for the load-order audit, may hold Caduceus code, and (v2) is a gate pool for sites
 # in sections loading no earlier, but only in builds that select its module. The Sec 1 extension was intact on camera in
@@ -68,8 +70,9 @@ SEC1_EXT = (0x60210800, 0x60220800)   # copied with section 1 when feature_sec1_
 # SEC1_EXT_CODE (module code, `helpers["reloc1"]` in build_em10iv.py). The edit audit allows bytes there only when feature_sec1_ext is selected.
 SEC1_EXT_GATES = (0x60210880, 0x60211000)   # v2 gate pool (0x60210800..0x60210880 = sentinel + reserve)
 SEC1_EXT_CODE = (0x60211000, 0x60220800)    # allocator window for module code/data (build_em10iv.RELOC1_WINDOW)
+SEC1_EXT2_CODE = (0x60220810, 0x6023F7F0)   # second window, between the sentinels of feature_sec1_ext2
 SECTION_EXTS = {
-    1: (SEC1_EXT[0], SEC1_EXT[1], "feature_sec1_ext"),
+    1: (SEC1_EXT[0], SEC1_EXT2[1], "feature_sec1_ext"),   # both parts; the edit audit refuses part 2 without its module
     6: (SEC6_EXT[0], SEC6_EXT[1], "feature_sec6_ext"),
 }
 CADUCEUS_REGIONS = [               # where injected code may live (proven tails + Sec 6 extension)
@@ -270,6 +273,8 @@ def _hook_edges(edits: list[dict]):
             continue
         if len(new) == 4:
             v = struct.unpack("<I", new)[0]
+            if site == SEC1_END_WORD and v in (SEC1_EXT[1], SEC1_EXT2[1]):   # the raised end, a bound, not a pointer
+                continue
             if in_caduceus(v) or site in PTR_TEMPLATES:
                 yield e, "ptr", site, v
 

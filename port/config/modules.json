@@ -328,6 +328,17 @@
       ],
       "description": "Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB 0xFF, copied with Section 1). Camera boot test: v0.5.2-probe1."
     },
+    "feature_sec1_ext2": {
+      "kind": "infra",
+      "depends_on": ["feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 32,
+      "hooks": [],
+      "description": "Second part of the Section 1 extension (--sec1-ext2, OFF by default): 0x60220800..0x6023f800 (+124 KiB). feature_sec1_ext raises the end word; the reloc1 allocator goes on here when the first part is full. docs/v0.5.4_space.md"
+    },
     "feature_sec6_ext": {
       "kind": "infra",
       "depends_on": [],
