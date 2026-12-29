@@ -4,5 +4,6 @@
   {"name": "3 Blue Curve", "rgb": {"b": [5, 4, 3, 2, 1]}},
   {"name": "4 All Three", "wb": {"mode": "shade"}, "iso": 1600, "rgb": {"r": [3, 3, 2, 1, 0]}},
   {"name": "5 Split Grain", "split": {"sh_color": 7, "sh": 5, "hl_color": 1, "hl": 5}, "grain": 3},
-  {"name": "6 Plain", "sat": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
+  {"name": "6 Plain", "sat": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+  {"name": "7 Hue Check", "hue": [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]}
 ]}

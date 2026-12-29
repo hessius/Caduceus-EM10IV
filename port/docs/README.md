@@ -29,12 +29,14 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [look_hms.md](look_hms.md) | Per-look Highlights / Midtones / Shadows (`--look-hms`, emulator-only) |
+| [hue_direction.md](hue_direction.md) | Looks' per-colour hue turned the wrong way up to v0.5.3: fix, starter pack, existing packs |
 | [v0.5.3_test2.md](v0.5.3_test2.md) | What is in the combined v0.5.3 test build, how charging is turned on |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
 | [pro_capture.md](pro_capture.md) | Pro Capture drive modes (`--pro-capture`); Custom Menu A2, Preset MF, Drive Mode Customization (`--menu-a2`) |
 | [scp_button.md](scp_button.md) | SCP button: a real Off, Toggle SCP on L-Fn and the arrow buttons, Screenshot on Delete / SCP (`--scp-button`) |
 | [high_res.md](high_res.md) | High Res Shot, 80 MP raw files, and Live ND Shooting, ND2 / ND4 / ND8 (`--high-res`) |
+| [v0.5.4_high_res_guard.md](v0.5.4_high_res_guard.md) | High Res: second shot during saving, the guard, what it does not cover, camera steps |
 | [v0.5.1_plan.md](v0.5.1_plan.md) | Handoff plan for the next point release |
 | [hybrid_shutter_research.md](hybrid_shutter_research.md), [clean_hdmi_em10iv_plan.md](clean_hdmi_em10iv_plan.md) | Open Tier 1 research notes (#123, #126) |
 | `test_logs/` | Generated regression/audit logs + the hardware log |

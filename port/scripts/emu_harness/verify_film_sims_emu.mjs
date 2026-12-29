@@ -50,7 +50,7 @@ function ensureTestCard() {
 }
 
 const HL_PERM = [0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11];
-const HL_HUE_LUT = Array.from({ length: 31 }, (_, i) => ((i - 15) * -1000) & 0xffff);
+const HL_HUE_LUT = Array.from({ length: 31 }, (_, i) => ((i - 15) * 1000) & 0xffff);
 const HL_LIGHT_LUT = [
   -1000, -900, -800, -700, -600, -500, -400, -350, -300, -250, -200, -150, -100, -50, -25,
   0, 25, 50, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000,

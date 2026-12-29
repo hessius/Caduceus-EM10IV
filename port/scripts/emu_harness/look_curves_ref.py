@@ -4,6 +4,9 @@
 Five-point R / G / B curve of Caduceus for OM-3 (androidfanman, Apache-2.0) plus feature_gamma's split-toning term.
 CLI: stdin JSON [[base (256 ints), 15 values, split word], ...] -> stdout JSON [hex of R+G+B as LE u16, ...].
 """
+
+from __future__ import annotations
+
 import json
 import struct
 import sys

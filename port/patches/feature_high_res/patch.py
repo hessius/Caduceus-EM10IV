@@ -31,7 +31,7 @@ SYMS = {
     "E140_palloc": 0x603F9954, "E140_pfree": 0x603F99F3, "E140_fopen": 0x60634D6B, "E140_fclose": 0x60634D74, "E140_fwrite": 0x60634DF0,
     "E140_dmacp": 0x6035F5BA, "E140_rcomp": 0x60BB33F8, "E140_rwto": 0x60BB34DF, "E140_mbxref": 0x6003483E, "E140_npath": 0x60615C98,
     "E140_grect": 0x60D0E32E, "E140_gcopy": 0x60D0E43D, "E140_ostart": 0x6079BA4B, "E140_oend": 0x6079BAC0, "E140_orient": 0x6006D167,
-    "E140_creq": 0x60056716, "E140_bcomb": 0x60360237,
+    "E140_creq": 0x60056716, "E140_bcomb": 0x60360237, "E140_shstate": 0x6076A62B, "E140_ctlrel": 0x6090F8C5,
 }
 # Hooks: site, stock bytes, our label, {resume labels}. Each becomes `jmp label` and nops; "call" keeps the call's register list.
 HOOKS = (
@@ -55,6 +55,10 @@ HOOKS = (
     (0x60DDE9B0, "5804a001c913", "hr_ls", {"lshide": 0x60DDE9B6, "lsshow": 0x60DDE9C7}, "drive list: ours instead of Silent Single and Silent Custom Timer"),
 )
 SID_SITE, SID_OLD, SID_NEXT = 0x6092E1F1, "dd8bc79aff0004", "a001c91c"      # JudgeSeqAtt: call sid_get after `mov 758,d0`
+CALLS = (                                        # stock calls pointed at our label, which has the same frame: site, stock bytes, label
+    (0x60929A84, "dda70be4ff8014", "hr_pb", "end of paint black: a High Res sequence without a combined shot ends as a normal one"),
+    (0x60955A99, "dd2c9efbffa00c", "hr_rl", "sequence broken off: no combined-shot controller to let go"),
+)
 WORDS = (                                        # code pointers in tables: address, stock target, our label
     (0x60439D04, 0x602AFDD8, "hr_hct", "sequencer state HsContTake: a frame of a burst begins"),
     (0x60ABC97C, 0x607F37E0, "hr_sv", "UI settings model: value write"),
@@ -178,6 +182,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         put(site, bytes.fromhex(old), b"\xdc" + struct.pack("<i", sy[label] - site) + b"\xcb" * (n - 5), why)
     need(stock(SID_SITE - 3, 3) == bytes.fromhex("2cf602") and stock(SID_SITE + 7, 4).hex() == SID_NEXT, "JudgeSeqAtt")
     put(SID_SITE, bytes.fromhex(SID_OLD), b"\xdd" + struct.pack("<i", sy["hr_sid"] - SID_SITE) + b"\x00\x04", "JudgeSeqAtt: High Res sequence in the High Res drive")
+    for site, old, label, why in CALLS:
+        put(site, bytes.fromhex(old), b"\xdd" + struct.pack("<i", sy[label] - site) + bytes.fromhex(old)[5:], why)
     for addr, old, label, why in WORDS:
         pack(addr, "I", (old,), (sy[label],), why)
     for addr, old, new, why in DATA:

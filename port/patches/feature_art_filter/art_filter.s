@@ -332,7 +332,7 @@ hl_loop:
     mov   hl_perm,a0
     movbu (d2,a0),d1             /* w = hl_perm[r] */
 
-    /* Hue: rec[w] clamped -15..15 -> -1000 * h -> (0,a3) */
+    /* Hue: rec[w] clamped -15..15 -> 1000 * h -> (0,a3); + turns toward the previous sector (hue_direction.md) */
     movbu (d1,a1),d0
     extb  d0
     cmp   15,d0
@@ -343,7 +343,7 @@ hl_loop:
     bge   2f
     mov   -15,d0
 2:
-    mov   -1000,d3
+    mov   1000,d3
     mul   d0,d3
     movhu d3,(a3)
 

@@ -161,6 +161,28 @@ const JOBS = {
     o.keys('menu,ok,down,ok,menu,menu'); o.step('wait:1000'); assert.equal(o.sid(775), 0); assert.equal(o.prop(0xf0c1), 0, 'the property reads as stock after another drive mode'); assert.deepEqual(ask(), [0, 0]);
     return 'High Res sequence only with High Res Shot On, its drive modes and Bracketing Off; stock property otherwise';
   },
+  // the High Res attribute still set when the pictures are taken, and no combined-shot controller (a second shot during saving on the E-P7): port/docs/v0.5.4_high_res_guard.md.
+  // om-emu does not take the High Res burst: the attribute is added to the stock silent burst (drive 31), which the application handles the same way (0x10001 / 0x14001)
+  async guard() {
+    const SITES = [0x60929a84, 0x60955a99], bare = path.join(TMP, 'bare.json'), kept = edits.filter((e) => !SITES.includes(Number(e.addr)));
+    assert.equal(kept.length, edits.length - 2); fs.writeFileSync(bare, JSON.stringify({ ...spec, edits: kept }));
+    const drive = async (name, n, want, extra = {}) => { const o = await open(name, { camapp: '3', ...extra }); o.drives(n); o.step('ok'); o.step('wait:600'); assert.equal(o.sid(3281), want); return o; };
+    const half = (o, att, add) => { o.step('s1:down'); o.step('wait:500'); assert.equal(o.u32(SEQATT), att); o.w32(SEQATT, att | add); o.step('s2:down'); };
+    const rest = (o, late = 0) => { o.step('wait:600'); if (late) o.w32(SEQATT, o.u32(SEQATT) | late); for (const t of ['s2:up', 's1:up', 'wait:2500']) o.step(t); };   // late: after the last "recording done", where hr_cl takes it off
+    let o = await drive('g_bare', 3, 31, { patch: [bare] }); half(o, 0x10001, 0); assert.throws(() => rest(o, 0x4000), /trap reason/, 'without the guard the camera stops');
+    o = await drive('g_on', 3, 31); for (let k = 0; k < 2; k++) { half(o, 0x10001, k ? 0 : 0x4000); rest(o, k ? 0x4000 : 0); assert.equal(o.u32(SEQATT), 0x10001, 'ended as a normal sequence'); }
+    half(o, 0x10001, 0); rest(o); assert.equal(o.u32(SEQATT), 0x10001, 'a normal burst');
+    o = await drive('g_ctl', 2, 1); half(o, 1, 0x4000); assert.throws(() => rest(o), /Focus Stacking merge/, 'with a controller the stock combine starts');
+    // the two hooks on their own: the object at m, its controller at +716
+    o = await open('g_call'); const m = 0x62a00000, was = o.rd(m, 1024), ST = 0x622c9b30, st = o.u32(ST);
+    const pb = (state, att, ctl) => { o.w32(ST, state); o.w32(SEQATT, att); o.w32(m + 716, ctl); const r = o.call(sy.hr_pb, { d0: 1, a3: m }, { frame: [0x80, 20] }); assert.equal(r.d0, state & 0xfffffff); return o.u32(SEQATT); };
+    for (const s of [4, 0x10000006]) { assert.equal(pb(s, 0x14001, 0), 0x10001); assert.equal(pb(s, 0x14001, m), 0x14001); assert.equal(pb(s, 0x10201, 0), 0x10201); }
+    assert.equal(pb(0, 0x14001, 0), 0x14001, 'not at the end yet'); assert.equal(pb(0x10000003, 0x14001, 0), 0x14001); o.w32(ST, st);
+    const low = o.rd(0, 512); o.call(sy.hr_rl, { a0: 0 }, { frame: [0xa0, 12] }); assert.deepEqual(o.rd(0, 512), low, 'nothing written through 0');
+    const full = Buffer.alloc(512, 0x55); full.fill(0, 256, 260); o.wr(m, full); o.call(sy.hr_rl, { a0: m }, { frame: [0xa0, 12] }); const a = o.rd(m, 512);
+    o.wr(m, full); o.call(0x6090f8c5, { a0: m }, { frame: [0xa0, 12] }); assert.deepEqual(a, o.rd(m, 512)); assert.notDeepEqual(a, full); o.wr(m, was);
+    return 'High Res attribute left at the end without a controller: a trap without the guard, a normal end with it, shot after shot; controller there, other attributes and normal bursts as stock';
+  },
   // with High Res off every hook leaves what the stock instructions leave (d0, d1, a0, a1 and mdr where the code after the site sets them anew)
   // One Touch WB held (REC = 84) with Live ND or High Res on: one normal shot for the white balance reading, not the burst (camera-tested fault, 2026-12-29)
   async onetouch() {

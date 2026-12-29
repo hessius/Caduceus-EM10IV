@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Unit tests for camtest.py (no emulator, no camera)."""
+
+from __future__ import annotations
+
 import tempfile
 import unittest
 from pathlib import Path

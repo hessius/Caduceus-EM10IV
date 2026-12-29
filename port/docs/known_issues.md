@@ -222,3 +222,11 @@ Both seen by the user on a v0.5.3 test build (`camera-tested` 2026-12-29: Delete
 - **Live ND, High Res Shot:** they turn every shot in their drive mode into a burst and did not look at the camera's shooting type (`0x61fa7504`: 2, 3 = One Touch WB). Now `hr_st` takes the burst away when that type
   is set and `hr_sid` does not bring it back while it lasts (`feature_high_res`). Workaround in v0.5.3: switch them Off for the reading.
 - **Not known:** the reading itself. om-emu does not take it, and the drive mode is still a silent sequential one during it, as stock allows (`analysis/guess`: stock then takes the reading as usual).
+
+## 15. Looks turn colours the wrong way (blue goes teal, warm light goes pink)
+- **Affects:** every release up to v0.5.3 (`camera-tested` 2026-12-29). **Fixed for v0.5.4 (`emulator-only`).** Cause, the changed starter looks and what to do with existing packs: [hue_direction.md](hue_direction.md).
+
+## 16. High Res Shot / Live ND: a second shot during saving may restart the camera
+- Never seen or tried on an E-M10 IV; it happens on the E-P7. The same faulty path is in this firmware and stops the emulated camera when its state is set by hand (`emulator-only`). v0.5.3 and v0.5.4-test2 have no guard.
+- **Guard for v0.5.4 (`emulator-only`):** such a sequence now ends as a normal one; also when the camera is switched off during the burst. A second shot during merging may still spoil a picture (`analysis/guess`).
+- **Workaround:** wait until the card light is off. Details and camera steps: [v0.5.4_high_res_guard.md](v0.5.4_high_res_guard.md).

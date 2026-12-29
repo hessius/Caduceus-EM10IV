@@ -1002,6 +1002,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "look_wb": "feature_look_wb",   # #191: white balance per look (docs/v0.5.4_look_wb.md), opt-in, not a variant key
     "look_iso": "feature_look_iso",   # #194: ISO per look (docs/v0.5.4_look_iso.md), opt-in, not a variant key
     "look_curves": "feature_look_curves",   # #193: R/G/B curves per look (docs/v0.5.4_look_curves.md), opt-in, not a variant key
+    "grid_cross": "feature_grid_cross",   # Cross and Ticks as Displayed Grid (docs/v0.5.4_lines.md), opt-in, not a variant key
+    "level_line": "feature_level_line",   # a level line in place of the stock gauge (docs/v0.5.4_lines.md), opt-in, not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
@@ -1844,6 +1846,12 @@ def main():
                     help="With --release or --module: add feature_look_curves, red / green / blue tone curves per look "
                          "(port/docs/v0.5.4_look_curves.md). Off by default, emulator-only; needs --sec1-ext (a full build "
                          "also needs --sec1-ext2)")
+    ap.add_argument("--grid-cross", action="store_true",
+                    help="With --release or --module: add feature_grid_cross, Cross and Ticks as Displayed Grid "
+                         "(port/docs/v0.5.4_lines.md). Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
+    ap.add_argument("--level-line", action="store_true",
+                    help="With --release or --module: add feature_level_line, a line that turns with the camera in place of the level gauge "
+                         "(port/docs/v0.5.4_lines.md). Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
     ap.add_argument("--no-look-hms", action="store_true", help="With --release: leave out feature_look_hms")
     ap.add_argument("--myset-recall", action="store_true",
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
@@ -2039,6 +2047,8 @@ def main():
         ap.error("--look-iso needs --sec1-ext")
     if args.look_curves and not args.sec1_ext:
         ap.error("--look-curves needs --sec1-ext")
+    if (args.grid_cross or args.level_line) and not args.sec1_ext:
+        ap.error("--grid-cross and --level-line need --sec1-ext")
     if args.boot_refresh and not args.boot_look:
         ap.error("--boot-refresh needs --boot-look")
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
