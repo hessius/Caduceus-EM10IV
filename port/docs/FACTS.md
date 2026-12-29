@@ -107,7 +107,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Orientation getter `0x6006d167` (EXIF code in d0; clobbers d0/a0; `retf`); mute `0x6203c89c`, state `0x6203c8a0`, table `0x61b21834` (state 1..4 → 1/6/3/8).
 - Latch byte `0x6203c8ba` (sensor .bss padding, no literal in any alias, reset-cleared). Sec 6 ext `0x6122b400..0x6122b580` = `feature_video_rot` code.
 - Hooks (both gated): AVM command dispatch `0x603e0f40` `f82004f0f4` (`mov (4,a0),a0; jmp (a0)`; table `0x60536088` {id, case}: REC_START case `0x603e0f5b`, REC_FREE case `0x603e0f87`); video tkhd serialiser `0x61308ad0` `fad090004304` → `0x61308ad6`. (The `v0.4.1-test-rot` recipe used the call sites `0x603e0f69` / `0x603e0f95` instead.) Video identity constant `0x613714d8`, tkhd builder `0x61307dd1`, serialiser `0x61308ab6`.
-- om-emu does not run the orientation module (statics stay 0) and records no movie: test these hooks with debug calls only.
+- om-emu does not run the orientation module (statics stay 0): test these hooks with debug calls only. Movies: v2026.12.28 and later record a file (`om_emu.md`).
 
 ## Movie Log (#124, `--movie-log`, default ON in layout v2; detail in `movie_log.md`)
 - Hidden movie modes exist on E140: record +929 (rec68+13) = 1/2 → `effect_key_map` `0x603570f3` b6 → id **2000 Flat / 2001 OM-Log** → `gamma_select` `0x603bb8fd` → `0x604f57a8` / `0x604f59a8` (stock modes `0x604ef3a8`) (`emulator-only`). Job setup `0x60361cfa` zeroes picture params for 2000/2001 (`analysis/guess`).
@@ -121,7 +121,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Per-id switches (index id): S1 `0x60af5a04`, S2 `0x60af5a30`, S3 `0x60aff0d4`, S4 `0x60aff6c8` (640-class UI sizes), S10 `0x60b10940` (playback frame), S5 `0x60ae6128` (ratio, index id-1), S6 `0x60af2c54` (fit group), CapThr LV boxes S7 `0x60af356c` / S8 `0x60af3598` / S9 `0x60af35c4`.
 - LV/AF ratio pair u8 `.data` `0x60245f64 + 2*id`, u16 copy `0x604e1ff2 + 4*(id-1)`; 320x240 bounds `0x604db662 + 8*id`; AF window rows `0x60716f5c` / `0x60716f88` (u16 pairs by id); AF rows/cols chains `0x6066333a` / `0x606633ac` -> `0x6066341a`.
 - Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. `df` `0x60baacef` (AF frame, ids 6/7 -> 16:9, docs/xpan_af.md). Sec 6 ext `0x6122b600..0x6122b680` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
-- om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings do not survive `restart`.
+- om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings survive `restart` only with an `nvram` file (v2026.12.28 and later, `om_emu.md`).
 
 ## Photo borders (#144, `--border`; `camera-tested` in v0.5.0, addresses from disassembly/om-emu, detail in `photo_borders.md`, `photo_borders_lv.md`, `art_sidebar_scroll.md`)
 - Needs layout v2 and `feature_movie_still_fx` (the build refuses `--border` with `--no-movie-still-fx`). Code/data 2404 B at `0x612258a8` (v2 reloc window `0x61225000..0x61227000`).

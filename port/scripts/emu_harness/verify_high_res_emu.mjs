@@ -208,13 +208,14 @@ const JOBS = {
     }
     byte(TK_CMODE, 3); byte(HR_MODE, 2); assert.equal(pc(at(0x602b0113, [0x602b0119, 0x602b0125], {})), 0x602b0119, 'other bursts keep their own way'); byte(TK_CMODE, 4);
     // the start delay
-    const DLY = 0x600313ef, ISRS = 0x6029d411, real = [DLY, ISRS].map((a) => o.rd(a, 3)), stub = () => { o.wr(DLY, Buffer.from([0xdf, 0xb0, 16])); o.wr(ISRS, Buffer.from([0xdf, 0xa0, 28])); }; stub();
+    const DLY = 0x600313ef, ISRS = 0x6029d411, real = [DLY, ISRS].map((a) => o.rd(a, 3)), unstub = () => [DLY, ISRS].forEach((a, i) => o.wr(a, real[i])), stub = () => { o.wr(DLY, Buffer.from([0xdf, 0xb0, 16])); o.wr(ISRS, Buffer.from([0xdf, 0xa0, 28])); };
+    const ours = (from) => from >= 0x60210800 && from < 0x60240000;   // Sec 1 extension: the camera's own tasks wait too
     const waits = (why, want) => {
-      o.step(`trace:${hx(DLY)}`); const r = at(0x602ac937, [0x602ac93d], {}), hits = [...(r.hits ?? []), ...(o.step('wait:1').hits ?? [])]; o.step('trace:off');
-      assert.deepEqual(hits.filter((x) => (parseInt(x.regs.pc, 16) >>> 0) === DLY).map((x) => parseInt(x.regs.d0, 16)), want, why); assert.equal(parseInt(r.regs.d0, 16) & 255, 4);
+      o.step(`trace:${hx(DLY)}`); stub(); const r = at(0x602ac937, [0x602ac93d], {}); unstub(); /* the camera's own tasks need the real wait */ const hits = [...(r.hits ?? []), ...(o.step('wait:1').hits ?? [])]; o.step('trace:off');
+      assert.deepEqual(hits.filter((x) => (parseInt(x.regs.pc, 16) >>> 0) === DLY && ours(parseInt(x.regs.mdr, 16))).map((x) => parseInt(x.regs.d0, 16)), want, why); assert.equal(parseInt(r.regs.d0, 16) & 255, 4);
     };
     for (const [set, want] of [[0, [1000, 1000, 50]], [1, []], [125, [125, 50]], [1000, [1000, 50]], [4000, [1000, 1000, 1000, 1000, 50]]]) { o.step(`SET:759=${set}`); assert.equal(o.sid(759), set); waits(`start delay ${set}`, want); }
-    [DLY, ISRS].forEach((a, i) => o.wr(a, real[i])); byte(TK_CMODE, 0); while (o.sid(3281) !== 37) o.drives(1); o.step('ok'); o.step('wait:600'); assert.equal(o.sid(87), 13); stub(); byte(TK_CMODE, 4);
+    byte(TK_CMODE, 0); while (o.sid(3281) !== 37) o.drives(1); o.step('ok'); o.step('wait:600'); assert.equal(o.sid(87), 13); byte(TK_CMODE, 4);
     for (const n of [1, 3, 12]) { o.step(`SET:471=${n}`); waits(`Silent Custom Timer, ${n} s`, [...Array(n).fill(1000), 50]); }
     // the averaging: the requests, with the image processor's function replaced by a return
     const COMB = 0x60360237, F0 = 0xb0000000; o.wr(COMB, Buffer.from([0xfc, 0xcc, 0, 0, 0, 0, 0xdf, 0xf0, 16]));
@@ -276,7 +277,7 @@ const JOBS = {
     const o = await open('file'); o.highRes(); o.call(sy.hr_sid, { d0: 758 }); const b = o.u32(HR_B), ORF = 0xa7000000, POOL = 0xa7400000, PATH = 'A:\\DCIM\\100OLYMP\\PC270012.ORF', NEXT = 0xa2785392;
     const ret = (a, mask, size, val, reg = 'd0') => { const c = [0xdf, mask, size]; if (val !== undefined) { const v = Buffer.alloc(4); v.writeUInt32LE(val >>> 0); c.unshift(0xfc, reg === 'd0' ? 0xcc : 0xdc, ...v); } o.wr(a, Buffer.from(c)); };
     const F = { palloc: 0x603f9954, pfree: 0x603f99f3, fopen: 0x60634d6b, fclose: 0x60634d74, fwrite: 0x60634df0, rcomp: 0x60bb33f8, rwto: 0x60bb34df, mbx: 0x6003483e, dly: 0x600313ef, comb: 0x60360237 };
-    ret(F.palloc, 0xf0, 52, POOL); ret(F.pfree, 0xf0, 32); ret(F.fopen, 0, 4, 0x1234, 'a0'); ret(F.fclose, 0xb0, 16); ret(F.fwrite, 0xf0, 24); ret(F.rcomp, 0xe0, 16); ret(F.rwto, 0xa0, 20); ret(F.mbx, 0xf0, 24); ret(F.dly, 0xb0, 16);
+    ret(F.palloc, 0xf0, 52, POOL); ret(F.pfree, 0xf0, 32); ret(F.fopen, 0, 4, 0x1234, 'a0'); ret(F.fclose, 0xb0, 16); ret(F.fwrite, 0xf0, 24); ret(F.rcomp, 0xe0, 16); ret(F.rwto, 0xa0, 20); ret(F.mbx, 0xf0, 24); const wait = o.rd(F.dly, 16);
     ret(sy.hsp, 0xf0, 20); ret(sy.flk, 0xf0, 20); ret(sy.mrg, 0xf0, 88, 0); ret(F.comb, 0xf0, 16, 0);
     const h = Buffer.alloc(0x6000); h.write('IIRO', 0, 'latin1'); h.writeUInt32LE(8, 4); const tags = [[256, 4, 5240], [257, 4, 3912], [273, 4, 0x5800], [278, 4, 3912], [279, 4, 19000000], [271, 2, 77]]; h.writeUInt16LE(tags.length, 8);
     tags.forEach(([t, ty, v], i) => { h.writeUInt16LE(t, 10 + 12 * i); h.writeUInt16LE(ty, 12 + 12 * i); h.writeUInt32LE(1, 14 + 12 * i); h.writeUInt32LE(v, 18 + 12 * i); });
@@ -284,7 +285,7 @@ const JOBS = {
     const go = (pathText, next) => {
       o.wr(ORF, h); o.w32(b + 15740, ORF); o.w32(b + 15768, 0); o.w32(b + 15876, 6); o.w32(b + 15964, 1); o.w32(b + 15640, 0, 0, 0, 0, 0, 0, 0); o.wr(b + 16000, Buffer.from(`${pathText}\0`.padEnd(64, '\0'), 'latin1'));
       o.step(`write:${hx(NEXT)}=${(next & 255).toString(16).padStart(2, '0')}${(next >> 8).toString(16).padStart(2, '0')}`);
-      o.step(`trace:${[F.fopen, F.fwrite, F.pfree].map(hx).join(',')}`); const r = o.call(sy.orf, { a3: b }, { frame: [0xf0, 28], limit: 100000000 }), hits = [...(r.hits ?? []), ...(o.step('wait:1').hits ?? [])]; o.step('trace:off');
+      o.step(`trace:${[F.fopen, F.fwrite, F.pfree].map(hx).join(',')}`); ret(F.dly, 0xb0, 16); const r = o.call(sy.orf, { a3: b }, { frame: [0xf0, 28], limit: 100000000 }); o.wr(F.dly, wait); /* the camera's own tasks need the real wait */ const hits = [...(r.hits ?? []), ...(o.step('wait:1').hits ?? [])]; o.step('trace:off');
       const at = (f) => hits.filter((x) => (parseInt(x.regs.pc, 16) >>> 0) === f).map((x) => x.regs); return { opened: at(F.fopen), wrote: at(F.fwrite).map((x) => [parseInt(x.a0, 16) >>> 0, parseInt(x.d0, 16)]), freed: at(F.pfree).length };
     };
     const text = (a) => { const c = o.rd(a, 64); return c.toString('latin1', 0, c.indexOf(0)); };

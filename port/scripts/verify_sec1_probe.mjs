@@ -11,6 +11,7 @@
  *
  * Usage: node port/scripts/verify_sec1_probe.mjs EDITS.json [SHOT.png]
  */
+import { omEmu } from './emu_harness/om_emu.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -36,7 +37,7 @@ function call(s, req) { const q = s.input({ type: 'debug', op: 'call', ...req })
 const mono = (s, d0, d1) => call(s, { fn: 0x6031968f, regs: { d0, d1 } });
 
 async function session(name, patch, fn) {
-  const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', CARD, '--model', 'E140', '--force'], { encoding: 'utf8' });
+  const r = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', CARD, '--model', 'E140', '--force'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const s = await openSession({ model: 'E140', patch, card: CARD, say: () => {} });
   try { run(s, ['wait:2500']); await fn(s); } finally {

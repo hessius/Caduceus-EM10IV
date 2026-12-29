@@ -8,6 +8,7 @@
  * (the firmware drops the rest, which cut off the last tiles and the arrow).
  * Usage: verify_look_tiles_emu.mjs [edits.json]  (default: build from this tree)
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import { drawIcon } from './tile_draw.mjs';
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const EDITS = process.argv[2] || tp('look_tiles.json'), CARD = tp('look_tiles_card.bin'), LOOKS = tp('look_tiles_looks.bin');
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
 if (!process.argv[2]) run('python3', ['-c', `

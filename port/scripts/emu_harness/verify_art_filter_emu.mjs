@@ -22,6 +22,7 @@
  *   6. Missing LOOKS.BIN -> 100% stock effect_key_map, is_lv_mono, labels & dev pipeline.
  *   7. build_em10iv.py --ux {color_creator,art_filter} CLI flag smoke test.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,7 +50,7 @@ const BASE_LUT = Array.from({ length: 256 }, (_, i) => i * 4);
 
 function ensureTestCard() {
   if (fs.existsSync(TEST_CARD)) return;
-  const cardMjs = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+  const cardMjs = omEmu('emu/bin/card.mjs');
   const res = spawnSync('node', [cardMjs, 'new', TEST_CARD], {
     cwd: ROOT,
     encoding: 'utf8',

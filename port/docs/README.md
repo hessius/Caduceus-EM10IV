@@ -6,6 +6,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 |---|---|
 | [FACTS.md](FACTS.md) | Verified addresses, free space, hook sites, section load order — read first |
 | [address_map.md](address_map.md), [space_audit.md](space_audit.md), [space_budget.md](space_budget.md), [space_sources.md](space_sources.md) | Full evidence behind FACTS, layout v2 space budget, and space probes |
+| [om_emu.md](om_emu.md) | om-emu: version to use, how to update, which camera tests it replaces |
 | [load_order_check.md](load_order_check.md) | Section copy order (`1..9`) and section-gate rules |
 | [v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md) | v0.5.2 Section 1 extension: evidence, camera boot probe, how to read it |
 | [v0.5.2_camera_checklist.md](v0.5.2_camera_checklist.md) | v0.5.2 camera tests (test1) |
