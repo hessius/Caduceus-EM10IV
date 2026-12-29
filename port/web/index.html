@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'">
+<title>Caduceus builder for the OM-D E-M10 Mark IV</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  .warn { border: 2px solid #c60; border-radius: 6px; padding: .5rem 1rem; }
+  pre { overflow-x: auto; white-space: pre-wrap; word-break: break-all; background: #8882; padding: .75rem; border-radius: 6px; font-size: .8rem; }
+  #options label { display: block; margin: .35rem 0; }
+  .locked { opacity: .55; }
+  button, .button { font: inherit; padding: .5rem 1.25rem; }
+  .bad { color: #d33; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Caduceus <span class="tag"></span> for the Olympus OM-D E-M10 Mark IV</h1>
+<p>Builds the SD card files in your browser from your own copy of the official firmware. Your file stays on
+your computer: nothing is uploaded, and this site doesn't provide Olympus firmware.</p>
+<div class="warn">
+<p><strong>Unofficial and experimental.</strong> Flashing can brick the camera or lose data. Read the
+<a href="https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/INSTALL.md">install guide</a> before you flash.
+Only for the E-M10 Mark IV (<code>E140</code>) on firmware 1.1.</p>
+</div>
+
+<h2>1. Get the official firmware</h2>
+<p>You need <code>OLY_E_140_1100_0000_0000.BIN</code> (about 111 MB). OM System has no direct download link. On
+macOS or Linux, this command in a terminal asks OM's update server for the file and saves it in Downloads:</p>
+<pre>cd ~/Downloads &amp;&amp; curl -fsS -A Olympus -H 'Content-Type: text/xml' --data-binary '&lt;?xml version="1.0"?&gt;&lt;firmware_demand&gt;&lt;revision&gt;0001&lt;/revision&gt;&lt;mac_address&gt;00-00-00-00-80-D6&lt;/mac_address&gt;&lt;time&gt;20260101000000&lt;/time&gt;&lt;language&gt;ENU&lt;/language&gt;&lt;application&gt;FWUT&lt;/application&gt;&lt;type&gt;0000&lt;/type&gt;&lt;version&gt;00005000&lt;/version&gt;&lt;os&gt;WIN&lt;/os&gt;&lt;country_code&gt;0001&lt;/country_code&gt;&lt;hardwares&gt;&lt;firmup_mode&gt;0&lt;/firmup_mode&gt;&lt;hardware_info&gt;&lt;hard_code&gt;OLYE140000000000&lt;/hard_code&gt;&lt;firmware_version&gt;00001000&lt;/firmware_version&gt;&lt;serial_no&gt;V5PF30000&lt;/serial_no&gt;&lt;default_languages&gt;&lt;code&gt;ENU&lt;/code&gt;&lt;/default_languages&gt;&lt;/hardware_info&gt;&lt;/hardwares&gt;&lt;/firmware_demand&gt;' https://fw01.om-digitalsolutions.net/ww_inform/fcache.do | tr -d '\r\n' | sed -n 's:.*&lt;url&gt;\([^&lt;]*\)&lt;/url&gt;.*:\1:p' | sed 's/&amp;amp;/\&amp;/g' | xargs curl -f --progress-bar -O</pre>
+
+<h2>2. Choose the file</h2>
+<p><input type="file" id="stock" accept=".bin,.BIN"></p>
+<p>Its size and checksum are checked before anything is built.</p>
+
+<h2>3. Options</h2>
+<p>The defaults are the published release. Greyed options can't be changed with your other choices.</p>
+<div id="options"></div>
+
+<h2>4. Build</h2>
+<p><button id="build" disabled>Build</button></p>
+<p id="status" role="status"></p>
+
+<div id="result" hidden>
+  <pre id="log"></pre>
+  <div id="ok" hidden>
+    <p><a id="download" class="button" download="caduceus-sd-card-files.zip">Download the SD card files (.zip)</a></p>
+    <pre id="sums"></pre>
+    <h2>Next</h2>
+    <ol>
+      <li>Unzip. Copy <code>DCOLYMP</code> and <code>EM10MOD</code> to the top level of a camera-formatted card.</li>
+      <li>Keep <code>restore/E1409999.BIN</code> on the computer, and put a copy in <code>DCOLYMP</code> on a
+        separate, labelled restore card.</li>
+      <li>Battery 100%, camera off: hold OK while switching on, until the light stays on.</li>
+      <li>Never power off or open the battery door while the light is solid. Wait for steady blinking.</li>
+      <li>Afterwards, delete <code>DCOLYMP/E1409999.BIN</code> from your shooting card.</li>
+    </ol>
+  </div>
+</div>
+
+<p><a href="https://github.com/hessius/Caduceus-EM10IV">Source code</a>. Based on Caduceus for the Olympus PEN E-P7
+by cakelesscoder (<a href="https://github.com/cakelesscoder/caduceus-ep7">github.com/cakelesscoder/caduceus-ep7</a>).</p>
+<script src="app.js" type="module"></script>
+</body>
+</html>

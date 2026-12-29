@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Builds with the desktop installer and with the browser page, and compares the files byte for byte.
+
+  python3 port/web/test_web.py                   # synthetic stock file (no firmware needed)
+  python3 port/web/test_web.py --stock PATH      # your real E140 v1.1 file
+
+Needs node with Playwright and its Chromium. The synthetic file holds only the bytes the recipe
+expects to find, in an otherwise empty image; its size and hash replace the real ones in a
+temporary copy of the repository.
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import hashlib
+import http.server
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+DRIVER = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const [url, stock, zip, unchecked] = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const outside = [];
+  page.on('request', (r) => { if (!r.url().startsWith(url) && !r.url().startsWith('blob:')) outside.push(r.url()); });
+  await page.goto(url);
+  await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Ready'), null, { timeout: 120000 });
+  for (const key of unchecked ? unchecked.split(',') : []) await page.locator(`input[name=${key}]`).click();
+  await page.setInputFiles('#stock', stock);
+  const t = Date.now();
+  await page.click('#build');
+  await page.waitForSelector('#result:not([hidden])', { timeout: 600000 });
+  const ok = await page.isVisible('#ok');
+  if (ok) {
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+    await dl.saveAs(zip);
+  }
+  const locked = await page.$$eval('#options input:disabled', (els) => els.map((e) => e.name));
+  console.log(JSON.stringify({ ok, seconds: (Date.now() - t) / 1000, locked, outside, log: await page.textContent('#log') }));
+  await browser.close();
+})();
+"""
+
+
+def synthetic(repo: Path, work: Path) -> Path:
+    sys.path.insert(0, str(repo / "port/scripts"))
+    import build_em10iv as b
+    cfg_path = repo / "port/config/e140.json"
+    cfg = json.loads(cfg_path.read_text())
+    base, size = int(cfg["stock"]["main_base"], 16), int(cfg["stock"]["main_size"])
+    tag = next(line.split('"')[1] for line in (repo / "port/scripts/caduceus_install.py").read_text().splitlines()
+               if line.startswith("RELEASE_TAG ="))
+    rel = repo / "port/releases" / tag
+    main = bytearray(size)
+    pool = json.loads((rel / "variants.json").read_text())["pool"]
+    for e in pool + json.loads((rel / "edits.json").read_text())["edits"]:
+        if isinstance(e, dict) and "expect" in e:
+            off = int(e["addr"], 16) - base
+            main[off:off + len(e["expect"]) // 2] = bytes.fromhex(e["expect"])
+    head = struct.pack("<2s6xIIH2xH", b"OE", base, size, 0, 0x100).ljust(32, b"\0")
+    data = b.oe_build_component(head, bytes(main), head)
+    cfg["stock"].update(size=len(data), sha256=hashlib.sha256(data).hexdigest(),
+                        main_sha256=hashlib.sha256(main).hexdigest())
+    cfg_path.write_text(json.dumps(cfg, indent=2))
+    path = work / "synthetic.BIN"
+    path.write_bytes(data)
+    return path
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--stock", type=Path)
+    ap.add_argument("--pyodide-tgz", type=Path)
+    args = ap.parse_args()
+    failures = 0
+    with tempfile.TemporaryDirectory() as td:
+        work = Path(td)
+        repo = work / "repo"
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(ROOT), str(repo)], check=True)
+        for d in ("port/web", "port/scripts", "port/config"):  # test uncommitted changes too
+            shutil.copytree(ROOT / d, repo / d, dirs_exist_ok=True)
+        stock = args.stock.resolve() if args.stock else synthetic(repo, work)
+        site = work / "site"
+        extra = ["--pyodide-tgz", str(args.pyodide_tgz)] if args.pyodide_tgz else []
+        subprocess.run([sys.executable, str(repo / "port/web/build_site.py"), "--out", str(site), *extra], check=True)
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+        handler = functools.partial(Quiet, directory=str(site))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/"
+        driver = work / "driver.js"
+        driver.write_text(DRIVER)
+        cases = [("defaults", "", []),
+                 ("options", "color_creator,xpan,movie_4k_150", ["--art-only", "--no-xpan", "--movie-4k-150"])]
+        for name, clicks, flags in cases:
+            native, zpath = work / f"native-{name}", work / f"{name}.zip"
+            subprocess.run([sys.executable, str(repo / "port/scripts/caduceus_install.py"), "--yes",
+                            "--stock", str(stock), "--out", str(native), *flags], check=True, capture_output=True)
+            res = subprocess.run(["node", str(driver), url, str(stock), str(zpath), clicks],
+                                 capture_output=True, text=True)
+            if res.returncode:
+                print(res.stderr)
+                return 1
+            info = json.loads(res.stdout)
+            if not info["ok"]:
+                print(info["log"])
+                return 1
+            with zipfile.ZipFile(zpath) as z:
+                web = {n.removeprefix("SD card files/"): z.read(n) for n in z.namelist()}
+            desk = {f.relative_to(native).as_posix(): f.read_bytes() for f in native.rglob("*") if f.is_file()}
+            differs = sorted(n for n in web.keys() | desk.keys() if web.get(n) != desk.get(n))
+            failures += bool(differs) or bool(info["outside"])
+            print(f"{name}: {len(desk)} files, differ: {differs or 'none'}, build {info['seconds']:.0f} s, "
+                  f"outside requests: {info['outside'] or 'none'}, locked: {info['locked']}")
+            print("  " + desk["SHA256SUMS.txt"].decode().replace("\n", "\n  ").rstrip())
+        server.shutdown()
+    print("FAIL" if failures else "PASS")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

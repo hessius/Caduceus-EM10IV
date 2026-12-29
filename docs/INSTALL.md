@@ -7,6 +7,12 @@
 > [`v0.5.3_test2.md`](../port/docs/v0.5.3_test2.md), and for earlier versions
 > [`phase4_hardware.md`](../port/docs/test_logs/phase4_hardware.md).
 
+## In a web browser (nothing to install)
+
+<https://hessius.github.io/Caduceus-EM10IV/> builds the same files as the installer below, from your own copy of
+the official firmware. The build runs on your computer and the file is not uploaded. Download the zip, unzip it
+and continue with §3–§4. To get the firmware file, see [below](#get-and-verify-the-stock-firmware).
+
 ## Easiest: the installer
 
 Double-click the launcher for your system, or run it from a terminal:
