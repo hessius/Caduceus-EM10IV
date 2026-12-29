@@ -22,7 +22,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { isDeepStrictEqual } from 'node:util';
 
 const ROOT = process.cwd();
 const { openSession, READY_HI } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
@@ -1242,13 +1241,6 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'n': len(l.L
     const ref = await run(`rec_${v}`, { patched: false, sets: { 48: v }, keys: REC, events: false });
     for (const [b, sid, keys] of [['delete', 572, DEL], ['scp', 573, SCP]]) {
       const got = await run(`${b}_${v}`, { sets: { [sid]: v }, keys, events: false });
-      if (v === 84 && !isDeepStrictEqual(got, ref)) {
-        // known fault, seen since om-emu 2026-12-28 (docs/om_emu.md): the action runs, but the firmware then asks whether another
-        // key (0x1226 for Delete) is held, and the One Touch WB screen does not open
-        assert.equal(got[0].match(/0x60cdbeb7:(\w+)/)?.[1], ref[0].match(/0x60cdbeb7:(\w+)/)?.[1], `value 84 on ${b}: action`);
-        log(`- KNOWN FAULT: One Touch WB on ${b}: the action runs, its screen does not open (it does on REC)`);
-        continue;
-      }
       assert.deepEqual(got, ref, `value ${v} on ${b} must act as on REC`);
     }
   }

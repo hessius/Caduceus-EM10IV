@@ -162,6 +162,19 @@ const JOBS = {
     return 'High Res sequence only with High Res Shot On, its drive modes and Bracketing Off; stock property otherwise';
   },
   // with High Res off every hook leaves what the stock instructions leave (d0, d1, a0, a1 and mdr where the code after the site sets them anew)
+  // One Touch WB held (REC = 84) with Live ND or High Res on: one normal shot for the white balance reading, not the burst (camera-tested fault, 2026-12-29)
+  async onetouch() {
+    const o = await open('onetouch'), ov = () => o.prop(0xf0c1), ask = () => [o.call(sy.hr_sid, { d0: 758 }).d0, ov()], type = () => o.u32(0x61fa7504);
+    for (const [nd, name] of [[true, 'Live ND'], [false, 'High Res']]) {
+      if (nd) o.highRes(true); else { o.step('SET:875=0'); o.step('SET:775=1'); o.step('wait:800'); }
+      o.call(0x6005ea20, { d0: 0xecc2, d1: 1, a0: 0, a1: 84 }, { frame: [0xf0, 40] }); assert.equal(o.sid(48), 84);   // after the dial, which loads the mode's own settings
+      assert.deepEqual([ask(), type()], [[1, 1], 0], `${name}: a burst`);
+      o.step('rec:down'); o.step('wait:800'); assert.equal(type(), 2, 'One Touch WB is active');
+      assert.equal(ov(), 0, `${name}: the burst is off from the moment the button is held`); assert.deepEqual(ask(), [0, 0], `${name}: no burst for the reading`);
+      o.step('rec:up'); o.step('wait:800'); assert.equal(type(), 0); assert.deepEqual(ask(), [1, 1], `${name}: a burst again`);
+    }
+    return 'One Touch WB held: no burst with Live ND or High Res on, and a burst again after it';
+  },
   async stock_paths() {
     const o = await open('stock'), M = 0xa7000000, sp0 = parseInt(o.call(SID_GET, { d0: 775 }).regs.sp, 16) >>> 0;
     const T = [['hr_h', 0x603f3698, [0x603f369f], { d3: M }, [], 'd1 mdr'], ['hr_j', 0x603ee40f, [0x603ee414], { a2: M, a3: M + 0x8000 }, [], 'd1 a0 a1 mdr'],

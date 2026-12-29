@@ -18,7 +18,7 @@ EQU = {
     "HR_B": HR_B, "HR_MAGIC": 0x34455248, "HR_HEAP_LO": 0xA1DD8D40, "HR_HEAP_HI": 0xA1E85800,   # malloc's 16 KB class (0x600227DD)
     "B_RMODE": 1024, "B_BOPEN": 1028, "B_T_L4": 1032, "B_PATH": 1044, "B_PATH_END": 1068, "B_ONE": 1072, "B_QUAL": 1076, "B_MAGIC": 1080,
     "HR_OV_FLAG": 0xA26FFA84, "HR_OV_TABLE": 0xA2707A88, "HR_OV_ENTRY": 0xA2707A88 + 8 * (0xF0C1 >> 4),
-    "HR_SEQATT": 0x61FACD98, "HR_POOLNAME": 0x6053B458, "HR_CANCEL0": 0xA26A0600, "HR_FRAMES1": 0x6223D050,
+    "HR_SEQATT": 0x61FACD98, "HR_SHTYPE": 0x61FA7504, "HR_POOLNAME": 0x6053B458, "HR_CANCEL0": 0xA26A0600, "HR_FRAMES1": 0x6223D050,
     "HR_DRIVES_NEG": -0xA278538C & 0xFFFFFFFF, "HR_NEXTFILE": 0xA2785392, "HR_VRAM2_BASE": 0x62469150, "HR_VRAM2": 0x62469160,
     "HR_MBX_REC": 0x60040D42,
     "TK_CMODE": 0x6223D97D, "TK_PREQ": 0x6223CE44, "TK_HELDQ": 0x6223DF5C, "TK_NREQ": 0x6223CE38, "TK_PEND7": 0x6223E1FC, "TK_ABORT": 0x6223E1F8,
@@ -50,6 +50,7 @@ HOOKS = (
     (0x602B38A1, "ddceb0daffc00c", "hr_dl", {"dlback": 0x602B38A8}, "take parameters: start delay"),
     (0x602AC937, "fca87dd92362", "hr_tk", {"tkback": 0x602AC93D}, "StlRdy2: start delay with countdown"),
     (0x6093B750, "fa23cc02dd1640fdfff024", "hr_cl", {"clback": 0x6093B75B, "clskip": 0x6093B7BB}, "recording done, without a combined shot"),
+    (0x6076B2FF, "fc810475fa61", "hr_st", {"stback": 0x6076B305}, "shooting type set: One Touch WB is no burst"),
     (0x60DF2BEF, "a018c80da019c809a023c805cc7302", "hr_ct", {"ctyes": 0x60DF2BFE, "ctno": 0x60DF2E6E}, "drive list: the custom timer's settings also for 37"),
     (0x60DDE9B0, "5804a001c913", "hr_ls", {"lshide": 0x60DDE9B6, "lsshow": 0x60DDE9C7}, "drive list: ours instead of Silent Single and Silent Custom Timer"),
 )

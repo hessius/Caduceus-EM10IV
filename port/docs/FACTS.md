@@ -154,6 +154,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Toggle SCP in ART: opens AND closes the menu on test16 (`camera-tested`, 2026-12-26); failed on test15 with the same Toggle SCP code; cause unexplained, see `v0.5.2_scp_art_close.md`.
 
 ## High Res Shot (`feature_high_res`, `--high-res`; `emulator-only`, detail in `high_res.md`)
+- Shooting type: u32 `0x61fa7504`, 0 normal, 1 test, 2 / 3 One Touch WB (getter `0x6076a707`, setter `0x6076b2ff`, refused during a shot). `ca_get_key_state` `0x60cc5ddc`: event -> 1 while its button is held; key numbers in the event table `0x60f261ac` (Delete `0x0e`, SCP `0x15`, FN9 / FN10 `0x17` / `0x18`) (`emulator-only`).
 - Sids: 775 High Res Shot (0 / 1), 759 its start delay in ms, 758 the stock High Res drive flag (stays 0), 87 = 12 / 13 marks our drive rows (values 36 / 37). Sid 875 = Live ND Shooting (0 / 1, `0xF5F1` idx 17). Property `0xF0C1` = High Res sequence.
 - Sid 876 (dropped Add Effect, `0xF5F1` idx 16) = ND Number: 0 ND8, 2, 4; picker state `0x18a`, popup `0x79`. Sid 760 = Charge Time, ms between the frames: the burst waits it (stock, `0x602B53E6`, `0x602BB9A1`). Sid 759: 0 is 2 s, 1 is none, else ms. Values a setting takes: `{sid, 0x80, list, 0, bytes, 2}` at `0x604D2C78` (759). Page High Res Shot: rows `0x611A4D7C` / `0x611B1A14`, order `0x611376A8`, keys `0x61133744`, value column code `0x60E8194C`.
 - Up / down of a picker is swapped for the settings in the list `0x61137DB4` (147 x u16).

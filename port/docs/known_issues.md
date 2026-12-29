@@ -214,7 +214,11 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 - **Fix (`emulator-only`):** Bloom preview at 30 fps, option `--lv-bloom` / `--no-lv-bloom`. Waiting for the camera check: [lv_bloom_jitter.md](lv_bloom_jitter.md).
 - **Workaround now:** Glow Off in the Art menu while framing (the photo then has no glow either).
 
-## 14. One Touch WB on Delete or SCP does not open
-- **Symptom (`emulator-only`, om-emu v2026.12.28.2):** the button function One Touch WB opens its screen from REC, but not from Delete or SCP. Not checked on a camera.
-- **Likely cause (`analysis/guess`):** the firmware checks that the button is still held, and asks for a key this camera doesn't have. Detail: [om_emu.md](om_emu.md).
-- **Workaround:** put One Touch WB on REC.
+## 14. One Touch WB on Delete or SCP does not open; with Live ND it shoots the series
+Both seen by the user on a v0.5.3 test build (`camera-tested` 2026-12-29: Delete, and Live ND; SCP and High Res Shot not tried). **Fixed for v0.5.4 (`emulator-only`); v0.5.3 still has both.**
+
+- **Delete / SCP:** One Touch WB works while its button is held, and stock asks for that (`ca_get_key_state` `0x60cc5ddc`). Delete and SCP are sent on as FN9 / FN10, buttons this body lacks, so the
+  answer was always "not held". Now `bf_key` (`feature_btn_fn`) asks about the real button. Workaround in v0.5.3: put One Touch WB on REC.
+- **Live ND, High Res Shot:** they turn every shot in their drive mode into a burst and did not look at the camera's shooting type (`0x61fa7504`: 2, 3 = One Touch WB). Now `hr_st` takes the burst away when that type
+  is set and `hr_sid` does not bring it back while it lasts (`feature_high_res`). Workaround in v0.5.3: switch them Off for the reading.
+- **Not known:** the reading itself. om-emu does not take it, and the drive mode is still a silent sequential one during it, as stock allows (`analysis/guess`: stock then takes the reading as usual).

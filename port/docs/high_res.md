@@ -32,6 +32,8 @@ worked, but the normal file was destroyed (`camera-tested` 2026-12-29): the firs
 (resource `0x8001`). `analysis/guess`: the noise table is unpacked into memory where this drive mode's compressed raw data still waits to be saved. `hr_grain` now answers level 0 in
 drive modes 36 and 37 (`emulator-only`). A stock ART filter with its own grain (Grainy Film) takes the stock path and could still do it; not tried.
 
+**One Touch WB while one of them is on** takes one normal shot for its reading, not the burst (v0.5.4, `emulator-only`; before that it took the whole series, `camera-tested` 2026-12-29, known issue 14).
+
 **The thin frame in playback.** With another aspect ratio than 4:3 the camera draws the chosen ratio as a line on these files. They are raw files and always hold the full 4:3 picture; the
 ratio is only noted in the file (tag `AspectFrame`). `analysis/guess`: the same as for any stock raw file.
 

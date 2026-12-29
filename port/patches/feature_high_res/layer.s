@@ -235,8 +235,30 @@ hr_off:                                 /* call hr_off,[],8: when the override i
 1:
     ret   [], 8
 
+    .global hr_st
+hr_st:                                  /* the camera's shooting type is set (d0; stock refuses that during a shot). 2, 3 = One Touch WB: the property
+                                           reads its stock value from here on, so that the reading is no burst, whenever its shot is prepared */
+    mov   d0, (HR_SHTYPE)
+    mov   d0, d1
+    add   -2, d1
+    cmp   2, d1
+    bcc   1f
+    movhu (HR_OV_FLAG), d1
+    cmp   0, d1
+    beq   1f
+    clr   d1
+    mov   d1, (HR_OV_ENTRY + 4)
+1:
+    jmp   E140_stback
+
     .global hr_sid
-hr_sid:                                 /* JudgeSeqAtt's read of sid 758 (frame of `call sid_get,[],4`): 1 for a High Res sequence */
+hr_sid:                                 /* JudgeSeqAtt's read of sid 758 (frame of `call sid_get,[],4`): 1 for a High Res sequence.
+                                           A One Touch WB reading (shooting type 2 or 3, as stock's
+                                           own test at 0x6092E3CC) is one normal shot, never a burst */
+    mov   (HR_SHTYPE), d0
+    add   -2, d0
+    cmp   2, d0
+    bcs   1f
     call  hr_hd, [], 4
     cmp   0, d0
     beq   1f

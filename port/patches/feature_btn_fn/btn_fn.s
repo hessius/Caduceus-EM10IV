@@ -39,6 +39,9 @@
 	.equ EV_SCP,     0x0100008a
 	.equ EV_ASSIGN,  0x0100006d          /* assignable button press; +1 release */
 	.equ EV_FN9,     0x01000048          /* +1 release; FN10 = +4 */
+	.equ KEY_FN9,    0x17                /* key numbers of the stock event table 0x60f261ac; FN10 = +1 */
+	.equ KEY_DEL,    0x0e
+	.equ KEY_SCP,    0x15
 	.equ CA_STATE,   172
 	.equ SID_DEL,    572
 	.equ SID_SCP,    573
@@ -784,6 +787,21 @@ bf_scp_act:
 	calls	(a2)
 	ret	[d2,d3,a2,a3],60
 .endif
+
+/* First half of stock ca_get_key_state 0x60cc5ddc (d0 = event -> d0 = 1 while its key is held), entered by a jmp there: the
+ * frame [d2,d3],12 is the caller's. FN9 / FN10 have no key on this body, so stock always answers "not held" and the
+ * functions that work while the button is held (One Touch WB, action 2) end before they start. Ask for the real key. */
+	.global bf_key
+bf_key:
+	clr	d3
+	call	E140_EV_KEY,[d2,d3],8        /* event -> key number, 0 = none */
+	cmp	KEY_FN9,d0
+	bne	1f
+	mov	KEY_DEL,d0
+1:	cmp	KEY_FN9+1,d0                 /* FN10 */
+	bne	2f
+	mov	KEY_SCP,d0
+2:	jmp	E140_KEY_STATE_2
 
 /* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
  * bf_prev_set_look: 0xF5F1 idx 15 = d3. Clobbers d0, d1, a0, a1. Both call [],0 -> ret [],0 with their own frame. */
