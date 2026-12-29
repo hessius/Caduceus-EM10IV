@@ -729,8 +729,7 @@ pl_tick:
     clr  d0
     movbu d0,(P_LGON,a0)
 .Lt_ret:
-    add  16,sp
-    ret  [d2,d3,a2,a3],32
+    ret  [d2,d3,a2,a3],32           /* 16 saved + 16 for the calls: sp is not raised before it */
 
 pl_release:                         /* a2 = Q: release one held key -> d0 = 1, nothing held -> 0 */
     add  -16,sp
