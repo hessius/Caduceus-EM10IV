@@ -5,14 +5,15 @@
  *
  *   node port/scripts/emu_harness/verify_usb_charge_log_emu.mjs
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openSession as omOpenSession } from '../../../refs/om-emu/emu/host/session.mjs';
 import { openSession, READY_HI } from './e140_session.mjs';
+const { openSession: omOpenSession } = await import(omEmu('emu/host/session.mjs'));
 
 const ME = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(ME), '../../..');
@@ -22,7 +23,7 @@ const CARD_BASE = path.join(TMP, 'card_base.bin');
 
 function makeCard(name) {
   if (!fs.existsSync(CARD_BASE)) {
-    const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', CARD_BASE], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', CARD_BASE, '--model', 'E140'], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, `card.mjs new failed: ${r.stderr}\n${r.stdout}`);
   }
   const c = path.join(TMP, `card_${name}.bin`);

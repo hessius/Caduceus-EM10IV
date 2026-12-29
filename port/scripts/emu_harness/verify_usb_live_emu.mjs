@@ -6,6 +6,7 @@
  *
  *   node port/scripts/emu_harness/verify_usb_live_emu.mjs
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,7 +24,7 @@ const CARD_BASE = path.join(TMP, 'card_base.bin');
 
 function makeCard(name) {
   if (!fs.existsSync(CARD_BASE)) {
-    const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', CARD_BASE], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', CARD_BASE, '--model', 'E140'], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, `card.mjs new failed: ${r.stderr}\n${r.stdout}`);
   }
   const c = path.join(TMP, `card_${name}.bin`);
@@ -332,7 +333,7 @@ async function testWithOptIn() {
 // 4. exFAT (64 GiB SDXC): confirm the trailing-space path "C:\EM10MOD\USBLIVE.ON " also matches EM10MOD/USBLIVE.ON on exFAT
 async function testExfatOptIn() {
   const card64 = path.join(TMP, 'card_64g.bin');
-  const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', card64, '--model', 'E140', '--size', '64'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', card64, '--model', 'E140', '--size', '64'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, `card.mjs new 64G failed: ${r.stderr}\n${r.stdout}`);
   const onFile = path.join(TMP, 'usblive_exfat.on');
   fs.writeFileSync(onFile, 'on\n');

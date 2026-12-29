@@ -12,6 +12,7 @@
  *   --ux cc expects the Color Creator build + its LOOKS.BIN (e.g.
  *   camera_test/... ).
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,7 +32,7 @@ const PKG = path.join(DIST, 'DCOLYMP/E1409999.BIN');
 const LOOKS = path.join(DIST, 'EM10MOD/LOOKS.BIN');
 const SUMS = path.join(DIST, 'SHA256SUMS.txt');
 const STOCK = path.join(ROOT, 'firmware/stock/OLY_E_140_1100_0000_0000.BIN');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_release_artifact_card.bin');
 const FULL = tp('e140_release_artifact_full.bin');
 
@@ -63,7 +64,7 @@ function buildFullContainer() {
 
 function ensureCard() {
   if (fs.existsSync(CARD)) fs.rmSync(CARD);
-  const res = spawnSync('node', [CARD_MJS, 'new', CARD], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  const res = spawnSync('node', [CARD_MJS, 'new', CARD, '--model', 'E140'], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
   assert.equal(res.status, 0, `card.mjs new failed: ${res.stderr}`);
 }
 

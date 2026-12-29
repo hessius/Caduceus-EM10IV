@@ -102,16 +102,28 @@ function png(file) {
 }
 /* our file against the emulator's screen. Where nothing is drawn the emulator shows 11 of 255, its stand-in for "black";
  * its colors go through YCbCr and back, ours do not */
-function same(a, b, why) {
+/* `level` (of 256): how bright the emulator shows the menu layers. `menus`: only what our file has bright, for a picture that is not in the emulator's memory */
+function same(a, b, why, { level = 256, menus = false } = {}) {
   assert.deepEqual([a.w, a.h], [b.w, b.h], why); let worst = 0, bright = 0, lit = 0;
   for (let k = 0; k < a.w * a.h; k++) {
     for (let c = 0; c < 3; c++) {
-      const x = a.px[a.ch * k + c], d = Math.abs(x - b.px[b.ch * k + c]);
+      if (menus && Math.max(a.px[a.ch * k], a.px[a.ch * k + 1], a.px[a.ch * k + 2]) <= 128) continue;
+      const x = a.px[a.ch * k + c] * level / 256, d = Math.abs(x - b.px[b.ch * k + c]);
       if (d > worst) worst = d;
       if (x > 128) { lit++; if (d > bright) bright = d; }
     }
   }
   assert.ok(worst <= 12 && bright <= 7 && lit > 2000, `${why}: differs by ${worst}, bright values by ${bright}, ${lit} of them`);
+}
+
+/* the viewfinder's brightness: om-emu shows its menu layers darker by it since 2026-12-24, our file has the full colors */
+const level = (o, device) => (device === 'evf' ? o.u32(0x9c0002e0) & 0x1ff || 256 : 256);
+/* the newer om-emu keeps the picture of playback at a made-up address that code can't read: give our code a copy of the
+ * registers with a black picture in memory instead. Case `picture` tests pictures. True if it did so */
+function black(o) {
+  if (o.u32(0x9c000438) < 0xd0000000) return false;
+  const p = Buffer.alloc(o.u32(0x9c000450) * 64 * 768); for (let i = 1; i < p.length; i += 2) p[i] = 128;
+  o.write(IMG, p); display(o)(0x438, IMG); return true;
 }
 
 /* every kind of screen. The screen is taken before and after the press; it must not have changed on its own (blinking) */
@@ -120,9 +132,10 @@ async function screens(n, device, size) {
   o.do(`SET:48=${FUNC}`);
   const check = (t, lent) => {
     for (let i = 0; ; i++) {
-      const a = o.shot(t); o.takes(++count, lent, t); const b = o.shot(t), f = o.file(count - 1);
-      assert.deepEqual([f.w, f.h], size);
-      if (a.px.equals(b.px)) { same(f, a, t); break; }
+      const a = o.shot(t), menus = lent === 0 && black(o); o.takes(++count, lent, t); const b = o.shot(t), f = o.file(count - 1);
+      /* newer om-emu: the menu and playback opened from the viewfinder come up on the monitor */
+      if (t.startsWith('live_view')) assert.deepEqual([f.w, f.h], size);
+      if (a.px.equals(b.px)) { same(f, a, t, { level: level(o, a.w === 1024 ? 'evf' : 'tft'), menus }); break; }
       assert.ok(i < 5, `${t}: the screen keeps changing`);
     }
     seen.push(t);
@@ -144,7 +157,8 @@ async function screens(n, device, size) {
 function display(o) {
   const regs = [0x430, ...Array.from({ length: 12 }, (_, i) => 0x438 + 4 * i), ...Array.from({ length: 18 }, (_, i) => 0xa4 + 4 * i), 0xf8, 0xfc, 0x100, 0x104, 0x118, 0x130, 0x148, 0x14c, 0x154, 0x160, 0x164, 0x16c, 0x178, 0x17c, 0x184, 0x194, 0x198, 0x19c, 0x2e0, 0x2e4, 0x2e8];
   o.write(REG, Buffer.alloc(0x800)); for (const r of regs) o.write(REG + r, le(o.u32(0x9c000000 + r)));
-  assert.ok(swap(o, (v) => (v >= 0x9c000000 && v < 0x9c000800 ? v - 0x9c000000 + REG : v >= 0x27000000 && v < 0x27000200 ? v - 0x27000000 + REG / 4 : undefined)) >= 15);     // the compiler also makes addresses / 4
+  if (!o.copied) assert.ok(swap(o, (v) => (v >= 0x9c000000 && v < 0x9c000800 ? v - 0x9c000000 + REG : v >= 0x27000000 && v < 0x27000200 ? v - 0x27000000 + REG / 4 : undefined)) >= 15);     // the compiler also makes addresses / 4
+  o.copied = true;
   /* the camera's latched addresses come without the top bit (SHOT0000.PNG of the first camera test, 2026-12-23) */
   const put = (r, v) => o.write(REG + r, le(r >= 0x438 && r < 0x450 ? v & 0x7fffffff : v));
   for (let r = 0x438; r < 0x450; r += 4) put(r, o.u32(0x9c000000 + r));
@@ -379,7 +393,7 @@ const CASES = {
     o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
     /* playback: drawn into the shown layer, taken out of each line of the file as it is read (straight from the display) */
     let pb;
-    { const before = o.shot('playback_before'), mem = layers(); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
+    { const before = o.shot('playback_before'), menus = black(o), mem = layers(); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
       for (let i = 0; i < 4000 && o.st().busy; i++) { const q = o.st(); if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); } o.do('wait:5'); }
       const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent, q.sign.n], [0, 4, 0, 0, 0], 'playback: saved, no buffer left with the sign');
       assert.ok(place && place.sign.layer >= 3, 'playback: the sign was drawn in a menu layer');
@@ -388,7 +402,7 @@ const CASES = {
       assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `playback: letters and ground in the layer`);
       assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, 'playback: the one color is back');
       assert.equal(diff(mem, layers(mem)), 0, 'playback: the menu layers are as before afterwards');
-      same(o.file(3), before, 'playback: the file has no sign');
+      same(o.file(3), before, 'playback: the file has no sign', { menus });
       pb = `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][place.sign.layer]} at ${place.sign.x},${place.sign.y}`; }
     o.close();
     return `the sign is in the shown menu layer while saving (live view: ${lv}; menu: ${menu}; playback: ${pb}), the color is back afterwards, not in the files; a refused press inverts it`;

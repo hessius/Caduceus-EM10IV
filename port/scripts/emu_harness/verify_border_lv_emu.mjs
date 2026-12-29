@@ -15,6 +15,7 @@
  *
  * All results emulator-only.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,7 +32,7 @@ assert.ok(fs.existsSync(EDITS_BORDER), `missing ${EDITS_BORDER}; build caduceus_
 assert.ok(fs.existsSync(EDITS_MAX), `missing ${EDITS_MAX}; build caduceus_both_full_ux_max first`);
 
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_border_lv_card.bin');
 const EMPTY_CARD = tp('e140_border_lv_empty_card.bin');
 const FIX = tp('e140_border_lv_fixtures');
@@ -414,6 +415,8 @@ console.log('=== verify_border_lv_emu ===');
     step(`shot:${evfW3Path}`);
     keep(evfW3Path, 'lv_border_white3_evf_composite_1024x768.png');
     const imgEvfW3 = png(evfW3Path);
+    // om-emu since 2026-12-24 shows the menu layers darker by the viewfinder's brightness level (register 0x9c0002e0, of 256)
+    const level = (Buffer.from(step('read:0x9c0002e0:4').hex, 'hex').readUInt32LE(0) & 0x1ff || 256) / 256;
     // B=21 -> 33.6 px in the shot; sample well inside each band, and just inside the interior for the picture.
     for (const [label, x0, y0, x1, y1] of [
       ['top band', 160, 4, 860, 28],
@@ -421,7 +424,7 @@ console.log('=== verify_border_lv_emu ===');
       ['left band', 4, 160, 28, 600],
       ['right band', 996, 160, 1020, 600],
     ]) {
-      const st = fractionWhere(imgEvfW3, imgEvfOff, x0, y0, x1, y1, (l) => l >= 125 && l <= 155);
+      const st = fractionWhere(imgEvfW3, imgEvfOff, x0, y0, x1, y1, (l) => (l >= 125 && l <= 155) || (l >= 125 * level - 3 && l <= 155 * level + 3));
       assert.ok(st.frac >= 0.55, `EVF ${label}: ${st.hit}/${st.tot}`);
     }
     assert.equal(diffCountRect(imgEvfW3, imgEvfOff, 160, 80, 860, 680), 0, 'EVF interior untouched');

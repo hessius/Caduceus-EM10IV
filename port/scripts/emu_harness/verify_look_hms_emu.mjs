@@ -9,6 +9,7 @@
  *   - live view: LUT already at output+2612 and rebuilt by the stock code -> bent in place; not rebuilt -> untouched
  *   - d2/d3/a2/a3: the call op fails with 'bad return state' if fs_apply changes them
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -75,7 +76,7 @@ function fsApplyAddr(edits) {
   throw new Error('no fs_apply in edits');
 }
 const card = path.join(DIR, 'card.bin');
-const made = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', card], { cwd: ROOT, encoding: 'utf8' });
+const made = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', card, '--model', 'E140'], { cwd: ROOT, encoding: 'utf8' });
 assert.equal(made.status, 0, made.stderr);
 
 const LV_DIRTY = 0x8268063e;   // ctx+60 bits that make the stock code rebuild the LUT (0x603bda67)

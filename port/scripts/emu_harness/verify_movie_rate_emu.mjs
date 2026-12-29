@@ -12,6 +12,7 @@
  * Fix 2: gr_wl / hl_wl job-type matrix on a build with the marker module vs one without.
  * E140_EDITS / E140_EDITS_NOFX: use given edits.json instead of building.
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,7 +23,7 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-movierate-'));
 const tp = (n) => path.join(TMP, n);
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const hex = (n) => `0x${n.toString(16)}`;
 const READ_A = 0x60315d8b, READ_B = 0x60316716, SITE_A = 0x60315de6, SITE_B = 0x6031671f, READY_HI = 0xa272e471;
 

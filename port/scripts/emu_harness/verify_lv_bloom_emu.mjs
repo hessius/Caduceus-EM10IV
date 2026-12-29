@@ -13,6 +13,7 @@
  *   4. the state byte 0x62669395 is not written by the stock image while the camera UI is used.
  * E140_EDITS / E140_EDITS_OFF: use given edits.json instead of building.
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,7 +24,7 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-lvbloom-'));
 const tp = (n) => path.join(TMP, n);
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const DECIDE = 0x60318674, RATE = 0x626693bc, LAST = 0x62669395, PREV = 0x62668f58, REC_IDX = 0xa27310a0, RECS = 0xa27310ec;
 const WORKLIST = 0x60362441, PROP_HAL = 0xdd71;
 const LV_SF = [0x6036b00d, 0x6036ae94];

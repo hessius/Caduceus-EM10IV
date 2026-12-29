@@ -47,7 +47,7 @@
 - **Fix (`camera-tested` 2026-12-14, user):** take `EM10MOD/LOOKS.BIN` off the card (the firmware is then 100%
   stock), boot in ART on the affected filter, open the ART sidebar, set Art Effect (row 2) to Off, put
   `LOOKS.BIN` back. The frame no longer appears at boot. User-facing steps: `docs/TROUBLESHOOTING.md`.
-- **om-emu can't show it:** E140 has no S-NVRAM (no boot into a saved mode). Settings don't survive `restart`.
+- **om-emu couldn't show it then:** no saved settings on E140 (v2026.12.28 and later keep them, `om_emu.md`; this case was not tried again).
   The ART live-view and capture setup (`effect_key_map` from `0x603f78d6`, snapshot, Art Effect converter)
   never runs there: zero trace hits in Pop Art I.
 - **Not done (only if it recurs for others):** (a) after `LOOKS.BIN` loads, trigger the stock Picture Mode
@@ -213,3 +213,8 @@ The recorded files are fine: rc4 Muted 360 of 360 frames unique at 139.7 Mbit/s,
 - **Likely cause (`analysis/guess`):** the stock Soft Focus pass runs at the slot's 60 fps; stock limits it to 30.
 - **Fix (`emulator-only`):** Bloom preview at 30 fps, option `--lv-bloom` / `--no-lv-bloom`. Waiting for the camera check: [lv_bloom_jitter.md](lv_bloom_jitter.md).
 - **Workaround now:** Glow Off in the Art menu while framing (the photo then has no glow either).
+
+## 14. One Touch WB on Delete or SCP does not open
+- **Symptom (`emulator-only`, om-emu v2026.12.28.2):** the button function One Touch WB opens its screen from REC, but not from Delete or SCP. Not checked on a camera.
+- **Likely cause (`analysis/guess`):** the firmware checks that the button is still held, and asks for a key this camera doesn't have. Detail: [om_emu.md](om_emu.md).
+- **Workaround:** put One Touch WB on REC.

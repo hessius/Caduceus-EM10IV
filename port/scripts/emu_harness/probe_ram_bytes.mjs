@@ -6,6 +6,7 @@
  *
  * Usage: node port/scripts/emu_harness/probe_ram_bytes.mjs 0xA27948F3:13 [ADDRESS:BYTES ...] [--edits=EDITS.json]
  */
+import { omEmu } from './om_emu.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -30,7 +31,7 @@ function step(s, t) {
 let bad = 0;
 for (const fill of [0xa5, 0x5a]) {
   const cardFile = tp('probe_ram_card.bin');
-  const r = spawnSync('node', [path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs'), 'new', cardFile, '--model', 'E140', '--force'], { encoding: 'utf8' });
+  const r = spawnSync('node', [omEmu('emu/bin/card.mjs'), 'new', cardFile, '--model', 'E140', '--force'], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`card: ${r.stderr}`);
   const s = await openSession({ model: 'E140', patch: edits ? [path.resolve(edits)] : [], card: cardFile, say: () => {} });
   step(s, 'wait:2500');

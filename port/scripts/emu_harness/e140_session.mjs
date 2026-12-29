@@ -46,8 +46,31 @@ export const {
 export const READY_HI = 0xa272e471;
 export const READY_WORD = 0xa272e470;
 
+// The camera application's state word (0x5100 = live view), as the tests write it. The object is made anew at each change
+// of screen group, so its place depends on the om-emu version. The wrapper puts in the real address, from the
+// application's own pointers (port/docs/usb_charging_phase2.md 5.1).
+const CA_STATE = '0x61bfe2cc', CA_MANAGER = 0x6233a3a0;
+
 export async function openSession(opts) {
   const s = await omOpenSession(opts);
+  // om-emu since 2026-12-26 lists an arrival twice where one of its own pass-through hooks sits on the traced address:
+  // {kind: 'hook'}, then {kind: 'pc'}. Keep the second.
+  const step = s.step.bind(s);
+  const word = (a) => { const r = step(`read:0x${a.toString(16)}:4`); assert.equal(r.ok, true, r.error); return Buffer.from(r.hex, 'hex').readUInt32LE(0); };
+  const stateAddr = () => {
+    const object = word(word(CA_MANAGER) + 76);
+    assert.ok(object, 'no screen group is active');
+    return object + 172;
+  };
+  s.caStateMoved = () => stateAddr() !== Number(CA_STATE);   // true: code that reads the fixed address reads something else
+  s.step = (token, ...a) => {
+    if (opts.model === 'E140' && typeof token === 'string' && token.includes(CA_STATE)) {
+      token = token.replace(CA_STATE, `0x${stateAddr().toString(16)}`);
+    }
+    const r = step(token, ...a);
+    if (r.hits) r.hits = r.hits.filter((h, i, l) => !(h.kind === 'hook' && l[i + 1]?.kind === 'pc' && l[i + 1].pc === h.pc && l[i + 1].regs.insns === h.regs.insns));
+    return r;
+  };
   if (opts.model === 'E140') {
     const r = s.step(`write:0x${READY_WORD.toString(16)}=ff01`);
     assert.equal(r.ok, true, `mark sections 1..9 READY: ${r.error}`);
