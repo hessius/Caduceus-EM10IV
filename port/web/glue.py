@@ -3,6 +3,8 @@
 The page builds nothing itself: this file only adapts the two places where the builder starts another
 process (the look pack generator and `git rev-parse`), which a browser can't do.
 """
+from __future__ import annotations
+
 import contextlib
 import io
 import json
