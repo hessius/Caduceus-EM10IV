@@ -14,7 +14,8 @@
     "13": {"use": "IR swap", "sid": 880},
     "15": {"use": "Log button: the look before Log (feature_btn_fn, LOOK_PREV_IDX)", "sid": null},
     "16": {"use": "Live ND number (feature_high_res)", "sid": 876},
-    "17": {"use": "Live ND on / off (feature_high_res)", "sid": 875}
+    "17": {"use": "Live ND on / off (feature_high_res)", "sid": 875},
+    "18": {"use": "Level Gauge: Standard / Line (feature_level_line)", "sid": 874}
   },
   "ram": [
     {"at": "0xA2682CC8", "bytes": 16, "use": "feature_panapring state"},
