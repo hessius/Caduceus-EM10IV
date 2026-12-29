@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T18:33:27.846Z
+**Date:** 2026-12-29T19:18:48.038Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -22,7 +22,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testMovieS2Af, testMovieS2Tolerant, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testMysetMenu, testMysetKeepBtn, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testBootLook, testFilmSims, testArtFilter, testSec1Probe, testFlows: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T18:37:32.228Z
+**Date:** 2026-12-29T19:22:48.521Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -291,7 +291,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T18:37:32.228Z
+**Date:** 2026-12-29T19:22:48.521Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -358,7 +358,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T18:37:32.228Z
+**Date:** 2026-12-29T19:22:48.521Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -469,7 +469,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLvBloom, testLookLists, testLensCorr, testScreenshot, testSmallTarget, testProCapture, testScpButton, testHighRes: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T18:37:32.228Z
+**Date:** 2026-12-29T19:22:48.521Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -585,9 +585,9 @@ verify_look_hms_emu: PASS
 
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
-  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] values: every button keeps all its stock choices, plus the new one before Off
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
+  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
@@ -662,8 +662,8 @@ verify_look_hms_emu: PASS
   [PASS] menu: Shooting Menu 1, High Res Shot: On opens its page with Shutter Delay (every value) and Charge Time
   [PASS] drive: High Res Shot On: Silent Single (36) or Silent Custom Timer (37) and RAW alone; Off: all drive modes, the quality is back
   [PASS] neighbours: Reset / Custom Modes opens its page; Image Aspect has all its names
-  [PASS] settings: Live ND Shooting and ND Number do not share a byte with the Log button and are kept after switching off and on
   [PASS] tab_title: Custom Menu: the title search takes in A2 (picture title_a2)
+  [PASS] settings: Live ND Shooting and ND Number do not share a byte with the Log button and are kept after switching off and on
   [PASS] menu_nd: Live ND Shooting: grey outside S and M, On opens its page with ND Number (ND2, ND4, ND8), one of the two is On at a time
   [PASS] evf: the same in the viewfinder
   [PASS] stock_paths: 26 hooks leave the stock result with High Res off
