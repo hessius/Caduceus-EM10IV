@@ -40,6 +40,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_FREAD": svc["fread"],
         "E140_FTELL": svc["ftell"],
         "E140_FSEEK": svc["fseek"],
+        "ENABLE_LOOK_CURVES": int("feature_look_curves" in selected),
         "ENABLE_BOOT_DIAG": enable_diag,
         "ENABLE_CRASH_LOG": enable_crash,
         "E140_CL_FIRST": "0x61228c00",

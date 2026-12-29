@@ -180,6 +180,12 @@ gm_hook:
     mov   (a3),d2                 /* d2 = base-curve-selected source */
 gm_nosel:
     mov   d2,(L_SRC,sp)           /* source curve (after base-curve selection) */
+.if ENABLE_LOOK_CURVES
+    /* --look-curves: a1 = ext, a2 = P, d1 = looks_meta */
+    call  E140_LC_FIND,[d2,d3],12        /* keeps a1 a2 a3 */
+    mov   d0,(20,sp)                     /* curve record, or 0 */
+    mov   a0,(28,sp)                     /* table block T */
+.endif
 
     /* split: defaults from ext[7]/ext[8], overridden by the 4 sliders */
     movbu (7,a1),d0
@@ -238,6 +244,24 @@ gm_props_done:
     mov   d1,d3
     asl   8,d3
     or    d0,d3
+.if ENABLE_LOOK_CURVES
+    mov   (20,sp),d0
+    cmp   0,d0
+    beq   9f
+    mov   d0,a0
+    mov   (L_SRC,sp),a1
+    mov   d3,d0
+    mov   (40+FRAME,sp),d1        /* obj of 0x603bbdb6 */
+    mov   (28,sp),a2
+    call  E140_LC_TABLES,[d2,d3,a2,a3],76
+    mov   a0,(CALLER_R,sp)
+    add   512,a0
+    mov   a0,(CALLER_G,sp)
+    add   512,a0
+    mov   a0,(CALLER_B,sp)
+    jmp   gm_done
+9:
+.endif
     cmp   0,d3
     beq   gm_plain                /* no split -> point at base curve */
 

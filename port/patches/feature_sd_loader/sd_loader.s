@@ -29,7 +29,12 @@
 .equ LB_MAGIC, 0x42375045    /* 'EP7B' little-endian */
 .equ LB_HDR,   64
 .equ LB_MIN,   128           /* v3 header + 1 look (64 + 64) */
+.if ENABLE_LOOK_CURVES
+.equ LB_MAX,   2880          /* v4 + curve block: 64 + 32*(64+16+8) */
+.equ LB_TABLES, 1616         /* feature_look_curves table block behind the file */
+.else
 .equ LB_MAX,   2624          /* v4 max: header + 32*(64+16) = 64 + 2560 */
+.endif
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
 
@@ -328,6 +333,9 @@ looks_load:
 
     /* Allocate d3 bytes from firmware heap (Pool 1/2) */
     mov  d3,d0
+.if ENABLE_LOOK_CURVES
+    add  LB_TABLES,d0
+.endif
     call E140_MALLOC,[],4
     mov  a0,a2
     cmp  0,a2
@@ -354,6 +362,12 @@ looks_load:
     call looks_check,[d2,d3,a2,a3],24
     cmp  0,d0
     bne  lk_corrupt_free
+.if ENABLE_LOOK_CURVES
+    mov  d3,a0                /* T+0 = 0: no tables built (d3 = file size, multiple of 8) */
+    add  a2,a0
+    clr  d0
+    mov  d0,(a0)
+.endif
 
     /* Valid! Publish buffer pointer + (n | (ver << 16)) + status = 1.
        looks_check bounds n to 1..32. Do NOT clamp n to 31: fs_apply's
@@ -452,6 +466,20 @@ looks_check:
     asl  4,d0                /* d0 = 16*n */
     add  d1,d0
     add  LB_HDR,d0           /* d0 = 64 + 80*n */
+.if ENABLE_LOOK_CURVES
+    movhu (38,a2),d1         /* cur_len: 0, or 8 = curve block of 8*n B */
+    mov  d1,(4,sp)
+    cmp  0,d1
+    beq  chk_nocur
+    cmp  8,d1
+    bne  chk_bad
+    mov  d2,d1
+    asl  3,d1
+    add  d1,d0
+chk_nocur:
+    mov  d2,d1
+    asl  6,d1                /* d1 = 64*n again */
+.endif
     cmp  d0,d3
     bne  chk_bad
 
@@ -467,6 +495,28 @@ looks_check:
     mov  (32,a2),d1
     cmp  d1,d0
     bne  chk_bad
+.if ENABLE_LOOK_CURVES
+    mov  (4,sp),d0
+    cmp  0,d0
+    beq  chk_main_crc
+    /* curve block: 8*n B at buf + 64 + 80*n, CRC at +40 */
+    mov  d2,d0
+    asl  4,d0
+    mov  d2,d1
+    asl  6,d1
+    add  d1,d0
+    add  LB_HDR,d0
+    mov  d0,a0
+    add  a2,a0
+    mov  d2,d1
+    asl  3,d1
+    mov  -1,d0
+    call crc32_upd,[d2,d3],12
+    not  d0
+    mov  (40,a2),d1
+    cmp  d1,d0
+    bne  chk_bad
+.endif
     bra  chk_main_crc
 
 chk_v3:

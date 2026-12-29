@@ -554,6 +554,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_high_res")
         build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture", "feature_grain") if m in build_order],
                                default=len(build_order)), "feature_high_res")
+    if "feature_look_curves" in build_order and "feature_gamma" in build_order:   # gm_hook links against lc_find / lc_tables
+        build_order.remove("feature_look_curves")
+        build_order.insert(build_order.index("feature_gamma"), "feature_look_curves")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
@@ -953,6 +956,9 @@ TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + 
 TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
 TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = TARGET_FILM_ENTRY["look_hms"] = "both"
 TARGET_FILM_ENTRY["look_wb"] = "both"
+TARGETS["look_curves"] = ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus",
+                          "feature_gamma", "feature_look_curves"]
+TARGET_FILM_ENTRY["look_curves"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
@@ -978,6 +984,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
     "look_hms": "feature_look_hms",   # per-look Highlights/Midtones/Shadows (docs/look_hms.md), not a variant key
     "look_wb": "feature_look_wb",   # #191: white balance per look (docs/v0.5.4_look_wb.md), opt-in, not a variant key
+    "look_curves": "feature_look_curves",   # #193: R/G/B curves per look (docs/v0.5.4_look_curves.md), opt-in, not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
@@ -1812,6 +1819,10 @@ def main():
     ap.add_argument("--look-wb", action="store_true",
                     help="With --release or --module: add feature_look_wb, white balance per look (port/docs/v0.5.4_look_wb.md). "
                          "Off by default, emulator-only; needs --sec1-ext (a full build also needs --sec1-ext2)")
+    ap.add_argument("--look-curves", action="store_true",
+                    help="With --release or --module: add feature_look_curves, red / green / blue tone curves per look "
+                         "(port/docs/v0.5.4_look_curves.md). Off by default, emulator-only; needs --sec1-ext (a full build "
+                         "also needs --sec1-ext2)")
     ap.add_argument("--no-look-hms", action="store_true", help="With --release: leave out feature_look_hms")
     ap.add_argument("--myset-recall", action="store_true",
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
@@ -2001,6 +2012,8 @@ def main():
         ap.error("--sec1-ext2 needs --sec1-ext")
     if args.look_wb and not args.sec1_ext:
         ap.error("--look-wb needs --sec1-ext")
+    if args.look_curves and not args.sec1_ext:
+        ap.error("--look-curves needs --sec1-ext")
     if args.boot_refresh and not args.boot_look:
         ap.error("--boot-refresh needs --boot-look")
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
