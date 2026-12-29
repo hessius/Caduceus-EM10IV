@@ -74,6 +74,7 @@ value = lambda b: vals[b - 1] if b <= 23 else -(b - 23)
 byte = lambda s: s + 1 if s <= 22 else 24 if s == 23 else 255 if s == 24 else 0
 looks = [dict(p, iso=value(byte(s))) if byte(s) else p for s, p in enumerate(plain)]
 open(f'{out}/iso.bin', 'wb').write(m.build_looks_bin(looks))
+open(f'{out}/curves.bin', 'wb').write(m.build_curves_bin([dict(l, rgb={'b': [3, 1, 0, 0, 0]}) for l in looks]))
 r = cfg['ram_slots']
 json.dump({k: int(str(r[k]), 16) for k in ('p_handle_u16', 'p_base')}, open(f'{out}/meta.json', 'w'))
 `, TMP]);
@@ -293,8 +294,10 @@ const GROUPS = {
 
   async full() {
     fs.writeFileSync(f('empty'), '');
-    const c = await open('full', 'full', 'iso.bin', { put: [['EM10MOD/SELFTEST.TXT', f('empty')]], opts: { strict: 'on', secReady: true } });
+    const curves = [['EM10MOD/CURVES.BIN', f('curves.bin')]];       // --look-curves is in both full builds
+    const c = await open('full', 'full', 'iso.bin', { put: [['EM10MOD/SELFTEST.TXT', f('empty')], ...curves], opts: { strict: 'on', secReady: true } });
     c.step('wait:3000'); c.step('s1'); c.step('wait:1000');
+    const slots = () => c.read(c.read(c.P() + 8, 4).readUInt32LE(0) + 64 + 80 * 32, 4).readUInt32LE(0);
     c.set(6, 200); c.set(111, artV(0)); c.thunk(); c.set(111, artV(13));
     c.step('trace:0x602a9a71,0x602a9b27');
     const pair = [];
@@ -302,6 +305,7 @@ const GROUPS = {
     run(['s1', 'wait:600', 's2', 'wait:2500']);
     c.step('trace:off');
     assert.equal(c.exif(), 3200, 'full build: EXIF under a look (byte 14 of slot 13)');
+    assert.equal(slots(), 32, 'CURVES.BIN not loaded');
     c.step('trace:0x602a9a71,0x602a9b27');
     run(['rec', 'wait:2000', 'rec', 'wait:1500', 'play', 'wait:800', 'info', 'wait:300', 'play', 'wait:500']);
     c.step('trace:off');
@@ -316,7 +320,7 @@ const GROUPS = {
     assert.match(res, /fail 0+$/, `self-test: ${res}`);
     assert.deepEqual(sum.strict?.findings ?? [], [], `strict findings ${JSON.stringify(sum.strict?.findings).slice(0, 900)}`);
     assert.deepEqual(sum.patch_audit?.unloaded ?? [], [], 'patched bytes that no section loads');
-    const b = await open('full', 'fullbase', 'iso.bin', { opts: { strict: 'on', secReady: true } });
+    const b = await open('full', 'fullbase', 'iso.bin', { put: curves, opts: { strict: 'on', secReady: true } });
     b.step('wait:3000'); b.step('s1'); b.step('wait:1000'); b.set(6, 200); b.set(111, artV(13));
     for (const t of ['s1', 'wait:600', 's2', 'wait:2500']) b.step(t);
     b.set(6, 0); b.set(111, artV(25)); b.step('s1'); b.step('wait:800');
