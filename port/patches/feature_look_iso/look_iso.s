@@ -37,6 +37,12 @@ iso_get:
     mov   0,a0
     call  E140_PROP_GETTER,[d2,d3],12
     extbu d0
+    cmp   34,d0                      /* after a MySet recall sid 108 reads 34 until the dial moves; sid 24 keeps the mode */
+    bne   ig_mode
+    mov   24,d0
+    call  E140_SID_GET,[],4
+    extbu d0
+ig_mode:
     cmp   70,d0                      /* ART dial */
     beq   ig_answer
     cmp   3,d0                       /* 3 P, 4 A, 5 S, 6 M */

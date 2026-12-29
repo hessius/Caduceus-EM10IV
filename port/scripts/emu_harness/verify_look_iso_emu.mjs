@@ -281,15 +281,15 @@ const GROUPS = {
       assert.deepEqual([c.get(111), c.get(6)], [artV(5), 800], `${build}: recall did not restore look and ISO`);
       modes[build] = [saved, c.get(108)];
       if (build === 'full') {
-        const answered = [3, 4, 5, 6, 70].includes(c.get(108));
-        same(c, answered && !(c.state() & 0x80) ? 5 : null, 'after recall');
+        assert.equal(c.state() & 0x80, 0, 'recall set the by-hand bit');
+        same(c, 5, 'after recall');                                     // sid 108 = 34: iso_get asks sid 24
         assert.deepEqual(modes.full, modes.fullbase, 'sid 108 differs from the build without the option');
         console.log(`       sid108 saved -> recalled ${JSON.stringify(modes)}, state 0x${c.state().toString(16)}`);
         assert.equal(c.get(108), 34, 'sid 108 after a recall changed: revisit the open point');
       }
       c.s.close();
     }
-    console.log('[OPEN] 10 MySet recall: user ISO restored, but sid 108 = 34 afterwards (also without the option), so the look ISO is NOT used; spec row not met');
+    console.log('[PASS] 10 MySet recall: user ISO restored, sid 108 = 34 (also without the option), look ISO used (mode from sid 24)');
   },
 
   async full() {
@@ -346,5 +346,5 @@ for (const g of args.length ? args : Object.keys(GROUPS)) {          // one om-e
   if (r.status !== 0) bad.push(g);
   for (const x of fs.readdirSync(TMP)) if (/\.(card|JPG)(\.lock)?$/.test(x)) fs.rmSync(f(x));
 }
-console.log(bad.length ? `verify_look_iso_emu: FAIL (${bad.join(' ')})` : 'verify_look_iso_emu: PASS (emulator-only; open: MySet recall leaves mode 34, see spec section 8)');
+console.log(bad.length ? `verify_look_iso_emu: FAIL (${bad.join(' ')})` : 'verify_look_iso_emu: PASS (emulator-only)');
 process.exit(bad.length ? 1 : 0);
