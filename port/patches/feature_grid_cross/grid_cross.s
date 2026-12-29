@@ -65,26 +65,30 @@ gc_build:
 5:
     ret   [d2, d3, a2, a3], 100
 
-/* Hook 0x60d9a16f (7 B), widget 26's updater: a0 = a3 = widget, d1 = picture id. d2, a2, a3 stay as they are. */
-gc_bind:
+/* Hook 0x60e77633 (8 B) in gui_set_icon, which every panel with a grid uses (movie mode has a panel of its own):
+ * a2 = widget, d2 = its state, d1 = picture id -> a0 = pointer to the picture's pointer. */
+gc_icon:
     mov   d1, d0
     add   -GC_RID, d0
     cmp   42, d0
-    bcc   .Lbind_stock
+    bcc   .Li_stock
     asl2  d0
     add   gc_ptrs, d0
-    mov   d0, a1
-    mov   (172, a0), d0
-    cmp   d0, a1
+    mov   d0, a0
+    mov   d2, d1
+    asl2  d1
+    add   a2, d1
+    mov   d1, a1
+    mov   (172, a1), d1
+    cmp   d1, d0
     beq   1f                         /* the same picture: no repaint */
-    clr   d0
-    call  E140_SET_IMAGE_PTR, [d2, d3, a2, a3], 24
+    jmp   E140_GC_ICON_RESUME
 1:
-    jmp   E140_GC_BIND_RESUME
-.Lbind_stock:
-    clr   d0
-    call  E140_GUI_SET_ICON, [d2, a2], 12
-    jmp   E140_GC_BIND_RESUME
+    jmp   E140_GC_ICON_DONE
+.Li_stock:
+    mov   d1, d0
+    call  E140_OSD_BITMAP_GET, [], 0
+    jmp   E140_GC_ICON_RESUME
 
 /* Hook 0x60d058a8 (6 B) in osd_icon_draw, behind feature_art_ux's and feature_border's: d0 = picture header, a1 = pointer to it, a3 = gc. */
 gc_draw:

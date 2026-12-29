@@ -20,12 +20,13 @@ RID = 0x7E80                                # picture ids 0x7E80 .. 0x7EA9; --xp
 COLOUR = 0x7E
 DRAW_SYMS = {"E140_GD_OFFSET_RECT": 0x60D0C664, "E140_GD_INTERSECT_RECT": 0x60D0C5C1, "E140_GD_FILL_RECT": 0x60D083F8,
              "E140_SET_IMAGE_PTR": 0x60D444DE}
-SYMS = {**DRAW_SYMS, "E140_GUI_SET_ICON": 0x60E77623, "E140_GRID_COLOUR": 0x60E2779A, "E140_GC_BUILD_RESUME": 0x60E27543,
-        "E140_GC_BIND_RESUME": 0x60D9A176, "E140_GC_DRAW_RESUME": 0x60D058AE}
+SYMS = {**DRAW_SYMS, "E140_GRID_COLOUR": 0x60E2779A, "E140_GC_BUILD_RESUME": 0x60E27543,
+        "E140_OSD_BITMAP_GET": 0x60D0C4FF, "E140_GC_ICON_RESUME": 0x60E7763B,
+        "E140_GC_ICON_DONE": 0x60E77649, "E140_GC_DRAW_RESUME": 0x60D058AE}
 HOOKS = ((0x60E2753D, "5a14aa00c818", "gc_build", "grid builder: picture id of Cross and Ticks"),
-         (0x60D9A16F, "ddb4d40d00a00c", "gc_bind", "grid widget: our picture"),
+         (0x60E77633, "84ddcb4ee9ff0000", "gc_icon", "gui_set_icon: our picture ids"),
          (0x60D058A8, "4214f001f060", "gc_draw", "osd_icon_draw: Cross and Ticks"))
-VALID = ((155, 0x604D13B4, 0x604CDF00), (447, 0x604D1E90, 0x604CE150))        # {0x80 << 16 | setting, list, 0, n, flags}
+VALID = ((155, 0x604D13B4, 0x604CDF00),)        # {0x80 << 16 | setting, list, 0, n, flags}; movies use 155 too (447 only with setting 1120 off, which no menu of this body offers)
 # Choices {value, text id << 16 | 4, conditions} of the row in the custom menu. The row counts 10: the last three belong to the list behind
 # it and are no values of the setting; ours take the first two places. (The Grid Settings pages of other bodies are in the firmware too,
 # with lists of their own, but no menu of this body leads there.)
@@ -108,4 +109,4 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     for ref in MENU_REFS:
         p.words(ref, (MENU_LIST,), (new,), "Displayed Grid: choices with Cross and Ticks")
         helpers.setdefault("grid_cross_lists", {})[ref] = new
-    return p.result({k: hex(sy[k]) for k in ("gc_build", "gc_bind", "gc_draw", "gc_paint", "gc_ptrs", "gc_rects")})
+    return p.result({k: hex(sy[k]) for k in ("gc_build", "gc_icon", "gc_draw", "gc_paint", "gc_ptrs", "gc_rects")})
