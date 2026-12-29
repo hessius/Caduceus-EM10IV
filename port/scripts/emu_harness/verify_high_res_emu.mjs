@@ -168,9 +168,9 @@ const JOBS = {
     assert.equal(kept.length, edits.length - 2); fs.writeFileSync(bare, JSON.stringify({ ...spec, edits: kept }));
     const drive = async (name, n, want, extra = {}) => { const o = await open(name, { camapp: '3', ...extra }); o.drives(n); o.step('ok'); o.step('wait:600'); assert.equal(o.sid(3281), want); return o; };
     const half = (o, att, add) => { o.step('s1:down'); o.step('wait:500'); assert.equal(o.u32(SEQATT), att); o.w32(SEQATT, att | add); o.step('s2:down'); };
-    const rest = (o) => { for (const t of ['wait:600', 's2:up', 's1:up', 'wait:2500']) o.step(t); };
-    let o = await drive('g_bare', 3, 31, { patch: [bare] }); half(o, 0x10001, 0x4000); assert.throws(() => rest(o), /trap reason/, 'without the guard the camera stops');
-    o = await drive('g_on', 3, 31); for (let k = 0; k < 2; k++) { half(o, 0x10001, 0x4000); rest(o); assert.equal(o.u32(SEQATT), 0x10001, 'ended as a normal sequence'); }
+    const rest = (o, late = 0) => { o.step('wait:600'); if (late) o.w32(SEQATT, o.u32(SEQATT) | late); for (const t of ['s2:up', 's1:up', 'wait:2500']) o.step(t); };   // late: after the last "recording done", where hr_cl takes it off
+    let o = await drive('g_bare', 3, 31, { patch: [bare] }); half(o, 0x10001, 0); assert.throws(() => rest(o, 0x4000), /trap reason/, 'without the guard the camera stops');
+    o = await drive('g_on', 3, 31); for (let k = 0; k < 2; k++) { half(o, 0x10001, k ? 0 : 0x4000); rest(o, k ? 0x4000 : 0); assert.equal(o.u32(SEQATT), 0x10001, 'ended as a normal sequence'); }
     half(o, 0x10001, 0); rest(o); assert.equal(o.u32(SEQATT), 0x10001, 'a normal burst');
     o = await drive('g_ctl', 2, 1); half(o, 1, 0x4000); assert.throws(() => rest(o), /Focus Stacking merge/, 'with a controller the stock combine starts');
     // the two hooks on their own: the object at m, its controller at +716
