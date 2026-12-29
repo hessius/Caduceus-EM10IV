@@ -488,8 +488,8 @@
 | `0x6112fa70..0x6112fa78` | 8 | 2 | `allowlisted_hook_or_data` | peaking_page: row 566 transition (8,185) -> screen (14,84) |
 
 ### Target `btn_fn` (feature_sec1_ext, feature_sd_loader, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `d160d74ac123b4c56444eb04559d6ef956a882bd2f73951cef95c0cbd4b683b9`)
-- **Edits:** `16` spans, `2591` bytes modified in `0x100` (`2587` B in proven section tails, `56` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/btn_fn/E140_btn_fn.pkg.bin` (`26,214,400` B, SHA-256 `1ae8f3a8f39494565b1a7aba1dcc5a6006b44474d8dfd1fa108b9e3fb5dac717`)
+- **Edits:** `17` spans, `2621` bytes modified in `0x100` (`2611` B in proven section tails, `62` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -499,8 +499,9 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x602114b0` | 1200 | 1192 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1200 B) |
+| `0x60211000..0x602114c8` | 1224 | 1216 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1224 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
@@ -513,8 +514,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_recall` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall)
-- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `e0a882534760fa0d557352b9d62b2496ec798d25c5adb08f68ff28384d807e74`)
-- **Edits:** `50` spans, `5402` bytes modified in `0x100` (`5279` B in proven section tails, `236` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/myset_recall/E140_myset_recall.pkg.bin` (`26,214,400` B, SHA-256 `1d1e630a0be397bc7e028c49d6524c1f3159081a991f7b592bce8c8fd157a499`)
+- **Edits:** `51` spans, `5436` bytes modified in `0x100` (`5307` B in proven section tails, `242` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -524,8 +525,9 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211f34` | 3892 | 3881 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3892 B) |
+| `0x60211000..0x60211f50` | 3920 | 3909 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3920 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x60cc529c..0x60cc52a6` | 10 | 10 | `allowlisted_hook_or_data` | feature_btn_fn: btn_fixed_action -> bf_fixed (Next MySet) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 1 Caduceus actions + 4 MySet recall |
@@ -572,8 +574,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `myset_save` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_myset_recall, feature_myset_save)
-- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `f7795f9f2883a50c861b08bd8f473799bb9bb917e2233e79796f9ade66fe3360`)
-- **Edits:** `50` spans, `5670` bytes modified in `0x100` (`5547` B in proven section tails, `236` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/myset_save/E140_myset_save.pkg.bin` (`26,214,400` B, SHA-256 `17d916fffc34590a4d4e2ba2a2766d4ee1a57c30a853414c15785f9a48568e33`)
+- **Edits:** `51` spans, `5699` bytes modified in `0x100` (`5571` B in proven section tails, `242` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -583,8 +585,9 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60212040` | 4160 | 4149 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (4160 B) |
+| `0x60211000..0x60212058` | 4184 | 4172 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (4184 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x60cc529c..0x60cc52a6` | 10 | 10 | `allowlisted_hook_or_data` | feature_btn_fn: btn_fixed_action -> bf_fixed (Next MySet) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 1 Caduceus actions + 4 MySet recall + 4 MySet save |
@@ -736,8 +739,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `btn_fn_shutter` (feature_sec1_ext, feature_sd_loader, feature_movie_s2, feature_btn_fn)
-- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `46f46a14583fa84ed664eb3534c8835a40fbbd7ef6dd2264f9a178cade01c9bb`)
-- **Edits:** `25` spans, `2651` bytes modified in `0x100` (`2618` B in proven section tails, `147` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/btn_fn_shutter/E140_btn_fn_shutter.pkg.bin` (`26,214,400` B, SHA-256 `1bb31183058e3b50b090018cd75381bd2e3e3c213dbad9ef60dff25f5c473fcc`)
+- **Edits:** `26` spans, `2681` bytes modified in `0x100` (`2642` B in proven section tails, `153` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -752,8 +755,9 @@
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60211000..0x6021101f` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
-| `0x60211020..0x602114d0` | 1200 | 1192 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1200 B) |
+| `0x60211020..0x602114e8` | 1224 | 1216 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1224 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
@@ -1032,8 +1036,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `scp_toggle` (feature_sec1_ext, feature_sd_loader, feature_btn_fn, feature_scp_toggle)
-- **Package:** `firmware/builds/scp_toggle/E140_scp_toggle.pkg.bin` (`26,214,400` B, SHA-256 `718d1b16adf31fa3c6316ec3a90b2ee38640f8746b9773d8640afa7091c51650`)
-- **Edits:** `49` spans, `5073` bytes modified in `0x100` (`4971` B in proven section tails, `226` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/scp_toggle/E140_scp_toggle.pkg.bin` (`26,214,400` B, SHA-256 `935cbf9e641a6f297e0310162a006aefa220cd65095bbe81d2709d246ba53683`)
+- **Edits:** `50` spans, `5107` bytes modified in `0x100` (`4999` B in proven section tails, `232` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -1043,8 +1047,9 @@
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1321 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
-| `0x60211000..0x60211e00` | 3584 | 3562 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3584 B) |
+| `0x60211000..0x60211e1c` | 3612 | 3590 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3612 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 1 Caduceus actions + Toggle SCP |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 1 Caduceus actions + Toggle SCP |
@@ -1090,8 +1095,8 @@
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
 ### Target `boot_refresh` (feature_sec1_ext, feature_sd_loader, feature_boot_look, feature_btn_fn, feature_boot_refresh)
-- **Package:** `firmware/builds/boot_refresh/E140_boot_refresh.pkg.bin` (`26,214,400` B, SHA-256 `182cc476dd5b163ee410b7fa7b65ab4ea624085c2eacbf96219195493c3eb8b1`)
-- **Edits:** `19` spans, `2802` bytes modified in `0x100` (`2796` B in proven section tails, `63` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/boot_refresh/E140_boot_refresh.pkg.bin` (`26,214,400` B, SHA-256 `b44a2d38b368d2d6500e1012b4e739dbdc5fffa3f977aecabbc6b3131eac1337`)
+- **Edits:** `20` spans, `2832` bytes modified in `0x100` (`2820` B in proven section tails, `69` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -1104,8 +1109,9 @@
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x6021102c..0x60211073` | 71 | 68 | `section_1_tail` | boot look: trampoline + bp_send at +0x11 in the Section 1 extension (71 B) |
 | `0x60191a1e..0x60191a25` | 7 | 7 | `allowlisted_hook_or_data` | boot look: USRSTART5 call after wait(9) -> boot_post |
-| `0x60211080..0x6021159c` | 1308 | 1299 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1308 B) |
+| `0x60211080..0x602115b4` | 1332 | 1323 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (1332 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 5 (+ Delete 572, SCP 573) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 0 Caduceus actions |
@@ -7931,8 +7937,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `caduceus_both_full_ux_max` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom)
-- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `e595b75ed86d189f2e59d489f0f55c5d39018b0742dc09cb1e715fbe117611bd`)
-- **Edits:** `648` spans, `72474` bytes modified in `0x100` (`70196` B in proven section tails, `10241` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_max/E140_caduceus_both_full_ux_max.pkg.bin` (`26,214,400` B, SHA-256 `ad74893f78d3d6f95e76528a2d188f6cf4ae1c339bb281fb67c85e8b96d2dcb5`)
+- **Edits:** `649` spans, `72508` bytes modified in `0x100` (`70224` B in proven section tails, `10247` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -8488,8 +8494,9 @@
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60212f40..0x60213de0` | 3744 | 3727 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3744 B) |
+| `0x60212f40..0x60213dfc` | 3772 | 3755 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3772 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions |
@@ -11535,8 +11542,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `caduceus_both_full_ux_screenshot` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot)
-- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `b729a659edc8f90b77cc67933bd6240b8b9cdb1861cec785aaa8bcb77b5e6af0`)
-- **Edits:** `721` spans, `81732` bytes modified in `0x100` (`79387` B in proven section tails, `10682` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_screenshot/E140_caduceus_both_full_ux_screenshot.pkg.bin` (`26,214,400` B, SHA-256 `ed67fb36546793b1685923729ba7cbda82d24cd4d94eb0c94f046674468b91af`)
+- **Edits:** `722` spans, `81772` bytes modified in `0x100` (`79415` B in proven section tails, `10688` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -12093,8 +12100,9 @@
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60213140..0x6021403c` | 3836 | 3819 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3836 B) |
+| `0x60213140..0x60214058` | 3864 | 3847 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3864 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions + Lens Corr. + Screenshot |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions + Lens Corr. + Screenshot |
@@ -12107,30 +12115,30 @@
 | `0x611b8bd8..0x611b8bdc` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names -> table with action labels |
 | `0x611b8be0..0x611b8be4` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help -> table with action labels |
 | `0x611a1480..0x611a1488` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
-| `0x611ae0b8..0x611ae0c0` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611ae0b8..0x611ae0c0` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
 | `0x611a14a4..0x611a14ac` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
-| `0x611ae0dc..0x611ae0e4` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x611ae0dc..0x611ae0e4` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
 | `0x604cff2c..0x604cff36` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 47 value list + actions |
 | `0x611b8b5e..0x611b8b60` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names count + actions |
 | `0x611b8b62..0x611b8b64` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help count + actions |
 | `0x611b8b68..0x611b8b6c` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names -> table with action labels |
 | `0x611b8b70..0x611b8b74` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help -> table with action labels |
 | `0x611a13f0..0x611a13f8` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
-| `0x611ae028..0x611ae030` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x611ae028..0x611ae030` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
 | `0x604cff40..0x604cff4a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 49 value list + actions |
 | `0x611b8b7a..0x611b8b7c` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names count + actions |
 | `0x611b8b7e..0x611b8b80` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help count + actions |
 | `0x611b8b84..0x611b8b88` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names -> table with action labels |
 | `0x611b8b8c..0x611b8b90` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help -> table with action labels |
 | `0x611a1414..0x611a141c` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
-| `0x611ae04c..0x611ae054` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x611ae04c..0x611ae054` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
 | `0x604cff54..0x604cff5e` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 48 value list + actions |
 | `0x611b8b42..0x611b8b44` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names count + actions |
 | `0x611b8b46..0x611b8b48` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help count + actions |
 | `0x611b8b4c..0x611b8b50` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names -> table with action labels |
 | `0x611b8b54..0x611b8b58` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help -> table with action labels |
 | `0x611a1438..0x611a1440` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
-| `0x611ae070..0x611ae078` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611ae070..0x611ae078` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
 | `0x611a15dc..0x611a1600` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
 | `0x611ae214..0x611ae238` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
 | `0x6112de18..0x6112de1c` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: sid 1269 -> 789 |
@@ -12165,7 +12173,7 @@
 | `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
 | `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
-| `0x6021403c..0x602140fa` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x6021407d) |
+| `0x60214058..0x60214116` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60214099) |
 | `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
 | `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
 | `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
@@ -12176,13 +12184,13 @@
 | `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
 | `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av |
 | `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
-| `0x602140fc..0x60214117` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x60214118..0x60214133` | 27 | 27 | `section_1_tail` | lens_corr: button action |
 | `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
 | `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
 | `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
 | `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
-| `0x60214118..0x60214124` | 12 | 12 | `section_1_tail` | lens_corr: text |
-| `0x60214124..0x60214144` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x60214134..0x60214140` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60214140..0x60214160` | 32 | 32 | `section_1_tail` | lens_corr: text |
 | `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
 | `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
 | `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
@@ -12198,36 +12206,36 @@
 | `0x61228400..0x61228522` | 290 | 279 | `section_6_tail` | screenshot: .sh_glue (290 B) |
 | `0x61228522..0x61228811` | 751 | 725 | `section_6_tail` | screenshot: .sh_draw (751 B) |
 | `0x61228811..0x61228ac3` | 690 | 681 | `section_6_tail` | screenshot: .sh_layers (690 B) |
-| `0x60214144..0x60214371` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
+| `0x60214160..0x6021438d` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
 | `0x61228d40..0x61228f4f` | 527 | 506 | `section_6_tail` | screenshot: .sh_shoot (527 B) |
 | `0x61229e10..0x61229ff8` | 488 | 484 | `section_6_tail` | screenshot: .sh_make_file (488 B) |
-| `0x60214371..0x60214518` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
+| `0x6021438d..0x60214534` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
 | `0x61224d80..0x61224ef7` | 375 | 369 | `section_6_tail` | screenshot: .sh_copy_all (375 B) |
 | `0x61228ac4..0x61228bc8` | 260 | 260 | `section_6_tail` | screenshot: .rodata (260 B) |
-| `0x60214518..0x60214617` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
-| `0x60214617..0x60214712` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
-| `0x60214712..0x602147f4` | 226 | 210 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x602147f4..0x6021487d` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
-| `0x6021487d..0x602148ff` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
+| `0x60214534..0x60214633` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
+| `0x60214633..0x6021472e` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
+| `0x6021472e..0x60214810` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x60214810..0x60214899` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
+| `0x60214899..0x6021491b` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
 | `0x61228f4f..0x61228fcb` | 124 | 122 | `section_6_tail` | screenshot: .sh_number (124 B) |
-| `0x602148ff..0x60214979` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
-| `0x60214979..0x602149f0` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
-| `0x602149f0..0x60214a66` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
-| `0x60214a66..0x60214ac9` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
-| `0x60214ac9..0x60214b28` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
-| `0x60214b28..0x60214b6b` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
-| `0x60214b6b..0x60214bab` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
-| `0x60214bab..0x60214be9` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
+| `0x6021491b..0x60214995` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
+| `0x60214995..0x60214a0c` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
+| `0x60214a0c..0x60214a82` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
+| `0x60214a82..0x60214ae5` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
+| `0x60214ae5..0x60214b44` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
+| `0x60214b44..0x60214b87` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
+| `0x60214b87..0x60214bc7` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x60214bc7..0x60214c05` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
 | `0x61228bc8..0x61228bff` | 55 | 53 | `section_6_tail` | screenshot: .sh_stop (55 B) |
 | `0x61228fcb..0x61228ffd` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x60214be9..0x60214c11` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
-| `0x60214c11..0x60214c34` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
-| `0x60214c34..0x60214c51` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
-| `0x60214c51..0x60214c69` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
-| `0x60214c69..0x60214c7c` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
+| `0x60214c05..0x60214c2d` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
+| `0x60214c2d..0x60214c50` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
+| `0x60214c50..0x60214c6d` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x60214c6d..0x60214c85` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
+| `0x60214c85..0x60214c98` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
 | `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602109eb] |
-| `0x60214c7c..0x60214c88` | 12 | 12 | `section_1_tail` | screenshot: text |
-| `0x60214c88..0x60214ca8` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x60214c98..0x60214ca4` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x60214ca4..0x60214cc4` | 32 | 32 | `section_1_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
@@ -12651,8 +12659,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `caduceus_both_full_ux_small_target` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot, feature_small_target)
-- **Package:** `firmware/builds/caduceus_both_full_ux_small_target/E140_caduceus_both_full_ux_small_target.pkg.bin` (`26,214,400` B, SHA-256 `fb88269b01c9605e4c98dca93fee2b4bfb982872f1c9ff3e8f0d9bbb5bdead55`)
-- **Edits:** `783` spans, `90798` bytes modified in `0x100` (`88360` B in proven section tails, `11099` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_small_target/E140_caduceus_both_full_ux_small_target.pkg.bin` (`26,214,400` B, SHA-256 `411062f5ebe8901f1b7e60c026c4ce879a742c7d479384cb85e28ffb51d3094c`)
+- **Edits:** `784` spans, `90837` bytes modified in `0x100` (`88388` B in proven section tails, `11105` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -12664,7 +12672,7 @@
 | `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
 | `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x60211000..0x60212bb0` | 7088 | 7053 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (7088 B) |
+| `0x60211000..0x60212bb0` | 7088 | 7052 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (7088 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1320 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x61225000..0x61225744` | 1860 | 1825 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1860 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
@@ -13209,8 +13217,9 @@
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60213140..0x6021403c` | 3836 | 3819 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3836 B) |
+| `0x60213140..0x60214058` | 3864 | 3847 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3864 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions + Lens Corr. + Screenshot |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions + Lens Corr. + Screenshot |
@@ -13223,30 +13232,30 @@
 | `0x611b8bd8..0x611b8bdc` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: names -> table with action labels |
 | `0x611b8be0..0x611b8be4` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 573: help -> table with action labels |
 | `0x611a1480..0x611a1488` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
-| `0x611ae0b8..0x611ae0c0` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
+| `0x611ae0b8..0x611ae0c0` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 572 labels -> table with action labels |
 | `0x611a14a4..0x611a14ac` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
-| `0x611ae0dc..0x611ae0e4` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
+| `0x611ae0dc..0x611ae0e4` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 573 labels -> table with action labels |
 | `0x604cff2c..0x604cff36` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 47 value list + actions |
 | `0x611b8b5e..0x611b8b60` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names count + actions |
 | `0x611b8b62..0x611b8b64` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help count + actions |
 | `0x611b8b68..0x611b8b6c` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: names -> table with action labels |
 | `0x611b8b70..0x611b8b74` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 47: help -> table with action labels |
 | `0x611a13f0..0x611a13f8` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
-| `0x611ae028..0x611ae030` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
+| `0x611ae028..0x611ae030` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 47 labels -> table with action labels |
 | `0x604cff40..0x604cff4a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 49 value list + actions |
 | `0x611b8b7a..0x611b8b7c` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names count + actions |
 | `0x611b8b7e..0x611b8b80` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help count + actions |
 | `0x611b8b84..0x611b8b88` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: names -> table with action labels |
 | `0x611b8b8c..0x611b8b90` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 49: help -> table with action labels |
 | `0x611a1414..0x611a141c` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
-| `0x611ae04c..0x611ae054` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
+| `0x611ae04c..0x611ae054` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 49 labels -> table with action labels |
 | `0x604cff54..0x604cff5e` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 48 value list + actions |
 | `0x611b8b42..0x611b8b44` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names count + actions |
 | `0x611b8b46..0x611b8b48` | 2 | 1 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help count + actions |
 | `0x611b8b4c..0x611b8b50` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: names -> table with action labels |
 | `0x611b8b54..0x611b8b58` | 4 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: picker page 48: help -> table with action labels |
 | `0x611a1438..0x611a1440` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
-| `0x611ae070..0x611ae078` | 8 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
+| `0x611ae070..0x611ae078` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: row 48 labels -> table with action labels |
 | `0x611a15dc..0x611a1600` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
 | `0x611ae214..0x611ae238` | 36 | 7 | `allowlisted_hook_or_data` | feature_btn_fn: 1269 row record slot -> sid 789 Shutter Function record |
 | `0x6112de18..0x6112de1c` | 4 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function transition 15: sid 1269 -> 789 |
@@ -13281,7 +13290,7 @@
 | `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
 | `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
-| `0x6021403c..0x602140fa` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x6021407d) |
+| `0x60214058..0x60214116` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60214099) |
 | `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
 | `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
 | `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
@@ -13292,13 +13301,13 @@
 | `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
 | `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av |
 | `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
-| `0x602140fc..0x60214117` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x60214118..0x60214133` | 27 | 27 | `section_1_tail` | lens_corr: button action |
 | `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
 | `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
 | `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
 | `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
-| `0x60214118..0x60214124` | 12 | 12 | `section_1_tail` | lens_corr: text |
-| `0x60214124..0x60214144` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x60214134..0x60214140` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60214140..0x60214160` | 32 | 32 | `section_1_tail` | lens_corr: text |
 | `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
 | `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
 | `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
@@ -13314,36 +13323,36 @@
 | `0x61228400..0x61228522` | 290 | 279 | `section_6_tail` | screenshot: .sh_glue (290 B) |
 | `0x61228522..0x61228811` | 751 | 725 | `section_6_tail` | screenshot: .sh_draw (751 B) |
 | `0x61228811..0x61228ac3` | 690 | 681 | `section_6_tail` | screenshot: .sh_layers (690 B) |
-| `0x60214144..0x60214371` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
+| `0x60214160..0x6021438d` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
 | `0x61228d40..0x61228f4f` | 527 | 506 | `section_6_tail` | screenshot: .sh_shoot (527 B) |
 | `0x61229e10..0x61229ff8` | 488 | 484 | `section_6_tail` | screenshot: .sh_make_file (488 B) |
-| `0x60214371..0x60214518` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
+| `0x6021438d..0x60214534` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
 | `0x61224d80..0x61224ef7` | 375 | 369 | `section_6_tail` | screenshot: .sh_copy_all (375 B) |
 | `0x61228ac4..0x61228bc8` | 260 | 260 | `section_6_tail` | screenshot: .rodata (260 B) |
-| `0x60214518..0x60214617` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
-| `0x60214617..0x60214712` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
-| `0x60214712..0x602147f4` | 226 | 210 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x602147f4..0x6021487d` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
-| `0x6021487d..0x602148ff` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
+| `0x60214534..0x60214633` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
+| `0x60214633..0x6021472e` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
+| `0x6021472e..0x60214810` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x60214810..0x60214899` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
+| `0x60214899..0x6021491b` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
 | `0x61228f4f..0x61228fcb` | 124 | 122 | `section_6_tail` | screenshot: .sh_number (124 B) |
-| `0x602148ff..0x60214979` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
-| `0x60214979..0x602149f0` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
-| `0x602149f0..0x60214a66` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
-| `0x60214a66..0x60214ac9` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
-| `0x60214ac9..0x60214b28` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
-| `0x60214b28..0x60214b6b` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
-| `0x60214b6b..0x60214bab` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
-| `0x60214bab..0x60214be9` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
+| `0x6021491b..0x60214995` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
+| `0x60214995..0x60214a0c` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
+| `0x60214a0c..0x60214a82` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
+| `0x60214a82..0x60214ae5` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
+| `0x60214ae5..0x60214b44` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
+| `0x60214b44..0x60214b87` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
+| `0x60214b87..0x60214bc7` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x60214bc7..0x60214c05` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
 | `0x61228bc8..0x61228bff` | 55 | 53 | `section_6_tail` | screenshot: .sh_stop (55 B) |
 | `0x61228fcb..0x61228ffd` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x60214be9..0x60214c11` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
-| `0x60214c11..0x60214c34` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
-| `0x60214c34..0x60214c51` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
-| `0x60214c51..0x60214c69` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
-| `0x60214c69..0x60214c7c` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
+| `0x60214c05..0x60214c2d` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
+| `0x60214c2d..0x60214c50` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
+| `0x60214c50..0x60214c6d` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x60214c6d..0x60214c85` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
+| `0x60214c85..0x60214c98` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
 | `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602109eb] |
-| `0x60214c7c..0x60214c88` | 12 | 12 | `section_1_tail` | screenshot: text |
-| `0x60214c88..0x60214ca8` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x60214c98..0x60214ca4` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x60214ca4..0x60214cc4` | 32 | 32 | `section_1_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
@@ -13401,10 +13410,10 @@
 | `0x61147910..0x61147918` | 8 | 1 | `allowlisted_hook_or_data` | small_target: screen table 0x61147900: Small |
 | `0x610455cc..0x610455d0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
 | `0x61046adc..0x61046ae0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
-| `0x60214ca8..0x60216d3c` | 8340 | 8340 | `section_1_tail` | small_target: icon and boxes (8340 B) |
-| `0x60216d3c..0x60216d6c` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
-| `0x60216d6c..0x60216dfc` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
-| `0x60216dfc..0x60216fb5` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
+| `0x60214cc4..0x60216d58` | 8340 | 8340 | `section_1_tail` | small_target: icon and boxes (8340 B) |
+| `0x60216d58..0x60216d88` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
+| `0x60216d88..0x60216e18` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
+| `0x60216e18..0x60216fd1` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
 | `0x60d0c4ff..0x60d0c505` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60d0c4ff -> st_bitmap |
 | `0x60dbe7f0..0x60dbe7f6` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbe7f0 -> st_box_a |
 | `0x60dbfa15..0x60dbfa1b` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfa15 -> st_box_b |
@@ -13443,8 +13452,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `caduceus_both_full_ux_pro_capture` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot, feature_small_target, feature_pro_capture, feature_menu_a2)
-- **Package:** `firmware/builds/caduceus_both_full_ux_pro_capture/E140_caduceus_both_full_ux_pro_capture.pkg.bin` (`26,214,400` B, SHA-256 `15f041c21e91ae8ff5d98e187d36dee3219195c4fd3b090a2c3f5045f21bb265`)
-- **Edits:** `950` spans, `102610` bytes modified in `0x100` (`99973` B in proven section tails, `12636` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_pro_capture/E140_caduceus_both_full_ux_pro_capture.pkg.bin` (`26,214,400` B, SHA-256 `3e80b96602f443aa0ca601d83112f2591e11311c4e3757bd22490b213681bab1`)
+- **Edits:** `951` spans, `102644` bytes modified in `0x100` (`100001` B in proven section tails, `12642` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -13456,7 +13465,7 @@
 | `0x6121bfc0..0x6121bfc8` | 8 | 8 | `section_6_tail` | UTF-16LE '{version}' Body version replacement in proven sec-6 tail |
 | `0x60d79642..0x60d79649` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 2-version Body setter call to fw_val |
 | `0x60d7969e..0x60d796a5` | 7 | 4 | `allowlisted_hook_or_data` | Redirect 1-version Body setter call to fw_val |
-| `0x60211000..0x60212bb0` | 7088 | 7048 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (7088 B) |
+| `0x60211000..0x60212bb0` | 7088 | 7047 | `section_1_tail` | feature_selftest: on-camera self-test + checksum table in the Section 1 extension (7088 B) |
 | `0x605b1900..0x605b1e40` | 1344 | 1320 | `section_3_tail` | SD LOOKS.BIN v3/v4 loader + heap state P + opt-in CADLOG logger in proven sec-3 tail (1344 B) |
 | `0x602d70a6..0x602d70ae` | 8 | 7 | `allowlisted_hook_or_data` | Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load) [via section gate 0x6055b690] |
 | `0x61225000..0x61225744` | 1860 | 1825 | `section_6_tail` | caduceus_core (both) shared HSL/CCM/Tone pipeline in Sec 6 extension #51 window (1860 B, cc_sel=0x612251e5 cc_hl=0x61225273 fs_hook=0x61225000 fs_apply=0x61225414 resolve_look=0x6122536a) |
@@ -14022,8 +14031,9 @@
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60213c60..0x60214b60` | 3840 | 3823 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3840 B) |
+| `0x60213c60..0x60214b7c` | 3868 | 3851 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (3868 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions + Lens Corr. + Screenshot + function 1303 |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 6 Caduceus actions + Lens Corr. + Screenshot + function 1303 |
@@ -14094,7 +14104,7 @@
 | `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
 | `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
-| `0x60214b60..0x60214c1e` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60214ba1) |
+| `0x60214b7c..0x60214c3a` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60214bbd) |
 | `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
 | `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
 | `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
@@ -14105,13 +14115,13 @@
 | `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
 | `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av |
 | `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
-| `0x60214c20..0x60214c3b` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x60214c3c..0x60214c57` | 27 | 27 | `section_1_tail` | lens_corr: button action |
 | `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
 | `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
 | `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
 | `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
-| `0x60214c3c..0x60214c48` | 12 | 12 | `section_1_tail` | lens_corr: text |
-| `0x60214c48..0x60214c68` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x60214c58..0x60214c64` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60214c64..0x60214c84` | 32 | 32 | `section_1_tail` | lens_corr: text |
 | `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
 | `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
 | `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
@@ -14127,36 +14137,36 @@
 | `0x61228400..0x61228522` | 290 | 279 | `section_6_tail` | screenshot: .sh_glue (290 B) |
 | `0x61228522..0x61228811` | 751 | 725 | `section_6_tail` | screenshot: .sh_draw (751 B) |
 | `0x61228811..0x61228ac3` | 690 | 681 | `section_6_tail` | screenshot: .sh_layers (690 B) |
-| `0x60214c68..0x60214e95` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
+| `0x60214c84..0x60214eb1` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
 | `0x61228d40..0x61228f4f` | 527 | 506 | `section_6_tail` | screenshot: .sh_shoot (527 B) |
 | `0x61229e10..0x61229ff8` | 488 | 484 | `section_6_tail` | screenshot: .sh_make_file (488 B) |
-| `0x60214e95..0x6021503c` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
-| `0x61224d80..0x61224ef7` | 375 | 359 | `section_6_tail` | screenshot: .sh_copy_all (375 B) |
+| `0x60214eb1..0x60215058` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
+| `0x61224d80..0x61224ef7` | 375 | 360 | `section_6_tail` | screenshot: .sh_copy_all (375 B) |
 | `0x61228ac4..0x61228bc8` | 260 | 260 | `section_6_tail` | screenshot: .rodata (260 B) |
-| `0x6021503c..0x6021513b` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
-| `0x6021513b..0x60215236` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
-| `0x60215236..0x60215318` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x60215318..0x602153a1` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
-| `0x602153a1..0x60215423` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
+| `0x60215058..0x60215157` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
+| `0x60215157..0x60215252` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
+| `0x60215252..0x60215334` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x60215334..0x602153bd` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
+| `0x602153bd..0x6021543f` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
 | `0x61228f4f..0x61228fcb` | 124 | 122 | `section_6_tail` | screenshot: .sh_number (124 B) |
-| `0x60215423..0x6021549d` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
-| `0x6021549d..0x60215514` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
-| `0x60215514..0x6021558a` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
-| `0x6021558a..0x602155ed` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
-| `0x602155ed..0x6021564c` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
-| `0x6021564c..0x6021568f` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
-| `0x6021568f..0x602156cf` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
-| `0x602156cf..0x6021570d` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
+| `0x6021543f..0x602154b9` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
+| `0x602154b9..0x60215530` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
+| `0x60215530..0x602155a6` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
+| `0x602155a6..0x60215609` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
+| `0x60215609..0x60215668` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
+| `0x60215668..0x602156ab` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
+| `0x602156ab..0x602156eb` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x602156eb..0x60215729` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
 | `0x61228bc8..0x61228bff` | 55 | 53 | `section_6_tail` | screenshot: .sh_stop (55 B) |
 | `0x61228fcb..0x61228ffd` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x6021570d..0x60215735` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
-| `0x60215735..0x60215758` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
-| `0x60215758..0x60215775` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
-| `0x60215775..0x6021578d` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
-| `0x6021578d..0x602157a0` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
+| `0x60215729..0x60215751` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
+| `0x60215751..0x60215774` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
+| `0x60215774..0x60215791` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x60215791..0x602157a9` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
+| `0x602157a9..0x602157bc` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
 | `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602109eb] |
-| `0x602157a0..0x602157ac` | 12 | 12 | `section_1_tail` | screenshot: text |
-| `0x602157ac..0x602157cc` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x602157bc..0x602157c8` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x602157c8..0x602157e8` | 32 | 32 | `section_1_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
@@ -14214,20 +14224,20 @@
 | `0x61147910..0x61147918` | 8 | 1 | `allowlisted_hook_or_data` | small_target: screen table 0x61147900: Small |
 | `0x610455cc..0x610455d0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
 | `0x61046adc..0x61046ae0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
-| `0x602157cc..0x60218a08` | 12860 | 12860 | `section_1_tail` | small_target: icon and boxes (12860 B) |
-| `0x60218a08..0x60218a38` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
-| `0x60218a38..0x60218ac8` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
-| `0x60218ac8..0x60218c81` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
+| `0x602157e8..0x60218a24` | 12860 | 12860 | `section_1_tail` | small_target: icon and boxes (12860 B) |
+| `0x60218a24..0x60218a54` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
+| `0x60218a54..0x60218ae4` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
+| `0x60218ae4..0x60218c9d` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
 | `0x60d0c4ff..0x60d0c505` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60d0c4ff -> st_bitmap |
 | `0x60dbe7f0..0x60dbe7f6` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbe7f0 -> st_box_a |
 | `0x60dbfa15..0x60dbfa1b` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfa15 -> st_box_b |
 | `0x60dbfd22..0x60dbfd28` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfd22 -> st_box_c |
 | `0x60d4400e..0x60d44015` | 7 | 3 | `allowlisted_hook_or_data` | small_target: 0x60d4400e -> st_grid |
-| `0x60218c84..0x60218c9d` | 25 | 25 | `section_1_tail` | menu_a2: row name (25 B) |
-| `0x60218ca0..0x60218ce5` | 69 | 69 | `section_1_tail` | menu_a2: row help (69 B) |
-| `0x60218ce8..0x60218cf9` | 17 | 17 | `section_1_tail` | menu_a2: Release Priority name (17 B) |
-| `0x60218cfc..0x60218d45` | 73 | 73 | `section_1_tail` | menu_a2: Release Priority help (73 B) |
-| `0x60218d48..0x60218d60` | 24 | 23 | `section_1_tail` | menu_a2: page list (24 B) |
+| `0x60218ca0..0x60218cb9` | 25 | 25 | `section_1_tail` | menu_a2: row name (25 B) |
+| `0x60218cbc..0x60218d01` | 69 | 69 | `section_1_tail` | menu_a2: row help (69 B) |
+| `0x60218d04..0x60218d15` | 17 | 17 | `section_1_tail` | menu_a2: Release Priority name (17 B) |
+| `0x60218d18..0x60218d61` | 73 | 73 | `section_1_tail` | menu_a2: Release Priority help (73 B) |
+| `0x60218d64..0x60218d7c` | 24 | 23 | `section_1_tail` | menu_a2: page list (24 B) |
 | `0x61137968..0x61137970` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Custom Menu tab: A1, A2, B, .. |
 | `0x6112ee04..0x6112ee1c` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: the tab opens page 5072 instead of 3333 |
 | `0x6112ef24..0x6112ef3c` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: the tab opens page 5072 instead of 3333 |
@@ -14237,17 +14247,17 @@
 | `0x6115fe5a..0x6115fe5c` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
 | `0x61145fd2..0x61145fd4` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
 | `0x611635b2..0x611635b4` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
-| `0x60218d60..0x60218d68` | 8 | 8 | `section_1_tail` | menu_a2: page A2 opens with its column mode |
+| `0x60218d7c..0x60218d84` | 8 | 8 | `section_1_tail` | menu_a2: page A2 opens with its column mode |
 | `0x61134158..0x61134160` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: case of page A2 |
-| `0x60218d68..0x60218d98` | 48 | 47 | `section_1_tail` | menu_a2: page -> column mode (48 B) |
+| `0x60218d84..0x60218db4` | 48 | 47 | `section_1_tail` | menu_a2: page -> column mode (48 B) |
 | `0x60e08b5f..0x60e08b63` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> column mode: table with A2 |
 | `0x60e08b73..0x60e08b74` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> column mode: 12 entries |
-| `0x60218d98..0x60218de0` | 72 | 71 | `section_1_tail` | menu_a2: page -> icons (72 B) |
+| `0x60218db4..0x60218dfc` | 72 | 71 | `section_1_tail` | menu_a2: page -> icons (72 B) |
 | `0x60e08d34..0x60e08d38` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons: table with A2 |
 | `0x60e08d7e..0x60e08d82` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons: table with A2 |
 | `0x60e08d6d..0x60e08d6e` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons: 12 entries |
 | `0x60e08d93..0x60e08d94` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons: 12 entries |
-| `0x60218de0..0x60218e58` | 120 | 119 | `section_1_tail` | menu_a2: page -> icons (2) (120 B) |
+| `0x60218dfc..0x60218e74` | 120 | 119 | `section_1_tail` | menu_a2: page -> icons (2) (120 B) |
 | `0x60dee6c4..0x60dee6c8` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): table with A2 |
 | `0x60dee8dd..0x60dee8e1` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): table with A2 |
 | `0x60dee6f4..0x60dee6f5` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): 15 entries |
@@ -14264,33 +14274,33 @@
 | `0x60ff962c..0x60ff9630` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 2, icon 1 |
 | `0x60ff8e5c..0x60ff8e60` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 1, icon 1 |
 | `0x60ff8f24..0x60ff8f28` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 2, icon 1 |
-| `0x60218e58..0x60218f54` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
+| `0x60218e74..0x60218f70` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
 | `0x61145fe0..0x61145ff0` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: page A2: rows |
-| `0x60218f54..0x60219050` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
+| `0x60218f70..0x6021906c` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
 | `0x611635c0..0x611635d0` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: page A2: rows |
-| `0x60219050..0x60219068` | 24 | 24 | `section_1_tail` | menu_a2: value lists (24 B) |
-| `0x60219068..0x602190e0` | 120 | 120 | `section_1_tail` | menu_a2: row -> screen (120 B) |
-| `0x602190e0..0x602190f0` | 16 | 16 | `section_1_tail` | menu_a2: row list (16 B) |
-| `0x602190f0..0x602190f8` | 8 | 8 | `section_1_tail` | menu_a2: column (8 B) |
+| `0x6021906c..0x60219084` | 24 | 24 | `section_1_tail` | menu_a2: value lists (24 B) |
+| `0x60219084..0x602190fc` | 120 | 120 | `section_1_tail` | menu_a2: row -> screen (120 B) |
+| `0x602190fc..0x6021910c` | 16 | 16 | `section_1_tail` | menu_a2: row list (16 B) |
+| `0x6021910c..0x60219114` | 8 | 8 | `section_1_tail` | menu_a2: column (8 B) |
 | `0x61137aa0..0x61137aa8` | 8 | 4 | `allowlisted_hook_or_data` | menu_a2: column mode 105: the rows of page A2 |
 | `0x6113247c..0x611324a0` | 36 | 17 | `allowlisted_hook_or_data` | menu_a2: 2CNL kind 36 (its rows move to kind 35) -> kind 88 |
-| `0x602190f8..0x60219104` | 12 | 12 | `section_1_tail` | menu_a2: Bulb/Time rows (12 B) |
+| `0x60219114..0x60219120` | 12 | 12 | `section_1_tail` | menu_a2: Bulb/Time rows (12 B) |
 | `0x61137a18..0x61137a20` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: Bulb/Time Focusing |
-| `0x60219104..0x60219188` | 132 | 132 | `section_1_tail` | menu_a2: Bulb/Time value lists (132 B) |
+| `0x60219120..0x602191a4` | 132 | 132 | `section_1_tail` | menu_a2: Bulb/Time value lists (132 B) |
 | `0x61133424..0x6113342c` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: value list |
-| `0x60219188..0x602192a8` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
+| `0x602191a4..0x602192c4` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
 | `0x61146058..0x61146068` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: rows |
-| `0x602192a8..0x602193c8` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
+| `0x602192c4..0x602193e4` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
 | `0x61163638..0x61163648` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: rows |
-| `0x602193c8..0x602193e0` | 24 | 24 | `section_1_tail` | menu_a2: AF modes (24 B) |
-| `0x602193e0..0x60219560` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
+| `0x602193e4..0x602193fc` | 24 | 24 | `section_1_tail` | menu_a2: AF modes (24 B) |
+| `0x602193fc..0x6021957c` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
 | `0x604cf0f0..0x604cf102` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 25: takes AF mode 9, Preset MF |
-| `0x604cf104..0x604cf116` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 290: takes AF mode 9, Preset MF |
+| `0x604cf104..0x604cf116` | 18 | 6 | `allowlisted_hook_or_data` | menu_a2: setting 290: takes AF mode 9, Preset MF |
 | `0x604cf118..0x604cf12a` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 291: takes AF mode 9, Preset MF |
-| `0x604cf5a0..0x604cf5b2` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 537: takes AF mode 9, Preset MF |
+| `0x604cf5a0..0x604cf5b2` | 18 | 6 | `allowlisted_hook_or_data` | menu_a2: setting 537: takes AF mode 9, Preset MF |
 | `0x604cf5b4..0x604cf5c6` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 540: takes AF mode 9, Preset MF |
-| `0x60219560..0x602196e0` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
-| `0x604cfb04..0x604cfb16` | 18 | 6 | `allowlisted_hook_or_data` | menu_a2: setting 1641: takes AF mode 9, Preset MF |
+| `0x6021957c..0x602196fc` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
+| `0x604cfb04..0x604cfb16` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 1641: takes AF mode 9, Preset MF |
 | `0x61157e08..0x61157e14` | 12 | 1 | `allowlisted_hook_or_data` | menu_a2: Preset MF: picture of MF |
 | `0x6114b68e..0x6114b690` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6114b6d6..0x6114b6d8` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
@@ -14300,18 +14310,18 @@
 | `0x6115b686..0x6115b688` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6115b9fe..0x6115ba00` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6115ba46..0x6115ba48` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
-| `0x602196e0..0x60219750` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures (112 B) |
+| `0x602196fc..0x6021976c` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures (112 B) |
 | `0x6104906c..0x61049074` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x61077704..0x6107770c` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x6107edd8..0x6107ede0` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x610d5150..0x610d5158` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
-| `0x60219750..0x602197c0` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures of the control panel (112 B) |
+| `0x6021976c..0x602197dc` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures of the control panel (112 B) |
 | `0x6108b268..0x6108b270` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in the control panel (list with six pictures) |
 | `0x60df692a..0x60df692d` | 3 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: help line without a picture this body lacks |
 | `0x610456a8..0x610456ac` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view |
 | `0x61046a20..0x61046a24` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view |
 | `0x61137218..0x61137222` | 10 | 1 | `allowlisted_hook_or_data` | menu_a2: drive page: 14 rows |
-| `0x602197c0..0x60219850` | 144 | 144 | `section_1_tail` | menu_a2: limiter rows (144 B) |
+| `0x602197dc..0x6021986c` | 144 | 144 | `section_1_tail` | menu_a2: limiter rows (144 B) |
 | `0x61132458..0x6113247c` | 36 | 6 | `allowlisted_hook_or_data` | menu_a2: drive page: lists |
 | `0x6117f9dc..0x6117f9f4` | 24 | 1 | `allowlisted_hook_or_data` | menu_a2: drive page: item key 26 (its drawer shows the numbers) |
 | `0x611a58e4..0x611a58ec` | 8 | 1 | `allowlisted_hook_or_data` | menu_a2: Pre-shutter Frames H: item key 26 |
@@ -14322,50 +14332,50 @@
 | `0x60e80965..0x60e80967` | 2 | 1 | `allowlisted_hook_or_data` | menu_a2: a row of the other modes draws its plain value (2) |
 | `0x6117d3b4..0x6117d3cc` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: number screen (8, 440): the viewer of (8, 44), which draws the number |
 | `0x6117d3cc..0x6117d3e4` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: number screen (8, 441): the viewer of (8, 45), which draws the number |
-| `0x60219850..0x60219854` | 4 | 4 | `section_1_tail` | menu_a2: 8.7 fps (4 B) |
-| `0x60219854..0x60219858` | 4 | 4 | `section_1_tail` | menu_a2: 6.3 fps (4 B) |
+| `0x6021986c..0x60219870` | 4 | 4 | `section_1_tail` | menu_a2: 8.7 fps (4 B) |
+| `0x60219870..0x60219874` | 4 | 4 | `section_1_tail` | menu_a2: 6.3 fps (4 B) |
 | `0x611a47c0..0x611a47d8` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: item key 26: all rows, title of key 22 |
 | `0x6119f834..0x6119f858` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 429: the drive mode's name |
-| `0x60219858..0x602198a0` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
+| `0x60219874..0x602198bc` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
 | `0x6119f87c..0x6119f8a0` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
 | `0x6119f8c4..0x6119f8e8` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 769: the drive mode's name |
-| `0x602198a0..0x60219930` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
+| `0x602198bc..0x6021994c` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
 | `0x6119f90c..0x6119f930` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
-| `0x60219930..0x602199a8` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
+| `0x6021994c..0x602199c4` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
 | `0x6119f954..0x6119f978` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1159: the drive mode's name, fps list |
-| `0x602199a8..0x60219a08` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
+| `0x602199c4..0x60219a24` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
 | `0x6119f9c0..0x6119f9e4` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1160: the drive mode's name, fps list |
 | `0x611b1458..0x611b1470` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: item key 26: all rows, title of key 22 |
 | `0x611ac46c..0x611ac490` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 429: the drive mode's name |
-| `0x60219a08..0x60219a50` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
+| `0x60219a24..0x60219a6c` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
 | `0x611ac4b4..0x611ac4d8` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
 | `0x611ac4fc..0x611ac520` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 769: the drive mode's name |
-| `0x60219a50..0x60219ae0` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
+| `0x60219a6c..0x60219afc` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
 | `0x611ac544..0x611ac568` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
-| `0x60219ae0..0x60219b58` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
+| `0x60219afc..0x60219b74` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
 | `0x611ac58c..0x611ac5b0` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1159: the drive mode's name, fps list |
-| `0x60219b58..0x60219bb8` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
+| `0x60219b74..0x60219bd4` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
 | `0x611ac5f8..0x611ac61c` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1160: the drive mode's name, fps list |
-| `0x60219bb8..0x60219bcc` | 20 | 20 | `section_1_tail` | menu_a2: values 1159 (20 B) |
+| `0x60219bd4..0x60219be8` | 20 | 20 | `section_1_tail` | menu_a2: values 1159 (20 B) |
 | `0x604d3f74..0x604d3f84` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: setting 1159: values allowed |
-| `0x60219bcc..0x60219bdc` | 16 | 16 | `section_1_tail` | menu_a2: values 1160 (16 B) |
+| `0x60219be8..0x60219bf8` | 16 | 16 | `section_1_tail` | menu_a2: values 1160 (16 B) |
 | `0x604d3f88..0x604d3f98` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: setting 1160: values allowed |
-| `0x60219bdc..0x60219be8` | 12 | 12 | `section_1_tail` | menu_a2: values 430 (12 B) |
+| `0x60219bf8..0x60219c04` | 12 | 12 | `section_1_tail` | menu_a2: values 430 (12 B) |
 | `0x604d0ce8..0x604d0cf8` | 16 | 3 | `allowlisted_hook_or_data` | menu_a2: setting 430: values allowed |
-| `0x60219be8..0x60219c00` | 24 | 24 | `section_1_tail` | menu_a2: values 768 (24 B) |
+| `0x60219c04..0x60219c1c` | 24 | 24 | `section_1_tail` | menu_a2: values 768 (24 B) |
 | `0x604d0cfc..0x604d0d0c` | 16 | 3 | `allowlisted_hook_or_data` | menu_a2: setting 768: values allowed |
-| `0x60219c00..0x60219c04` | 4 | 4 | `section_1_tail` | menu_a2: Release Priority rows (4 B) |
+| `0x60219c1c..0x60219c20` | 4 | 4 | `section_1_tail` | menu_a2: Release Priority rows (4 B) |
 | `0x61137230..0x6113723a` | 10 | 4 | `allowlisted_hook_or_data` | menu_a2: Release Priority: rows |
-| `0x60219c04..0x60219c1c` | 24 | 24 | `section_1_tail` | menu_a2: Release Priority lists (24 B) |
+| `0x60219c20..0x60219c38` | 24 | 24 | `section_1_tail` | menu_a2: Release Priority lists (24 B) |
 | `0x611324a0..0x611324c4` | 36 | 9 | `allowlisted_hook_or_data` | menu_a2: Release Priority: lists |
-| `0x60219c1c..0x60219c24` | 8 | 8 | `section_1_tail` | menu_a2: Release Priority title (8 B) |
-| `0x60219c24..0x60219c6c` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
+| `0x60219c38..0x60219c40` | 8 | 8 | `section_1_tail` | menu_a2: Release Priority title (8 B) |
+| `0x60219c40..0x60219c88` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
 | `0x611a4790..0x611a47a8` | 24 | 8 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
-| `0x60219c6c..0x60219cb4` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
-| `0x611b1428..0x611b1440` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
+| `0x60219c88..0x60219cd0` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
+| `0x611b1428..0x611b1440` | 24 | 8 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
 | `0x611b267c..0x611b2688` | 12 | 4 | `allowlisted_hook_or_data` | menu_a2: item key 24: no routine of its own, so its rows draw their values |
 | `0x60ad1d40..0x60ad1d4c` | 12 | 5 | `allowlisted_hook_or_data` | menu_a2: Release Priority is grey when setting 80 is |
-| `0x60219cb4..0x60219cc0` | 12 | 12 | `section_1_tail` | menu_a2: page I rows (12 B) |
+| `0x60219cd0..0x60219cdc` | 12 | 12 | `section_1_tail` | menu_a2: page I rows (12 B) |
 | `0x61137a40..0x61137a48` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: page I: Lens Info Settings |
 | `0x61135ea0..0x61135eb0` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: distance editor, column 183: no transition table (the word names the row list) |
 | `0x61135eb0..0x61135ec0` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: distance editor, column 184: no transition table (the word names the row list) |
@@ -14402,8 +14412,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `caduceus_both_full_ux_scp_button` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot, feature_small_target, feature_pro_capture, feature_menu_a2, feature_scp_toggle, feature_scp_button)
-- **Package:** `firmware/builds/caduceus_both_full_ux_scp_button/E140_caduceus_both_full_ux_scp_button.pkg.bin` (`26,214,400` B, SHA-256 `796518d58c4e486c631b8ffdf9241ac9de0f07893e9ae90cb5cc2a4e88569857`)
-- **Edits:** `971` spans, `103180` bytes modified in `0x100` (`100473` B in proven section tails, `12740` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_scp_button/E140_caduceus_both_full_ux_scp_button.pkg.bin` (`26,214,400` B, SHA-256 `7df7c5cb7dada2b22defe393c939cb4cc5b54397e37a2722bac74a6ca042b0e3`)
+- **Edits:** `972` spans, `103209` bytes modified in `0x100` (`100497` B in proven section tails, `12746` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -14981,8 +14991,9 @@
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60213c60..0x60214d54` | 4340 | 4317 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (4340 B) |
+| `0x60213c60..0x60214d6c` | 4364 | 4341 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (4364 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 7 Caduceus actions + Lens Corr. + Screenshot + function 1303 + Toggle SCP |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 7 Caduceus actions + Lens Corr. + Screenshot + function 1303 + Toggle SCP |
@@ -15074,7 +15085,7 @@
 | `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
 | `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
-| `0x60214d54..0x60214e12` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60214d95) |
+| `0x60214d6c..0x60214e2a` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60214dad) |
 | `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
 | `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
 | `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
@@ -15085,13 +15096,13 @@
 | `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
 | `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av |
 | `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
-| `0x60214e14..0x60214e2f` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x60214e2c..0x60214e47` | 27 | 27 | `section_1_tail` | lens_corr: button action |
 | `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
 | `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
 | `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
 | `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
-| `0x60214e30..0x60214e3c` | 12 | 12 | `section_1_tail` | lens_corr: text |
-| `0x60214e3c..0x60214e5c` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x60214e48..0x60214e54` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60214e54..0x60214e74` | 32 | 32 | `section_1_tail` | lens_corr: text |
 | `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
 | `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
 | `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
@@ -15107,36 +15118,36 @@
 | `0x61228400..0x61228522` | 290 | 279 | `section_6_tail` | screenshot: .sh_glue (290 B) |
 | `0x61228522..0x61228811` | 751 | 725 | `section_6_tail` | screenshot: .sh_draw (751 B) |
 | `0x61228811..0x61228ac3` | 690 | 681 | `section_6_tail` | screenshot: .sh_layers (690 B) |
-| `0x60214e5c..0x60215089` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
+| `0x60214e74..0x602150a1` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
 | `0x61228d40..0x61228f4f` | 527 | 506 | `section_6_tail` | screenshot: .sh_shoot (527 B) |
 | `0x61229e10..0x61229ff8` | 488 | 484 | `section_6_tail` | screenshot: .sh_make_file (488 B) |
-| `0x60215089..0x60215230` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
+| `0x602150a1..0x60215248` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
 | `0x61224d80..0x61224ef7` | 375 | 360 | `section_6_tail` | screenshot: .sh_copy_all (375 B) |
 | `0x61228ac4..0x61228bc8` | 260 | 260 | `section_6_tail` | screenshot: .rodata (260 B) |
-| `0x60215230..0x6021532f` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
-| `0x6021532f..0x6021542a` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
-| `0x6021542a..0x6021550c` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x6021550c..0x60215595` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
-| `0x60215595..0x60215617` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
+| `0x60215248..0x60215347` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
+| `0x60215347..0x60215442` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
+| `0x60215442..0x60215524` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x60215524..0x602155ad` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
+| `0x602155ad..0x6021562f` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
 | `0x61228f4f..0x61228fcb` | 124 | 122 | `section_6_tail` | screenshot: .sh_number (124 B) |
-| `0x60215617..0x60215691` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
-| `0x60215691..0x60215708` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
-| `0x60215708..0x6021577e` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
-| `0x6021577e..0x602157e1` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
-| `0x602157e1..0x60215840` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
-| `0x60215840..0x60215883` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
-| `0x60215883..0x602158c3` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
-| `0x602158c3..0x60215901` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
+| `0x6021562f..0x602156a9` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
+| `0x602156a9..0x60215720` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
+| `0x60215720..0x60215796` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
+| `0x60215796..0x602157f9` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
+| `0x602157f9..0x60215858` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
+| `0x60215858..0x6021589b` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
+| `0x6021589b..0x602158db` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x602158db..0x60215919` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
 | `0x61228bc8..0x61228bff` | 55 | 53 | `section_6_tail` | screenshot: .sh_stop (55 B) |
 | `0x61228fcb..0x61228ffd` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x60215901..0x60215929` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
-| `0x60215929..0x6021594c` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
-| `0x6021594c..0x60215969` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
-| `0x60215969..0x60215981` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
-| `0x60215981..0x60215994` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
+| `0x60215919..0x60215941` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
+| `0x60215941..0x60215964` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
+| `0x60215964..0x60215981` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x60215981..0x60215999` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
+| `0x60215999..0x602159ac` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
 | `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602109eb] |
-| `0x60215994..0x602159a0` | 12 | 12 | `section_1_tail` | screenshot: text |
-| `0x602159a0..0x602159c0` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x602159ac..0x602159b8` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x602159b8..0x602159d8` | 32 | 32 | `section_1_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
@@ -15194,20 +15205,20 @@
 | `0x61147910..0x61147918` | 8 | 1 | `allowlisted_hook_or_data` | small_target: screen table 0x61147900: Small |
 | `0x610455cc..0x610455d0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
 | `0x61046adc..0x61046ae0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
-| `0x602159c0..0x60218bfc` | 12860 | 12860 | `section_1_tail` | small_target: icon and boxes (12860 B) |
-| `0x60218bfc..0x60218c2c` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
-| `0x60218c2c..0x60218cbc` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
-| `0x60218cbc..0x60218e75` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
+| `0x602159d8..0x60218c14` | 12860 | 12860 | `section_1_tail` | small_target: icon and boxes (12860 B) |
+| `0x60218c14..0x60218c44` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
+| `0x60218c44..0x60218cd4` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
+| `0x60218cd4..0x60218e8d` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
 | `0x60d0c4ff..0x60d0c505` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60d0c4ff -> st_bitmap |
 | `0x60dbe7f0..0x60dbe7f6` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbe7f0 -> st_box_a |
 | `0x60dbfa15..0x60dbfa1b` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfa15 -> st_box_b |
 | `0x60dbfd22..0x60dbfd28` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfd22 -> st_box_c |
 | `0x60d4400e..0x60d44015` | 7 | 3 | `allowlisted_hook_or_data` | small_target: 0x60d4400e -> st_grid |
-| `0x60218e78..0x60218e91` | 25 | 25 | `section_1_tail` | menu_a2: row name (25 B) |
-| `0x60218e94..0x60218ed9` | 69 | 69 | `section_1_tail` | menu_a2: row help (69 B) |
-| `0x60218edc..0x60218eed` | 17 | 17 | `section_1_tail` | menu_a2: Release Priority name (17 B) |
-| `0x60218ef0..0x60218f39` | 73 | 73 | `section_1_tail` | menu_a2: Release Priority help (73 B) |
-| `0x60218f3c..0x60218f54` | 24 | 23 | `section_1_tail` | menu_a2: page list (24 B) |
+| `0x60218e90..0x60218ea9` | 25 | 25 | `section_1_tail` | menu_a2: row name (25 B) |
+| `0x60218eac..0x60218ef1` | 69 | 69 | `section_1_tail` | menu_a2: row help (69 B) |
+| `0x60218ef4..0x60218f05` | 17 | 17 | `section_1_tail` | menu_a2: Release Priority name (17 B) |
+| `0x60218f08..0x60218f51` | 73 | 73 | `section_1_tail` | menu_a2: Release Priority help (73 B) |
+| `0x60218f54..0x60218f6c` | 24 | 23 | `section_1_tail` | menu_a2: page list (24 B) |
 | `0x61137968..0x61137970` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Custom Menu tab: A1, A2, B, .. |
 | `0x6112ee04..0x6112ee1c` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: the tab opens page 5072 instead of 3333 |
 | `0x6112ef24..0x6112ef3c` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: the tab opens page 5072 instead of 3333 |
@@ -15217,17 +15228,17 @@
 | `0x6115fe5a..0x6115fe5c` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
 | `0x61145fd2..0x61145fd4` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
 | `0x611635b2..0x611635b4` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
-| `0x60218f54..0x60218f5c` | 8 | 8 | `section_1_tail` | menu_a2: page A2 opens with its column mode |
+| `0x60218f6c..0x60218f74` | 8 | 8 | `section_1_tail` | menu_a2: page A2 opens with its column mode |
 | `0x61134158..0x61134160` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: case of page A2 |
-| `0x60218f5c..0x60218f8c` | 48 | 47 | `section_1_tail` | menu_a2: page -> column mode (48 B) |
+| `0x60218f74..0x60218fa4` | 48 | 47 | `section_1_tail` | menu_a2: page -> column mode (48 B) |
 | `0x60e08b5f..0x60e08b63` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> column mode: table with A2 |
 | `0x60e08b73..0x60e08b74` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> column mode: 12 entries |
-| `0x60218f8c..0x60218fd4` | 72 | 71 | `section_1_tail` | menu_a2: page -> icons (72 B) |
+| `0x60218fa4..0x60218fec` | 72 | 71 | `section_1_tail` | menu_a2: page -> icons (72 B) |
 | `0x60e08d34..0x60e08d38` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons: table with A2 |
 | `0x60e08d7e..0x60e08d82` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons: table with A2 |
 | `0x60e08d6d..0x60e08d6e` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons: 12 entries |
 | `0x60e08d93..0x60e08d94` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons: 12 entries |
-| `0x60218fd4..0x6021904c` | 120 | 119 | `section_1_tail` | menu_a2: page -> icons (2) (120 B) |
+| `0x60218fec..0x60219064` | 120 | 119 | `section_1_tail` | menu_a2: page -> icons (2) (120 B) |
 | `0x60dee6c4..0x60dee6c8` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): table with A2 |
 | `0x60dee8dd..0x60dee8e1` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): table with A2 |
 | `0x60dee6f4..0x60dee6f5` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): 15 entries |
@@ -15244,32 +15255,32 @@
 | `0x60ff962c..0x60ff9630` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 2, icon 1 |
 | `0x60ff8e5c..0x60ff8e60` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 1, icon 1 |
 | `0x60ff8f24..0x60ff8f28` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 2, icon 1 |
-| `0x6021904c..0x60219148` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
+| `0x60219064..0x60219160` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
 | `0x61145fe0..0x61145ff0` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: page A2: rows |
-| `0x60219148..0x60219244` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
+| `0x60219160..0x6021925c` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
 | `0x611635c0..0x611635d0` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: page A2: rows |
-| `0x60219244..0x6021925c` | 24 | 24 | `section_1_tail` | menu_a2: value lists (24 B) |
-| `0x6021925c..0x602192d4` | 120 | 120 | `section_1_tail` | menu_a2: row -> screen (120 B) |
-| `0x602192d4..0x602192e4` | 16 | 16 | `section_1_tail` | menu_a2: row list (16 B) |
-| `0x602192e4..0x602192ec` | 8 | 8 | `section_1_tail` | menu_a2: column (8 B) |
+| `0x6021925c..0x60219274` | 24 | 24 | `section_1_tail` | menu_a2: value lists (24 B) |
+| `0x60219274..0x602192ec` | 120 | 120 | `section_1_tail` | menu_a2: row -> screen (120 B) |
+| `0x602192ec..0x602192fc` | 16 | 16 | `section_1_tail` | menu_a2: row list (16 B) |
+| `0x602192fc..0x60219304` | 8 | 8 | `section_1_tail` | menu_a2: column (8 B) |
 | `0x61137aa0..0x61137aa8` | 8 | 4 | `allowlisted_hook_or_data` | menu_a2: column mode 105: the rows of page A2 |
 | `0x6113247c..0x611324a0` | 36 | 17 | `allowlisted_hook_or_data` | menu_a2: 2CNL kind 36 (its rows move to kind 35) -> kind 88 |
-| `0x602192ec..0x602192f8` | 12 | 12 | `section_1_tail` | menu_a2: Bulb/Time rows (12 B) |
+| `0x60219304..0x60219310` | 12 | 12 | `section_1_tail` | menu_a2: Bulb/Time rows (12 B) |
 | `0x61137a18..0x61137a20` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: Bulb/Time Focusing |
-| `0x602192f8..0x6021937c` | 132 | 132 | `section_1_tail` | menu_a2: Bulb/Time value lists (132 B) |
+| `0x60219310..0x60219394` | 132 | 132 | `section_1_tail` | menu_a2: Bulb/Time value lists (132 B) |
 | `0x61133424..0x6113342c` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: value list |
-| `0x6021937c..0x6021949c` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
+| `0x60219394..0x602194b4` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
 | `0x61146058..0x61146068` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: rows |
-| `0x6021949c..0x602195bc` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
+| `0x602194b4..0x602195d4` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
 | `0x61163638..0x61163648` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: rows |
-| `0x602195bc..0x602195d4` | 24 | 24 | `section_1_tail` | menu_a2: AF modes (24 B) |
-| `0x602195d4..0x60219754` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
+| `0x602195d4..0x602195ec` | 24 | 24 | `section_1_tail` | menu_a2: AF modes (24 B) |
+| `0x602195ec..0x6021976c` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
 | `0x604cf0f0..0x604cf102` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 25: takes AF mode 9, Preset MF |
 | `0x604cf104..0x604cf116` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 290: takes AF mode 9, Preset MF |
 | `0x604cf118..0x604cf12a` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 291: takes AF mode 9, Preset MF |
 | `0x604cf5a0..0x604cf5b2` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 537: takes AF mode 9, Preset MF |
 | `0x604cf5b4..0x604cf5c6` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 540: takes AF mode 9, Preset MF |
-| `0x60219754..0x602198d4` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
+| `0x6021976c..0x602198ec` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
 | `0x604cfb04..0x604cfb16` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 1641: takes AF mode 9, Preset MF |
 | `0x61157e08..0x61157e14` | 12 | 1 | `allowlisted_hook_or_data` | menu_a2: Preset MF: picture of MF |
 | `0x6114b68e..0x6114b690` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
@@ -15280,18 +15291,18 @@
 | `0x6115b686..0x6115b688` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6115b9fe..0x6115ba00` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6115ba46..0x6115ba48` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
-| `0x602198d4..0x60219944` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures (112 B) |
+| `0x602198ec..0x6021995c` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures (112 B) |
 | `0x6104906c..0x61049074` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x61077704..0x6107770c` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x6107edd8..0x6107ede0` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x610d5150..0x610d5158` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
-| `0x60219944..0x602199b4` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures of the control panel (112 B) |
+| `0x6021995c..0x602199cc` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures of the control panel (112 B) |
 | `0x6108b268..0x6108b270` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in the control panel (list with six pictures) |
 | `0x60df692a..0x60df692d` | 3 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: help line without a picture this body lacks |
 | `0x610456a8..0x610456ac` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view |
 | `0x61046a20..0x61046a24` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view |
 | `0x61137218..0x61137222` | 10 | 1 | `allowlisted_hook_or_data` | menu_a2: drive page: 14 rows |
-| `0x602199b4..0x60219a44` | 144 | 144 | `section_1_tail` | menu_a2: limiter rows (144 B) |
+| `0x602199cc..0x60219a5c` | 144 | 144 | `section_1_tail` | menu_a2: limiter rows (144 B) |
 | `0x61132458..0x6113247c` | 36 | 6 | `allowlisted_hook_or_data` | menu_a2: drive page: lists |
 | `0x6117f9dc..0x6117f9f4` | 24 | 1 | `allowlisted_hook_or_data` | menu_a2: drive page: item key 26 (its drawer shows the numbers) |
 | `0x611a58e4..0x611a58ec` | 8 | 1 | `allowlisted_hook_or_data` | menu_a2: Pre-shutter Frames H: item key 26 |
@@ -15302,50 +15313,50 @@
 | `0x60e80965..0x60e80967` | 2 | 1 | `allowlisted_hook_or_data` | menu_a2: a row of the other modes draws its plain value (2) |
 | `0x6117d3b4..0x6117d3cc` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: number screen (8, 440): the viewer of (8, 44), which draws the number |
 | `0x6117d3cc..0x6117d3e4` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: number screen (8, 441): the viewer of (8, 45), which draws the number |
-| `0x60219a44..0x60219a48` | 4 | 4 | `section_1_tail` | menu_a2: 8.7 fps (4 B) |
-| `0x60219a48..0x60219a4c` | 4 | 4 | `section_1_tail` | menu_a2: 6.3 fps (4 B) |
+| `0x60219a5c..0x60219a60` | 4 | 4 | `section_1_tail` | menu_a2: 8.7 fps (4 B) |
+| `0x60219a60..0x60219a64` | 4 | 4 | `section_1_tail` | menu_a2: 6.3 fps (4 B) |
 | `0x611a47c0..0x611a47d8` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: item key 26: all rows, title of key 22 |
 | `0x6119f834..0x6119f858` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 429: the drive mode's name |
-| `0x60219a4c..0x60219a94` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
+| `0x60219a64..0x60219aac` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
 | `0x6119f87c..0x6119f8a0` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
 | `0x6119f8c4..0x6119f8e8` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 769: the drive mode's name |
-| `0x60219a94..0x60219b24` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
-| `0x6119f90c..0x6119f930` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
-| `0x60219b24..0x60219b9c` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
+| `0x60219aac..0x60219b3c` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
+| `0x6119f90c..0x6119f930` | 36 | 9 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
+| `0x60219b3c..0x60219bb4` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
 | `0x6119f954..0x6119f978` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1159: the drive mode's name, fps list |
-| `0x60219b9c..0x60219bfc` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
+| `0x60219bb4..0x60219c14` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
 | `0x6119f9c0..0x6119f9e4` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1160: the drive mode's name, fps list |
 | `0x611b1458..0x611b1470` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: item key 26: all rows, title of key 22 |
 | `0x611ac46c..0x611ac490` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 429: the drive mode's name |
-| `0x60219bfc..0x60219c44` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
+| `0x60219c14..0x60219c5c` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
 | `0x611ac4b4..0x611ac4d8` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
 | `0x611ac4fc..0x611ac520` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 769: the drive mode's name |
-| `0x60219c44..0x60219cd4` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
+| `0x60219c5c..0x60219cec` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
 | `0x611ac544..0x611ac568` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
-| `0x60219cd4..0x60219d4c` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
+| `0x60219cec..0x60219d64` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
 | `0x611ac58c..0x611ac5b0` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1159: the drive mode's name, fps list |
-| `0x60219d4c..0x60219dac` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
+| `0x60219d64..0x60219dc4` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
 | `0x611ac5f8..0x611ac61c` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1160: the drive mode's name, fps list |
-| `0x60219dac..0x60219dc0` | 20 | 20 | `section_1_tail` | menu_a2: values 1159 (20 B) |
+| `0x60219dc4..0x60219dd8` | 20 | 20 | `section_1_tail` | menu_a2: values 1159 (20 B) |
 | `0x604d3f74..0x604d3f84` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: setting 1159: values allowed |
-| `0x60219dc0..0x60219dd0` | 16 | 16 | `section_1_tail` | menu_a2: values 1160 (16 B) |
+| `0x60219dd8..0x60219de8` | 16 | 16 | `section_1_tail` | menu_a2: values 1160 (16 B) |
 | `0x604d3f88..0x604d3f98` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: setting 1160: values allowed |
-| `0x60219dd0..0x60219ddc` | 12 | 12 | `section_1_tail` | menu_a2: values 430 (12 B) |
+| `0x60219de8..0x60219df4` | 12 | 12 | `section_1_tail` | menu_a2: values 430 (12 B) |
 | `0x604d0ce8..0x604d0cf8` | 16 | 3 | `allowlisted_hook_or_data` | menu_a2: setting 430: values allowed |
-| `0x60219ddc..0x60219df4` | 24 | 24 | `section_1_tail` | menu_a2: values 768 (24 B) |
+| `0x60219df4..0x60219e0c` | 24 | 24 | `section_1_tail` | menu_a2: values 768 (24 B) |
 | `0x604d0cfc..0x604d0d0c` | 16 | 3 | `allowlisted_hook_or_data` | menu_a2: setting 768: values allowed |
-| `0x60219df4..0x60219df8` | 4 | 4 | `section_1_tail` | menu_a2: Release Priority rows (4 B) |
+| `0x60219e0c..0x60219e10` | 4 | 4 | `section_1_tail` | menu_a2: Release Priority rows (4 B) |
 | `0x61137230..0x6113723a` | 10 | 4 | `allowlisted_hook_or_data` | menu_a2: Release Priority: rows |
-| `0x60219df8..0x60219e10` | 24 | 24 | `section_1_tail` | menu_a2: Release Priority lists (24 B) |
+| `0x60219e10..0x60219e28` | 24 | 24 | `section_1_tail` | menu_a2: Release Priority lists (24 B) |
 | `0x611324a0..0x611324c4` | 36 | 9 | `allowlisted_hook_or_data` | menu_a2: Release Priority: lists |
-| `0x60219e10..0x60219e18` | 8 | 8 | `section_1_tail` | menu_a2: Release Priority title (8 B) |
-| `0x60219e18..0x60219e60` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
+| `0x60219e28..0x60219e30` | 8 | 8 | `section_1_tail` | menu_a2: Release Priority title (8 B) |
+| `0x60219e30..0x60219e78` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
 | `0x611a4790..0x611a47a8` | 24 | 8 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
-| `0x60219e60..0x60219ea8` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
+| `0x60219e78..0x60219ec0` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
 | `0x611b1428..0x611b1440` | 24 | 8 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
 | `0x611b267c..0x611b2688` | 12 | 4 | `allowlisted_hook_or_data` | menu_a2: item key 24: no routine of its own, so its rows draw their values |
 | `0x60ad1d40..0x60ad1d4c` | 12 | 5 | `allowlisted_hook_or_data` | menu_a2: Release Priority is grey when setting 80 is |
-| `0x60219ea8..0x60219eb4` | 12 | 12 | `section_1_tail` | menu_a2: page I rows (12 B) |
+| `0x60219ec0..0x60219ecc` | 12 | 12 | `section_1_tail` | menu_a2: page I rows (12 B) |
 | `0x61137a40..0x61137a48` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: page I: Lens Info Settings |
 | `0x61135ea0..0x61135eb0` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: distance editor, column 183: no transition table (the word names the row list) |
 | `0x61135eb0..0x61135ec0` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: distance editor, column 184: no transition table (the word names the row list) |
@@ -15382,8 +15393,8 @@
 | `0x6122b01e..0x6122b03c` | 30 | 26 | `section_6_tail` | section gate (label_from_src -> hookB): wait for all sections before 0x6143a39d |
 
 ### Target `caduceus_both_full_ux_high_res` (safety_step3_text, feature_sd_loader, feature_caduceus, feature_gamma, feature_lcd_tint, feature_sec6_ext, feature_art_atlas, feature_art_ux, feature_grain, feature_halation, feature_halation_cpu, feature_min_ss, feature_sharp_off, feature_ir_swap, feature_movie_bitrate, feature_video_rot, feature_aspect_pano, feature_movie_log, feature_border, feature_rs_probe, feature_movie_rate, feature_movie_still_fx, feature_exif_name, feature_rec_limit, feature_filename_us, feature_focus_ring, feature_lens_info, feature_ev_iso_step, feature_peaking_page, feature_nf_look, feature_del_yes, feature_movie_s2, feature_sec1_ext, feature_btn_fn, feature_selftest, feature_iso_floor, feature_tl_looks, feature_lv_bloom, feature_crash_log, feature_panapring, feature_lens_corr, feature_screenshot, feature_small_target, feature_pro_capture, feature_menu_a2, feature_scp_toggle, feature_scp_button, feature_myset_menu, feature_high_res)
-- **Package:** `firmware/builds/caduceus_both_full_ux_high_res/E140_caduceus_both_full_ux_high_res.pkg.bin` (`26,214,400` B, SHA-256 `d02283787762aac6d2f48b5adc879e3670bfed1b4aa72bfb79d7bc0f94613fa6`)
-- **Edits:** `1153` spans, `123993` bytes modified in `0x100` (`121011` B in proven section tails, `13895` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **Package:** `firmware/builds/caduceus_both_full_ux_high_res/E140_caduceus_both_full_ux_high_res.pkg.bin` (`26,214,400` B, SHA-256 `28b5e9262784e0e471e9a9d3d40a1a9e4b5585f36b9e55be0729c34a339d2b83`)
+- **Edits:** `1155` spans, `124073` bytes modified in `0x100` (`121083` B in proven section tails, `13907` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
 - **`clr aN` Check:** PASS (`0` instances).
 - **OE Re-parse & Checksum Check:** PASS.
 
@@ -15426,7 +15437,7 @@
 | `0x60f07734..0x60f0773c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a0_rects -> relocated copy (23->31 entries) |
 | `0x60f0773c..0x60f07744` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a1_rects -> relocated copy (32->52 entries) |
 | `0x60f07744..0x60f0774c` | 8 | 5 | `allowlisted_hook_or_data` | ART sidebar icons: a2_rects -> relocated copy (76->95 entries) |
-| `0x60212bb0..0x60215680` | 10960 | 10829 | `section_1_tail` | high_res: hooks and merge (10960 B, Sec 1 ext) |
+| `0x60212bb0..0x602156b0` | 11008 | 10876 | `section_1_tail` | high_res: hooks and merge (11008 B, Sec 1 ext) |
 | `0x603f3698..0x603f369f` | 7 | 7 | `allowlisted_hook_or_data` | high_res: record layer: the image processor's parameters |
 | `0x603ee40f..0x603ee414` | 5 | 5 | `allowlisted_hook_or_data` | high_res: record layer: a save job's set-up |
 | `0x603f8f8c..0x603f8f92` | 6 | 6 | `allowlisted_hook_or_data` | high_res: record set-up |
@@ -15441,6 +15452,7 @@
 | `0x602b38a1..0x602b38a8` | 7 | 6 | `allowlisted_hook_or_data` | high_res: take parameters: start delay |
 | `0x602ac937..0x602ac93d` | 6 | 6 | `allowlisted_hook_or_data` | high_res: StlRdy2: start delay with countdown |
 | `0x6093b750..0x6093b75b` | 11 | 11 | `allowlisted_hook_or_data` | high_res: recording done, without a combined shot |
+| `0x6076b2ff..0x6076b305` | 6 | 6 | `allowlisted_hook_or_data` | high_res: shooting type set: One Touch WB is no burst |
 | `0x60df2bef..0x60df2bfe` | 15 | 15 | `allowlisted_hook_or_data` | high_res: drive list: the custom timer's settings also for 37 |
 | `0x60dde9b0..0x60dde9b6` | 6 | 6 | `allowlisted_hook_or_data` | high_res: drive list: ours instead of Silent Single and Silent Custom Timer |
 | `0x6092e1f1..0x6092e1f8` | 7 | 3 | `allowlisted_hook_or_data` | high_res: JudgeSeqAtt: High Res sequence in the High Res drive |
@@ -15454,56 +15466,56 @@
 | `0x60ddc84e..0x60ddc851` | 3 | 1 | `allowlisted_hook_or_data` | high_res: quality in the High Res drive: setting 866 |
 | `0x60e6acfa..0x60e6acfd` | 3 | 1 | `allowlisted_hook_or_data` | high_res: quality in the High Res drive: setting 866 |
 | `0x60ce0afb..0x60ce0afe` | 3 | 1 | `allowlisted_hook_or_data` | high_res: quality in the High Res drive: setting 866 |
-| `0x60215680..0x602156d4` | 84 | 84 | `section_1_tail` | high_res: drive values (84 B) |
-| `0x602156d4..0x60215c14` | 1344 | 1344 | `section_1_tail` | high_res: drive rows (1344 B) |
+| `0x602156b0..0x60215704` | 84 | 84 | `section_1_tail` | high_res: drive values (84 B) |
+| `0x60215704..0x60215c44` | 1344 | 1344 | `section_1_tail` | high_res: drive rows (1344 B) |
 | `0x604cef24..0x604cef34` | 16 | 7 | `allowlisted_hook_or_data` | high_res: custom mode's drive descriptor: with our rows |
-| `0x60215c14..0x60215c68` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448a80 (84 B) |
-| `0x60215c68..0x60215cbc` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448acc (84 B) |
-| `0x60215cbc..0x60215d10` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448b18 (84 B) |
-| `0x60215d10..0x60215d64` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448b64 (84 B) |
-| `0x60215d64..0x60215db8` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448bb0 (84 B) |
-| `0x60215db8..0x60215e0c` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448bfc (84 B) |
-| `0x60215e0c..0x60215e60` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448c48 (84 B) |
-| `0x60215e60..0x60215eb4` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448c94 (84 B) |
-| `0x60215eb4..0x60215f08` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448ce0 (84 B) |
-| `0x60215f08..0x60215f5c` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448d2c (84 B) |
-| `0x60215f5c..0x60215fb0` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448d78 (84 B) |
-| `0x60215fb0..0x60216004` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448dc4 (84 B) |
-| `0x60216004..0x60216058` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448e10 (84 B) |
-| `0x60216058..0x602160ac` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448e5c (84 B) |
-| `0x602160ac..0x60216100` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448ea8 (84 B) |
-| `0x60216100..0x60216154` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448ef4 (84 B) |
-| `0x60216154..0x602161a8` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448f40 (84 B) |
-| `0x602161a8..0x602161fc` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448f8c (84 B) |
-| `0x602161fc..0x60216250` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448fd8 (84 B) |
-| `0x60216250..0x602162a4` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60449024 (84 B) |
-| `0x602162a4..0x602162f8` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60449070 (84 B) |
-| `0x602162f8..0x6021634c` | 84 | 84 | `section_1_tail` | high_res: drive rule map (84 B) |
-| `0x6021634c..0x6021635c` | 16 | 16 | `section_1_tail` | high_res: drive rule 0 (16 B) |
-| `0x6021635c..0x60216374` | 24 | 24 | `section_1_tail` | high_res: drive rule 1 (24 B) |
-| `0x60216374..0x6021638c` | 24 | 24 | `section_1_tail` | high_res: drive rule 2 (24 B) |
-| `0x6021638c..0x6021677c` | 1008 | 1008 | `section_1_tail` | high_res: drive rules (1008 B) |
-| `0x604675bc..0x604675d0` | 20 | 4 | `allowlisted_hook_or_data` | high_res: rules of the drive modes: ours |
-| `0x6021677c..0x602167a0` | 36 | 36 | `section_1_tail` | high_res: quality rule map (36 B) |
-| `0x602167a0..0x602167b0` | 16 | 16 | `section_1_tail` | high_res: quality rule 0 (16 B) |
-| `0x602167b0..0x602167c0` | 16 | 16 | `section_1_tail` | high_res: quality rule 1 (16 B) |
-| `0x602167c0..0x602169c0` | 512 | 512 | `section_1_tail` | high_res: quality rules (512 B) |
+| `0x60215c44..0x60215c98` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448a80 (84 B) |
+| `0x60215c98..0x60215cec` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448acc (84 B) |
+| `0x60215cec..0x60215d40` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448b18 (84 B) |
+| `0x60215d40..0x60215d94` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448b64 (84 B) |
+| `0x60215d94..0x60215de8` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448bb0 (84 B) |
+| `0x60215de8..0x60215e3c` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448bfc (84 B) |
+| `0x60215e3c..0x60215e90` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448c48 (84 B) |
+| `0x60215e90..0x60215ee4` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448c94 (84 B) |
+| `0x60215ee4..0x60215f38` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448ce0 (84 B) |
+| `0x60215f38..0x60215f8c` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448d2c (84 B) |
+| `0x60215f8c..0x60215fe0` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448d78 (84 B) |
+| `0x60215fe0..0x60216034` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448dc4 (84 B) |
+| `0x60216034..0x60216088` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448e10 (84 B) |
+| `0x60216088..0x602160dc` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448e5c (84 B) |
+| `0x602160dc..0x60216130` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448ea8 (84 B) |
+| `0x60216130..0x60216184` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448ef4 (84 B) |
+| `0x60216184..0x602161d8` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448f40 (84 B) |
+| `0x602161d8..0x6021622c` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448f8c (84 B) |
+| `0x6021622c..0x60216280` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60448fd8 (84 B) |
+| `0x60216280..0x602162d4` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60449024 (84 B) |
+| `0x602162d4..0x60216328` | 84 | 84 | `section_1_tail` | high_res: drive rule map 0x60449070 (84 B) |
+| `0x60216328..0x6021637c` | 84 | 84 | `section_1_tail` | high_res: drive rule map (84 B) |
+| `0x6021637c..0x6021638c` | 16 | 16 | `section_1_tail` | high_res: drive rule 0 (16 B) |
+| `0x6021638c..0x602163a4` | 24 | 24 | `section_1_tail` | high_res: drive rule 1 (24 B) |
+| `0x602163a4..0x602163bc` | 24 | 24 | `section_1_tail` | high_res: drive rule 2 (24 B) |
+| `0x602163bc..0x602167ac` | 1008 | 1008 | `section_1_tail` | high_res: drive rules (1008 B) |
+| `0x604675bc..0x604675d0` | 20 | 3 | `allowlisted_hook_or_data` | high_res: rules of the drive modes: ours |
+| `0x602167ac..0x602167d0` | 36 | 36 | `section_1_tail` | high_res: quality rule map (36 B) |
+| `0x602167d0..0x602167e0` | 16 | 16 | `section_1_tail` | high_res: quality rule 0 (16 B) |
+| `0x602167e0..0x602167f0` | 16 | 16 | `section_1_tail` | high_res: quality rule 1 (16 B) |
+| `0x602167f0..0x602169f0` | 512 | 512 | `section_1_tail` | high_res: quality rules (512 B) |
 | `0x604670a8..0x604670bc` | 20 | 4 | `allowlisted_hook_or_data` | high_res: rules of the quality: RAW alone with our drive modes |
 | `0x60de1326..0x60de132c` | 6 | 1 | `allowlisted_hook_or_data` | high_res: High Res Shot's pop-up does not choose drive mode 36 itself: the drive mode of before stays stored |
-| `0x602169c0..0x60216a7e` | 190 | 190 | `section_1_tail` | high_res: follows from 24 (190 B) |
-| `0x60216a80..0x60216aba` | 58 | 58 | `section_1_tail` | high_res: follows from 15206 (58 B) |
-| `0x60216abc..0x60216b0a` | 78 | 78 | `section_1_tail` | high_res: follows from 44 (78 B) |
-| `0x60216b0c..0x60216b48` | 60 | 60 | `section_1_tail` | high_res: follows from 15210 (60 B) |
-| `0x60216b48..0x60216b58` | 16 | 16 | `section_1_tail` | high_res: follows from 4 (16 B) |
-| `0x60216b58..0x60216b7c` | 36 | 36 | `section_1_tail` | high_res: follows from 109 (36 B) |
-| `0x60216b7c..0x60216b9a` | 30 | 30 | `section_1_tail` | high_res: follows from 278 (30 B) |
-| `0x60216b9c..0x60216bbc` | 32 | 32 | `section_1_tail` | high_res: follows from 478 (32 B) |
-| `0x60216bbc..0x60216bd4` | 24 | 24 | `section_1_tail` | high_res: follows from 1592 (24 B) |
-| `0x60216bd4..0x60216bda` | 6 | 6 | `section_1_tail` | high_res: follows from 1487 (6 B) |
-| `0x60216bdc..0x60216be0` | 4 | 4 | `section_1_tail` | high_res: follows from 1447 (4 B) |
-| `0x60216be0..0x60216bf2` | 18 | 18 | `section_1_tail` | high_res: follows from 605 (18 B) |
-| `0x60216bf4..0x60216bf8` | 4 | 4 | `section_1_tail` | high_res: follows from ours (4 B) |
-| `0x60216bf8..0x60217294` | 1692 | 1691 | `section_1_tail` | high_res: what follows from a setting (1692 B) |
+| `0x602169f0..0x60216aae` | 190 | 190 | `section_1_tail` | high_res: follows from 24 (190 B) |
+| `0x60216ab0..0x60216aea` | 58 | 58 | `section_1_tail` | high_res: follows from 15206 (58 B) |
+| `0x60216aec..0x60216b3a` | 78 | 78 | `section_1_tail` | high_res: follows from 44 (78 B) |
+| `0x60216b3c..0x60216b78` | 60 | 60 | `section_1_tail` | high_res: follows from 15210 (60 B) |
+| `0x60216b78..0x60216b88` | 16 | 16 | `section_1_tail` | high_res: follows from 4 (16 B) |
+| `0x60216b88..0x60216bac` | 36 | 36 | `section_1_tail` | high_res: follows from 109 (36 B) |
+| `0x60216bac..0x60216bca` | 30 | 30 | `section_1_tail` | high_res: follows from 278 (30 B) |
+| `0x60216bcc..0x60216bec` | 32 | 32 | `section_1_tail` | high_res: follows from 478 (32 B) |
+| `0x60216bec..0x60216c04` | 24 | 24 | `section_1_tail` | high_res: follows from 1592 (24 B) |
+| `0x60216c04..0x60216c0a` | 6 | 6 | `section_1_tail` | high_res: follows from 1487 (6 B) |
+| `0x60216c0c..0x60216c10` | 4 | 4 | `section_1_tail` | high_res: follows from 1447 (4 B) |
+| `0x60216c10..0x60216c22` | 18 | 18 | `section_1_tail` | high_res: follows from 605 (18 B) |
+| `0x60216c24..0x60216c28` | 4 | 4 | `section_1_tail` | high_res: follows from ours (4 B) |
+| `0x60216c28..0x602172c4` | 1692 | 1691 | `section_1_tail` | high_res: what follows from a setting (1692 B) |
 | `0x602c2d9b..0x602c2d9f` | 4 | 3 | `allowlisted_hook_or_data` | high_res: table of what follows from a setting: with ours |
 | `0x602c2e35..0x602c2e39` | 4 | 3 | `allowlisted_hook_or_data` | high_res: table of what follows from a setting: with ours |
 | `0x602c2da2..0x602c2da5` | 3 | 1 | `allowlisted_hook_or_data` | high_res: count of what follows from a setting |
@@ -15519,69 +15531,69 @@
 | `0x611489f4..0x611489fc` | 8 | 1 | `allowlisted_hook_or_data` | high_res: drive list: name of 37 |
 | `0x611489fc..0x61148a04` | 8 | 1 | `allowlisted_hook_or_data` | high_res: drive list: name of 36 |
 | `0x60d9935d..0x60d99361` | 4 | 1 | `allowlisted_hook_or_data` | high_res: live view: the drive sign takes one picture more, that of 37 |
-| `0x60217294..0x602172a8` | 20 | 20 | `section_1_tail` | high_res: drive modes with timer settings (20 B) |
+| `0x602172c4..0x602172d8` | 20 | 20 | `section_1_tail` | high_res: drive modes with timer settings (20 B) |
 | `0x6116a914..0x6116a918` | 4 | 4 | `allowlisted_hook_or_data` | high_res: drive list: INFO opens the timer settings also for 37 |
-| `0x602172a8..0x602173f8` | 336 | 294 | `section_1_tail` | high_res: Super Control Panel drive signs (336 B) |
+| `0x602172d8..0x60217428` | 336 | 294 | `section_1_tail` | high_res: Super Control Panel drive signs (336 B) |
 | `0x6108b1b8..0x6108b1c4` | 12 | 9 | `allowlisted_hook_or_data` | high_res: Super Control Panel: drive signs of 36 to 39 |
-| `0x602173f8..0x60217408` | 16 | 16 | `section_1_tail` | high_res: menu rows (16 B) |
+| `0x60217428..0x60217438` | 16 | 16 | `section_1_tail` | high_res: menu rows (16 B) |
 | `0x61137948..0x61137950` | 8 | 5 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: High Res Shot, Live ND Shooting |
-| `0x60217408..0x602174b0` | 168 | 168 | `section_1_tail` | high_res: menu keys (168 B); with myset_menu's change of 0x6112e900 |
-| `0x602174b0..0x60217558` | 168 | 168 | `section_1_tail` | high_res: menu keys (168 B); with myset_menu's change of 0x6112e990 |
-| `0x60217558..0x602175a0` | 72 | 72 | `section_1_tail` | high_res: menu pop-ups (72 B) |
-| `0x611331fc..0x61133220` | 36 | 15 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: Off / On pop-ups of the two rows, On opens their pages |
+| `0x60217438..0x602174e0` | 168 | 168 | `section_1_tail` | high_res: menu keys (168 B); with myset_menu's change of 0x6112e900 |
+| `0x602174e0..0x60217588` | 168 | 168 | `section_1_tail` | high_res: menu keys (168 B); with myset_menu's change of 0x6112e990 |
+| `0x60217588..0x602175d0` | 72 | 72 | `section_1_tail` | high_res: menu pop-ups (72 B) |
+| `0x611331fc..0x61133220` | 36 | 14 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: Off / On pop-ups of the two rows, On opens their pages |
 | `0x6115ed5c..0x6115ed64` | 8 | 4 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: High Res Shot's texts |
 | `0x6115eff0..0x6115eff8` | 8 | 4 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: High Res Shot's texts |
-| `0x602175a0..0x602175b7` | 23 | 23 | `section_1_tail` | high_res: text Live ND Shooting (23 B) |
-| `0x602175b8..0x602175d9` | 33 | 33 | `section_1_tail` | high_res: help Live ND Shooting (33 B) |
+| `0x602175d0..0x602175e7` | 23 | 23 | `section_1_tail` | high_res: text Live ND Shooting (23 B) |
+| `0x602175e8..0x60217609` | 33 | 33 | `section_1_tail` | high_res: help Live ND Shooting (33 B) |
 | `0x6115ed50..0x6115ed5c` | 12 | 8 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: Live ND Shooting's texts |
 | `0x6115efe4..0x6115eff0` | 12 | 8 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: Live ND Shooting's texts |
-| `0x602175dc..0x6021761c` | 64 | 64 | `section_1_tail` | high_res: values in the menu (64 B); with feature_aspect_pano's change of 0x6115faf2 |
+| `0x6021760c..0x6021764c` | 64 | 64 | `section_1_tail` | high_res: values in the menu (64 B); with feature_aspect_pano's change of 0x6115faf2 |
 | `0x6115fd9c..0x6115fda4` | 8 | 5 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: Off / On in the menu |
-| `0x6021761c..0x6021764c` | 48 | 48 | `section_1_tail` | high_res: values in the pop-up (48 B) |
+| `0x6021764c..0x6021767c` | 48 | 48 | `section_1_tail` | high_res: values in the pop-up (48 B) |
 | `0x6115fda4..0x6115fdac` | 8 | 5 | `allowlisted_hook_or_data` | high_res: Shooting Menu 1: Off / On in the pop-up |
-| `0x6021764c..0x602176a0` | 84 | 84 | `section_1_tail` | high_res: menu value kinds (84 B) |
+| `0x6021767c..0x602176d0` | 84 | 84 | `section_1_tail` | high_res: menu value kinds (84 B) |
 | `0x60e08f32..0x60e08f36` | 4 | 4 | `allowlisted_hook_or_data` | high_res: menu: how a row's value is looked up, with the two rows |
 | `0x60e08f4d..0x60e08f4e` | 1 | 1 | `allowlisted_hook_or_data` | high_res: menu: count of the rows whose value is looked up |
-| `0x602176a0..0x602176b3` | 19 | 19 | `section_1_tail` | high_res: grey conditions (19 B) |
+| `0x602176d0..0x602176e3` | 19 | 19 | `section_1_tail` | high_res: grey conditions (19 B) |
 | `0x60ad1140..0x60ad114c` | 12 | 6 | `allowlisted_hook_or_data` | high_res: Live ND Shooting is grey when High Res Shot is, and outside S and M |
-| `0x602176b4..0x60217968` | 692 | 691 | `section_1_tail` | high_res: grey functions (692 B) |
+| `0x602176e4..0x60217998` | 692 | 691 | `section_1_tail` | high_res: grey functions (692 B) |
 | `0x608222cc..0x608222d0` | 4 | 3 | `allowlisted_hook_or_data` | high_res: table of the functions that grey a row: with S or M |
 | `0x608223a6..0x608223aa` | 4 | 3 | `allowlisted_hook_or_data` | high_res: table of the functions that grey a row: with S or M |
-| `0x60217968..0x60217971` | 9 | 9 | `section_1_tail` | high_res: text 2 (9 B) |
-| `0x60217974..0x6021797d` | 9 | 9 | `section_1_tail` | high_res: text 4 (9 B) |
-| `0x60217980..0x60217989` | 9 | 9 | `section_1_tail` | high_res: text 0 (9 B) |
-| `0x6021798c..0x602179b0` | 36 | 36 | `section_1_tail` | high_res: ND numbers (36 B) |
-| `0x602179b0..0x602179c8` | 24 | 24 | `section_1_tail` | high_res: help 2 (24 B) |
-| `0x602179c8..0x602179e0` | 24 | 24 | `section_1_tail` | high_res: help 4 (24 B) |
-| `0x602179e0..0x602179f8` | 24 | 24 | `section_1_tail` | high_res: help 0 (24 B) |
-| `0x602179f8..0x60217a1c` | 36 | 36 | `section_1_tail` | high_res: ND number helps (36 B) |
-| `0x60217a1c..0x60217a26` | 10 | 10 | `section_1_tail` | high_res: text ND Number (10 B) |
-| `0x60217a28..0x60217a36` | 14 | 14 | `section_1_tail` | high_res: text Shutter Delay (14 B) |
-| `0x60217a38..0x60217a40` | 8 | 8 | `section_1_tail` | high_res: title Live ND Shooting (8 B) |
-| `0x60217a40..0x60217a88` | 72 | 72 | `section_1_tail` | high_res: page rows 0 (72 B) |
+| `0x60217998..0x602179a1` | 9 | 9 | `section_1_tail` | high_res: text 2 (9 B) |
+| `0x602179a4..0x602179ad` | 9 | 9 | `section_1_tail` | high_res: text 4 (9 B) |
+| `0x602179b0..0x602179b9` | 9 | 9 | `section_1_tail` | high_res: text 0 (9 B) |
+| `0x602179bc..0x602179e0` | 36 | 36 | `section_1_tail` | high_res: ND numbers (36 B) |
+| `0x602179e0..0x602179f8` | 24 | 24 | `section_1_tail` | high_res: help 2 (24 B) |
+| `0x602179f8..0x60217a10` | 24 | 24 | `section_1_tail` | high_res: help 4 (24 B) |
+| `0x60217a10..0x60217a28` | 24 | 24 | `section_1_tail` | high_res: help 0 (24 B) |
+| `0x60217a28..0x60217a4c` | 36 | 36 | `section_1_tail` | high_res: ND number helps (36 B) |
+| `0x60217a4c..0x60217a56` | 10 | 10 | `section_1_tail` | high_res: text ND Number (10 B) |
+| `0x60217a58..0x60217a66` | 14 | 14 | `section_1_tail` | high_res: text Shutter Delay (14 B) |
+| `0x60217a68..0x60217a70` | 8 | 8 | `section_1_tail` | high_res: title Live ND Shooting (8 B) |
+| `0x60217a70..0x60217ab8` | 72 | 72 | `section_1_tail` | high_res: page rows 0 (72 B) |
 | `0x611a4d7c..0x611a4d84` | 8 | 4 | `allowlisted_hook_or_data` | high_res: page High Res Shot: Shutter Delay, Charge Time |
-| `0x60217a88..0x60217ad0` | 72 | 72 | `section_1_tail` | high_res: page rows 1 (72 B) |
+| `0x60217ab8..0x60217b00` | 72 | 72 | `section_1_tail` | high_res: page rows 1 (72 B) |
 | `0x611b1a14..0x611b1a1c` | 8 | 4 | `allowlisted_hook_or_data` | high_res: page High Res Shot: Shutter Delay, Charge Time |
-| `0x60217ad0..0x60217af4` | 36 | 36 | `section_1_tail` | high_res: ND page rows 0 (36 B) |
+| `0x60217b00..0x60217b24` | 36 | 36 | `section_1_tail` | high_res: ND page rows 0 (36 B) |
 | `0x611a4d90..0x611a4da4` | 20 | 9 | `allowlisted_hook_or_data` | high_res: page Live ND Shooting: ND Number |
-| `0x60217af4..0x60217b18` | 36 | 36 | `section_1_tail` | high_res: ND page rows 1 (36 B) |
+| `0x60217b24..0x60217b48` | 36 | 36 | `section_1_tail` | high_res: ND page rows 1 (36 B) |
 | `0x611b1a28..0x611b1a3c` | 20 | 9 | `allowlisted_hook_or_data` | high_res: page Live ND Shooting: ND Number |
-| `0x60217b18..0x60217b1c` | 4 | 4 | `section_1_tail` | high_res: page order (4 B) |
+| `0x60217b48..0x60217b4c` | 4 | 4 | `section_1_tail` | high_res: page order (4 B) |
 | `0x611376a8..0x611376b0` | 8 | 4 | `allowlisted_hook_or_data` | high_res: page High Res Shot: order of the rows |
-| `0x60217b1c..0x60217b20` | 4 | 4 | `section_1_tail` | high_res: ND page order (4 B) |
+| `0x60217b4c..0x60217b50` | 4 | 4 | `section_1_tail` | high_res: ND page order (4 B) |
 | `0x611376b4..0x611376bc` | 8 | 5 | `allowlisted_hook_or_data` | high_res: page Live ND Shooting: order of the rows |
-| `0x60217b20..0x60217b50` | 48 | 48 | `section_1_tail` | high_res: page keys (48 B) |
+| `0x60217b50..0x60217b80` | 48 | 48 | `section_1_tail` | high_res: page keys (48 B) |
 | `0x61133744..0x6113374c` | 8 | 4 | `allowlisted_hook_or_data` | high_res: page High Res Shot: what the right key opens |
-| `0x60217b50..0x60217b68` | 24 | 24 | `section_1_tail` | high_res: ND page keys (24 B) |
+| `0x60217b80..0x60217b98` | 24 | 24 | `section_1_tail` | high_res: ND page keys (24 B) |
 | `0x61133768..0x61133770` | 8 | 5 | `allowlisted_hook_or_data` | high_res: page Live ND Shooting: what the right key opens |
 | `0x60e8195d..0x60e81963` | 6 | 1 | `allowlisted_hook_or_data` | high_res: page High Res Shot: a row's value is shown the way Charge Time's is |
 | `0x6117df6c..0x6117df84` | 24 | 5 | `allowlisted_hook_or_data` | high_res: ND Number's picker: state |
-| `0x60217b68..0x60217b70` | 8 | 8 | `section_1_tail` | high_res: title ND Number (8 B) |
+| `0x60217b98..0x60217ba0` | 8 | 8 | `section_1_tail` | high_res: title ND Number (8 B) |
 | `0x604d95c0..0x604d95c4` | 4 | 2 | `allowlisted_hook_or_data` | high_res: setting 875: a slot of its array that stock never reads |
-| `0x60217b70..0x60217b72` | 2 | 2 | `section_1_tail` | high_res: values 875 (2 B) |
+| `0x60217ba0..0x60217ba2` | 2 | 2 | `section_1_tail` | high_res: values 875 (2 B) |
 | `0x604d18b4..0x604d18c4` | 16 | 4 | `allowlisted_hook_or_data` | high_res: setting 875: values allowed |
 | `0x604d95c4..0x604d95c8` | 4 | 2 | `allowlisted_hook_or_data` | high_res: setting 876: a slot of its array that stock never reads |
-| `0x60217b74..0x60217b77` | 3 | 3 | `section_1_tail` | high_res: values 876 (3 B) |
+| `0x60217ba4..0x60217ba7` | 3 | 3 | `section_1_tail` | high_res: values 876 (3 B) |
 | `0x604d18dc..0x604d18ec` | 16 | 4 | `allowlisted_hook_or_data` | high_res: setting 876: values allowed |
 | `0x611bb2a8..0x611bb2ac` | 4 | 2 | `allowlisted_hook_or_data` | high_res: start delay: 2 s is the value 0, the default |
 | `0x611bb2e4..0x611bb2e8` | 4 | 1 | `allowlisted_hook_or_data` | high_res: start delay: none is the value 1 |
@@ -15589,7 +15601,7 @@
 | `0x611bb35c..0x611bb360` | 4 | 1 | `allowlisted_hook_or_data` | high_res: start delay: none is the value 1 |
 | `0x6113c6a0..0x6113c6a4` | 4 | 1 | `allowlisted_hook_or_data` | high_res: start delay: none is the value 1 |
 | `0x6113c6dc..0x6113c6e0` | 4 | 2 | `allowlisted_hook_or_data` | high_res: start delay: 2 s is the value 0 |
-| `0x60217b78..0x60217b8c` | 20 | 20 | `section_1_tail` | high_res: values 759 (20 B) |
+| `0x60217ba8..0x60217bbc` | 20 | 20 | `section_1_tail` | high_res: values 759 (20 B) |
 | `0x604d2c78..0x604d2c88` | 16 | 3 | `allowlisted_hook_or_data` | high_res: setting 759: values allowed |
 | `0x6121d000..0x6121eb7c` | 7036 | 6918 | `section_6_tail` | feature_art_ux OSD GetString + sidebar + 3-slider helpers in extended Sec 6 (7036 B) |
 | `0x60d0c550..0x60d0c556` | 6 | 5 | `allowlisted_hook_or_data` | Hook global osd_string_get (0x60d0c550) -> osd_str_hook (#100) |
@@ -15836,7 +15848,7 @@
 | `0x6122a100..0x6122ac28` | 2856 | 2856 | `section_6_tail` | #119 relocated popup descriptor table (115 stock + 4 extra, 2856 B, Sec 6 ext) |
 | `0x60e89904..0x60e89908` | 4 | 3 | `allowlisted_hook_or_data` | #119 popup descriptor lookup base -> relocated table |
 | `0x60e89919..0x60e8991a` | 1 | 1 | `allowlisted_hook_or_data` | #119 popup descriptor lookup count 115 -> 119 |
-| `0x60217b8c..0x6021800a` | 1150 | 1150 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (1150 B) |
+| `0x60217bbc..0x6021803a` | 1150 | 1150 | `section_1_tail` | feature_art_ux Button Function label strings in the Section 1 extension (1150 B) |
 | `0x61227610..0x612277fc` | 492 | 492 | `section_6_tail` | feature_art_ux nf_look menu data spill in free Sec 6 ext window (492 B of 496) |
 | `0x6121f000..0x61223ef8` | 20216 | 20195 | `section_6_tail` | feature_art_ux ART submenu item/value tables in extended Sec 6 (20216 B) |
 | `0x60b8ee50..0x60b8efb8` | 360 | 347 | `section_5_tail` | feature_grain code (360 B, gr_wl=0x60b8ee69 gr_alloc=0x60b8eec8 gr_free=0x60b8ef1a gr_sel=0x60b8ef31 gr_c1=0x60b8ef5a) |
@@ -15849,7 +15861,7 @@
 | `0x60362471..0x60362478` | 7 | 7 | `allowlisted_hook_or_data` | hook work-list dispatch -> hl_wl (job+16 |= 0x80) [via section gate 0x60210880] |
 | `0x603ad6db..0x603ad6e1` | 6 | 6 | `allowlisted_hook_or_data` | hook Soft Focus weight fn -> hl_w (bloom/halation/clarity) [via section gate 0x6021089f] |
 | `0x603adcfd..0x603add06` | 9 | 9 | `allowlisted_hook_or_data` | hook Combiner 11 tail -> hl_c11 (tinted chroma spread) [via section gate 0x602108b8] |
-| `0x6021800c..0x602180a6` | 154 | 150 | `section_1_tail` | feature_pro_capture: arrows on / off, full press in Pro CapH (154 B, Sec 1 ext) |
+| `0x6021803c..0x602180d6` | 154 | 150 | `section_1_tail` | feature_pro_capture: arrows on / off, full press in Pro CapH (154 B, Sec 1 ext) |
 | `0x60298a4d..0x60298a55` | 8 | 8 | `allowlisted_hook_or_data` | feature_pro_capture: take task command search -> pc_zl_cmd (full press in Pro CapH) |
 | `0x604ceed8..0x604ceee4` | 12 | 7 | `allowlisted_hook_or_data` | feature_pro_capture: drive descriptor: 17 -> 21 rows (+ Pro CapH after H Silent, Pro CapL after L Silent) |
 | `0x604ceeec..0x604ceef8` | 12 | 7 | `allowlisted_hook_or_data` | feature_pro_capture: drive descriptor: 16 -> 20 rows (+ Pro CapH after H Silent, Pro CapL after L Silent) |
@@ -15863,7 +15875,7 @@
 | `0x61084aa8..0x61084ab4` | 12 | 9 | `allowlisted_hook_or_data` | feature_pro_capture: drive icon list 0x6108337c: 17 -> 21 icons |
 | `0x610d4e90..0x610d4e9c` | 12 | 9 | `allowlisted_hook_or_data` | feature_pro_capture: drive icon list 0x610d3920: 18 -> 22 icons |
 | `0x61049014..0x61049020` | 12 | 9 | `allowlisted_hook_or_data` | feature_pro_capture: drive icon list 0x61048160: 24 -> 28 icons |
-| `0x602180a8..0x602189e8` | 2368 | 2069 | `section_1_tail` | feature_pro_capture: drive icon lists with Pro CapL / Pro CapH (2368 B) |
+| `0x602180d8..0x60218a18` | 2368 | 2069 | `section_1_tail` | feature_pro_capture: drive icon lists with Pro CapL / Pro CapH (2368 B) |
 | `0x6044a5f4..0x6044a5fc` | 8 | 3 | `allowlisted_hook_or_data` | feature_pro_capture: silent-mode rule also in the Pro Cap drive modes |
 | `0x60453b14..0x60453b1c` | 8 | 3 | `allowlisted_hook_or_data` | feature_pro_capture: silent-mode rule also in the Pro Cap drive modes |
 | `0x604544d4..0x604544dc` | 8 | 3 | `allowlisted_hook_or_data` | feature_pro_capture: silent-mode rule also in the Pro Cap drive modes |
@@ -15872,8 +15884,8 @@
 | `0x612258b4..0x612262a8` | 2548 | 2504 | `section_6_tail` | feature_border bd_run + cr_bdc + lv_bdr_* in v2 reloc (2548 B) |
 | `0x604d95cc..0x604d95d0` | 4 | 2 | `allowlisted_hook_or_data` | #144 sid 878 (dropped Diorama II Add Effect) -> key 0xF5F1 idx 11 (Border storage) |
 | `0x604d19d0..0x604d19da` | 10 | 3 | `allowlisted_hook_or_data` | #144 validator record 550 (sid 878): list -> stock [0..10] (0x604cdf07), count 2 -> 11 |
-| `0x602189e8..0x60218af8` | 272 | 271 | `section_1_tail` | lens_corr: sign in live view (272 B) |
-| `0x60218af8..0x60218c84` | 396 | 395 | `section_1_tail` | feature_pro_capture: LV badge around the focus mark (396 B) |
+| `0x60218a18..0x60218b28` | 272 | 271 | `section_1_tail` | lens_corr: sign in live view (272 B) |
+| `0x60218b28..0x60218cb4` | 396 | 395 | `section_1_tail` | feature_pro_capture: LV badge around the focus mark (396 B) |
 | `0x60e2755c..0x60e27564` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 LV Topic 39 +260 builder -> lv_bdr_build |
 | `0x60d9a1b6..0x60d9a1bd` | 7 | 6 | `allowlisted_hook_or_data` | #144 Phase 2 LV Widget 29 updater -> lv_bdr_bind |
 | `0x60d058a0..0x60d058a8` | 8 | 8 | `allowlisted_hook_or_data` | #144 Phase 2 osd_icon_draw -> lv_bdr_draw |
@@ -16122,12 +16134,13 @@
 | `0x60cce40a..0x60cce40c` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccea25..0x60ccea27` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
 | `0x60ccec1b..0x60ccec1d` | 2 | 2 | `allowlisted_hook_or_data` | #156 Video mode: keep key_1st = S1 (half-press AF) in the Shutter Function registration |
-| `0x60218c84..0x60218ca3` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
+| `0x60218cb4..0x60218cd3` | 31 | 31 | `section_1_tail` | #156 ReleaseMovie trampoline in the Section 1 extension (31 B) |
 | `0x60789797..0x6078979c` | 5 | 5 | `allowlisted_hook_or_data` | #156 ctrlRelease msg+48 store -> ReleaseMovie trampoline |
 | `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
 | `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
-| `0x60218cc0..0x60219db4` | 4340 | 4317 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (4340 B) |
+| `0x60218ce0..0x60219dec` | 4364 | 4341 | `section_1_tail` | feature_btn_fn: Delete / SCP event wrapper + tables in the Section 1 extension (4364 B) |
 | `0x60f57978..0x60f5797c` | 4 | 3 | `allowlisted_hook_or_data` | feature_btn_fn: ca_dispatch vtable slot -> bf_dispatch |
+| `0x60cc5ddc..0x60cc5de2` | 6 | 6 | `allowlisted_hook_or_data` | feature_btn_fn: ca_get_key_state -> bf_key (Delete / SCP held) |
 | `0x6113745c..0x61137464` | 8 | 5 | `allowlisted_hook_or_data` | feature_btn_fn: Button Function rows 3 -> 6 (+ Delete 572, SCP 573, Shutter Function 789) |
 | `0x604cff90..0x604cff9a` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 572 value list -> the 11 REC / Fn values without Preview + 7 Caduceus actions + Lens Corr. + Screenshot + function 1303 + Toggle SCP |
 | `0x604cff7c..0x604cff86` | 10 | 4 | `allowlisted_hook_or_data` | feature_btn_fn: sid 573 value list -> the 11 REC / Fn values without Preview + 7 Caduceus actions + Lens Corr. + Screenshot + function 1303 + Toggle SCP |
@@ -16219,7 +16232,7 @@
 | `0x61228c00..0x61228d38` | 312 | 302 | `section_6_tail` | feature_crash_log C2 cl_first (312 B, Sec 6 ext, cl_first=0x61228c00) |
 | `0x60059aab..0x60059acd` | 34 | 34 | `allowlisted_hook_or_data` | feature_crash_log C0 hk (34 B in place over nmi_handler 0x60059aab..0x60059acd: btst 0x1,(0xa272e474); replaces 2 debug prints) |
 | `0x60210480..0x60210768` | 744 | 732 | `section_1_tail` | feature_panapring Sec 1 SSC hooks in Sec 1 tail (744 B) |
-| `0x60219db4..0x60219e72` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60219df5) |
+| `0x60219dec..0x60219eaa` | 190 | 184 | `section_1_tail` | feature_panapring AE Av override code (190 B, pana_get_av=0x60219e2d) |
 | `0x601f3e68..0x601f3e70` | 8 | 8 | `allowlisted_hook_or_data` | feature_panapring: Clear panapring magic/valid on lens info init |
 | `0x601f5b93..0x601f5b99` | 6 | 6 | `allowlisted_hook_or_data` | feature_panapring: Decode Panasonic aperture-ring 2-byte SSC field |
 | `0x601fc320..0x601fc327` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Set aperture-ring sub-field request bit in SSC cmd |
@@ -16230,13 +16243,13 @@
 | `0x601fc7fc..0x601fc803` | 7 | 7 | `allowlisted_hook_or_data` | feature_panapring: Validate extended SSC RX length (cmd Z) |
 | `0x60435af0..0x60435af7` | 7 | 6 | `allowlisted_hook_or_data` | feature_panapring: Override prop_get(0x80ca) with Panasonic ring Av |
 | `0x60210768..0x602107b0` | 72 | 70 | `section_1_tail` | lens_corr: live view and photo hooks (72 B) |
-| `0x60219e74..0x60219e8f` | 27 | 27 | `section_1_tail` | lens_corr: button action |
+| `0x60219eac..0x60219ec7` | 27 | 27 | `section_1_tail` | lens_corr: button action |
 | `0x601f8b21..0x601f8b26` | 5 | 4 | `allowlisted_hook_or_data` | lens_corr: 0x601f8b21 -> lc_live |
 | `0x603f802a..0x603f802f` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f802a -> lc_dist |
 | `0x603f809b..0x603f80a0` | 5 | 5 | `allowlisted_hook_or_data` | lens_corr: 0x603f809b -> lc_ca |
 | `0x60f34f3c..0x60f34f40` | 4 | 3 | `allowlisted_hook_or_data` | lens_corr: button action 28 -> lc_btn |
-| `0x60219e90..0x60219e9c` | 12 | 12 | `section_1_tail` | lens_corr: text |
-| `0x60219e9c..0x60219ebc` | 32 | 32 | `section_1_tail` | lens_corr: text |
+| `0x60219ec8..0x60219ed4` | 12 | 12 | `section_1_tail` | lens_corr: text |
+| `0x60219ed4..0x60219ef4` | 32 | 32 | `section_1_tail` | lens_corr: text |
 | `0x6119d3b0..0x6119d3bc` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option |
 | `0x611a9fe8..0x611a9ff4` | 12 | 6 | `allowlisted_hook_or_data` | lens_corr: menu option (second tree) |
 | `0x611b86fc..0x611b8708` | 12 | 7 | `allowlisted_hook_or_data` | lens_corr: help title |
@@ -16252,36 +16265,36 @@
 | `0x61228400..0x61228522` | 290 | 278 | `section_6_tail` | screenshot: .sh_glue (290 B) |
 | `0x61228522..0x61228811` | 751 | 723 | `section_6_tail` | screenshot: .sh_draw (751 B) |
 | `0x61228811..0x61228ac3` | 690 | 680 | `section_6_tail` | screenshot: .sh_layers (690 B) |
-| `0x60219ebc..0x6021a0e9` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
+| `0x60219ef4..0x6021a121` | 557 | 552 | `section_1_tail` | screenshot: .sh_sign_show (557 B) |
 | `0x61228d40..0x61228f4f` | 527 | 502 | `section_6_tail` | screenshot: .sh_shoot (527 B) |
-| `0x61229e10..0x61229ff8` | 488 | 466 | `section_6_tail` | screenshot: .sh_make_file (488 B) |
-| `0x6021a0e9..0x6021a290` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
+| `0x61229e10..0x61229ff8` | 488 | 465 | `section_6_tail` | screenshot: .sh_make_file (488 B) |
+| `0x6021a121..0x6021a2c8` | 423 | 413 | `section_1_tail` | screenshot: .sh_shot_key (423 B) |
 | `0x61224d80..0x61224ef7` | 375 | 360 | `section_6_tail` | screenshot: .sh_copy_all (375 B) |
 | `0x61228ac4..0x61228bc8` | 260 | 260 | `section_6_tail` | screenshot: .rodata (260 B) |
-| `0x6021a290..0x6021a38f` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
-| `0x6021a38f..0x6021a48a` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
-| `0x6021a48a..0x6021a56c` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
-| `0x6021a56c..0x6021a5f5` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
-| `0x6021a5f5..0x6021a677` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
+| `0x6021a2c8..0x6021a3c7` | 255 | 253 | `section_1_tail` | screenshot: .sh_put_row (255 B) |
+| `0x6021a3c7..0x6021a4c2` | 251 | 250 | `section_1_tail` | screenshot: .sh_head (251 B) |
+| `0x6021a4c2..0x6021a5a4` | 226 | 211 | `section_1_tail` | screenshot: .sh_lines_in (226 B) |
+| `0x6021a5a4..0x6021a62d` | 137 | 134 | `section_1_tail` | screenshot: .sh_sign_word (137 B) |
+| `0x6021a62d..0x6021a6af` | 130 | 125 | `section_1_tail` | screenshot: .sh_sign_hide (130 B) |
 | `0x61228f4f..0x61228fcb` | 124 | 120 | `section_6_tail` | screenshot: .sh_number (124 B) |
-| `0x6021a677..0x6021a6f1` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
-| `0x6021a6f1..0x6021a768` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
-| `0x6021a768..0x6021a7de` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
-| `0x6021a7de..0x6021a841` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
-| `0x6021a841..0x6021a8a0` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
-| `0x6021a8a0..0x6021a8e3` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
-| `0x6021a8e3..0x6021a923` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
-| `0x6021a923..0x6021a961` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
+| `0x6021a6af..0x6021a729` | 122 | 120 | `section_1_tail` | screenshot: .sh_save (122 B) |
+| `0x6021a729..0x6021a7a0` | 119 | 115 | `section_1_tail` | screenshot: .sh_sign_strip (119 B) |
+| `0x6021a7a0..0x6021a816` | 118 | 116 | `section_1_tail` | screenshot: .sh_shot_task (118 B) |
+| `0x6021a816..0x6021a879` | 99 | 97 | `section_1_tail` | screenshot: .sh_sign_do (99 B) |
+| `0x6021a879..0x6021a8d8` | 95 | 95 | `section_1_tail` | screenshot: .sh_block_ok (95 B) |
+| `0x6021a8d8..0x6021a91b` | 67 | 67 | `section_1_tail` | screenshot: .sh_put (67 B) |
+| `0x6021a91b..0x6021a95b` | 64 | 64 | `section_1_tail` | screenshot: .sh_exists (64 B) |
+| `0x6021a95b..0x6021a999` | 62 | 62 | `section_1_tail` | screenshot: .sh_send (62 B) |
 | `0x61228bc8..0x61228bff` | 55 | 52 | `section_6_tail` | screenshot: .sh_stop (55 B) |
 | `0x61228fcb..0x61228ffd` | 50 | 49 | `section_6_tail` | screenshot: .sh_path_of (50 B) |
-| `0x6021a961..0x6021a989` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
-| `0x6021a989..0x6021a9ac` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
-| `0x6021a9ac..0x6021a9c9` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
-| `0x6021a9c9..0x6021a9e1` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
-| `0x6021a9e1..0x6021a9f4` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
+| `0x6021a999..0x6021a9c1` | 40 | 37 | `section_1_tail` | screenshot: .sh_shown (40 B) |
+| `0x6021a9c1..0x6021a9e4` | 35 | 34 | `section_1_tail` | screenshot: .sh_chunk (35 B) |
+| `0x6021a9e4..0x6021aa01` | 29 | 26 | `section_1_tail` | screenshot: .sh_put32 (29 B) |
+| `0x6021aa01..0x6021aa19` | 24 | 21 | `section_1_tail` | screenshot: .sh_chunk_end (24 B) |
+| `0x6021aa19..0x6021aa2c` | 19 | 16 | `section_1_tail` | screenshot: .sh_out_start (19 B) |
 | `0x602d70b4..0x602d70bb` | 7 | 7 | `allowlisted_hook_or_data` | screenshot: key events: a press of a Screenshot button [via section gate 0x602109eb] |
-| `0x6021a9f4..0x6021aa00` | 12 | 12 | `section_1_tail` | screenshot: text |
-| `0x6021aa00..0x6021aa20` | 32 | 32 | `section_1_tail` | screenshot: text |
+| `0x6021aa2c..0x6021aa38` | 12 | 12 | `section_1_tail` | screenshot: text |
+| `0x6021aa38..0x6021aa58` | 32 | 32 | `section_1_tail` | screenshot: text |
 | `0x6119d44c..0x6119d458` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option |
 | `0x611aa084..0x611aa090` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: menu option (second tree) |
 | `0x611b8780..0x611b878c` | 12 | 7 | `allowlisted_hook_or_data` | screenshot: help title |
@@ -16339,20 +16352,20 @@
 | `0x61147910..0x61147918` | 8 | 1 | `allowlisted_hook_or_data` | small_target: screen table 0x61147900: Small |
 | `0x610455cc..0x610455d0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
 | `0x61046adc..0x61046ae0` | 4 | 2 | `allowlisted_hook_or_data` | small_target: area icon of the AF target screen |
-| `0x6021aa20..0x6021dc5c` | 12860 | 12860 | `section_1_tail` | small_target: icon and boxes (12860 B) |
-| `0x6021dc5c..0x6021dc8c` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
-| `0x6021dc8c..0x6021dd1c` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
-| `0x6021dd1c..0x6021ded5` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
-| `0x60d0c4ff..0x60d0c505` | 6 | 5 | `allowlisted_hook_or_data` | small_target: 0x60d0c4ff -> st_bitmap |
+| `0x6021aa58..0x6021dc94` | 12860 | 12860 | `section_1_tail` | small_target: icon and boxes (12860 B) |
+| `0x6021dc94..0x6021dcc4` | 48 | 48 | `section_1_tail` | small_target: box pictures to replace |
+| `0x6021dcc4..0x6021dd54` | 144 | 144 | `section_1_tail` | small_target: rows of squares of each grid |
+| `0x6021dd54..0x6021df0d` | 441 | 440 | `section_1_tail` | small_target: code (441 B) |
+| `0x60d0c4ff..0x60d0c505` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60d0c4ff -> st_bitmap |
 | `0x60dbe7f0..0x60dbe7f6` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbe7f0 -> st_box_a |
 | `0x60dbfa15..0x60dbfa1b` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfa15 -> st_box_b |
 | `0x60dbfd22..0x60dbfd28` | 6 | 6 | `allowlisted_hook_or_data` | small_target: 0x60dbfd22 -> st_box_c |
 | `0x60d4400e..0x60d44015` | 7 | 3 | `allowlisted_hook_or_data` | small_target: 0x60d4400e -> st_grid |
-| `0x6021ded8..0x6021def1` | 25 | 25 | `section_1_tail` | menu_a2: row name (25 B) |
-| `0x6021def4..0x6021df39` | 69 | 69 | `section_1_tail` | menu_a2: row help (69 B) |
-| `0x6021df3c..0x6021df4d` | 17 | 17 | `section_1_tail` | menu_a2: Release Priority name (17 B) |
-| `0x6021df50..0x6021df99` | 73 | 73 | `section_1_tail` | menu_a2: Release Priority help (73 B) |
-| `0x6021df9c..0x6021dfb4` | 24 | 23 | `section_1_tail` | menu_a2: page list (24 B) |
+| `0x6021df10..0x6021df29` | 25 | 25 | `section_1_tail` | menu_a2: row name (25 B) |
+| `0x6021df2c..0x6021df71` | 69 | 69 | `section_1_tail` | menu_a2: row help (69 B) |
+| `0x6021df74..0x6021df85` | 17 | 17 | `section_1_tail` | menu_a2: Release Priority name (17 B) |
+| `0x6021df88..0x6021dfd1` | 73 | 73 | `section_1_tail` | menu_a2: Release Priority help (73 B) |
+| `0x6021dfd4..0x6021dfec` | 24 | 23 | `section_1_tail` | menu_a2: page list (24 B) |
 | `0x61137968..0x61137970` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Custom Menu tab: A1, A2, B, .. |
 | `0x6112ee04..0x6112ee1c` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: the tab opens page 5072 instead of 3333 |
 | `0x6112ef24..0x6112ef3c` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: the tab opens page 5072 instead of 3333 |
@@ -16362,17 +16375,17 @@
 | `0x6115fe5a..0x6115fe5c` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
 | `0x61145fd2..0x61145fd4` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
 | `0x611635b2..0x611635b4` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: page A: title A1. AF/MF |
-| `0x6021dfb4..0x6021dfbc` | 8 | 8 | `section_1_tail` | menu_a2: page A2 opens with its column mode |
+| `0x6021dfec..0x6021dff4` | 8 | 8 | `section_1_tail` | menu_a2: page A2 opens with its column mode |
 | `0x61134158..0x61134160` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: case of page A2 |
-| `0x6021dfbc..0x6021dfec` | 48 | 47 | `section_1_tail` | menu_a2: page -> column mode (48 B) |
+| `0x6021dff4..0x6021e024` | 48 | 47 | `section_1_tail` | menu_a2: page -> column mode (48 B) |
 | `0x60e08b5f..0x60e08b63` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> column mode: table with A2 |
 | `0x60e08b73..0x60e08b74` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> column mode: 12 entries |
-| `0x6021dfec..0x6021e034` | 72 | 71 | `section_1_tail` | menu_a2: page -> icons (72 B) |
+| `0x6021e024..0x6021e06c` | 72 | 71 | `section_1_tail` | menu_a2: page -> icons (72 B) |
 | `0x60e08d34..0x60e08d38` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons: table with A2 |
 | `0x60e08d7e..0x60e08d82` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons: table with A2 |
 | `0x60e08d6d..0x60e08d6e` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons: 12 entries |
 | `0x60e08d93..0x60e08d94` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons: 12 entries |
-| `0x6021e034..0x6021e0ac` | 120 | 119 | `section_1_tail` | menu_a2: page -> icons (2) (120 B) |
+| `0x6021e06c..0x6021e0e4` | 120 | 119 | `section_1_tail` | menu_a2: page -> icons (2) (120 B) |
 | `0x60dee6c4..0x60dee6c8` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): table with A2 |
 | `0x60dee8dd..0x60dee8e1` | 4 | 4 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): table with A2 |
 | `0x60dee6f4..0x60dee6f5` | 1 | 1 | `allowlisted_hook_or_data` | menu_a2: page -> icons (2): 15 entries |
@@ -16389,32 +16402,32 @@
 | `0x60ff962c..0x60ff9630` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 2, icon 1 |
 | `0x60ff8e5c..0x60ff8e60` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 1, icon 1 |
 | `0x60ff8f24..0x60ff8f28` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: icon strip, place 2, icon 1 |
-| `0x6021e0ac..0x6021e1a8` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
+| `0x6021e0e4..0x6021e1e0` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
 | `0x61145fe0..0x61145ff0` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: page A2: rows |
-| `0x6021e1a8..0x6021e2a4` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
+| `0x6021e1e0..0x6021e2dc` | 252 | 252 | `section_1_tail` | menu_a2: row records (252 B) |
 | `0x611635c0..0x611635d0` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: page A2: rows |
-| `0x6021e2a4..0x6021e2bc` | 24 | 24 | `section_1_tail` | menu_a2: value lists (24 B) |
-| `0x6021e2bc..0x6021e334` | 120 | 120 | `section_1_tail` | menu_a2: row -> screen (120 B) |
-| `0x6021e334..0x6021e344` | 16 | 16 | `section_1_tail` | menu_a2: row list (16 B) |
-| `0x6021e344..0x6021e34c` | 8 | 8 | `section_1_tail` | menu_a2: column (8 B) |
+| `0x6021e2dc..0x6021e2f4` | 24 | 24 | `section_1_tail` | menu_a2: value lists (24 B) |
+| `0x6021e2f4..0x6021e36c` | 120 | 120 | `section_1_tail` | menu_a2: row -> screen (120 B) |
+| `0x6021e36c..0x6021e37c` | 16 | 16 | `section_1_tail` | menu_a2: row list (16 B) |
+| `0x6021e37c..0x6021e384` | 8 | 8 | `section_1_tail` | menu_a2: column (8 B) |
 | `0x61137aa0..0x61137aa8` | 8 | 4 | `allowlisted_hook_or_data` | menu_a2: column mode 105: the rows of page A2 |
 | `0x6113247c..0x611324a0` | 36 | 17 | `allowlisted_hook_or_data` | menu_a2: 2CNL kind 36 (its rows move to kind 35) -> kind 88 |
-| `0x6021e34c..0x6021e358` | 12 | 12 | `section_1_tail` | menu_a2: Bulb/Time rows (12 B) |
+| `0x6021e384..0x6021e390` | 12 | 12 | `section_1_tail` | menu_a2: Bulb/Time rows (12 B) |
 | `0x61137a18..0x61137a20` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: Bulb/Time Focusing |
-| `0x6021e358..0x6021e3dc` | 132 | 132 | `section_1_tail` | menu_a2: Bulb/Time value lists (132 B) |
+| `0x6021e390..0x6021e414` | 132 | 132 | `section_1_tail` | menu_a2: Bulb/Time value lists (132 B) |
 | `0x61133424..0x6113342c` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: value list |
-| `0x6021e3dc..0x6021e4fc` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
+| `0x6021e414..0x6021e534` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
 | `0x61146058..0x61146068` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: rows |
-| `0x6021e4fc..0x6021e61c` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
+| `0x6021e534..0x6021e654` | 288 | 288 | `section_1_tail` | menu_a2: Bulb/Time records (288 B) |
 | `0x61163638..0x61163648` | 16 | 5 | `allowlisted_hook_or_data` | menu_a2: Bulb/Time page: rows |
-| `0x6021e61c..0x6021e634` | 24 | 24 | `section_1_tail` | menu_a2: AF modes (24 B) |
-| `0x6021e634..0x6021e7b4` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
+| `0x6021e654..0x6021e66c` | 24 | 24 | `section_1_tail` | menu_a2: AF modes (24 B) |
+| `0x6021e66c..0x6021e7ec` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
 | `0x604cf0f0..0x604cf102` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 25: takes AF mode 9, Preset MF |
 | `0x604cf104..0x604cf116` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 290: takes AF mode 9, Preset MF |
 | `0x604cf118..0x604cf12a` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 291: takes AF mode 9, Preset MF |
 | `0x604cf5a0..0x604cf5b2` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 537: takes AF mode 9, Preset MF |
 | `0x604cf5b4..0x604cf5c6` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 540: takes AF mode 9, Preset MF |
-| `0x6021e7b4..0x6021e934` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
+| `0x6021e7ec..0x6021e96c` | 384 | 384 | `section_1_tail` | menu_a2: AF mode parts (384 B) |
 | `0x604cfb04..0x604cfb16` | 18 | 7 | `allowlisted_hook_or_data` | menu_a2: setting 1641: takes AF mode 9, Preset MF |
 | `0x61157e08..0x61157e14` | 12 | 1 | `allowlisted_hook_or_data` | menu_a2: Preset MF: picture of MF |
 | `0x6114b68e..0x6114b690` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
@@ -16425,18 +16438,18 @@
 | `0x6115b686..0x6115b688` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6115b9fe..0x6115ba00` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
 | `0x6115ba46..0x6115ba48` | 2 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture |
-| `0x6021e934..0x6021e9a4` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures (112 B) |
+| `0x6021e96c..0x6021e9dc` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures (112 B) |
 | `0x6104906c..0x61049074` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x61077704..0x6107770c` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x6107edd8..0x6107ede0` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
 | `0x610d5150..0x610d5158` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view (list with six pictures) |
-| `0x6021e9a4..0x6021ea14` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures of the control panel (112 B) |
+| `0x6021e9dc..0x6021ea4c` | 112 | 100 | `section_1_tail` | menu_a2: AF mode pictures of the control panel (112 B) |
 | `0x6108b268..0x6108b270` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in the control panel (list with six pictures) |
 | `0x60df692a..0x60df692d` | 3 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: help line without a picture this body lacks |
 | `0x610456a8..0x610456ac` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view |
 | `0x61046a20..0x61046a24` | 4 | 2 | `allowlisted_hook_or_data` | menu_a2: Preset MF: own picture in live view |
 | `0x61137218..0x61137222` | 10 | 1 | `allowlisted_hook_or_data` | menu_a2: drive page: 14 rows |
-| `0x6021ea14..0x6021eaa4` | 144 | 144 | `section_1_tail` | menu_a2: limiter rows (144 B) |
+| `0x6021ea4c..0x6021eadc` | 144 | 144 | `section_1_tail` | menu_a2: limiter rows (144 B) |
 | `0x61132458..0x6113247c` | 36 | 6 | `allowlisted_hook_or_data` | menu_a2: drive page: lists |
 | `0x6117f9dc..0x6117f9f4` | 24 | 1 | `allowlisted_hook_or_data` | menu_a2: drive page: item key 26 (its drawer shows the numbers) |
 | `0x611a58e4..0x611a58ec` | 8 | 1 | `allowlisted_hook_or_data` | menu_a2: Pre-shutter Frames H: item key 26 |
@@ -16447,50 +16460,50 @@
 | `0x60e80965..0x60e80967` | 2 | 1 | `allowlisted_hook_or_data` | menu_a2: a row of the other modes draws its plain value (2) |
 | `0x6117d3b4..0x6117d3cc` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: number screen (8, 440): the viewer of (8, 44), which draws the number |
 | `0x6117d3cc..0x6117d3e4` | 24 | 2 | `allowlisted_hook_or_data` | menu_a2: number screen (8, 441): the viewer of (8, 45), which draws the number |
-| `0x6021eaa4..0x6021eaa8` | 4 | 4 | `section_1_tail` | menu_a2: 8.7 fps (4 B) |
-| `0x6021eaa8..0x6021eaac` | 4 | 4 | `section_1_tail` | menu_a2: 6.3 fps (4 B) |
+| `0x6021eadc..0x6021eae0` | 4 | 4 | `section_1_tail` | menu_a2: 8.7 fps (4 B) |
+| `0x6021eae0..0x6021eae4` | 4 | 4 | `section_1_tail` | menu_a2: 6.3 fps (4 B) |
 | `0x611a47c0..0x611a47d8` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: item key 26: all rows, title of key 22 |
 | `0x6119f834..0x6119f858` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 429: the drive mode's name |
-| `0x6021eaac..0x6021eaf4` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
+| `0x6021eae4..0x6021eb2c` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
 | `0x6119f87c..0x6119f8a0` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
 | `0x6119f8c4..0x6119f8e8` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 769: the drive mode's name |
-| `0x6021eaf4..0x6021eb84` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
+| `0x6021eb2c..0x6021ebbc` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
 | `0x6119f90c..0x6119f930` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
-| `0x6021eb84..0x6021ebfc` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
+| `0x6021ebbc..0x6021ec34` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
 | `0x6119f954..0x6119f978` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1159: the drive mode's name, fps list |
-| `0x6021ebfc..0x6021ec5c` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
+| `0x6021ec34..0x6021ec94` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
 | `0x6119f9c0..0x6119f9e4` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1160: the drive mode's name, fps list |
 | `0x611b1458..0x611b1470` | 24 | 7 | `allowlisted_hook_or_data` | menu_a2: item key 26: all rows, title of key 22 |
 | `0x611ac46c..0x611ac490` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 429: the drive mode's name |
-| `0x6021ec5c..0x6021eca4` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
-| `0x611ac4b4..0x611ac4d8` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
+| `0x6021ec94..0x6021ecdc` | 72 | 72 | `section_1_tail` | menu_a2: fps list 430 (72 B) |
+| `0x611ac4b4..0x611ac4d8` | 36 | 9 | `allowlisted_hook_or_data` | menu_a2: row 430: the drive mode's name, fps list |
 | `0x611ac4fc..0x611ac520` | 36 | 2 | `allowlisted_hook_or_data` | menu_a2: row 769: the drive mode's name |
-| `0x6021eca4..0x6021ed34` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
+| `0x6021ecdc..0x6021ed6c` | 144 | 144 | `section_1_tail` | menu_a2: fps list 768 (144 B) |
 | `0x611ac544..0x611ac568` | 36 | 10 | `allowlisted_hook_or_data` | menu_a2: row 768: the drive mode's name, fps list |
-| `0x6021ed34..0x6021edac` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
+| `0x6021ed6c..0x6021ede4` | 120 | 120 | `section_1_tail` | menu_a2: fps list 1159 (120 B) |
 | `0x611ac58c..0x611ac5b0` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1159: the drive mode's name, fps list |
-| `0x6021edac..0x6021ee0c` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
+| `0x6021ede4..0x6021ee44` | 96 | 96 | `section_1_tail` | menu_a2: fps list 1160 (96 B) |
 | `0x611ac5f8..0x611ac61c` | 36 | 12 | `allowlisted_hook_or_data` | menu_a2: row 1160: the drive mode's name, fps list |
-| `0x6021ee0c..0x6021ee20` | 20 | 20 | `section_1_tail` | menu_a2: values 1159 (20 B) |
+| `0x6021ee44..0x6021ee58` | 20 | 20 | `section_1_tail` | menu_a2: values 1159 (20 B) |
 | `0x604d3f74..0x604d3f84` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: setting 1159: values allowed |
-| `0x6021ee20..0x6021ee30` | 16 | 16 | `section_1_tail` | menu_a2: values 1160 (16 B) |
+| `0x6021ee58..0x6021ee68` | 16 | 16 | `section_1_tail` | menu_a2: values 1160 (16 B) |
 | `0x604d3f88..0x604d3f98` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: setting 1160: values allowed |
-| `0x6021ee30..0x6021ee3c` | 12 | 12 | `section_1_tail` | menu_a2: values 430 (12 B) |
+| `0x6021ee68..0x6021ee74` | 12 | 12 | `section_1_tail` | menu_a2: values 430 (12 B) |
 | `0x604d0ce8..0x604d0cf8` | 16 | 3 | `allowlisted_hook_or_data` | menu_a2: setting 430: values allowed |
-| `0x6021ee3c..0x6021ee54` | 24 | 24 | `section_1_tail` | menu_a2: values 768 (24 B) |
+| `0x6021ee74..0x6021ee8c` | 24 | 24 | `section_1_tail` | menu_a2: values 768 (24 B) |
 | `0x604d0cfc..0x604d0d0c` | 16 | 3 | `allowlisted_hook_or_data` | menu_a2: setting 768: values allowed |
-| `0x6021ee54..0x6021ee58` | 4 | 4 | `section_1_tail` | menu_a2: Release Priority rows (4 B) |
+| `0x6021ee8c..0x6021ee90` | 4 | 4 | `section_1_tail` | menu_a2: Release Priority rows (4 B) |
 | `0x61137230..0x6113723a` | 10 | 4 | `allowlisted_hook_or_data` | menu_a2: Release Priority: rows |
-| `0x6021ee58..0x6021ee70` | 24 | 24 | `section_1_tail` | menu_a2: Release Priority lists (24 B) |
+| `0x6021ee90..0x6021eea8` | 24 | 24 | `section_1_tail` | menu_a2: Release Priority lists (24 B) |
 | `0x611324a0..0x611324c4` | 36 | 9 | `allowlisted_hook_or_data` | menu_a2: Release Priority: lists |
-| `0x6021ee70..0x6021ee78` | 8 | 8 | `section_1_tail` | menu_a2: Release Priority title (8 B) |
-| `0x6021ee78..0x6021eec0` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
+| `0x6021eea8..0x6021eeb0` | 8 | 8 | `section_1_tail` | menu_a2: Release Priority title (8 B) |
+| `0x6021eeb0..0x6021eef8` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
 | `0x611a4790..0x611a47a8` | 24 | 8 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
-| `0x6021eec0..0x6021ef08` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
+| `0x6021eef8..0x6021ef40` | 72 | 72 | `section_1_tail` | menu_a2: Release Priority records (72 B) |
 | `0x611b1428..0x611b1440` | 24 | 8 | `allowlisted_hook_or_data` | menu_a2: Release Priority: item key 24 |
 | `0x611b267c..0x611b2688` | 12 | 4 | `allowlisted_hook_or_data` | menu_a2: item key 24: no routine of its own, so its rows draw their values |
 | `0x60ad1d40..0x60ad1d4c` | 12 | 5 | `allowlisted_hook_or_data` | menu_a2: Release Priority is grey when setting 80 is |
-| `0x6021ef08..0x6021ef14` | 12 | 12 | `section_1_tail` | menu_a2: page I rows (12 B) |
+| `0x6021ef40..0x6021ef4c` | 12 | 12 | `section_1_tail` | menu_a2: page I rows (12 B) |
 | `0x61137a40..0x61137a48` | 8 | 5 | `allowlisted_hook_or_data` | menu_a2: page I: Lens Info Settings |
 | `0x61135ea0..0x61135eb0` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: distance editor, column 183: no transition table (the word names the row list) |
 | `0x61135eb0..0x61135ec0` | 16 | 4 | `allowlisted_hook_or_data` | menu_a2: distance editor, column 184: no transition table (the word names the row list) |

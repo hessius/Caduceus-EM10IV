@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T19:18:48.038Z
+**Date:** 2026-12-29T20:04:39.028Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,8 +8,8 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: 6eaf20f2444f9732a5133d44a9057ce585bcf6a2c46bc494dfdc4d8357604ed0
-- Build 2 SHA256SUMS hash: 6eaf20f2444f9732a5133d44a9057ce585bcf6a2c46bc494dfdc4d8357604ed0
+- Build 1 SHA256SUMS hash: 941a8e75b90c3f4dec522bc12698eef1e1703b596aa9cb63927c81336a3f6f91
+- Build 2 SHA256SUMS hash: 941a8e75b90c3f4dec522bc12698eef1e1703b596aa9cb63927c81336a3f6f91
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
@@ -22,7 +22,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testMovieS2Af, testMovieS2Tolerant, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testMysetMenu, testMysetKeepBtn, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testBootLook, testFilmSims, testArtFilter, testSec1Probe, testFlows: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T19:22:48.521Z
+**Date:** 2026-12-29T20:09:07.469Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -110,8 +110,6 @@ Generating canonical LOOKS.BIN fixtures...
 - Shutter Function row: PASS (P and Video, own sessions; title 2515; 0 -> 1, MENU cancels, 1 -> 0) (emulator-only)
 - Off = stock trace; MF / Peaking run: PASS (P, S, movie standby)
 - movie standby: 106 / 84 / 3474 stay stock, the other 8 run the REC action: PASS
-- KNOWN FAULT: One Touch WB on delete: the action runs, its screen does not open (it does on REC)
-- KNOWN FAULT: One Touch WB on scp: the action runs, its screen does not open (it does on REC)
 - 10 values x Delete / SCP = the REC trace on stock; a stored 106 = stock trace: PASS
   border action ART: [[10,0,"0051"],[0,0,"0051"],[10,0,"0051"]], saved 0a, LV tag 0000
   log action movie: start 1 -> 2,1
@@ -281,8 +279,8 @@ sec1 probe: PASS (emulator-only)
 
 ## Whole uses of the camera: MySets, power-off, movies, load order (verify_flows_emu)
   [PASS] power: aspect, button function and the saved MySet are there after switching off and on
-  [PASS] myset_button: three presses: on, off, on; button functions unchanged; a photo afterwards
   [PASS] myset_menu: save C1, change the aspect, recall: Yes brings it back, No changes nothing
+  [PASS] myset_button: three presses: on, off, on; button functions unchanged; a photo afterwards
   [PASS] audit: every patched byte is loaded; 19 branches into a later section, 18 gated, 1 reviewed
   [PASS] movie: REC in P and in Video makes a file each; photo, playback and menu; no memory or cache fault
 - **Flows: MySet saved and recalled by menu and button, settings kept over a power-off, REC makes movies, no memory, cache or load-order fault PASS** (emulator-only)
@@ -291,7 +289,7 @@ sec1 probe: PASS (emulator-only)
 <!-- group testEntrypointMatrix: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T19:22:48.521Z
+**Date:** 2026-12-29T20:09:07.471Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -358,7 +356,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testLayout51: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T19:22:48.521Z
+**Date:** 2026-12-29T20:09:07.469Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -401,45 +399,45 @@ Generating canonical LOOKS.BIN fixtures...
   release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 636 edits pass both audits
   release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 703 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 704 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 934 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 935 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.3 defaults + lens_corr + screenshot: 704 edits pass both audits
+  release audit: PASS v2 v0.5.3 defaults + lens_corr + screenshot: 705 edits pass both audits
   release audit: PASS v2 v0.5.3 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 765 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 766 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + small_target + pro_capture, without lens_corr: 727 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + small_target + pro_capture, without lens_corr: 728 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + small_target + pro_capture, without lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + small_target + pro_capture + menu_a2: 1162 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + small_target + pro_capture + menu_a2: 1163 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + small_target + pro_capture + menu_a2: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + scp_button: 724 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + scp_button: 725 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + scp_button: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button: 1183 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button: 1184 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + pro_capture + menu_a2 + high_res: 1038 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + pro_capture + menu_a2 + high_res: 1040 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + pro_capture + menu_a2 + high_res: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button + high_res: 1348 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button + high_res: 1350 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button + high_res: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 648 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 649 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + usb_charge_log + trace: 649 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log + trace: 650 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_charge_log + trace: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + usb_live: 649 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_live: 650 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_live: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 653 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 654 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + usb_charge_on (B only): 655 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_on (B only): 656 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_charge_on (B only): 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_on (A+B): 660 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_on (A+B): 661 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_on (A+B): 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + battery_pct: 648 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + battery_pct: 649 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + battery_pct: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + usb A+B + trace + battery_pct_raw: 955 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + usb A+B + trace + battery_pct_raw: 956 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + usb A+B + trace + battery_pct_raw: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + battery_pct_raw: 649 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + battery_pct_raw: 650 edits pass both audits
   release audit: PASS v2 v0.5.2 defaults + battery_pct_raw: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.3: every option of the release build: 1376 edits pass both audits
+  release audit: PASS v2 v0.5.3: every option of the release build: 1378 edits pass both audits
   release audit: PASS v2 v0.5.3: every option of the release build: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
@@ -469,7 +467,7 @@ Generating canonical LOOKS.BIN fixtures...
 <!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLvBloom, testLookLists, testLensCorr, testScreenshot, testSmallTarget, testProCapture, testScpButton, testHighRes: exit 0 -->
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-29T19:22:48.521Z
+**Date:** 2026-12-29T20:09:07.469Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -586,8 +584,8 @@ verify_look_hms_emu: PASS
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
   [PASS] values: every button keeps all its stock choices, plus the new one before Off
-  [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
   [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
+  [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press
@@ -667,6 +665,7 @@ verify_look_hms_emu: PASS
   [PASS] menu_nd: Live ND Shooting: grey outside S and M, On opens its page with ND Number (ND2, ND4, ND8), one of the two is On at a time
   [PASS] evf: the same in the viewfinder
   [PASS] stock_paths: 26 hooks leave the stock result with High Res off
+  [PASS] onetouch: One Touch WB held: no burst with Live ND or High Res on, and a burst again after it
   [PASS] sequence: High Res sequence only with High Res Shot On, its drive modes and Bracketing Off; stock property otherwise
   [PASS] notices: start delay, frames and merge drawn in both buffers and cleared; attribute taken off at the 8th frame
   [PASS] merge: 9492 merged pixels equal to the reference (first, middle, last strip); with light evened out within 0.57 of it
