@@ -1,5 +1,23 @@
 # Release notes — Caduceus for the OM-D E-M10 Mark IV
 
+## v0.5.3 — High Res Shot, Live ND, Pro Capture, look tones, charging while on
+
+> **Status:** everything marked `camera-tested` was seen on v0.5.3-test2 and test3 on 2026-12-29 (`port/docs/v0.5.3_test2.md`).
+> Full notes: `port/docs/v0.5.3_release_notes.md`.
+
+### New (`camera-tested` unless said otherwise)
+- **Highlights, Midtones and Shadows in a look are applied.** Looks that use them look different from v0.5.2.
+- **Look tiles** are back in the ART and Video quick menus. New starter look **Aerochrome**.
+- **High Res Shot** (80 MP raw, tripod) and **Live ND Shooting** (S and M only), by jbierling.
+- **Pro Capture**, **AF area Small**, **Preset MF** and **Custom Menu A2**, by jbierling.
+- **SCP button Off**, **Toggle SCP** on more buttons, **Screenshot** faster and also on Delete and SCP, by jbierling.
+- **Charging while on** (experimental): off until `EM10MOD/USBLIVE.ON` and `EM10MOD/USBCHG.ON` are on the card. Wall adapter only.
+
+### Known limits
+- One Touch WB does not work on Delete or SCP (use REC), and with Live ND or High Res Shot on it takes that series instead. Planned for 0.5.4.
+- macOS shows the 80 MP files garbled; OM Workspace opens them.
+- Screenshots are saved in the card root. ART and Video have no Super Control Panel.
+
 ## v0.5.2 — Assignable Delete and SCP buttons, button actions, MySets, Screenshot
 
 > **Status:** features were camera-tested on test builds up to 2026-12-28 (`port/docs/v0.5.2_camera_checklist.md`).
