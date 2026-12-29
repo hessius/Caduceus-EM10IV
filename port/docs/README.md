@@ -36,6 +36,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [pro_capture.md](pro_capture.md) | Pro Capture drive modes (`--pro-capture`); Custom Menu A2, Preset MF, Drive Mode Customization (`--menu-a2`) |
 | [scp_button.md](scp_button.md) | SCP button: a real Off, Toggle SCP on L-Fn and the arrow buttons, Screenshot on Delete / SCP (`--scp-button`) |
 | [high_res.md](high_res.md) | High Res Shot, 80 MP raw files, and Live ND Shooting, ND2 / ND4 / ND8 (`--high-res`) |
+| [v0.5.4_high_res_guard.md](v0.5.4_high_res_guard.md) | High Res: second shot during saving, the guard, what it does not cover, camera steps |
 | [v0.5.1_plan.md](v0.5.1_plan.md) | Handoff plan for the next point release |
 | [hybrid_shutter_research.md](hybrid_shutter_research.md), [clean_hdmi_em10iv_plan.md](clean_hdmi_em10iv_plan.md) | Open Tier 1 research notes (#123, #126) |
 | `test_logs/` | Generated regression/audit logs + the hardware log |

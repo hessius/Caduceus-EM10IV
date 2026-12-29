@@ -559,6 +559,35 @@ hr_cl:                                  /* "recording done", a sequence with the
     call  E140_cmbrel, [d2, d3, a2, a3], 36
     jmp   E140_clback
 
+    .global hr_pb
+hr_pb:                                  /* "end of paint black", its first read of the shooting state (frame of `call shstate,[d2],20`): d0 = 1, a3 = the sequence.
+                                           The picture is taken, but the High Res attribute is still set and there is no combined-shot controller: stock would
+                                           start the combine through 0. The attribute is taken off here, so the sequence ends as a normal one
+                                           (port/docs/v0.5.4_high_res_guard.md) */
+    call  E140_shstate, [d2], 20
+    mov   d0, d2
+    and   0x10000004, d0                /* stock's own test: the sequence ends now */
+    beq   1f
+    mov   (716, a3), d0
+    cmp   0, d0
+    bne   1f
+    mov   (HR_SEQATT), d0
+    btst  16384, d0
+    beq   1f
+    and   -16385, d0
+    mov   d0, (HR_SEQATT)
+1:
+    mov   d2, d0
+    ret   [d2], 20
+
+    .global hr_rl
+hr_rl:                                  /* a sequence is broken off (power off during the burst): its controller let go, a0; nothing to do when there is none */
+    cmp   0, a0
+    bne   1f
+    ret   [d2, a2], 12
+1:
+    jmp   E140_ctlrel
+
 /* ---- settings ---- */
     .global hr_sv
 hr_sv:                                  /* UI settings model, +0 (value write): a0 the model, d0 the setting, d1 the kind of write, a1 the value. High Res Shot On switches

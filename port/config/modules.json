@@ -1143,6 +1143,8 @@
         "0x602b38a1",
         "0x602ac937",
         "0x6093b750",
+        "0x60929a84",
+        "0x60955a99",
         "0x6092e1f1", "0x60dde9b0", "0x60df2bef", "0x6076b2ff"
       ],
       "description": "High Res Shot and Live ND Shooting, two rows of Shooting Menu 1 (build option --high-res, docs/high_res.md): the camera's own 8-frame sensor-shift burst, merged on the camera into an 80 MP raw file, or 2, 4 or 8 frames averaged into a 20 MP one (ND2, ND4, ND8). Code and tables in the Section 1 extension."
