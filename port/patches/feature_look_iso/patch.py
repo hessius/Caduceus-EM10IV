@@ -19,8 +19,8 @@ STOCK_SV_LIST = struct.pack("<24h", 0, 1280, 1536, 1621, 1706, 1792, 1877, 1962,
 
 
 def shared_text(wb_src: str) -> str:
-    """li_set / li_note / li_state / li_pget: look_wb.s from lw_set up to its data, with the ISO differences."""
-    text = wb_src[wb_src.index("\nlw_set:\n") + 1:wb_src.index("    .balign 4\nlw_data:")]
+    """li_set / li_note / li_state / li_pget: look_wb.s from lw_set up to its display side, with the ISO differences."""
+    text = wb_src[wb_src.index("\nlw_set:\n") + 1:wb_src.index("/* ---- display side ---- */")]   # not the GUI part
     for old, new in (("or    0x40,d0", "or    0x80,d0"), ("btst  0x40,d2", "btst  0x80,d2"),
                      ("movbu (11,a0),d0", "movbu (15,a0),d0"), ("cmp   10,d0", "cmp   24,d0")):
         if text.count(old) != 1:
