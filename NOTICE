@@ -11,12 +11,18 @@ development) and verified against SHA-256 before building.
 Upstream Credits & Acknowledgments:
 - cakelesscoder/caduceus-ep7 (Apache-2.0):
   Upstream Caduceus architecture, Control Panel, and LOOKS.BIN v3/v4 format.
+  Pro Capture drive modes and the full-press fix for the camera's own sequence, Custom Menu
+  page A2, Release Priority and Drive Mode Customization (patches/pro_capture, menu_a2, rls_page, af_limiter and
+  drive_menu by piratenpanda), adapted for E140 in feature_pro_capture and feature_menu_a2.
+  High Res Shot (patches/high_res: sensor-shift burst, merge on the camera's CPUs, notices, ND modes), adapted for E140 in
+  feature_high_res.
 - flatpanda/om-emu (own licence):
   MN10300 emulator and test harness.
 - emudojo/caduceus (Apache-2.0):
   E-M1 II Color Creator integration and multi-target architecture.
 - androidfanman/caduceus-om3 (Apache-2.0):
-  MN10300 tooling, section-tails-only safety methodology, gapprobe,
+  MN10300 tooling, the Aerochrome look recipe (webapp/scripts/films.py),
+  section-tails-only safety methodology, gapprobe,
   opt-in DEBUG.TXT -> CADLOG.TXT logging, and the fast colour-grain method
   (Grainy Film's texture blended in development, Combiner 1 with colour
   chroma gains; firmware/src/xblock.s and research/NOTES.md).

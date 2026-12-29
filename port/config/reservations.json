@@ -3,7 +3,8 @@
   "button_values": {
     "0x7C01": "Border", "0x7C02": "Log", "0x7C03": "Next Look", "0x7C04": "Prev Look", "0x7C05": "IR Swap",
     "0x7C06": "Save MySet 1", "0x7C07": "Save MySet 2", "0x7C08": "Save MySet 3", "0x7C09": "Save MySet 4",
-    "0x7C0A": "Toggle SCP", "0x7C0B": "retired: Refresh look (v0.5.2 test builds), do not reuse", "0x7C0C": "Self-test", "0x7C0D": "Next MySet"
+    "0x7C0A": "Toggle SCP", "0x7C0B": "retired: Refresh look (v0.5.2 test builds), do not reuse", "0x7C0C": "Self-test", "0x7C0D": "Next MySet",
+    "0x7C0E": "SCP button: Off (feature_scp_button)"
   },
   "button_text_ids": {"first": "0x7FD0", "end": "0x7FF0"},
   "f5f1_indexes": {
@@ -12,16 +13,20 @@
     "12": {"use": "Per-look Noise Filter", "sid": 879},
     "13": {"use": "IR swap", "sid": 880},
     "15": {"use": "Log button: the look before Log (feature_btn_fn, LOOK_PREV_IDX)", "sid": null},
-    "16": {"use": "Live ND number, reserved for PR 173", "sid": 876},
-    "17": {"use": "Live ND on / off, reserved for PR 173 (its v0.9.0 has it at 15, which is taken)", "sid": 875}
+    "16": {"use": "Live ND number (feature_high_res)", "sid": 876},
+    "17": {"use": "Live ND on / off (feature_high_res)", "sid": 875}
   },
   "ram": [
     {"at": "0xA2682CC8", "bytes": 16, "use": "feature_panapring state"},
     {"at": "0xA2682CD8", "bytes": 1, "use": "feature_lens_corr switch"},
     {"at": "0xA2682CDC", "bytes": 4, "use": "feature_screenshot state pointer"},
-    {"at": "0xA27948F3", "bytes": 1, "use": "High Res Shot mode, reserved for PR 173"},
-    {"at": "0xA27948F4", "bytes": 4, "use": "High Res Shot block pointer, reserved for PR 173"},
-    {"at": "0xA27948F8", "bytes": 2, "use": "Pro Capture live view width, reserved for PR 173"},
-    {"at": "0xA27948FC", "bytes": 1, "use": "Pro Capture arrows, reserved for PR 173"}
+    {"at": "0xA2682CE0", "bytes": 6, "use": "feature_trace"},
+    {"at": "0xA2682CE6", "bytes": 2, "use": "feature_usb_live"},
+    {"at": "0xA2682CE8", "bytes": 4, "use": "feature_usb_charge_log / feature_usb_charge_on: block pointer"},
+    {"at": "0xA2682CEC", "bytes": 20, "use": "feature_battery_pct"},
+    {"at": "0xA27948F3", "bytes": 1, "use": "feature_high_res: ND number of the burst"},
+    {"at": "0xA27948F4", "bytes": 4, "use": "feature_high_res: block pointer"},
+    {"at": "0xA27948F8", "bytes": 2, "use": "feature_pro_capture: live view width"},
+    {"at": "0xA27948FC", "bytes": 1, "use": "feature_pro_capture: arrows"}
   ]
 }

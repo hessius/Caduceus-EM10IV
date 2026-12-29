@@ -127,6 +127,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Needs layout v2 and `feature_movie_still_fx` (the build refuses `--border` with `--no-movie-still-fx`). Code/data 2404 B at `0x612258a8` (v2 reloc window `0x61225000..0x61227000`).
 - Setting: sid 878 -> prop `0xF5F1` idx 11 (`0x6250cc1e`), validator record 550 `0x604d19cc` -> stock list `0x604cdf07` [0..10]; 0 = Off, 10..6 = White +1..+5, 1..5 = Black -1..-5. Menu: Picture Mode -> ART -> Border, plus the last row of the ART quick-menu sidebar. That sidebar has a row for every ART image menu option (table, icon ids, sprite map at `0x61224000..0x61224a60`: `art_sidebar_rows.md`).
 - JPEG pass: `bd_run` / `cr_bdc`, called from `hlc_sf_final` after the still-job gate: paints only job types `0x0000` and `0x1000`, only buffers with fmt `0x0302`, 4-byte aligned phys, even pitch (R2); lock budget `BD_BUDGET` 6000 pairs (R3). Bit-exact vs `port/scripts/border_model.py` (including 5184 x 3888).
+- OSD command list: 1024 commands per redraw, `0x60bae290` drops the rest silently. An RLE bitmap (`fmt` 10/14 without a device bitmap) costs one line command per colour run; a filled rectangle (canvas+72 -> table +92, `0x60d0d460`: d0 x, d1 y, stack w, h, colour) costs one (`emulator-only`).
 - Live-view preview: hooks (all Sec 6, no gate) `0x60e2755c` `lv_bdr_build` (Topic 39 +260 builder, 8 B stub), `0x60d9a1b6` `lv_bdr_bind` (Widget 29 updater, call to `gui_set_icon`), `0x60d058a0` `lv_bdr_draw` (`osd_icon_draw`, after `osd_icon_hook`; `a1` is untouched on the stock path). Tag cached at `P+250` (u16; `feature_art_ux` uses `P+40..248`). Stock displayed grids keep working.
 - Everything does nothing (stock behaviour) with Border Off, Color Creator (pm 9), no LOOKS.BIN, movie.
 - Camera: `camera-tested` in v0.5.0 (`test_logs/phase4_hardware.md` §35 to §41).
@@ -137,6 +138,11 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Used: Sec 1 tail `0x60210768..0x602107b0`; button function 285 / action 28 (unused stock TFT_BACKLIGHT); value lists rewritten from `0x604cd5c4` (to `0x604cd666`, longer with `feature_screenshot`; room to `0x604cd714`).
 - Button action switch: table `0x60f34ed0` (action 1..89, index action-1), dispatch `0x60f25a24` (55 x `{value, action, 69}`), permission records `0x60f2c380` (79 x 24 B).
 
+## AF area Small (`feature_small_target`, `--small-target`; works on the camera in 0.5.2J, `camera-tested` as a whole; addresses from disassembly, detail in `small_target_af.md`)
+- AF area sid 163 (0 all, 1 single, 2 small, 3 group), validator record `0x604cf500`; small flag sid 1557 = property `0x9a41`, read by the AF driver at `0x60692df6` into `0xa2785dcb`.
+- Size of the focus area (640 x 480 units): window `0x60662698` (47 x 33, small 34 x 34 at `0x606627a5`/`a7`), evaluation window `0x60685cf3` (46 x 30, small 34 x 34 at `0x60685cff`; 72 x 72 with lenses that report no data).
+- Box pictures: tables `0x611c5580` and `0x611c58c8` (rows `{class, entries, count}`, entry `{kind, picture}`, kind `0x15` = one target). `osd_bitmap_get` `0x60d0c4ff` is hooked by this module, `0x60d0c509` by `feature_aspect_pano`, which needs d0 and d1 = the picture id.
+
 ## Screenshot button (`feature_screenshot`, `--screenshot`; `camera-tested` in a local test build: menu, live view, photo and burst afterwards; detail in `screenshot.md`)
 - Display unit: latched layer addresses (`0x9c000438..`) lack the top bit on the camera (`camera-tested`: `5f02e000` = `0xdf02e000`); om-emu gives the full address.
 - Key filter hook `0x602d70b4` (Sec 2, gated). Key codes: AEL/AFL `0x1208` = sid 47, magnifier `0x1209` = 49, movie button `0x120a` = 48, L-Fn `0x2202` = 56. Button function 3265 (stock name, no action).
@@ -145,3 +151,17 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Sec 6 ext used: `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00`, about 1 KB of the Section 1 extension. State: RAM `0xa2aea600` (80 B), ready byte `0xa2682cd9`; not in the image.
 
 - Toggle SCP in ART: opens AND closes the menu on test16 (`camera-tested`, 2026-12-26); failed on test15 with the same Toggle SCP code; cause unexplained, see `v0.5.2_scp_art_close.md`.
+
+## High Res Shot (`feature_high_res`, `--high-res`; `emulator-only`, detail in `high_res.md`)
+- Sids: 775 High Res Shot (0 / 1), 759 its start delay in ms, 758 the stock High Res drive flag (stays 0), 87 = 12 / 13 marks our drive rows (values 36 / 37). Sid 875 = Live ND Shooting (0 / 1, `0xF5F1` idx 17). Property `0xF0C1` = High Res sequence.
+- Sid 876 (dropped Add Effect, `0xF5F1` idx 16) = ND Number: 0 ND8, 2, 4; picker state `0x18a`, popup `0x79`. Sid 760 = Charge Time, ms between the frames: the burst waits it (stock, `0x602B53E6`, `0x602BB9A1`). Sid 759: 0 is 2 s, 1 is none, else ms. Values a setting takes: `{sid, 0x80, list, 0, bytes, 2}` at `0x604D2C78` (759). Page High Res Shot: rows `0x611A4D7C` / `0x611B1A14`, order `0x611376A8`, keys `0x61133744`, value column code `0x60E8194C`.
+- Up / down of a picker is swapped for the settings in the list `0x61137DB4` (147 x u16).
+- Setting rules (which values are grey, what a forced setting becomes): groups `{sid, 0xC80, rules, n, 0, 0}` from `0x60467058`, 186 x 20 B; rule `{conditions, n, map, n}`, condition `{u16 sid, u16 value, 0}`, first match counts (`0x602C2769`); what is looked at again after a write of a setting: `0x60468288`, 139 x `{sid, 0, list, n}`. UI value write `0x607F37E0`: a0 model, d0 sid, d1 kind (0 = set), a1 value.
+- Grey menu rows: `0x60AD0C48`, 604 x `{sid, byte list, n}`; functions `0x60ACF8AC` (172), entered with `calls` (they make their own frame), 1 = grey. Tab titles of the Custom Menu: `0x6115FE54`, count at `0x60E08187`.
+- Flash allowed = sid 1482 (property `0x83A1`), flash there = `0xC0F1`; both 1 = the take fires it (`0x602B36CD`). 1482 reads 0 in every silent drive mode in the emulator, but the user reports a flash working with High Res on the camera (`high_res.md`).
+- Menu labels `{u32 value, u16 kind, u16 string, u32 text}`: kind 5 with string 1123 = own text; the picker copies such a text unchecked into 33 characters. Popup records `0x611BD50C` are copied by `feature_art_ux`: hand it new ones in `helpers["popup_extra"]`.
+- Image processor: average of two 12-bit frames `0x60360237` (request, callback). Burst: end test `0x602B01BA`, wait for the sensor `0x602B0113`, sensor position `0x6011596A`.
+- Property lookup `0x6005d922`: override table `0xA2707A88` (8 B an entry, index id >> 4: id, count, pointer), flag `0xA26FFA84`, stock table `0xA26FFA88`. Property writes (`0x6005eadd`) go through the same pointer.
+- Drive list visibility: entry `{value, sid a, sid b}` in `0x61139F90` (20 x 12 B) and `0x60251F0C`; with a = 0 it is shown while sid b is not 0.
+- GUI layers: buffer descriptors at `0x62469150` + 8 x layer (two each); layer 2 is 800 x 600, rows of 896 B.
+- Raw frames of the 8-frame burst: group `0x4F00`, blocks 0..7 of pool 0. Merge output at bus `0xC8000000` lies in blocks 12..16 of that pool (free during the job on the E-P7; not checked on this camera).

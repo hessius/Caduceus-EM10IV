@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-28T06:52:31.065Z
+**Date:** 2026-12-26T17:18:19.053Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,14 +8,14 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: c8ae22304759e75cda9a1166f333d87c2870647999edd9f4ec382fee0935b7a2
-- Build 2 SHA256SUMS hash: c8ae22304759e75cda9a1166f333d87c2870647999edd9f4ec382fee0935b7a2
+- Build 1 SHA256SUMS hash: 92a9799fcc99253756ab8635b563387431d74f81cac7cbc8a12b6cb54b1a0a32
+- Build 2 SHA256SUMS hash: 92a9799fcc99253756ab8635b563387431d74f81cac7cbc8a12b6cb54b1a0a32
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 75 targets (PASS)
-- clr aN instructions: 0 (PASS across 75 targets)
-- OE re-parse & checksum: PASS across 75 targets
+- Inter-section gap bytes: 0 across all 76 targets (PASS)
+- clr aN instructions: 0 (PASS across 76 targets)
+- OE re-parse & checksum: PASS across 76 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
 
@@ -419,6 +419,8 @@ RESULT pass 00000015 fail 00000000
   release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 928 edits pass both audits
   release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 648 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
   release audit: PASS legacy crash_log: 331 edits pass both audits
   release audit: PASS legacy movie_rate: refused as a fit error (release says so)
   release audit: PASS negative: unregistered site refused
@@ -491,9 +493,9 @@ verify_mix_scale_emu: PASS
 
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
-  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] values: every button keeps all its stock choices, plus the new one before Off
   [PASS] live: valid lens data becomes "no change" and stays valid, so live view is not blanked; on = the same as the stock firmware
+  [PASS] photos: on = the same as the stock firmware; off = no distortion or fringe data, sharpness data and the shot record untouched
   [PASS] memory: the byte is 0 after the start and the stock firmware leaves it alone (photo, information screens, menu, playback)
   [PASS] sign_tag: sign and border preview together and apart; no sign in movie mode (0x0 0xb087 0xb082 0xb002 0xb087 0x0)
   [PASS] buttons: accepted by all 9 button settings; movie button, magnifier, right and down flip it once per press

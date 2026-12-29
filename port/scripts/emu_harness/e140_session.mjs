@@ -7,17 +7,50 @@
  * wait(9) during boot (analysis/guess). Boot code run inside openSession still sees the gates closed.
  */
 import assert from 'node:assert/strict';
-import { openSession as omOpenSession } from '../../../refs/om-emu/emu/host/session.mjs';
+import { pathToFileURL } from 'node:url';
+import { omEmu } from './om_emu.mjs';
 
-export * from '../../../refs/om-emu/emu/host/session.mjs';
+const omSession = await import(pathToFileURL(omEmu('emu/host/session.mjs')).href);
+const omOpenSession = omSession.openSession;
+
+export const {
+  PRESS_MS,
+  HOLD_MS,
+  SETTLE_MS,
+  DIAL_MAX,
+  READ_MAX,
+  HITS_PER_STEP,
+  STACK_WORDS,
+  DUMP_MAX,
+  OSD_FAIL_BODIES,
+  TokenError,
+  SessionRefused,
+  validateLang,
+  CPU2_CHOICES,
+  CAMAPP_CHOICES,
+  PLAY_NATIVE_CHOICES,
+  validateCpu2,
+  validateCamapp,
+  validatePlayNative,
+  splitScript,
+  CALL_FILE_KEYS,
+  EXIF_FIELDS,
+  parseToken,
+  callFileRequest,
+  WAIT_SLICE_MS,
+  stepInputs,
+  expectFails,
+  exifFields,
+} = omSession;
 
 export const READY_HI = 0xa272e471;
+export const READY_WORD = 0xa272e470;
 
 export async function openSession(opts) {
   const s = await omOpenSession(opts);
   if (opts.model === 'E140') {
-    const r = s.step(`write:0x${READY_HI.toString(16)}=01`);
-    assert.equal(r.ok, true, `mark section 9 READY: ${r.error}`);
+    const r = s.step(`write:0x${READY_WORD.toString(16)}=ff01`);
+    assert.equal(r.ok, true, `mark sections 1..9 READY: ${r.error}`);
   }
   return s;
 }

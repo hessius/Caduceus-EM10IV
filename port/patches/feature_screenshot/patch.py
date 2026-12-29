@@ -28,6 +28,7 @@ WINDOWS = ((0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x61
 # fixed place: STP, a 4 B pad of the main .bss (cleared at every start) below the lens context buffer, behind
 # feature_lens_corr's switch. (A state at the fixed 0xa2aea600 is the suspect of the camera fail, docs/v0.5.2_screenshot_s1.md.)
 STP, STATE_LEN = 0xA2682CDC, 0x94          # 0x5C: + base (address of the block used), 2026-12-24; 0x94: + the sign, crcs
+FIXED_RAM_RANGES = [(STP, STP + 4)]
 # The sign's code (sections .sh_sign*) goes to the Section 1 extension only: nothing new in the Sec 6 windows.
 OWN_ROOM = (".sh_sign",)
 
@@ -153,7 +154,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError(f"feature_screenshot: row {row:#x} is not stock")
         patch(row, stock, struct.pack("<IHHI", FUNC, 5, 0, where[text]), why)
     if "feature_lens_corr" not in helpers["selected_modules"]:      # otherwise that module makes the lists, with ours in them
-        helpers["load_module"]("feature_lens_corr").value_lists(at, patch, [LIST_ENTRY], helpers["selected_modules"])
+        scp = [helpers["load_module"]("feature_btn_fn").SCP_LIST_ENTRY] if "feature_scp_button" in helpers["selected_modules"] else []
+        helpers["load_module"]("feature_lens_corr").value_lists(at, patch, [*scp, LIST_ENTRY], helpers["selected_modules"])
 
     return {"name": "feature_screenshot", "edits": edits, "allowlisted_sites": allow,
             "symbols": {"shot_state_ptr": hex(STP), "shot_key": hex(sym["_shot_key"]), "shot_task": hex(sym["_shot_task"])}}

@@ -139,11 +139,17 @@ STARTER_LOOKS = [
          sat=[-3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -3],
          tone=dict(blacks=-5, whites=4, highlights=7, midtones=-2, shadows=-5),
          matrix=[-20, -14, -16, -14, -14, -20], curve="standard", grain=2),
-    dict(name="Infrared", hue=[6, 4, 0, -4, -6, -2, 4, 8, 6, 2, 4, 6],
-         light=[-2, -2, -1, 0, 1, 0, -1, -2, -2, -2, -2, -2],
-         sat=[2, 3, 3, 2, 1, 0, 1, 2, 3, 3, 3, 2],
-         tone=dict(blacks=-4, whites=4, highlights=6, midtones=0, shadows=-4),
-         matrix=[40, 10, -8, -4, -20, -8], curve="pop", grain=1),
+    # Kodak Aerochrome III (colour infrared), ported from androidfanman/caduceus-om3 (Apache-2.0),
+    # webapp/scripts/films.py "Aerochrome". The matrix is that film's Colour Mix with its R-G channel
+    # swap applied first, in 1/128 units; it needs firmware built with --mix-scale. Not carried over:
+    # its WB shift (A-B -7, set it on the camera), RGB curves (approximated by the "pop" curve) and
+    # split balance.
+    dict(name="Aerochrome", hue=[0, 5, 5, -5, -4, 0, 4, -2, 0, 5, 5, 4],
+         light=[4, 5, 5, 5, 5, -5, -5, -5, 0, 4, 5, 4],
+         sat=[-5, 5, 5, 5, 5, 5, -3, -3, -2, 5, 4, -5],
+         tone=dict(blacks=4, whites=-7, highlights=0, midtones=1, shadows=2),
+         matrix=[124, -44, 116, 12, -8, 56], curve="pop", grain=0,
+         split=dict(sh_color=2, sh=1, hl_color=3, hl=2)),
     dict(name="Cyanotype", hue=[-2, -1, 0, 1, 2, 1, -1, -2, -3, -2, -2, -2],
          light=[2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2],
          sat=[-4, -4, -3, -3, -3, -3, -3, -3, -4, -4, -4, -4],

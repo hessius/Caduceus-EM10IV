@@ -29,6 +29,13 @@ CC_TRIM_AT = 0x61227800
 CC_REC = 0x61227BC0
 CC_TRIM_END = 0x61227C00
 SEC9_AT = 0x6143A1F0
+# Stock tone control (Highlight/Midtone/Shadow -7..7), used by look_hms.s; first bytes checked before linking.
+TONE_KNOTS = 0x6035DB2E       # (a0 = s16[5] block, a1 = s16[8] knots), call [],16
+TONE_BEND = 0x6035DDEF        # (a0 = 256 x u16 LUT, a1 = knots, d0 = flag), call [d2,d3,a2,a3],16
+TONE_FNS_STOCK = {
+    TONE_KNOTS: "f060850718f8c00cf2d0f264f89304f8600218",
+    TONE_BEND: "fafe90fef89320431c4714fcdd82ac4e60",
+}
 SEC9_LIMIT = 0x6143A7E0
 
 
@@ -116,6 +123,27 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_CC_LOOKUP": hex(SEC3_CC_AT),
     }
 
+    # --look-hms (marker module): per-look Highlights/Midtones/Shadows, port/docs/look_hms.md. The helper goes to the
+    # Section 1 extension: copied before the stage's Sec 2 hook site can run, and the Sec 6 window is nearly full.
+    hms_blob = None
+    if "feature_look_hms" in helpers.get("selected_modules", ()):
+        reloc1 = helpers.get("reloc1")
+        if reloc1 is None:
+            raise RuntimeError("feature_look_hms: needs feature_sec1_ext and layout v2")
+        for addr, stock_hex in TONE_FNS_STOCK.items():
+            off = addr - int(cfg["stock"]["main_base"], 16)
+            if main_dec[off:off + len(stock_hex) // 2].hex() != stock_hex:
+                raise RuntimeError(f"feature_look_hms: stock tone code at {addr:#x} differs")
+        hms_src = (here / "look_hms.s").read_text()
+        hms_syms = {"E140_TONE_KNOTS": TONE_KNOTS, "E140_TONE_BEND": TONE_BEND}
+        sized, _ = assemble_asm(hms_src, SEC1_AT, hms_syms, audit=False)
+        hms_at = reloc1.allocate("feature_look_hms", len(sized))
+        hms_blob, hms_out = assemble_asm(hms_src, hms_at, hms_syms, audit=True)
+        if len(hms_blob) != len(sized) or hms_out["hms_tone"] != hms_at:
+            raise RuntimeError("feature_look_hms: size or entry changed at the allocated base")
+        core_syms["E140_HMS_TONE"] = hex(hms_at)
+    core_syms["ENABLE_LOOK_HMS"] = int(hms_blob is not None)
+
     core_src = (here / "core.s").read_text()
     # #51 v2 layout: the core moves to the allocator's Sec 6 extension window and its five Sec 2 hooks go
     # through section gates (port/scripts/section_gate.py). Not with feature_base_curve: its Sec 2 tail
@@ -144,6 +172,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     edits = []
     allow = []
     symbols = {k: hex(v) for k, v in core_out.items()}
+
+    if hms_blob is not None:
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{hms_at:08x}",
+            "expect": "ff" * len(hms_blob),
+            "new": hms_blob.hex(),
+            "why": f"feature_look_hms hms_tone in Sec 1 ext ({len(hms_blob)} B): look Highlights/Midtones/Shadows "
+                   f"through the stock tone bend",
+        })
 
     entry_cc_out = None
     cc_blob = b""
@@ -314,6 +352,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "E140_LBL_B_NEXT": hk_lb["next"],
         }
         lbl_src = (here / "art_labels.s").read_text()
+        if "feature_art_ux" in helpers.get("selected_modules", ()):   # osd_icon_hook draws the look tiles
+            lbl_src = ".set ICON_TILES, 1\n" + lbl_src
         lbl_blob, lbl_out = _assemble_blob(
             assemble_asm, lbl_src, SEC9_AT, lbl_syms, "art_tables"
         )

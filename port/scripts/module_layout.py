@@ -206,6 +206,24 @@ def check_hook_ownership(claims: dict[str, list[tuple[int, int]]]) -> None:
             claimed.append((lo, hi, mname))
 
 
+def check_fixed_ram(claims: dict[str, list[tuple[int, int]]]) -> None:
+    """Fail closed when two selected modules claim overlapping fixed RAM bytes (comparing 29-bit physical aliases)."""
+    claimed: list[tuple[int, int, int, int, str]] = []
+    for mname, spans in claims.items():
+        for lo, hi in spans:
+            if hi <= lo:
+                raise LayoutError(f"fixed RAM range invalid in {mname}: {lo:#x}..{hi:#x}")
+            plo = lo & 0x1FFFFFFF
+            phi = plo + (hi - lo)
+            for oplo, ophi, olo, ohi, oname in claimed:
+                if plo < ophi and oplo < phi:
+                    raise LayoutError(
+                        f"fixed RAM collision: {mname} claims {lo:#x}..{hi:#x}, "
+                        f"overlapping {oname} {olo:#x}..{ohi:#x}"
+                    )
+            claimed.append((plo, phi, lo, hi, mname))
+
+
 def validate_descriptors(descriptors: dict) -> None:
     for name, desc in descriptors.items():
         for dep in desc.get("depends_on", []):
@@ -301,6 +319,20 @@ def _selftest() -> None:
     else:
         raise AssertionError("duplicate hook ownership must be rejected")
     check_hook_ownership({"m1": [(0x603BD31A, 0x603BD321)], "m2": [(0x603BD321, 0x603BD325)]})  # adjacent: ok
+
+    # Fixed RAM ownership: exact, partial, and cached/uncached alias overlaps must be refused; adjacent is ok.
+    for bad_ram in (
+        {"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0xA2682CE0, 0xA2682CE4)]},
+        {"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0x62682CE4, 0x62682CE8)]},  # cached vs uncached alias
+    ):
+        try:
+            check_fixed_ram(bad_ram)
+        except LayoutError:
+            pass
+        else:
+            raise AssertionError(f"overlapping fixed RAM must be rejected: {bad_ram}")
+    check_fixed_ram({"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0xA2682CE8, 0xA2682CEC)]})  # disjoint: ok
+    check_fixed_ram({"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0xA2682CE6, 0xA2682CEA)]})  # adjacent: ok
 
     # Relocation placement (#51): sequential, aligned, fail-closed at the window end.
     r = SectionTailAllocator(0x61225000, 0x61227000, align=4)

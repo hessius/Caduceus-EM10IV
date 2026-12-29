@@ -1,0 +1,149 @@
+--- a/emu/src/fw/strict-allow.mjs
++++ b/emu/src/fw/strict-allow.mjs
+@@ -49,4 +49,7 @@
+   E142: [
+     { kind: 'image-store', at: [0x50cf0bcd, 0x50cf0bcf], why: 'table setter 0x50cf0bbe: word d1 of the table at word +4 of row d0 of 0x61fc1644 (preload row 2\'s copy); a stock row points into 0x61111c84.. (section 6 by caduceus-ep7\'s table)' },
+   ],
++  E140: [
++    { kind: 'image-store', at: [0x50cec52b, 0x50cec52d], why: 'table setter 0x50cec51c: word d1 of the table at word +4 of row d0; stock rows point into section 6 (0x610f901c..)' },
++  ],
+ };
+--- a/emu/src/fw/sections.mjs
++++ b/emu/src/fw/sections.mjs
+@@ -5,6 +5,7 @@
+ // change both, as caduceus-om3 raises section 6's end word (their report), so the values are read here from the image
+ // in use at the places the fact pins, never from src/fw/ports.mjs; the image must still have the pinned forms there.
+ import { headCopies, sectionEnds, cached, SECTION_ROW, FLASH_VIEW, BASE_PAGE_OFFSET } from './facts.mjs';
++import { MODEL_INFO } from './model.mjs';
+ 
+ const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+ const h8 = (v) => '0x' + (v >>> 0).toString(16).padStart(8, '0');
+@@ -29,22 +30,50 @@
+ // lab does not read. Throws for a build whose head copies the fact does not read (head null), or where img no longer has the fact's forms: the switch, its count, the case immediates at
+ // the fact's words, the head's copies at the fact's sites; or a section not copied in place, or sections out of order.
+ export function bootLoads(img, base, f) {
+-  if (f.head === null) throw new Error(`bootLoads: the build's reset head copies are not read (fact sections.head null: the flash-copy family's loader, src/fw/facts.mjs sectionLoader), so what its boot loads is not known`);
+   const words = sectionEnds(img, base, f.switch, 'bootLoads');
+   if (words.length !== f.ends.length || words.some((w, i) => w !== f.ends[i])) {
+     throw new Error(`bootLoads: the end switch ${h8(f.switch)} gives the end words ${words.map(h8).join(' ')}, the build's are ${f.ends.map(h8).join(' ')}`);
+   }
+   const at = (a) => a - base;
++  const flashCopy = f.head === null;
+   const sections = words.map((word, i) => {
+     const row = at(f.table) + SECTION_ROW * i, start = u32(img, row), src = u32(img, row + 4), end = u32(img, at(word));
+-    const file = src - FLASH_VIEW - BASE_PAGE_OFFSET;
+-    if (start !== base + file) throw new Error(`bootLoads: section ${i + 1} (table row ${h8(f.table + SECTION_ROW * i)}) copies block offset ${h8(file)} to ${h8(start)}, not in place (${h8(base + file)})`);
++    if (!flashCopy) {
++      const file = src - FLASH_VIEW - BASE_PAGE_OFFSET;
++      if (start !== base + file) throw new Error(`bootLoads: section ${i + 1} (table row ${h8(f.table + SECTION_ROW * i)}) copies block offset ${h8(file)} to ${h8(start)}, not in place (${h8(base + file)})`);
++    } else if (start < base || start > base + img.length) {
++      throw new Error(`bootLoads: section ${i + 1} (table row ${h8(f.table + SECTION_ROW * i)}) start ${h8(start)} outside ${h8(base)}..${h8(base + img.length)}`);
++    }
+     if (end < start || end > base + img.length) throw new Error(`bootLoads: section ${i + 1}'s end word ${h8(word)} holds ${h8(end)}, outside ${h8(start)}..${h8(base + img.length)}`);
+     return { n: i + 1, start, end, word, src };
+   });
+   for (let i = 1; i < sections.length; i++) {
+     if (sections[i].start <= sections[i - 1].start) throw new Error(`bootLoads: section ${i + 1} starts at ${h8(sections[i].start)}, not after section ${i}'s ${h8(sections[i - 1].start)}`);
+   }
++  if (flashCopy) {
++    // Flash-copy family (e.g. E140): [base, sections[0].start) is resident from reset; load_section copies [s.start, s.end)
++    // for sections 1..N. Exclude the two stock data regions outside section_end on E140 (0x6023f800..0x6028b804 and
++    // 0x6143ca00..0x6143d4dc) from the poisoned gaps so stock table edits there are not falsely poisoned, while every
++    // 0xFF inter-section gap [s.end, next) is poisoned and fetch-guarded.
++    const rawEnd = Math.min(base + img.length, base + (MODEL_INFO?.rom_len ?? img.length));
++    const head = [{ at: base, start: base, end: sections[0].start }];
++    const stockKeep = sections[0]?.start === 0x600d7800
++      ? [[0x6023f800, 0x6028b804], [0x6143ca00, 0x6143d4dc]]
++      : [];
++    const subtract = (lo, hi) => {
++      let pieces = lo < hi ? [[lo, hi]] : [];
++      for (const [kLo, kHi] of stockKeep) {
++        pieces = pieces.flatMap(([a, b]) => [[a, Math.min(b, kLo)], [Math.max(a, kHi), b]]).filter(([a, b]) => a < b);
++      }
++      return pieces;
++    };
++    const gaps = [];
++    for (const s of sections) {
++      const next = sections[s.n]?.start ?? rawEnd;
++      for (const [lo, hi] of subtract(s.end, next)) gaps.push({ lo, hi, n: s.n, end: s.end, word: s.word });
++    }
++    return { count: sections.length, copied: f.copied, sections, head, ends: [], gaps, unshown: [], flashCopy: true };
++  }
+   const hc = headCopies(img);
+   const sites = hc.copies.map((c) => c.at);
+   if (sites.length !== f.head.length || sites.some((s, i) => s !== f.head[i])) {
+--- a/emu/src/lab/patchaudit.mjs
++++ b/emu/src/lab/patchaudit.mjs
+@@ -43,9 +43,10 @@
+ export function loadedRanges(env) {
+   const mode = env.loaded ?? 'auto';
+   if (!['on', 'off', 'auto'].includes(mode)) throw new ValueError(`loaded ${mode}: on, off or auto`);
+-  const f = sectionsFact(), known = f !== null && f.head !== null;
+-  if (mode === 'off' || (mode === 'auto' && (!env.patch || !known))) return null;
+-  if (!known) throw new ValueError(`--loaded on: ${f === null ? 'this build holds no section loader the rule reads' : 'the reset head copies of this build (the flash-copy family\'s) are not read'} (src/fw/facts.mjs sectionLoader), so what its boot loads is not known`);
++  const f = sectionsFact(), knownHead = f !== null && f.head !== null;
++  const known = knownHead || (f !== null && f.ends?.length > 0 && f.table != null);
++  if (mode === 'off' || (mode === 'auto' && (!env.patch || !knownHead))) return null;
++  if (!known) throw new ValueError(`--loaded on: this build holds no section loader the rule reads (src/fw/facts.mjs sectionLoader), so what its boot loads is not known`);
+   return bootLoads(env.rom, IMAGE_BASE, f);
+ }
+ 
+@@ -55,7 +56,8 @@
+ export function secReadyWatch(env) {
+   if (!env.patchRanges) throw new ValueError('--sec-ready: no patch overlay (--patch or --main) to watch');
+   const f = sectionsFact(), stage = f === null ? null : fact('boot', BOOT_E143)?.stage ?? null;
+-  if (f === null || f.head === null || stage === null) throw new ValueError('--sec-ready: this build holds no section loader and stage word the lab reads (src/fw/facts.mjs sectionLoader, bootState): E143, E146 and E147');
++  const known = f !== null && (f.head !== null || (f.ends?.length > 0 && f.table != null));
++  if (!known || stage === null) throw new ValueError('--sec-ready: this build holds no section loader and stage word the lab reads (src/fw/facts.mjs sectionLoader, bootState)');
+   return new SecReadyAudit(secLayout(env.rom, IMAGE_BASE, f, stage), env.patchRanges);
+ }
+ 
+--- a/emu/src/lab/secready.mjs
++++ b/emu/src/lab/secready.mjs
+@@ -64,7 +64,7 @@
+ // end}], gates: {test, wait} run-time or null}
+ export function secLayout(img, base, f, stage) {
+   const L = bootLoads(img, base, f), g = stageGates(img, stage);
+-  return { base: base >>> 0, stage: stage >>> 0, copied: f.copied >>> 0, sections: L.sections.map(({ n, start, end }) => ({ n, start, end })),
++  return { base: base >>> 0, stage: stage >>> 0, copied: f.copied >>> 0, sequential: !!L.flashCopy, sections: L.sections.map(({ n, start, end }) => ({ n, start, end })),
+     head: L.head.map(({ start, end }) => ({ start, end })), gates: g && { test: base + g.test >>> 0, wait: base + g.wait >>> 0 } };
+ }
+ 
+@@ -227,7 +227,10 @@
+         if (t !== null) {
+           const to = sectionOf(layout, t), at = base + o >>> 0;
+           const here = sectionOf(layout, at);
+-          if (to !== null && tier(to) > tier(from) && (here === null || tier(to) > tier(here))) {
++          const off = (cached(t) - base) | 0;
++          const rank = layout.sequential ? (n) => n : tier;
++          const targetPatched = !!runAt(off);
++          if (to !== null && rank(to) > rank(from) && (here === null || rank(to) > rank(here)) && (!layout.sequential || targetPatched)) {
+             if (!counted.has(at)) { counted.add(at); out.crossings++; if (gated) { gatedSet.add(at); out.gated++; } }
+             if (!gated && !reported.has(at)) {
+               if (gatedSet.delete(at)) out.gated--;
+@@ -235,8 +238,7 @@
+               out.ungated.push({ at: h8(at), disasm: h8(DIS + o), from, kind: f.kind, target: h8(t), to, hook: h8(base + start) });
+             }
+           }
+-          const off = (cached(t) - base) | 0;
+-          if (runAt(off)) work.push([off, gated]);          // into patched code: followed
++          if (targetPatched) work.push([off, gated]);          // into patched code: followed
+         }
+         if (ENDS.has(f.kind) || isRet(img, o)) break;
+         o += f.len;
+--- a/emu/src/machine.mjs
++++ b/emu/src/machine.mjs
+@@ -227,6 +227,13 @@
+     mem.U8.fill(unloaded.fill, copy + (g.lo - IMAGE_BASE), copy + (g.hi - IMAGE_BASE));
+   }
+   mem.markDirty(copy, rom.length);
++  // Optional non-.bss RAM poison (OM_POISON_RAM=1): fill unzeroed RAM above E140's main .bss (0x62795000..0x62fe0000,
++  // covering 0xa2aea600) with 0xA5 so patches assuming uninitialized non-.bss RAM starts zeroed fail as on hardware.
++  if (process.env.OM_POISON_RAM === '1' && dramBytes >= 0x02fe0000) {
++    const pLo = mem.DRAM_OFF + 0x02795000, pLen = 0x02fe0000 - 0x02795000;
++    mem.U8.fill(0xA5, pLo, pLo + pLen);
++    mem.markDirty(pLo, pLen);
++  }
+   const stale = unloaded?.gaps.length ? fetchGuard(unloaded) : null;
+   setFetchGuard(stale && fetchAudit ? (pc, len) => { stale(pc, len); fetchAudit(pc, len); } : stale ?? fetchAudit);
+   if (strict !== null) mem.setStrict(strict);

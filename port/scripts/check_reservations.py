@@ -43,7 +43,7 @@ def check_tree(res: dict) -> list[str]:
                     bad.append(f"{path.relative_to(ROOT)} uses button value {m}, which is not reserved")
     ids = res["button_text_ids"]
     first, end = int(ids["first"], 16), int(ids["end"], 16)
-    used = len(labels.strings(True))
+    used = len(labels.strings(True, True))
     if labels.BF_XSTR_FIRST != first or first + used > end:
         bad.append(f"button texts: {used} from {labels.BF_XSTR_FIRST:#x}, room for {end - first} from {first:#x}")
     ram = sorted((int(r["at"], 16), r["bytes"], r["use"]) for r in res["ram"])

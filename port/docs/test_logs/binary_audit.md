@@ -897,6 +897,21 @@
 | `0x611b8536..0x611b8538` | 2 | 2 | `allowlisted_hook_or_data` | feature_btn_fn: picker title of sid 573 -> stock string 807 |
 | `0x6055b690..0x6055b6ab` | 27 | 26 | `section_2_tail` | section gate (appevent_any -> sd_hook): wait for all sections before 0x605b1900 |
 
+### Target `usb_charge_log` (feature_sec1_ext, feature_usb_charge_log)
+- **Package:** `firmware/builds/usb_charge_log/E140_usb_charge_log.pkg.bin` (`26,214,400` B, SHA-256 `c609e39dc37385b8335d263ebfe15fd741be94c6bc6190ed614626c134621cf4`)
+- **Edits:** `6` spans, `1338` bytes modified in `0x100` (`1304` B in proven section tails, `59` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).
+- **`clr aN` Check:** PASS (`0` instances).
+- **OE Re-parse & Checksum Check:** PASS.
+
+| Address Range | Bytes | Changed | Placement | Purpose |
+|---|---|---|---|---|
+| `0x600457ac..0x600457b0` | 4 | 1 | `allowlisted_hook_or_data` | Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB) |
+| `0x60210800..0x60210810` | 16 | 16 | `section_1_tail` | Section 1 +64 KiB extension header sentinel @ 0x60210800 (16 B) |
+| `0x60211000..0x60211508` | 1288 | 1269 | `section_1_tail` | feature_usb_charge_log: read-only USB charger logger in Sec 1 ext (1288 B, usbchg_tick=0x60211000) |
+| `0x60061194..0x60061199` | 5 | 2 | `allowlisted_hook_or_data` | feature_usb_charge_log: bypass 8 B wrapper 0x6006143d -> call 0x6006140d,[],8 |
+| `0x600613fa..0x6006140d` | 19 | 19 | `allowlisted_hook_or_data` | feature_usb_charge_log: Sec 0 READY-bit-8 gate @ 0x600613fa -> usbchg_tick 0x60211000 |
+| `0x60061426..0x60061445` | 31 | 31 | `allowlisted_hook_or_data` | feature_usb_charge_log: inline cmd {1,0} in 0x60061426 and tail-branch to Sec 0 gate 0x600613fa |
+
 ### Target `mvp_film_sims` (safety_step3_text, feature_sd_loader, feature_film_sims)
 - **Package:** `firmware/builds/mvp_film_sims/E140_mvp_film_sims.pkg.bin` (`26,214,400` B, SHA-256 `08817e16349a788c9a5dd5c2dfa8387abc2ec43c474484c6608a0b2b5b165735`)
 - **Edits:** `14` spans, `2898` bytes modified in `0x100` (`2901` B in proven section tails, `57` B in allowlisted stock hook/data sites, **`0` B in inter-section gaps**).

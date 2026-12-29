@@ -774,13 +774,21 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       const rd = (a, n = 1) => st(`read:${a}:${n}`).hex;
       const looksState = () => [rd(P + 6), rd(P + 7), rd(P + 8, 4), rd(P + 12, 4)].join(' ');
       const caState = () => Buffer.from(rd('0x61bfe2cc', 2), 'hex').readUInt16LE(0);
-      // fwrite (only the self-test writes here: 2 calls per run), stock Delete / SCP handlers, btn_dispatch
+      // fwrite (2 calls per self-test run), stock Delete / SCP handlers, btn_dispatch. feature_usb_charge_log writes a row
+      // through the same fwrite every 10 s: its calls are told apart by the return address (MDR) and not counted.
+      const uc = spec.edits.filter((e) => /^feature_usb_charge_log: read-only/.test(e.why || '')).map((e) => [parseInt(e.addr, 16), e.new.length / 2]);
+      assert.equal(uc.length, spec.modules.includes('feature_usb_charge_log') ? 1 : 0, 'charge logger blob');
+      const fromLogger = (h) => { const r = parseInt(h.regs.mdr, 16) & 0xffffff; return uc.some(([ad, n]) => r >= (ad & 0xffffff) && r < (ad & 0xffffff) + n); };
       const press = (key) => {
         const before = looksState();
         st('trace:0x60634df0,0x60cec03a,0x60cec66f,0x60cd760e,0x60cd76d2,0x60cdbeb7');
         const pcs = [];
         for (const x of [`${key}:down`, 'wait:400', `${key}:up`, 'wait:1500']) {
-          for (const h of st(x).hits || []) pcs.push(((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0);
+          for (const h of st(x).hits || []) {
+            const pc = ((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0;
+            if (process.env.E140_ST_DEBUG) console.log(name, key, x, h.pc, 'mdr', h.regs?.mdr, fromLogger(h));
+            if (pc !== 0x60634df0 || !fromLogger(h)) pcs.push(pc);
+          }
         }
         st('trace:off');
         assert.equal(looksState(), before, `${name}: LOOKS.BIN state changed`);
@@ -2247,6 +2255,7 @@ async function testEntrypointMatrix() {
     for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring', 'feature_lv_bloom']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.2)`);
     }
+    assert.ok(relSpec.modules.includes('feature_look_hms'), '--release must include feature_look_hms by default (v0.5.3)');
     for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
@@ -2847,8 +2856,8 @@ async function testPanapring() {
 
 // v0.5.2_probe_looks.md: every look slot listed in the quick menu (--art-types); colour mix kept inside the hardware range (--mix-scale)
 async function testLookLists() {
-  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale)');
-  for (const v of ['verify_art_types_emu', 'verify_mix_scale_emu']) {
+  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale, feature_look_hms)');
+  for (const v of ['verify_art_types_emu', 'verify_look_tiles_emu', 'verify_mix_scale_emu', 'verify_look_hms_emu']) {
     const r = runCmd('node', [`port/scripts/emu_harness/${v}.mjs`], { timeout: 900000 });
     if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
     log(r.stdout.trim());
@@ -3090,6 +3099,38 @@ async function testBootLook() {
   log('- **feature_boot_look: PASS** (stock site without the flag; jmp + trampoline with it; bp_send with READY loads LOOKS.BIN without a key, without READY posts nothing; 64 posts no hang) (emulator-only)');
 }
 
+async function testSmallTarget() {
+  log('\n## AF area Small (feature_small_target, --small-target)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_small_target_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_small_target_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)');
+}
+
+async function testProCapture() {
+  log('\n## Drive modes Pro CapH / Pro CapL and Custom Menu A2 (feature_pro_capture, feature_menu_a2)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_pro_capture_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_pro_capture_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera\'s own sequence, menu pages and settings PASS** (emulator-only)');
+}
+
+async function testScpButton() {
+  log('\n## The SCP button: Off, Toggle SCP on more buttons, Screenshot on Delete / SCP (feature_scp_button)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_scp_button_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_scp_button_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **SCP button (`--scp-button`): Off, Toggle SCP on the arrow buttons and L-Fn, Screenshot on Delete / SCP, playback as stock PASS** (emulator-only)');
+}
+
+async function testHighRes() {
+  log('\n## High Res Shot and Live ND Shooting (feature_high_res, --high-res)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_high_res_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_high_res_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -3133,6 +3174,10 @@ const TESTS = [
   ['testLookLists', testLookLists],
   ['testLensCorr', testLensCorr],
   ['testScreenshot', testScreenshot],
+  ['testSmallTarget', testSmallTarget],
+  ['testProCapture', testProCapture],
+  ['testScpButton', testScpButton],
+  ['testHighRes', testHighRes],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -3143,7 +3188,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton', 'testHighRes'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -3214,6 +3259,8 @@ async function main() {
     log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
     log('- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)');
     log('- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)');
+    log('- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)');
+    log('- Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

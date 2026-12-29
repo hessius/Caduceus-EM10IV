@@ -5,6 +5,8 @@
  *       replaces text with LOOKS.BIN ASCII look name (<= 15 chars, kind = 5)
  *   - kind == 3 UI icon badges (50x38, 64x48, 44x32):
  *       replaces icon with 2-letter uppercase initials (e.g. "PW", "CC")
+ *       (not when patch.py sets ICON_TILES: feature_art_ux then draws these icons as look tiles,
+ *       so the labels must stay icons)
  * whenever slot < n and non-empty ASCII name exists at looks_ptr+112+(slot<<6).
  *
  * Hooked sites (both copy kind + id into label before checking kind == 1):
@@ -17,6 +19,9 @@
  * ============================================================================ */
     .am33_2
     .text
+    .ifndef ICON_TILES
+    .set  ICON_TILES,0
+    .endif
     .global _start
     .global hookA
     .global hookB
@@ -36,8 +41,10 @@ hook\p:
     movhu (a3),d0
     cmp   4,d0
     beq   k4_\p
+    .if ICON_TILES == 0
     cmp   3,d0
     beq   k3_\p
+    .endif
     bra   rep\p                  /* non-kind-3/4: replay stock without touching d1/a0/a1 */
 
 k4_\p:

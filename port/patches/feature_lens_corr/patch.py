@@ -11,6 +11,7 @@ from pathlib import Path
 
 FUNC, ACTION, OFF_FUNC = 285, 28, 3200
 LC_OFF = 0xA2682CD8        # alignment pad below the lens context buffer (0xa2682d00), after panapring_state (16 B)
+FIXED_RAM_RANGES = [(LC_OFF, LC_OFF + 1)]
 SEC1_AT, SEC1_LIMIT = 0x60210768, 0x602107D4     # Sec 1 tail: after feature_panapring, before .hlc_ztab
 
 LIVE_SITE, LIVE_STOCK = 0x601F8B21, "c805cc9200"        # beq 0x601f8b26; jmp 0x601f8bb5
@@ -149,6 +150,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     adds = [(FUNC, SOURCES)]
     if "feature_screenshot" in helpers["selected_modules"]:       # its button function is in the same lists
         adds.append(helpers["load_module"]("feature_screenshot").LIST_ENTRY)
+    if "feature_scp_button" in helpers["selected_modules"]:       # Toggle SCP on L-Fn and the arrows, before ours
+        adds.insert(0, helpers["load_module"]("feature_btn_fn").SCP_LIST_ENTRY)
     value_lists(at, patch, adds, helpers["selected_modules"])
 
     return {"name": "feature_lens_corr", "edits": edits, "allowlisted_sites": allow,

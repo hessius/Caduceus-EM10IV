@@ -59,7 +59,9 @@ gr_wl:
     bne   gr_wl_stock
     mov   (16,a2),d0
     and   -129,d0                    /* allow 0x00 or 0x80 (Soft Focus / Bloom) */
+.if ! ENABLE_HIGH_RES                /* `and` sets Z itself; the 2 B make room for the longer call below */
     cmp   0,d0
+.endif
     bne   gr_wl_stock
     movbu (21,a3),d0
     cmp   2,d0
@@ -96,7 +98,13 @@ gr_wl:
 2:
 .endif
 
+.if ENABLE_HIGH_RES
+    /* High Res Shot / Live ND: no grain in the preview of the stock raw file. The grain's noise table and texture come from memory pool 5,
+     * where that file's compressed raw data still waits to be written: they destroyed it (camera-tested 2026-12-29, docs/high_res.md) */
+    call  E140_HR_GRAIN,[],4         /* feature_high_res: 0 in its two drive modes, else gr_level */
+.else
     call  gr_level,[],4
+.endif
     cmp   0,d0
     beq   gr_wl_stock
 

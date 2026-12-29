@@ -4,7 +4,7 @@
 A change found by searching for bytes can hit the middle of another instruction (PR 173: Right on the AF target screen ran
 into memory without code, camera-tested). For every in-place change of a recipe that decodes as code, this compares the
 stock and the changed instructions with the disassembler and fails when
-  * the change starts inside one instruction and ends in another, or
+  * the change starts inside one instruction and ends in another (unless another change replaces the bytes before it), or
   * a changed call / jump / branch leads outside the loaded code.
 Tables are skipped: a place counts as code only if disassembly from several starts before it meets there without unknown
 opcodes, few bytes around it are 0, and a call or jump near it leads into loaded code. That is a heuristic, so a PASS is not
@@ -68,6 +68,7 @@ def check(path: Path, dec: bytes, base: int, loaded, verbose: bool) -> list[str]
         a = int(e["addr"], 16) - base
         img[a:a + len(e["new"]) // 2] = bytes.fromhex(e["new"])
     sites = []
+    changed = {int(e["addr"], 16) + k for e in edits for k in range(len(e["new"]) // 2)}
     for e in edits:
         a, old = int(e["addr"], 16), bytes.fromhex(e["expect"])
         if len(old) > 64 or not old or set(old) == {0xFF} or a in TABLES:   # free space, or a table
@@ -87,24 +88,26 @@ def check(path: Path, dec: bytes, base: int, loaded, verbose: bool) -> list[str]
                 "unknown" in t or t.startswith((".", "udf")) for _l, t in near[0].values()):
             continue
         first = max(x for x in near[0] if x <= a)
+        joined = first != a and all(x in changed for x in range(first, a))    # goes on where another change ends: one replaced block
         around = dec[a - 48 - base:a + n + 40 - base]
         flows = [f for f in (FLOW.match(t) for _l, t in runs[0].values()) if f]
         if around.count(0) * 4 > len(around) or not any(inside(int(f.group(1), 16), loaded) for f in flows):
             continue                                       # a table: many zeros, or no call / jump that leads anywhere
-        code.append((a, n, why, near[0], first))
-        new_pieces.append((first, bytes(img[first - base:a + n + AHEAD - base])))
+        start = a if joined else first
+        code.append((a, n, why, near[0], first, start))
+        new_pieces.append((start, bytes(img[start - base:a + n + AHEAD - base])))
     bad = []
-    for (a, n, why, old, first), new in zip(code, disassemble(new_pieces) if new_pieces else []):
+    for (a, n, why, old, first, start), new in zip(code, disassemble(new_pieces) if new_pieces else []):
         length, text = old[first]
         msg = f"{path.parent.name}: {a:#x} ({why[:80]}): stock `{text}` at {first:#x}"
-        if first != a and a + n > first + length:
+        if start != a and a + n > first + length:
             bad.append(f"{msg}: the change starts inside this instruction and ends in another")
-        for x in sorted(k for k in new if first <= k < a + n):
+        for x in sorted(k for k in new if start <= k < a + n):
             f = FLOW.match(new[x][1])
             if f and new[x] != old.get(x) and not inside(int(f.group(1), 16), loaded):
                 bad.append(f"{msg}: `{new[x][1]}` at {x:#x} leads outside the loaded code")
         if verbose:
-            print(f"  {a:#x} {text}  ->  {new.get(first, (0, '?'))[1]}")
+            print(f"  {a:#x} {text}  ->  {new.get(start, (0, '?'))[1]}")
     print(f"{path.parent.name}: {len(sites)} in-place changes, {len(code)} in code, {len(bad)} wrong")
     return bad
 

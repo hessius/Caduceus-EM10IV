@@ -528,6 +528,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
             helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
+    ram_claims: dict[str, list[tuple[int, int]]] = {}
     build_order = list(mod_names)
     if "feature_border" in build_order and "feature_halation_cpu" in build_order:
         if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
@@ -537,14 +538,43 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_boot_refresh")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
                            "feature_boot_refresh")
+    if "feature_pro_capture" in build_order and "feature_border" in build_order:   # feature_border calls into it
+        build_order.remove("feature_pro_capture")
+        build_order.insert(build_order.index("feature_border"), "feature_pro_capture")
+    if "feature_high_res" in build_order:   # feature_pro_capture calls into it; feature_art_ux copies its popup records; feature_grain calls hr_grain
+        build_order.remove("feature_high_res")
+        build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture", "feature_grain") if m in build_order],
+                               default=len(build_order)), "feature_high_res")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
                            "feature_selftest")
+    if "feature_trace" in build_order:      # sd_loader/selftest/btn_fn link against tr_raw/tr_ca/tr_flush_stub; finalize before selftest
+        build_order.remove("feature_trace")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_selftest", "feature_sd_loader", "feature_btn_fn") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_trace")
+    if "feature_usb_live" in build_order:   # sd_loader links against ul_probe_stub; finalize before selftest
+        build_order.remove("feature_usb_live")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_trace", "feature_selftest", "feature_sd_loader") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_usb_live")
+    if "feature_usb_charge_on" in build_order:  # links against uc_body / uc_dev_state from feature_usb_charge_log
+        if "feature_usb_charge_log" not in build_order:
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
+            helpers["selected_modules"].add("feature_usb_charge_log")
+        elif build_order.index("feature_usb_charge_log") > build_order.index("feature_usb_charge_on"):
+            build_order.remove("feature_usb_charge_log")
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
+        ram_claims[mname] = list(getattr(mod, "FIXED_RAM_RANGES", ())) + list(res.get("fixed_ram", ()))
         helpers.setdefault("symbols", {}).update(res.get("symbols", {}))
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
@@ -556,8 +586,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
                 raise RuntimeError(f"Duplicate component patcher for {ckind:#x} in {mname}")
             component_patches[ckind] = patch_fn
 
-    # Fail closed on duplicate hook ownership across modules.
+    for mname, res in built.items():
+        if "copies" in res:
+            _carry_changes(mname, res, [e for m, r in built.items() if m != mname for e in r["edits"]])
+
+    # Fail closed on duplicate hook ownership or fixed RAM collisions across modules.
     ml.check_hook_ownership({m: list(res.get("allowlisted_sites", [])) for m, res in built.items()})
+    ml.check_fixed_ram(ram_claims)
 
     # Route every far hook through a section-load gate and fail closed on any hook that can
     # run before its target section is copied (#114; port/scripts/section_gate.py).
@@ -602,6 +637,31 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         for mk, mv in (res.get("metadata") or {}).items():
             spec[mk] = mv
     return spec, rows, component_patches
+
+
+def _carry_changes(mname: str, res: dict, others: list[dict]) -> None:
+    """A module that points the firmware at its own copy of a stock table hides what other modules change in that table. `copies`
+    {stock address, bytes, address of the copy}: their changes go into the copy too. `reads`: every stock range the module was made
+    from; a change of another module there that no copy takes along refuses the build."""
+    mine = [(int(e["addr"], 16), e) for e in res["edits"]]
+    for o in others:
+        lo, new = int(o["addr"], 16), bytes.fromhex(o["new"])
+        hi, left = lo + len(new), set()
+        for a, b in res["reads"]:
+            left |= set(range(max(a, lo), min(b, hi)))
+        for src, n, dst in res["copies"]:
+            hit = range(max(src, lo), min(src + n, hi))
+            if not hit:
+                continue
+            at, e = next((a, e) for a, e in mine if a <= dst and dst + n <= a + len(e["new"]) // 2)
+            data = bytearray.fromhex(e["new"])
+            for i in hit:
+                data[dst - at + i - src] = new[i - lo]
+            e["new"] = data.hex()
+            e["why"] += f"; with {o['why'].split(':')[0]}'s change of {lo:#x}"
+            left -= set(hit)
+        if left:
+            raise RuntimeError(f"{mname} is made from {min(left):#x}, which another module changes: {o['why'][:120]}")
 
 
 def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
@@ -745,15 +805,22 @@ TARGETS = {
     "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
     "myset_menu": ["feature_myset_menu", "feature_myset_keep_btn"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
+    "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
+    "look_hms": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_hms"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
     "scp_toggle": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_scp_toggle"],
     "boot_refresh": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look", "feature_btn_fn",
                      "feature_boot_refresh"],
+    "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
+    "usb_live": ["feature_sec1_ext", "feature_sd_loader", "feature_usb_live"],
+    "usb_charge_on": ["feature_sec1_ext", "feature_usb_charge_log", "feature_usb_charge_on"],
+    "battery_pct": ["feature_sec1_ext", "feature_battery_pct"],
+    "battery_pct_raw": ["feature_sec1_ext", "feature_battery_pct", "feature_battery_pct_raw"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -863,7 +930,7 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 # --from-edits accept recipes that carry it).
 TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
-TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = "both"
+TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = TARGET_FILM_ENTRY["look_hms"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
@@ -887,6 +954,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "myset_menu": "feature_myset_menu",   # opt-in, MySet presets in Shooting Menu 1 (#46), not a variant key
     "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
+    "look_hms": "feature_look_hms",   # per-look Highlights/Midtones/Shadows (docs/look_hms.md), not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
@@ -894,7 +962,9 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "movie_s2_focus": "feature_movie_s2_focus",   # opt-in camera test: half-press focus, needs movie_s2_tolerant
     "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
     "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
+    "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
+    "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -983,6 +1053,18 @@ TARGETS["caduceus_both_full_ux_screenshot"] = TARGETS["caduceus_both_full_ux_max
 TARGET_FILM_ENTRY["caduceus_both_full_ux_screenshot"] = "both"
 TARGETS["caduceus_art_ux_screenshot"] = TARGETS["caduceus_art_ux"] + ["feature_screenshot"]
 TARGET_FILM_ENTRY["caduceus_art_ux_screenshot"] = "art-mode"
+# AF area Small (docs/small_target_af.md), next to every other flag (space).
+TARGETS["caduceus_both_full_ux_small_target"] = TARGETS["caduceus_both_full_ux_screenshot"] + ["feature_small_target"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_small_target"] = "both"
+# Drive modes Pro CapH / Pro CapL (feature_pro_capture) and Custom Menu page A2 (feature_menu_a2), next to every other flag.
+TARGETS["caduceus_both_full_ux_pro_capture"] = TARGETS["caduceus_both_full_ux_small_target"] + ["feature_pro_capture", "feature_menu_a2"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_pro_capture"] = "both"
+# The SCP button options (docs/scp_button.md), next to every other flag.
+TARGETS["caduceus_both_full_ux_scp_button"] = TARGETS["caduceus_both_full_ux_pro_capture"] + ["feature_scp_toggle", "feature_scp_button"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_scp_button"] = "both"
+# High Res Shot and Live ND Shooting (feature_high_res), next to every other flag; feature_myset_menu changes the same menu.
+TARGETS["caduceus_both_full_ux_high_res"] = TARGETS["caduceus_both_full_ux_scp_button"] + ["feature_myset_menu", "feature_high_res"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_high_res"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1030,6 +1112,15 @@ RELEASE_FLAG_MODULES.update({
     "panapring": "feature_panapring",
     "lens_corr": "feature_lens_corr",
     "screenshot": "feature_screenshot",
+    "small_target": "feature_small_target",
+    "pro_capture": "feature_pro_capture",
+    "menu_a2": "feature_menu_a2",
+    "high_res": "feature_high_res",
+    "usb_charge_log": "feature_usb_charge_log",
+    "usb_live": "feature_usb_live",
+    "usb_charge_on": "feature_usb_charge_on",
+    "battery_pct": "feature_battery_pct",   # opt-in, not a variant key
+    "battery_pct_raw": "feature_battery_pct_raw",   # opt-in calibration, needs battery_pct
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1688,6 +1779,10 @@ def main():
     ap.add_argument("--mix-scale2", action="store_true",
                     help="With --release --mix-scale: camera PROBE build (matrixScale 2, coefficient limit opened). "
                          "Not for daily use")
+    ap.add_argument("--look-hms", action="store_true",
+                    help="With --release: apply a look's Highlights / Midtones / Shadows (LOOKS.BIN +35..37) with the camera's "
+                         "own tone control (port/docs/look_hms.md). On by default for full-art / full-ux in layout v2; needs --sec1-ext")
+    ap.add_argument("--no-look-hms", action="store_true", help="With --release: leave out feature_look_hms")
     ap.add_argument("--myset-recall", action="store_true",
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
     ap.add_argument("--myset-save", action="store_true",
@@ -1724,6 +1819,12 @@ def main():
                          "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
     ap.add_argument("--scp-toggle", action="store_true",
                     help="With --release: add feature_scp_toggle (Button Function action 'Toggle SCP'). Opt-in, emulator-only")
+    ap.add_argument("--scp-button", action="store_true",
+                    help="With --release --scp-toggle: add feature_scp_button (a real Off for the SCP button, Toggle SCP on L-Fn and the "
+                         "arrow buttons, Screenshot on Delete / SCP; port/docs/scp_button.md). Opt-in, off by default")
+    ap.add_argument("--high-res", action="store_true",
+                    help="With --release --pro-capture --menu-a2: add feature_high_res (Shooting Menu 1 rows High Res Shot, an 80 MP raw file from "
+                         "the camera's 8-frame sensor-shift burst, and Live ND Shooting; port/docs/high_res.md). Opt-in, off by default")
     ap.add_argument("--boot-refresh", action="store_true",
                     help="With --release --boot-look: add feature_boot_refresh (refresh the live view look after the boot load, "
                          "and a test button action 'Refresh look'). Opt-in, emulator-only")
@@ -1733,6 +1834,34 @@ def main():
     ap.add_argument("--screenshot", action="store_true",
                     help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
                          "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--small-target", action="store_true",
+                    help="With --release: add feature_small_target (AF area Small: one focus point with a focus area about half "
+                         "as large). Opt-in, off by default, layout v2 with the Section 1 extension only (see the doc)")
+    ap.add_argument("--pro-capture", action="store_true",
+                    help="With --release: add feature_pro_capture (drive modes Pro CapH / Pro CapL: the camera's own Pro Capture; opt-in, "
+                         "layout v2 with the Section 1 extension and feature_border)")
+    ap.add_argument("--menu-a2", action="store_true",
+                    help="With --release: add feature_menu_a2 (Custom Menu page A2: AF settings, Preset MF, Drive Mode Customization; opt-in, "
+                         "needs --small-target)")
+    ap.add_argument("--usb-charge-log", action="store_true",
+                    help="With --release: add feature_usb_charge_log (phase-1 read-only USB charger logger to "
+                         "EM10MOD/USBCHG.TXT, needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-live", action="store_true",
+                    help="With --release: add feature_usb_live (phase-2 Part A: keep live view on wall adapter src==4 "
+                         "when EM10MOD/USBLIVE.ON is present at start-up; needs feature_sec1_ext + feature_sd_loader, "
+                         "layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-charge-on", action="store_true",
+                    help="With --release: add feature_usb_charge_on + feature_usb_charge_log (phase-2 Part B: "
+                         "charge while camera is on when EM10MOD/USBCHG.ON is present and all Decision 7/8 guards "
+                         "pass; needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--trace", action="store_true",
+                    help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
+                         "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--battery-pct", action="store_true",
+                    help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")
+    ap.add_argument("--battery-pct-raw", action="store_true",
+                    help="With --battery-pct: show the A/D count instead of the percentage (calibration; 10-bit scale in steps of 4)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1749,7 +1878,7 @@ def main():
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
     if args.release and args.ux not in DIAGNOSTIC_UX and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "lv_bloom", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest"):
+    for opt in ("movie_rate", "movie_still_fx", "lv_bloom", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "look_hms"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1809,6 +1938,8 @@ def main():
                     args.btn_fn = True
                 if not args.no_selftest:
                     args.selftest = True
+                if not args.no_look_hms:
+                    args.look_hms = True
             if not args.no_xpan:
                 args.xpan = True
             if not args.no_movie_log:
@@ -1829,13 +1960,22 @@ def main():
         ap.error("--movie-s2-focus needs --movie-s2-tolerant")
     if args.mix_scale2 and not args.mix_scale:
         ap.error("--mix-scale2 needs --mix-scale")
+    if args.high_res and not (args.pro_capture and args.menu_a2):
+        ap.error("--high-res needs --pro-capture and --menu-a2")
+    if args.scp_button and not args.scp_toggle:
+        ap.error("--scp-button needs --scp-toggle")
     if args.boot_refresh and not args.boot_look:
         ap.error("--boot-refresh needs --boot-look")
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
     if args.myset_save and not args.myset_recall:
         ap.error("--myset-save needs --myset-recall")
-    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
-    if rel_flags and not args.release:
+    if args.usb_charge_on and args.release:
+        args.usb_charge_log = True
+    if args.battery_pct_raw and not args.battery_pct:
+        ap.error("--battery-pct-raw needs --battery-pct")
+    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f, False)]
+    module_flags = ("battery_pct", "battery_pct_raw")   # these also work with a --module dev build
+    if rel_flags and not args.release and not (args.module and set(rel_flags) <= set(module_flags)):
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
                  "(--package-all builds caduceus_art_ux_sharp_off / caduceus_art_ux_tier1)")
 
@@ -1904,7 +2044,7 @@ def main():
     elif args.module:
         if args.no_art_thumbnails:
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
-        modules = args.module
+        modules = args.module + [RELEASE_FLAG_MODULES[f] for f in rel_flags]
     elif args.film_entry:
         target = FILM_ENTRY_TARGETS[args.film_entry]
         modules = list(TARGETS[target])
