@@ -42,7 +42,10 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
     +7..8   split tone
     +9      0
     +10     u8 matrixScale (0 = 1/128, 1 = 1/64, 2 = 1/32; --mix-scale firmware only)
-    +11..15 0
+    +11     u8 WB mode (0 none, 1..9 = WB_MODES index + 1; --look-wb firmware only)
+    +12     u8 Kelvin / 100 (custom only)
+    +13..14 2 x s8 A-B / G-M shift
+    +15     0
 """
 from __future__ import annotations
 
@@ -57,6 +60,7 @@ MAGIC = b"EP7B"
 E140_SHA_PREFIX = bytes.fromhex("5f2bfb36")  # first 4 bytes of decoded 0x100 SHA-256
 FW_BUILD = 1100
 CURVES = ("standard", "auto", "pale", "light", "pop", "flat", "log")
+WB_MODES = ("shift", "auto", "sunny", "shade", "cloudy", "incandescent", "fluorescent", "flash", "custom")
 
 
 def pack_look_record(spec: dict) -> bytes:
@@ -152,13 +156,20 @@ def pack_ext_record(spec: dict) -> bytes:
     if split:
         e[7] = pack_split_field(int(split.get("sh_color", 0)), int(split.get("sh", 0)))
         e[8] = pack_split_field(int(split.get("hl_color", 0)), int(split.get("hl", 0)))
+    wb = spec.get("wb")
+    if wb:   # --look-wb (port/docs/v0.5.4_look_wb.md): mode, Kelvin / 100, A-B, G-M
+        mode = wb.get("mode", "shift")
+        e[11] = WB_MODES.index(mode) + 1 if isinstance(mode, str) else int(mode)
+        if "kelvin" in wb:
+            e[12] = int(wb["kelvin"]) // 100
+        e[13:15] = struct.pack("<2b", int(wb.get("ab", 0)), int(wb.get("gm", 0)))
     return bytes(e)
 
 
 def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     n = len(looks)
     assert 1 <= n <= 32
-    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") for l in looks)
+    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb") for l in looks)
     recs = b"".join(pack_look_record(l) for l in looks)
     ext = b"".join(pack_ext_record(l) for l in looks) if use_v4 else b""
     ext_crc = (zlib.crc32(ext) & 0xFFFFFFFF) if use_v4 else 0
