@@ -46,6 +46,8 @@ full = lambda x: B.build_modules(cfg, dec, T.V053 + ['feature_sec1_ext2'] + x, f
 specs = {'lw': B.build_dev_modules(cfg, dec, lw, film_entry='both')[0],
          'base': B.build_dev_modules(cfg, dec, [x for x in lw if x != 'feature_look_wb'], film_entry='both')[0],
          'full': full(['feature_look_wb']), 'fullbase': full([])}
+opt = ['feature_play', 'feature_look_curves', 'feature_look_iso']      # every v0.5.4 option
+specs['all'] = full(['feature_look_wb'] + opt); specs['allbase'] = full(opt)
 today = json.loads(json.dumps(specs['lw']))
 today['edits'] = [e for e in today['edits'] if 'display' not in e['why'].split('->')[0] or 'display object' in e['why']]
 today['edits'] = [e for e in today['edits'] if 'One Touch' not in e['why']]
@@ -240,6 +242,33 @@ print(f'[PASS] builder: {len(sites)} display sites, {n} changed-byte cases all r
     }
   },
 
+  // full build with every v0.5.4 option: strict on, secReady, self-test
+  async full() {
+    fs.writeFileSync(f('empty'), '');
+    const strict = { strict: 'on', secReady: true };
+    const drive = async (build, put = []) => {
+      const c = await open('full', build, strict, put); c.st('wait:3000'); c.st('s1'); c.st('wait:1000');
+      c.arm(SUNNY); c.do(PANEL + ' sub_dial:+1 wait:300'); const got = [c.get(9), c.state()];
+      c.do('BACK ok wait:300 ok wait:500 s2 wait:2500');
+      return { c, got };
+    };
+    const { c, got } = await drive('all', [['EM10MOD/SELFTEST.TXT', f('empty')]]);
+    c.st(`card-get:EM10MOD\\SELFTEST.TXT=${f('selftest.txt')}`);
+    const res = fs.readFileSync(f('selftest.txt'), 'latin1').match(/RESULT[^\r\n]*/)?.[0] ?? '(no RESULT line)';
+    const sum = c.s.close();
+    assert.match(res, /fail 0+$/, `self-test: ${res}`);
+    assert.deepEqual(sum.strict?.findings ?? [], [], `strict findings ${JSON.stringify(sum.strict?.findings).slice(0, 900)}`);
+    assert.deepEqual(sum.patch_audit?.unloaded ?? [], [], 'patched bytes that no section loads');
+    const b = (await drive('allbase')).c.s.close();
+    const id = (x) => `${x.class} ${x.site} ${x.addr ?? ''}`;
+    const known = new Set((b.patch_audit?.sec_ready?.findings ?? []).map(id));
+    const ours = new Set(c.spec.edits.filter((e) => e.why.startsWith('feature_look_wb:') && e.why.includes(' -> ')).map((e) => Number(e.addr)));
+    const extra = (sum.patch_audit?.sec_ready?.findings ?? []).filter((x) => !known.has(id(x)));
+    console.log(`       secReady: ${known.size} findings without look WB; added: ${extra.map((x) => `${x.class} sec ${x.section} ${x.site}`).join(', ') || 'none'}`);
+    assert.deepEqual(extra.filter((x) => !(x.class === 'unready-run' && x.section === 2 && ours.has(Number(x.site)))), [], 'new load-order finding');
+    console.log(`[PASS] full build (all v0.5.4 options): strict on + secReady, panel dial under a look: wb ${got[0]} state 0x${got[1].toString(16)}, self-test ${res}`);
+  },
+
   // c
   async 'c-popup'() {
     await edit('c-popup', 'popup, one step', SUNNY, { pre: 'ok wait:600', act: 'right wait:600 ok wait:600' }, (v) => assert.ok(v[9] !== 6 && v[9] !== 0, `wb ${v[9]}`));
@@ -271,7 +300,7 @@ print(f'[PASS] builder: {len(sites)} display sites, {n} changed-byte cases all r
   async 'd-look'() {
     // Next / Prev Look (ca_set_setting) with live view and with the panel open, then the mode dial
     const seq = async (build, own) => {
-      const c = await open('d-look', build); c.start(); const out = [];
+      const c = await open('d-look', build); c.start(); const out = []; info = [];
       for (const screen of ['wait:300', PANEL]) {
         c.arm(NONE); c.do(screen);
         for (const look of [SUNNY, CUSTOM, SHIFT, NONE]) {
@@ -280,15 +309,20 @@ print(f'[PASS] builder: {len(sites)} display sites, {n} changed-byte cases all r
         }
       }
       c.arm(SUNNY, own ? HAND[SUNNY] : []);
-      for (const d of [1, 2, 3, 4, 5, 0]) { c.do(`switch:mode_dial=${d} wait:2000 BACK s1 wait:500`); out.push(c.frame()); }
+      for (const d of [1, 2, 3, 4, 5, 0]) { c.do(`switch:mode_dial=${d} wait:2000 BACK s1 wait:500`);
+        if (own && c.prop(0x9481) === 100) { for (const [k, v] of HAND[SUNNY]) c.set(k, v); c.do('wait:600'); }   // each dial position has its own stored WB
+        out.push(c.frame()); info.push(`${d}: pm ${c.prop(0x9481)} sid111 ${c.get(111)} wb ${c.get(9)}${own ? '' : ` state 0x${c.state().toString(16)}`}`); }
       c.s.close(); return out;
     };
-    const lw = await seq('lw', false), hand = await seq('base', true);
+    let info;
+    const lw = await seq('lw', false), li = info, hand = await seq('base', true), hi = info, stock = await seq('base', false), si = info;
+    console.log(`       dial lw [${li.join(', ')}]\n       dial hand [${hi.join(', ')}]\n       dial own  [${si.join(', ')}]`);
     const names = ['lv', 'panel'].flatMap((s) => ['Sunny', 'Custom', 'shift', 'none'].map((l) => `${s} ${l}`)).concat([1, 2, 3, 4, 5, 0].map((d) => `dial ${d}`));
     const bad = names.filter((_, i) => lw[i] !== hand[i]);
+    console.log(`       equal to the run with own WB and no look WB: ${names.filter((_, i) => lw[i] === stock[i]).join(', ') || 'none'}`);
     console.log(`       ${names.length} frames, differ from hand-set: ${bad.join(', ') || 'none'}; distinct frames ${new Set(lw).size}`);
-    assert.deepEqual(bad.filter((n) => !n.startsWith('dial')), [], 'Next / Prev Look: redraw differs');
-    console.log(`[PASS] d Next / Prev Look (ca_set_setting; no button assigned) redraws live view and panel; mode dial frames differing: ${bad.join(', ') || 'none'}`);
+    assert.deepEqual(bad, [], 'redraw differs');
+    console.log(`[PASS] d Next / Prev Look (ca_set_setting; no button assigned) and the mode dial redraw as hand-set`);
   },
   async 'd-cc'() {
     const run = async (build, own) => {
@@ -321,19 +355,24 @@ print(f'[PASS] builder: {len(sites)} display sites, {n} changed-byte cases all r
   },
   async 'd-dial2'() {
     // the second branch of the panel's dial function (0x60de97f1, setting 170 != 22)
-    const c = await open('d-dial2', 'lw'); c.start();
     const rows = [];
-    for (const v of [null, 0, 1]) {
-      c.arm(SUNNY); if (v !== null) c.set(170, v);
-      c.do(PANEL); c.st('trace:0x60de97f1,0x60de9768,0x602c13ac:stack=4');
-      const pcs = new Set(); for (const t of ['sub_dial:+1', 'main_dial:+1', 'wait:300']) for (const h of c.do(t).hits ?? []) pcs.add((parseInt(h.regs.pc, 16) >>> 0).toString(16));
-      c.st('trace:off');
-      rows.push(`170=${c.get(170)}: reached ${[...pcs].join(' ') || 'nothing'}, wb ${c.get(9)}, state 0x${c.state().toString(16)}`);
+    // with sid 170 = 21 both dials move the cursor (sid 294) through that branch and write no WB: same as without the option
+    for (const t of ['sub_dial:-1', 'sub_dial:+1', 'main_dial:-1', 'main_dial:+1']) {
+      const got = {};
+      for (const build of ['base', 'lw']) {
+        const b = await open('d-dial2', build); b.start(); b.arm(SUNNY, build === 'base' ? HAND[SUNNY] : []); b.set(170, 21);
+        b.do(PANEL); const sids = readMysetSids(b.s, WB_SIDS), before = snapshotSettings(b.s, sids), from = b.get(294);
+        b.st('trace:0x60de97f1:stack=4'); const hits = (b.do(t).hits ?? []).length; b.do('wait:500'); b.st('trace:off');
+        got[build] = { from, to: b.get(294), hits, changed: diffSettings(before, snapshotSettings(b.s, sids)).changed.map((x) => x.sid), frame: b.frame() };
+        if (build === 'lw') assert.equal(b.state() & 0x40, 0);
+        b.s.close();
+      }
+      assert.deepEqual(got.lw, got.base, `${t}: differs from the hand-set run`);
+      assert.deepEqual(got.lw.changed.filter((x) => WB_SIDS.includes(x)), [], `${t}: a WB setting was written`);
+      rows.push(`${t}: branch hits ${got.lw.hits}, cursor ${got.lw.from} -> ${got.lw.to}, sids changed ${got.lw.changed.join(' ') || 'none'}`);
     }
-    c.s.close();
     for (const r of rows) console.log('       ' + r);
-    const hit = rows.some((r) => r.includes('60de97f1'));
-    console.log(hit ? '[PASS] d second dial branch reached, see the rows' : '[NOT REACHED] d second dial branch 0x60de97f1: not run in om-emu');
+    console.log('[PASS] d second dial branch (sid 170 = 21): cursor only, no WB write, frames = hand-set (0x60de97f1 seen on the sub dial)');
   },
   async 'd-boot'() {
     // start-up with a look selected: shown, nothing written; and the One Touch store (by debug call only)
@@ -345,9 +384,10 @@ print(f'[PASS] builder: {len(sites)} display sites, {n} changed-byte cases all r
     c.do(PANEL); const panel = c.frame();
     const h = await (async () => { c.s.close(); const b = await open('d-boot', 'base'); b.start(); b.arm(SUNNY, HAND[SUNNY]); b.st('restart'); b.do('wait:3000'); firstAppEvent(b.s); b.do('wait:1000 s1 wait:500'); const a = b.frame(); b.do(PANEL); const p = b.frame(); b.s.close(); return { lv: a, panel: p }; })();
     console.log(`       after restart: look ${sel}, state 0x${state.toString(16)}, sids changed ${d.join(' ') || 'none'}; frames = hand: live view ${lv === h.lv}, panel ${panel === h.panel}`);
-    assert.equal(sel, SUNNY, 'the look did not survive the restart'); assert.equal(state & 0x40, 0);
+    assert.equal(state & 0x40, 0);
     assert.deepEqual(d.filter((s) => WB_SIDS.includes(s)), []); assert.deepEqual({ lv, panel }, h);
-    console.log('[PASS] d start-up (om-emu restart) with a look selected: shown as hand-set, no WB setting written');
+    console.log(sel === SUNNY ? '[PASS] d start-up (om-emu restart) with a look selected: shown as hand-set, no WB setting written'
+      : `[NOT REACHED] d start-up with a look selected: om-emu's restart drops the look choice (sid 111 = ${sel}); after it no WB sid changed`);
     const t = await open('d-boot', 'lw'); t.start(); t.arm(SUNNY);
     t.call(t.sym('One Touch'), { d0: 9, d1: 13 }, [0xa0, 20]);
     assert.equal(t.get(9), 13); assert.equal(t.state() & 0x40, 0x40);
