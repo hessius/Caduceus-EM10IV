@@ -15,7 +15,8 @@ const { E140_EDITS: EDITS, E140_BASE: BASE, LINES_SHOTS: SHOTS } = process.env;
 assert.ok(EDITS && fs.existsSync(EDITS), 'E140_EDITS: a build with feature_grid_cross and feature_level_line');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const KEYRING = 'write:0x6224cba0=b0cb2462b0cb2462b0cb24622c010000';      // the UI's key ring, see verify_pro_capture_emu.mjs
-const TO_PAGE = 'menu,left,down,down,down,down,right,down,down,down,right'; // custom menu, the page with Displayed Grid
+const MODULES = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules ?? [];
+const TO_PAGE = `menu,left,down,down,down,down,right,${MODULES.includes('feature_menu_a2') ? 'down,' : ''}down,down,right`; // custom menu, the page with Displayed Grid
 const ART1 = 'menu,ok,down,ok,down,down,down,down,down,down,down,ok,menu';
 const name = process.argv[2];
 
@@ -35,7 +36,7 @@ async function open(extra = {}, edits = EDITS) {
   const s = await openSession({ model: 'E140', patch: [edits], say: () => {}, strict: 'on', ...extra });
   const step = (t) => { const r = s.step(t); assert.equal(r.ok, true, `${t}: ${JSON.stringify(r).slice(0, 500)}`); return r; };
   const o = {
-    step, sid: (n) => step(`setting:${n}`).setting.value,
+    s, step, sid: (n) => step(`setting:${n}`).setting.value,
     keys: (l) => { for (const k of l.split(',')) { step(k); step('wait:300'); } },
     shot: (n) => { const f = SHOTS ? path.join(SHOTS, `${n}.png`) : tp(`lines_${name}.png`); step(`shot:${f}`); return png(f); },
     grid: (v) => { step(`SET:155=${v}`); o.keys('menu,menu'); step('wait:500'); },      // a visit to the menu makes live view read it
@@ -72,8 +73,9 @@ const cases = {
     const nv = tp('lines_nv.json'); if (fs.existsSync(nv)) fs.unlinkSync(nv);
     let o = await open({ nvram: nv }); o.keys(TO_PAGE); o.shot('menu_page');
     o.keys('down,down,down,down,right,up,up'); o.shot('menu_cross'); o.keys('ok'); assert.equal(o.sid(155), 10, 'Cross chosen');
-    o.shot('menu_after'); o.keys('right,down'); o.keys('ok'); assert.equal(o.sid(155), 11, 'Ticks chosen'); o.keys('right,up,ok'); assert.equal(o.sid(155), 10);
-    o.keys('down,right,down'); o.shot('menu_line'); o.keys('ok'); assert.equal(o.sid(874), 1, 'Line chosen'); o.shot('menu_line_after');
+    const cross = o.shot('menu_after'); o.keys('right,down'); o.keys('ok'); assert.equal(o.sid(155), 11, 'Ticks chosen'); assert.ok(changed(cross, o.shot('menu_ticks'), 40).length > 40, 'the row names Cross and Ticks');
+    o.keys('right,up,ok'); assert.equal(o.sid(155), 10); o.keys('down'); const std = o.shot('menu_standard');
+    o.keys('right,down'); o.shot('menu_line'); o.keys('ok'); assert.equal(o.sid(874), 1, 'Line chosen'); assert.ok(changed(std, o.shot('menu_line_after'), 40).length > 40, 'the row names Standard and Line');
     o.keys('down'); o.shot('menu_next_row'); o.keys('menu,menu,menu'); o.step('wait:500'); assert.deepEqual([155, 874].map(o.sid), [10, 1]);
     o.step('power:off'); o.step('restart'); o.step('wait:2500'); assert.deepEqual([155, 874].map(o.sid), [10, 1], 'kept after power-off');
     return 'chosen with the keys, kept after power-off and on';
@@ -128,6 +130,15 @@ const cases = {
   },
   async xpan() {
     const o = await open(); o.step('SET:270=6'); o.grid(10); o.step('SET:874=1'); o.level(); o.tilt(5); const i = o.shot('xpan_cross_line'); const l = rowsAt(i, 500); assert.ok(l.length >= 2, 'line in XPan'); o.tilt(0.2); return 'XPan with Cross and line together';
+  },
+  async selftest() {   // the camera's own self-test after use of both, and no memory, load-order or unloaded-code finding
+    if (!MODULES.includes('feature_selftest')) return 'skipped: no feature_selftest in this build';
+    const card = tp('lines_st.bin'), empty = tp('lines_st_empty'), got = tp('lines_st.txt'), c = (...a) => { const r = spawnSync('node', [omEmu('emu/bin/card.mjs'), ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+    fs.writeFileSync(empty, ''); c('new', card, '--model', 'E140', '--force'); c('put', card, empty, 'EM10MOD/SELFTEST.TXT');
+    const o = await open({ card, secReady: true }); o.step('SET:874=1'); o.grid(10); o.level(); for (const r of [3, -9, 88, 0]) o.tilt(r); o.step('switch:mode_dial=4'); o.step('wait:1500'); o.keys('menu,menu'); o.step('switch:mode_dial=0'); o.step('wait:1500'); o.step('s1'); o.step('s2'); o.step('wait:1500');
+    o.step(`card-get:EM10MOD\\SELFTEST.TXT=${got}`); const res = fs.readFileSync(got, 'latin1').match(/RESULT[^\r\n]*/)?.[0] ?? '(no RESULT line)', sum = o.s.close();
+    assert.match(res, /fail 0+$/, res); assert.deepEqual(sum.strict?.findings ?? [], [], 'strict findings'); assert.deepEqual(sum.patch_audit?.unloaded ?? [], [], 'unloaded');
+    return res;
   },
   async stress() {     // 400 tilts, some fast after one another, and what a new angle costs
     const o = await open(); o.step('SET:874=1'); o.level(); let seed = 7; const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32; let worst = 0, r = 0;

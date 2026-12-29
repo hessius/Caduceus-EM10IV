@@ -561,9 +561,6 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     if "feature_look_iso" in build_order and "feature_look_wb" in build_order:   # look WB's lw_set jumps to li_set
         build_order.remove("feature_look_iso")
         build_order.insert(build_order.index("feature_look_wb"), "feature_look_iso")
-    if "feature_grid_cross" in build_order and "feature_level_line" in build_order:   # the level line copies menu rows with the grid's lists
-        build_order.remove("feature_grid_cross")
-        build_order.insert(build_order.index("feature_level_line"), "feature_grid_cross")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,

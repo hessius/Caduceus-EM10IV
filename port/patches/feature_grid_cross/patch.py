@@ -27,10 +27,10 @@ HOOKS = ((0x60E2753D, "5a14aa00c818", "gc_build", "grid builder: picture id of C
          (0x60E77633, "84ddcb4ee9ff0000", "gc_icon", "gui_set_icon: our picture ids"),
          (0x60D058A8, "4214f001f060", "gc_draw", "osd_icon_draw: Cross and Ticks"))
 VALID = ((155, 0x604D13B4, 0x604CDF00),)        # {0x80 << 16 | setting, list, 0, n, flags}; movies use 155 too (447 only with setting 1120 off, which no menu of this body offers)
-# Choices {value, text id << 16 | 4, conditions} of the row in the custom menu. The row counts 10: the last three belong to the list behind
-# it and are no values of the setting; ours take the first two places. (The Grid Settings pages of other bodies are in the firmware too,
-# with lists of their own, but no menu of this body leads there.)
-MENU_LIST, MENU_COND, MENU_REFS = 0x61160640, 0x6115E618, (0x61162A00, 0x61162A08)
+# The menu exists twice, with tables of its own each time (screenshots show the first in use). Row record of Displayed Grid, 36 B: {u16 155,
+# u16 n, u32 n, title, strings, help, strings, choices, 0, choices}; a choice is {value, text id << 16 | 4, strings}. (The Grid Settings
+# pages of other bodies are in the firmware too, but no menu of this body leads there.)
+MENU_ROWS = ((0x611453A8, 7, 0x61142950, 0x61142CD4, 0x61143FB0), (0x611629E8, 10, 0x6115E618, 0x61160640, 0x61160640))
 
 
 def header(w: int, h: int) -> str:
@@ -102,11 +102,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         old = (0x80 << 16 | sid, lst, 0)
         p.put(rec, struct.pack("<3IH", *old, 7), struct.pack("<3IH", old[0], values, 0, 9), f"setting {sid}: values allowed, with 10 and 11")
     texts = [(v, p.add(t[:-1].decode(), t)) for v, t in KINDS]
-    rows = [struct.unpack("<3I", p.stock(MENU_LIST + 12 * i, 12)) for i in range(10)]
-    if tuple(r[0] for r in rows[:7]) != STOCK_VALUES or any(r[2] != MENU_COND for r in rows):
-        raise RuntimeError("feature_grid_cross: the menu's choices: not as studied")
-    new = p.add("menu choices", b"".join(struct.pack("<3I", *r) for r in (*rows[:7], *((v, STR_TEXT, t) for v, t in texts), rows[9])))
-    for ref in MENU_REFS:
-        p.words(ref, (MENU_LIST,), (new,), "Displayed Grid: choices with Cross and Ticks")
-        helpers.setdefault("grid_cross_lists", {})[ref] = new
+    for rec, n, strings, *lists in MENU_ROWS:
+        p.words(rec, (n << 16 | 155, n), (9 << 16 | 155, 9), "Displayed Grid: 9 choices")
+        for ref, lst in zip((rec + 24, rec + 32), lists):
+            rows = [struct.unpack("<3I", p.stock(lst + 12 * i, 12)) for i in range(7)]
+            if {r[0] for r in rows} != set(STOCK_VALUES) or any(r[2] != strings for r in rows):
+                raise RuntimeError("feature_grid_cross: the menu's choices: not as studied")
+            new = p.add(f"menu choices {ref:#x}", b"".join(struct.pack("<3I", *r) for r in (*rows, *((v, STR_TEXT, t) for v, t in texts))))
+            p.words(ref, (lst,), (new,), "Displayed Grid: choices with Cross and Ticks")
     return p.result({k: hex(sy[k]) for k in ("gc_build", "gc_icon", "gc_draw", "gc_paint", "gc_ptrs", "gc_rects")})
