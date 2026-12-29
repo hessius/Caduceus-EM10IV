@@ -257,7 +257,11 @@ gm_props_done:
     mov   d3,d0
     mov   (40+FRAME,sp),d1        /* obj of 0x603bbdb6 */
     mov   (28,sp),a2
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_TABLES,[d2,d3,a2,a3],76
+.else
     call  E140_LC_TABLES,[d2,d3,a2,a3],76
+.endif
     mov   a0,(CALLER_R,sp)
     add   512,a0
     mov   a0,(CALLER_G,sp)

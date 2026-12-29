@@ -8,6 +8,13 @@
 .equ P_DL,        44             /* u32 in sd_loader's P: 0 not looked yet, 1 no DEBUG.TXT, else block */
 
 .equ EV_LOOKS,    1
+.equ EV_CURVES,   2
+.equ EV_TABLES,   3
+.equ EV_GRAIN,    4
+.equ EV_GRNJOB,   5
+.equ EV_HALO,     6
+.equ EV_GRNMEM,   7
+.equ DL_JOB,      36             /* grain job pointer, then its start time at +40 */
 .equ EV_LOOK,     8
 .equ EV_WRITE,    11
 .equ COPY_SIZE,   12288
@@ -638,6 +645,186 @@ dl_dec:
     ret  [d2,d3],12
 
 .balign 4
+/* ---- wrappers: each replaces a call / jmp of our own with the same frame (spec section 5) ---- */
+.if ENABLE_DL_CURVES
+.global dl_curves
+.global dl_tables
+/* for `call lc_load,[d2,d3,a2,a3],20`: a2 = buf, d3 = size; returns d0 = 0 */
+dl_curves:
+    mov  (E140_TIMER_US),d2
+    call E140_LC_LOAD,[d2,d3,a2,a3],20
+    mov  (E140_TIMER_US),d0
+    sub  d0,d2
+    and  0x3fffffff,d2
+    mov  a2,d0
+    add  d3,d0
+    mov  d0,a0
+    mov  (a0),a0                 /* slot count, 0 = none or bad file */
+    mov  d2,d1
+    mov  EV_CURVES,d0
+    call dl_emit,[d2,d3,a2,a3],24
+    mov  0,d0
+    ret  [d2,d3,a2,a3],20
+
+/* for `call lc_tables,[d2,d3,a2,a3],76`: a0 a1 d0 d1 a2 are arguments, a0 returned. Logs only a rebuild. */
+dl_tables:
+    mov  d0,(8,sp)               /* split word */
+    mov  (a2),d2
+    mov  a1,d3
+    cmp  d2,d3
+    bne  1f
+    mov  (4,a2),d2
+    cmp  d2,d0
+    bne  1f
+    mov  (a0),d2
+    mov  (8,a2),d3
+    cmp  d2,d3
+    bne  1f
+    mov  (4,a0),d2
+    mov  (12,a2),d3
+    cmp  d2,d3
+    bne  1f
+    mov  0,d2
+    bra  2f
+1:  mov  1,d2
+2:  mov  (E140_TIMER_US),d3
+    call E140_LC_TABLES,[d2,d3,a2,a3],76
+    cmp  0,d2
+    beq  3f
+    mov  a0,(12,sp)
+    mov  (E140_TIMER_US),d0
+    sub  d0,d3
+    and  0x3fffffff,d3
+    mov  d3,d1
+    mov  (8,sp),a0
+    mov  EV_TABLES,d0
+    call dl_emit,[d2,d3,a2,a3],24
+    mov  (12,sp),a0
+3:  ret  [d2,d3,a2,a3],76
+.endif
+
+.if ENABLE_DL_GRAIN
+.global dl_grain
+.global dl_free
+.global dl_galloc
+/* a0 = block or 0; uses d0 */
+dl_find:
+    movhu (E140_P_HANDLE),d0
+    cmp  0,d0
+    beq  9f
+    asl  7,d0
+    mov  E140_P_BASE,a0
+    add  d0,a0
+    mov  (P_DL,a0),d0
+    cmp  2,d0
+    bcs  9f
+    mov  d0,a0
+    ret  [],4
+9:  mov  0,a0
+    ret  [],4
+
+/* for `call E140_WL_GF,[],4`: tail jump, so registers and MDR are put back as on entry */
+dl_grain:
+    add  -20,sp
+    mov  d0,(4,sp)
+    mov  d1,(8,sp)
+    mov  a0,(12,sp)
+    mov  a1,(16,sp)
+    call dl_find,[],4
+    cmp  0,a0
+    beq  1f
+    mov  (12,sp),a1              /* job */
+    mov  a1,(DL_JOB,a0)
+    mov  (E140_TIMER_US),d0
+    mov  d0,(DL_JOB+4,a0)
+    mov  a1,a0
+    mov  EV_GRAIN,d0
+    mov  0,d1
+    call dl_emit,[d2,d3,a2,a3],24
+1:  mov  (20,sp),d0              /* return address = MDR at entry */
+    mov  d0,mdr
+    mov  (4,sp),d0
+    mov  (8,sp),d1
+    mov  (12,sp),a0
+    mov  (16,sp),a1
+    add  20,sp
+    jmp  E140_WL_GF
+
+/* for `jmp E140_FREE_CALL` in gr_free: a0 = job; MDR is free there */
+dl_free:
+    add  -20,sp
+    mov  d0,(4,sp)
+    mov  d1,(8,sp)
+    mov  a0,(12,sp)
+    mov  a1,(16,sp)
+    call dl_find,[],4
+    cmp  0,a0
+    beq  1f
+    mov  (DL_JOB,a0),d0
+    mov  (12,sp),d1
+    cmp  d1,d0
+    bne  1f
+    mov  0,d0
+    mov  d0,(DL_JOB,a0)
+    mov  (DL_JOB+4,a0),d1
+    mov  (E140_TIMER_US),d0
+    sub  d0,d1
+    and  0x3fffffff,d1
+    mov  (12,sp),a0
+    mov  EV_GRNJOB,d0
+    call dl_emit,[d2,d3,a2,a3],24
+1:  mov  (4,sp),d0
+    mov  (8,sp),d1
+    mov  (12,sp),a0
+    mov  (16,sp),a1
+    add  20,sp
+    jmp  E140_FREE_CALL
+
+/* for `call E140_ALLOC_GF,[],4`: warning when the low 16 bits of d0 are not 0 */
+dl_galloc:
+    call E140_ALLOC_GF,[],4
+    add  -16,sp
+    mov  d0,(4,sp)
+    mov  d1,(8,sp)
+    mov  a0,(12,sp)
+    mov  d0,d1
+    exthu d1
+    cmp  0,d1
+    beq  1f
+    asl  16,d1
+    or   EV_GRNMEM|0x80,d1
+    mov  d1,d0
+    mov  0,d1
+    mov  0,a0
+    call dl_emit,[d2,d3,a2,a3],24
+1:  mov  (4,sp),d0
+    mov  (8,sp),d1
+    mov  (12,sp),a0
+    add  16,sp
+    ret  [],4
+.endif
+
+.if ENABLE_DL_HALO
+.global dl_halo
+/* for `call hl_run,[d2,d3,a2,a3],96`: a0 = rec, d0 = tint << 4 | stage */
+dl_halo:
+    mov  d0,(8,sp)
+    mov  (E140_TIMER_US),d2
+    call E140_HL_RUN,[d2,d3,a2,a3],96
+    mov  d0,(12,sp)
+    mov  (E140_TIMER_US),d0
+    sub  d0,d2
+    and  0x3fffffff,d2
+    mov  d2,d1
+    mov  (8,sp),d0
+    asl  16,d0
+    or   EV_HALO,d0
+    mov  0,a0
+    call dl_emit,[d2,d3,a2,a3],24
+    mov  (12,sp),d0
+    ret  [d2,d3,a2,a3],96
+.endif
+
 dl_data:
 dl_path_debug:
     .asciz "C:\\EM10MOD\\DEBUG.TXT"

@@ -372,7 +372,11 @@ looks_load:
        table tops out at slot 30 and Color Creator at Hue 29, so no caller can
        reach an out-of-range slot. */
 .if ENABLE_LOOK_CURVES
+.if ENABLE_DEBUG_LOG
+    call E140_DL_CURVES,[d2,d3,a2,a3],20
+.else
     call E140_LC_LOAD,[d2,d3,a2,a3],20    /* CURVES.BIN, before the pointer is visible */
+.endif
 .endif
     mov  (4,sp),a0
     mov  a2,(P_LOOKS_PTR,a0)

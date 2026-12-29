@@ -101,6 +101,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict, *, swap: bool = False) -> d
         "E140_SF_OUT": hk_sf["sf_out"],
     }
 
+    syms["ENABLE_DEBUG_LOG"] = int("feature_debug_log" in helpers.get("selected_modules", ()))
+    syms["E140_DL_HALO"] = helpers.get("symbols", {}).get("dl_halo", "0")
     regions = dict(REGIONS)
     if "feature_sec6_ext" in selected:
         # Free the whole Sec 2 tail for the section-load gates (port/scripts/section_gate.py).

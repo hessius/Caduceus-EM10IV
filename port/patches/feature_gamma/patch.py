@@ -64,6 +64,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if curves and name not in core:
             raise RuntimeError("feature_gamma: feature_look_curves must be built first")
         syms[f"E140_{name.upper()}"] = core[name] if curves else "0"
+    syms["ENABLE_DEBUG_LOG"] = int("feature_debug_log" in helpers.get("selected_modules", ()))
+    syms["E140_DL_TABLES"] = helpers.get("symbols", {}).get("dl_tables", "0")
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()
     presets = [int(h) for h in cfg["ui"].get("split_tint_presets", [1, 10, 6])]

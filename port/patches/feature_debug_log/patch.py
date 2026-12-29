@@ -12,13 +12,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BASE = 0x60020020
 TIMER_US = 0x9890014C             # stock E140 free-running microsecond down-counter (0x60022321)
+WL_GF, ALLOC_GF = 0x60363F99, 0x60363FAB   # as feature_grain/patch.py
 
 # call targets in other modules: (symbol in dl.s, symbol of the module, placeholder in the same far region)
 LINKS = [
     ("E140_LOOKS_LOAD", "looks_load", 0x605B1A00),
     ("E140_UC_DEV_STATE", "uc_dev_state", None),   # Sec 1 extension, after this module
+    ("E140_LC_LOAD", "lc_load", 0x605B1A00),
+    ("E140_LC_TABLES", "lc_tables", 0x605B1A00),
+    ("E140_HL_RUN", "hl_run", 0x605B1A00),
 ]
-EXPORTS = ("dl_emit", "dl_arm", "dl_looks", "dl_tick")
+EXPORTS = ("dl_emit", "dl_arm", "dl_looks", "dl_tick", "dl_curves", "dl_tables", "dl_grain", "dl_free",
+           "dl_galloc", "dl_halo")   # the wrappers exist only when their feature is in the build
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -51,6 +56,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_EN_VAL": 0xA2715D1E,
         "E140_USBCHG_STP": 0xA2682CE8,
         "ENABLE_CHARGE_ON": int("feature_usb_charge_on" in selected),
+        "ENABLE_DL_CURVES": int("feature_look_curves" in selected),
+        "ENABLE_DL_GRAIN": int("feature_grain" in selected),
+        "ENABLE_DL_HALO": int("feature_halation_cpu" in selected),
+        "E140_WL_GF": WL_GF,
+        "E140_ALLOC_GF": ALLOC_GF,
+        "E140_FREE_CALL": cfg["hooks"]["grain_free_hook"]["resume_free"],
         **{name: ph or alloc.start + 0x1000 for name, _sym, ph in LINKS},
     }
     asm = helpers["assemble_asm"]
@@ -72,7 +83,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     }
 
     def finalize(all_edits: list[dict], _main: bytes) -> list[dict]:
-        real = {name: helpers["symbols"][s] for name, s, _ph in LINKS}
+        real = {name: helpers["symbols"].get(s, syms[name]) for name, s, _ph in LINKS}
         linked = asm(src, at, dict(syms, **real), audit=False)[0]
         if len(linked) != size:
             raise RuntimeError("feature_debug_log: size changed on relink")
@@ -86,7 +97,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "name": "feature_debug_log",
         "edits": [edit],
         "allowlisted_sites": [],
-        "symbols": {k: hex(sym[k]) for k in EXPORTS},
-        "metadata": {"debug_log": {k: hex(sym[k]) for k in EXPORTS}},
+        "symbols": {k: hex(sym[k]) for k in EXPORTS if k in sym},
+        "metadata": {"debug_log": {k: hex(sym[k]) for k in EXPORTS if k in sym}},
         "finalize": finalize,
     }
