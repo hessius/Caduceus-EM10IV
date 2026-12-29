@@ -1,0 +1,78 @@
+"""Opt-in debug log on the card (issue #197, docs/v0.5.4_debug_log.md), --debug-log, OFF by default.
+
+Code and strings in the Section 1 extension (`reloc1`); all state in the heap, its pointer at sd_loader's P+44.
+No new stock hook site: other modules of ours call the dl_* wrappers under `.if ENABLE_DEBUG_LOG`.
+Built before the modules that link to dl_*; their addresses are relinked in finalize().
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BASE = 0x60020020
+TIMER_US = 0x9890014C             # stock E140 free-running microsecond down-counter (0x60022321)
+
+# call targets in other modules: (symbol in dl.s, symbol of the module, placeholder in the same far region)
+LINKS = [
+    ("E140_LOOKS_LOAD", "looks_load", 0x605B1A00),
+]
+EXPORTS = ("dl_emit", "dl_arm", "dl_looks")
+
+
+def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
+    selected = set(helpers.get("selected_modules", ()))
+    alloc = helpers.get("reloc1")
+    if alloc is None or not {"feature_sec1_ext", "feature_sec1_ext2"} <= selected:
+        raise RuntimeError("feature_debug_log: needs feature_sec1_ext, feature_sec1_ext2 and layout v2")
+    if "feature_sd_loader" not in selected:
+        raise RuntimeError("feature_debug_log: needs feature_sd_loader")
+
+    src = (HERE / "dl.s").read_text()
+    svc = cfg["services"]
+    ram = cfg["ram_slots"]
+    syms = {
+        "E140_TIMER_US": TIMER_US,
+        "E140_P_HANDLE": ram["p_handle_u16"],
+        "E140_P_BASE": ram["p_base"],
+        "E140_MALLOC": svc["malloc"],
+        "E140_FOPEN": svc["fopen"],
+        "E140_FCLOSE": svc["fclose"],
+        **{name: ph for name, _sym, ph in LINKS},
+    }
+    asm = helpers["assemble_asm"]
+    size = len(asm(src, alloc.start, syms, audit=False)[0])
+    at = alloc.allocate("feature_debug_log", size, align=16)
+    blob, sym = asm(src, at, syms, audit=False)
+    code = blob[:sym["dl_data"] - at]
+    for audit in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
+        helpers[audit](code, at, "feature_debug_log")
+    if len(blob) != size or main_dec[at - BASE:at - BASE + size] != b"\xff" * size:
+        raise RuntimeError("feature_debug_log: Section 1 extension range is not free")
+
+    edit = {
+        "kind": "0x100",
+        "addr": f"0x{at:08x}",
+        "expect": "ff" * size,
+        "new": blob.hex(),
+        "why": f"feature_debug_log: opt-in EM10MOD/CADLOG.TXT log in Section 1 extension ({size} B)",
+    }
+
+    def finalize(all_edits: list[dict], _main: bytes) -> list[dict]:
+        real = {name: helpers["symbols"][s] for name, s, _ph in LINKS}
+        linked = asm(src, at, dict(syms, **real), audit=False)[0]
+        if len(linked) != size:
+            raise RuntimeError("feature_debug_log: size changed on relink")
+        mine = [e for e in all_edits if e["kind"] == "0x100" and int(e["addr"], 16) == at]
+        if len(mine) != 1:
+            raise RuntimeError("feature_debug_log: own edit not found")
+        mine[0]["new"] = linked.hex()
+        return all_edits
+
+    return {
+        "name": "feature_debug_log",
+        "edits": [edit],
+        "allowlisted_sites": [],
+        "symbols": {k: hex(sym[k]) for k in EXPORTS},
+        "metadata": {"debug_log": {k: hex(sym[k]) for k in EXPORTS}},
+        "finalize": finalize,
+    }

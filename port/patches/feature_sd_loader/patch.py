@@ -44,6 +44,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_LC_LOAD": helpers.get("symbols", {}).get("lc_load", "0"),
         "E140_LC_CHECK": helpers.get("symbols", {}).get("lc_check", "0"),
         "ENABLE_BOOT_DIAG": enable_diag,
+        "ENABLE_DEBUG_LOG": int("feature_debug_log" in selected),
+        "E140_DL_LOOKS": helpers.get("symbols", {}).get("dl_looks", "0"),
         "ENABLE_CRASH_LOG": enable_crash,
         "E140_CL_FIRST": "0x61228c00",
         "ENABLE_SELFTEST": int("feature_selftest" in selected),

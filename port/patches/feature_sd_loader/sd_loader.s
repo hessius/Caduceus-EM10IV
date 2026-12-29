@@ -232,7 +232,11 @@ sd_gate:
     inc  d1
     movbu d1,(P_SD_TRIES,a3)
     mov  a3,a0
+.if ENABLE_DEBUG_LOG
+    call E140_DL_LOOKS,[d2,d3,a2,a3],36
+.else
     call looks_load,[d2,d3,a2,a3],36
+.endif
 
 do_debug:
     mov  a3,a0
@@ -545,6 +549,14 @@ crc_b1:
  *   P_LGON == 1: write C:\EM10MOD\CADLOG.TXT only on first write or state change.
  * ========================================================================= */
 debug_log:
+.if ENABLE_DEBUG_LOG
+    /* feature_debug_log owns DEBUG.TXT and CADLOG.TXT: only stop sd_hook from asking again */
+    cmp  0,a0
+    beq  1f
+    mov  2,d0
+    movbu d0,(P_LGON,a0)
+1:  ret  [d2,d3,a2,a3],36
+.else
     add  -8,sp
     cmp  0,a0
     beq  dbg_done
@@ -686,6 +698,9 @@ dbg_done:
     add  8,sp
     ret  [d2,d3,a2,a3],36
 
+.endif
+
+.if ENABLE_DEBUG_LOG == 0
 /* dbg_puts(a0 = asciz src, a3 = dst cursor -> advances a3) */
 dbg_puts:
     movbu (a0),d0
@@ -719,6 +734,8 @@ dbg_hex8:
     bne  1b
     ret  [d2],8
 
+.endif
+
 /* =========================================================================
  * Read-only ASCII paths & strings (placed strictly after code)
  * ========================================================================= */
@@ -726,12 +743,15 @@ dbg_hex8:
 strings_start:
 path_looks:
     .asciz "C:\\EM10MOD\\LOOKS.BIN"
+.if ENABLE_DEBUG_LOG == 0
 path_debug:
     .asciz "C:\\EM10MOD\\DEBUG.TXT"
 path_cadlog:
     .asciz "C:\\EM10MOD\\CADLOG.TXT"
+.endif
 mode_rb:
     .asciz "rb"
+.if ENABLE_DEBUG_LOG == 0
 mode_wb:
     .asciz "wb"
 dbg_hdr:
@@ -749,5 +769,6 @@ dbg_a:
 .if ENABLE_BOOT_DIAG
 dbg_d:
     .asciz " D="
+.endif
 .endif
 .balign 4

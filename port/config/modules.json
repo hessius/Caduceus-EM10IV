@@ -932,6 +932,22 @@
       "hooks": [],
       "description": "Key presses scripted in EM10MOD/PLAY.TXT (--play, opt-in, off by default, emulator-only): presses allowed keys through the stock input functions from a one-shot timer, stops on a real key or an unknown screen, writes RESULT.TXT (port/docs/v0.5.4_key_press.md)."
     },
+    "feature_debug_log": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sec1_ext2",
+        "feature_sd_loader",
+        "feature_usb_charge_log"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 2400,
+      "hooks": [],
+      "description": "Opt-in debug log (--debug-log, off by default, emulator-only): with EM10MOD/DEBUG.TXT on the card, events and durations go to a heap ring that the battery task writes to EM10MOD/CADLOG.TXT (port/docs/v0.5.4_debug_log.md)."
+    },
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [

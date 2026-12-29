@@ -592,6 +592,11 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
             build_order.append("feature_play")
         else:
             build_order.insert(build_order.index("feature_sd_loader"), "feature_play")
+    if "feature_debug_log" in build_order:   # before every module that links to dl_*
+        build_order.remove("feature_debug_log")
+        build_order.insert(min([build_order.index(m) for m in ("feature_sd_loader", "feature_gamma", "feature_grain",
+                                "feature_halation_cpu", "feature_play", "feature_usb_charge_log") if m in build_order],
+                               default=len(build_order)), "feature_debug_log")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -631,9 +636,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
                            + "\n  ".join(reach))
     # post-layout passes, after the gates; feature_play relinks first so that the self-test checksums its final bytes
-    for _name, res in sorted(built.items(), key=lambda kv: kv[0] != "feature_play"):
+    for _name, res in sorted(built.items(), key=lambda kv: {"feature_play": 0, "feature_debug_log": 1}.get(kv[0], 2)):
         if "finalize" in res:
             all_edits = res["finalize"](all_edits, main_dec)
+    if "feature_debug_log" in mod_names:   # its relink happens after the reach audit: audit the final bytes again
+        reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report])
+        if reach:
+            raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL (final edits):\n  " + "\n  ".join(reach))
 
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
@@ -833,6 +842,8 @@ TARGETS = {
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
     "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
     "play": ["feature_sec1_ext", "feature_sd_loader", "feature_play"],
+    "debug_log": ["feature_sec1_ext", "feature_sec1_ext2", "feature_sd_loader", "feature_usb_charge_log",
+                  "feature_debug_log"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
@@ -1002,6 +1013,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
     "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
     "play": "feature_play",   # opt-in: key presses from EM10MOD/PLAY.TXT, off by default, emulator-only
+    "debug_log": "feature_debug_log",   # #197: opt-in log in EM10MOD/CADLOG.TXT (docs/v0.5.4_debug_log.md), off by default
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1907,6 +1919,8 @@ def main():
     ap.add_argument("--trace", action="store_true",
                     help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--debug-log", action="store_true",
+                    help="opt-in: with EM10MOD/DEBUG.TXT on the card, log to EM10MOD/CADLOG.TXT (#197, off by default)")
     ap.add_argument("--play", action="store_true",
                     help="With --release: add feature_play (key presses scripted in EM10MOD/PLAY.TXT; needs feature_sec1_ext + "
                          "feature_sd_loader, layout v2). Opt-in, off by default, emulator-only")
