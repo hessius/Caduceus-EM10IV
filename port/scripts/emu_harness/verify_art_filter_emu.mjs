@@ -51,7 +51,7 @@ const BASE_LUT = Array.from({ length: 256 }, (_, i) => i * 4);
 function ensureTestCard() {
   if (fs.existsSync(TEST_CARD)) return;
   const cardMjs = omEmu('emu/bin/card.mjs');
-  const res = spawnSync('node', [cardMjs, 'new', TEST_CARD], {
+  const res = spawnSync('node', [cardMjs, 'new', TEST_CARD, '--model', 'E140'], {
     cwd: ROOT,
     encoding: 'utf8',
     timeout: 120000,

@@ -30,5 +30,10 @@ The old film values (up to 7 steps) were not taken from a film source, so only t
 - **Looks copied from the OM-3 project:** flip the sign of every hue value.
 - **A pack that contains copies of our old starter looks:** take those looks from the new starter pack.
 
-## Tests
-`verify_film_sims_emu.mjs` and `verify_art_filter_emu.mjs` check the hue table the hook writes.
+## Tests (2026-12-29, `emulator-only`)
+- `verify_film_sims_emu.mjs` and `verify_art_filter_emu.mjs` check the hue table the hook writes: pass.
+- `testEntrypointMatrix`: every look check of `feature_caduceus` passes (art-mode, color-wheel, both). It then stopped because the base-curve build was
+  missing (`--package-all` had not been run), not because of a failure.
+- The v0.5.4-test2 option set built with and without the fix: only the hue constant (2 bytes) and one place in the Section 1 extension (7 bytes, taken to be
+  the self-test's checksum of that code) differ.
+- Not run: the full regression and a `--release` build. Both are due with the next combined image.
