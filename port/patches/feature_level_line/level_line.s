@@ -1,4 +1,4 @@
-/* Level line: a line that turns with the camera in place of the stock level gauge, held level (Displayed Grid page, row Level Gauge).
+/* Level line: a line that turns with the camera in place of the stock level gauge, held level (custom menu, row Level Gauge).
  * Doc: port/docs/v0.5.4_lines.md. Hook sites in Sec 6, this code in the Sec 1 extension. No RAM: while the line is on, bytes 5..8 of the
  * gauge's own model (sent to its panel by stock code when they change) carry a mark and the angle step, and the picture pointer
  * ll_ptrs[step] of the gauge's bar widget says what to draw. */

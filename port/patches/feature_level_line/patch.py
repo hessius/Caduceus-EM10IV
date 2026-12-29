@@ -1,4 +1,4 @@
-"""Level line (--level-line): the Displayed Grid page gets a row Level Gauge, Standard or Line. With Line a line that turns with the
+"""Level line (--level-line): the custom menu gets a row Level Gauge behind Displayed Grid, Standard or Line. With Line a line that turns with the
 camera takes the place of the stock gauge on the display that shows it, while the camera is held level; in portrait the stock gauge
 stays (port/docs/v0.5.4_lines.md). Off by default, emulator-only."""
 
@@ -24,12 +24,13 @@ SYMS = {**gc.DRAW_SYMS, "E140_PROP_GETTER": 0x6005E96F, "E140_SET_PALETTE": 0x60
 HOOKS = ((0x60E2FAEA, "9505f1798003", "ll_model", "gauge builder: the angle step"),
          (0x60DB125C, "fa42fc03a000", "ll_panel", "gauge panel: the line in place of the gauge"),
          (0x60D058E2, "5d141bf80510", "ll_draw", "osd_icon_draw: the line"))
-EQU = {"LL_IDX": IDX, "LL_PAL": 6, "LL_PAL_STOCK": 15, "LL_WHITE": 0x53, "LL_GREEN": 0x53, "LL_DARK": 0x2B}
-# The Displayed Grid page of stills, id 0x78: rows (36 B each) in two tables, their order, and the pop-up each opens
-PAGES = ((0x611A4B54, 0x611A1A88, 0x611994C4), (0x611B17EC, 0x611AE6C0, 0x611A6084))
-ORDER, ORDER_LIST, ROWS = 0x61137570, 0x6113712A, (1118, 155, 1120)
-POPUPS, POPUPS_LIST = 0x611330C4, 0x61131CD8
-LABEL, NAMES = b"Level Gauge\0", (b"Standard\0", b"Line\0")
+EQU = {"LL_IDX": IDX, "LL_PAL": 6, "LL_PAL_STOCK": 15, "LL_WHITE": 0x53, "LL_GREEN": 0x07, "LL_DARK": 0x2B}
+# The custom menu's pages with Displayed Grid: 19 row records of 36 B {setting, n | n, title, help, choices, 0, choices}, which four page
+# headers {.., u16 n, title, conditions, rows} name; and the pop-ups {0, setting, 0} of the two page kinds
+ROWS, N_ROWS, HEADERS = 0x6116285C, 19, (0x61163608, 0x6116361C, 0x61163658, 0x6116366C)
+POPUPS, N_POPUPS, KINDS = 0x61131FF0, 7, (0x611333B8, 0x611333DC)
+PAGE, PAGE_LIST, PAGE_IMAGE, PAGE_ROWS = 0x61137A00, 0x61FC15C0, 0x60268880, (3452, 3390, 36, 460, 155, 566)     # the rows shown: {u16 0, u16 n, list}
+LABEL, HELP, NAMES = b"Level Gauge\0", b"Look of the gauge in live view\0", (b"Standard\0", b"Line\0")
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
@@ -43,19 +44,27 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     p.words(SID_KEY, (2 << 16 | 0xF5E1,), (IDX << 16 | 0xF5F1,), f"setting {SID}: a byte no stock code reads")
     p.words(VALID, VALID_OLD, (VALID_OLD[0], p.add("values", bytes((0, 1))), 0, 2 | 1 << 16), f"setting {SID}: values allowed")
     label, names = p.add("label", LABEL), p.add("names", b"".join(struct.pack("<3I", i, gc.STR_TEXT, p.add(f"name {i}", t)) for i, t in enumerate(NAMES)))
-    for rec, rows, cond in PAGES:
-        old = p.stock(rows, 36 * 3)
-        if struct.unpack_from("<I", old)[0] != 155 or struct.unpack_from("<I", old, 72)[0] != 1120:
-            raise RuntimeError(f"feature_level_line: rows of the Displayed Grid page @{rows:#x}: not as studied")
-        row = struct.pack("<9I", SID, gc.STR_TEXT, label, names, 2, 0, cond, names, 2)
-        new = bytearray(old + row)
-        for addr, value in helpers.get("grid_cross_lists", {}).items():      # the copy keeps the lists of feature_grid_cross
-            if rows <= addr < rows + len(old):
-                struct.pack_into("<I", new, addr - rows, value)
-        at = p.add(f"rows of the page {rows:#x}", bytes(new))
-        p.words(rec, (rows, 3), (at, 4), "Displayed Grid page: row Level Gauge")
-    if struct.unpack("<3H", p.stock(ORDER_LIST, 6)) != ROWS:
-        raise RuntimeError("feature_level_line: order of the page's rows: not as studied")
-    p.words(ORDER, (0x6113712A, 3), (p.add("order of the rows", struct.pack("<4H", *ROWS, SID)), 4), "Displayed Grid page: order of the rows")
-    p.words(POPUPS, (POPUPS_LIST, 2), (p.add("pop-ups", p.stock(POPUPS_LIST, 24) + struct.pack("<3I", 0, SID, 0)), 3), "Displayed Grid page: pop-ups")
+    rows = bytearray(p.stock(ROWS, 36 * N_ROWS))
+    sids = [struct.unpack_from("<H", rows, 36 * i)[0] for i in range(N_ROWS)]
+    if sids.count(155) != 1 or SID in sids:
+        raise RuntimeError("feature_level_line: the menu's rows: not as studied")
+    for addr, value in helpers.get("grid_cross_lists", {}).items():      # the copy keeps the list of feature_grid_cross
+        struct.pack_into("<I", rows, addr - ROWS, value)
+    cut = 36 * (sids.index(155) + 1)
+    row = struct.pack("<2H8I", SID, 2, 2, gc.STR_TEXT, label, gc.STR_TEXT, p.add("help", HELP), names, 0, names)
+    at = p.add("menu rows", bytes(rows[:cut] + row + rows[cut:]))
+    for ref in HEADERS:
+        n = p.stock(ref - 10, 2)
+        if n != struct.pack("<H", N_ROWS):
+            raise RuntimeError(f"feature_level_line: menu page @{ref:#x}: not as studied")
+        p.put(ref - 10, n, struct.pack("<H", N_ROWS + 1), "menu page: one row more")
+        p.words(ref, (ROWS,), (at,), "menu page: rows with Level Gauge")
+    if struct.unpack("<6H", p.stock(PAGE_IMAGE, 12)) != PAGE_ROWS:
+        raise RuntimeError("feature_level_line: rows shown on the page: not as studied")
+    shown = p.add("rows shown", struct.pack("<8H", *PAGE_ROWS[:5], SID, PAGE_ROWS[5], 0))
+    p.words(PAGE, (6 << 16, PAGE_LIST), (7 << 16, shown), "menu page: Level Gauge behind Displayed Grid")
+    pops = p.stock(POPUPS, 12 * N_POPUPS)
+    at = p.add("pop-ups", pops + struct.pack("<3I", 0, SID, 0))
+    for ref in KINDS:
+        p.words(ref, (POPUPS, N_POPUPS), (at, N_POPUPS + 1), "menu page: pop-up of Level Gauge")
     return p.result({k: hex(sy[k]) for k in ("ll_model", "ll_panel", "ll_show", "ll_draw", "ll_paint", "ll_ptrs")})
