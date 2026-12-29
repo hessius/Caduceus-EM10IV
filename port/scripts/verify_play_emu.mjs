@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // feature_play (port/docs/v0.5.4_key_press.md section 5): card-scripted key presses. emulator-only.
-// usage: verify_play_emu.mjs [group ...]   groups: script refused stop full (default: all, one emulator at a time)
+// usage: verify_play_emu.mjs [group ...]   groups: script refused checks stop full (default: all, one emulator at a time)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,6 +62,9 @@ function record(e, ms) {
 }
 
 // ---------------------------------------------------------------------------
+const hex2 = (v) => v.toString(16).padStart(2, '0'), hex4 = (v) => v.toString(16).padStart(4, '0');
+const A = (state, ms) => `A ${hex4(state)} ${hex4(ms)}`, X = (state) => `X ${hex4(state)}`, L = (n) => `L ${hex4(n)}`;
+const LIVE = 0x5100, MENUSTATE = 0x5701;
 const K = (code, hold = 150, gap = 800) => `K ${[code, hold, gap].map((v) => v.toString(16).padStart(4, '0')).join(' ')}`;
 const W = (ms) => `W ${ms.toString(16).padStart(4, '0')}`;
 const INFO = 0x1205, MENU = 0x89, UP = 5, DOWN = 6, LEFT = 7, RIGHT = 8, OK = 4;
@@ -92,7 +95,8 @@ const GROUPS = {
     assert.equal(d, n, `traces differ at ${d}: host ${host.slice(d, d + 6).join(' | ')} || player ${inj.slice(d, d + 6).join(' | ')}`);
     assert.equal(q[0], 1, 'result');
     for (const t of ['info', 'wait:800', 'info', 'wait:1500']) e.st(t);
-    assert.equal(e.get('EM10MOD/RESULT.TXT'), 'CADUCEUS PLAY RESULT 01 STEP 1a\r\n'.replace('1a', FULL_SCRIPT.length.toString(16).padStart(2, '0')));
+    const n2 = hex2(FULL_SCRIPT.length);
+    assert.match(e.get('EM10MOD/RESULT.TXT') ?? '', new RegExp(`^CADUCEUS PLAY RESULT 01 STEP ${n2}\r\n([0-9a-f]{2} [0-9a-f]{4}\r\n){${FULL_SCRIPT.length}}END\r\n$`));
     const play = e.get('EM10MOD/PLAY.TXT');
     assert.equal(play, `#${script(FULL_SCRIPT).slice(1)}`, 'PLAY.TXT must be spoiled');
     e.close();
@@ -110,6 +114,8 @@ const GROUPS = {
       ['s2alone', script([K(INFO), 'S 0101'])],
       ['noend', `${HEAD}\r\n${K(INFO)}\r\n`],
       ['short', script([K(INFO, 99)])],
+      ['nostate', script([K(INFO), 'A 0000 0100'])],
+      ['nolimit', script([K(INFO), 'A 5100'])],
     ];
     for (const [name, text] of cases) {
       const e = await open(name, TEST, text ? { 'EM10MOD/PLAY.TXT': text } : {});
@@ -135,6 +141,29 @@ const GROUPS = {
     released(e, 'okmenu');
     e.close();
     console.log('[PASS] refused okmenu: stopped at OK in the menu (result 03 step 1)');
+  },
+
+  async checks() {
+    const cases = [
+      // name, script, result, step, lines
+      ['pass', [L(1), X(LIVE), K(MENU), A(MENUSTATE, 3000), X(MENUSTATE), K(MENU), A(LIVE, 3000), L(2)], 1, 8,
+        ['00 5100', '01 5100', '02 5100', '03 5701', '04 5701', '05 5701', '06 5100', '07 5100']],
+      ['xfail', [K(INFO), X(MENUSTATE), K(MENU)], 7, 1, ['00 5100', '01 5100']],
+      ['timeout', [A(MENUSTATE, 1500), K(MENU)], 6, 0, ['00 5100']],
+    ];
+    for (const [name, lines, result, step, seen] of cases) {
+      const e = await open(name, TEST, { 'EM10MOD/PLAY.TXT': script(lines) });
+      start(e);
+      const got = record(e, 20000);
+      released(e, name);
+      for (const t of ['info', 'wait:800', 'info', 'wait:1500']) e.st(t);
+      const want = [`CADUCEUS PLAY RESULT ${hex2(result)} STEP ${hex2(step)}`, ...seen, 'END', ''].join('\r\n');
+      assert.equal(e.get('EM10MOD/RESULT.TXT'), want, name);
+      const menus = pressed(got).filter((l) => l.startsWith('R 2000089')).length;
+      assert.equal(menus, name === 'pass' ? 2 : 0, `${name}: MENU presses`);
+      e.close();
+      console.log(`[PASS] checks ${name}: result ${result} at step ${step}`);
+    }
   },
 
   async stop() {

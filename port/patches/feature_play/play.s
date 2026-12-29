@@ -7,8 +7,12 @@
  * E140_PL_PTR (4 B .bss): Q, read only when P+253 == 2.
  * Q (1,024 B heap): +0 u8 result (0 = running), +1 u8 held (1 S1, 2 S2, 4 key), +2 u16 key, +4 u16 step, +6 u16 steps,
  *   +8 u16 ms left, +10 u16 last timer ms, +12 u8 phase (1 = key release due, 2 = stopping), +13 u8 stop reason,
- *   +16 steps[48] {u8 op, u8 0, u16 code, u16 t1, u16 t2}, +400 u32 P.
- * Results: 1 done, 2 interrupted, 3 screen not allowed, 4 no timer, 5 key call refused.
+ *   +16 steps[48] {u8 op, u8 0, u16 code, u16 t1, u16 t2}, +400 u32 P, +404 u16 seen[48] (CA state when the step ran;
+ *   0 = not run, 0xffff = no state).
+ * Steps: K code hold gap, D code +/-, S code, U code, W ms, A state ms (wait for a CA state), X state (check it now),
+ *   L n (marker: only its state is recorded, the Mac maps n to a text). +12 phase 3 = waiting in an A step.
+ * Results: 1 done, 2 interrupted, 3 screen not allowed, 4 no timer, 5 key call refused, 6 A timed out, 7 X failed.
+ * RESULT.TXT: "CADUCEUS PLAY RESULT rr STEP ss", one "nn ssss" line per step that ran, "END".
  * Never `clr aN`; never write into the loaded firmware image.
  */
 .equ P_LGON,    28
@@ -25,6 +29,8 @@
 .equ Q_WHY,     13
 .equ Q_STEPS,   16
 .equ Q_P,       400
+.equ Q_SEEN,    404
+.equ OUT_MAX,   512
 .equ Q_SIZE,    1024
 .equ TMP_SIZE,  2048
 .equ FILE_MAX,  1024
@@ -141,6 +147,12 @@ pl_start:
     beq  .Ls_code
     cmp  83,d0                      /* 'S' */
     beq  .Ls_code
+    cmp  65,d0                      /* 'A' */
+    beq  .Ls_a
+    cmp  88,d0                      /* 'X' */
+    beq  .Ls_x
+    cmp  76,d0                      /* 'L' */
+    beq  .Ls_x
     cmp  85,d0                      /* 'U' */
     bne  .Ls_bad
 .Ls_code:
@@ -232,6 +244,23 @@ pl_start:
     bne  .Ls_bad
     mov  0xffff,d1
 2:  movhu d1,(4,a3)
+    bra  .Ls_next
+.Ls_a:                              /* state (not 0, not 0xffff), time limit */
+    call pp_hex4,[],4
+    cmp  -1,d0
+    beq  .Ls_bad
+    cmp  0,d0
+    beq  .Ls_bad
+    movhu d0,(2,a3)
+    call pp_sp,[],4
+    cmp  0,d0
+    beq  .Ls_bad
+    bra  .Ls_w
+.Ls_x:
+    call pp_hex4,[],4
+    cmp  -1,d0
+    beq  .Ls_bad
+    movhu d0,(2,a3)
     bra  .Ls_next
 .Ls_w:
     call pp_hex4,[],4
@@ -343,7 +372,7 @@ pl_start:
     mov  (L_P,sp),a0
     mov  1,d0
     movbu d0,(P_STATE,a0)
-    mov  64,d0
+    mov  OUT_MAX,d0
     call E140_MALLOC,[],4
     cmp  0,a0
     beq  .Ls_ret
@@ -360,6 +389,36 @@ pl_start:
     movhu (Q_POS,a0),d0
     call pp_hex2,[],4
     mov  s_eol,a0
+    call pp_puts,[],4
+    clr  d2                         /* one line per step that ran */
+.Ls_seen:
+    mov  (L_Q,sp),a3
+    movhu (Q_N,a3),d0
+    cmp  d0,d2
+    bcc  .Ls_seen_end
+    mov  d2,d0
+    add  d0,d0
+    add  Q_SEEN,d0
+    add  d0,a3
+    movhu (a3),d3
+    cmp  0,d3
+    beq  .Ls_seen_end
+    mov  d2,d0
+    call pp_hex2,[],4
+    mov  32,d0
+    movbu d0,(a2)
+    inc  a2
+    mov  d3,d0
+    lsr  8,d0
+    call pp_hex2,[],4
+    mov  d3,d0
+    call pp_hex2,[],4
+    mov  s_eol,a0
+    call pp_puts,[],4
+    inc  d2
+    bra  .Ls_seen
+.Ls_seen_end:
+    mov  s_done,a0
     call pp_puts,[],4
     mov  a2,d0
     mov  (L_BUF,sp),d1
@@ -549,14 +608,17 @@ pl_tick:
     bra  .Lt_stop
 
 .Lt_polled:
-    movhu (Q_REMAIN,a2),d0
-    cmp  0,d0
-    bne  .Lt_arm
     movhu (Q_POS,a2),d0
     asl  3,d0
     add  Q_STEPS,d0
     mov  a2,a3
     add  d0,a3                      /* a3 = step */
+    movbu (Q_PHASE,a2),d0
+    cmp  3,d0
+    beq  .Lt_await                  /* looks at the state on every tick */
+    movhu (Q_REMAIN,a2),d0
+    cmp  0,d0
+    bne  .Lt_arm
     movbu (Q_PHASE,a2),d0
     cmp  1,d0
     bne  .Lt_next
@@ -581,22 +643,34 @@ pl_tick:
     bcs  1f
     mov  1,d0
     bra  .Lt_stop                   /* end of script */
-1:  movbu (0,a3),d0
-    cmp  87,d0                      /* 'W' */
+1:  call pl_note,[],4              /* d0 = CA state, noted for RESULT.TXT */
+    movbu (0,a3),d1
+    cmp  65,d1                      /* 'A' */
+    bne  5f
+    mov  3,d0
+    movbu d0,(Q_PHASE,a2)
+    movhu (4,a3),d0
+    movhu d0,(Q_REMAIN,a2)
+    bra  .Lt_await
+5:  cmp  88,d1                      /* 'X' */
+    bne  6f
+    movhu (2,a3),d1
+    cmp  d1,d0
+    beq  .Lt_advance
+    mov  7,d0
+    bra  .Lt_stop
+6:  cmp  76,d1                      /* 'L' */
+    beq  .Lt_advance
+    cmp  87,d1                      /* 'W' */
     bne  2f
     movhu (4,a3),d0
     movhu d0,(Q_REMAIN,a2)
     bra  .Lt_advance
-2:  cmp  85,d0                      /* 'U' */
+2:  movbu (0,a3),d0
+    cmp  85,d0                      /* 'U' */
     beq  .Lt_up
     /* a press or a dial step: only on a known screen */
-    mov  (E140_SUBAPP_MGR),a0
-    cmp  0,a0
-    beq  .Lt_screen
-    mov  (76,a0),a0
-    cmp  0,a0
-    beq  .Lt_screen
-    movhu (172,a0),d0
+    call pl_state,[],4
     movhu (2,a3),d1
     cmp  0x5701,d0
     bne  3f
@@ -631,6 +705,21 @@ pl_tick:
     cmp  0,d0
     bne  .Lt_refused
     bra  .Lt_arm
+
+.Lt_await:                          /* A: until the state is there or the time is up */
+    call pl_note,[],4
+    movhu (2,a3),d1
+    cmp  d1,d0
+    beq  1f
+    movhu (Q_REMAIN,a2),d1
+    cmp  0,d1
+    bne  .Lt_arm
+    mov  6,d0
+    bra  .Lt_stop
+1:  clr  d0
+    movbu d0,(Q_PHASE,a2)
+    movhu d0,(Q_REMAIN,a2)
+    bra  .Lt_advance
 
 .Lt_down:                           /* S: d1 = held bit of the code */
     movhu (2,a3),d0
@@ -759,6 +848,30 @@ pl_release:                         /* a2 = Q: release one held key -> d0 = 1, n
     add  16,sp
     ret  [],4
 
+pl_state:                           /* -> d0 = CA state, 0xffff if there is none; clobbers a0 */
+    mov  (E140_SUBAPP_MGR),a0
+    cmp  0,a0
+    beq  1f
+    mov  (76,a0),a0
+    cmp  0,a0
+    beq  1f
+    movhu (172,a0),d0
+    ret  [],4
+1:  mov  0xffff,d0
+    ret  [],4
+
+pl_note:                            /* a2 = Q: seen[pos] = state -> d0 = state; clobbers d1, a0 */
+    add  -16,sp
+    call pl_state,[],4
+    movhu (Q_POS,a2),d1
+    add  d1,d1
+    add  Q_SEEN,d1
+    mov  a2,a0
+    add  d1,a0
+    movhu d0,(a0)
+    add  16,sp
+    ret  [],4
+
 /* ---- read-only data ---- */
 .balign 4
 pl_data:
@@ -773,5 +886,6 @@ s_magic:   .asciz "CADUCEUS PLAY 1"
 s_end:     .asciz "END"
 s_result:  .asciz "CADUCEUS PLAY RESULT "
 s_step:    .asciz " STEP "
+s_done:    .asciz "END\r\n"
 s_eol:     .asciz "\r\n"
 .balign 4
