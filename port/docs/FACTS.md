@@ -8,6 +8,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
 - Section load order `1,2,3,4,5,6,7,8,9` (corrected 2026-12-15, `analysis/guess` from disassembly; see `load_order_check.md`; older text said 1,7,2,...); `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
 - Section 1 extension (`feature_sec1_ext`, v0.5.2): `0x60210800..0x60220800` (+64 KiB, word `0x600457ac`), copied with Section 1; intact and callable while only 4 of 9 sections were loaded in `v0.5.2-probe1` (`camera-tested` 2026-12-21; Wi-Fi not tested) ([v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md)). Usable for features; not yet a gate pool / relocation window in the builder.
+- Section 1 extension, part 2 (`feature_sec1_ext2`, `--sec1-ext2`, off by default): `0x60220800..0x6023f800` (+124 KiB). Loaded and executable in `v0.5.0-probe-space` (`camera-tested` 2026-12-15, two checks); with features `emulator-only`. The first part has 48 bytes left with all v0.5.3 options ([v0.5.4_space.md](v0.5.4_space.md)).
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
