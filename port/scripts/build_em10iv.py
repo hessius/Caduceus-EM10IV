@@ -579,6 +579,12 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         elif build_order.index("feature_usb_charge_log") > build_order.index("feature_usb_charge_on"):
             build_order.remove("feature_usb_charge_log")
             build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
+    if "feature_play" in build_order:   # last, so the other modules keep their places; before sd_loader only if it links here
+        build_order.remove("feature_play")
+        if {"feature_selftest", "feature_trace", "feature_usb_live"} & set(build_order) or "feature_sd_loader" not in build_order:
+            build_order.append("feature_play")
+        else:
+            build_order.insert(build_order.index("feature_sd_loader"), "feature_play")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -617,7 +623,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     if reach:
         raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
                            + "\n  ".join(reach))
-    for res in built.values():      # post-layout passes (feature_selftest checksum table), after the gates
+    # post-layout passes, after the gates; feature_play relinks first so that the self-test checksums its final bytes
+    for _name, res in sorted(built.items(), key=lambda kv: kv[0] != "feature_play"):
         if "finalize" in res:
             all_edits = res["finalize"](all_edits, main_dec)
 
@@ -818,6 +825,7 @@ TARGETS = {
     "myset_menu": ["feature_myset_menu", "feature_myset_keep_btn"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
     "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
+    "play": ["feature_sec1_ext", "feature_sd_loader", "feature_play"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
@@ -977,6 +985,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
     "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
+    "play": "feature_play",   # opt-in: key presses from EM10MOD/PLAY.TXT, off by default, emulator-only
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1872,6 +1881,9 @@ def main():
     ap.add_argument("--trace", action="store_true",
                     help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--play", action="store_true",
+                    help="With --release: add feature_play (key presses scripted in EM10MOD/PLAY.TXT; needs feature_sec1_ext + "
+                         "feature_sd_loader, layout v2). Opt-in, off by default, emulator-only")
     ap.add_argument("--battery-pct", action="store_true",
                     help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
                          "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")

@@ -918,6 +918,20 @@
       "hooks": [],
       "description": "On-camera event & CA-state tracer (--trace, opt-in, off by default): keeps a heap ring buffer of raw key events and ca_dispatch events with timestamps and CA state before/after, and writes EM10MOD/TRACE.TXT from sd_gate when requested (Phase 2 of port/docs/camera_test_automation.md)."
     },
+    "feature_play": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1700,
+      "hooks": [],
+      "description": "Key presses scripted in EM10MOD/PLAY.TXT (--play, opt-in, off by default, emulator-only): presses allowed keys through the stock input functions from a one-shot timer, stops on a real key or an unknown screen, writes RESULT.TXT (port/docs/v0.5.4_key_press.md)."
+    },
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [

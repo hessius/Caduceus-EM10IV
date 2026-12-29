@@ -171,6 +171,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             nxt = int(helpers["symbols"]["st_run"], 16)
         elif "feature_trace" in selected:
             nxt = int(helpers["symbols"]["tr_flush_stub"], 16)
+        elif "feature_play" in selected:
+            nxt = int(helpers["symbols"]["pl_start_stub"], 16)
         elif "feature_crash_log" in selected:
             nxt = 0x61228C00
         else:

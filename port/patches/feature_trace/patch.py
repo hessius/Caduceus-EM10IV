@@ -98,7 +98,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         allow.append((SLOT, SLOT + 4))
 
     def finalize(all_edits: list[dict], _main: bytes) -> list[dict]:
-        nxt = 0x61228C00 if "feature_crash_log" in selected else helpers["symbols"]["debug_log"]
+        if "feature_play" in selected:
+            nxt = int(helpers["symbols"]["pl_start_stub"], 16)
+        else:
+            nxt = 0x61228C00 if "feature_crash_log" in selected else helpers["symbols"]["debug_log"]
         linked = asm(src, at, dict(syms, E140_TR_NEXT=nxt), audit=False)[0]
         if len(linked) != size:
             raise RuntimeError("feature_trace: size changed on relink")

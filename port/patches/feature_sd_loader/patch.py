@@ -48,6 +48,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_TRACE": int("feature_trace" in selected),
         "E140_TR_RAW": helpers.get("symbols", {}).get("tr_raw", "0"),
         "E140_TR_FLUSH": helpers.get("symbols", {}).get("tr_flush_stub", "0"),
+        "ENABLE_PLAY": int("feature_play" in selected),
+        "E140_PL_START": helpers.get("symbols", {}).get("pl_start_stub", "0"),
         "ENABLE_USB_LIVE": int("feature_usb_live" in selected),
         "E140_UL_PROBE": helpers.get("symbols", {}).get("ul_probe_stub", "0"),
         "ENABLE_BOOT_REFRESH": int("feature_boot_refresh" in selected),
