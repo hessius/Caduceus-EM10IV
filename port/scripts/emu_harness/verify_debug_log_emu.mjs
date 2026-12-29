@@ -42,6 +42,7 @@ if which == 'new':
     specs['fulllog'] = big(full + ['feature_debug_log'])
     plain = [{'name': f'L{i}', 'flags': 3, 'slot_mask': 3} for i in range(32)]
     open(f'{out}/looks.bin', 'wb').write(m.build_looks_bin(plain))
+    open(f'{out}/grain.bin', 'wb').write(m.build_looks_bin([dict(l, grain=2) for l in plain], force_v4=True))
 for k, v in specs.items(): open(f'{out}/{k}.json', 'w').write(json.dumps(v))
 `;
 
@@ -131,6 +132,120 @@ if (want('dev')) {
     c.s.close();
     console.log(`[PASS] 3 LOOKS.BIN ${name}: LOOKS warning first`);
   }
+}
+
+// 4 + 6: dl_emit by direct call, then the tick's time conversion across a counter wrap.
+if (want('emit')) {
+  const c = (await open('dlog')).boot();
+  const dl = c.DL();
+  const emit = (d0, d1, a0) => c.call(c.sym('dl_emit'), { d0, d1, a0, d2: 0x11, d3: 0x22, a2: 0x33, a3: 0x44 }, [0xf0, 24]);
+  const n0 = c.word(dl + 4), w0 = c.word(dl + 24);
+  const r = emit(0x12340002, 7, 0xabcd);
+  assert.deepEqual(['d2', 'd3', 'a2', 'a3'].map((k) => r.regs[k] >>> 0), [0x11, 0x22, 0x33, 0x44], JSON.stringify(r.regs));
+  let e = c.entries().at(-1);
+  assert.deepEqual([e.code, e.warn, e.a, e.b, e.us], [2, false, 0x1234, 0xabcd, 7]);
+  for (let i = 0; i < 17; i++) emit((i << 16) | 0x87, i + 100, 0);
+  assert.equal(c.word(dl + 24), w0 + 17, 'warnings counted');
+  assert.equal(c.word(dl + 64 + 7 * 8), 17);
+  assert.equal(c.word(dl + 64 + 7 * 8 + 4), 116, 'longest');
+  assert.equal(c.read(dl + 4352 + 15 * 16, 16).readUInt16LE(10), 15 - w0, 'only the first 16 warnings are kept');
+  for (let i = 0; i < 260; i++) emit((i << 16) | 2, 1, i);
+  assert.equal(c.word(dl + 4), n0 + 1 + 17 + 260);
+  assert.equal(c.entries().length, 256);
+  assert.equal(c.entries().at(-1).b, 259, 'wrap at 256');
+  assert.equal(c.read(dl + 4352, 16).readUInt16LE(10) !== 259, true, 'warning copy survives the wrap');
+  console.log(`[PASS] 4 dl_emit: entry, registers, 17 warnings, wrap at 256 (psw in result: ${r.regs.psw ?? 'not reported'})`);
+
+  // 6: an entry 5 s old whose raw value lies on the other side of the wrap
+  for (let i = 0; i < 3; i++) c.step('wait:1500');
+  const total = c.word(dl + 4);
+  assert.equal(c.word(dl + 8), total, 'converted');
+  const slot = dl + 256 + 16 * ((total - 1) & 255);
+  const now = () => (0x3fffffff - c.word(0x9890014c)) >>> 0;
+  const convert = (raw) => {
+    c.poke(slot, raw);
+    c.poke(dl + 8, total - 1);
+    c.step('wait:2000');
+    assert.equal(c.word(dl + 8), total);
+    return c.word(slot);
+  };
+  const before = (now() - 5000000) >>> 0;           // 5 s old, same counter period
+  const ms1 = convert(before);
+  const after = 0x40000000 - 1000000;               // 1 s before the last wrap: raw value larger than now
+  assert.ok(after > now());
+  const ms2 = convert(after);
+  const expect = ms1 - Math.round(before / 1000) - 1000;
+  assert.ok(Math.abs((ms2 | 0) - expect) <= 100, `converted ${ms2} ms, expected ${expect} (ms1 ${ms1}, raw ${before})`);
+  console.log(`[PASS] 6 raw time across the wrap -> ${ms2 | 0} ms (expected ${expect}; negative only because the faked entry is older than the OS clock)`);
+  c.s.close();
+}
+
+// 5: every wrapper against the function it stands in for, in the full build.
+if (want('wrap')) {
+  const c = (await open('fulllog', { looks: 'grain.bin' })).boot();
+  const codes = () => c.entries().map((x) => x.code);
+  console.log('after start', JSON.stringify(c.entries().map((x) => [x.code, x.a, x.b, x.us])));
+  assert.ok(codes().includes(2), 'CURVES entry from the v4 LOOKS.BIN');
+  const same = (label, direct, viaName, regs, frame, out) => {
+    const addr = c.sym(viaName);
+    assert.ok(addr, `${viaName} missing`);
+    const run = (fn) => c.call(fn, { d2: 0x11, d3: 0x22, a2: 0, a3: 0x44, ...regs }, frame);
+    const x = run(direct), y = run(addr);
+    for (const k of ['d2', 'd3', 'a2', 'a3', 'sp', ...out]) assert.equal(y.regs[k], x.regs[k], `${label} ${k}`);
+    console.log(`[PASS] 5 ${label}: ${['d2', 'd3', 'a2', 'a3', 'sp', ...out].join(' ')} equal`);
+    return y;
+  };
+  const head = c.read(c.sym('dl_halo'), 24);
+  const at = head.indexOf(0xdd);                    // the call d32 to hl_run inside dl_halo
+  const hlRun = (c.sym('dl_halo') + at + head.readInt32LE(at + 1)) >>> 0;
+  same('HALO (guard exit)', hlRun, 'dl_halo', { a0: 0, d0: 0x21 }, [0xf0, 96], ['d0']);
+  assert.ok(codes().includes(6), 'HALO entry');
+
+  const raw = (fn, regs, frame, size, mem) => {
+    const r = c.s.input({ type: 'debug', op: 'call', fn, regs, frame, mem, scratch: size, limit: 2000000 });
+    assert.ok(r.debug?.ok, `call 0x${fn.toString(16)}: ${JSON.stringify(r.debug ?? r).slice(0, 300)}`);
+    return r.debug;
+  };
+  const at32 = c.sym('dl_tables'), th = c.read(at32, 96);
+  const ci = th.indexOf(Buffer.from('4c019098', 'hex')) + 4;
+  assert.equal(th[ci], 0xdd, 'call lc_tables');
+  const lcTables = (at32 + ci + th.readInt32LE(ci + 1)) >>> 0;
+  const SIZE = 16384;
+  const scratch = raw(0x603624fd, { a0: 'scratch' }, [0x20, 8], SIZE, []).regs.a0 >>> 0;
+  const zero = [['scratch', '00'.repeat(SIZE)]];
+  const tab = (fn) => raw(fn, { a0: scratch + 0x1000, a1: scratch + 0x2000, d0: 0, d1: scratch + 0x3000, a2: scratch, d2: 0x11, d3: 0x22, a3: 0x44 }, [0xf0, 76], SIZE, zero);
+  const x = tab(lcTables), n = codes().length, y = tab(c.sym('dl_tables'));
+  for (const k of ['a0', 'd2', 'd3', 'a2', 'a3', 'sp']) assert.equal(y.regs[k], x.regs[k], `TABLES ${k}`);
+  assert.deepEqual(codes().slice(n), [3], 'TABLES entry on a rebuild');
+  console.log('[PASS] 5 TABLES: a0 d2 d3 a2 a3 sp equal, one entry');
+
+  // grain through the stock work-list and release sites
+  for (const t of ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'ok', 'down', 'ok']) c.step(t);
+  const sid = c.step('setting:111').setting.value;
+  const job = Buffer.alloc(15520);
+  job.writeUInt16LE(0x1000, 20);
+  job.writeUInt32LE(2, 11308);
+  const jobMem = () => [['scratch', job.toString('hex')]];
+  const n1 = codes().length;
+  raw(0x60362441, { a0: 'scratch', d2: 0, d3: 0, a2: 0, a3: 0 }, [0xb0, 16], SIZE, jobMem());
+  const g = c.entries().slice(n1);
+  assert.deepEqual(g.map((e) => e.code), [4], `GRAIN entry (sid 111 = ${sid}): ${JSON.stringify(g)}`);
+  const jobAt = g[0].b;
+  assert.equal(c.word(c.DL() + 36), jobAt, 'job noted');
+  c.step(`write:0x${(jobAt + 12).toString(16)}=01`);
+  c.call(0x60362502, { a0: jobAt }, [0, 4]);
+  const d = c.entries().at(-1);
+  assert.deepEqual([d.code, d.b], [5, jobAt], 'GRNJOB entry');
+  assert.equal(c.word(c.DL() + 36), 0);
+  console.log(`[PASS] 5 GRAIN and GRNJOB through the hooked stock sites (us=${d.us})`);
+
+  const m = (fn) => raw(fn, { a0: 'scratch', d2: 0x11, d3: 0x22, a2: 0, a3: 0x44 }, [0, 4], SIZE, zero);
+  const n2 = codes().length, u = m(0x60363fab), v = m(c.sym('dl_galloc'));
+  for (const k of ['d0', 'd2', 'd3', 'a2', 'a3', 'sp']) assert.equal(v.regs[k], u.regs[k], `GRNMEM ${k}`);
+  const failed = (u.regs.d0 & 0xffff) !== 0;
+  assert.deepEqual(codes().slice(n2), failed ? [7] : [], 'GRNMEM entry only on refusal');
+  console.log(`[PASS] 5 GRNMEM: registers equal, d0=${u.regs.d0}, ${failed ? 'warning logged' : 'no entry (not refused)'}`);
+  c.s.close();
 }
 
 // 7: the writer. Only the battery task's own ticks call dl_tick.
