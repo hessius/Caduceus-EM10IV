@@ -91,6 +91,7 @@ for e in sel['edits']:
         assert b[i-4:i-2] == bytes.fromhex('a009'), b[i-4:i].hex(); b[i-3] = 2; e['new'] = b.hex(); hits += 1
 assert hits == 1
 specs['lwsel'] = sel
+specs['fullbase'] = B.build_modules(cfg, dec, T.V053 + ['feature_sec1_ext2'], film_entry='both', layout='v2', version='0.5.3')[0]
 for k, v in specs.items(): open(f'{out}/{k}.json', 'w').write(json.dumps(v))
 rec = lambda i: {'name': f'L{i}', 'flags': 3, 'slot_mask': 3, **({'wb': looks[str(i)]} if str(i) in looks else {})}
 open(f'{out}/wb.bin', 'wb').write(m.build_looks_bin([rec(i) for i in range(32)]))
@@ -126,7 +127,7 @@ async function open(group, build, looks = 'wb.bin', extra = {}) {
     for (const e of spec.edits) { const m = /-> (0x[0-9a-f]+)/.exec(e.why); if (m && e.why.startsWith(`feature_look_wb: ${name}`)) return Number(m[1]); }
     throw new Error(`no ${name} hook`);
   };
-  if (build && build !== 'base') { c.wbGet = sym('WB kind'); c.lwSet = sym('setter'); }
+  if (build && !build.endsWith('base')) { c.wbGet = sym('WB kind'); c.lwSet = sym('setter'); }
   c.thunk = (key, i = 0) => c.call(c.wbGet, { d0: key, d1: i, a0: 0, d2: 0x12345678, d3: 0x23456789, a2: 0x3456789a, a3: 0x456789ab }, [0xc0, 12]);
   c.P = () => { const m = META(); return m.p_base + 128 * c.read(m.p_handle_u16, 2).readUInt16LE(0); };
   c.state = () => c.read(c.P() + 254, 1)[0];
@@ -380,7 +381,16 @@ const GROUPS = {
     assert.match(res, /fail 0+$/, `self-test: ${res}`);
     assert.deepEqual(sum.strict?.findings ?? [], [], `strict findings ${JSON.stringify(sum.strict?.findings).slice(0, 900)}`);
     assert.deepEqual(sum.patch_audit?.unloaded ?? [], [], 'patched bytes that no section loads');
-    assert.deepEqual(sum.patch_audit?.sec_ready?.findings ?? [], [], `load order ${JSON.stringify(sum.patch_audit?.sec_ready?.findings).slice(0, 900)}`);
+    // om-emu lists code that runs before READY is set at boot; the build without the option has such findings too. The only
+    // additions allowed are our own Section 2 hook sites running (their code is in Section 1, copied before Section 2).
+    const b = await open('full', 'fullbase', 'wb.bin', { opts: { strict: 'on', secReady: true } });
+    b.step('wait:3000'); b.step('s1'); b.step('wait:1000'); setWb(b, { wb: 6 }); b.set(111, artV(30)); b.shoot();
+    const id = (x) => `${x.class} ${x.site} ${x.addr ?? ''}`;
+    const known = new Set((b.s.close().patch_audit?.sec_ready?.findings ?? []).map(id));
+    const ours = new Set(c.spec.edits.filter((e) => e.why.startsWith('feature_look_wb:') && e.why.includes(' -> ')).map((e) => Number(e.addr)));
+    const extra = (sum.patch_audit?.sec_ready?.findings ?? []).filter((x) => !known.has(id(x)));
+    assert.deepEqual(extra.filter((x) => !(x.class === 'unready-run' && x.section === 2 && ours.has(Number(x.site)))), [], 'new load-order finding');
+    console.log(`       secReady: ${known.size} findings without the option; added: ${extra.map((x) => x.site).join(' ') || 'none'} (our sites run at boot)`);
     console.log(`[PASS] full build: strict on + secReady, ART capture reads ${block.join(' ')}, self-test ${res}`);
   },
 };
