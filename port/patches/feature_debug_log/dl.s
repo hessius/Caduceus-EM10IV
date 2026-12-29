@@ -1,11 +1,11 @@
 /* E140 opt-in debug log on the card (issue #197), spec: port/docs/v0.5.4_debug_log.md.
- * With an empty EM10MOD/DEBUG.TXT on the card: ring of 16-byte entries in a heap block (pointer at P+44),
+ * With an empty EM10MOD/DEBUG.TXT on the card: ring of 16-byte entries in a heap block (pointer at P+32),
  * written to EM10MOD/CADLOG.TXT from the battery task. Code in the Section 1 extension, read-only at runtime.
  * AM33: never `clr aN`; `call` writes (0,sp) and clobbers MDR.
  */
 .equ DL_SIZE,     4608
 .equ DL_MAGIC,    0x31474c44     /* 'DLG1' */
-.equ P_DL,        44             /* u32 in sd_loader's P: 0 not looked yet, 1 no DEBUG.TXT, else block */
+.equ P_DL,        32             /* u32 in sd_loader's P (old log's lg_count, dead under the flag; +44 is play_name's): 0 not looked yet, 1 no DEBUG.TXT, else block */
 
 .equ EV_LOOKS,    1
 .equ EV_CURVES,   2

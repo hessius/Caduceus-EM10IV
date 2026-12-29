@@ -86,7 +86,7 @@ async function open(build, { looks = 'looks.bin', put = [], debug = true, opts =
   c.word = (a) => c.read(a, 4).readUInt32LE(0);
   c.poke = (a, v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); c.step(`write:0x${(a >>> 0).toString(16)}=${b.toString('hex')}`); };
   c.P = () => 0xa1b00000 + (c.read(0x622ca682, 2).readUInt16LE(0) << 7);
-  c.DL = () => c.word(c.P() + 44);
+  c.DL = () => c.word(c.P() + 32);
   c.call = (fn, regs, frame = [0xf0, 24]) => {
     const r = s.input({ type: 'debug', op: 'call', fn, regs, frame, limit: 2000000 });
     assert.ok(r.debug?.ok, `call 0x${fn.toString(16)}: ${JSON.stringify(r.debug ?? r).slice(0, 300)}`);
@@ -109,9 +109,9 @@ async function open(build, { looks = 'looks.bin', put = [], debug = true, opts =
 if (want('dev')) {
   // 3: no DEBUG.TXT
   let c = (await open('dlog', { debug: false })).boot();
-  assert.equal(c.word(c.P() + 44), 1, 'P+44 without DEBUG.TXT');
+  assert.equal(c.word(c.P() + 32), 1, 'P+32 without DEBUG.TXT');
   c.s.close();
-  console.log('[PASS] 3 no DEBUG.TXT: P+44 = 1, no block');
+  console.log('[PASS] 3 no DEBUG.TXT: P+32 = 1, no block');
 
   c = (await open('dlog', { opts: { strict: 'on', secReady: true } })).boot();
   const dl = c.DL();
@@ -246,6 +246,27 @@ if (want('wrap')) {
   assert.deepEqual(codes().slice(n2), failed ? [7] : [], 'GRNMEM entry only on refusal');
   console.log(`[PASS] 5 GRNMEM: registers equal, d0=${u.regs.d0}, ${failed ? 'warning logged' : 'no entry (not refused)'}`);
   c.s.close();
+}
+
+// 2: nothing else writes P+32..35 (build without the flag, two fill patterns).
+if (want('probe')) {
+  const nav = ['menu', 'ok', 'down', 'ok', 'down', 'down', 'down', 'down', 'down', 'down', 'ok', 'ok', 'down', 'ok'];
+  const use = ['s1', 's2', 'wait:3000', 'play', 'wait:800', 'info', 'right', 'play', ...nav, 's1', 's2', 'wait:3000',
+    'ok', 'down', 'ok', 's2', 'wait:3000', 'menu', 'menu', 'rec', 'wait:3000', 'rec', 'wait:2000', 'play', 'wait:800', 'play'];
+  for (const fill of [0xa5a5a5a5, 0x5a5a5a5a]) {
+    const c = (await open('full', { looks: 'grain.bin', debug: false })).boot();
+    const at = c.P() + 32;
+    assert.equal(c.word(at), 0, 'P+32 is zeroed at start');
+    c.poke(at, fill);
+    for (const t2 of use) {
+      c.step(t2);
+      assert.equal(c.word(at), fill >>> 0, `P+32 written after ${t2} (fill ${(fill >>> 0).toString(16)})`);
+      assert.equal(c.P() + 32, at, 'P moved');
+    }
+    const sum = c.s.close();
+    assert.ok(sum.ok, JSON.stringify(sum.errors));
+    console.log(`[PASS] 2 P+32..35 (0x${at.toString(16)}) kept 0x${(fill >>> 0).toString(16)} through ${use.length} steps`);
+  }
 }
 
 // 7: the writer. Only the battery task's own ticks call dl_tick.

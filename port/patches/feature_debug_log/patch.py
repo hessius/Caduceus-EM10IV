@@ -1,6 +1,6 @@
 """Opt-in debug log on the card (issue #197, docs/v0.5.4_debug_log.md), --debug-log, OFF by default.
 
-Code and strings in the Section 1 extension (`reloc1`); all state in the heap, its pointer at sd_loader's P+44.
+Code and strings in the Section 1 extension (`reloc1`); all state in the heap, its pointer at sd_loader's P+32.
 No new stock hook site: other modules of ours call the dl_* wrappers under `.if ENABLE_DEBUG_LOG`.
 Built before the modules that link to dl_*; their addresses are relinked in finalize().
 """
