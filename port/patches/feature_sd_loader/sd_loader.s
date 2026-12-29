@@ -249,7 +249,11 @@ do_debug:
 .if ENABLE_TRACE
     jmp  E140_TR_FLUSH
 .else
+.if ENABLE_PLAY
+    jmp  E140_PL_START
+.else
     jmp  E140_CL_FIRST
+.endif
 .endif
 .endif
 .else
@@ -259,7 +263,11 @@ do_debug:
 .if ENABLE_TRACE
     call E140_TR_FLUSH,[d2,d3,a2,a3],36
 .else
+.if ENABLE_PLAY
+    call E140_PL_START,[d2,d3,a2,a3],36
+.else
     call debug_log,[d2,d3,a2,a3],36
+.endif
 .endif
 .endif
 .endif
