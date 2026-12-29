@@ -98,6 +98,20 @@ class SectionTailAllocator:
         return "\n".join(lines)
 
 
+class SpillAllocator(SectionTailAllocator):
+    """The first window, then `spill` for whatever no longer fits it. Placements that fit keep their addresses."""
+
+    def __init__(self, start: int, end: int, spill: SectionTailAllocator, **kw):
+        super().__init__(start, end, **kw)
+        self.spill = spill
+
+    def allocate(self, name: str, size: int, *, align: int | None = None) -> int:
+        n = align or self.align
+        if size > 0 and ((self.cursor + n - 1) & ~(n - 1)) + size > self.limit:
+            return self.spill.allocate(name, size, align=align)
+        return super().allocate(name, size, align=align)
+
+
 # Fixed Sec 6 extension windows that modules write with hardcoded addresses (both layouts: the v2 relocation window
 # 0x61225000..0x61227000 and the gate pools are separate and checked by the builder). Two selected modules whose
 # windows overlap are refused up front with a clear message; the edit audit would also catch it, less readably.

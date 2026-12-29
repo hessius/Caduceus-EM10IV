@@ -117,7 +117,7 @@ def main() -> int:
     cfg = B.load_cfg()
     _, _, by_kind = B.check_stock_and_decode(cfg)
     base = int(cfg["stock"]["main_base"], 16)
-    loaded = [(0x60020020, 0x60220800), (0x6028F800, 0x6055B800), (0x6057B200, 0x605B2000), (0x605BAA00, 0x60747800),
+    loaded = [(0x60020020, 0x6023F800), (0x6028F800, 0x6055B800), (0x6057B200, 0x605B2000), (0x605BAA00, 0x60747800),
               (0x6075A800, 0x60B8F000), (0x60BA7000, 0x6122C000), (0x612C7000, 0x61379000), (0x613C1000, 0x6143A800)]
     bad = []
     for p in args:

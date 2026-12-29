@@ -453,7 +453,8 @@ def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], all
 
 def sec1_ext_end_for(cfg: dict, modules) -> int | None:
     """Raised Section 1 end for the audits, only when feature_sec1_ext is in the build / recipe."""
-    return int(cfg["hooks"]["sec1_end_imm"]["ext_end"], 16) if "feature_sec1_ext" in modules else None
+    key = "ext2_end" if "feature_sec1_ext2" in modules else "ext_end"
+    return int(cfg["hooks"]["sec1_end_imm"][key], 16) if "feature_sec1_ext" in modules else None
 
 
 def load_patch_module(name: str):
@@ -489,6 +490,15 @@ RELOC_WINDOW = RELOC_WINDOWS[0][:2]
 # Code there needs no gate for a hook site in any of Sec 1..9 (copied first). `reloc` above keeps its Sec 6 window, so
 # the placement of existing modules (and committed recipes) does not change.
 RELOC1_WINDOW = section_gate.SEC1_EXT_CODE
+RELOC1_WINDOW2 = section_gate.SEC1_EXT2_CODE     # feature_sec1_ext2: used once the first window is full
+
+
+def make_reloc1(mod_names):
+    if "feature_sec1_ext" not in mod_names:
+        return None
+    if "feature_sec1_ext2" not in mod_names:
+        return ml.SectionTailAllocator(*RELOC1_WINDOW, align=4)
+    return ml.SpillAllocator(*RELOC1_WINDOW, ml.SectionTailAllocator(*RELOC1_WINDOW2, align=4), align=4)
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
@@ -521,8 +531,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
                     if need in mod_names), None) if layout == "v2" else None,
-        reloc1=(ml.SectionTailAllocator(*RELOC1_WINDOW, align=4)
-                if layout == "v2" and "feature_sec1_ext" in mod_names else None),
+        reloc1=make_reloc1(mod_names) if layout == "v2" else None,
     )
     for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
@@ -623,6 +632,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         _check_reloc(helpers["reloc"], all_edits)
     if helpers["reloc1"] is not None and "feature_sec1_probe" not in mod_names:   # the probe fills the whole range
         _check_reloc(helpers["reloc1"], all_edits)
+        if getattr(helpers["reloc1"], "spill", None):
+            _check_reloc(helpers["reloc1"].spill, all_edits)
     spec = {
         "camera": "E140",
         "modules": mod_names,
@@ -794,6 +805,7 @@ TARGETS = {
     "movie_s2_focus": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_tolerant", "feature_movie_s2_focus"],
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
+    "sec1_ext2": ["feature_sec1_ext", "feature_sec1_ext2"],
     "tl_looks": ["feature_tl_looks"],
     "art_types": ["feature_art_types"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
@@ -943,7 +955,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "peaking_page": "feature_peaking_page", "nf_look": "feature_nf_look",
     "del_yes": "feature_del_yes", "movie_s2": "feature_movie_s2",
     "movie_s2_noaf": "feature_movie_s2_noaf",   # opt-in fallback of movie_s2 (no half-press AF)
-    "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
+    "sec1_ext": "feature_sec1_ext", "sec1_ext2": "feature_sec1_ext2", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
     "art_types": "feature_art_types",   # opt-in: every ART type (look slot) in the quick menu lists
@@ -1083,7 +1095,7 @@ PROBE_MODULES = {
                                   "conflicts": ("feature_rs_probe", "feature_space_probe"), "early": True},
     "feature_sec1_probe": {"needs": ("safety_step3_text", "feature_sec6_ext", "feature_sec1_ext"),
                            "conflicts": ("feature_rs_probe", "feature_space_probe", "feature_space_probe_early",
-                                         "feature_caduceus", "feature_crash_log")},
+                                         "feature_caduceus", "feature_crash_log", "feature_sec1_ext2")},
 }
 
 
@@ -1753,6 +1765,9 @@ def main():
     ap.add_argument("--sec1-ext", action="store_true",
                     help="With --release: add feature_sec1_ext (+64 KiB of Section 1 for module code and gates). "
                          "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--sec1-ext2", action="store_true",
+                    help="With --release: add feature_sec1_ext2 (another 124 KiB of Section 1, used once the first part is full; "
+                         "port/docs/v0.5.4_space.md). Opt-in, off by default, needs feature_sec1_ext, layout v2")
     ap.add_argument("--no-sec1-ext", action="store_true", help="With --release: leave out feature_sec1_ext (and feature_btn_fn)")
     ap.add_argument("--btn-fn", action="store_true",
                     help="With --release: add feature_btn_fn (#159: Delete and SCP rows in Button Function, needs "
@@ -1964,6 +1979,8 @@ def main():
         ap.error("--high-res needs --pro-capture and --menu-a2")
     if args.scp_button and not args.scp_toggle:
         ap.error("--scp-button needs --scp-toggle")
+    if args.sec1_ext2 and not args.sec1_ext:
+        ap.error("--sec1-ext2 needs --sec1-ext")
     if args.boot_refresh and not args.boot_look:
         ap.error("--boot-refresh needs --boot-look")
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
