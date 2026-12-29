@@ -2,6 +2,9 @@
 """feature_sec1_ext2 (port/docs/v0.5.4_space.md): old builds unchanged, new code goes to the second part, checks refuse misuse.
 
 usage: test_sec1_ext2.py [RECIPE.json] [--emit OUT.json]    RECIPE = a full v0.5.3 recipe to compare with (optional)"""
+
+from __future__ import annotations
+
 import json
 import sys
 from pathlib import Path
