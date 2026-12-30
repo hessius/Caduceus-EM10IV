@@ -116,10 +116,11 @@ def main() -> int:
          V052 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "play_name", "lens_corr", "screenshot",
                  "usb_live", "usb_charge_log", "usb_charge_on", "trace", "battery_pct", "battery_pct_raw"], "feature_battery_pct_raw"),
         ("v2 v0.5.2 defaults + battery_pct_raw", "v2", "full-ux", V052 + ["battery_pct", "battery_pct_raw"], "feature_battery_pct_raw"),
-        ("v2 v0.5.3: every option of the release build", "v2", "full-ux",
+        # all of these together need --sec1-ext2 since the look step fix (port/docs/v0.5.4_look_step_display.md)
+        ("v2 v0.5.3: every option of the release build + sec1_ext2", "v2", "full-ux",
          V053 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "mix_scale2", "play_name",
                  "movie_s2_tolerant", "movie_s2_focus", "boot_look", "boot_refresh", "lens_corr", "screenshot", "small_target", "pro_capture", "menu_a2", "scp_toggle",
-                 "scp_button", "high_res", "usb_live", "usb_charge_log", "usb_charge_on"], "feature_usb_charge_on"),
+                 "scp_button", "high_res", "usb_live", "usb_charge_log", "usb_charge_on", "sec1_ext2"], "feature_usb_charge_on"),
         ("legacy crash_log", "legacy", "full-ux", ["sharp_off", "video_rot", "crash_log"], "feature_crash_log"),
     ]
     fails = 0

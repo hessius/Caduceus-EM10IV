@@ -3136,6 +3136,13 @@ async function testHighRes() {
   log('- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
 }
 
+async function testLookStep() {
+  log('\n## Next / Prev Look on a button: live view, quick menu and viewfinder show the new look (verify_look_step_emu)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_look_step_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_look_step_emu failed:\n${r.stdout}\n${r.stderr}`);
+  log(`\`\`\`\n${r.stdout.trim()}\n\`\`\``);
+}
+
 async function testFlows() {
   log('\n## Whole uses of the camera: MySets, power-off, movies, load order (verify_flows_emu)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_flows_emu.mjs'], { timeout: 600000 });
@@ -3192,6 +3199,7 @@ const TESTS = [
   ['testScpButton', testScpButton],
   ['testHighRes', testHighRes],
   ['testFlows', testFlows],
+  ['testLookStep', testLookStep],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test

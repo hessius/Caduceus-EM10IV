@@ -47,6 +47,7 @@
 	.equ SID_SCP,    573
 	.equ VAL_OFF,    3200
 	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
+	.equ P_LV_ASK,    31                 /* u8 in P (30 is crash_log's): 1 = look step on ART, live view must draw its icons again */
 	.equ PREV_KEY,    0xF5F1             /* 25-byte per-ART settings array; idx 15 has no sid (FACTS.md) */
 	.equ LOOK_PREV_IDX, 15              /* sid 111 UI index + 1 before the Log action, 0 = none */
 	.equ PICMODE_KEY, 0x9481             /* live picture mode (pm): ART filters are >= 100 */
@@ -71,6 +72,8 @@
 	.equ ACT_MYSET1,  3                  /* btn_dispatch action of MYSET_1 */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
+	.equ SID_ART,     280                /* filter code of the ART position (quick menu) */
+	.equ SID_MODE,    24                 /* exposure mode; on ART the filter code */
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
 	.equ VAL_MYSET1,  3470               /* stock values 3470..3473 = MYSET_1..4 (feature_myset_recall) */
 	.equ SID_MYFLAG1, 3000               /* 3000..3003: the flag stock's recall state checks; it then loads bank 5..8, */
@@ -726,7 +729,35 @@ bf_fixed:
 	beq	4f
 	movbu	(1,a0),d1
 	call	E140_CA_SET_SETTING,[d2,a2],20   /* variation first (no rebuild while its filter is inactive) */
-4:	mov	(8,sp),d1
+4:	/* Mode dial on ART: the live view icon, the quick menu and the filter the camera comes back to all follow sid 280 / 24
+	 * (filter code), not sid 111. Set them too, as the ART menu does. Elsewhere sid 24 is no filter code of the table. */
+	mov	SID_MODE,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	extbu	d0
+	mov	bf_art_codes,a0
+	mov	31,d2
+5:	movbu	(a0),d1
+	cmp	d0,d1
+	beq	6f
+	inc	a0
+	add	-1,d2
+	bne	5b
+	bra	7f
+6:	mov	bf_art_codes,a0
+	add	d3,a0
+	movbu	(a0),d2
+	mov	d2,d1
+	mov	SID_ART,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	mov	d2,d1
+	mov	SID_MODE,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	/* The types of one filter share the icon number, so live view would see no change and keep the old tile (1.1 -> 1.2).
+	 * Ask its next pass, started by the setting below, to draw the icons again (bf_lv_cmp). P is valid here. */
+	mov	(20,sp),a0
+	mov	1,d0
+	movbu	d0,(P_LV_ASK,a0)
+7:	mov	(8,sp),d1
 	mov	SID_LOOK,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20   /* then the look: rebuilds, also for the same index */
 	mov	(12,sp),d2
@@ -802,6 +833,27 @@ bf_key:
 	bne	2f
 	mov	KEY_SCP,d0
 2:	jmp	E140_KEY_STATE_2
+
+/* bf_lv_cmp replaces the memcmp of live view's icon record (topic 42: mode icon and others) with the last published one:
+ * call [a2],4 -> d0 = 0 when nothing has to be drawn. Also says "changed" once after a look step on ART. GUI task.
+ * Keeps d2, d3, a2, a3 like memcmp. */
+	.global bf_lv_cmp
+bf_lv_cmp:
+	add	-8,sp
+	call	E140_MEMCMP,[a2],4
+	mov	d0,(4,sp)
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	1f
+	movbu	(P_LV_ASK,a0),d0
+	cmp	0,d0
+	beq	1f
+	mov	d0,(4,sp)
+	clr	d0                           /* before the drawing, so a press from now on counts for the next pass */
+	movbu	d0,(P_LV_ASK,a0)
+1:	mov	(4,sp),d0
+	add	8,sp
+	ret	[a2],4
 
 /* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
  * bf_prev_set_look: 0xF5F1 idx 15 = d3. Clobbers d0, d1, a0, a1. Both call [],0 -> ret [],0 with their own frame. */

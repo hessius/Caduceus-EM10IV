@@ -3,6 +3,7 @@
 
 Writes <out>/EM10MOD/ (test looks, their curves and the three empty switch files). Needs only Python 3.9.
 """
+from __future__ import annotations
 import argparse
 import json
 import sys
