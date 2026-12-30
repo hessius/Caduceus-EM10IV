@@ -3,66 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'">
-<title>Caduceus builder for the OM-D E-M10 Mark IV</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem; }
-  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
-  .warn { border: 2px solid #c60; border-radius: 6px; padding: .5rem 1rem; }
-  pre { overflow-x: auto; white-space: pre-wrap; word-break: break-all; background: #8882; padding: .75rem; border-radius: 6px; font-size: .8rem; }
-  #options label { display: block; margin: .35rem 0; }
-  .locked { opacity: .55; }
-  button, .button { font: inherit; padding: .5rem 1.25rem; }
-  .bad { color: #d33; font-weight: 600; }
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'self'">
+<title>Caduceus: film looks for the Olympus OM-D E-M10 Mark IV</title>
+<meta name="description" content="A free, unofficial firmware mod that puts film-inspired looks into the Olympus OM-D E-M10 Mark IV. Build it in your browser from your own copy of the official firmware.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>Caduceus <span class="tag"></span> for the Olympus OM-D E-M10 Mark IV</h1>
-<p>Builds the SD card files in your browser from your own copy of the official firmware. Your file stays on
-your computer: nothing is uploaded, and this site doesn't provide Olympus firmware.</p>
-<div class="warn">
-<p><strong>Unofficial and experimental.</strong> Flashing can brick the camera or lose data. Read the
-<a href="https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/INSTALL.md">install guide</a> before you flash.
-Only for the E-M10 Mark IV (<code>E140</code>) on firmware 1.1.</p>
-</div>
+<header class="top">
+  <a class="brand" href="#">Caduceus</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#build">Build</a>
+    <a href="#changelog">Changes</a>
+    <a href="#help">Help</a>
+    <a href="https://github.com/hessius/Caduceus-EM10IV">GitHub</a>
+  </nav>
+</header>
 
-<h2>1. Get the official firmware</h2>
-<p>You need <code>OLY_E_140_1100_0000_0000.BIN</code> (about 111 MB). OM System has no direct download link. On
-macOS or Linux, this command in a terminal asks OM's update server for the file and saves it in Downloads:</p>
-<pre>cd ~/Downloads &amp;&amp; curl -fsS -A Olympus -H 'Content-Type: text/xml' --data-binary '&lt;?xml version="1.0"?&gt;&lt;firmware_demand&gt;&lt;revision&gt;0001&lt;/revision&gt;&lt;mac_address&gt;00-00-00-00-80-D6&lt;/mac_address&gt;&lt;time&gt;20260101000000&lt;/time&gt;&lt;language&gt;ENU&lt;/language&gt;&lt;application&gt;FWUT&lt;/application&gt;&lt;type&gt;0000&lt;/type&gt;&lt;version&gt;00005000&lt;/version&gt;&lt;os&gt;WIN&lt;/os&gt;&lt;country_code&gt;0001&lt;/country_code&gt;&lt;hardwares&gt;&lt;firmup_mode&gt;0&lt;/firmup_mode&gt;&lt;hardware_info&gt;&lt;hard_code&gt;OLYE140000000000&lt;/hard_code&gt;&lt;firmware_version&gt;00001000&lt;/firmware_version&gt;&lt;serial_no&gt;V5PF30000&lt;/serial_no&gt;&lt;default_languages&gt;&lt;code&gt;ENU&lt;/code&gt;&lt;/default_languages&gt;&lt;/hardware_info&gt;&lt;/hardwares&gt;&lt;/firmware_demand&gt;' https://fw01.om-digitalsolutions.net/ww_inform/fcache.do | tr -d '\r\n' | sed -n 's:.*&lt;url&gt;\([^&lt;]*\)&lt;/url&gt;.*:\1:p' | sed 's/&amp;amp;/\&amp;/g' | xargs curl -f --progress-bar -O</pre>
-
-<h2>2. Choose the file</h2>
-<p><input type="file" id="stock" accept=".bin,.BIN"></p>
-<p>Its size and checksum are checked before anything is built.</p>
-
-<h2>3. Options</h2>
-<p>The defaults are the published release. Greyed options can't be changed with your other choices.</p>
-<div id="options"></div>
-
-<h2>4. Build</h2>
-<p><button id="build" disabled>Build</button></p>
-<p id="status" role="status"></p>
-
-<div id="result" hidden>
-  <pre id="log"></pre>
-  <div id="ok" hidden>
-    <p><a id="download" class="button" download="caduceus-sd-card-files.zip">Download the SD card files (.zip)</a></p>
-    <pre id="sums"></pre>
-    <h2>Next</h2>
-    <ol>
-      <li>Unzip. Copy <code>DCOLYMP</code> and <code>EM10MOD</code> to the top level of a camera-formatted card.</li>
-      <li>Keep <code>restore/E1409999.BIN</code> on the computer, and put a copy in <code>DCOLYMP</code> on a
-        separate, labelled restore card.</li>
-      <li>Battery 100%, camera off: hold OK while switching on, until the light stays on.</li>
-      <li>Never power off or open the battery door while the light is solid. Wait for steady blinking.</li>
-      <li>Afterwards, delete <code>DCOLYMP/E1409999.BIN</code> from your shooting card.</li>
-    </ol>
+<main>
+<section class="hero">
+  <p class="eyebrow">For the Olympus OM-D E-M10 Mark IV</p>
+  <h1>Film looks, built into your camera.</h1>
+  <p class="lead">Caduceus is a free, unofficial firmware mod that turns the Art Filters into film-inspired looks.
+    You see the look as you compose, and the JPEG comes out of the camera finished. RAW files stay untouched.</p>
+  <p class="actions">
+    <a class="btn primary" href="#build">Build {{tag}}</a>
+    <a class="btn" href="https://github.com/hessius/Caduceus-EM10IV/releases/tag/{{tag}}">Release notes on GitHub</a>
+  </p>
+  <p class="muted small">Latest release: <strong>{{tag}}</strong>. For firmware 1.1 only. You can go back to the official firmware.</p>
+  <div class="shots">
+    <figure><img src="img/01-picture-mode-looks.png" alt="Camera menu listing film looks by name: Portra 400, Portra 160, Ektar 100"></figure>
+    <figure><img src="img/02-art-submenu-split-tone.png" alt="Camera menu with grain, halation and colour tint settings for one look"></figure>
   </div>
-</div>
+  <p class="muted small center">The camera's own menus, captured in an emulator from version 0.3. Names and rows differ slightly today.</p>
+</section>
 
-<p><a href="https://github.com/hessius/Caduceus-EM10IV">Source code</a>. Based on Caduceus for the Olympus PEN E-P7
-by cakelesscoder (<a href="https://github.com/cakelesscoder/caduceus-ep7">github.com/cakelesscoder/caduceus-ep7</a>).</p>
+<section class="warn" role="note">
+  <strong>Unofficial and experimental.</strong> Caduceus changes your camera's firmware, so there is some risk: a failed
+  or wrong update could leave the camera unusable, and you should assume it voids the warranty. It is made only for the
+  OM-D E-M10 Mark IV (<code>E140</code>) on firmware 1.1, so please don't install it on any other camera.
+</section>
+
+<section id="features">
+  <h2>What you get</h2>
+  <div class="grid">
+    <article><h3>Film-inspired looks</h3><p>Warm portrait tones, punchy slide colour, gritty black and white, glowing night scenes, in place of the Art Filters. Choose which ones below.</p></article>
+    <article><h3>Tune them on the camera</h3><p>Grain, halation, soft bloom, clarity, sharpness and shadow or highlight tints, in the Art menu and the Super Control Panel.</p></article>
+    <article><h3>Make your own</h3><p>Design looks in the <a href="https://cakelesscoder.github.io/caduceus-ep7/">Control Panel</a>, copy one file to the card, done.</p></article>
+    <article><h3>More formats</h3><p>XPan 65:24 and 21:9 photos, white or black borders, and upright vertical videos.</p></article>
+    <article><h3>More ways to shoot</h3><p>80 MP High Res Shot, Live ND, Pro Capture, a small AF area and a saved manual focus distance.</p></article>
+    <article><h3>Better video</h3><p>Looks in 4K and Full HD at full frame rate, a flat log profile, a 9-hour recording limit and optional 150 Mbit/s 4K.</p></article>
+  </div>
+  <details class="all">
+    <summary>Full feature list</summary>
+    <h3>Looks</h3>
+    <ul>
+      <li><strong>Looks in the Art menu</strong>, each under its own name: colour, contrast, tints, grain, halation and glow.</li>
+      <li><strong>Color Creator looks</strong>: the same looks as colour only, with Vividness, Highlight and Shadow dials.</li>
+      <li><strong>Your own looks</strong> from <code>EM10MOD/LOOKS.BIN</code> on the card.</li>
+      <li><strong>Softer JPEGs</strong>: in-camera sharpening is off by default for photos taken with a look.</li>
+      <li><strong>Noise Filter per look.</strong></li>
+      <li><strong>Look name in EXIF</strong> on JPEG and RAW, and shown in playback.</li>
+    </ul>
+    <h3>Photos</h3>
+    <ul>
+      <li><strong>Photo borders</strong> in white or black, five widths, JPEG only.</li>
+      <li><strong>XPan (65:24) and 21:9</strong> formats with matching live view.</li>
+      <li><strong>High Res Shot</strong> (80 MP raw, tripod) and <strong>Live ND</strong> (20 MP raw, S and M modes).</li>
+      <li><strong>Pro Capture</strong>: saves pictures from just before you press the shutter all the way.</li>
+      <li><strong>AE bracketing</strong> in P, A, S and M.</li>
+      <li><strong>Lowest shutter speed for Auto ISO</strong> in P and A modes.</li>
+    </ul>
+    <h3>Focus and controls</h3>
+    <ul>
+      <li><strong>Small AF area</strong>, <strong>Preset MF</strong> and an extra AF/MF menu page.</li>
+      <li><strong>Assignable Delete and SCP buttons</strong>, plus button actions such as Next Look, Border, Log and Screenshot.</li>
+      <li><strong>MySets C1 to C4</strong> in Shooting Menu 1.</li>
+      <li><strong>Hidden camera settings</strong>: Focus Ring, Lens Info, EV Step and the full Peaking page.</li>
+      <li><strong>Panasonic/Leica aperture ring</strong> in A and M modes.</li>
+      <li><strong>Delete starts on Yes</strong> when deleting a single picture.</li>
+      <li><strong>_ in Edit Filename.</strong></li>
+    </ul>
+    <h3>Video</h3>
+    <ul>
+      <li><strong>Looks at full frame rate</strong> in 4K and Full HD (colour and tone; grain and glow are for photos).</li>
+      <li><strong>Upright vertical videos.</strong></li>
+      <li><strong>Log video</strong> with Picture Mode Muted.</li>
+      <li><strong>9-hour recording limit</strong> (battery, heat and file size limits stay).</li>
+      <li><strong>Shutter button records</strong> in Video mode (option in the camera).</li>
+      <li><strong>4K at 150 Mbit/s</strong> (option, V30 card).</li>
+    </ul>
+    <h3>Other</h3>
+    <ul>
+      <li><strong>Truer screen</strong>: corrects a slight magenta cast on the rear display.</li>
+      <li><strong>Charging while on</strong> (experimental option, wall adapter only).</li>
+      <li><strong>IR swap</strong> for infrared-converted cameras (option).</li>
+      <li><strong>Crash logger</strong> and a start-up self-test.</li>
+      <li><strong>A restore file</strong> with every build, to return to the official firmware.</li>
+    </ul>
+    <p class="muted small">Not every item has been tried on a real camera. The
+      <a href="https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/INSTALL.md#features-and-options">install guide</a>
+      and the change log say which.</p>
+  </details>
+</section>
+
+<section id="build">
+  <h2>Build it in your browser</h2>
+  <p>Caduceus can't hand you a ready-made firmware file, because the camera's firmware belongs to OM Digital Solutions.
+    Instead, this page adds the mod to your own copy of the official file. Everything happens on your computer and
+    nothing is uploaded.</p>
+
+  <ol class="steps">
+    <li>
+      <h3>Get the official firmware</h3>
+      <p>You need <code>OLY_E_140_1100_0000_0000.BIN</code> (about 111 MB). OM System publishes no download page for it.</p>
+      <div id="fw-one-click" hidden>
+        <p><a class="btn primary" id="fw-link" data-helper="" rel="noreferrer">Download from OM (111 MB)</a></p>
+        <p class="muted small">The file comes straight from OM's server. By downloading it you accept OM Digital Solutions'
+          software licence agreement.</p>
+      </div>
+      <details>
+        <summary>Download it with one command (macOS or Linux)</summary>
+        <p>Paste this into a terminal. It asks OM's update server for the file and saves it in Downloads.</p>
+        <pre id="fw-cmd">cd ~/Downloads &amp;&amp; curl -fsS -A Olympus -H 'Content-Type: text/xml' --data-binary '&lt;?xml version="1.0"?&gt;&lt;firmware_demand&gt;&lt;revision&gt;0001&lt;/revision&gt;&lt;mac_address&gt;00-00-00-00-80-D6&lt;/mac_address&gt;&lt;time&gt;20260101000000&lt;/time&gt;&lt;language&gt;ENU&lt;/language&gt;&lt;application&gt;FWUT&lt;/application&gt;&lt;type&gt;0000&lt;/type&gt;&lt;version&gt;00005000&lt;/version&gt;&lt;os&gt;WIN&lt;/os&gt;&lt;country_code&gt;0001&lt;/country_code&gt;&lt;hardwares&gt;&lt;firmup_mode&gt;0&lt;/firmup_mode&gt;&lt;hardware_info&gt;&lt;hard_code&gt;OLYE140000000000&lt;/hard_code&gt;&lt;firmware_version&gt;00001000&lt;/firmware_version&gt;&lt;serial_no&gt;V5PF30000&lt;/serial_no&gt;&lt;default_languages&gt;&lt;code&gt;ENU&lt;/code&gt;&lt;/default_languages&gt;&lt;/hardware_info&gt;&lt;/hardwares&gt;&lt;/firmware_demand&gt;' https://fw01.om-digitalsolutions.net/ww_inform/fcache.do | tr -d '\r\n' | sed -n 's:.*&lt;url&gt;\([^&lt;]*\)&lt;/url&gt;.*:\1:p' | sed 's/&amp;amp;/\&amp;/g' | xargs curl -f --progress-bar -O</pre>
+        <p><button type="button" class="btn small" id="copy-cmd">Copy command</button></p>
+      </details>
+      <label class="drop" id="drop">
+        <input type="file" id="stock" accept=".bin,.BIN">
+        <span id="file-name">Choose the firmware file, or drop it here</span>
+      </label>
+      <p class="muted small">Its size and checksum are checked before anything is built.</p>
+    </li>
+
+    <li id="looks">
+      <h3>Choose your looks</h3>
+      <p>These go into <code>EM10MOD/LOOKS.BIN</code>. The camera lists them in this order: the first 31 in the Art menu
+        and the first 30 in Color Creator. To edit a look or make your own, use the full
+        <a href="https://cakelesscoder.github.io/caduceus-ep7/">Caduceus Control Panel</a> (export for the E-M10 IV).</p>
+      <p class="muted small">The film looks are inspired by those stocks and tuned by hand. They are not exact recreations.
+        The default pack is the one tested with the release. The other looks come from
+        <a href="https://github.com/cakelesscoder/caduceus-ep7">caduceus-ep7</a> by cakelesscoder and contributors and from
+        <a href="https://github.com/androidfanman/caduceus-om3">caduceus-om3</a> by androidfanman (both Apache-2.0), converted
+        for this camera. They have not been tried on it.</p>
+      <p class="muted small">The pictures are only an impression, worked out in your browser from each look's settings.
+        The camera's colours will differ, and grain, glow and clarity are not shown.</p>
+      <div class="toolbar">
+        <label class="btn small file">Try your own photo<input type="file" id="photo" accept="image/*"></label>
+        <label class="btn small file">Open a LOOKS.BIN<input type="file" id="open-looks" accept=".bin,.BIN"></label>
+      </div>
+      <p class="small" id="looks-note" role="status"></p>
+      <div class="chips tabs"><button type="button" class="btn" id="tab-all">All looks</button>
+        <button type="button" class="btn" id="tab-pack">Your LOOKS.BIN</button></div>
+      <div id="view-all">
+        <div class="toolbar">
+          <div class="chips" id="look-filters"></div>
+          <span class="spacer"></span>
+          <button type="button" class="btn small" id="looks-all">Select all shown</button>
+          <button type="button" class="btn small" id="looks-none">Clear shown</button>
+          <button type="button" class="btn small" id="looks-reset">Default pack</button>
+        </div>
+        <p class="small" id="look-full" role="status"></p>
+        <ul class="looks" id="look-list"></ul>
+      </div>
+      <div id="view-pack" hidden>
+        <p class="small muted">In camera order. Use the arrows to move a look.</p>
+        <ol class="looks" id="pack"></ol>
+      </div>
+      <p><a class="btn small" id="looks-download" download="LOOKS.BIN">Download only LOOKS.BIN</a>
+        <a class="btn small" id="curves-download" download="CURVES.BIN" hidden>and CURVES.BIN</a>
+        <span class="muted small">Already running Caduceus {{tag}}? Copy it to <code>EM10MOD</code> on your card. No update needed. Some films also need
+        <code>CURVES.BIN</code> (Caduceus 0.5.4 or newer). If your pack has none, delete an old <code>CURVES.BIN</code> from the card.</span></p>
+    </li>
+
+    <li>
+      <h3>Choose options</h3>
+      <p>The defaults are the published release. A greyed option can't be changed with your other choices.</p>
+      <div id="options" class="options"><p class="muted">Loading the builder…</p></div>
+      <h4>Extra</h4>
+      <div class="options"><label><input type="checkbox" id="usb-charging"><span><strong>Charging while on (experimental)</strong>
+        <small>Charges the battery in live view from a USB <b>wall adapter</b>, up to 2 hours each time you plug in. Never use
+          a computer, hub or power bank. Tried on one camera. Adds two small files to <code>EM10MOD</code>; delete them
+          from the card to switch it off.</small></span></label></div>
+    </li>
+
+    <li>
+      <h3>Build and download</h3>
+      <p><button type="button" id="build-btn" class="btn primary" disabled>Build</button></p>
+      <p id="status" role="status"></p>
+      <div id="result" hidden>
+        <div id="ok" hidden>
+          <p><a id="download" class="btn primary" download="caduceus-sd-card-files.zip">Download the SD card files (.zip)</a></p>
+          <details><summary>Checksums</summary><pre id="sums"></pre></details>
+        </div>
+        <details id="log-box"><summary>Build log</summary><pre id="log"></pre></details>
+      </div>
+    </li>
+
+    <li>
+      <h3>Put it on the camera</h3>
+      <p>Read the <a href="https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/INSTALL.md">install guide</a> first. In short:</p>
+      <ol>
+        <li>Unzip. Copy <code>DCOLYMP</code> and <code>EM10MOD</code> to the top level of a card formatted in the camera.</li>
+        <li>Make a second, labelled rescue card with <code>restore/E1409999.BIN</code> in a folder called <code>DCOLYMP</code>.</li>
+        <li>With a full battery and the camera off, hold <strong>OK</strong> while switching on, until the status light comes on.</li>
+        <li><strong>While the light is solid</strong>, don't switch off, open the battery door or remove the card.</li>
+        <li>When the light blinks steadily, switch off and on again. <em>Setup → Firmware</em> should read <strong>Caduceus</strong>.</li>
+        <li>Delete <code>DCOLYMP</code> from your shooting card. Keep <code>EM10MOD</code>, it holds your looks.</li>
+      </ol>
+    </li>
+  </ol>
+</section>
+
+<section id="changelog">
+  <h2>Change log</h2>
+  {{changelog}}
+</section>
+
+<section id="help">
+  <h2>Help</h2>
+  <details><summary>How do I go back to the official firmware?</summary>
+    <p>Insert the rescue card and repeat the hold-OK update. <em>Setup → Firmware</em> returns to 1.1.</p></details>
+  <details><summary>Does it change my RAW files?</summary>
+    <p>No. Looks apply to the JPEG and video. Shoot RAW+JPEG and you always have the original.</p></details>
+  <details><summary>What if the camera crashes?</summary>
+    <p>Start it again with the card in and wait 10 seconds. It may save <code>EM10MOD/CRASH.BIN</code>; please attach it to your report.</p></details>
+  <p><a href="https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a> ·
+    <a href="https://github.com/hessius/Caduceus-EM10IV/issues">Report a problem</a> (never attach firmware files) ·
+    <a href="https://github.com/hessius/Caduceus-EM10IV/blob/main/docs/LOOKS.md">Looks guide</a></p>
+</section>
+</main>
+
+<footer>
+  <p>Based on Caduceus for the Olympus PEN E-P7 by cakelesscoder
+    (<a href="https://github.com/cakelesscoder/caduceus-ep7">github.com/cakelesscoder/caduceus-ep7</a>).
+    Apache License 2.0, without warranty. Not affiliated with OM Digital Solutions, Olympus, Kodak, Fujifilm or
+    CineStill. Product and film names are trademarks of their owners.</p>
+</footer>
 <script src="app.js" type="module"></script>
 </body>
 </html>

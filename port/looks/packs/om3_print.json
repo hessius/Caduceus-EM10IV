@@ -1,0 +1,9 @@
+{
+  "group": "Cinema prints",
+  "source": "androidfanman/caduceus-om3, om3-print (Apache-2.0)",
+  "looks": [
+    {"text": "Kodak Vision 2383: the standard cinema print film, the classic movie look with deep blacks, teal shadows and warm skin.", "name": "Kodak 2383", "flags": 2, "hue": [1, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0], "light": [0, 0, 0, 0, -1, 1, 0, 0, -1, 0, 0, 0], "sat": [0, 0, 1, 1, 1, 1, 1, 1, 1, -1, 0, 0], "tone": {"highlights": 3, "shadows": -2, "midtones": -1, "blacks": 0, "whites": 5}, "sharpness": 0},
+    {"text": "Kodak Vision Premier 2393: premium cinema print film, deep blacks and rich but more neutral colour.", "name": "Kodak 2393", "flags": 2, "hue": [0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0], "light": [0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sat": [2, 0, 1, 1, 1, 2, 0, 1, 1, 1, 1, 1], "tone": {"highlights": 3, "shadows": -2, "midtones": -1, "blacks": 0, "whites": 5}, "sharpness": 0},
+    {"text": "Fujicolor Positive 3513DI: Fuji's cinema print film, softer and cooler than Kodak's, with a green-leaning palette.", "name": "Fuji 3513", "flags": 2, "hue": [1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1], "light": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sat": [0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0], "tone": {"highlights": 0, "shadows": -2, "midtones": 0, "blacks": 0, "whites": 5}, "sharpness": -1, "wb": {"mode": "shift", "ab": -1, "gm": 0}}
+  ]
+}

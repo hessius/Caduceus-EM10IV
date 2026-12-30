@@ -2,10 +2,10 @@ name: web-builder
 
 on:
   pull_request:
-    paths: ["port/web/**", "port/scripts/**", "port/config/**", "port/releases/**", ".github/workflows/pages.yml"]
+    paths: ["port/web/**", "port/scripts/**", "port/config/**", "port/releases/**", "port/looks/**", "docs/RELEASE_NOTES.md", ".github/workflows/pages.yml"]
   push:
     branches: [main]
-    paths: ["port/web/**", "port/scripts/**", "port/config/**", "port/releases/**", ".github/workflows/pages.yml"]
+    paths: ["port/web/**", "port/scripts/**", "port/config/**", "port/releases/**", "port/looks/**", "docs/RELEASE_NOTES.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

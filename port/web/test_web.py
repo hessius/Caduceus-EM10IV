@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 DRIVER = r"""
+const fs = require('fs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, stock, zip, unchecked] = process.argv.slice(2);
@@ -35,11 +36,30 @@ const { chromium } = require('playwright');
   const outside = [];
   page.on('request', (r) => { if (!r.url().startsWith(url) && !r.url().startsWith('blob:')) outside.push(r.url()); });
   await page.goto(url);
+  await page.locator('#build').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Ready'), null, { timeout: 120000 });
+  // The picker's default pack must be byte-identical to the release's starter pack.
+  await page.waitForSelector('#looks-download[href]');
+  const pick = async (path) => {
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#looks-download')]);
+    await dl.saveAs(path);
+  };
+  await pick(zip + '.looks-default');
+  // Opening the downloaded file again must give the same pack back.
+  await page.setInputFiles('#open-looks', zip + '.looks-default');
+  await page.waitForFunction(() => document.getElementById('looks-note').textContent.startsWith('Opened 32'));
+  await pick(zip + '.looks-reopened');
+  if (!fs.readFileSync(zip + '.looks-default').equals(fs.readFileSync(zip + '.looks-reopened'))) throw new Error('reopened LOOKS.BIN differs');
+  await page.click('#tab-all');
+  if (unchecked) { // second case: also leave out one look
+    await page.locator('#look-list input[value="Sepia"]').uncheck();
+    await page.locator('#usb-charging').check();
+    await pick(zip + '.looks-picked');
+  }
   for (const key of unchecked ? unchecked.split(',') : []) await page.locator(`input[name=${key}]`).click();
   await page.setInputFiles('#stock', stock);
   const t = Date.now();
-  await page.click('#build');
+  await page.click('#build-btn');
   await page.waitForSelector('#result:not([hidden])', { timeout: 600000 });
   const ok = await page.isVisible('#ok');
   if (ok) {
@@ -123,6 +143,22 @@ def main() -> int:
                 web = {n.removeprefix("SD card files/"): z.read(n) for n in z.namelist()}
             desk = {f.relative_to(native).as_posix(): f.read_bytes() for f in native.rglob("*") if f.is_file()}
             differs = sorted(n for n in web.keys() | desk.keys() if web.get(n) != desk.get(n))
+            default = Path(f"{zpath}.looks-default").read_bytes()
+            if default != desk["EM10MOD/LOOKS.BIN"]:
+                print(f"{name}: the picker's default LOOKS.BIN differs from the installer's")
+                failures += 1
+            if clicks:  # the picked looks replace the pack, and every checksum still matches
+                picked = Path(f"{zpath}.looks-picked").read_bytes()
+                sums = dict(line.split("  ", 1)[::-1] for line in web["SHA256SUMS.txt"].decode().splitlines())
+                bad = [n for n, h in sums.items() if hashlib.sha256(web[n]).hexdigest() != h]
+                if web["EM10MOD/LOOKS.BIN"] != picked or picked == default or bad:
+                    print(f"{name}: picked looks are not in the zip, or bad checksums: {bad}")
+                    failures += 1
+                usb = {"EM10MOD/USBLIVE.ON", "EM10MOD/USBCHG.ON"}
+                if not usb <= web.keys() or any(web[n] for n in usb):
+                    print(f"{name}: the charging files are missing or not empty")
+                    failures += 1
+                differs = [n for n in differs if n not in ("EM10MOD/LOOKS.BIN", *usb, "BUILD_INFO.txt", "SHA256SUMS.txt")]
             failures += bool(differs) or bool(info["outside"])
             print(f"{name}: {len(desk)} files, differ: {differs or 'none'}, build {info['seconds']:.0f} s, "
                   f"outside requests: {info['outside'] or 'none'}, locked: {info['locked']}")

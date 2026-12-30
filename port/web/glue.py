@@ -6,6 +6,7 @@ process (the look pack generator and `git rev-parse`), which a browser can't do.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -105,7 +106,36 @@ def _args(choice):
     return args
 
 
-def build(stock_path, choice_json, zip_path):
+def _use_looks(path):
+    """Replaces the built starter pack with the looks picked on the page, and updates the checksums."""
+    looks, sums = OUT / "EM10MOD/LOOKS.BIN", OUT / "SHA256SUMS.txt"
+    sha = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+    old = sha(looks)
+    looks.write_bytes(Path(path).read_bytes())
+    info = OUT / "BUILD_INFO.txt"
+    if info.is_file():
+        info.write_text(info.read_text().replace(old, sha(looks)))
+    names = [line.split("  ", 1)[1] for line in sums.read_text().splitlines()]
+    sums.write_text("".join(f"{sha(OUT / n)}  {n}\n" for n in names))
+
+
+def _add_usb_charging():
+    """The two empty files that switch charging while on (experimental) on."""
+    sums = OUT / "SHA256SUMS.txt"
+    with sums.open("a") as out:
+        for name in ("EM10MOD/USBLIVE.ON", "EM10MOD/USBCHG.ON"):
+            (OUT / name).write_bytes(b"")
+            out.write(f"{hashlib.sha256(b'').hexdigest()}  {name}\n")
+
+
+def _add_curves(path):
+    data = Path(path).read_bytes()
+    (OUT / "EM10MOD/CURVES.BIN").write_bytes(data)
+    with (OUT / "SHA256SUMS.txt").open("a") as out:
+        out.write(f"{hashlib.sha256(data).hexdigest()}  EM10MOD/CURVES.BIN\n")
+
+
+def build(stock_path, choice_json, zip_path, looks_path="", usb_charging=False, curves_path=""):
     log = io.StringIO()
     argv = ["--yes", "--force", "--stock", stock_path, "--out", str(OUT), *_args(json.loads(choice_json))]
     try:
@@ -119,6 +149,12 @@ def build(stock_path, choice_json, zip_path):
     text = log.getvalue().split("\nNext (full steps", 1)[0]
     if status:
         return json.dumps({"status": status, "log": text})
+    if looks_path:
+        _use_looks(looks_path)
+    if usb_charging:
+        _add_usb_charging()
+    if curves_path:
+        _add_curves(curves_path)
     # Stored, not compressed: fast, and the archive never leaves this computer.
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_STORED) as z:
         for f in sorted(OUT.rglob("*")):
