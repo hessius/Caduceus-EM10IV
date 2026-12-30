@@ -15,6 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+ART_DIAL_ROWS = 0x61137EDC          # stock ART dial list: 31 rows {filter code, -, variation sid, value}
 ISO_SITES = (0x60435AC1, 0x602B6F65, 0x603F9B56)   # exposure code, capture parameters +24000, capture / memory set-up
 ISO_SV_LIST = 0x604CD43C
 # display side: Section 6, call [],4 to the GUI's setting manager. All read sid 6, or any sid where noted
@@ -106,6 +107,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     nums = sym["li_nums"] - at
     if struct.unpack_from("<23H", blob, nums) != ISO_NUMBERS[1:]:
         raise RuntimeError("feature_look_iso: li_nums differs from ISO_NUMBERS")
+    codes = list(dict.fromkeys(struct.unpack_from("<I", main_dec, ART_DIAL_ROWS - base + 16 * i)[0] for i in range(31)))
+    if blob[sym["li_arts"] - at:][:18] != bytes(codes) + b"\0\0":
+        raise RuntimeError("feature_look_iso: li_arts differs from the filter codes of the stock ART dial list")
     for audit in ("audit_mn10300_code", "audit_forbidden_ext_forms", "audit_no_image_stores"):
         helpers[audit](code, at, "feature_look_iso")
     if len(blob) != size or main_dec[at - base:at - base + size] != b"\xff" * size:

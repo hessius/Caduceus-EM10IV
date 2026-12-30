@@ -27,6 +27,7 @@
     .global id_set
     .global id_val
     .global li_nums
+    .global li_arts
 _start:
 
     .equ P_LOOKS_PTR,  8
@@ -46,8 +47,13 @@ _start:
     call  E140_SID_GET,[],4
     extbu d0
 8:
-    cmp   70,d0                      /* ART dial */
+    mov   li_arts,a0                 /* ART dial: the mode is the filter's code */
+7:  movbu (a0),d1
+    cmp   d0,d1
     beq   \yes
+    inc   a0
+    cmp   0,d1
+    bne   7b
     cmp   3,d0                       /* 3 P, 4 A, 5 S, 6 M */
     bcs   \no
     cmp   6,d0
@@ -239,4 +245,6 @@ li_look_sids:                        /* look, then the ART variation sids */
     .hword 111, 363, 364, 365, 366, 367, 368, 369, 468, 595, 661, 663, 1454, 0
 li_wb_sids:                          /* sid 6 = ISO */
     .hword 6, 0
+li_arts:                             /* sid 108 / 24 on ART, one per filter; patch.py checks them */
+    .byte 70, 69, 71, 72, 74, 73, 86, 85, 91, 96, 163, 181, 194, 196, 217, 219, 0, 0
 art_slot_tbl:
