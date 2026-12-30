@@ -1086,6 +1086,10 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe"] = "both"
 TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_space_probe_early"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
+# Cross / Ticks and level line (docs/v0.5.4_lines.md): --from-edits only accepts modules that some target names.
+TARGETS["caduceus_both_full_ux_lines"] = list(dict.fromkeys(TARGETS["caduceus_both_full_ux"] + [
+    "feature_sec1_ext", "feature_sd_loader", "feature_grid_cross", "feature_level_line"]))
+TARGET_FILM_ENTRY["caduceus_both_full_ux_lines"] = "both"
 # #142 crash record dump (EM10MOD/CRASH.BIN): audited in both v2 (early-boot Sec 1 tail C1) and legacy (Sec 6 ext C1).
 TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_crash_log"]
