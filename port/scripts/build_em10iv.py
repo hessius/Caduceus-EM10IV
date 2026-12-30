@@ -453,7 +453,8 @@ def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], all
 
 def sec1_ext_end_for(cfg: dict, modules) -> int | None:
     """Raised Section 1 end for the audits, only when feature_sec1_ext is in the build / recipe."""
-    return int(cfg["hooks"]["sec1_end_imm"]["ext_end"], 16) if "feature_sec1_ext" in modules else None
+    key = "ext2_end" if "feature_sec1_ext2" in modules else "ext_end"
+    return int(cfg["hooks"]["sec1_end_imm"][key], 16) if "feature_sec1_ext" in modules else None
 
 
 def load_patch_module(name: str):
@@ -489,6 +490,15 @@ RELOC_WINDOW = RELOC_WINDOWS[0][:2]
 # Code there needs no gate for a hook site in any of Sec 1..9 (copied first). `reloc` above keeps its Sec 6 window, so
 # the placement of existing modules (and committed recipes) does not change.
 RELOC1_WINDOW = section_gate.SEC1_EXT_CODE
+RELOC1_WINDOW2 = section_gate.SEC1_EXT2_CODE     # feature_sec1_ext2: used once the first window is full
+
+
+def make_reloc1(mod_names):
+    if "feature_sec1_ext" not in mod_names:
+        return None
+    if "feature_sec1_ext2" not in mod_names:
+        return ml.SectionTailAllocator(*RELOC1_WINDOW, align=4)
+    return ml.SpillAllocator(*RELOC1_WINDOW, ml.SectionTailAllocator(*RELOC1_WINDOW2, align=4), align=4)
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
@@ -521,8 +531,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
                     if need in mod_names), None) if layout == "v2" else None,
-        reloc1=(ml.SectionTailAllocator(*RELOC1_WINDOW, align=4)
-                if layout == "v2" and "feature_sec1_ext" in mod_names else None),
+        reloc1=make_reloc1(mod_names) if layout == "v2" else None,
     )
     for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
@@ -545,6 +554,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.remove("feature_high_res")
         build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture", "feature_grain") if m in build_order],
                                default=len(build_order)), "feature_high_res")
+    if "feature_look_curves" in build_order:   # gm_hook and sd_loader link against lc_find / lc_tables / lc_check
+        build_order.remove("feature_look_curves")
+        build_order.insert(min([build_order.index(m) for m in ("feature_sd_loader", "feature_gamma") if m in build_order],
+                               default=len(build_order)), "feature_look_curves")
+    if "feature_look_iso" in build_order and "feature_look_wb" in build_order:   # look WB's lw_set jumps to li_set
+        build_order.remove("feature_look_iso")
+        build_order.insert(build_order.index("feature_look_wb"), "feature_look_iso")
     if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
         build_order.remove("feature_selftest")
         build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
@@ -570,6 +586,17 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         elif build_order.index("feature_usb_charge_log") > build_order.index("feature_usb_charge_on"):
             build_order.remove("feature_usb_charge_log")
             build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
+    if "feature_play" in build_order:   # last, so the other modules keep their places; before sd_loader only if it links here
+        build_order.remove("feature_play")
+        if {"feature_selftest", "feature_trace", "feature_usb_live"} & set(build_order) or "feature_sd_loader" not in build_order:
+            build_order.append("feature_play")
+        else:
+            build_order.insert(build_order.index("feature_sd_loader"), "feature_play")
+    if "feature_debug_log" in build_order:   # before every module that links to dl_*
+        build_order.remove("feature_debug_log")
+        build_order.insert(min([build_order.index(m) for m in ("feature_sd_loader", "feature_gamma", "feature_grain",
+                                "feature_halation_cpu", "feature_play", "feature_usb_charge_log") if m in build_order],
+                               default=len(build_order)), "feature_debug_log")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -608,9 +635,14 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     if reach:
         raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
                            + "\n  ".join(reach))
-    for res in built.values():      # post-layout passes (feature_selftest checksum table), after the gates
+    # post-layout passes, after the gates; feature_play relinks first so that the self-test checksums its final bytes
+    for _name, res in sorted(built.items(), key=lambda kv: {"feature_play": 0, "feature_debug_log": 1}.get(kv[0], 2)):
         if "finalize" in res:
             all_edits = res["finalize"](all_edits, main_dec)
+    if "feature_debug_log" in mod_names:   # its relink happens after the reach audit: audit the final bytes again
+        reach = section_gate.reach_audit(all_edits, OBJDUMP, [g["gate"] for g in gate_report])
+        if reach:
+            raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL (final edits):\n  " + "\n  ".join(reach))
 
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
@@ -623,6 +655,8 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         _check_reloc(helpers["reloc"], all_edits)
     if helpers["reloc1"] is not None and "feature_sec1_probe" not in mod_names:   # the probe fills the whole range
         _check_reloc(helpers["reloc1"], all_edits)
+        if getattr(helpers["reloc1"], "spill", None):
+            _check_reloc(helpers["reloc1"].spill, all_edits)
     spec = {
         "camera": "E140",
         "modules": mod_names,
@@ -794,6 +828,7 @@ TARGETS = {
     "movie_s2_focus": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_tolerant", "feature_movie_s2_focus"],
     "iso_floor": ["feature_iso_floor"],
     "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
+    "sec1_ext2": ["feature_sec1_ext", "feature_sec1_ext2"],
     "tl_looks": ["feature_tl_looks"],
     "art_types": ["feature_art_types"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
@@ -806,10 +841,15 @@ TARGETS = {
     "myset_menu": ["feature_myset_menu", "feature_myset_keep_btn"],
     "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
     "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
+    "play": ["feature_sec1_ext", "feature_sd_loader", "feature_play"],
+    "debug_log": ["feature_sec1_ext", "feature_sec1_ext2", "feature_sd_loader", "feature_usb_charge_log",
+                  "feature_debug_log"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
     "look_hms": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_hms"],
+    "look_wb": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_wb"],
+    "look_iso": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_iso"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
     "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
@@ -931,6 +971,10 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
 TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
 TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = TARGET_FILM_ENTRY["look_hms"] = "both"
+TARGET_FILM_ENTRY["look_wb"] = TARGET_FILM_ENTRY["look_iso"] = "both"
+TARGETS["look_curves"] = ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus",
+                          "feature_gamma", "feature_look_curves"]
+TARGET_FILM_ENTRY["look_curves"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
@@ -943,7 +987,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "peaking_page": "feature_peaking_page", "nf_look": "feature_nf_look",
     "del_yes": "feature_del_yes", "movie_s2": "feature_movie_s2",
     "movie_s2_noaf": "feature_movie_s2_noaf",   # opt-in fallback of movie_s2 (no half-press AF)
-    "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
+    "sec1_ext": "feature_sec1_ext", "sec1_ext2": "feature_sec1_ext2", "btn_fn": "feature_btn_fn",
     "selftest": "feature_selftest",
     "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
     "art_types": "feature_art_types",   # opt-in: every ART type (look slot) in the quick menu lists
@@ -955,6 +999,11 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
     "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
     "look_hms": "feature_look_hms",   # per-look Highlights/Midtones/Shadows (docs/look_hms.md), not a variant key
+    "look_wb": "feature_look_wb",   # #191: white balance per look (docs/v0.5.4_look_wb.md), opt-in, not a variant key
+    "look_iso": "feature_look_iso",   # #194: ISO per look (docs/v0.5.4_look_iso.md), opt-in, not a variant key
+    "look_curves": "feature_look_curves",   # #193: R/G/B curves per look (docs/v0.5.4_look_curves.md), opt-in, not a variant key
+    "grid_cross": "feature_grid_cross",   # Cross and Ticks as Displayed Grid (docs/v0.5.4_lines.md), opt-in, not a variant key
+    "level_line": "feature_level_line",   # a level line in place of the stock gauge (docs/v0.5.4_lines.md), opt-in, not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
     "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
     "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
@@ -965,6 +1014,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
     "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
+    "play": "feature_play",   # opt-in: key presses from EM10MOD/PLAY.TXT, off by default, emulator-only
+    "debug_log": "feature_debug_log",   # #197: opt-in log in EM10MOD/CADLOG.TXT (docs/v0.5.4_debug_log.md), off by default
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1035,6 +1086,10 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe"] = "both"
 TARGETS["caduceus_both_full_ux_space_probe_early"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_space_probe_early"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_space_probe_early"] = "both"
+# Cross / Ticks and level line (docs/v0.5.4_lines.md): --from-edits only accepts modules that some target names.
+TARGETS["caduceus_both_full_ux_lines"] = list(dict.fromkeys(TARGETS["caduceus_both_full_ux"] + [
+    "feature_sec1_ext", "feature_sd_loader", "feature_grid_cross", "feature_level_line"]))
+TARGET_FILM_ENTRY["caduceus_both_full_ux_lines"] = "both"
 # #142 crash record dump (EM10MOD/CRASH.BIN): audited in both v2 (early-boot Sec 1 tail C1) and legacy (Sec 6 ext C1).
 TARGETS["caduceus_both_full_ux_crash_log"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
     "feature_video_rot", "feature_crash_log"]
@@ -1083,7 +1138,7 @@ PROBE_MODULES = {
                                   "conflicts": ("feature_rs_probe", "feature_space_probe"), "early": True},
     "feature_sec1_probe": {"needs": ("safety_step3_text", "feature_sec6_ext", "feature_sec1_ext"),
                            "conflicts": ("feature_rs_probe", "feature_space_probe", "feature_space_probe_early",
-                                         "feature_caduceus", "feature_crash_log")},
+                                         "feature_caduceus", "feature_crash_log", "feature_sec1_ext2")},
 }
 
 
@@ -1753,6 +1808,9 @@ def main():
     ap.add_argument("--sec1-ext", action="store_true",
                     help="With --release: add feature_sec1_ext (+64 KiB of Section 1 for module code and gates). "
                          "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--sec1-ext2", action="store_true",
+                    help="With --release: add feature_sec1_ext2 (another 124 KiB of Section 1, used once the first part is full; "
+                         "port/docs/v0.5.4_space.md). Opt-in, off by default, needs feature_sec1_ext, layout v2")
     ap.add_argument("--no-sec1-ext", action="store_true", help="With --release: leave out feature_sec1_ext (and feature_btn_fn)")
     ap.add_argument("--btn-fn", action="store_true",
                     help="With --release: add feature_btn_fn (#159: Delete and SCP rows in Button Function, needs "
@@ -1782,6 +1840,22 @@ def main():
     ap.add_argument("--look-hms", action="store_true",
                     help="With --release: apply a look's Highlights / Midtones / Shadows (LOOKS.BIN +35..37) with the camera's "
                          "own tone control (port/docs/look_hms.md). On by default for full-art / full-ux in layout v2; needs --sec1-ext")
+    ap.add_argument("--look-wb", action="store_true",
+                    help="With --release or --module: add feature_look_wb, white balance per look (port/docs/v0.5.4_look_wb.md). "
+                         "Off by default, emulator-only; needs --sec1-ext (a full build also needs --sec1-ext2)")
+    ap.add_argument("--look-iso", action="store_true",
+                    help="With --release or --module: add feature_look_iso, ISO per look (port/docs/v0.5.4_look_iso.md). "
+                         "Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
+    ap.add_argument("--look-curves", action="store_true",
+                    help="With --release or --module: add feature_look_curves, red / green / blue tone curves per look "
+                         "(port/docs/v0.5.4_look_curves.md). Off by default, emulator-only; needs --sec1-ext (a full build "
+                         "also needs --sec1-ext2)")
+    ap.add_argument("--grid-cross", action="store_true",
+                    help="With --release or --module: add feature_grid_cross, Cross and Ticks as Displayed Grid "
+                         "(port/docs/v0.5.4_lines.md). Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
+    ap.add_argument("--level-line", action="store_true",
+                    help="With --release or --module: add feature_level_line, a line that turns with the camera in place of the level gauge "
+                         "(port/docs/v0.5.4_lines.md). Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
     ap.add_argument("--no-look-hms", action="store_true", help="With --release: leave out feature_look_hms")
     ap.add_argument("--myset-recall", action="store_true",
                     help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
@@ -1857,6 +1931,11 @@ def main():
     ap.add_argument("--trace", action="store_true",
                     help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--debug-log", action="store_true",
+                    help="opt-in: with EM10MOD/DEBUG.TXT on the card, log to EM10MOD/CADLOG.TXT (#197, off by default)")
+    ap.add_argument("--play", action="store_true",
+                    help="With --release: add feature_play (key presses scripted in EM10MOD/PLAY.TXT; needs feature_sec1_ext + "
+                         "feature_sd_loader, layout v2). Opt-in, off by default, emulator-only")
     ap.add_argument("--battery-pct", action="store_true",
                     help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
                          "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")
@@ -1964,6 +2043,16 @@ def main():
         ap.error("--high-res needs --pro-capture and --menu-a2")
     if args.scp_button and not args.scp_toggle:
         ap.error("--scp-button needs --scp-toggle")
+    if args.sec1_ext2 and not args.sec1_ext:
+        ap.error("--sec1-ext2 needs --sec1-ext")
+    if args.look_wb and not args.sec1_ext:
+        ap.error("--look-wb needs --sec1-ext")
+    if args.look_iso and not args.sec1_ext:
+        ap.error("--look-iso needs --sec1-ext")
+    if args.look_curves and not args.sec1_ext:
+        ap.error("--look-curves needs --sec1-ext")
+    if (args.grid_cross or args.level_line) and not args.sec1_ext:
+        ap.error("--grid-cross and --level-line need --sec1-ext")
     if args.boot_refresh and not args.boot_look:
         ap.error("--boot-refresh needs --boot-look")
     args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons

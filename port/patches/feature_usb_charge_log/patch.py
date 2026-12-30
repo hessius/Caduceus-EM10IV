@@ -78,6 +78,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     syms = {
         **SYMS,
         "ENABLE_CHARGE_ON": int(with_co),
+        "ENABLE_DEBUG_LOG": int("feature_debug_log" in selected),
+        "E140_DL_TICK": helpers.get("symbols", {}).get("dl_tick", "0"),
         "E140_HEAT_STATE": 0xA2716006,
         "E140_SUBAPP_MGR": 0x6233A3A0,
         "E140_PCAPP_MGR": 0x6233A3A8,

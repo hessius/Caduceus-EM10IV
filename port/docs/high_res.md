@@ -32,13 +32,16 @@ worked, but the normal file was destroyed (`camera-tested` 2026-12-29): the firs
 (resource `0x8001`). `analysis/guess`: the noise table is unpacked into memory where this drive mode's compressed raw data still waits to be saved. `hr_grain` now answers level 0 in
 drive modes 36 and 37 (`emulator-only`). A stock ART filter with its own grain (Grainy Film) takes the stock path and could still do it; not tried.
 
+**One Touch WB while one of them is on** takes one normal shot for its reading, not the burst (v0.5.4, `emulator-only`; before that it took the whole series, `camera-tested` 2026-12-29, known issue 14).
+
 **The thin frame in playback.** With another aspect ratio than 4:3 the camera draws the chosen ratio as a line on these files. They are raw files and always hold the full 4:3 picture; the
 ratio is only noted in the file (tag `AspectFrame`). `analysis/guess`: the same as for any stock raw file.
 
 Limits, all known from the E-P7:
 - Tripod, still subject, constant light. Moving things get jagged edges, flickering or changing light gives fine lines.
 - RAW only. The camera's own playback may show the 80 MP file only after the next start.
-- **Wait until the card light is off before the next shot.** A second High Res shot while the first is still being saved restarted the E-P7.
+- **Wait until the card light is off before the next shot.** A second High Res shot while the first is still being saved restarted the E-P7. Not seen or tried on the E-M10 Mark IV, but the
+  same fault is in its firmware; v0.5.4 has a guard against it, and against the same fault when the camera is switched off during the burst (`hr_pb`, `hr_rl`, `emulator-only`). It does not protect the first picture: [v0.5.4_high_res_guard.md](v0.5.4_high_res_guard.md).
 - Super Control Panel: a press straight through with it open restarted the E-P7 twice. On the E-M10 Mark IV a half-press closes the panel first (user), so half-press, wait
   for it to close, then press. One quick full press from the open panel did not restart it either (`camera-tested` 2026-12-27, tried once).
 - Bracketing On switches High Res off.
@@ -63,7 +66,7 @@ Limits, all known from the E-P7:
 | Merge | `merge.s`: the first save job is made an 8-frame one, so the stock 20 MP file is written and the frames stay. Then hot pixels, brightness, merge on three CPUs to bus `0xC8000000`, the stock raw compressor, the file |
 | ND | setting 876 (ND Number, `0xF5F1` idx 16; 0 = ND8), or 0 for High Res, is copied to the byte `0xA27948F3` when a burst is decided (`hr_mode`). `hr_sr`: sensor position 0, 0, 0 for every frame; `hr_is`: no wait for the sensor; `hr_fc`, `hr_e17`: the burst's end after 2, 4 or 8 frames. `ndh`: the image processor's own two-frame average (`0x60360237`), in pairs, into frame 1's buffer; then the stock raw compressor and the file. No hot-pixel pass (a star would look like a hot pixel) |
 | Start delay | value 0, which every camera has that never set it, is 2 s; value 1 is none (`hr_tk`, menu lists) |
-| End | the High Res attribute is taken off at the 8th frame, because this camera has no combine step that would end such a sequence |
+| End | the High Res attribute is taken off at the 8th frame, because this camera has no combine step that would end such a sequence; if it is still there when the pictures are taken, `hr_pb` takes it off |
 
 Differences from the E-P7: no file on the card, the code is in the Section 1 extension; only the 12-bit ND modes, in a menu page of their own; no hook in the property lookup, which is in the area that
 may not call the extension; the crop entries are searched for in the raw file's header; the save job is at `(20,sp)` instead of `(16,sp)`; `cap` offset 24768 instead of 24776.

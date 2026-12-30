@@ -112,7 +112,11 @@ gr_wl:
     mov   GF_II_KEY,d0
     mov   d0,(11308,a2)
     mov   a2,a0
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_GRAIN,[],4
+.else
     call  E140_WL_GF,[],4
+.endif
     mov   d2,(11308,a2)              /* restore original key 2 */
     bra   gr_wl_ret
 
@@ -149,7 +153,11 @@ gr_alloc_do:
     mov   (11308,a2),d2
     mov   GF_II_KEY,d0
     mov   d0,(11308,a2)
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_GALLOC,[],4
+.else
     call  E140_ALLOC_GF,[],4
+.endif
     mov   d2,(11308,a2)
     ret   [d2,a2],12
 
@@ -171,7 +179,11 @@ gr_free:
     bne   1f
     ret   [],4
 1:
+.if ENABLE_DEBUG_LOG
+    jmp   E140_DL_FREE
+.else
     jmp   E140_FREE_CALL
+.endif
 
 /* =========================================================================
  * Hook D: gr_sel @ 0x603c21a2 (9 B -> jmp gr_sel; nop*4)

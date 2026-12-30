@@ -328,6 +328,17 @@
       ],
       "description": "Extend Section 1 loaded_end 0x60210800 -> 0x60220800 (+64 KiB 0xFF, copied with Section 1). Camera boot test: v0.5.2-probe1."
     },
+    "feature_sec1_ext2": {
+      "kind": "infra",
+      "depends_on": ["feature_sec1_ext"],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 32,
+      "hooks": [],
+      "description": "Second part of the Section 1 extension (--sec1-ext2, OFF by default): 0x60220800..0x6023f800 (+124 KiB). feature_sec1_ext raises the end word; the reloc1 allocator goes on here when the first part is full. docs/v0.5.4_space.md"
+    },
     "feature_sec6_ext": {
       "kind": "infra",
       "depends_on": [],
@@ -907,6 +918,36 @@
       "hooks": [],
       "description": "On-camera event & CA-state tracer (--trace, opt-in, off by default): keeps a heap ring buffer of raw key events and ca_dispatch events with timestamps and CA state before/after, and writes EM10MOD/TRACE.TXT from sd_gate when requested (Phase 2 of port/docs/camera_test_automation.md)."
     },
+    "feature_play": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sd_loader"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 1700,
+      "hooks": [],
+      "description": "Key presses scripted in EM10MOD/PLAY.TXT (--play, opt-in, off by default, emulator-only): presses allowed keys through the stock input functions from a one-shot timer, stops on a real key or an unknown screen, writes RESULT.TXT (port/docs/v0.5.4_key_press.md)."
+    },
+    "feature_debug_log": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_sec1_ext",
+        "feature_sec1_ext2",
+        "feature_sd_loader",
+        "feature_usb_charge_log"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 2400,
+      "hooks": [],
+      "description": "Opt-in debug log (--debug-log, off by default, emulator-only): with EM10MOD/DEBUG.TXT on the card, events and durations go to a heap ring that the battery task writes to EM10MOD/CADLOG.TXT (port/docs/v0.5.4_debug_log.md)."
+    },
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [
@@ -921,7 +962,8 @@
       ],
       "estimated_bytes": 320,
       "hooks": [
-        "0x60f57978"
+        "0x60f57978",
+        "0x60cc5ddc"
       ],
       "description": "#159/#158: Delete and SCP buttons as rows of Custom Menu B -> Button Function (sids 572/573, default Off = stock); ca_dispatch wrapper + lists in the Section 1 extension. On by default for full-art / full-ux in layout v2 (port/docs/v0.5.2_buttons.md)."
     },
@@ -938,6 +980,11 @@
     },
     "feature_mix_scale": {"kind": "feature", "depends_on": ["feature_caduceus"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "#35 (--mix-scale, opt-in): wide colour mix via LOOKS.BIN ext[10]. Marker module; code is in feature_caduceus (port/docs/v0.5.2_mix_range.md)."},
     "feature_look_hms": {"kind": "feature", "depends_on": ["feature_caduceus", "feature_sec1_ext"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--look-hms (release default from v0.5.3): per-look Highlights/Midtones/Shadows (LOOKS.BIN +35..37) through the stock tone bend. Marker module; code is in feature_caduceus/look_hms.s (port/docs/look_hms.md)."},
+    "feature_look_wb": {"kind": "feature", "depends_on": ["feature_caduceus", "feature_sd_loader", "feature_sec1_ext"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--look-wb (opt-in, emulator-only): white balance per look (LOOKS.BIN v4 extension +11..14). The WB reads of the pipeline and the GUI answer with the look's values; a WB turned or picked by hand is stored (port/docs/v0.5.4_look_wb.md, _display.md)."},
+    "feature_look_iso": {"kind": "feature", "depends_on": ["feature_caduceus", "feature_sd_loader", "feature_sec1_ext"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--look-iso (opt-in, emulator-only): ISO per look (LOOKS.BIN v4 extension +15). Three ISO reads of the pipeline answer with the look's value; no setting is written (port/docs/v0.5.4_look_iso.md)."},
+    "feature_look_curves": {"kind": "feature", "depends_on": ["feature_caduceus", "feature_sd_loader", "feature_sec1_ext", "feature_gamma"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--look-curves (opt-in, emulator-only): red, green and blue tone curves per look (LOOKS.BIN v4 curve block), applied by feature_gamma's gm_hook (port/docs/v0.5.4_look_curves.md)."},
+    "feature_grid_cross": {"kind": "feature", "depends_on": ["feature_sec1_ext"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--grid-cross (opt-in, emulator-only): Cross and Ticks as two more choices of Displayed Grid, stills and movie (port/docs/v0.5.4_lines.md)."},
+    "feature_level_line": {"kind": "feature", "depends_on": ["feature_sec1_ext", "feature_art_ux"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "--level-line (opt-in, emulator-only): a line that turns with the camera in place of the stock level gauge, chosen on the Displayed Grid page (port/docs/v0.5.4_lines.md)."},
     "feature_mix_scale2": {"kind": "feature", "depends_on": ["feature_mix_scale"], "conflicts": [], "sections": [], "estimated_bytes": 0, "hooks": [], "description": "PROBE ONLY (--mix-scale2): matrixScale 2 and coefficient limit 32767. Marker module; needs feature_mix_scale."},
     "feature_myset_menu": {
       "kind": "feature",
@@ -1096,7 +1143,9 @@
         "0x602b38a1",
         "0x602ac937",
         "0x6093b750",
-        "0x6092e1f1", "0x60dde9b0", "0x60df2bef"
+        "0x60929a84",
+        "0x60955a99",
+        "0x6092e1f1", "0x60dde9b0", "0x60df2bef", "0x6076b2ff"
       ],
       "description": "High Res Shot and Live ND Shooting, two rows of Shooting Menu 1 (build option --high-res, docs/high_res.md): the camera's own 8-frame sensor-shift burst, merged on the camera into an 80 MP raw file, or 2, 4 or 8 frames averaged into a 20 MP one (ND2, ND4, ND8). Code and tables in the Section 1 extension."
     },

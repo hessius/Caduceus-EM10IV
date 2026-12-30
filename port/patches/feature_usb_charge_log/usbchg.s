@@ -142,6 +142,10 @@ uc_have_st:
     inc  d0
     mov  d0,(H_TICKS,a2)
 
+.if ENABLE_DEBUG_LOG
+    call E140_DL_TICK,[d2,d3,a2,a3],96   /* feature_debug_log: its own opt-in, a2 kept */
+.endif
+
 .if ENABLE_CHARGE_ON
     /* The log is opt-in: only when EM10MOD/USBCHG.TXT is on the card. Same conditions as every other card access here. */
     movbu (H_LOGIN,a2),d0

@@ -28,6 +28,19 @@ ART_UX_WHYS = ("feature_art_ux", "Hook global osd_", "ART ", "LV SCP ", "PM ", "
 CHANGED_SINCE = {t: ART_UX_WHYS for t in FROZEN_TAGS}
 
 
+def undo_hue_fix(new: dict, old: dict) -> dict:
+    """v0.5.4 turned the sign of one constant in caduceus_core (port/docs/hue_direction.md): the old recipes have
+    -1000 where the source now has +1000. Put that one constant back; any other difference still fails."""
+    if not new.get("why", "").startswith("caduceus_core"):
+        return new
+    n, o = bytearray.fromhex(new["new"]), bytes.fromhex(old["new"])
+    at = [i for i in range(min(len(n), len(o))) if n[i] != o[i]]
+    if len(at) == 2 and at[1] == at[0] + 1 and n[at[0]:at[0] + 2] == b"\xe8\x03" and o[at[0]:at[0] + 2] == b"\x18\xfc":
+        n[at[0]:at[0] + 2] = b"\x18\xfc"
+        return {**new, "new": n.hex()}
+    return new
+
+
 def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
     rec = json.loads((B.ROOT / "port/releases" / tag / "edits.json").read_text())
     rel = rec["release"]
@@ -40,6 +53,7 @@ def rebuild(cfg, by_kind, tag: str) -> tuple[bool, str]:
         return False, f"module list differs: {spec['modules']} != {rec['modules']}"
     skip = CHANGED_SINCE.get(tag, ())
     new, old = ([e for e in s["edits"] if not e.get("why", "").startswith(skip)] for s in (spec, rec))
+    new = [undo_hue_fix(a, b) for a, b in zip(new, old)] + new[len(old):]
     if new != old:
         n = sum(a != b for a, b in zip(new, old)) + abs(len(new) - len(old))
         return False, f"{n} edit(s) differ"

@@ -58,6 +58,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PROP_HL_AMT": 0xDD71,
         "E140_PROP_HL_AMT_IDX": 1,
     }
+    curves = "feature_look_curves" in helpers.get("selected_modules", ())
+    syms["ENABLE_LOOK_CURVES"] = int(curves)
+    for name in ("lc_find", "lc_tables"):
+        if curves and name not in core:
+            raise RuntimeError("feature_gamma: feature_look_curves must be built first")
+        syms[f"E140_{name.upper()}"] = core[name] if curves else "0"
+    syms["ENABLE_DEBUG_LOG"] = int("feature_debug_log" in helpers.get("selected_modules", ()))
+    syms["E140_DL_TABLES"] = helpers.get("symbols", {}).get("dl_tables", "0")
     here = Path(__file__).resolve().parent
     src = (here / "gamma.s").read_text()
     presets = [int(h) for h in cfg["ui"].get("split_tint_presets", [1, 10, 6])]
@@ -72,6 +80,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     )
     if GAMMA_AT + len(blob) > GAMMA_LIMIT:
         raise RuntimeError(f"feature_gamma overflow: {len(blob)} B > {GAMMA_LIMIT - GAMMA_AT}")
+    if ("feature_look_curves" in helpers.get("selected_modules", ())
+            and "feature_screenshot" in helpers.get("selected_modules", ()) and GAMMA_AT + len(blob) > 0x61228400):
+        raise RuntimeError(f"feature_gamma: {len(blob)} B runs into feature_screenshot at 0x61228400")
 
     jmp_blob = _assemble_jmp5(assemble_asm, site, out["gm_hook"])
 

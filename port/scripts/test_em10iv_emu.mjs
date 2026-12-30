@@ -22,7 +22,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { isDeepStrictEqual } from 'node:util';
 
 const ROOT = process.cwd();
 const { openSession, READY_HI } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
@@ -1242,13 +1241,6 @@ print(json.dumps({'first': l.BF_XSTR_FIRST, 'strings': l.strings(), 'n': len(l.L
     const ref = await run(`rec_${v}`, { patched: false, sets: { 48: v }, keys: REC, events: false });
     for (const [b, sid, keys] of [['delete', 572, DEL], ['scp', 573, SCP]]) {
       const got = await run(`${b}_${v}`, { sets: { [sid]: v }, keys, events: false });
-      if (v === 84 && !isDeepStrictEqual(got, ref)) {
-        // known fault, seen since om-emu 2026-12-28 (docs/om_emu.md): the action runs, but the firmware then asks whether another
-        // key (0x1226 for Delete) is held, and the One Touch WB screen does not open
-        assert.equal(got[0].match(/0x60cdbeb7:(\w+)/)?.[1], ref[0].match(/0x60cdbeb7:(\w+)/)?.[1], `value 84 on ${b}: action`);
-        log(`- KNOWN FAULT: One Touch WB on ${b}: the action runs, its screen does not open (it does on REC)`);
-        continue;
-      }
       assert.deepEqual(got, ref, `value ${v} on ${b} must act as on REC`);
     }
   }
@@ -3144,6 +3136,13 @@ async function testHighRes() {
   log('- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
 }
 
+async function testLookStep() {
+  log('\n## Next / Prev Look on a button: live view, quick menu and viewfinder show the new look (verify_look_step_emu)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_look_step_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_look_step_emu failed:\n${r.stdout}\n${r.stderr}`);
+  log(`\`\`\`\n${r.stdout.trim()}\n\`\`\``);
+}
+
 async function testFlows() {
   log('\n## Whole uses of the camera: MySets, power-off, movies, load order (verify_flows_emu)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_flows_emu.mjs'], { timeout: 600000 });
@@ -3200,6 +3199,7 @@ const TESTS = [
   ['testScpButton', testScpButton],
   ['testHighRes', testHighRes],
   ['testFlows', testFlows],
+  ['testLookStep', testLookStep],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test

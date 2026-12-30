@@ -112,24 +112,20 @@ hr_gr:                                  /* a condition that greys a menu row, `c
 hr_nd:                                  /* call hr_nd,[],4: d0 = 0 in the exposure modes S and M, else 1 */
     mov   24, d0
     call  E140_sid_get, [], 4
-    cmp   5, d0
-    beq   1f
-    cmp   6, d0
-    beq   1f
-    mov   1, d0
-    ret   [], 4
-1:
+    add   -5, d0
+    cmp   2, d0
+    mov   1, d0                         /* keeps the flags */
+    bcc   1f
     clr   d0
+1:
     ret   [], 4
 
 hr_on:                                  /* call hr_on,[],4: d0 = 1 with hr_want and drive mode 36 or 37, else 0 */
     call  hr_want, [], 4
-    cmp   1, d0
-    bne   1f
+    cmp   0, d0
+    beq   1f
     call  hr_dr, [], 4
-    ret   [], 4
 1:
-    clr   d0
     ret   [], 4
 
     .global hr_gd
@@ -147,11 +143,11 @@ hr_dr:                                  /* call hr_dr,[],4: d0 = 1 in drive mode
     call  E140_sid_get, [], 4
     add   -12, d0
     cmp   2, d0
-    bcc   1f
-    mov   1, d0
-    ret   [], 4
+    mov   1, d0                         /* keeps the flags */
+    bcs   2f
 1:
     clr   d0
+2:
     ret   [], 4
 
     .global hr_grain
@@ -192,11 +188,10 @@ hr_raw:                                 /* call hr_raw,[d2,d3,a2,a3],28: d0 = 1 
     mov   (28, a3), a3
     calls (a3)
     cmp   d2, d0
-    bne   1f
-    mov   1, d0
-    ret   [d2, d3, a2, a3], 28
-1:
+    mov   1, d0                         /* keeps the flags */
+    beq   1f
     clr   d0
+1:
     ret   [d2, d3, a2, a3], 28
 
 hr_set:                                 /* call hr_set,[d2],8 (a0 = B): property 0xF0C1 reads 1 from now on: the override table as the
@@ -235,8 +230,30 @@ hr_off:                                 /* call hr_off,[],8: when the override i
 1:
     ret   [], 8
 
+    .global hr_st
+hr_st:                                  /* the camera's shooting type is set (d0; stock refuses that during a shot). 2, 3 = One Touch WB: the property
+                                           reads its stock value from here on, so that the reading is no burst, whenever its shot is prepared */
+    mov   d0, (HR_SHTYPE)
+    mov   d0, d1
+    add   -2, d1
+    cmp   2, d1
+    bcc   1f
+    movhu (HR_OV_FLAG), d1
+    cmp   0, d1
+    beq   1f
+    clr   d1
+    mov   d1, (HR_OV_ENTRY + 4)
+1:
+    jmp   E140_stback
+
     .global hr_sid
-hr_sid:                                 /* JudgeSeqAtt's read of sid 758 (frame of `call sid_get,[],4`): 1 for a High Res sequence */
+hr_sid:                                 /* JudgeSeqAtt's read of sid 758 (frame of `call sid_get,[],4`): 1 for a High Res sequence.
+                                           A One Touch WB reading (shooting type 2 or 3, as stock's
+                                           own test at 0x6092E3CC) is one normal shot, never a burst */
+    mov   (HR_SHTYPE), d0
+    add   -2, d0
+    cmp   2, d0
+    bcs   1f
     call  hr_hd, [], 4
     cmp   0, d0
     beq   1f
@@ -530,12 +547,39 @@ hr_cl:                                  /* "recording done", a sequence with the
     mov   (716, a3), a0
     cmp   0, a0
     bne   1f
-    mov   1414688768, d1                /* point 7 */
-    call  hr_hook, [], 4
+    call  att_off, [], 0                /* as at the 8th frame */
     jmp   E140_clskip
 1:
     call  E140_cmbrel, [d2, d3, a2, a3], 36
     jmp   E140_clback
+
+    .global hr_pb
+hr_pb:                                  /* "end of paint black", its first read of the shooting state (frame of `call shstate,[d2],20`): d0 = 1, a3 = the sequence.
+                                           The pictures are taken, but there is no combined-shot controller: with the High Res attribute still set stock would start
+                                           the combine through 0. It is taken off here, so the sequence ends as a normal one (port/docs/v0.5.4_high_res_guard.md) */
+    call  E140_shstate, [d2], 20
+    btst  4, d0                         /* stock's own test: the sequence ends now */
+    beq   1f
+    mov   (716, a3), d1
+    cmp   0, d1
+    bne   1f
+    call  att_off, [], 0
+1:
+    ret   [d2], 20
+
+att_off:                                /* call att_off,[],0: the High Res attribute (ATT_PIXSHIFT 0x4000) off. Uses d1 alone */
+    mov   (HR_SEQATT), d1
+    and   -16385, d1
+    mov   d1, (HR_SEQATT)
+    retf  [], 0
+
+    .global hr_rl
+hr_rl:                                  /* a sequence is broken off (power off during the burst): its controller let go, a0; nothing to do when there is none */
+    cmp   0, a0
+    bne   1f
+    ret   [d2, a2], 12
+1:
+    jmp   E140_ctlrel
 
 /* ---- settings ---- */
     .global hr_sv

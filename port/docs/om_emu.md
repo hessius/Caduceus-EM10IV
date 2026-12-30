@@ -38,9 +38,8 @@ lens, High Res and Live ND, the shutter button starting a movie (om-emu's own re
 (refused for E140), battery, speed, heat, and real boot timing. The load-order check reads the code, it does not time a boot.
 
 ## Faults it showed
-- **One Touch WB on Delete / SCP does not open** (REC works). The action runs, then the firmware asks whether key `0x1226` is held for
-  Delete; this camera's Delete key has another code. The older om-emu did not open the screen for REC either, which hid the
-  difference. That the camera behaves the same is `analysis/guess`. testBtnFn logs it as KNOWN FAULT.
+- **One Touch WB on Delete / SCP did not open** (REC did): the firmware asked whether the virtual button is held. The older om-emu did not open the screen for REC either, which hid the difference. Seen on the
+  camera too (`camera-tested` 2026-12-29), fixed for v0.5.4: known issue 14.
 - **SELFTEST.TXT "INFO ca state" can be wrong.** `feature_selftest` reads the fixed address `0x61bfe2cc`, but the object is allocated
   and moves between om-emu versions. Only that information line is affected. Live address: `*(*(0x6233a3a0)+76)+172`.
 

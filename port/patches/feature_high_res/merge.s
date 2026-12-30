@@ -21,7 +21,7 @@
  * ctx (a save job): +28 cap, +56 Handle[0..8], +136 file buffer, +194 Mode, +236 MultiNum, +280 Kind.
  *
  * hook (calls; d0 = B, a0 = the hooked function's sp), by d1: 0 hr_j, 1 hr_r, 'FOPN' hr_fo, 0x5452pvvv a point p of layer.s with
- * value vvv (4 the seconds left, 5 a frame begins, 6 a burst begins, 7 "recording done"), else hr_h. Keeps d2, d3, a2, a3 and sp. */
+ * value vvv (4 the seconds left, 5 a frame begins, 6 a burst begins), else hr_h. Keeps d2, d3, a2, a3 and sp. */
 hook:
  cmp 0,d1
  bne 1f
@@ -59,9 +59,7 @@ hook:
  call nfr,[],4
  cmp d1,d0                            /* ATT_PIXSHIFT 0x4000 before the burst's end is reported, so the */
  bne 2f                               /* application ends the sequence as a normal one (this body has no combine */
- mov (HR_SEQATT),d0                  /* that would end a High Res one and hand the UI back) */
- and -16385,d0
- mov d0,(HR_SEQATT)
+ call att_off,[],0                    /* that would end a High Res one and hand the UI back) */
 2:
  cmp 6,d3                             /* point 6: a burst begins */
  bne 2f
@@ -69,12 +67,6 @@ hook:
  mov d0,(15624,a3)
  call nfr,[],4
  mov d1,(15628,a3)
-2:
- cmp 7,d3                             /* point 7: the application's "recording done" with ATT_PIXSHIFT still set: */
- bne 2f                               /* taken off as at the 8th frame */
- mov (HR_SEQATT),d0
- and -16385,d0
- mov d0,(HR_SEQATT)
 2:
  jmp h_out
 1:
@@ -213,10 +205,8 @@ h_job:                                /* the job set-up: d0 = B, a2 = ctx, a3 = 
  add -4,sp
  mov d0,a1
  mov (15668,a1),d0
- cmp 0,d0
- beq 1f
- cmp 1,d0
- beq 1f
+ cmp 1,d0                             /* 0 or 1: none */
+ bls 1f
  mov d0,a0                            /* a ctx still grouped: its end as at hr_r (RAW only: hr_r is not reached) */
  call rst,[],0
  movbu (280,a2),d0                    /* this job's Kind: the frames' jobs' */
@@ -244,9 +234,7 @@ h_rec:                                /* the record set-up: d0 = B, a0 = its sp 
 r_orf:
  call orf,[d2,d3,a2,a3],28
 r_out:
- add 4,sp
- movm (sp),[d2,d3,a2,a3]
- rets
+ jmp h_out
 
 .macro dg o                           /* d1 = 10 d1 + the decimal digit at \o of a0. Uses d0, a1 */
  mov d1,a1

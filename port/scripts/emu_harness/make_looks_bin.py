@@ -42,7 +42,18 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
     +7..8   split tone
     +9      0
     +10     u8 matrixScale (0 = 1/128, 1 = 1/64, 2 = 1/32; --mix-scale firmware only)
-    +11..15 0
+    +11     u8 WB mode (0 none, 1..9 = WB_MODES index + 1; --look-wb firmware only)
+    +12     u8 Kelvin / 100 (custom only)
+    +13..14 2 x s8 A-B / G-M shift
+    +15     0
+
+Extension byte +15 (--look-iso firmware only, port/docs/v0.5.4_look_iso.md): look key "iso", 100 (LOW) or 200..25600;
+0 = none.
+
+Curves (--look-curves firmware only, port/docs/v0.5.4_look_curves.md section 4): look key
+"rgb": {"r": [5], "g": [5], "b": [5]} (-7..7, a missing channel is 0). Not part of LOOKS.BIN: build_curves_bin writes
+EM10MOD/CURVES.BIN ('E14C', u16 version 1, u16 n, u32 CRC of the records, u32 0, then 8 B per look: 15 signed
+nibbles, low first).
 """
 from __future__ import annotations
 
@@ -57,6 +68,7 @@ MAGIC = b"EP7B"
 E140_SHA_PREFIX = bytes.fromhex("5f2bfb36")  # first 4 bytes of decoded 0x100 SHA-256
 FW_BUILD = 1100
 CURVES = ("standard", "auto", "pale", "light", "pop", "flat", "log")
+WB_MODES = ("shift", "auto", "sunny", "shade", "cloudy", "incandescent", "fluorescent", "flash", "custom")
 
 
 def pack_look_record(spec: dict) -> bytes:
@@ -139,6 +151,10 @@ def mix_bytes(spec: dict) -> tuple[int, list[int]]:
     return s, [(1 if v >= 0 else -1) * ((abs(int(v)) + ((1 << s) >> 1)) >> s) for v in mat]
 
 
+ISO_VALUES = (100, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400,
+              8000, 10000, 12800, 16000, 20000, 25600)   # the camera's list without Auto
+
+
 def pack_ext_record(spec: dict) -> bytes:
     e = bytearray(16)
     curve = spec.get("curve")
@@ -152,13 +168,41 @@ def pack_ext_record(spec: dict) -> bytes:
     if split:
         e[7] = pack_split_field(int(split.get("sh_color", 0)), int(split.get("sh", 0)))
         e[8] = pack_split_field(int(split.get("hl_color", 0)), int(split.get("hl", 0)))
+    wb = spec.get("wb")
+    if wb:   # --look-wb (port/docs/v0.5.4_look_wb.md): mode, Kelvin / 100, A-B, G-M
+        mode = wb.get("mode", "shift")
+        e[11] = WB_MODES.index(mode) + 1 if isinstance(mode, str) else int(mode)
+        if "kelvin" in wb:
+            e[12] = int(wb["kelvin"]) // 100
+        e[13:15] = struct.pack("<2b", int(wb.get("ab", 0)), int(wb.get("gm", 0)))
+    iso = spec.get("iso")
+    if iso is not None:   # --look-iso (port/docs/v0.5.4_look_iso.md): index into the camera's ISO list, 0 = none
+        if iso not in ISO_VALUES:
+            raise ValueError(f"iso: {iso!r} is not one of {ISO_VALUES} (100 = LOW)")
+        e[15] = ISO_VALUES.index(iso) + 1
     return bytes(e)
+
+
+def pack_curve_record(spec: dict) -> bytes:
+    rgb = spec.get("rgb") or {}
+    if set(rgb) - {"r", "g", "b"}:
+        raise ValueError(f"rgb: unknown channel(s) {sorted(set(rgb) - {'r', 'g', 'b'})}")
+    vals = []
+    for ch in "rgb":
+        pts = rgb.get(ch) or [0] * 5
+        if len(pts) != 5 or not all(isinstance(v, int) and -7 <= v <= 7 for v in pts):
+            raise ValueError(f"rgb.{ch}: five integers -7..7 expected, got {pts!r}")
+        vals += pts
+    if any(vals) and spec.get("class") == 1:
+        raise ValueError("rgb curves are not allowed on a mono look (class 1)")
+    return sum((v & 15) << 4 * i for i, v in enumerate(vals)).to_bytes(8, "little")
 
 
 def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     n = len(looks)
     assert 1 <= n <= 32
-    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") for l in looks)
+    use_v4 = force_v4 or any(l.get("curve") or l.get("matrix") or l.get("split") or l.get("wb")
+                                        or l.get("iso") is not None for l in looks)
     recs = b"".join(pack_look_record(l) for l in looks)
     ext = b"".join(pack_ext_record(l) for l in looks) if use_v4 else b""
     ext_crc = (zlib.crc32(ext) & 0xFFFFFFFF) if use_v4 else 0
@@ -176,6 +220,14 @@ def build_looks_bin(looks: list[dict], force_v4: bool = False) -> bytes:
     crc = zlib.crc32(v3_part[:16] + v3_part[20:]) & 0xFFFFFFFF
     struct.pack_into("<I", v3_part, 16, crc)
     return bytes(v3_part) + ext
+
+
+def build_curves_bin(looks: list[dict]) -> bytes:
+    """EM10MOD/CURVES.BIN for --look-curves (port/docs/v0.5.4_look_curves.md section 4), b"" if no look has a curve."""
+    cur = b"".join(pack_curve_record(l) for l in looks)
+    if not any(cur):
+        return b""
+    return struct.pack("<4sHHII", b"E14C", 1, len(looks), zlib.crc32(cur) & 0xFFFFFFFF, 0) + cur
 
 
 DIAGNOSTIC_LOOKS = [
@@ -286,6 +338,12 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(blob)
     print(f"Wrote {args.out} ({len(blob)} B, {len(looks)} looks, v{struct.unpack_from('<H', blob, 4)[0]})")
+    curves, curves_path = build_curves_bin(looks), args.out.with_name("CURVES.BIN")
+    if curves:
+        curves_path.write_bytes(curves)
+        print(f"Wrote {curves_path} ({len(curves)} B)")
+    elif curves_path.exists():
+        print(f"warning: {curves_path} is left from an earlier run and no look here has a curve; remove it from the card")
 
     if args.fixtures_dir:
         d = args.fixtures_dir

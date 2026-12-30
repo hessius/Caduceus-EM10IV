@@ -142,6 +142,15 @@ gm_hook:
     mov   d2,(L_CC,sp)
 
     /* a0 = P, a1 = rec, d0 = slot, d1 = looks_meta (n | ver<<16) */
+.if ENABLE_LOOK_CURVES
+    /* --look-curves: lc_find gives the ext pointer (v3: zeros if this slot has a curve, else 0 = stock) */
+    mov   a0,a2                   /* a2 = P */
+    call  E140_LC_FIND,[d2,d3,a3],16     /* keeps a2 */
+    mov   d0,(20,sp)                     /* curve record, or 0 */
+    mov   a0,(28,sp)                     /* table block T */
+    cmp   0,a1
+    beq   gm_none
+.else
     mov   d1,d3
     lsr   16,d3                   /* d3 = LOOKS.BIN version */
     cmp   4,d3
@@ -158,6 +167,7 @@ gm_hook:
     add   d3,d2
     add   a3,d2
     mov   d2,a1                   /* a1 = v4 ext */
+.endif
 
     /* R/G/B gamma slots (must collapse to one source curve) */
     mov   (CALLER_R,sp),d2
@@ -238,6 +248,28 @@ gm_props_done:
     mov   d1,d3
     asl   8,d3
     or    d0,d3
+.if ENABLE_LOOK_CURVES
+    mov   (20,sp),d0
+    cmp   0,d0
+    beq   9f
+    mov   d0,a0
+    mov   (L_SRC,sp),a1
+    mov   d3,d0
+    mov   (40+FRAME,sp),d1        /* obj of 0x603bbdb6 */
+    mov   (28,sp),a2
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_TABLES,[d2,d3,a2,a3],76
+.else
+    call  E140_LC_TABLES,[d2,d3,a2,a3],76
+.endif
+    mov   a0,(CALLER_R,sp)
+    add   512,a0
+    mov   a0,(CALLER_G,sp)
+    add   512,a0
+    mov   a0,(CALLER_B,sp)
+    jmp   gm_done
+9:
+.endif
     cmp   0,d3
     beq   gm_plain                /* no split -> point at base curve */
 

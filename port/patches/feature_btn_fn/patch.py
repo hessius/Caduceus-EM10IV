@@ -73,6 +73,9 @@ STOCK_FNS = {1303: "feature_menu_a2"}
 # Next MySet: btn_fixed_action 0x60cc529a (event -> fixed action) calls bf_fixed for its first half; the rest stays stock.
 # Stock there: call arrow-key mode?, cmp 1, bne (table loop), mov d3,d0. New: call bf_fixed,[d2],8; mov d0,d2; bra 0x60cc52c5.
 FIXED_SITE, FIXED_STOCK, FIXED_JOIN = 0x60CC529C, bytes.fromhex("cdc3068008a001c90b8c"), 0x60CC52C5
+# ca_get_key_state: clr d3; call 0x60cc615e (event -> key number). bf_key does both, with the real key for FN9 / FN10.
+KEY_SITE, KEY_STOCK, KEY_NUMBER = 0x60CC5DDC, bytes.fromhex("0ccd8103c008"), 0x60CC615E
+EVENT_KEYS, EVENT_ROWS, KEY_NUMBERS = 0x60F261AC, 142, {0x01000026: 0x0E, 0x0100008A: 0x15, 0x01000048: 0x17, 0x0100004C: 0x18}   # as in btn_fn.s
 EV_TABLE = 0x60F25874                               # 12 x {event, action}
 # feature_scp_button. The SCP button: the stock value 3200 opens the panel, so there it gets the name of Toggle SCP, and VAL_NONE is
 # its Off; no stored setting changes. Toggle SCP on L-Fn (assignable press, .Lfnkey) and on the arrows (action 22).
@@ -107,6 +110,12 @@ TRANS_CNL = ((0x61132F2C, 0x2F), (0x61132F50, 0xA5))             # page 42 CNL r
 SHUT_PAGE = 0x611BDBC8                                           # kind-25 picker page 75
 SHUT_TITLE, SHUT_NAMES, SHUT_HELP = 0x611BB638, 0x611BB658, 0x611BB6D0
 
+
+# Live view publishes its icon record (topic 42, 96 B, u16 mode icon first) only when this compare finds a change.
+MEMCMP, LV_CMP_SITE = 0x600DADEB, 0x60E207C0
+LV_CMP_STOCK = bytes.fromhex("dd2ba62bff2004")                    # call MEMCMP,[a2],4
+LV_CMP_AROUND = bytes.fromhex("fcdcf0d746625d108060") + LV_CMP_STOCK + bytes.fromhex("a000c90f")
+ART_DIAL_ROWS = 0x61137EDC                         # stock ART dial list: 31 rows {filter code, -, variation sid or 3200, value}
 
 # Toggle SCP: the CA state lists ({u32 state, u32 table, u32 rows}, table rows {event, sendkey, flag, handler}).
 STATE_AREA = (0x60F20000, 0x60F60000)
@@ -192,6 +201,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if n:
             need(VAR_LISTS[sid], bytes(range(1, n + 1)), f"variation validator list of sid {sid}")
 
+    # filter code of each slot (sids 280 and 24 while the mode dial is on ART), from the stock ART dial list; same order
+    art_rows = [struct.unpack("<4I", stock(ART_DIAL_ROWS + 16 * i, 16)) for i in range(31)]
+    if [(r[2], r[3]) for r in art_rows] != [(s, s * 1000 + v) if s else (VAL_OFF, r[0]) for (_u, v, s), r in zip(LOOK_SLOTS, art_rows)]:
+        raise RuntimeError("feature_btn_fn: the ART dial list is not stock or not in slot order")
+    art_codes = [r[0] for r in art_rows]
+    if not all(0 < c < 256 for c in art_codes):
+        raise RuntimeError("feature_btn_fn: unexpected ART filter code")
+
     scp = scp_states(main_dec, base) if "feature_scp_toggle" in selected else []
     refresh = int("feature_boot_refresh" in selected)
     trace_on = "feature_trace" in selected
@@ -252,6 +269,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             + ("\n\t.global bf_scp_states\nbf_scp_states:\n\t.short " + ",".join(map(str, scp + [0]))
                if scp else "") + "\n\t.balign 4\n\t.global bf_look_tbl\nbf_look_tbl:\n\t.byte "
             + ",".join(map(str, b"".join(struct.pack("<BBH", *e) for e in LOOK_SLOTS)))
+            + "\n\t.global bf_art_codes\nbf_art_codes:\n\t.byte " + ",".join(map(str, art_codes))
             + "\n\t.balign 4\n\t.global bf_fnkeys\nbf_fnkeys:\n\t.long "
             + ",".join(f"{ev},{sid}" for ev, sid in FN_KEYS + [FN_KEY_LFN] * scpb) + ",0\n\t.global bf_actions\nbf_actions:\n\t.short "
             + ",".join(map(str, list(actions) + list(saves) + [0]))
@@ -263,10 +281,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     src = f"\t.equ SCPB, {int(scpb)}\n\t.equ TRACE, {tr_flag}\n\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     ca_disp = int(helpers["symbols"]["tr_ca"], 16) if trace_on else CA_DISPATCH
     tr_req_addr = helpers["load_module"]("feature_trace").TR_REQ if trace_on else 0
-    syms = {"E140_CA_DISPATCH": ca_disp, "E140_TR_REQ": tr_req_addr, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
+    syms = {"E140_CA_DISPATCH": ca_disp, "E140_MEMCMP": MEMCMP, "E140_TR_REQ": tr_req_addr, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
             "E140_PROP_GETTER": 0x6005E96F, "E140_PROP_SETTER": 0x6005EA20, "E140_ME_BUSY": 0x60CC9ECF,
             "E140_ME_ACTIVE": 0x60CCC46B, "E140_CA_QUEUE_PTR": 0x6233A3A0, "E140_CA_QUEUE_POST": 0x60CF855A, "E140_MYSET_SAVE": 0x602C3338,
-            "E140_MYSET_CUR": 0x61FB04C4, "E140_SCP_PRESS": 0x60CEC66F, "E140_EV_MODE": 0x60CC595F, "E140_EV_ACT": 0x60CC58F2, "E140_EV_TABLE": EV_TABLE, "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
+            "E140_MYSET_CUR": 0x61FB04C4, "E140_SCP_PRESS": 0x60CEC66F, "E140_EV_MODE": 0x60CC595F, "E140_EV_ACT": 0x60CC58F2, "E140_EV_TABLE": EV_TABLE, "E140_EV_KEY": KEY_NUMBER, "E140_KEY_STATE_2": KEY_SITE + len(KEY_STOCK), "E140_P_HANDLE": ram["p_handle_u16"], "E140_P_BASE": ram["p_base"],
             "E140_P_POOL1_LO": ram["p_pool1_lo"], "E140_P_POOL1_HI": ram["p_pool1_hi"], "E140_P_MAGIC": ram["p_magic"]}
     asm = helpers["assemble_asm"]
     size = len(asm(src, alloc.start, syms, audit=False)[0])
@@ -289,6 +307,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     put(at, blob, f"Delete / SCP event wrapper + tables in the Section 1 extension ({size} B)", own=False)
     put(SLOT, struct.pack("<I", sym["bf_dispatch"]), "ca_dispatch vtable slot -> bf_dispatch")
+    need(KEY_SITE, KEY_STOCK, "ca_get_key_state")
+    numbers = dict(struct.unpack("<2I12x", stock(EVENT_KEYS + 20 * i, 20)) for i in range(EVENT_ROWS))
+    if any(numbers.get(ev) != key for ev, key in KEY_NUMBERS.items()):
+        raise RuntimeError("feature_btn_fn: the key numbers of Delete, SCP, FN9, FN10 are not stock")
+    put(KEY_SITE, struct.pack("<Bi", 0xDC, sym["bf_key"] - KEY_SITE) + b"\xcb", "ca_get_key_state -> bf_key (Delete / SCP held)")
+    need(LV_CMP_SITE - 10, LV_CMP_AROUND, "live view icon record compare")
+    put(LV_CMP_SITE + 1, struct.pack("<i", sym["bf_lv_cmp"] - LV_CMP_SITE), "live view icon compare -> bf_lv_cmp (new look tile on ART)")
     put(ROW_LIST + 4, struct.pack("<II", sym["bf_rows"], len(rows)),
         f"Button Function rows 3 -> {len(rows)} (+ Delete 572, SCP 573{', Shutter Function 789' if shutter else ''})")
     if mysets:
@@ -402,5 +427,5 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         need(PICKER_TITLES[sid], struct.pack("<HH", 4, old_id), f"picker title {sid}")
         put(PICKER_TITLES[sid] + 2, struct.pack("<H", new_id), f"picker title of sid {sid} -> stock string {new_id}")
     return {"name": "feature_btn_fn", "edits": edits, "allowlisted_sites": allow,
-            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_p", "bf_values", "bf_fn_values", "bf_rows", "bf_fnkeys",
+            "symbols": {k: hex(sym[k]) for k in ("bf_dispatch", "bf_key", "bf_p", "bf_values", "bf_fn_values", "bf_rows", "bf_fnkeys",
                                                  "bf_actions", *(["bf_scp_states"] if scp else []))}}

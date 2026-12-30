@@ -8,6 +8,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
 - Section load order `1,2,3,4,5,6,7,8,9` (corrected 2026-12-15, `analysis/guess` from disassembly; see `load_order_check.md`; older text said 1,7,2,...); `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
 - Section 1 extension (`feature_sec1_ext`, v0.5.2): `0x60210800..0x60220800` (+64 KiB, word `0x600457ac`), copied with Section 1; intact and callable while only 4 of 9 sections were loaded in `v0.5.2-probe1` (`camera-tested` 2026-12-21; Wi-Fi not tested) ([v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md)). Usable for features; not yet a gate pool / relocation window in the builder.
+- Section 1 extension, part 2 (`feature_sec1_ext2`, `--sec1-ext2`, off by default): `0x60220800..0x6023f800` (+124 KiB). Loaded and executable in `v0.5.0-probe-space` (`camera-tested` 2026-12-15, two checks); with features `emulator-only`. The first part has 48 bytes left with all v0.5.3 options ([v0.5.4_space.md](v0.5.4_space.md)).
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
@@ -153,6 +154,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Toggle SCP in ART: opens AND closes the menu on test16 (`camera-tested`, 2026-12-26); failed on test15 with the same Toggle SCP code; cause unexplained, see `v0.5.2_scp_art_close.md`.
 
 ## High Res Shot (`feature_high_res`, `--high-res`; `emulator-only`, detail in `high_res.md`)
+- Shooting type: u32 `0x61fa7504`, 0 normal, 1 test, 2 / 3 One Touch WB (getter `0x6076a707`, setter `0x6076b2ff`, refused during a shot). `ca_get_key_state` `0x60cc5ddc`: event -> 1 while its button is held; key numbers in the event table `0x60f261ac` (Delete `0x0e`, SCP `0x15`, FN9 / FN10 `0x17` / `0x18`) (`emulator-only`).
 - Sids: 775 High Res Shot (0 / 1), 759 its start delay in ms, 758 the stock High Res drive flag (stays 0), 87 = 12 / 13 marks our drive rows (values 36 / 37). Sid 875 = Live ND Shooting (0 / 1, `0xF5F1` idx 17). Property `0xF0C1` = High Res sequence.
 - Sid 876 (dropped Add Effect, `0xF5F1` idx 16) = ND Number: 0 ND8, 2, 4; picker state `0x18a`, popup `0x79`. Sid 760 = Charge Time, ms between the frames: the burst waits it (stock, `0x602B53E6`, `0x602BB9A1`). Sid 759: 0 is 2 s, 1 is none, else ms. Values a setting takes: `{sid, 0x80, list, 0, bytes, 2}` at `0x604D2C78` (759). Page High Res Shot: rows `0x611A4D7C` / `0x611B1A14`, order `0x611376A8`, keys `0x61133744`, value column code `0x60E8194C`.
 - Up / down of a picker is swapped for the settings in the list `0x61137DB4` (147 x u16).

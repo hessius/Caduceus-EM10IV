@@ -140,6 +140,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError("feature_selftest: sd_loader exported no looks_check")
         if "feature_trace" in selected:
             nxt = int(helpers["symbols"]["tr_flush_stub"], 16)
+        elif "feature_play" in selected:
+            nxt = int(helpers["symbols"]["pl_start_stub"], 16)
         else:
             nxt = 0x61228C00 if "feature_crash_log" in selected else helpers["symbols"]["debug_log"]
         linked = asm(src, at, dict(syms, E140_LOOKS_CHECK=real, E140_NEXT=nxt), audit=False)[0]

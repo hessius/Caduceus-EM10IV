@@ -35,7 +35,7 @@ emulator-verified. Color Creator exposes up to 30 look positions via its Hue whe
 
 | Field | Applied on E-M10 IV | Notes |
 |---|---|---|
-| 12-sector Hue / Lightness / Saturation | ✅ | full `color_selector` → `color_builder` path |
+| 12-sector Hue / Lightness / Saturation | ✅ | full `color_selector` → `color_builder` path. v0.5.3 and older turn Hue the wrong way; fixed from v0.5.4 ([details and what to do with your own looks](../port/docs/hue_direction.md)) |
 | Blacks / Whites tone | ✅ | 256-entry u16 tone LUT remap |
 | v4 colour matrix (6 values) | ✅ | `N = L * M` on the stock CCM |
 | Base curve (`v4` +0) | ✅ | since v0.3.0 |

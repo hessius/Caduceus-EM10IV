@@ -14,7 +14,8 @@
     "13": {"use": "IR swap", "sid": 880},
     "15": {"use": "Log button: the look before Log (feature_btn_fn, LOOK_PREV_IDX)", "sid": null},
     "16": {"use": "Live ND number (feature_high_res)", "sid": 876},
-    "17": {"use": "Live ND on / off (feature_high_res)", "sid": 875}
+    "17": {"use": "Live ND on / off (feature_high_res)", "sid": 875},
+    "18": {"use": "Level Gauge: Standard / Line (feature_level_line)", "sid": 874}
   },
   "ram": [
     {"at": "0xA2682CC8", "bytes": 16, "use": "feature_panapring state"},
@@ -24,6 +25,7 @@
     {"at": "0xA2682CE6", "bytes": 2, "use": "feature_usb_live"},
     {"at": "0xA2682CE8", "bytes": 4, "use": "feature_usb_charge_log / feature_usb_charge_on: block pointer"},
     {"at": "0xA2682CEC", "bytes": 20, "use": "feature_battery_pct"},
+    {"at": "0xA27948EC", "bytes": 4, "use": "feature_play: block pointer"},
     {"at": "0xA27948F3", "bytes": 1, "use": "feature_high_res: ND number of the burst"},
     {"at": "0xA27948F4", "bytes": 4, "use": "feature_high_res: block pointer"},
     {"at": "0xA27948F8", "bytes": 2, "use": "feature_pro_capture: live view width"},

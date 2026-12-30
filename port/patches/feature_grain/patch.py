@@ -73,6 +73,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_C1_CONT": C1_CONT,
         "E140_C1_EXIT": C1_EXIT,
     }
+    syms["ENABLE_DEBUG_LOG"] = int("feature_debug_log" in helpers.get("selected_modules", ()))
+    syms["E140_DL_GRAIN"] = helpers.get("symbols", {}).get("dl_grain", "0")
+    syms["E140_DL_GALLOC"] = helpers.get("symbols", {}).get("dl_galloc", "0")
+    syms["E140_DL_FREE"] = helpers.get("symbols", {}).get("dl_free", "0")
     _, pre = assemble_asm(src, CODE_AT, syms, audit=False)
     blob, out = assemble_asm(
         src, CODE_AT, syms, code_ranges=[(CODE_AT, pre["gr_gains"])], audit=True
