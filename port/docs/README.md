@@ -27,6 +27,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [movie_log.md](movie_log.md), [movie_4k_stutter.md](movie_4k_stutter.md), [movie_artcrash.md](movie_artcrash.md), [video_rotation.md](video_rotation.md) | Video feature specs & Diorama movie notes |
 | [om3_study.md](om3_study.md) | What to borrow from the OM-3 fork: film simulation and other areas |
 | [camera_memory_and_card_loader.md](camera_memory_and_card_loader.md) | Looks in camera memory (#198) and the SD card code loader (#147): what is known on E140, risks, order |
+| [settings_probe_camera_test.md](settings_probe_camera_test.md) | Camera test for data in the settings memory (`--settings-probe`, #198): steps, reading the log |
 | [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [look_hms.md](look_hms.md) | Per-look Highlights / Midtones / Shadows (`--look-hms`, emulator-only) |

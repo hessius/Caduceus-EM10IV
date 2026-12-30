@@ -1,6 +1,6 @@
 # Looks in camera memory (#198) and the SD card loader (#147): evaluation
 
-2026-12-30. Evaluation only: no patch, nothing flashed. OM-3 results come from
+2026-12-30. No feature built and nothing flashed yet. OM-3 results come from
 [androidfanman/caduceus-om3](https://github.com/androidfanman/caduceus-om3) (Apache-2.0) and are not E140 evidence.
 
 | | Looks in camera memory (#198) | Code from the card (#147) |
@@ -49,11 +49,10 @@ om-emu does not model the real flash, a power loss during a save, or a battery p
 - Whether anything uses the end of the image that om-emu does not run (Wi-Fi settings transfer, service functions).
 - Restoring settings from a phone or computer, if E140 supports it, may copy the whole image.
 
-### Camera probe (needs Jesper's go-ahead)
+### Camera probe (approved by Jesper 2026-12-30)
 
-A test build writes one small marked, checksummed block to the unused end and shows its state. Steps: note a few settings,
-take a photo, power off and on, pull the battery, check the block and the settings; then a menu Reset. Worst realistic
-outcome: the camera's own settings and Custom Modes return to defaults. Reflashing stock does not undo a settings reset.
+Built as `--settings-probe`: [settings_probe_camera_test.md](settings_probe_camera_test.md). Worst realistic outcome: the camera's own settings
+and Custom Modes return to defaults. Reflashing stock does not undo a settings reset.
 
 ### Then build
 
@@ -94,6 +93,6 @@ still open). Our releases use only part of that. OM-3's whole card package is ab
 
 ## 3. Order
 
-1. #198 probe, then #198 (proposed for 0.5.5).
+1. #198 probe, then #198 (0.5.5).
 2. #212 on top of it (0.6.0).
 3. #147 in 0.6.0 if the conditions are met; nothing else in 0.6.0 should wait for it.

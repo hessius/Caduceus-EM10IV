@@ -597,6 +597,9 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         build_order.insert(min([build_order.index(m) for m in ("feature_sd_loader", "feature_gamma", "feature_grain",
                                 "feature_halation_cpu", "feature_play", "feature_usb_charge_log") if m in build_order],
                                default=len(build_order)), "feature_debug_log")
+    if "feature_settings_probe" in build_order:   # needs dl_emit; last, so the other modules keep their places
+        build_order.remove("feature_settings_probe")
+        build_order.append("feature_settings_probe")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
@@ -1016,6 +1019,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
     "play": "feature_play",   # opt-in: key presses from EM10MOD/PLAY.TXT, off by default, emulator-only
     "debug_log": "feature_debug_log",   # #197: opt-in log in EM10MOD/CADLOG.TXT (docs/v0.5.4_debug_log.md), off by default
+    "settings_probe": "feature_settings_probe",   # #198: camera probe, test builds only, needs debug_log
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -1933,6 +1937,9 @@ def main():
                          "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
     ap.add_argument("--debug-log", action="store_true",
                     help="opt-in: with EM10MOD/DEBUG.TXT on the card, log to EM10MOD/CADLOG.TXT (#197, off by default)")
+    ap.add_argument("--settings-probe", action="store_true",
+                    help="opt-in camera probe, test builds only: a marked block in the unused end of the settings memory, "
+                         "reported in EM10MOD/CADLOG.TXT (#198; needs --debug-log)")
     ap.add_argument("--play", action="store_true",
                     help="With --release: add feature_play (key presses scripted in EM10MOD/PLAY.TXT; needs feature_sec1_ext + "
                          "feature_sd_loader, layout v2). Opt-in, off by default, emulator-only")

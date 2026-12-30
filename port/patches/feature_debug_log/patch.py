@@ -21,6 +21,7 @@ LINKS = [
     ("E140_LC_LOAD", "lc_load", 0x605B1A00),
     ("E140_LC_TABLES", "lc_tables", 0x605B1A00),
     ("E140_HL_RUN", "hl_run", 0x605B1A00),
+    ("E140_SP_TICK", "sp_tick", None),             # feature_settings_probe, after this module
 ]
 EXPORTS = ("dl_emit", "dl_arm", "dl_looks", "dl_tick", "dl_curves", "dl_tables", "dl_grain", "dl_free",
            "dl_galloc", "dl_halo")   # the wrappers exist only when their feature is in the build
@@ -58,6 +59,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_CHARGE_ON": int("feature_usb_charge_on" in selected),
         "ENABLE_DL_CURVES": int("feature_look_curves" in selected),
         "ENABLE_DL_GRAIN": int("feature_grain" in selected),
+        "ENABLE_SETTINGS_PROBE": int("feature_settings_probe" in selected),
         "ENABLE_DL_HALO": int("feature_halation_cpu" in selected),
         "E140_WL_GF": WL_GF,
         "E140_ALLOC_GF": ALLOC_GF,

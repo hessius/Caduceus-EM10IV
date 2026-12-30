@@ -948,6 +948,19 @@
       "hooks": [],
       "description": "Opt-in debug log (--debug-log, off by default, emulator-only): with EM10MOD/DEBUG.TXT on the card, events and durations go to a heap ring that the battery task writes to EM10MOD/CADLOG.TXT (port/docs/v0.5.4_debug_log.md)."
     },
+    "feature_settings_probe": {
+      "kind": "feature",
+      "depends_on": [
+        "feature_debug_log"
+      ],
+      "conflicts": [],
+      "sections": [
+        1
+      ],
+      "estimated_bytes": 330,
+      "hooks": [],
+      "description": "Opt-in camera probe for looks in camera memory (--settings-probe, test builds only, off by default, #198): keeps a marked block in the unused end of the camera's settings memory and reports it in EM10MOD/CADLOG.TXT (port/docs/camera_memory_and_card_loader.md)."
+    },
     "feature_btn_fn": {
       "kind": "feature",
       "depends_on": [
