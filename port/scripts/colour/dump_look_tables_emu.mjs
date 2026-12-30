@@ -4,6 +4,7 @@
  * for `colour_test.py tables`. emulator-only: om-emu has no image processor, so no picture is developed here.
  *
  *   node port/scripts/colour/dump_look_tables_emu.mjs EDITS.json OUT.json
+ *   node port/scripts/colour/dump_look_tables_emu.mjs dev OUT.json     (builds the looks from this tree first)
  *
  * Same direct calls as verify_film_sims_emu.mjs: color_selector 0x603bd2ab, then fs_apply (address from the edits).
  */
@@ -16,7 +17,7 @@ import { tp } from '../emu_harness/tmpdir.mjs';
 import { openSession } from '../emu_harness/e140_session.mjs';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const [edits, out] = process.argv.slice(2);
+let [edits, out] = process.argv.slice(2);
 if (!out) throw new Error('usage: dump_look_tables_emu.mjs EDITS.json OUT.json');
 const STOCK_CCM = [150, -16, -6, -10, 148, -10, -4, -20, 152].map((v) => v & 0xffff);
 const BASE_LUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/scripts/colour/tone_hsm.json'), 'utf8')).base_lut;
@@ -29,6 +30,16 @@ function run(cmd, args) {
   assert.equal(r.status, 0, `${cmd} ${args.join(' ')}: ${r.stderr}`);
 }
 
+if (edits === 'dev') {
+  edits = tp('colour_dev/edits.json');
+  fs.mkdirSync(path.dirname(edits), { recursive: true });
+  run('python3', ['-c', `
+import sys, json
+sys.path.insert(0, 'port/scripts')
+import build_em10iv as b
+cfg = b.load_cfg(); stock, comps, bk = b.check_stock_and_decode(cfg)
+open(sys.argv[1], 'w').write(json.dumps(b.build_dev_modules(cfg, bk[0x100]['dec'], b.TARGETS['look_hms'], film_entry='both')[0]))`, edits]);
+}
 const fsApply = Number(/fs_apply=(0x[0-9a-f]+)/i.exec(JSON.parse(fs.readFileSync(edits, 'utf8')).edits.map((e) => e.why || '').join('\n'))?.[1]);
 assert.ok(fsApply, 'no fs_apply address in the edits');
 const looks = tp('colour_looks.bin'), card = tp('colour_card.bin');

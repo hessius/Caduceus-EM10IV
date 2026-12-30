@@ -2087,6 +2087,26 @@ async function testFilmSims() {
   log(`- **feature_film_sims: PASS** (11 core + 12/30/32-look direct MN10300 pipeline scenarios + full session smoke test)`);
 }
 
+// port/docs/colour_test.md: the tables the firmware makes from the test looks, judged as colours against the look format
+async function testColour() {
+  log('\n## Colour test (looks -> firmware tables -> colours)');
+  const lib = runCmd('python3', ['-c', 'import numpy, PIL']);
+  if (lib.status !== 0) {
+    log('- **Colour test: SKIPPED, not a pass** (needs Python with numpy and Pillow)');
+    return;
+  }
+  const out = tp('colour_tables.json');
+  for (const [cmd, args] of [
+    ['python3', ['port/scripts/colour/test_colour_test.py']],
+    ['node', ['port/scripts/colour/dump_look_tables_emu.mjs', 'dev', out]],
+    ['python3', ['port/scripts/colour/colour_test.py', 'tables', out]],
+  ]) {
+    const r = runCmd(cmd, args, { timeout: 600000 });
+    if (r.status !== 0) throw new Error(`${args[0]} failed:\n${r.stdout}\n${r.stderr}`);
+    if (args.includes('tables')) log(r.stdout.trim());
+  }
+}
+
 async function testArtFilter() {
   log('\n## 8. Stage 6: feature_art_filter (Option B ART Filter UX Direct Verifier)');
 
@@ -3172,6 +3192,7 @@ const TESTS = [
   ['testSdLoader', testSdLoader],
   ['testBootLook', testBootLook],
   ['testFilmSims', testFilmSims],
+  ['testColour', testColour],
   ['testArtFilter', testArtFilter],
   ['testEntrypointMatrix', testEntrypointMatrix],
   ['testReleaseBuild', testReleaseBuild],

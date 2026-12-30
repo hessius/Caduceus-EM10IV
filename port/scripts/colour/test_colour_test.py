@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the colour test itself, with a pretend camera: right looks must pass, and each kind of fault must be found."""
+from __future__ import annotations
+
 import contextlib
 import copy
 import io
