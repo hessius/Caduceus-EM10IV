@@ -230,3 +230,7 @@ Both seen by the user on a v0.5.3 test build (`camera-tested` 2026-12-29: Delete
 - Never seen or tried on an E-M10 IV; it happens on the E-P7. The same faulty path is in this firmware and stops the emulated camera when its state is set by hand (`emulator-only`). v0.5.3 and v0.5.4-test2 have no guard.
 - **Guard for v0.5.4 (`emulator-only`):** such a sequence now ends as a normal one; also when the camera is switched off during the burst. A second shot during merging may still spoil a picture (`analysis/guess`).
 - **Workaround:** wait until the card light is off. Details and camera steps: [v0.5.4_high_res_guard.md](v0.5.4_high_res_guard.md).
+
+## 17. After Next / Prev Look on ART, live view and the quick menu show the old look
+- **Affects:** releases with Next / Prev Look up to v0.5.4-test3 (`camera-tested` 2026-12-30). The look itself is applied; P/A/S/M and Video are fine.
+- **Fixed for v0.5.4 (`emulator-only`), from test4:** [v0.5.4_look_step_display.md](v0.5.4_look_step_display.md). **Workaround:** choose the look in the quick menu.
