@@ -30,6 +30,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
 | [look_hms.md](look_hms.md) | Per-look Highlights / Midtones / Shadows (`--look-hms`, emulator-only) |
 | [hue_direction.md](hue_direction.md) | Looks' per-colour hue turned the wrong way up to v0.5.3: fix, starter pack, existing packs |
+| [colour_test.md](colour_test.md) | Automatic colour test: test RAW, test looks, emulator and camera steps; plan for fitting film looks |
 | [v0.5.3_test2.md](v0.5.3_test2.md) | What is in the combined v0.5.3 test build, how charging is turned on |
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
