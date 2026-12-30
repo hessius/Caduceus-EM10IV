@@ -86,7 +86,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         # --look-iso: lw_set goes on to li_set, which ends in the stock check
         "E140_SID_CHECK": int(helpers.get("symbols", {}).get("li_set", hex(SID_CHECK)), 16),
         "E140_SID_GET": SID_GET,
-        "E140_SETTINGS_MGR": SETTINGS_MGR,
+        # --look-iso: the sites both options need stay here, and the display object goes on to look ISO's
+        "E140_SETTINGS_MGR": int(helpers.get("symbols", {}).get("li_mgr", hex(SETTINGS_MGR)), 16),
         "E140_KELVIN_LIST": KELVIN_LIST,
         "E140_CA_SET": CA_SET,
         "E140_PROP_PICMODE_KEY": ui["prop_picmode_key"],
