@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """feature_sec1_ext2 (port/docs/v0.5.4_space.md): old builds unchanged, new code goes to the second part, checks refuse misuse.
 
-usage: test_sec1_ext2.py [RECIPE.json] [--emit OUT.json]    RECIPE = a full v0.5.3 recipe to compare with (optional)"""
+usage: test_sec1_ext2.py [RECIPE.json] [--emit OUT.json]    RECIPE = a recipe of the V053_FITS modules to compare with (optional)
+
+v0.5.3 left 48 B free in the first part. The look step fix (port/docs/v0.5.4_look_step_display.md) needs about 190 B, so since v0.5.4-test4
+every v0.5.3 option together needs --sec1-ext2; the builder must refuse it without. The comparison uses the set without charging while on."""
 
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ V053 = ("safety_step3_text feature_sd_loader feature_caduceus feature_gamma feat
         "feature_play_name feature_movie_s2_tolerant feature_movie_s2_focus feature_boot_look feature_scp_toggle feature_scp_button "
         "feature_boot_refresh feature_crash_log feature_panapring feature_lens_corr feature_screenshot feature_small_target feature_pro_capture "
         "feature_menu_a2 feature_high_res feature_usb_charge_log feature_usb_live feature_usb_charge_on").split()
+V053_FITS = [m for m in V053 if m != "feature_usb_charge_on"]
 EXT2 = "feature_sec1_ext2"
 WORD = 0x600457AC
 
@@ -47,18 +51,19 @@ def main():
     build = lambda mods: B.build_modules(cfg, dec, mods, **kw)[0]          # noqa: E731
     spans = lambda s: {int(e["addr"], 16): e["new"] for e in s["edits"]}   # noqa: E731
 
-    old = build(V053)
+    old = build(V053_FITS)
     if ref:
-        assert ref["modules"] == V053, "module list differs from the recipe"
-        assert old["edits"] == ref["edits"], "v0.5.3 build changed"
+        assert ref["modules"] == V053_FITS, "module list differs from the recipe"
+        assert old["edits"] == ref["edits"], "build changed"
         print(f"[PASS] without the option the build equals {args[0]} ({len(old['edits'])} edits)")
     o = spans(old)
     assert not any(G.SEC1_EXT2[0] <= a < G.SEC1_EXT2[1] for a in o)
     st = int(old["selftest"]["table"], 16) if "selftest" in old else 0
 
     more = ["feature_trace", "feature_battery_pct", "feature_battery_pct_raw"]
+    refused("every v0.5.3 option without the second part (does not fit since the look step fix)", lambda: build(V053))
     refused("v0.5.3 + trace + battery number without the option (does not fit)", lambda: build(V053 + more))
-    new = build(V053 + [EXT2])
+    new = build(V053_FITS + [EXT2])
     n = spans(new)
     diff = sorted(a for a in set(o) | set(n) if o.get(a) != n.get(a))
     want = {WORD, G.SEC1_EXT2[0], G.SEC1_EXT2[1] - 16}
@@ -67,6 +72,7 @@ def main():
     assert n[WORD] == "00f82360"
     print("[PASS] the option alone changes the end word, two sentinels and the self-test table, nothing else")
 
+    build(V053 + [EXT2])
     full = build(V053 + more + [EXT2])
     f = [(a, len(x) // 2) for a, x in spans(full).items() if G.SEC1_EXT2_CODE[0] <= a < G.SEC1_EXT2_CODE[1]]
     assert f and all(a + k <= G.SEC1_EXT2_CODE[1] for a, k in f)
