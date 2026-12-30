@@ -100,7 +100,7 @@ async function open(group, build, opts = {}, put = []) {
 }
 
 const SCREENS = [['live view', 'wait:500'], ['popup', 'ok wait:300'], ['popup on ISO', 'POPISO'], ['popup INFO', 'info wait:300'], ['popup closed', 'ok wait:500'],
-  ['ISO key', 'up wait:300'], ['ISO key OK', 'ok wait:500'], ['ISO key 2', 'up wait:300'], ['ISO key MENU', 'menu wait:500'],
+  ['ISO key', 'up wait:300'], ['ISO key OK', 'ok wait:500'], ['ISO key 2', 'up wait:300'], ['ISO key MENU', 'menu wait:500'], ['live view 1', 'BACK wait:300'],
   ['panel', 'SCP ISOCELL'], ['ISO picker', 'ok wait:300'], ['ISO picker INFO', 'info wait:300'], ['panel again', 'info wait:200 ok wait:500'],
   ['live view 2', 'BACK wait:400'], ['viewfinder', 'eye wait:400'], ['VF INFO 1', 'info wait:400'], ['VF INFO 2', 'info wait:400'],
   ['VF INFO 3', 'info wait:300'], ['live view 3', 'eye wait:400'], ['playback', 'play wait:500'], ['playback INFO', 'info wait:300'], ['live view 4', 'play wait:500']];
@@ -109,8 +109,12 @@ const MENU = [['menu', 'menu wait:200'], ['Custom Menu', 'left down down down do
 function popIso(c) { for (const t of ['down', 'down', 'down', 'up', 'up', 'up', 'up', 'up', 'up', 'up']) { if (c.get(294) === 6) break; c.do(`${t} wait:80`); } c.do('wait:200'); }
 const walk = (c, screens) => Object.fromEntries(screens.map(([name, steps]) => {
   if (steps === 'POPISO') popIso(c); else c.do(steps);
+  if (/^live view/.test(name)) return [name, steady(c)];
   return [name, c.frame()];
 }));
+
+/** Parts of some live views blink (Comp, AP, the meter in M): the frames seen at least twice in 14 looks at the screen. */
+function steady(c) { const n = {}; for (let i = 0; i < 14; i++) { c.do('wait:170'); n[c.frame()] = (n[c.frame()] ?? 0) + 1; } return Object.keys(n).filter((k) => n[k] > 1).sort().join('+'); }
 
 async function shown(group, build, handBuild, look, own, screens, pre = '') {
   const run = async (b, iso, wb) => {
@@ -170,19 +174,19 @@ p = load('feature_look_iso')
 class A: start = 0x60211000
 h = {'selected_modules': {'feature_sec1_ext', 'feature_sd_loader', 'feature_caduceus'}, 'reloc1': A(), 'load_module': load}
 n = 0
-for at, offs in [(a, (0, 1, 5)) for a in p.MGR_SITES] + [(p.GUI_ISO_LIST + 16, (0,))]:
+for at, offs in [(a, (0, 1, 5)) for a in p.MGR_SITES + p.ISAUTO_SITES] + [(p.GUI_ISO_LIST + 16, (0,))]:
     for off in offs:
         d = bytearray(dec); d[at - base + off] ^= 1
         try: p.build(cfg, bytes(d), h)
         except RuntimeError as e: assert f'{at:#x}' in str(e) or 'ISO list' in str(e), e; n += 1
         else: raise SystemExit(f'no refusal for {at:#x}+{off}')
 w = load('feature_look_wb')
-print(f'[PASS] builder: {len(p.MGR_SITES)} display sites ({len(set(p.MGR_SITES) & set(w.MGR_SITES))} shared with look WB), {n} changed-byte cases all refused')
+print(f'[PASS] builder: {len(p.MGR_SITES + p.ISAUTO_SITES)} display sites ({len(set(p.MGR_SITES) & set(w.MGR_SITES))} shared with look WB), {n} changed-byte cases all refused')
 `]).trim());
   },
   async 'show-p'() { await shown('show-p', 'iso', 'base', L1600, 0, SCREENS); await shown('show-p', 'iso', 'base', L1600, 200, MENU.concat([['ISO key', 'up wait:300']])); },
   async 'show-low'() { await shown('show-low', 'iso', 'base', LOW, 200, SCREENS); },
-  async 'show-m'() { await shown('show-m', 'iso', 'base', L1600, 0, SCREENS, DIAL_M); await shown('show-m', 'iso', 'base', L250, 200, SCREENS, DIAL_M); },
+  async 'show-m'() { await shown('show-m', 'iso', 'base', L250, 200, SCREENS, DIAL_M); await shown('show-m', 'iso', 'base', L1600, 0, SCREENS, DIAL_M); },
   async 'show-both'() { await shown('show-both', 'both', 'base', WBISO, 0, SCREENS); },
 
   // no ISO in the look, or a mode where it does not apply: the build without the option
@@ -199,15 +203,16 @@ print(f'[PASS] builder: {len(p.MGR_SITES)} display sites ({len(set(p.MGR_SITES) 
       const shutter = () => (c.prop(0x80da) << 16) >> 16; let n = 0;
       while (shutter() !== -32768 && n++ < 60) c.do('main_dial:-1 wait:60');
       for (const name of ['Bulb', 'Time', 'Comp']) {
-        c.do('wait:500'); out.push([name, shutter(), c.frame()]); c.do('ok wait:300'); out.push([`${name} popup`, c.frame()]);
+        c.do('wait:500'); out.push([name, shutter(), steady(c)]); c.do('ok wait:300'); out.push([`${name} popup`, c.frame()]);
         c.do('BACK up wait:300'); out.push([`${name} ISO key`, c.frame()]); c.do('BACK'); if (c.look) assert.equal(c.state() & 0x80, 0, name);
         c.do('main_dial:-1 wait:300');
       }
-      for (const d of [4, 2, 1, 0]) { c.do(`switch:mode_dial=${d} wait:2000 BACK s1 wait:500`); out.push([`dial ${d}`, c.get(24), c.frame()]); c.do('ok wait:300'); out.push([`dial ${d} popup`, c.frame()]); c.do('BACK'); }
+      for (const d of [4, 2, 1, 0]) { c.do(`switch:mode_dial=${d} wait:2000 BACK s1 wait:500`); out.push([`dial ${d}`, c.get(24), steady(c)]); c.do('ok wait:300'); out.push([`dial ${d} popup`, c.frame()]); c.do('BACK'); }
       c.s.close(); return out;
     };
     const a = await run('iso'), b = await run('base');
-    assert.deepEqual(a, b); assert.deepEqual([a[0][1], a[3][1], a[6][1]], [-32768, 32767, -32767]);
+    const diff = a.filter((x, i) => String(x) !== String(b[i])).map((x) => `${x[0]} ${x.length > 2 ? x[1] : ''}`);
+    assert.deepEqual(diff, [], `differ: ${diff.join(', ')}; shutter ${[a[0][1], a[3][1], a[6][1]]} / ${[b[0][1], b[3][1], b[6][1]]}`); assert.deepEqual([a[0][1], a[3][1], a[6][1]], [-32768, 32767, -32767]);
     console.log(`[PASS] iso Bulb, Time, Comp and dial 4 (Video), 2, 1, 0 with a look on: ${a.length} frames equal the build without --look-iso (the user's ISO)`);
   },
 

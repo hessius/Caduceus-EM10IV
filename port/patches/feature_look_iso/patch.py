@@ -26,6 +26,7 @@ MGR_SITES = (
     0x60DDF432, 0x60E19213, 0x60E19232, 0x60E19559, 0x60E19578,                # value before / after a key (any sid)
     0x60DEABBE, 0x60DEAC11,                                                    # value before / after a dial step on the panel
     0x60DDF5B1, 0x60DEABFF)                                                    # the writes: picker (any sid), panel dial
+ISAUTO_SITES, SID_GET_KEY = (0x60777BAA, 0x607789F7), 0x602BF870   # Section 5, call [],4: meter or compensation in M
 GUI_ISO_LIST = 0x61151F68                          # 24 x (u32 setting value, u32 tile), Section 6
 ISO_NUMBERS = (0, 2, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000,
                10000, 12800, 16000, 20000, 25600)  # as li_nums in look_iso.s, with Auto first
@@ -64,6 +65,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     for at in MGR_SITES:
         wb.check_call(main_dec, base, at, wb.SETTINGS_MGR, b"\x00\x04")
+    for at in ISAUTO_SITES:
+        wb.check_call(main_dec, base, at, SID_GET_KEY, b"\x00\x04")
     if struct.unpack_from("<48I", main_dec, GUI_ISO_LIST - base)[::2] != ISO_NUMBERS:
         raise RuntimeError(f"feature_look_iso: the GUI's ISO list at {GUI_ISO_LIST:#x} is not the stock list")
 
@@ -76,6 +79,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_SID_GET": wb.SID_GET,
         "E140_ISO_SV_LIST": ISO_SV_LIST,
         "E140_SETTINGS_MGR": wb.SETTINGS_MGR,
+        "E140_SID_GET_KEY": SID_GET_KEY,
         "E140_PROP_PICMODE_KEY": ui["prop_picmode_key"],
         "E140_PROP_ART_VAR_KEY": ui["prop_art_var_key"],
         "E140_PROP_HUE_KEY": ui["prop_cc_hue_key"],
@@ -111,6 +115,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         hooks.append((wb.SET_SITE, sym["li_set"], b"\x00\x04", wb.SID_CHECK, "setter: note a change"))
     hooks += [(a, sym["li_mgr"], b"\x00\x04", wb.SETTINGS_MGR, "display: setting manager") for a in MGR_SITES
               if not (chained and a in wb.MGR_SITES)]
+    hooks += [(a, sym["li_isauto"], b"\x00\x04", SID_GET_KEY, "display: is ISO Auto") for a in ISAUTO_SITES]
     for site, target, tail, stock, what in hooks:
         edits.append({"kind": "0x100", "addr": f"0x{site:08x}", "expect": wb.call_bytes(site, stock, tail).hex(),
                       "new": wb.call_bytes(site, target, tail).hex(), "why": f"feature_look_iso: {what} -> 0x{target:08x}"})

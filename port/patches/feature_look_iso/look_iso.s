@@ -21,6 +21,7 @@
     .global li_state
     .global li_data
     .global li_mgr
+    .global li_isauto
     .global id_get
     .global id_set
     .global id_val
@@ -117,6 +118,20 @@ iv_yes:
 iv_none:
     mov   0,a0
     ret   [d2,d3,a2,a3],28
+
+/* li_isauto: target of `call 0x602bf870,[],4` (d0 = 6) at two Section 5 sites that ask only "is ISO Auto?", to show in M the
+ * meter (fixed ISO) or the exposure compensation (Auto). Not 0 while the look's ISO is used. Entry: ret at (0,sp). */
+li_isauto:
+    add   -8,sp
+    mov   d0,(4,sp)
+    call  id_val,[d2,d3,a2,a3],28
+    cmp   0,a0
+    beq   1f
+    add   8,sp
+    ret   [],4
+1:  mov   (4,sp),d0
+    add   8,sp
+    jmp   E140_SID_GET_KEY
 
 /* slot +8: d0 sid, d1, a0 object, a1 -> u32 result; d0 status. Called with `calls`: return address at (0,sp) */
 id_get:
