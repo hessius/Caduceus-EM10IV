@@ -6,6 +6,8 @@
 The catalogue lists each look with its source and a spec in make_looks_bin.py's format, hues as the Control
 Panel means them. Both sources are Apache-2.0 and credited in NOTICE.
 """
+from __future__ import annotations
+
 import json
 import re
 import sys
