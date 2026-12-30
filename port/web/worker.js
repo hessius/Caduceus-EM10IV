@@ -20,9 +20,11 @@ self.onmessage = async ({ data }) => {
       postMessage({ id, result: JSON.parse(glue.check(JSON.stringify(data.choice))) });
     } else if (type === "build") {
       py.FS.writeFile("/tmp/stock.BIN", new Uint8Array(await data.file.arrayBuffer()));
+      if (data.looks) py.FS.writeFile("/tmp/LOOKS.BIN", data.looks);
       let result;
       try {
-        result = JSON.parse(glue.build("/tmp/stock.BIN", JSON.stringify(data.choice), "/tmp/out.zip"));
+        result = JSON.parse(glue.build("/tmp/stock.BIN", JSON.stringify(data.choice), "/tmp/out.zip",
+                                       data.looks ? "/tmp/LOOKS.BIN" : ""));
       } finally {
         py.FS.unlink("/tmp/stock.BIN");
       }

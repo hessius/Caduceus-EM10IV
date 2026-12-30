@@ -1,0 +1,7 @@
+{
+  "group": "Film Noir",
+  "source": "cakelesscoder/caduceus-ep7, pack film-noir-1.0 (Apache-2.0)",
+  "looks": [
+    {"text": "Ilford Pan F Plus 50: very fine grain, high contrast, deep rich blacks, crisp edges. Bright light.", "name": "Pan F 50", "sat": [-5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5, -5], "matrix": [43, 42, 43, 42, 43, 43], "tone": {"blacks": 0, "whites": 0, "highlights": 0, "midtones": 0, "shadows": 0}, "flags": 2}
+  ]
+}

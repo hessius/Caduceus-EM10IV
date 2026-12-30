@@ -16,6 +16,8 @@ Upstream Credits & Acknowledgments:
   drive_menu by piratenpanda), adapted for E140 in feature_pro_capture and feature_menu_a2.
   High Res Shot (patches/high_res: sensor-shift burst, merge on the camera's CPUs, notices, ND modes), adapted for E140 in
   feature_high_res.
+  The extra looks offered on the web page (port/looks/packs/ep7_*.json), from its look packs, including recipes
+  by GarethB, I. Mitropoulos, J. Bloomer and Jay (om-recipes) and looks inspired by Osan and GxAce.
 - flatpanda/om-emu (own licence):
   MN10300 emulator and test harness.
 - emudojo/caduceus (Apache-2.0):

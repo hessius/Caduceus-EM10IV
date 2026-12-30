@@ -1,0 +1,7 @@
+{
+  "group": "Extras",
+  "source": "cakelesscoder/caduceus-ep7, pack extras-1.0 (Apache-2.0)",
+  "looks": [
+    {"text": "Polaroid, reworked on the camera: clarity instead of the soft glow, gentler whites, a different highlight tint.", "name": "Memento", "hue": [1, 1, 0, 0, 0, 0, -1, -1, 0, 1, 2, 1], "light": [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0], "sat": [0, 0, -1, -1, -1, -1, -2, -2, -1, 0, -1, 0], "tone": {"highlights": 2, "shadows": -3, "midtones": 0, "blacks": -1, "whites": -1}, "matrix": [8, 2, 4, 2, 4, 8], "split": {"sh_color": 10, "sh": 1, "hl_color": 3, "hl": 1}, "effect_id": 3, "effect_strength": 1, "bloom_tint": 0, "flags": 2}
+  ]
+}
