@@ -57,6 +57,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     core_syms = helpers.get("symbols", {})
     syms = {"E140_PROP_GETTER": PROP_GETTER, "E140_RESOLVE_LOOK": resolve, "E140_SHARP_RESUME": RESUME,
             # #115: builds with the Color Creator entry keep stock Sharpness for CC looks (picture mode 9)
+            "ENABLE_LOOK_SHARP": int("feature_look_sharp" in helpers.get("selected_modules", ())),
             "ENABLE_CC_CHECK": int("cc.cc_lookup" in core_syms),
             "E140_PROP_PICMODE_KEY": cfg["ui"]["prop_picmode_key"]}
     src = (Path(__file__).resolve().parent / "sharp_off.s").read_text()

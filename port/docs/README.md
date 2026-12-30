@@ -28,6 +28,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [om3_study.md](om3_study.md) | What to borrow from the OM-3 fork: film simulation and other areas |
 | [base_curve_analysis.md](base_curve_analysis.md), [ir_swap_analysis.md](ir_swap_analysis.md), [tier0_lowest_ss.md](tier0_lowest_ss.md), [tier0_sharp_shading.md](tier0_sharp_shading.md) | Earlier shipped feature specs |
 | [lens_correction.md](lens_correction.md) | Lens correction on/off button (`--lens-corr`, works on the camera) |
+| [om3_films.md](om3_films.md) | 67 OM-3 film looks converted: contrast, colour mix, sharpness per look (`--look-sharp`), how close, checks |
 | [look_hms.md](look_hms.md) | Per-look Highlights / Midtones / Shadows (`--look-hms`, emulator-only) |
 | [hue_direction.md](hue_direction.md) | Looks' per-colour hue turned the wrong way up to v0.5.3: fix, starter pack, existing packs |
 | [v0.5.3_test2.md](v0.5.3_test2.md) | What is in the combined v0.5.3 test build, how charging is turned on |

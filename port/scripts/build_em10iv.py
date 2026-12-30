@@ -1002,6 +1002,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "look_wb": "feature_look_wb",   # #191: white balance per look (docs/v0.5.4_look_wb.md), opt-in, not a variant key
     "look_iso": "feature_look_iso",   # #194: ISO per look (docs/v0.5.4_look_iso.md), opt-in, not a variant key
     "look_curves": "feature_look_curves",   # #193: R/G/B curves per look (docs/v0.5.4_look_curves.md), opt-in, not a variant key
+    "look_sharp": "feature_look_sharp",   # sharpness per look (docs/om3_films.md), needs sharp_off, opt-in, not a variant key
     "grid_cross": "feature_grid_cross",   # Cross and Ticks as Displayed Grid (docs/v0.5.4_lines.md), opt-in, not a variant key
     "level_line": "feature_level_line",   # a level line in place of the stock gauge (docs/v0.5.4_lines.md), opt-in, not a variant key
     "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
@@ -1020,6 +1021,8 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
 TARGET_FILM_ENTRY["caduceus_art_ux_sharp_off"] = "art-mode"
+TARGETS["look_sharp"] = TARGETS["caduceus_art_ux_sharp_off"] + ["feature_look_sharp"]
+TARGET_FILM_ENTRY["look_sharp"] = "art-mode"
 # #39 Tier 1 opt-in flags (--ir-swap, --movie-4k-150) on the v0.4.0 release set, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_tier1"] = TARGETS["caduceus_art_ux_sharp_off"] + ["feature_ir_swap", "feature_movie_bitrate"]
 TARGET_FILM_ENTRY["caduceus_art_ux_tier1"] = "art-mode"
@@ -1850,6 +1853,9 @@ def main():
                     help="With --release or --module: add feature_look_curves, red / green / blue tone curves per look "
                          "(port/docs/v0.5.4_look_curves.md). Off by default, emulator-only; needs --sec1-ext (a full build "
                          "also needs --sec1-ext2)")
+    ap.add_argument("--look-sharp", action="store_true",
+                    help="With --release: add feature_look_sharp, sharpness per look for ART looks (port/docs/om3_films.md). "
+                         "Off by default, emulator-only; needs --sharp-off")
     ap.add_argument("--grid-cross", action="store_true",
                     help="With --release or --module: add feature_grid_cross, Cross and Ticks as Displayed Grid "
                          "(port/docs/v0.5.4_lines.md). Off by default, emulator-only; needs --sec1-ext (a full build also --sec1-ext2)")
@@ -2051,6 +2057,8 @@ def main():
         ap.error("--look-iso needs --sec1-ext")
     if args.look_curves and not args.sec1_ext:
         ap.error("--look-curves needs --sec1-ext")
+    if args.look_sharp and not args.sharp_off:
+        ap.error("--look-sharp needs --sharp-off")
     if (args.grid_cross or args.level_line) and not args.sec1_ext:
         ap.error("--grid-cross and --level-line need --sec1-ext")
     if args.boot_refresh and not args.boot_look:
