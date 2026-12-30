@@ -16,6 +16,8 @@ Upstream Credits & Acknowledgments:
   drive_menu by piratenpanda), adapted for E140 in feature_pro_capture and feature_menu_a2.
   High Res Shot (patches/high_res: sensor-shift burst, merge on the camera's CPUs, notices, ND modes), adapted for E140 in
   feature_high_res.
+  Control Panel preview (webapp/src/preview.ts, tone.ts, split.ts, curves.ts, data/tone_hsm.json), ported to Python in
+  port/scripts/colour/look_model.py.
 - flatpanda/om-emu (own licence):
   MN10300 emulator and test harness.
 - emudojo/caduceus (Apache-2.0):
@@ -36,6 +38,9 @@ Upstream Credits & Acknowledgments:
   together the display's layers, borrowing picture memory, the PNG file.
 - yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):
   idea of the Screenshot button function and of the second picture layer in its own window.
+- cfu288/EPM2Mod (MIT, Copyright (c) 2026 Christopher Fu; licence text in port/scripts/colour/LICENSE.epm2mod):
+  method of the colour test (a made-up RAW file that the camera develops), the RAW encoder and the way of finding the
+  patches in the JPEG (port/scripts/colour/orf.py, colour_test.py). No film data was taken.
 
 "Olympus", "OM-D", "PEN", "OM SYSTEM" and film names are trademarks of their
 respective owners. Not affiliated with OM Digital Solutions, Fujifilm, or Kodak.
