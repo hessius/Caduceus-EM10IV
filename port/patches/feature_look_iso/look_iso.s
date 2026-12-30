@@ -22,6 +22,7 @@
     .global li_data
     .global li_mgr
     .global li_isauto
+    .global li_castep
     .global id_get
     .global id_set
     .global id_val
@@ -95,6 +96,17 @@ ig_stock:
 li_mgr:
     mov   id_obj,a0
     ret   [],4
+
+/* li_castep: target of `call 0x60cf8bd9,[a2],12` (gives the manager object) in the two camera-application step functions,
+ * which a dial set to ISO uses in live view. d2 = sid; entry: ret at (12,sp), (0,sp) free. Only for ISO: our object, whose set goes on to the stock one. */
+li_castep:
+    call  E140_CA_MANAGER,[a2],12    /* always: it also writes a log line and checks something */
+    mov   d2,d1
+    exthu d1
+    cmp   6,d1
+    bne   1f
+    mov   id_obj,a0
+1:  ret   [a2],12
 
 /* id_val(d0 sid) -> a0 = 1, d0 = the look's ISO as a setting value, d1 = its place in li_nums; or a0 = 0.
  * call [d2,d3,a2,a3],28 */
