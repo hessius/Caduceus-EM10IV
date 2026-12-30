@@ -114,6 +114,12 @@ $("drop").addEventListener("drop", (e) => {
   fileChosen();
 });
 
+// The one-click download needs the helper in firmware-link/; its address is set in index.html.
+if ($("fw-link").dataset.helper) {
+  $("fw-link").href = $("fw-link").dataset.helper;
+  $("fw-one-click").hidden = false;
+}
+
 $("copy-cmd").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("fw-cmd").textContent);
