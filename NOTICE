@@ -23,7 +23,8 @@ Upstream Credits & Acknowledgments:
 - emudojo/caduceus (Apache-2.0):
   E-M1 II Color Creator integration and multi-target architecture.
 - androidfanman/caduceus-om3 (Apache-2.0):
-  MN10300 tooling, the Aerochrome look recipe (webapp/scripts/films.py),
+  MN10300 tooling, the Aerochrome look recipe (webapp/scripts/films.py), the film looks offered on the web page
+  (port/looks/packs/om3_*.json, converted from webapp/src/data/om3films.json),
   section-tails-only safety methodology, gapprobe,
   opt-in DEBUG.TXT -> CADLOG.TXT logging, and the fast colour-grain method
   (Grainy Film's texture blended in development, Combiner 1 with colour

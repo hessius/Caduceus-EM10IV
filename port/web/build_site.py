@@ -47,6 +47,15 @@ def builder_files() -> list[Path]:
             + [rel / "edits.json", rel / "variants.json"])
 
 
+def curve_record(spec: dict) -> str:
+    """A look's 8 bytes of EM10MOD/CURVES.BIN (v0.5.4): 15 signed nibbles, r, g and b at five points."""
+    rgb = spec.get("rgb") or {}
+    vals = [v for ch in "rgb" for v in rgb.get(ch) or [0] * 5]
+    if len(vals) != 15 or not all(-7 <= v <= 7 for v in vals):
+        raise SystemExit(f"bad rgb curves in {spec['name']}")
+    return sum((v & 15) << 4 * i for i, v in enumerate(vals)).to_bytes(8, "little").hex()
+
+
 def looks_data() -> dict:
     """The starter pack and port/looks/packs/*.json, each look packed ready for looks.js."""
     sys.path[:0] = [str(ROOT / "port/scripts"), str(ROOT / "port/scripts/emu_harness")]
@@ -69,11 +78,12 @@ def looks_data() -> dict:
             if reversed_hue:
                 spec["hue"] = [-v for v in spec.get("hue", [0] * 12)]
             looks.append({"name": s["name"], "group": pack["group"], "text": s["text"], "default": False,
-                          "record": mk.pack_look_record(spec).hex(), "ext": mk.pack_ext_record(spec).hex()})
+                          "record": mk.pack_look_record(spec).hex(), "ext": mk.pack_ext_record(spec).hex(), "curves": curve_record(spec)})
     names = [l["name"] for l in looks]
     if len(set(names)) != len(names):
         raise SystemExit("duplicate look names")
-    return {"max": 32, "looks": looks}
+    # What a stored hue value does on this firmware, for the example pictures: before v0.5.4 it turns the other way.
+    return {"max": 32, "hueSign": -1 if reversed_hue else 1, "looks": looks}
 
 
 def _inline(text: str) -> str:
@@ -172,7 +182,7 @@ def main() -> None:
     args = ap.parse_args()
     out = args.out
     (out / "pyodide").mkdir(parents=True, exist_ok=True)
-    for name in ("style.css", "app.js", "looks.js", "worker.js"):
+    for name in ("style.css", "app.js", "looks.js", "thumbs.js", "worker.js"):
         shutil.copyfile(WEB / name, out / name)
     shutil.copytree(WEB / "img", out / "img", dirs_exist_ok=True)
     tag = release_tag()

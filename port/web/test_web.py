@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 DRIVER = r"""
+const fs = require('fs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, stock, zip, unchecked] = process.argv.slice(2);
@@ -44,8 +45,15 @@ const { chromium } = require('playwright');
     await dl.saveAs(path);
   };
   await pick(zip + '.looks-default');
+  // Opening the downloaded file again must give the same pack back.
+  await page.setInputFiles('#open-looks', zip + '.looks-default');
+  await page.waitForFunction(() => document.getElementById('looks-note').textContent.startsWith('Opened 32'));
+  await pick(zip + '.looks-reopened');
+  if (!fs.readFileSync(zip + '.looks-default').equals(fs.readFileSync(zip + '.looks-reopened'))) throw new Error('reopened LOOKS.BIN differs');
+  await page.click('#tab-all');
   if (unchecked) { // second case: also leave out one look
     await page.locator('#look-list input[value="Sepia"]').uncheck();
+    await page.locator('#usb-charging').check();
     await pick(zip + '.looks-picked');
   }
   for (const key of unchecked ? unchecked.split(',') : []) await page.locator(`input[name=${key}]`).click();
@@ -146,7 +154,11 @@ def main() -> int:
                 if web["EM10MOD/LOOKS.BIN"] != picked or picked == default or bad:
                     print(f"{name}: picked looks are not in the zip, or bad checksums: {bad}")
                     failures += 1
-                differs = [n for n in differs if n not in ("EM10MOD/LOOKS.BIN", "BUILD_INFO.txt", "SHA256SUMS.txt")]
+                usb = {"EM10MOD/USBLIVE.ON", "EM10MOD/USBCHG.ON"}
+                if not usb <= web.keys() or any(web[n] for n in usb):
+                    print(f"{name}: the charging files are missing or not empty")
+                    failures += 1
+                differs = [n for n in differs if n not in ("EM10MOD/LOOKS.BIN", *usb, "BUILD_INFO.txt", "SHA256SUMS.txt")]
             failures += bool(differs) or bool(info["outside"])
             print(f"{name}: {len(desk)} files, differ: {differs or 'none'}, build {info['seconds']:.0f} s, "
                   f"outside requests: {info['outside'] or 'none'}, locked: {info['locked']}")

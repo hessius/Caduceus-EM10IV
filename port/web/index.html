@@ -39,9 +39,9 @@
 </section>
 
 <section class="warn" role="note">
-  <strong>Unofficial and experimental.</strong> A failed or wrong update can leave the camera unusable, and you should
-  assume it voids your warranty. It is for the OM-D E-M10 Mark IV (<code>E140</code>) on firmware 1.1 only. Never install
-  it on another camera.
+  <strong>Unofficial and experimental.</strong> Caduceus changes your camera's firmware, so there is some risk: a failed
+  or wrong update could leave the camera unusable, and you should assume it voids the warranty. It is made only for the
+  OM-D E-M10 Mark IV (<code>E140</code>) on firmware 1.1, so please don't install it on any other camera.
 </section>
 
 <section id="features">
@@ -96,7 +96,7 @@
     <h3>Other</h3>
     <ul>
       <li><strong>Truer screen</strong>: corrects a slight magenta cast on the rear display.</li>
-      <li><strong>Charging while on</strong> (experimental, wall adapter only, off until enabled on the card).</li>
+      <li><strong>Charging while on</strong> (experimental option, wall adapter only).</li>
       <li><strong>IR swap</strong> for infrared-converted cameras (option).</li>
       <li><strong>Crash logger</strong> and a start-up self-test.</li>
       <li><strong>A restore file</strong> with every build, to return to the official firmware.</li>
@@ -141,30 +141,49 @@
         and the first 30 in Color Creator. To edit a look or make your own, use the full
         <a href="https://cakelesscoder.github.io/caduceus-ep7/">Caduceus Control Panel</a> (export for the E-M10 IV).</p>
       <p class="muted small">The film looks are inspired by those stocks and tuned by hand. They are not exact recreations.
-        The default pack is the one tested with the release. The other packs come from
-        <a href="https://github.com/cakelesscoder/caduceus-ep7">caduceus-ep7</a> by cakelesscoder and contributors
-        (Apache-2.0); they have not been tried on this camera and don't set white balance.</p>
+        The default pack is the one tested with the release. The other looks come from
+        <a href="https://github.com/cakelesscoder/caduceus-ep7">caduceus-ep7</a> by cakelesscoder and contributors and from
+        <a href="https://github.com/androidfanman/caduceus-om3">caduceus-om3</a> by androidfanman (both Apache-2.0), converted
+        for this camera. They have not been tried on it.</p>
+      <p class="muted small">The pictures are only an impression, worked out in your browser from each look's settings.
+        The camera's colours will differ, and grain, glow and clarity are not shown.</p>
       <div class="toolbar">
-        <div class="chips" id="look-filters"></div>
-        <span class="spacer"></span>
-        <button type="button" class="btn small" id="looks-all">Select all shown</button>
-        <button type="button" class="btn small" id="looks-none">Clear shown</button>
-        <button type="button" class="btn small" id="looks-reset">Default pack</button>
+        <label class="btn small file">Try your own photo<input type="file" id="photo" accept="image/*"></label>
+        <label class="btn small file">Open a LOOKS.BIN<input type="file" id="open-looks" accept=".bin,.BIN"></label>
       </div>
-      <p class="small" id="look-full" role="status"></p>
-      <ul class="looks" id="look-list"></ul>
-      <details id="order">
-        <summary>Your pack: <span id="look-count"></span> (change the order)</summary>
-        <ol id="pack"></ol>
-      </details>
+      <p class="small" id="looks-note" role="status"></p>
+      <div class="chips tabs"><button type="button" class="btn" id="tab-all">All looks</button>
+        <button type="button" class="btn" id="tab-pack">Your LOOKS.BIN</button></div>
+      <div id="view-all">
+        <div class="toolbar">
+          <div class="chips" id="look-filters"></div>
+          <span class="spacer"></span>
+          <button type="button" class="btn small" id="looks-all">Select all shown</button>
+          <button type="button" class="btn small" id="looks-none">Clear shown</button>
+          <button type="button" class="btn small" id="looks-reset">Default pack</button>
+        </div>
+        <p class="small" id="look-full" role="status"></p>
+        <ul class="looks" id="look-list"></ul>
+      </div>
+      <div id="view-pack" hidden>
+        <p class="small muted">In camera order. Use the arrows to move a look.</p>
+        <ol class="looks" id="pack"></ol>
+      </div>
       <p><a class="btn small" id="looks-download" download="LOOKS.BIN">Download only LOOKS.BIN</a>
-        <span class="muted small">Already running Caduceus {{tag}}? Copy it to <code>EM10MOD</code> on your card. No update needed.</span></p>
+        <a class="btn small" id="curves-download" download="CURVES.BIN" hidden>and CURVES.BIN</a>
+        <span class="muted small">Already running Caduceus {{tag}}? Copy it to <code>EM10MOD</code> on your card. No update needed. Some films also need
+        <code>CURVES.BIN</code> (Caduceus 0.5.4 or newer). If your pack has none, delete an old <code>CURVES.BIN</code> from the card.</span></p>
     </li>
 
     <li>
       <h3>Choose options</h3>
       <p>The defaults are the published release. A greyed option can't be changed with your other choices.</p>
       <div id="options" class="options"><p class="muted">Loading the builder…</p></div>
+      <h4>Extra</h4>
+      <div class="options"><label><input type="checkbox" id="usb-charging"><span><strong>Charging while on (experimental)</strong>
+        <small>Charges the battery in live view from a USB <b>wall adapter</b>, up to 2 hours each time you plug in. Never use
+          a computer, hub or power bank. Tried on one camera. Adds two small files to <code>EM10MOD</code>; delete them
+          from the card to switch it off.</small></span></label></div>
     </li>
 
     <li>

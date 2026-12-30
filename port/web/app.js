@@ -101,6 +101,7 @@ function fileChosen() {
   start();
 }
 $("stock").addEventListener("change", fileChosen);
+$("usb-charging").addEventListener("change", clearResult);
 for (const type of ["dragover", "drop"]) {
   // A file dropped next to the box must not replace the page.
   window.addEventListener(type, (e) => e.preventDefault());
@@ -135,7 +136,9 @@ $("build-btn").addEventListener("click", async () => {
   $("result").hidden = true;
   status("Checking your file and building. This can take a minute or two…");
   try {
-    const res = await call("build", { file: $("stock").files[0], choice: choice(), looks: looks?.bytes() ?? null });
+    const res = await call("build", { file: $("stock").files[0], choice: choice(), looks: looks?.bytes() ?? null,
+      curves: looks?.curves() ?? null,
+      usb: $("usb-charging").checked });
     $("log").textContent = res.log;
     $("result").hidden = false;
     $("ok").hidden = res.status !== 0;

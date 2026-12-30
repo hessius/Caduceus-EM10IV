@@ -3,6 +3,7 @@
   --bg: #faf9f7; --card: #fff; --text: #1c1b19; --muted: #67635c; --line: #e4e0d9;
   --accent: #b4530a; --accent-text: #fff; --soft: #f3efe8; --bad: #c22;
 }
+@media (max-width: 30rem) { ol.steps > li { padding: 1rem .75rem; } }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #131211; --card: #1c1b19; --text: #eeebe5; --muted: #a39e95; --line: #33302b;
     --accent: #f0a04b; --accent-text: #1c1206; --soft: #24221f; --bad: #ff7a70; }
@@ -36,7 +37,7 @@ footer { border-top: 1px solid var(--line); padding-block: 1.5rem; font-size: .8
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; max-width: 44rem; margin: 2rem auto 0; }
 .shots figure { margin: 0; }
 .shots img { width: 100%; border-radius: 10px; border: 1px solid var(--line); }
-.warn { border: 1px solid var(--accent); border-left-width: 6px; border-radius: 10px; padding: 1rem 1.25rem; background: var(--card); margin: -1.5rem 0 0; }
+.warn { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 1rem 1.25rem; background: var(--card); margin: -1.5rem 0 0; }
 
 .btn { display: inline-block; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; color: var(--text);
   background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .55rem 1.25rem; }
@@ -66,19 +67,28 @@ ol.steps > li > h3::before { content: counter(step); display: inline-grid; place
 .spacer { flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .chips button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-ul.looks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem;
-  max-height: 28rem; overflow-y: auto; padding: 2px; }
-.looks input:disabled + span { opacity: .55; }
-.looks label, .options label { display: flex; gap: .65rem; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: .65rem .75rem; cursor: pointer; height: 100%; }
+.tabs { margin: 1rem 0 .75rem; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.file:focus-within { outline: 3px solid var(--accent); }
+.looks { list-style: none; padding: 2px; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr)); gap: .5rem;
+  max-height: 34rem; overflow-y: auto; }
+.looks canvas { display: block; width: 100%; height: auto; border-radius: 7px; }
+.looks input:disabled ~ span { opacity: .55; }
+.looks label { position: relative; display: block; padding: .4rem; }
+.looks label input { position: absolute; top: .7rem; left: .7rem; width: 1.2rem; height: 1.2rem; }
+#pack li { border: 1px solid var(--line); border-radius: 10px; padding: .4rem; display: flex; flex-direction: column; gap: .25rem; }
+#pack strong { flex: 1; font-size: .85rem; line-height: 1.3; }
+.tools { display: flex; gap: .25rem; justify-content: space-between; }
+#pack button { padding: .2rem .7rem; }
+.looks label, .options label { border: 1px solid var(--line); border-radius: 10px; cursor: pointer; height: 100%; }
+.options label { display: flex; gap: .65rem; align-items: flex-start; padding: .65rem .75rem; }
 .looks label:has(input:checked), .options label:has(input:checked) { border-color: var(--accent); background: var(--soft); }
-.looks input, .options input { margin-top: .3rem; accent-color: var(--accent); flex: none; }
+.looks input, .options input { accent-color: var(--accent); flex: none; margin: .3rem 0 0; }
 .looks strong, .options strong { display: block; font-size: .95rem; }
+.looks small { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: .78rem; }
 .looks small, .options small { display: block; color: var(--muted); line-height: 1.4; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .5rem; }
 .options label.locked { opacity: .5; cursor: default; }
-#pack li { display: flex; gap: .5rem; align-items: center; border-bottom: 1px solid var(--line); padding: .25rem 0; }
-#pack li span { flex: 1; }
-#pack button { padding: .1rem .6rem; }
 .bad { color: var(--bad); font-weight: 600; }
 .log h4 { margin: 1rem 0 .25rem; }
 .log blockquote { margin: .5rem 0; padding-left: .75rem; border-left: 3px solid var(--line); color: var(--muted); }
