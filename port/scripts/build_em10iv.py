@@ -847,6 +847,8 @@ TARGETS = {
     "play": ["feature_sec1_ext", "feature_sd_loader", "feature_play"],
     "debug_log": ["feature_sec1_ext", "feature_sec1_ext2", "feature_sd_loader", "feature_usb_charge_log",
                   "feature_debug_log"],
+    "settings_probe": ["feature_sec1_ext", "feature_sec1_ext2", "feature_sd_loader", "feature_usb_charge_log",
+                       "feature_debug_log", "feature_settings_probe"],
     "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
     "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
     "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
