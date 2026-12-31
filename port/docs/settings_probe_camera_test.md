@@ -1,6 +1,6 @@
 # Camera test: does our data survive in the settings memory? (#198)
 
-Image `v0.5.5-probe1` is v0.5.4-test4 plus one test. It keeps 4 KB of test data in the unused end of the camera's settings
+Image `v0.5.5-probe1` (SHA-256 `a9c5fd77…681d`) is v0.5.4-test4 plus one test. It keeps 4 KB of test data in the unused end of the camera's settings
 memory and writes what it found to a log on the card. About 5 minutes. `emulator-only` until this has been done.
 
 **What can go wrong:** the camera may go back to its default settings, Custom Modes included. Note any settings you would miss.
@@ -8,10 +8,19 @@ Flashing the original firmware does not bring lost settings back.
 
 ## Before flashing
 - Battery 100%, and a separate, labelled restore card: `restore/E1409999.BIN` copied to `DCOLYMP/E1409999.BIN` on it.
-- Shooting card: `DCOLYMP/E1409999.BIN` and the whole `card/EM10MOD` folder. `EM10MOD/DEBUG.TXT` must be there, or nothing is tested.
+- Shooting card: `DCOLYMP/E1409999.BIN`, and `EM10MOD/DEBUG.TXT` next to your looks. `DEBUG.TXT` must be there, or nothing is tested.
 - Flash as usual (hold OK, switch on). Do not switch off, open the battery door or pull the card while the lamp is solid; wait for steady blinking.
 - Afterwards delete `DCOLYMP/E1409999.BIN` from the shooting card. Setup > Firmware shows `Caduceus : 0.5.5`.
 
+### Commands on the Mac
+In `.worktrees/setprobe`; change the card name if yours differs. Restore card first:
+```bash
+CARD="/Volumes/NO NAME"; mkdir -p "$CARD/DCOLYMP" && cp dist/v0.5.5-probe1/restore/E1409999.BIN "$CARD/DCOLYMP/" && diskutil eject "$CARD"
+```
+Then the shooting card (your looks stay as they are):
+```bash
+CARD="/Volumes/NO NAME"; mkdir -p "$CARD/DCOLYMP" "$CARD/EM10MOD" && cp dist/v0.5.5-probe1/DCOLYMP/E1409999.BIN "$CARD/DCOLYMP/" && cp dist/v0.5.5-probe1/card/EM10MOD/DEBUG.TXT "$CARD/EM10MOD/" && diskutil eject "$CARD"
+```
 ## Steps
 "One round" = switch on in P, half-press the shutter once, leave the camera alone for 30 seconds, switch off with the lever.
 
