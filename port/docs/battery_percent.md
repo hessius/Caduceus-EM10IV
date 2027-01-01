@@ -26,7 +26,7 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
   enable `0xa2715d1d` == 1. Chain: `0x60061324` -> `0x6005f5af`, sample at `0x6005f67b`. Extra checks at record and AF events use the same path with another event byte.
 - The sample is skipped when the source `0xa2715d20` is 256 (AC). The periodic path always sets 512 (battery) (`0x600614c8`), and only a debug command was seen
   setting anything else, so a USB cable should not stop sampling. Not checked on a camera.
-- Counts to volts: **not known for E140.** Lead only: 9.77 mV per 10-bit count on E120 would put the default E140 8-bit thresholds 0xBE/0xB7 at 7.43/7.15 V and
+- Counts to volts: **not known for E140**, and not needed for the percentage (section 10). 0xBE/0xB7 below are stock's event 3/9 row, not the live-view anchors. Lead only: 9.77 mV per 10-bit count on E120 would put the default E140 8-bit thresholds 0xBE/0xB7 at 7.43/7.15 V and
   8344 mV at 854 counts, which is plausible. Needs a multimeter reading at two charge levels.
 - om-emu does not run the battery task (state 0, no hit on `0x6005f444` in 12 s, `emulator-only`): the voltage side can only be tested on a camera.
 - Charge state `0xa2715d02` read 3 in stock-charging rows and 2 otherwise (`camera-tested` readings). It means the charger is enabled, not that current flows.
@@ -199,7 +199,8 @@ Result (`emulator-only`): all three pass. Both builds (module list of `v0.5.2-te
 
 ## Done / Next
 - Done: research (questions 1-4, edits C and D, refresh message); section 8; hook A2 and its tests (section 9, `emulator-only`).
-- Next: (1) Raw camera build (shows multiples of 4; checks that the 10 s battery check runs in live view). (2) Curve and scale once two points are known.
+- Done: raw camera build (camera result 1); stock thresholds and mapping (section 10).
+- Next: put the section 10 curve into `feature_battery_pct`, run the emulator tests, then a camera check of number against bars.
 - Test: build two edit sets with the `v0.5.2-test16` module list plus the flags (`--film-entry art-mode --emit-edits ...`), then
   `OM_EMU_DIR=/home/user/om-emu node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json>`.
 - om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
@@ -218,14 +219,65 @@ Not yet tested: percentage mode. Scale still open: no full-battery or low-batter
   low-battery or completely-full reading.
 - Further readings (`camera-tested`, `v0.5.3_test2.md` on `claude/project-thread-9xws9k`): 714 before a charge; about 800 from minute 51 of a
   120-minute charge; then 795 falling to 768 over 21 minutes in live view without charging. So about 795 is a usable near-full point.
-- Stock thresholds: the level function `0x6005faa8` takes them from a table filled by `0x6005f890`, through a pointer array at RAM `0x61b213ac`
-  (44 B per row, temperature and mode dependent; `analysis/guess`). It is not readable with `fw.py read`; finding its initial values in the image is
-  not done. It would give stock's 30, 5 and 1 % points without draining a battery. The 0xBE first threshold assumed in section 2 does not fit
-  the camera's 100 -> 60 step at 742-747 (8-bit 185-186).
+- Stock thresholds: found, see section 10 (748 / 716 / 644 / 560 counts).
 
-## 10. Stock thresholds and the raw -> percent mapping (work in progress)
-Working note: first two thresholds (100/60/30) do not come from the RAM array but from ROM tables `0x600bb7ac`, `0x600bb7fc`, `0x600bb84c`, `0x600bb89c`
-(20 B per mode, indexed by temperature index; event byte 3 or 5). RAM array gives only the 5/1 pair. To resolve: event/mode/temperature index used in live view.
-Saved facts: RAM array = image copy `0x6002e3ec` (660 B, 15 rows x 11 events, om-emu RAM read equals it), 8-byte rows {hi, lo} x 4 temperature indexes at
-`0x600bb444..0x600bb7ab`. Event 0 (periodic) can only give 100, 5 or 1; 60 and 30 need event 3, 5 or 9. Event 5 (take sequence, Sec 2 callers), mode 0, temp index 2:
-187/179/161/140 (8-bit) = 748/716/644/560. Event 3 or 9: 190/182. Log: at 1770 s 100 -> 60, sample near 742. Open: who sends event 3/9.
+## 10. Stock thresholds and the raw -> percent mapping
+Static reading of the stock image unless labelled (`analysis/guess`). "Count" = 10-bit channel 1 value; stock compares count >> 2 (the 8-bit value).
+
+### Where stock keeps the thresholds
+- Lowest pair (levels 5 and 1): pointer array at RAM `0x61b213ac`, 15 modes x 11 events. Its initial values are in the image at `0x6002e3ec` (660 B); the RAM after boot
+  in om-emu is identical (`emulator-only`). Each pointer leads to 8 bytes in `0x600bb444..0x600bb7ab`: {5-level, 1-level} for temperature index 0..3.
+- Upper pair (levels 60 and 30): not in that array. `0x6005f890` takes them from four ROM tables, 20 B per mode, {60-level x4, 30-level x4}:
+  `0x600bb7ac` (modes 0-3, event 3; modes 8-11, event 3; row 0 for event 9), `0x600bb7fc` (modes 0-3, event 5), `0x600bb84c` (modes 4-7, event 3), `0x600bb89c` (modes 4-7, event 5).
+- Temperature index (`0x6005fbf5`, from `0xa2715ccc`; lower = warmer): > 143 -> 0, 117..143 -> 1, **77..116 -> 2**, <= 76 -> 3.
+  The logged battery sensor values 78..96 (`camera-tested`, 2026-12-28) fall in index 2, so that is the normal-use row.
+- Mode (`0x6005f7a9`): 0 in the basic still state, 1-3 for higher lens classes, 4-7 when property 56849 is 1, 8 and up for other states. Not read on a camera.
+- **The 10 s check (event 0) can only give 100, 5 or 1.** 60 and 30 come only from events 3, 5 and 9. Event 5 is sent from five places in the still-capture code around
+  `0x602b65ec`, and from `0x602a8c2f`. The sender of event 3 was not found.
+
+Thresholds at temperature index 2, 8-bit (x4 = count). The level applies when the sample is **below** the value:
+| Event, mode | 60 | 30 | 5 | 1 |
+|---|---|---|---|---|
+| 5 (capture), mode 0 | 187 (748) | 179 (716) | 161 (644) | 140 (560) |
+| 5 (capture), modes 1, 2, 3 | 186 (744) | 179 (716) | 162, 163, 163 (648, 652, 652) | 147, 150, 152 (588, 600, 608) |
+| 0 (10 s check), mode 0 | - | - | 160 (640) | 139 (556) |
+| 3, mode 0 | 190 (760) | 182 (728) | 165 (660) | 148 (592) |
+
+Index 3 (warm) moves the event 5, mode 0 row to 188 / 180 / 163 / 140; index 0 (cold) to 184 / 177 / 157 / 141.
+
+### Does it fit the camera?
+Yes for the first step, with a limit. In `usbchg_autotest2_30min.txt` (`camera-tested`) the level stayed 100 while the log read 745-750 for two minutes and became 60 at 1770 s with the
+sample at 742 (8-bit 185). Event 5 gives 60 below 748, and the wait is explained by event 0 being unable to give 60: the step needs another event. Which event fired is not in the log, and
+the event 3 row (760) would also give 60 at 742, so the log **does not single out** 748. If stock's own sample was the same as the logged one, the threshold was at least 186, which excludes the cold rows.
+Levels 30, 5 and 1 have never been seen on this camera.
+
+### Mapping (live view, on battery, normal temperature)
+Anchors: event 5, mode 0, index 2. Each anchor is the count where stock changes to that level. Straight lines between them.
+| Count | Percent | Source |
+|---|---|---|
+| 792 and up | 100 | Camera: about 795 just after a charge, in live view. 792 is the largest value the tap can store at or below 795 (it stores multiples of 4) |
+| 748 | 60 | stock threshold 187, agrees with the camera |
+| 716 | 30 | stock threshold 179, static only |
+| 644 | 5 | stock threshold 161, static only |
+| 560 and below | 1 | stock threshold 140, static only |
+
+Resulting values: 784 -> 93, 776 -> 85, 768 -> 78, 760 -> 71, 752 -> 64, 744 -> 56, 732 -> 45, 724 -> 38, 714 -> 29, 700 -> 24, 680 -> 18, 660 -> 11, 600 -> 3.
+
+### Proven and not proven
+- Proven: the table bytes and the code that picks them (disassembly); the RAM array contents (`emulator-only`); 742 -> level 60, 795 near full, 768 after 21 min (`camera-tested`, one battery).
+- Not proven: that stock's "60" and "30" mean 60 % and 30 % of the charge. They are icon steps. No drain below 714 was logged, so the lower half is stock's opinion, not a measurement.
+  The result agrees with the camera's own icon; it is not a fuel gauge.
+- The stock upper thresholds are for a sample taken at capture, when the load may be higher than in idle live view. At the 1770 s step the sample was about 4 counts below its neighbours, so
+  our number can be about 4 points off against the icon.
+- 800 or more in live view within minutes of a charge reads 100 for a while. Cold battery: the number reads too low, because stock lowers its thresholds and this mapping does not.
+- A lens of class 1-3 makes stock report level 1 up to 608 counts, where this mapping says 3 %.
+
+### Change for the implementer (`feature_battery_pct`, percent mode only)
+1. `patch.py`: drop `UV_PER_COUNT` and `CURVE_MV`. Use `CURVE = ((560, 1), (644, 5), (716, 30), (748, 60), (792, 100))` in counts, linear, rounded half up.
+2. Table: one byte per **2** counts, `BP_LO` = 560, `BP_N` = 116, entry i = percent at 560 + 2i. That is 59 B smaller than today's 175 B table; one byte per count would need 232 B, and
+   Section 1 extension room is short (48 B left in `v0.5.3-test3` with every option on).
+3. `bp.s`, curve part: after `cmp 0,d1` / `blt s_pct` add `asr 1,d1`, before `mov 100,d0` / `cmp BP_N,d1`. Below 560 stays 1, from 792 stays 100.
+4. Keep as is: median of 5, average 1/4, 2-point hysteresis, event 0 only, charger skip, `BP_MIN` 400, raw mode. Replaying the log's drain through this filter and curve (Python, not the real
+   code) gave 90 -> 56 over 28 min, steps of 2-3 points, and four small rises of 2-3 points. Acceptable; no stronger smoothing needed.
+5. `verify_battery_pct_emu.mjs`: 778 -> 87 (was 52). Add 748 -> 60, 716 -> 30, 644 -> 5, 560 -> 1, 792 -> 100, and check that the table never falls.
+6. Camera check: note number and bars together. Three bars with a number well under 60, or two bars well above it, means the anchor is wrong. The first low-battery warning should come near 5.
