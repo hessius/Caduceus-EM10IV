@@ -51,10 +51,8 @@ snapshot_picture:
     cmp 0,a0
     beq snapshot_none
     mov a0,a2
-    mov 0x9481,d0
-    clr d1
-    mov 0,a0
-    call GET,[d2,d3],12
+    mov 111,d0
+    call CA_GET,[d2,a2],24
     inc d0
     movhu d0,(256,a2)
     add 260,a2
@@ -130,15 +128,13 @@ restore_apply:
 restore_picture:
     mov a0,a2
     add 260,a2
-    mov d2,d1
-    add -1,d1
-    mov 111,d0
-    call SET,[d2,d3],12
+    add -1,d2
+    mov d2,(4,sp)
     mov variation_sids,a3
 restore_type:
     movhu (a3),d2
     cmp 0,d2
-    beq restore_done
+    beq restore_mode
     mov d2,d0
     call SID_GET,[],4
     movbu (a2),d3
@@ -151,6 +147,17 @@ next_type:
     inc a2
     add 2,a3
     bra restore_type
+restore_mode:
+    mov (4,sp),d3
+    /* The native CA setter translates the UI index and refreshes the mode.
+     * The lower-level setter can leave a valid raw value displayed as 63. */
+    mov 111,d0
+    call CA_GET,[d2,a2],24
+    mov d3,d1
+    cmp d1,d0
+    beq restore_done
+    mov 111,d0
+    call CA_SET,[d2,a2],20
 restore_done:
     mov 1,d0
     ret [d2,d3,a2,a3],24

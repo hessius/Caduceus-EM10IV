@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openSession } from './e140_session.mjs';
+import { omEmu } from './om_emu.mjs';
 
 const [, , recipe, picker] = process.argv;
 const settings = {
@@ -12,7 +17,19 @@ assert.ok(recipe && Object.hasOwn(settings, picker), 'pass an E140 recipe and pi
 const { sid, assignment, navigate, previews } = settings[picker];
 const spec = JSON.parse(readFileSync(recipe, 'utf8'));
 assert.ok(spec.modules.includes('feature_btn_fn'), 'pass a recipe with upstream Button Function');
-const session = await openSession({ model: 'E140', patch: [recipe], say: () => {} });
+let scratch;
+let card;
+if (picker === 'picture') {
+  scratch = mkdtempSync(join(tmpdir(), 'e140-button-picker-'));
+  const looks = join(scratch, 'LOOKS.BIN');
+  card = join(scratch, 'test.card');
+  const generator = fileURLToPath(new URL('../make_starter_looks.py', import.meta.url));
+  execFileSync('python3', [generator, '--out', looks]);
+  const cardTool = omEmu('emu/bin/card.mjs');
+  execFileSync(process.execPath, [cardTool, 'new', card, '--model', 'E140']);
+  execFileSync(process.execPath, [cardTool, 'put', card, looks, 'EM10MOD/LOOKS.BIN']);
+}
+const session = await openSession({ model: 'E140', patch: [recipe], card, say: () => {} });
 const step = token => {
   const result = session.step(token);
   assert.ok(result.ok, `${token}: ${result.error}`);
@@ -60,6 +77,16 @@ try {
   for (let i = 0; i < 5 && !live; i++) live = step('menu').gui.includes('ID_ST_CA_REQ_DISP');
   assert.ok(live, 'leave Button Function');
 
+  if (picker === 'picture') {
+    assert.equal(value(111), 1, 'start in Natural with the looks card mounted');
+    for (const cancel of ['menu', 'rec']) {
+      open();
+      for (let i = 0; i < 10 && value(111) !== 3; i++) step('right');
+      assert.equal(value(111), 3, 'preview Monochrome');
+      assert.match(step(cancel).gui, /ID_ST_CA_REQ_DISP/);
+      assert.equal(value(111), 1, `${cancel} restores Natural without falling back`);
+    }
+  }
   const starting = value(sid);
   const change = () => {
     step(navigate);
@@ -103,7 +130,11 @@ try {
   }
   if (picker === 'picture') {
     // Verify cancellation restores the previewed filter's type as well as Pop Art II.
-    set(111, 100);
+    const result = session.input({
+      type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20],
+      regs: { d0: 111, d1: 8 }, restore: false,
+    });
+    assert.equal(result.debug?.end, 'return');
     set(363, 2);
     set(366, 1);
     assert.deepEqual([111, 363, 366].map(value), [8, 2, 1]);
@@ -120,7 +151,7 @@ try {
     assert.equal(value(366), 2, 'OK keeps the chosen type');
 
     step('switch:mode_dial=3');
-    step('wait:2500');
+    assert.match(step('wait:2500').gui, /ID_ST_ART_SELECT_MODE/, 'turning the dial opens the native ART selector');
     step('s1');
     step('wait:500');
     step('menu');
@@ -146,4 +177,5 @@ try {
   console.log(`PASS: ${picker} assignment, repeat press, OK, and MENU`);
 } finally {
   session.close();
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
 }

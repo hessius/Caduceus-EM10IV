@@ -39,7 +39,8 @@ def build(cfg, main_dec, helpers):
         })
 
     symbols = {
-        "GET": 0x6005E96F, "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "NATIVE_OK": 0x60E4CB6D,
+        "SET": 0x602C0AAA, "SID_GET": 0x602DA97C, "NATIVE_OK": 0x60E4CB6D,
+        "CA_GET": 0x60CCC25C, "CA_SET": 0x60CCC1F5,
         "ENTRY_OPEN": 0x60E4D2EA,
         "VIEWER_LOOKUP": 0x60E413DE, "ENTRY_VIEWER_READY": 0x60E4D30A,
     }
