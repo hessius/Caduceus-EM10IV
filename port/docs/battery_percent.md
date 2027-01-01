@@ -127,8 +127,8 @@ Opt-in patch `--battery-pct` exists but its sample tap is **not wired**: no numb
 - `port/patches/feature_battery_pct/` (+ `_raw`); flags `--battery-pct`, `--battery-pct-raw` (with `--release` or `--module`). Off by default, no release made.
 - State `0xa2682cec..0xa2682cff` (`FIXED_RAM_RANGES`): zero at boot in om-emu and untouched by menu, INFO, shutter, playback. Not checked on a camera.
 - `bp_sample(d0 = counts, d1 = event byte)`: periodic only, skips while byte `0xa2715d00` = 1, median of 5, average 1/4, curve, 2-point hysteresis.
-  Curve and 9770 uV per count are uncalibrated. Percent mode takes counts 400..1023, raw mode 1..1023.
-- B without a sample sets d2 = 1: in om-emu the picture is identical to stock. With a sample, "52" (778 counts) and raw "854" draw at (2,21).
+  Curve: the section 10 stock anchors, one byte per 2 counts (the mV curve is gone). Percent mode takes counts 400..1023, raw mode 1..1023.
+- B without a sample sets d2 = 1: in om-emu the picture is identical to stock. With a sample, "87" (778 counts) and raw "854" draw at (2,21).
 - A is hooked as A2 (section 9), `bp_tap` at `0x6017430c`. The first site, `0x6005f680`, was refused: it is resident code, so a jump from it into the
   Section 1 extension needs a resident gate (`SECTION-ORDER AUDIT FAIL`) and no verified room exists.
 
@@ -200,7 +200,11 @@ Result (`emulator-only`): all three pass. Both builds (module list of `v0.5.2-te
 ## Done / Next
 - Done: research (questions 1-4, edits C and D, refresh message); section 8; hook A2 and its tests (section 9, `emulator-only`).
 - Done: raw camera build (camera result 1); stock thresholds and mapping (section 10).
-- Next: put the section 10 curve into `feature_battery_pct`, run the emulator tests, then a camera check of number against bars.
+- Done: section 10 curve in `feature_battery_pct` (`emulator-only`). Merged the v0.5.3/v0.5.4 line; the `v0.5.4-test4` module list plus
+  `--battery-pct` or `--battery-pct-raw` passes the audits and packages. Sec 1 extension free: first window 1196 B (pct) / 1187 B (raw),
+  1696 B without; second window 111772 B.
+- Next: camera check of number against bars (section 10, step 6). No release made.
+- Dev build on the newest list: `python3 port/scripts/build_em10iv.py --module $(python3 -c "import json;print(*json.load(open('port/releases/v0.5.4-test4/edits.json'))['modules'])") --battery-pct --film-entry both --fw-version 0.5.4 --emit-edits <pct.edits.json>`.
 - Test: build two edit sets with the `v0.5.2-test16` module list plus the flags (`--film-entry art-mode --emit-edits ...`), then
   `OM_EMU_DIR=/home/user/om-emu node port/scripts/emu_harness/verify_battery_pct_emu.mjs <pct.edits.json> <raw.edits.json>`.
 - om-emu: checkout at `/home/user/om-emu`, `OM_BIN=<stock .BIN> node emu/bin/session.mjs --model E140 TOKENS`. Wait 2.5 s before writing pokes (Sec 6 data loads late),
