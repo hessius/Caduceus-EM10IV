@@ -222,3 +222,10 @@ Not yet tested: percentage mode. Scale still open: no full-battery or low-batter
   (44 B per row, temperature and mode dependent; `analysis/guess`). It is not readable with `fw.py read`; finding its initial values in the image is
   not done. It would give stock's 30, 5 and 1 % points without draining a battery. The 0xBE first threshold assumed in section 2 does not fit
   the camera's 100 -> 60 step at 742-747 (8-bit 185-186).
+
+## 10. Stock thresholds and the raw -> percent mapping (work in progress)
+Working note: first two thresholds (100/60/30) do not come from the RAM array but from ROM tables `0x600bb7ac`, `0x600bb7fc`, `0x600bb84c`, `0x600bb89c`
+(20 B per mode, indexed by temperature index; event byte 3 or 5). RAM array gives only the 5/1 pair. To resolve: event/mode/temperature index used in live view.
+Saved facts: RAM array = image copy `0x6002e3ec` (660 B, 15 rows x 11 events, om-emu RAM read equals it), 8-byte rows {hi, lo} x 4 temperature indexes at
+`0x600bb444..0x600bb7ab`. Event 0 (periodic) can only give 100, 5 or 1; 60 and 30 need event 3, 5 or 9. Event 5 (take sequence, Sec 2 callers), mode 0, temp index 2:
+187/179/161/140 (8-bit) = 748/716/644/560. Event 3 or 9: 190/182. Log: at 1770 s 100 -> 60, sample near 742. Open: who sends event 3/9.
