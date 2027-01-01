@@ -216,3 +216,9 @@ Not yet tested: percentage mode. Scale still open: no full-battery or low-batter
 - Calibration run (`camera-tested`, 2026-12-28, log `USBCHG_autotest2_30min.txt`): drain in live view without cable, 10-bit 767 at 3 min, 760
   at 12, 753 at 18, 747 at 27. Stock level 100 -> 60 at about 29.5 min, at 742-747. After charging: 744 -> 764 (screen) in 30 min. Still no
   low-battery or completely-full reading.
+- Further readings (`camera-tested`, `v0.5.3_test2.md` on `claude/project-thread-9xws9k`): 714 before a charge; about 800 from minute 51 of a
+  120-minute charge; then 795 falling to 768 over 21 minutes in live view without charging. So about 795 is a usable near-full point.
+- Stock thresholds: the level function `0x6005faa8` takes them from a table filled by `0x6005f890`, through a pointer array at RAM `0x61b213ac`
+  (44 B per row, temperature and mode dependent; `analysis/guess`). It is not readable with `fw.py read`; finding its initial values in the image is
+  not done. It would give stock's 30, 5 and 1 % points without draining a battery. The 0xBE first threshold assumed in section 2 does not fit
+  the camera's 100 -> 60 step at 742-747 (8-bit 185-186).
