@@ -167,3 +167,8 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Drive list visibility: entry `{value, sid a, sid b}` in `0x61139F90` (20 x 12 B) and `0x60251F0C`; with a = 0 it is shown while sid b is not 0.
 - GUI layers: buffer descriptors at `0x62469150` + 8 x layer (two each); layer 2 is 800 x 600, rows of 896 B.
 - Raw frames of the 8-frame burst: group `0x4F00`, blocks 0..7 of pool 0. Merge output at bus `0xC8000000` lies in blocks 12..16 of that pool (free during the job on the E-P7; not checked on this camera).
+
+## Assignable stills pickers (`--button-pickers`)
+
+- Section 6 extension uses `0x6121ed00..0x6121f000` for dispatch and snapshot code and `0x6122b100..0x6122b400` for editor hooks. The latter range is otherwise available to the Section 6 gate pool.
+- The optional picker state uses `P+256..271`. The active editor and original single-setting value occupy `P+256..259`. The twelve ART type values occupy `P+260..271`. The SD loader extends and zeros P when the picker module is selected.
