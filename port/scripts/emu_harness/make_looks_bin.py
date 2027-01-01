@@ -24,7 +24,8 @@ and refs/caduceus-em1ii/patches/omdem1mk2/sd_loader/make_looks_bin.py:
     +25..27 wb_flags, wb_ab, wb_gm
     +28..29 effect_id, effect_strength
     +30     s8 vignette
-    +31     u8 flags (bit 0 = render colour, bit 1 = H/L enabled)
+    +31     u8 flags (bit 0 = render colour, bit 1 = H/L enabled; bits 4..7 = sharpness + 6, 0 = none: E140 --look-sharp
+            firmware only, the Control Panel refuses such a file)
     +32     u8 tone_flag (0 = off, 1 = on)
     If tone_flag == 1:
       +33..37 s8 blacks (-5..5), whites (-5..5), highlights (-7..7), midtones (-7..7), shadows (-7..7)
@@ -99,6 +100,10 @@ def pack_look_record(spec: dict) -> bytes:
     if flags is None:
         flags = 2 if (any(hue) or any(light)) else 0
     rec[31] = int(flags) & 0xFF
+    sharp = spec.get("sharpness")
+    if sharp is not None:   # look key "sharpness": the camera's numbers, 0 = its normal; absent = unsharpened as before
+        assert -5 <= sharp <= 2, f"sharpness out of range: {sharp}"
+        rec[31] = (rec[31] & 0x0F) | (int(sharp) + 6) << 4
 
     tone = spec.get("tone")
     if tone:
