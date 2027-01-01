@@ -1,0 +1,5 @@
+# First camera check: one INFO press by script, then nothing else.
+log first scripted key
+expect state 5100
+key info
+expect state 5100

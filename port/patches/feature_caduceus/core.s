@@ -357,7 +357,7 @@ hl_loop:
     mov   hl_perm,a0
     movbu (d2,a0),d1             /* w = hl_perm[r] */
 
-    /* Hue: rec[w] clamped -15..15 -> -1000 * h -> (0,a3) */
+    /* Hue: rec[w] clamped -15..15 -> 1000 * h -> (0,a3); + turns toward the previous sector (hue_direction.md) */
     movbu (d1,a1),d0
     extb  d0
     cmp   15,d0
@@ -368,7 +368,7 @@ hl_loop:
     bge   2f
     mov   -15,d0
 2:
-    mov   -1000,d3
+    mov   1000,d3
     mul   d0,d3
     movhu d3,(a3)
 
@@ -790,6 +790,10 @@ stage_tone:
     beq   stage_done
 
 tone_fresh:
+.if ENABLE_LOOK_HMS
+    /* look_hms.s: Highlights/Midtones/Shadows bend; returns the clamped B, W */
+    call  E140_HMS_TONE,[d2,d3,a2,a3],64
+.else
     /* Clamp B = rec[33], W = rec[34] to -5..5 */
     movbu (33,a1),d0
     extb  d0
@@ -811,6 +815,7 @@ tone_fresh:
     bge   4f
     mov   -5,d1
 4:
+.endif
     mov   d0,d2
     or    d1,d2
     beq   stage_done

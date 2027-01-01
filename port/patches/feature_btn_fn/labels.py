@@ -28,10 +28,13 @@ SHUTTER_STRINGS = ["Shutter in Video", "Stock", "Shutter records",
 # Opt-in actions: ids follow the shutter strings, and the strings are emitted only when one of them is selected.
 EXTRA_LABELS = [
     (0x7C0A, "Toggle SCP", "Open / close the SCP"),
-    (0x7C0B, "Refresh look", "Re-apply the look (test)"),
     (0x7C0C, "Self-test", "Write SELFTEST.TXT now"),
     (0x7C0D, "Next MySet", "Go to the next saved MySet"),
 ]
+
+# feature_menu_a2: help line of the stock screen that sets the Preset MF distance from what the lens is focused on. Last id.
+FOCUS_HELP = "Focus to update distance"
+FOCUS_ID = BF_XSTR_FIRST + 2 * len(LABELS) + len(SHUTTER_STRINGS) + 2 * len(EXTRA_LABELS)
 
 
 def shutter_id(k: int) -> int:
@@ -47,7 +50,7 @@ def ids(value: int) -> tuple[int, int]:
     raise KeyError(hex(value))
 
 
-def strings(extra: bool = False) -> list[str]:
+def strings(extra: bool = False, focus: bool = False) -> list[str]:
     """All strings in id order: entry i has id BF_XSTR_FIRST + i."""
     return [s for _v, name, hlp in LABELS for s in (name, hlp)] + SHUTTER_STRINGS + (
-        [s for _v, name, hlp in EXTRA_LABELS for s in (name, hlp)] if extra else [])
+        [s for _v, name, hlp in EXTRA_LABELS for s in (name, hlp)] if extra or focus else []) + ([FOCUS_HELP] if focus else [])

@@ -15,6 +15,7 @@
  * 8. Stage 6: feature_art_filter (Option B 31-slot ART Filter UX: effect_key_map + is_lv_mono + Builder A/B labels/initials + pipeline + 31-look & missing fallbacks + CLI --ux flags)
  */
 
+import { omEmu } from './emu_harness/om_emu.mjs';
 import { tp } from './emu_harness/tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,7 +27,7 @@ const ROOT = process.cwd();
 const { openSession, READY_HI } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const BUILD_DIR = path.join(ROOT, 'firmware/builds');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const LOG_DIR = path.join(ROOT, 'port/docs/test_logs');
 const REGRESSION_LOG = path.join(LOG_DIR, 'phase3_regression.md');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
@@ -768,19 +769,30 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
       s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: idx, a0: 0, a1: v } });
       st('wait:500');
     };
+    // the "ca state" line reads the fixed address 0x61bfe2cc, which holds the state only while the object lies there (not on
+    // om-emu since 2026-12; the place on a camera is not known)
+    let moved = false;
     const session = (name, body) => run(`now_${name}`, { after: (st, rerun, s) => {
       const h = st(`read:${Number(E140_JSON.ram_slots.p_handle_u16)}:2`).hex;
       const P = (Number(E140_JSON.ram_slots.p_base) + (Buffer.from(h, 'hex').readUInt16LE(0) << 7)) >>> 0;
       const rd = (a, n = 1) => st(`read:${a}:${n}`).hex;
       const looksState = () => [rd(P + 6), rd(P + 7), rd(P + 8, 4), rd(P + 12, 4)].join(' ');
       const caState = () => Buffer.from(rd('0x61bfe2cc', 2), 'hex').readUInt16LE(0);
-      // fwrite (only the self-test writes here: 2 calls per run), stock Delete / SCP handlers, btn_dispatch
+      // fwrite (2 calls per self-test run), stock Delete / SCP handlers, btn_dispatch. feature_usb_charge_log writes a row
+      // through the same fwrite every 10 s: its calls are told apart by the return address (MDR) and not counted.
+      const uc = spec.edits.filter((e) => /^feature_usb_charge_log: read-only/.test(e.why || '')).map((e) => [parseInt(e.addr, 16), e.new.length / 2]);
+      assert.equal(uc.length, spec.modules.includes('feature_usb_charge_log') ? 1 : 0, 'charge logger blob');
+      const fromLogger = (h) => { const r = parseInt(h.regs.mdr, 16) & 0xffffff; return uc.some(([ad, n]) => r >= (ad & 0xffffff) && r < (ad & 0xffffff) + n); };
       const press = (key) => {
         const before = looksState();
         st('trace:0x60634df0,0x60cec03a,0x60cec66f,0x60cd760e,0x60cd76d2,0x60cdbeb7');
         const pcs = [];
         for (const x of [`${key}:down`, 'wait:400', `${key}:up`, 'wait:1500']) {
-          for (const h of st(x).hits || []) pcs.push(((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0);
+          for (const h of st(x).hits || []) {
+            const pc = ((parseInt(h.pc, 16) & 0xffffff) + E140_BASE) >>> 0;
+            if (process.env.E140_ST_DEBUG) console.log(name, key, x, h.pc, 'mdr', h.regs?.mdr, fromLogger(h));
+            if (pc !== 0x60634df0 || !fromLogger(h)) pcs.push(pc);
+          }
         }
         st('trace:off');
         assert.equal(looksState(), before, `${name}: LOOKS.BIN state changed`);
@@ -788,12 +800,13 @@ json.dump(spec, open(${JSON.stringify(EDITS)}, "w"))
         return { writes: pcs.filter((x) => x === 0x60634df0).length, stock: pcs.filter((x) => x !== 0x60634df0) };
       };
       st('wait:500');
+      moved = s.caStateMoved();
       body({ st, s, press, caState, set: (k, v) => put(s, st, KEYS[k][0], v) });
     } });
     const lastRun = (r, runs, state) => {
       const l = check(r.text, hex8(1 + runs), 0, 0, false, 0, 0);
       const info = l.find((x) => x.startsWith('INFO ca state '));
-      if (state !== undefined) assert.ok(info.startsWith(`INFO ca state ${hex8(state)} latch `), r.text);
+      if (state !== undefined && !moved) assert.ok(info.startsWith(`INFO ca state ${hex8(state)} latch `), r.text);
       return info;
     };
     const swallowed = (p, what) => assert.deepEqual(p, { writes: 2, stock: [] }, `${what}: one run, press swallowed`);
@@ -876,12 +889,11 @@ async function testBtnFn() {
   // test2: Caduceus action values present when the recipe has feature_border / feature_movie_log (value list grows)
   const btnEdits = JSON.parse(fs.readFileSync(EDITS, 'utf8')).edits;
   const nActs = +(btnEdits.find((e) => /sid 572 value list/.test(e.why))?.why.match(/\+ (\d+) Caduceus/)?.[1] || 0);
-  // opt-in actions (--scp-toggle, --boot-refresh, --selftest): Toggle SCP, Refresh look, Self-test
+  // opt-in actions (--scp-toggle, --selftest): Toggle SCP, Self-test. Refresh look (0x7C0B) is gone (test17: froze live view in P)
   const HAS_SCPT = btnEdits.some((e) => /^feature_btn_fn: action Toggle SCP/.test(e.why) || /\+ Toggle SCP/.test(e.why));
-  const HAS_REF = btnEdits.some((e) => /^boot refresh/.test(e.why));
   const HAS_STNOW = btnEdits.some((e) => /^feature_selftest:/.test(e.why));                          // Self-test now
   const HAS_NEXTMY = btnEdits.some((e) => /\(Next MySet\)/.test(e.why));                               // with feature_myset_recall
-  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_REF ? [0x7c0b] : []), ...(HAS_STNOW ? [0x7c0c] : []), ...(HAS_NEXTMY ? [0x7c0d] : [])];
+  const OPT = [...(HAS_SCPT ? [0x7c0a] : []), ...(HAS_STNOW ? [0x7c0c] : []), ...(HAS_NEXTMY ? [0x7c0d] : [])];
   const ACTS = [...[0x7c01, 0x7c02, 0x7c03, 0x7c04, 0x7c05].slice(0, nActs - OPT.length), ...OPT];  // Border, Log, next / previous look, IR swap (toggle builds)
   const MYSETS = btnEdits.some((e) => /MySet recall/.test(e.why)) ? [3470, 3471, 3472, 3473] : [];  // feature_myset_recall
   const SAVES = btnEdits.some((e) => /MySet save/.test(e.why)) ? [0x7c06, 0x7c07, 0x7c08, 0x7c09] : [];  // feature_myset_save
@@ -1613,8 +1625,8 @@ json.dump(b.build_dev_modules(cfg, bk[0x100]['dec'], mods + extra, version='0.5'
   log('- OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS');
 }
 
-// --scp-toggle / --boot-refresh: Toggle SCP opens and closes the panel like the SCP key (P and Video), Refresh look posts the
-// private CA event. CA state 0x5100 still, 0x5704 SCP open; 0x5300 movie standby, 0x5307 movie SCP (read little endian).
+// --scp-toggle / --boot-refresh: Toggle SCP opens and closes the panel like the SCP key (P and Video); no Refresh look action.
+// CA state 0x5100 still, 0x5704 SCP open; 0x5300 movie standby, 0x5307 movie SCP (read little endian).
 async function testBtnFnOpt(mainEdits, mainPath, IDX) {
   let edits = mainPath;
   if (!(mainEdits.some((e) => /\+ Toggle SCP/.test(e.why)) && mainEdits.some((e) => /^boot refresh/.test(e.why)))) {
@@ -1678,21 +1690,14 @@ async function testBtnFnOpt(mainEdits, mainPath, IDX) {
     }
   });
   log('- Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)');
-  // Refresh look: ART look selected, one press posts the event and the look is set away and back
-  await withEmuSession('btn_fn_opt_refresh', [edits], { cardPuts: [['EM10MOD\\LOOKS.BIN', path.join(LOOKS_FIXTURES, 'valid_v4.bin')]] }, async (s) => {
-    const st = (x) => { const r = s.step(x); assert.equal(r.ok, true, `btn_fn refresh: ${x} failed: ${r.error}`); return r; };
-    st('wait:3000');
-    s.input({ type: 'debug', op: 'call', fn: 0x60ccc1f5, frame: [0xa0, 20], regs: { d0: 111, d1: 13 }, limit: 5e7 });
-    st('wait:2000'); st('s1'); st('wait:1000');
-    s.input({ type: 'debug', op: 'call', fn: 0x6005ea20, frame: [0xf0, 40], regs: { d0: 0xecc2, d1: IDX[572], a0: 0, a1: 0x7c0b } });
-    st('trace:0x60cf855a,0x60ccc1f5');
-    const hits = ['delete:down', 'wait:250', 'delete:up', 'wait:900'].flatMap((k) => st(k).hits || []);
-    const sets = hits.filter((h) => Number(h.regs.d0) === 111).map((h) => Number(h.regs.d1));
-    assert.equal(hits.filter((h) => Number(h.regs.d0) === 0x03007c0b).length, 1, 'Refresh look: one post');
-    assert.deepEqual(sets, [2, 13], `Refresh look: away and back: ${JSON.stringify(sets)}`);
-    assert.equal(st('setting:111').setting.value, 13);
-  });
-  log('- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)');
+  // Refresh look (0x7C0B) was removed (camera-tested test17: froze live view in P); the boot-time event stays (testBootRefresh)
+  const opt = JSON.parse(fs.readFileSync(edits, 'utf8')).edits;
+  assert.ok(opt.some((e) => /^boot refresh/.test(e.why)), 'boot refresh event must stay');
+  assert.ok(!opt.some((e) => /Refresh look/.test(e.why)), 'Refresh look must not be offered');
+  const blob = Buffer.from(opt.find((e) => /^feature_btn_fn: Delete \/ SCP event wrapper/.test(e.why)).new, 'hex');
+  const at = [...blob.keys()].filter((i) => i % 2 === 0 && blob.readUInt16LE(i) === 0x7c0a);   // Toggle SCP in bf_values / bf_fn_values
+  assert.ok(at.length >= 2 && at.every((i) => blob.readUInt16LE(i + 2) !== 0x7c0b), 'value 0x7C0B must not follow Toggle SCP in the value lists');
+  log('- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key); Refresh look not offered, boot refresh kept: PASS (emulator-only)');
 }
 
 // #146 feature_nf_look: per-look Noise Filter (capture hook via section gate + ART submenu row). Runs
@@ -2255,6 +2260,7 @@ async function testEntrypointMatrix() {
     for (const m of ['feature_sec1_ext', 'feature_btn_fn', 'feature_del_yes', 'feature_movie_s2', 'feature_panapring', 'feature_lv_bloom']) {
       assert.ok(relSpec.modules.includes(m), `--release must include ${m} by default (v0.5.2)`);
     }
+    assert.ok(relSpec.modules.includes('feature_look_hms'), '--release must include feature_look_hms by default (v0.5.3)');
     for (const m of ['feature_movie_bitrate', 'feature_ir_swap', 'feature_rs_probe']) {
       assert.ok(!relSpec.modules.includes(m), `--release must not include ${m} unless asked`);
     }
@@ -2855,8 +2861,8 @@ async function testPanapring() {
 
 // v0.5.2_probe_looks.md: every look slot listed in the quick menu (--art-types); colour mix kept inside the hardware range (--mix-scale)
 async function testLookLists() {
-  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale)');
-  for (const v of ['verify_art_types_emu', 'verify_mix_scale_emu']) {
+  log('\n## Look lists and colour mix limit (feature_art_types, feature_mix_scale, feature_look_hms)');
+  for (const v of ['verify_art_types_emu', 'verify_look_tiles_emu', 'verify_mix_scale_emu', 'verify_look_hms_emu']) {
     const r = runCmd('node', [`port/scripts/emu_harness/${v}.mjs`], { timeout: 900000 });
     if (r.status !== 0) throw new Error(`${v} failed:\n${r.stdout}\n${r.stderr}`);
     log(r.stdout.trim());
@@ -2992,7 +2998,7 @@ async function testScreenshot() {
   const r = runCmd('node', ['port/scripts/emu_harness/verify_screenshot_emu.mjs'], { timeout: 600000 });
   if (r.status !== 0) throw new Error(`verify_screenshot_emu failed:\n${r.stdout}\n${r.stderr}`);
   for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
-  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)');
+  log('- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)');
 }
 
 // feature_boot_look (--boot-look): om-emu never gets past wait(7), so the USRSTART5 site is not executed; the test calls
@@ -3098,6 +3104,53 @@ async function testBootLook() {
   log('- **feature_boot_look: PASS** (stock site without the flag; jmp + trampoline with it; bp_send with READY loads LOOKS.BIN without a key, without READY posts nothing; 64 posts no hang) (emulator-only)');
 }
 
+async function testSmallTarget() {
+  log('\n## AF area Small (feature_small_target, --small-target)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_small_target_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_small_target_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)');
+}
+
+async function testProCapture() {
+  log('\n## Drive modes Pro CapH / Pro CapL and Custom Menu A2 (feature_pro_capture, feature_menu_a2)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_pro_capture_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_pro_capture_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera\'s own sequence, menu pages and settings PASS** (emulator-only)');
+}
+
+async function testScpButton() {
+  log('\n## The SCP button: Off, Toggle SCP on more buttons, Screenshot on Delete / SCP (feature_scp_button)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_scp_button_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_scp_button_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **SCP button (`--scp-button`): Off, Toggle SCP on the arrow buttons and L-Fn, Screenshot on Delete / SCP, playback as stock PASS** (emulator-only)');
+}
+
+async function testHighRes() {
+  log('\n## High Res Shot and Live ND Shooting (feature_high_res, --high-res)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_high_res_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_high_res_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
+}
+
+async function testLookStep() {
+  log('\n## Next / Prev Look on a button: live view, quick menu and viewfinder show the new look (verify_look_step_emu)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_look_step_emu.mjs'], { timeout: 900000 });
+  if (r.status !== 0) throw new Error(`verify_look_step_emu failed:\n${r.stdout}\n${r.stderr}`);
+  log(`\`\`\`\n${r.stdout.trim()}\n\`\`\``);
+}
+
+async function testFlows() {
+  log('\n## Whole uses of the camera: MySets, power-off, movies, load order (verify_flows_emu)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_flows_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_flows_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Flows: MySet saved and recalled by menu and button, settings kept over a power-off, REC makes movies, no memory, cache or load-order fault PASS** (emulator-only)');
+}
+
 const TESTS = [
   ['testDeterministicBuild', testDeterministicBuild],
   ['testBinaryAudit', testBinaryAudit],
@@ -3141,6 +3194,12 @@ const TESTS = [
   ['testLookLists', testLookLists],
   ['testLensCorr', testLensCorr],
   ['testScreenshot', testScreenshot],
+  ['testSmallTarget', testSmallTarget],
+  ['testProCapture', testProCapture],
+  ['testScpButton', testScpButton],
+  ['testHighRes', testHighRes],
+  ['testFlows', testFlows],
+  ['testLookStep', testLookStep],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
 // Each group makes its own temp dir (E140_TMPDIR is not passed on); each throwaway release tag is used by one test only. A test
@@ -3151,7 +3210,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton', 'testHighRes'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
@@ -3222,6 +3281,8 @@ async function main() {
     log('- v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)');
     log('- Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)');
     log('- Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)');
+    log('- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)');
+    log('- Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): **PASS** (emulator-only)');
     log('');
     log('**ALL PHASE 3 TESTS PASSED (emulator-only)**');
 

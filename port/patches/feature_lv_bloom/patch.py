@@ -6,4 +6,5 @@ from __future__ import annotations
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
-    return {"name": "feature_lv_bloom", "edits": [], "allowlisted_sites": [], "symbols": {}}
+    last = int(cfg["hooks"]["lv_bloom_rate"]["last"], 16)
+    return {"name": "feature_lv_bloom", "edits": [], "allowlisted_sites": [], "fixed_ram": [(last, last + 1)], "symbols": {}}

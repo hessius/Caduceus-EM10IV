@@ -29,6 +29,9 @@
 .equ LB_MAGIC, 0x42375045    /* 'EP7B' little-endian */
 .equ LB_HDR,   64
 .equ LB_MIN,   128           /* v3 header + 1 look (64 + 64) */
+.if ENABLE_LOOK_CURVES
+.equ LB_CURVES, 1904         /* feature_look_curves data and tables behind the file (look_curves.s, lc_load) */
+.endif
 .equ LB_MAX,   2624          /* v4 max: header + 32*(64+16) = 64 + 2560 */
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
@@ -100,7 +103,11 @@ sd_need_gate:
 sd_hook_out:
     mov  (16,sp),d0
     btst 0x02000000,d0
+.if ENABLE_TRACE
+    jmp  E140_TR_RAW
+.else
     jmp  E140_APPEVENT_RESUME
+.endif
 
 /* =========================================================================
  * p_get: resolve and validate heap state block P -> a0 = P or 0.
@@ -225,23 +232,51 @@ sd_gate:
     inc  d1
     movbu d1,(P_SD_TRIES,a3)
     mov  a3,a0
+.if ENABLE_DEBUG_LOG
+    call E140_DL_LOOKS,[d2,d3,a2,a3],36
+.else
     call looks_load,[d2,d3,a2,a3],36
+.endif
 
 do_debug:
     mov  a3,a0
-/* feature_selftest: its stub (Sec 1 ext) takes this jmp / call, runs the self-test and jumps on to the stock
-   target with a0 = P, so this blob does not grow (entry_cc sits right behind it at 0x605b1e40). */
+/* feature_usb_live / feature_selftest / feature_trace: their stub (Sec 1 ext) takes this jmp / call, runs and jumps on
+   to the next target with a0 = P, so this blob does not grow (entry_cc sits right behind it at 0x605b1e40). */
+.if ENABLE_USB_LIVE
+.if ENABLE_CRASH_LOG
+    jmp  E140_UL_PROBE
+.else
+    call E140_UL_PROBE,[d2,d3,a2,a3],36
+.endif
+.else
 .if ENABLE_CRASH_LOG
 .if ENABLE_SELFTEST
     jmp  E140_ST_RUN
 .else
+.if ENABLE_TRACE
+    jmp  E140_TR_FLUSH
+.else
+.if ENABLE_PLAY
+    jmp  E140_PL_START
+.else
     jmp  E140_CL_FIRST
+.endif
+.endif
 .endif
 .else
 .if ENABLE_SELFTEST
     call E140_ST_RUN,[d2,d3,a2,a3],36
 .else
+.if ENABLE_TRACE
+    call E140_TR_FLUSH,[d2,d3,a2,a3],36
+.else
+.if ENABLE_PLAY
+    call E140_PL_START,[d2,d3,a2,a3],36
+.else
     call debug_log,[d2,d3,a2,a3],36
+.endif
+.endif
+.endif
 .endif
 .endif
 
@@ -300,6 +335,9 @@ looks_load:
 
     /* Allocate d3 bytes from firmware heap (Pool 1/2) */
     mov  d3,d0
+.if ENABLE_LOOK_CURVES
+    add  LB_CURVES,d0
+.endif
     call E140_MALLOC,[],4
     mov  a0,a2
     cmp  0,a2
@@ -333,6 +371,13 @@ looks_load:
        misalign every extension record (wrong CCM) for 32-look packs. The ART
        table tops out at slot 30 and Color Creator at Hue 29, so no caller can
        reach an out-of-range slot. */
+.if ENABLE_LOOK_CURVES
+.if ENABLE_DEBUG_LOG
+    call E140_DL_CURVES,[d2,d3,a2,a3],20
+.else
+    call E140_LC_LOAD,[d2,d3,a2,a3],20    /* CURVES.BIN, before the pointer is visible */
+.endif
+.endif
     mov  (4,sp),a0
     mov  a2,(P_LOOKS_PTR,a0)
     movhu (24,a2),d0           /* d0 = n from file (1..32) */
@@ -420,6 +465,13 @@ looks_check:
     movhu (36,a2),d0
     cmp  16,d0
     bne  chk_bad
+.if ENABLE_LOOK_CURVES
+    /* feature_look_curves does the size test and the ext CRC here: room for its lc_load call */
+    call E140_LC_CHECK,[d2,d3],12
+    cmp  d0,d3
+    bne  chk_bad
+    bra  chk_main_crc
+.else
     mov  d2,d0
     asl  4,d0                /* d0 = 16*n */
     add  d1,d0
@@ -440,6 +492,7 @@ looks_check:
     cmp  d1,d0
     bne  chk_bad
     bra  chk_main_crc
+.endif
 
 chk_v3:
     mov  d1,d0
@@ -500,6 +553,14 @@ crc_b1:
  *   P_LGON == 1: write C:\EM10MOD\CADLOG.TXT only on first write or state change.
  * ========================================================================= */
 debug_log:
+.if ENABLE_DEBUG_LOG
+    /* feature_debug_log owns DEBUG.TXT and CADLOG.TXT: only stop sd_hook from asking again */
+    cmp  0,a0
+    beq  1f
+    mov  2,d0
+    movbu d0,(P_LGON,a0)
+1:  ret  [d2,d3,a2,a3],36
+.else
     add  -8,sp
     cmp  0,a0
     beq  dbg_done
@@ -641,6 +702,9 @@ dbg_done:
     add  8,sp
     ret  [d2,d3,a2,a3],36
 
+.endif
+
+.if ENABLE_DEBUG_LOG == 0
 /* dbg_puts(a0 = asciz src, a3 = dst cursor -> advances a3) */
 dbg_puts:
     movbu (a0),d0
@@ -674,6 +738,8 @@ dbg_hex8:
     bne  1b
     ret  [d2],8
 
+.endif
+
 /* =========================================================================
  * Read-only ASCII paths & strings (placed strictly after code)
  * ========================================================================= */
@@ -681,12 +747,15 @@ dbg_hex8:
 strings_start:
 path_looks:
     .asciz "C:\\EM10MOD\\LOOKS.BIN"
+.if ENABLE_DEBUG_LOG == 0
 path_debug:
     .asciz "C:\\EM10MOD\\DEBUG.TXT"
 path_cadlog:
     .asciz "C:\\EM10MOD\\CADLOG.TXT"
+.endif
 mode_rb:
     .asciz "rb"
+.if ENABLE_DEBUG_LOG == 0
 mode_wb:
     .asciz "wb"
 dbg_hdr:
@@ -704,5 +773,6 @@ dbg_a:
 .if ENABLE_BOOT_DIAG
 dbg_d:
     .asciz " D="
+.endif
 .endif
 .balign 4

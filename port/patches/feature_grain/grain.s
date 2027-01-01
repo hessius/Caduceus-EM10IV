@@ -59,7 +59,9 @@ gr_wl:
     bne   gr_wl_stock
     mov   (16,a2),d0
     and   -129,d0                    /* allow 0x00 or 0x80 (Soft Focus / Bloom) */
+.if ! ENABLE_HIGH_RES                /* `and` sets Z itself; the 2 B make room for the longer call below */
     cmp   0,d0
+.endif
     bne   gr_wl_stock
     movbu (21,a3),d0
     cmp   2,d0
@@ -96,7 +98,13 @@ gr_wl:
 2:
 .endif
 
+.if ENABLE_HIGH_RES
+    /* High Res Shot / Live ND: no grain in the preview of the stock raw file. The grain's noise table and texture come from memory pool 5,
+     * where that file's compressed raw data still waits to be written: they destroyed it (camera-tested 2026-12-29, docs/high_res.md) */
+    call  E140_HR_GRAIN,[],4         /* feature_high_res: 0 in its two drive modes, else gr_level */
+.else
     call  gr_level,[],4
+.endif
     cmp   0,d0
     beq   gr_wl_stock
 
@@ -104,7 +112,11 @@ gr_wl:
     mov   GF_II_KEY,d0
     mov   d0,(11308,a2)
     mov   a2,a0
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_GRAIN,[],4
+.else
     call  E140_WL_GF,[],4
+.endif
     mov   d2,(11308,a2)              /* restore original key 2 */
     bra   gr_wl_ret
 
@@ -141,7 +153,11 @@ gr_alloc_do:
     mov   (11308,a2),d2
     mov   GF_II_KEY,d0
     mov   d0,(11308,a2)
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_GALLOC,[],4
+.else
     call  E140_ALLOC_GF,[],4
+.endif
     mov   d2,(11308,a2)
     ret   [d2,a2],12
 
@@ -163,7 +179,11 @@ gr_free:
     bne   1f
     ret   [],4
 1:
+.if ENABLE_DEBUG_LOG
+    jmp   E140_DL_FREE
+.else
     jmp   E140_FREE_CALL
+.endif
 
 /* =========================================================================
  * Hook D: gr_sel @ 0x603c21a2 (9 B -> jmp gr_sel; nop*4)

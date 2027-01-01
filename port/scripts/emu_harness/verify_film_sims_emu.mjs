@@ -23,6 +23,7 @@
  *       (13) 30-look v4 pack: exact HSL/CCM/Tone at hues 0,3,4,9,12,15,29
  *       (14) 32-look v4 pack: v4 ext alignment with n=32; hues 0/12/29 exact
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,14 +34,14 @@ const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const MVP_EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/mvp_film_sims/edits.json');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const TEST_CARD = tp('e140_test_card.bin');
 const FIXTURES_DIR = tp('e140_looks_fixtures');
 const E140_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'port/config/e140.json'), 'utf8'));
 
 function ensureTestCard() {
   if (fs.existsSync(TEST_CARD)) return;
-  const res = spawnSync('node', [CARD_MJS, 'new', TEST_CARD], {
+  const res = spawnSync('node', [CARD_MJS, 'new', TEST_CARD, '--model', 'E140'], {
     cwd: ROOT,
     encoding: 'utf8',
     timeout: 120000,
@@ -49,7 +50,7 @@ function ensureTestCard() {
 }
 
 const HL_PERM = [0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11];
-const HL_HUE_LUT = Array.from({ length: 31 }, (_, i) => ((i - 15) * -1000) & 0xffff);
+const HL_HUE_LUT = Array.from({ length: 31 }, (_, i) => ((i - 15) * 1000) & 0xffff);
 const HL_LIGHT_LUT = [
   -1000, -900, -800, -700, -600, -500, -400, -350, -300, -250, -200, -150, -100, -50, -25,
   0, 25, 50, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000,

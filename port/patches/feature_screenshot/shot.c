@@ -7,6 +7,13 @@
  * the block is in use, the layers are read straight from the display's memory; nothing is borrowed then.
  * Nothing is written while a USB cable is in (asked at each press), and a file being written is given up when a key event
  * sees one: the camera's idea of the card may then be out of date.
+ * Fast: the picture is copied right after the press, before the card is searched for a free number; the copy is read through
+ * the cache, the file is put together four bytes at a time.
+ * "SAVING" stands on the display while a live view or menu picture is saved: drawn into the uppermost menu layer, only where
+ * that is all one color, so it is taken out of our copy and off the display exactly; nowhere if there is no such place. In
+ * playback the file is read straight from the display: the sign is taken out of each line as it is read (sign_strip); never
+ * in movie mode. A press refused because a file is being saved turns
+ * the sign black on white until the end. The sign is drawn by our task only; the key event only counts the refusal.
  *
  * Method, and the rules for the borrowed block: fenykl (sdk/lib/shot.c, shot_pix.c), MIT License, Copyright (c) 2026 Josef
  * Gajdusek, by way of Caduceus for the E-M10 Mark II. The idea of the button function and of drawing the second picture
@@ -30,6 +37,9 @@ typedef unsigned int u32;
 #define PROP_FUNC_LENS 0xECE2u
 
 #define GUI_SUPER 0x61FB1DF1u
+#define SS_LIVE 1u
+#define SS_REC 2u			/* live view with a value being changed, or without icons */
+#define SS_MENU_LIVE 4u			/* Super Control Panel, Live Control */
 #define SS_PLAY 6u
 #define SS_MENU 0x11u
 #define MOVIE_STATE 0x61FA74FCu		/* 15..19 in movie mode */
@@ -49,6 +59,13 @@ typedef unsigned int u32;
 #define POOLS 90u
 #define BLOCK_SIZE 0x1EFA000u		/* what we need of a block: the layers, and the finished file from +BLOCK_FILE */
 #define BLOCK_FILE 0x1000000u		/* the block is any one fw_block_get hands out (ST.base), not only the first (0xb0000000) */
+
+#define LIVE_W 640u			/* live view on the monitor: the window starts 8 columns before the picture */
+#define LIVE_SKIP 8u
+
+#define SIGN_W 84u			/* bytes = pixels of a menu layer */
+#define SIGN_H 22u
+#define SIGN_BUFS 3u			/* the camera may show a layer from more than one buffer */
 
 #define BUF_SIZE 0x4000u		/* the most malloc gives */
 #define STACK_SIZE 0x1800u
@@ -81,6 +98,7 @@ struct plane {
 	u32 sh, sv;			/* source steps for each pixel of the display, 1/4096 */
 	u32 kind, solid;		/* below; RGB: no alpha of its own */
 	u32 bytes, rows;		/* of the source that are used */
+	u32 skip;			/* columns at the left that stay black */
 };
 enum { YC, RGB, OSD };
 struct state {
@@ -100,19 +118,34 @@ struct state {
 	struct plane *plane;		/* six */
 	u32 presses, refused;		/* for the self-test: presses of a Screenshot button, why the last was refused */
 	u32 base;			/* the last one: address of the block fw_block_get handed out, 0 = none (lent = 0: refused by the checks) */
+	u32 sign_layer, sign_pitch;	/* 92: layer of the sign (3..5, 0 = none) and its pitch on the display */
+	u32 sign_x, sign_y, sign_was;	/* 100: where (bytes, lines) and the one color that was there (4 pixels) */
+	u32 sign_ink;			/* 112: color index of the letters << 8 | of the ground */
+	u32 sign_n, sign_at[SIGN_BUFS];	/* 116: the buffers it is drawn in */
+	u32 nack, nack_at;		/* 132: presses refused while busy (key event), the count when this file was begun (task) */
+	u32 inv;			/* 140: sign drawn black on white */
+	u32 *crcs;			/* 144: 256 entries, in the task's block; 0 = not yet */
 };
-/* ST is at a run-time address: sh_hook (glue.s) allocates and zeroes it and keeps its address at SH_STP, and patch.py
- * (through_pointer) rewrites each access of the compiled code. shot_key in shot.gen.s was edited by hand along with this
- * file (no compiler at hand, 2026-12-24); regen.sh gives an equivalent one. */
-extern struct state ST;
+/* ST is at a run-time address: sh_hook (glue.s) allocates and zeroes it and keeps its address at SH_STP. Every use goes through
+ * this pointer: "mov _ST,aN", which patch.py (through_pointer) turns into the load of SH_STP. */
+static inline struct state *stp(void)
+{
+	struct state *p;
+
+	__asm__("mov _ST,%0" : "=a"(p));
+	return p;
+}
+#define ST (*stp())
 enum { R_NONE, R_MOVIE, R_BUSY, R_USB, R_BUF, R_STACK, R_TASK };
 
-struct key { u16 code, prop, element; };
-static const struct key keys[4] = {		/* the buttons of this camera that a function can be given to, but the arrows */
-	{ 0x1208, PROP_FUNC, 0 },	/* AEL/AFL */
-	{ 0x120A, PROP_FUNC, 1 },	/* movie button */
-	{ 0x1209, PROP_FUNC, 2 },	/* magnifier */
-	{ 0x2202, PROP_FUNC_LENS, 0 },	/* L-Fn */
+struct key { u16 code, prop, element, shy; };	/* shy: keeps its own job in playback and its erase questions */
+static const struct key keys[6] = {		/* the buttons of this camera that a function can be given to, but the arrows */
+	{ 0x1208, PROP_FUNC, 0, 0 },	/* AEL/AFL */
+	{ 0x120A, PROP_FUNC, 1, 0 },	/* movie button */
+	{ 0x1209, PROP_FUNC, 2, 0 },	/* magnifier */
+	{ 0x0084, PROP_FUNC, 5, 1 },	/* Delete (feature_scp_button) */
+	{ 0x1224, PROP_FUNC, 3, 1 },	/* SCP (feature_scp_button) */
+	{ 0x2202, PROP_FUNC_LENS, 0, 0 },	/* L-Fn */
 };
 static const u32 crc4[16] = {
 	0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
@@ -137,9 +170,11 @@ int shot_key(u32 event)
 	if (usb && ST.busy)
 		ST.usb_seen = 1;		/* gives up the file being written */
 	for (k = keys; k->code != (event & 0xFFFF); k++)
-		if (k == keys + 3)
+		if (k == keys + 5)
 			return 0;
 	if ((fw_prop(k->prop, k->element) & 0xFFFF) != FUNC_ID)
+		return 0;
+	if (k->shy && super != SS_LIVE && super != SS_REC && super != SS_MENU_LIVE && super != SS_MENU)
 		return 0;
 	press = event >> 16 == EV_KEY;
 	if (press)
@@ -153,6 +188,7 @@ int shot_key(u32 event)
 		return 1;
 	if (ST.busy) {
 		ST.refused = R_BUSY;
+		ST.nack++;			/* shown by the task (sign_show), never drawn here */
 		return 1;
 	}
 	if (usb) {
@@ -303,6 +339,7 @@ static PART int layers(void)
 	static const u16 scale[6] = { 0x104, 0x118, 0x130, 0x148, 0x160, 0x178 };
 	u32 p, i, win, a, n, z, x0 = vsc(V_AREA) >> 16, y0 = vsc(V_AREA + 4) >> 16;
 
+	ST.sign_layer = 0;
 	ST.w = vsc(V_AREA) & 0xFFFF;
 	ST.h = vsc(V_AREA + 8) & 0xFFFF;
 	if (!((ST.w == 720 && ST.h == 480) || (ST.w == 1024 && ST.h == 768)))
@@ -345,6 +382,14 @@ static PART int layers(void)
 		}
 		if (l->bytes <= 4096 && l->pitch >= l->bytes)
 			l->at = shown(p);
+		/* what is left of the picture is old memory; the camera's own screen does not show it (seen on the camera) */
+		l->skip = !p && l->kind == YC && l->w == (int)LIVE_W && ST.w == 720 && l->sh == 4096 && (l->at & 0xFF) == 0x40
+			&& R8(GUI_SUPER) != SS_PLAY ? LIVE_SKIP : 0;
+		/* the sign goes into the uppermost menu layer (drawn last: OSD1, then OSD3, OSD2), one we reach directly */
+		if (p > 2 && l->at && l->at < 0xC0000000u && !(l->pitch & 3) && l->bytes >= 128 && ST.sign_layer != 3) {
+			ST.sign_layer = p;
+			ST.sign_pitch = l->pitch;
+		}
 	}
 	return 1;
 }
@@ -390,6 +435,12 @@ static int direct(void)
 	return movie() || R8(GUI_SUPER) == SS_PLAY;
 }
 
+/* Playback (not movie mode): the sign is drawn, and taken out of each line of the file as it is read (sign_strip) */
+static int play(void)
+{
+	return !movie() && R8(GUI_SUPER) == SS_PLAY;
+}
+
 /* Is the block we hold (ST.base, from pool 0) one we may use: as large as we need, inside pool 0 */
 static int block_fits(void)
 {
@@ -421,8 +472,168 @@ static int block_ok(void)
 	return 1;
 }
 
-/* Copies the shown layers into the block and points the layers at the copy. */
-static PART void copy_all(u32 to)
+/* 0 = go on */
+static PART int stop(void)
+{
+	return ST.usb_seen || !fw_mounted() || (ST.lent && !block_ok()) ? 2 : 0;
+}
+
+/* --- the sign --- */
+
+/* four pixels of it, at x (bytes, a multiple of 4) and y of the sign */
+static PART u32 sign_word(u32 x, u32 y)
+{
+	struct state *const s = stp();
+	static const u8 font[7][6] = {		/* SAVING, 5 x 7, drawn twice as large; the highest bit is on the left */
+		{ 0x0E, 0x0E, 0x11, 0x0E, 0x11, 0x0E }, { 0x11, 0x11, 0x11, 0x04, 0x19, 0x11 }, { 0x10, 0x11, 0x11, 0x04, 0x19, 0x10 },
+		{ 0x0E, 0x1F, 0x11, 0x04, 0x15, 0x17 }, { 0x01, 0x11, 0x11, 0x04, 0x13, 0x11 }, { 0x11, 0x11, 0x0A, 0x04, 0x13, 0x11 },
+		{ 0x0E, 0x11, 0x04, 0x0E, 0x11, 0x0F },
+	};
+	u32 i, v = 0, c, cy = (y - 4) / 2, ink = s->sign_ink >> 8, ground = s->sign_ink & 255;
+
+	if (s->inv) {
+		c = ink;
+		ink = ground;
+		ground = c;
+	}
+	for (i = 0; i < 4; i++) {
+		c = (x + i - 6) / 2;
+		c = cy < 7 && c < 36 && c % 6 < 5 && font[cy][c / 6] >> (4 - c % 6) & 1 ? ink : ground;
+		v |= c << 8 * i;
+	}
+	return v;
+}
+
+/* what: 0 = is it all the one color there? 1 = draw it; 2 = put the color back where the sign still stands */
+static PART int sign_do(u32 at, u32 pitch, u32 what)
+{
+	struct state *const s = stp();
+	u32 x, y, v;
+
+	at += s->sign_y * pitch + s->sign_x;
+	for (y = 0; y < SIGN_H; y++, at += pitch)
+		for (x = 0; x < SIGN_W; x += 4) {
+			v = sign_word(x, y);
+			if (!what) {
+				if (R32(at + x) != s->sign_was)
+					return 0;
+			} else if (what == 1) {
+				R32(at + x) = v;
+			} else if (R32(at + x) == v) {
+				R32(at + x) = s->sign_was;
+			}
+		}
+	return 1;
+}
+
+/* Called again and again while the file is made: the camera may show the layer from another buffer by then. Draws only where
+ * the place is still all the one color; a press refused meanwhile turns it black on white. */
+static PART void sign_show(void)
+{
+	struct state *const s = stp();
+	const struct plane *l;
+	const u8 *c;
+	u32 a, i, n, x, y, ink = 0;
+
+	if (!s->sign_layer || !(s->lent || play()))	/* movie mode: never */
+		return;
+	if (s->nack != s->nack_at && !s->inv && s->sign_n) {
+		for (i = 0; i < s->sign_n; i++)
+			sign_do(s->sign_at[i], s->sign_pitch, 2);
+		s->inv = 1;
+		for (i = n = 0; i < s->sign_n; i++)
+			if (sign_do(s->sign_at[i], s->sign_pitch, 0)) {
+				sign_do(s->sign_at[i], s->sign_pitch, 1);
+				s->sign_at[n++] = s->sign_at[i];
+			}
+		s->sign_n = n;
+		if (!n)
+			return;
+	}
+	a = shown(s->sign_layer);
+	if (!a || a >= 0xC0000000u || s->sign_n >= SIGN_BUFS)
+		return;
+	for (i = 0; i < s->sign_n; i++)
+		if (s->sign_at[i] == a)
+			return;
+	if (!s->sign_n) {
+		l = s->plane + s->sign_layer;
+		c = s->pal + 512 * (s->sign_layer - 3);
+		s->sign_ink = 0;
+		for (i = 1; i < 32; i++) {	/* a white and a black that cover what is below */
+			c += 4;
+			if (c[3] != 32)
+				continue;
+			if (c[0] > 200 && c[1] > 200 && c[2] > 200)
+				ink = i << 8;
+			else if (c[0] < 40 && c[1] < 40 && c[2] < 40)
+				s->sign_ink = i;
+		}
+		if (!ink || !s->sign_ink) {
+			s->sign_layer = 0;
+			return;
+		}
+		s->sign_ink |= ink;
+		for (y = 4; y + SIGN_H <= l->rows / 5; y += 12)		/* a place of one color, from the top right corner on */
+			for (x = l->bytes - SIGN_W - 8 & ~3u; x < l->bytes; x -= 32) {
+				s->sign_x = x;
+				s->sign_y = y;
+				s->sign_was = R32(a + y * s->sign_pitch + x);
+				if (s->sign_was == (s->sign_was & 255) * 0x01010101u && sign_do(a, s->sign_pitch, 0))
+					goto found;
+			}
+		s->sign_layer = 0;
+		return;
+	}
+	if (!sign_do(a, s->sign_pitch, 0))
+		return;
+found:
+	s->sign_at[s->sign_n++] = a;
+	sign_do(a, s->sign_pitch, 1);
+}
+
+/* Playback: the file is read straight from the display. Row `row` of the sign's layer, just read into ST.line: every word
+ * that is a word of the sign (either way round: it may have been inverted meanwhile) gets the one color back. */
+static PART void sign_strip(u32 row)
+{
+	struct state *const s = stp();
+	u32 x, y = row - s->sign_y, k, v, *d = (u32 *)ST.line + s->sign_x / 4;
+
+	if (y >= SIGN_H)
+		return;
+	for (x = 0; x < SIGN_W; x += 4, d++)
+		for (k = 0; k < 2; k++) {
+			v = sign_word(x, y);
+			s->inv ^= 1;
+			if (*d == v)
+				*d = s->sign_was;
+		}
+}
+
+/* Off the display: twice, as the camera may have copied it to its other buffer meanwhile */
+static PART void sign_hide(void)
+{
+	struct state *const s = stp();
+	u32 i, k, a;
+
+	if (!s->sign_n)
+		return;
+	if (s->inv)
+		fw_sleep(400);			/* the refusal is seen */
+	for (k = 0; k < 2; k++) {
+		for (i = 0; i < s->sign_n; i++)
+			sign_do(s->sign_at[i], s->sign_pitch, 2);
+		a = shown(s->sign_layer);
+		if (a && a < 0xC0000000u)
+			sign_do(a, s->sign_pitch, 2);
+		if (!k)
+			fw_sleep(60);
+	}
+	s->sign_n = 0;
+}
+
+/* Copies the shown layers into the block and points the layers at the copy. 0 = done */
+static PART int copy_all(u32 to)
 {
 	u32 p, i, y, n, a, tries, changes, per;
 	const u32 buf = out_start();
@@ -441,10 +652,18 @@ static PART void copy_all(u32 to)
 			if (!a)
 				break;
 			for (y = changes = 0; y < l->rows; y += n) {
+				u32 d = to + y * l->bytes, s = buf;
+
 				n = l->rows - y < per ? l->rows - y : per;
-				lines_in(buf, l, y, n);
-				for (i = 0; i < n * l->bytes; i += 4)
-					R32(to + y * l->bytes + i) = R32(buf + i);
+				if (stop())
+					return 2;
+				if (a < 0xC0000000u) {		/* both in reach at the same time */
+					lines_in(d, l, y, n);
+				} else {
+					lines_in(buf, l, y, n);
+					for (i = n * l->bytes / 4; i; i--, d += 4, s += 4)
+						R32(d) = R32(s);
+				}
 				if (shown(p) != a) {
 					a = shown(p);
 					changes++;
@@ -457,8 +676,12 @@ static PART void copy_all(u32 to)
 			continue;
 		l->at = to;
 		l->pitch = l->bytes;
+		if (ST.sign_n && p == ST.sign_layer)
+			sign_do(to, l->bytes, 2);	/* our sign is not part of the picture */
 		to += l->rows * l->bytes;
 	}
+	fw_flush();				/* the copy is read through the cache from here on */
+	return 0;
 }
 
 /* --- a line of the picture --- */
@@ -472,14 +695,23 @@ static PART void draw(u32 p, int y)
 {
 	const struct plane *l = ST.plane + p;
 	const u8 *s = (const u8 *)ST.line, *pal = ST.pal + 512 * p - 1536, *c;
-	u32 at = 2048, step = l->sh, kind = l->kind, a = 256, k, v;
-	int x = l->x, end = x + l->w, w = (int)ST.w, r = 0, g = 0, b = 0;
+	u32 at = 2048, step = l->sh, kind = l->kind, a = 256, k, v, pair = 0xFFFFFFFF;
+	int x = l->x, end = x + l->w, w = (int)ST.w, r = 0, g = 0, b = 0, cr = 0, cg = 0, cb = 0;
 	u8 *d = ST.row + 3 * x;
 
 	y -= l->y;
 	if (!l->at || y < 0 || y >= l->h)
 		return;
-	lines_in((u32)ST.line, l, (u32)y * l->sv >> 12, 1);
+	k = (u32)y * l->sv >> 12;
+	if (ST.lent)
+		s = (const u8 *)CACHED(l->at + k * l->pitch);
+	else
+		lines_in((u32)ST.line, l, k, 1);
+	if (p == ST.sign_layer && ST.sign_ink && !ST.lent)
+		sign_strip(k);
+	x += (int)l->skip;
+	d += 3 * l->skip;
+	at += l->skip * step;
 	for (; x < end; x++, d += 3, at += step) {
 		k = at >> 12;
 		if ((unsigned)x >= (unsigned)w)
@@ -487,8 +719,14 @@ static PART void draw(u32 p, int y)
 		if (kind == OSD) {
 			c = pal + 4 * (s[k] & 127);
 			a = c[3];
-			if (!a)
+			if (!a) {			/* mostly: four at once */
+				if (step == 4096 && !(k & 3) && *(const u32 *)(s + k) == s[k] * 0x01010101u) {
+					x += 3;
+					d += 9;
+					at += 3 * 4096;
+				}
 				continue;
+			}
 			a *= 8;
 			r = c[0]; g = c[1]; b = c[2];
 		} else if (kind == RGB) {
@@ -497,15 +735,21 @@ static PART void draw(u32 p, int y)
 			a += a >> 7;
 			b = c[1]; g = c[2]; r = c[3];
 		} else {
-			v = ((const u32 *)s)[k >> 1];
-			{
-				int cb = (int)(v >> 8 & 255) - 128, cr = (int)(v >> 24) - 128;
-				int lum = (int)(k & 1 ? v >> 16 & 255 : v & 255) << 16;
+			int lum;
 
-				r = (int)clamp(lum + 91881 * cr + 32768);
-				g = (int)clamp(lum - 22554 * cb - 46802 * cr + 32768);
-				b = (int)clamp(lum + 116130 * cb + 32768);
+			v = ((const u32 *)s)[k >> 1];
+			if (k >> 1 != pair) {		/* two pixels have the same color */
+				int u = (int)(v >> 8 & 255) - 128, t = (int)(v >> 24) - 128;
+
+				pair = k >> 1;
+				cr = 91881 * t + 32768;
+				cg = 32768 - 22554 * u - 46802 * t;
+				cb = 116130 * u + 32768;
 			}
+			lum = (int)(k & 1 ? v >> 16 & 255 : v & 255) << 16;
+			r = (int)clamp(lum + cr);
+			g = (int)clamp(lum + cg);
+			b = (int)clamp(lum + cb);
 		}
 		if (a == 256) {
 			d[0] = (u8)r; d[1] = (u8)g; d[2] = (u8)b;
@@ -521,7 +765,7 @@ static PART void draw(u32 p, int y)
 static PART void head(void)
 {
 	static const u8 sig[8] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10 };
-	static const u16 regs[10][2] = { { 0x430, 1 }, { 0x438, 12 }, { 0xA4, 18 }, { 0xF8, 3 }, { 0x194, 3 }, { 0x2E0, 3 },
+	static const u16 regs[11][2] = { { 0x430, 1 }, { 0x438, 12 }, { 0xA4, 18 }, { 0xF8, 3 }, { 0x194, 3 }, { 0x2E0, 3 },
 		{ 0x104, 1 }, { 0x118, 1 }, { 0x130, 1 }, { 28, 2 }, { 88, 1 } };	/* only registers that are read above; last: of ST, result of the file before, lent; block address */
 	static const char key[8] = "Comment";
 	u32 i, k, n, v;
@@ -545,40 +789,40 @@ static PART void head(void)
 	chunk_end();
 }
 
-/* put for the whole line, with the picture's own checksum */
+/* put for the whole line, with the picture's own checksum; four bytes at a time go out, this memory is slow */
 static PART void put_row(void)
 {
 	const u8 *s = ST.row, *end = s + 3 * ST.w;
-	volatile u8 *to = (volatile u8 *)ST.out;
-	u32 c = ST.crc, a = ST.a, b = ST.b;
+	const u32 *t = ST.crcs;
+	u32 to = ST.out, c = ST.crc, a = ST.a, b = ST.b, w = 0, v;
 
 	while (s < end) {
-		u32 v = *s++;
-
-		*to++ = (u8)v;
+		v = *s++;
 		a += v;
 		b += a;
-		c ^= v;
-		c = c >> 4 ^ crc4[c & 15];
-		c = c >> 4 ^ crc4[c & 15];
+		c = t[(c ^ v) & 255] ^ c >> 8;
+		if ((to & 3) == 0 && end - s >= 3) {
+			w = v;
+			v = *s++; a += v; b += a; c = t[(c ^ v) & 255] ^ c >> 8; w |= v << 8;
+			v = *s++; a += v; b += a; c = t[(c ^ v) & 255] ^ c >> 8; w |= v << 16;
+			v = *s++; a += v; b += a; c = t[(c ^ v) & 255] ^ c >> 8; w |= v << 24;
+			R32(to) = w;
+			to += 4;
+		} else {
+			R8(to++) = (u8)v;
+		}
 	}
-	ST.out = (u32)to;
+	ST.out = to;
 	ST.crc = c;
 	ST.a = a % 65521;
 	ST.b = b % 65521;
-}
-
-/* 0 = go on */
-static PART int stop(void)
-{
-	return ST.usb_seen || !fw_mounted() || (ST.lent && !block_ok()) ? 2 : 0;
 }
 
 /* The file, to the card piece by piece, or into the borrowed memory. 0 = done */
 static PART int make_file(void)
 {
 	static const u8 order[6] = { 0, 1, 2, 4, 5, 3 };	/* from the bottom to the top */
-	u32 line = 3 * ST.w + 1, per = (BUF_SIZE - 64 - 32) / line, y = 0, n, i;
+	u32 line = 3 * ST.w + 1, per = (BUF_SIZE - 64 - 32) / line, y = 0, turn = 0, n, i;
 
 	ST.out = ST.lent ? ST.base + BLOCK_FILE : out_start();
 	head();
@@ -616,7 +860,9 @@ static PART int make_file(void)
 		}
 		if (!send())
 			return 3;
-		fw_sleep(1);			/* the rest of the camera gets its turn */
+		sign_show();
+		if (!(++turn & 7))
+			fw_sleep(1);		/* the rest of the camera gets its turn */
 	}
 	return 0;
 }
@@ -632,6 +878,7 @@ static PART int save(void)
 			return 2;
 		for (i = 0; i < n; i += 4)
 			R32(buf + i) = R32(from + i);
+		sign_show();
 		if (fw_write(buf, n, ST.fp) != (int)n)
 			return 3;
 	}
@@ -645,15 +892,13 @@ static PART int shoot(void)
 	u16 id = 0;
 	int r = 0;
 
+	ST.sign_n = ST.inv = ST.sign_ink = 0;	/* sign_ink: set once a place for the sign was looked for */
+	ST.nack_at = ST.nack;
 	fw_flush();				/* nothing of the write buffer left in the cache */
 	if (!fw_mounted())
 		return 10;
-	n = number();
-	if (n > 9999)
-		return 11;
 	if (!layers())
 		return 12;
-	path_of(path, n);
 	ST.lent = 0;
 	ST.base = 0;
 	if (!direct()) {			/* live view, menus: from a copy, or not at all (a torn picture otherwise) */
@@ -667,10 +912,15 @@ static PART int shoot(void)
 		if (!ST.lent)
 			return 15;
 	}
-	if (ST.lent) {				/* the file is opened when it is ready: the camera can be switched off at any time */
-		copy_all(ST.base);
+	sign_show();				/* at once, before anything that takes time (live view, menus, playback) */
+	if (ST.lent)				/* the picture first: looking for a free number reads the card */
+		r = copy_all(ST.base);
+	n = number();
+	if (n > 9999)
+		r = 11;
+	path_of(path, n);
+	if (ST.lent && !r)			/* the file is opened when it is ready: the camera can be switched off at any time */
 		r = make_file();
-	}
 	if (!r) {
 		ST.fp = (u32)fw_open(path, wr);
 		if (!ST.fp) {
@@ -683,8 +933,11 @@ static PART int shoot(void)
 				fw_remove(path);
 		}
 	}
-	if (ST.lent)
+	if (ST.lent) {
+		fw_flush();			/* nothing of the block stays in the cache */
 		fw_block_free(id);
+	}
+	sign_hide();
 	if (r)
 		return r;
 	ST.next = n + 1;
@@ -694,6 +947,13 @@ static PART int shoot(void)
 
 void shot_task(void)
 {
+	u32 i, c, *t = (u32 *)(ST.plane + 6);	/* the end of our block: room for 1 KB */
+
+	for (i = 0; i < 256; i++) {		/* the checksum a byte at a time: the same as two of crc4 */
+		c = i >> 4 ^ crc4[i & 15];
+		t[i] = c >> 4 ^ crc4[c & 15];
+	}
+	ST.crcs = t;
 	for (;;) {
 		ST.result = (u32)shoot();
 		ST.busy = 0;

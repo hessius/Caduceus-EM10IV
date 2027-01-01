@@ -1,0 +1,10 @@
+# Half press alone, then one photo (mode P, live view).
+log half press for 2 s: does it focus?
+expect state 5100
+press half
+wait 2000
+release half
+wait 2000
+log full press: is a photo taken?
+shot
+wait 4000

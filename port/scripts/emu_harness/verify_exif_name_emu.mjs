@@ -25,6 +25,7 @@
  *   NoiseFilter tag (0x0527, cap+3076): the stock writer 0x6030fe44 copies the latched cap+24028, which feature_nf_look sets.
  *   5. Copyright-enable prop (0x5ef1) return value in d0 and callee-saved regs (d2/d3/a2/a3/sp) preserved.
  */
+import { omEmu } from './om_emu.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -33,7 +34,7 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
 const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'e140-exifname-'));
 const tp = (n) => path.join(TMP, n);
 const hex = (n) => `0x${n.toString(16)}`;

@@ -79,7 +79,8 @@ LABEL_BY_VALUE = 0x60DEAECA
 OSD_ICON_DRAW_SITE = 0x60D05896
 OSD_ICON_DRAW_EXPECT = "938683b500c905"   # mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne 0x60d058a0
 OSD_ICON_DRAW_RESUME = 0x60D058A0
-OSD_ICON_BLIT_INNER = 0x60D05939
+OSD_RECT_ORIGIN = 0x60D0C664      # (a0 = canvas, a1 = i16 rect[4]): move into the window
+OSD_RECT_CLIP = 0x60D0C5C1        # (a0 = rect, a1 = clip rect, d0 = out rect) -> 0 when nothing is visible
 ICON_TBL_PTR = 0x61FC0E58
 
 # LV Super Control Panel Picture Mode tile: tail of the ART tag record builder 0x60df9494
@@ -379,7 +380,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         spec = importlib.util.spec_from_file_location("bf_labels", Path(__file__).resolve().parent.parent / "feature_btn_fn" / "labels.py")
         bf = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(bf)
-        bf_first, texts = bf.BF_XSTR_FIRST, bf.strings(bool(set(helpers.get("selected_modules", ())) & {"feature_boot_refresh", "feature_scp_toggle", "feature_selftest", "feature_myset_recall"}))
+        bf_first, texts = bf.BF_XSTR_FIRST, bf.strings(bool(set(helpers.get("selected_modules", ())) & {"feature_boot_refresh", "feature_scp_toggle", "feature_selftest", "feature_myset_recall"}),
+                                               "feature_menu_a2" in helpers.get("selected_modules", ()))
         bf_cnt = len(texts)
         if SB_XSTR_FIRST + sb_xstr_cnt > bf_first or bf_first + bf_cnt > 0x7FF0:
             raise RuntimeError(f"feature_art_ux: Button Function string ids {bf_first:#x}+{bf_cnt} collide "
@@ -495,7 +497,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_LABEL_BY_VALUE": LABEL_BY_VALUE,
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
         "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
-        "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
+        "E140_OSD_RECT_ORIGIN": OSD_RECT_ORIGIN,
+        "E140_OSD_RECT_CLIP": OSD_RECT_CLIP,
         "E140_GUI_SET_VISIBLE": GUI_SET_VISIBLE,
         "E140_GUI_SET_ICON": GUI_SET_ICON,
         "E140_GUI_SEL_ICON": GUI_SEL_ICON,
@@ -979,6 +982,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 if a + len(nb) > tbl_end:
                     raise RuntimeError(f"feature_art_ux: edit {a:#x} straddles the popup table end")
                 tbl[a - POPUP_TBL:a - POPUP_TBL + len(nb)] = nb
+        extra_descs = extra_descs + helpers.get("popup_extra", [])     # of modules built before this one (feature_high_res)
         for d in extra_descs:
             lab = struct.unpack_from("<I", d, 0)[0]
             if lab in ids:

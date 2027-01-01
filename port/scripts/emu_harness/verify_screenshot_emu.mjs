@@ -23,7 +23,7 @@ const TMP = process.env.SCREENSHOT_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 
 const EDITS = process.env.E140_EDITS || path.join(TMP, 'edits.json');
 const SHOTS = process.env.SCREENSHOT_SHOTS || TMP;
 const FUNC = 3265, OFF = 3200, LENS = 285, LENS_OFF = 0xa2682cd8;
-const STP = 0xa2682cdc, ST_LEN = 0x5c, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
+const STP = 0xa2682cdc, ST_LEN = 0x94, FIELDS = ['task', 'busy', 'usb', 'buf', 'next', 'scanned', 'written', 'result', 'lent'];
 const R_MOVIE = 1, R_BUSY = 2, R_USB = 3;
 const PRIM = 0xa269cbd0, POOLS = 0x60537b94, BLOCK = 0xa7000000, BSIZE = 0x1efa000, R_NOMEM = 15, REG = 0xa6f00000, MOVIE = 0x61fa74fc;
 const h = (x) => `0x${(x >>> 0).toString(16)}`;
@@ -56,7 +56,9 @@ async function open(name, { patch = [EDITS], ...opts } = {}) {
   };
   o.at = () => o.u32(STP);                                   // the state, 0 = no key event yet
   o.st = () => { const a = o.at(), b = a ? o.read(a, ST_LEN) : Buffer.alloc(ST_LEN);
-    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88) }; };
+    return { ...Object.fromEntries(FIELDS.map((f, i) => [f, b.readUInt32LE(4 * i)])), presses: b.readUInt32LE(80), refused: b.readUInt32LE(84), base: b.readUInt32LE(88),
+      sign: { layer: b.readUInt32LE(92), pitch: b.readUInt32LE(96), x: b.readUInt32LE(100), y: b.readUInt32LE(104), was: b.readUInt32LE(108), ink: b.readUInt32LE(112), n: b.readUInt32LE(116), at: [120, 124, 128].map((k) => b.readUInt32LE(k)) },
+      nack: b.readUInt32LE(132), nackAt: b.readUInt32LE(136), inv: b.readUInt32LE(140), crcs: b.readUInt32LE(144) }; };
   o.free = () => o.read(PRIM + 0x14, 2).readUInt16LE(0);
   o.files = () => (o.ok('card-ls').card ?? []).map((f) => f.path).filter((f) => /^SHOT/.test(f));
   o.file = (i) => { const f = path.join(SHOTS, `${name}_SHOT${i}.png`); o.ok(`card-get:SHOT${String(i).padStart(4, '0')}.PNG=${f}`); return png(f); };
@@ -100,16 +102,28 @@ function png(file) {
 }
 /* our file against the emulator's screen. Where nothing is drawn the emulator shows 11 of 255, its stand-in for "black";
  * its colors go through YCbCr and back, ours do not */
-function same(a, b, why) {
+/* `level` (of 256): how bright the emulator shows the menu layers. `menus`: only what our file has bright, for a picture that is not in the emulator's memory */
+function same(a, b, why, { level = 256, menus = false } = {}) {
   assert.deepEqual([a.w, a.h], [b.w, b.h], why); let worst = 0, bright = 0, lit = 0;
   for (let k = 0; k < a.w * a.h; k++) {
     for (let c = 0; c < 3; c++) {
-      const x = a.px[a.ch * k + c], d = Math.abs(x - b.px[b.ch * k + c]);
+      if (menus && Math.max(a.px[a.ch * k], a.px[a.ch * k + 1], a.px[a.ch * k + 2]) <= 128) continue;
+      const x = a.px[a.ch * k + c] * level / 256, d = Math.abs(x - b.px[b.ch * k + c]);
       if (d > worst) worst = d;
       if (x > 128) { lit++; if (d > bright) bright = d; }
     }
   }
   assert.ok(worst <= 12 && bright <= 7 && lit > 2000, `${why}: differs by ${worst}, bright values by ${bright}, ${lit} of them`);
+}
+
+/* the viewfinder's brightness: om-emu shows its menu layers darker by it since 2026-12-24, our file has the full colors */
+const level = (o, device) => (device === 'evf' ? o.u32(0x9c0002e0) & 0x1ff || 256 : 256);
+/* the newer om-emu keeps the picture of playback at a made-up address that code can't read: give our code a copy of the
+ * registers with a black picture in memory instead. Case `picture` tests pictures. True if it did so */
+function black(o) {
+  if (o.u32(0x9c000438) < 0xd0000000) return false;
+  const p = Buffer.alloc(o.u32(0x9c000450) * 64 * 768); for (let i = 1; i < p.length; i += 2) p[i] = 128;
+  o.write(IMG, p); display(o)(0x438, IMG); return true;
 }
 
 /* every kind of screen. The screen is taken before and after the press; it must not have changed on its own (blinking) */
@@ -118,9 +132,10 @@ async function screens(n, device, size) {
   o.do(`SET:48=${FUNC}`);
   const check = (t, lent) => {
     for (let i = 0; ; i++) {
-      const a = o.shot(t); o.takes(++count, lent, t); const b = o.shot(t), f = o.file(count - 1);
-      assert.deepEqual([f.w, f.h], size);
-      if (a.px.equals(b.px)) { same(f, a, t); break; }
+      const a = o.shot(t), menus = lent === 0 && black(o); o.takes(++count, lent, t); const b = o.shot(t), f = o.file(count - 1);
+      /* newer om-emu: the menu and playback opened from the viewfinder come up on the monitor */
+      if (t.startsWith('live_view')) assert.deepEqual([f.w, f.h], size);
+      if (a.px.equals(b.px)) { same(f, a, t, { level: level(o, a.w === 1024 ? 'evf' : 'tft'), menus }); break; }
       assert.ok(i < 5, `${t}: the screen keeps changing`);
     }
     seen.push(t);
@@ -142,7 +157,8 @@ async function screens(n, device, size) {
 function display(o) {
   const regs = [0x430, ...Array.from({ length: 12 }, (_, i) => 0x438 + 4 * i), ...Array.from({ length: 18 }, (_, i) => 0xa4 + 4 * i), 0xf8, 0xfc, 0x100, 0x104, 0x118, 0x130, 0x148, 0x14c, 0x154, 0x160, 0x164, 0x16c, 0x178, 0x17c, 0x184, 0x194, 0x198, 0x19c, 0x2e0, 0x2e4, 0x2e8];
   o.write(REG, Buffer.alloc(0x800)); for (const r of regs) o.write(REG + r, le(o.u32(0x9c000000 + r)));
-  assert.ok(swap(o, (v) => (v >= 0x9c000000 && v < 0x9c000800 ? v - 0x9c000000 + REG : v >= 0x27000000 && v < 0x27000200 ? v - 0x27000000 + REG / 4 : undefined)) >= 15);     // the compiler also makes addresses / 4
+  if (!o.copied) assert.ok(swap(o, (v) => (v >= 0x9c000000 && v < 0x9c000800 ? v - 0x9c000000 + REG : v >= 0x27000000 && v < 0x27000200 ? v - 0x27000000 + REG / 4 : undefined)) >= 15);     // the compiler also makes addresses / 4
+  o.copied = true;
   /* the camera's latched addresses come without the top bit (SHOT0000.PNG of the first camera test, 2026-12-23) */
   const put = (r, v) => o.write(REG + r, le(r >= 0x438 && r < 0x450 ? v & 0x7fffffff : v));
   for (let r = 0x438; r < 0x450; r += 4) put(r, o.u32(0x9c000000 + r));
@@ -167,28 +183,30 @@ const CASES = {
     const o = await open(n), get = (sid) => o.ok(`setting:${sid}`).setting.value;
     o.do('rec', 'wait:1500', 'rec', 'wait:1000'); assert.deepEqual([o.files(), o.st().task], [[], 0], 'nothing before it is chosen');
     /* the button's list as the menu shows it: open the page, walk to the entry before the last */
-    o.do('menu', 'wait:300'); const S = 'down'; o.do(S, S, S, S, 'right', 'wait:300', 'down', 'right', 'wait:300', 'right', 'wait:400'); o.shot('buttons');
+    o.do('menu', 'wait:300'); const S = 'down', a2 = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_menu_a2');   // page A2 comes before page B
+    o.do(S, S, S, S, 'right', 'wait:300', 'down', ...(a2 ? ['down'] : []), 'right', 'wait:300', 'right', 'wait:400'); o.shot('buttons');
     assert.equal(get(47), 3453); o.do('right', 'wait:400'); o.shot('list'); o.do('up', 'wait:200'); o.shot('off'); o.do('up', 'wait:1500'); o.shot('screenshot');
     o.do('ok', 'wait:400'); assert.equal(get(47), FUNC); o.shot('chosen'); o.do('down', 'down', 'right', 'wait:300', 'up', 'up', 'up', 'ok', 'wait:400'); assert.equal(get(48), FUNC, 'the movie button too');
     o.takes(1, 1, 'REC in the menu'); same(o.file(0), o.shot('after'), 'the button page'); o.close();
     return 'chosen by key presses for AEL/AFL and the movie button, just before Off; the first press saves the button page';
   },
   async lists(n) {
-    const lens = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_lens_corr'), SIDS = [47, 48, 49, 51, 53, 54, 55, 56, 571, 572, 573, 1266];
+    const modules = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules, lens = modules.includes('feature_lens_corr'), SIDS = [47, 48, 49, 51, 53, 54, 55, 56, 571, 572, 573, 1266];
     const lists = async (tag, opts) => {                       // one camera at a time
       const q = await open(`${n}_${tag}`, opts), all = SIDS.map((sid) => { const b = q.read(parseInt(q.call(0x602c9604, { d0: sid }).regs.a0, 16), 16), len = b.readUInt16LE(12) / 2, v = q.read(b.readUInt32LE(4), 2 * len); return Array.from({ length: len }, (_, i) => v.readUInt16LE(2 * i)); });
       q.close(); return all;
     };
     const stock = await lists('stock', { patch: [] }), build = await lists('build');
     /* feature_btn_fn owns 47, 48, 49, 572, 573: Caduceus actions (0x7c01..) and MySet recall (3470..3473) before ours; Delete and SCP
-     * (572, 573) have the movie button's choices without Preview (106) and without Screenshot */
-    const btn = JSON.parse(fs.readFileSync(EDITS, 'utf8')).modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
-    const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473);
+     * (572, 573) have the movie button's choices without Preview (106) and without Screenshot. With feature_scp_button they have it, the
+     * SCP button has its own Off (0x7c0e) and no Toggle SCP (3200 is that there), and 51, 53, 56 have Toggle SCP */
+    const btn = modules.includes('feature_btn_fn'), rec = stock[SIDS.indexOf(48)];
+    const own = (v) => (v >= 0x7c00 && v < 0x7d00) || (v >= 3470 && v <= 3473) || v === 1303;   // 1303: Preset MF, with feature_menu_a2
     SIDS.forEach((sid, i) => {
-      const virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
-      const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter(own) : [];
-      if (extra.length || virtual) assert.ok(extra.length >= 4, `setting ${sid}: the Caduceus actions stay`);
-      assert.deepEqual(build[i], [...first.slice(0, -1), ...extra, ...(lens ? [LENS] : []), ...([47, 48, 49, 56].includes(sid) ? [FUNC] : []), OFF], `setting ${sid}`);
+      const scpb = modules.includes('feature_scp_button'), virtual = btn && [572, 573].includes(sid), first = virtual ? rec.filter((v) => v !== 106) : stock[i];
+      const extra = btn && [47, 48, 49, 572, 573].includes(sid) ? build[i].filter((v) => own(v) && !(scpb && sid === 573 && v === 0x7c0e)) : scpb && [51, 53, 56].includes(sid) ? [0x7c0a] : [];
+      if (extra.length > 1 || virtual) assert.ok(extra.length >= 4, `setting ${sid}: the Caduceus actions stay`);
+      assert.deepEqual(build[i], [...first.slice(0, -1), ...extra, ...(lens ? [LENS] : []), ...([47, 48, 49, 56, ...(scpb ? [572, 573] : [])].includes(sid) ? [FUNC] : []), OFF, ...(scpb && sid === 573 ? [0x7c0e] : [])], `setting ${sid}`);
     });
     return `the four buttons keep all their stock choices${lens ? ' and Lens Corr.' : ''}, plus Screenshot before Off; the arrow buttons do not get it`;
   },
@@ -207,6 +225,12 @@ const CASES = {
     put(0x104, 0x11); put(0x108, 2048); put(0x110, 2048);
     { const p = take('scaled picture'); let worst = 0; for (let y = 0; y < 480; y += 5) for (let x = 0; x < 720; x++) { const w = rgb((x * 2048 + 2048) >> 12, y >> 1); for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(p.px[3 * (y * 720 + x) + c] - w[c])); } assert.ok(worst <= 1.6, `scaled: ${worst}`); }
     put(0x104, 0);
+    /* live view as the camera has it on the monitor: a window of 640 that starts 8 columns before the picture. Those are old memory and stay black */
+    { const live = (cut, dx) => (x, y) => (x < 40 + cut || x >= 680 ? [0, 0, 0] : rgb(x - 40 + dx, y));
+      area(0xf8, 0x1e, 8, 720, 480); area(0xa4, 0x46, 8, 640, 480); put(0x438, IMG + 0x40); colors(take('live view: the edge stays black'), live(8, 32));
+      put(0x438, IMG); colors(take('a picture without that edge'), live(0, 0));
+      put(0x438, IMG + 0x40); area(0xf8, 0x1e, 8, 1024, 768); area(0xa4, 0x46, 8, 640, 480); colors(take('the viewfinder has no such edge'), (x, y) => (y < 480 ? live(0, 32)(x, y) : [0, 0, 0]));
+      put(0x438, IMG); lcd(); }
     /* a second layer in a window of its own, 32 bits a pixel with its own transparency (color wheel) */
     const WHEEL = 0xa6400000, b = Buffer.alloc(1024 * 200), alpha = (x) => [0, 64, 128, 255][x >> 6 & 3], tint = [200, 100, 50];
     for (let y = 0; y < 200; y++) for (let x = 0; x < 256; x++) b.set([alpha(x), tint[2], tint[1], tint[0]], 1024 * y + 4 * x);
@@ -242,7 +266,7 @@ const CASES = {
     /* a display we do not know */
     area(0xf8, 0, 0, 1920, 1080); assert.equal(o.none(k, 12, 'HDMI'), k); lcd();
     colors(take('and on'), rgb); o.close();
-    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display';
+    return 'a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, the black edge of live view, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display';
   },
   async rules(n) {
     const card = path.join(TMP, 'rules.bin'), one = path.join(TMP, 'one'); fs.writeFileSync(one, 'x');
@@ -326,6 +350,62 @@ const CASES = {
     for (const k of [DEL, SCP]) { o.do(...k); want ^= 1; assert.equal(off(), want, `Video mode: ${k[0]} flips it too`); }
     o.close();
     return 'Lens Corr. on Delete and SCP flips once per press, in Video mode too';
+  },
+  async sign(n) {
+    /* "SAVING" while a live view / menu picture is saved: in the shown menu layer's memory during the save, not in the file, the
+     * one color back afterwards; a press refused meanwhile turns it black on white. The emulator makes its picture of the screen
+     * anew only when the camera's own menus draw (then with the sign in it, some versions), so the sign and its removal are
+     * checked in the memory of the menu layers, and the file against the screen before. */
+    const o = await open(n); o.do(`SET:48=${FUNC}`); o.takes(1, 1, 'first');      // the task and its buffers are made
+    const big = (at) => Buffer.concat(Array.from({ length: 9 }, (_, i) => o.read(at + i * 65536, i < 8 ? 65536 : 0x3400)));
+    /* the three menu layers as they are shown now, or the same memory as before */
+    const layers = (as) => [0, 1, 2].map((k) => { const at = as ? as[k].at : (o.u32(0x9c000444 + 4 * k) | 0x80000000) >>> 0; return { at, b: big(at) }; });
+    const diff = (a, b) => a.reduce((c, l, k) => { for (let i = 0; i < l.b.length; i++) c += l.b[i] !== b[k].b[i]; return c; }, 0);
+    const area = (q, at) => Array.from({ length: 22 }, (_, y) => o.read(at + (q.sign.y + y) * q.sign.pitch + q.sign.x, 84));
+    const run = (t, k, refuse) => {
+      const before = o.shot(`${t}_before`), mem = layers(); let during, inverted, place, refused = false;
+      o.do('rec:down', 'wait:5', 'rec:up');
+      for (let i = 0; i < 4000 && o.st().busy; i++) {
+        const q = o.st();
+        if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); }
+        if (refuse && during && !refused) { o.do('rec:down', 'wait:5', 'rec:up'); refused = true; }
+        if (refused && q.inv && q.sign.n && !inverted) inverted = area(q, q.sign.at[0]);
+        o.do('wait:5');
+      }
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent], [0, k, 0, 1], `${t}: saved`);
+      assert.ok(place, `${t}: the sign was drawn`); assert.ok(q.sign.layer >= 3 && q.sign.layer <= 5, `${t}: a menu layer (${q.sign.layer})`);
+      const ink = place.sign.ink >> 8, ground = place.sign.ink & 255, was = place.sign.was & 255;
+      const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
+      assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `${t}: letters and ground in the layer (${count(during, ink)}, ${count(during, ground)})`);
+      assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, `${t}: the one color is back`);
+      assert.equal(q.sign.n, 0, `${t}: no buffer left with the sign`);
+      assert.equal(diff(mem, layers(mem)), 0, `${t}: the menu layers are as before afterwards`);
+      same(o.file(k - 1), before, `${t}: the file has no sign`);
+      if (refuse) {
+        assert.deepEqual([q.refused, q.nack - q.nackAt > 0, q.inv], [R_BUSY, true, 1], `${t}: refused, counted, shown`);
+        assert.ok(inverted && count(inverted, ink) === count(during, ground) && count(inverted, ground) === count(during, ink), `${t}: black on white`);
+      }
+      return `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][q.sign.layer]} at ${q.sign.x},${q.sign.y}`;
+    };
+    for (let i = 0; i < 6; i++) { o.do('info', 'wait:600'); let c = 0; for (const v of o.shot('look').px) c += v > 128; if (c > 3000) break; }   // a live view screen with icons
+    const lv = run('live_view', 2, false); o.do('menu', 'wait:2500'); const menu = run('menu', 3, true);
+    assert.equal(o.files().length, 3, 'the refused press made no file');
+    o.do('menu', 'wait:300', 'menu', 'wait:300', 'menu', 'wait:500', 's1', 's2', 'wait:1500', 'play', 'wait:1500');
+    /* playback: drawn into the shown layer, taken out of each line of the file as it is read (straight from the display) */
+    let pb;
+    { const before = o.shot('playback_before'), menus = black(o), mem = layers(); let place, during; o.do('rec:down', 'wait:5', 'rec:up');
+      for (let i = 0; i < 4000 && o.st().busy; i++) { const q = o.st(); if (q.sign.n && !during) { place = q; during = area(q, q.sign.at[0]); } o.do('wait:5'); }
+      const q = o.st(); assert.deepEqual([q.busy, q.written, q.result, q.lent, q.sign.n], [0, 4, 0, 0, 0], 'playback: saved, no buffer left with the sign');
+      assert.ok(place && place.sign.layer >= 3, 'playback: the sign was drawn in a menu layer');
+      const ink = place.sign.ink >> 8, ground = place.sign.ink & 255, was = place.sign.was & 255;
+      const count = (rows, v) => rows.reduce((c, r) => c + r.filter((b) => b === v).length, 0);
+      assert.ok(count(during, ink) > 150 && count(during, ground) > 1000, `playback: letters and ground in the layer`);
+      assert.equal(count(area(q, place.sign.at[0]), was), 84 * 22, 'playback: the one color is back');
+      assert.equal(diff(mem, layers(mem)), 0, 'playback: the menu layers are as before afterwards');
+      same(o.file(3), before, 'playback: the file has no sign', { menus });
+      pb = `${['', '', '', 'OSD1', 'OSD2', 'OSD3'][place.sign.layer]} at ${place.sign.x},${place.sign.y}`; }
+    o.close();
+    return `the sign is in the shown menu layer while saving (live view: ${lv}; menu: ${menu}; playback: ${pb}), the color is back afterwards, not in the files; a refused press inverts it`;
   },
   async calls() {
     /* AGENTS.md rule 7: each stock routine is called exactly as stock code calls it (address, saved registers, frame) */

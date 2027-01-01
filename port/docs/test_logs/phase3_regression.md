@@ -1,6 +1,6 @@
 # Phase 3 Regression Test Report (E140 v1.1)
 
-**Date:** 2026-12-26T13:51:14.075Z
+**Date:** 2026-12-29T20:04:39.028Z
 **Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
 **Status:** emulator-only
 
@@ -8,16 +8,26 @@ Creating fresh test card...
 Generating canonical LOOKS.BIN fixtures...
 
 ## 1. Deterministic Build Hash Check
-- Build 1 SHA256SUMS hash: fe38246223c1d553c11fd09706fdf90d2ebb89b20c769917d9451a5ea0ae7768
-- Build 2 SHA256SUMS hash: fe38246223c1d553c11fd09706fdf90d2ebb89b20c769917d9451a5ea0ae7768
+- Build 1 SHA256SUMS hash: 941a8e75b90c3f4dec522bc12698eef1e1703b596aa9cb63927c81336a3f6f91
+- Build 2 SHA256SUMS hash: 941a8e75b90c3f4dec522bc12698eef1e1703b596aa9cb63927c81336a3f6f91
 - **DETERMINISTIC: PASS**
 
 ## 2. Binary Audit Checks
-- Inter-section gap bytes: 0 across all 75 targets (PASS)
-- clr aN instructions: 0 (PASS across 75 targets)
-- OE re-parse & checksum: PASS across 75 targets
+- Inter-section gap bytes: 0 across all 92 targets (PASS)
+- clr aN instructions: 0 (PASS across 92 targets)
+- OE re-parse & checksum: PASS across 92 targets
 - Bootloader/updater components: untouched (PASS)
 - **BINARY AUDIT: PASS**
+
+<!-- group testSafetyStep3, testSafetyStep4, testRecLimit, testFilenameUs, testDelYes, testIsoFloor, testTlLooks, testPlayName, testMovieS2, testMovieS2Af, testMovieS2Tolerant, testFocusRing, testEvIsoStep, testLensInfo, testPeakingPage, testMysetMenu, testMysetKeepBtn, testNfLook, testAeBkt, testBtnFn, testSelftest, testSafetyStep5, testSdLoader, testBootLook, testFilmSims, testArtFilter, testSec1Probe, testFlows: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-29T20:09:07.469Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
 
 ## 3. Stage 1: safety_step3_text (Version String)
 - safety_step3: PASS (fw_val hit 4x; Body='Caduceus', Version='0.1')
@@ -89,7 +99,7 @@ Generating canonical LOOKS.BIN fixtures...
 - nf_look: PASS (bytes; Look/Off/Low/Std/Camera x NR byte 0/1/2/6/7; stock for non-ART, no LOOKS.BIN, Color Creator; popup commits 0xF5F1[12]; menu + S1/S2)
 
 ## 4k. feature_ae_bkt (#43: AE bracketing in P/A/S/M)
-- frame index (key 0x8291) before / after 4 releases in om-emu: 0 0 0 0 0
+- frame index (key 0x8291) before / after 4 releases in om-emu: 0 1 2 0 1
 - sid 24 property sweep: 1 2 3 4 5 6 7 8 9 10 11 12
 - ae_bkt: PASS (C2 row, 605 toggle, AE-only page, picker (7,85), stubs in P/A/S/M only, stock with 605 = 0) (emulator-only)
 
@@ -107,7 +117,7 @@ Generating canonical LOOKS.BIN fixtures...
 - English action labels (art_ux): 18 strings through 0x60d0c550, picker names / help / page draw them, no stock label ids, no LOOKS.BIN: PASS
 - IR swap action: PASS (offered only with feature_ir_swap; sid 880 default 0; Delete / SCP 0 -> 1 -> 0 in P; stale 3 -> 1; movie standby = Off, 880 unchanged)
 - Toggle SCP on Delete / REC with a forged CA state (13 SCP-row states incl. ART menu candidates): press / release reach ca_dispatch as 0x8a / 0x8b; 0x3000, 0x4003, 0x5009 unchanged: PASS (emulator-only; the real ART menu is not reachable in om-emu)
-- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key) and Refresh look (one post, look away and back): PASS (emulator-only)
+- Toggle SCP (Delete, REC, SCP key; P and Video: same CA states as the SCP key); Refresh look not offered, boot refresh kept: PASS (emulator-only)
 - OK, menu, playback Delete, unknown values, stale latch (P+252), latch set/cleared in P with the blob unwritten, multiple exposure guard: PASS
 
 ## feature_selftest (EM10MOD/SELFTEST.TXT, docs/v0.5.2_selftest.md)
@@ -135,7 +145,7 @@ PASS sid 00000bbe = 00000000
 PASS sid 00000bbf = 00000000
 INFO bkt armed 00000000
 INFO myset set 00000000
-INFO ca state 00005100 latch 00000000
+INFO ca state 00000000 latch 00000000
 INFO crash marks 00000000
 PASS card readback
 RESULT pass 00000015 fail 00000000
@@ -154,16 +164,16 @@ RESULT pass 00000015 fail 00000000
 - out-of-range 2 on sid 476: only that line fails (FAIL sid 000001dc = 00000002), value kept: PASS
 - out-of-range 100 on sid 477: only that line fails (FAIL sid 000001dd = 00000064), value kept: PASS
 - MySet flag outside the accepted list: that line fails (plus the poked range) (FAIL sid 00000bbf = 00000000): PASS
-- Self-test now: live view Delete / SCP / REC, SCP open, movie standby, one run each, press swallowed, LOOKS not reloaded, P_LGON 2 (INFO ca state 00005300 latch 00000004): PASS
-- Self-test now with the menu open (INFO ca state 00005701 latch 00000004): PASS
-- Self-test now in playback: no run (key does not reach ca_dispatch in om-emu), Delete reaches stock (INFO ca state 00005100 latch 00000000): PASS
+- Self-test now: live view Delete / SCP / REC, SCP open, movie standby, one run each, press swallowed, LOOKS not reloaded, P_LGON 2 (INFO ca state 00000000 latch 00000004): PASS
+- Self-test now with the menu open (INFO ca state 00000000 latch 00000004): PASS
+- Self-test now in playback: no run (key does not reach ca_dispatch in om-emu), Delete reaches stock (INFO ca state 00000000 latch 00000000): PASS
 - no SELFTEST.TXT on the card: nothing written: PASS
 - no LOOKS.BIN: INFO line, fail 0: PASS
 - build without crash_log: stub runs the test and goes on to debug_log: PASS
 - **feature_selftest: PASS** (emulator-only)
 
 ## 5. Stage 3: safety_step5_noop (No-Op Trampoline)
-- safety_step5: PASS (sec-3 tail trampoline hit 3x across S1/S2)
+- safety_step5: PASS (sec-3 tail trampoline hit 6x across S1/S2)
 
 ## 6. Stage 4: feature_sd_loader (9 Edge/Autoload Cases + CADLOG Refresh + Opt-In Logger)
 - sd_loader_autoload_no_s1: PASS
@@ -259,6 +269,33 @@ RESULT pass 00000015 fail 00000000
   ART_THUMBNAILS VERIFY PASS: 43 slots (31 unique tiles), JPEG 9005..13556 B (min headroom 2328 B), 0x102 diff 1,244,731 B, dir untouched, 0x102 sha256 fdcbb4e5899c39bd...
 - **feature_art_filter: PASS** (effect_key_map + is_lv_mono + Builder A/B labels/initials + 0x102 numbered tiles + 31-look/missing + --ux CLI + menu/S1/S2 smoke)
 
+## Section 1 extension probe (docs/v0.5.2_sec1_ext_probe.md)
+[PASS] A/D: X:Y E:Y2 002; is_lv_mono 68 inputs and effect_key_map 5 inputs equal stock
+  [PASS] A: one changed word -> X:N B09, sticky
+  [PASS] last word erased -> X:N E:L9 B15
+  [PASS] B: late first call -> X:Y E:L9
+  [PASS] C: extension not loaded -> X:X E:N-, stock path only, capture and playback work
+sec1 probe: PASS (emulator-only)
+
+## Whole uses of the camera: MySets, power-off, movies, load order (verify_flows_emu)
+  [PASS] power: aspect, button function and the saved MySet are there after switching off and on
+  [PASS] myset_menu: save C1, change the aspect, recall: Yes brings it back, No changes nothing
+  [PASS] myset_button: three presses: on, off, on; button functions unchanged; a photo afterwards
+  [PASS] audit: every patched byte is loaded; 19 branches into a later section, 18 gated, 1 reviewed
+  [PASS] movie: REC in P and in Video makes a file each; photo, playback and menu; no memory or cache fault
+- **Flows: MySet saved and recalled by menu and button, settings kept over a power-off, REC makes movies, no memory, cache or load-order fault PASS** (emulator-only)
+
+
+<!-- group testEntrypointMatrix: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-29T20:09:07.471Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
+
 ## 9. #36 Entry-Point Matrix (art-mode / color-wheel / both)
   [PASS] standalone --film-entry full-ux (full-ux target, core entry mode "both")
 - **art-mode: PASS** (ART key map/labels/pipeline; Color Creator + Natural stay stock)
@@ -314,6 +351,128 @@ RESULT pass 00000015 fail 00000000
 - **#39 Tier 1 (`caduceus_art_ux_tier1` = v0.4.0 set + --ir-swap + --movie-4k-150): IR hook path + gate, 4K bitrate words, boot/menu/S1/S2 PASS** (emulator-only)
 - **feature_art_atlas + feature_art_ux (`caduceus_both_full_ux` #20 + #100 + 3 sliders): verify + boot/menu/S1/S2 PASS** (emulator-only)
 - **3-way entry-point matrix: PASS**
+
+
+<!-- group testLayout51: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-29T20:09:07.469Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
+
+## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
+  [PASS] 36 gate templates: stock bytes match firmware, closed path == stock control flow
+  [PASS] negative: ungated later-section hook and transitive reach are refused
+  [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
+  frozen legacy layout: 2 committed recipes rebuild byte-identically from source
+  release audit: PASS legacy xpan: 488 edits pass both audits
+  release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan: 505 edits pass both audits
+  release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan test-v2 stack: 512 edits pass both audits
+  release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 xpan+border: 519 edits pass both audits
+  release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 movie_rate full-ux: 352 edits pass both audits
+  release audit: PASS v2 movie_rate full-art: 347 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 523 edits pass both audits
+  release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 rc5 flags + crash_log: 356 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 526 edits pass both audits
+  release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
+  release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 536 edits pass both audits
+  release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults full-ux: 526 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 586 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
+  release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 636 edits pass both audits
+  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 704 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 935 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.3 defaults + lens_corr + screenshot: 705 edits pass both audits
+  release audit: PASS v2 v0.5.3 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 766 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + small_target: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + small_target + pro_capture, without lens_corr: 728 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + small_target + pro_capture, without lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 experimental + small_target + pro_capture + menu_a2: 1163 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + small_target + pro_capture + menu_a2: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + scp_button: 725 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot + scp_button: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button: 1184 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + pro_capture + menu_a2 + high_res: 1040 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + pro_capture + menu_a2 + high_res: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button + high_res: 1350 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button + high_res: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 649 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log + trace: 650 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_log + trace: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_live: 650 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_live: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 654 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_log: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_on (B only): 656 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_charge_on (B only): 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_on (A+B): 661 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + usb_live + usb_charge_on (A+B): 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + battery_pct: 649 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + battery_pct: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 experimental + usb A+B + trace + battery_pct_raw: 956 edits pass both audits
+  release audit: PASS v2 v0.5.2 experimental + usb A+B + trace + battery_pct_raw: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.2 defaults + battery_pct_raw: 650 edits pass both audits
+  release audit: PASS v2 v0.5.2 defaults + battery_pct_raw: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS v2 v0.5.3: every option of the release build: 1378 edits pass both audits
+  release audit: PASS v2 v0.5.3: every option of the release build: 12 SCP tile / LV icon / AF frame sites registered and each required
+  release audit: PASS legacy crash_log: 331 edits pass both audits
+  release audit: PASS legacy movie_rate: refused as a fit error (release says so)
+  release audit: PASS negative: unregistered site refused
+  release audit: PASS negative: movie_rate window is exactly 5 B
+  release audit: PASS negative 3: overlapping fixed RAM refused at build time
+  early pools (Sec 1/7/2): 395 B used of 3216 B, gates only (plus the 7 B xpan value list)
+  exif_name (max stack): verify_exif_name_emu: PASS (emulator-only)
+  verify_nf_look_emu.mjs (max stack): verify_nf_look_emu: PASS (emulator-only)
+  verify_sharp_menu_emu.mjs (max stack): verify_sharp_menu_emu: PASS (emulator-only)
+  verify_border_emu.mjs (max stack): verify_border_emu: PASS (emulator-only)
+  #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
+  #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
+  #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #144 verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
+  #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
+  #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
+  #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
+  value icons verify_sidebar_draw_emu (max stack): verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
+  #150 --no-border verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
+  #150 --no-border verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 60 row icons x 5 slots (emulator-only)
+  #150 --no-border verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
+  #150 --no-border verify_scp_pm_emu.mjs: verify_scp_pm_emu: PASS (emulator-only)
+- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
+
+
+<!-- group testReleaseBuild, testVideoRot, testMovieLog, testXpan, testRsProbe, testCrashLog, testPanapring, testLvBloom, testLookLists, testLensCorr, testScreenshot, testSmallTarget, testProCapture, testScpButton, testHighRes: exit 0 -->
+# Phase 3 Regression Test Report (E140 v1.1)
+
+**Date:** 2026-12-29T20:09:07.469Z
+**Model:** Olympus OM-D E-M10 Mark IV (E140, TruePic VIII / MN10300 AM33, firmware v1.1)
+**Status:** emulator-only
+
+Creating fresh test card...
+Generating canonical LOOKS.BIN fixtures...
 
 ## 10. Release Build (`--release` + toolchain-free `--from-edits`)
 - **release build: PASS** (deterministic 0x100-only tree; `--from-edits` identical, no toolchain required)
@@ -379,69 +538,6 @@ RESULT pass 00000015 fail 00000000
   [PASS] gate closed (boot window): every case stock; d2/d3/a2/a3/sp equal stock, a0 = 0x6223d2dc in all runs
 - **#123 rs probe (`caduceus_both_full_ux_rs_probe` = full-ux + --sharp-off + video_rot + --rs-probe): rs decider matrix vs stock (only M 1/4000 single/no strobe/not silent/no fpn -> 1, gate-closed = stock), boot/menu/S1/S2 PASS** (emulator-only; om-emu does not run the release prep, so the capture itself is camera-only)
 
-## #51 layout v2, default (packed gates, relocation window, all opt-in flags stack)
-  [PASS] 36 gate templates: stock bytes match firmware, closed path == stock control flow
-  [PASS] negative: ungated later-section hook and transitive reach are refused
-  [PASS] negative: pool exhaustion, template mismatch, stale relocation-window edit; v2 gate rank OK
-  frozen legacy layout: 2 committed recipes rebuild byte-identically from source
-  release audit: PASS legacy xpan: 488 edits pass both audits
-  release audit: PASS legacy xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan: 505 edits pass both audits
-  release audit: PASS v2 xpan: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan test-v2 stack: 512 edits pass both audits
-  release audit: PASS v2 xpan test-v2 stack: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 xpan+border: 519 edits pass both audits
-  release audit: PASS v2 xpan+border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 movie_rate full-ux: 352 edits pass both audits
-  release audit: PASS v2 movie_rate full-art: 347 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 523 edits pass both audits
-  release audit: PASS v2 movie_rate + every flag: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log: 356 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 526 edits pass both audits
-  release audit: PASS v2 every flag + crash_log: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 rc5 flags + crash_log + border: 527 edits pass both audits
-  release audit: PASS v2 rc5 flags + crash_log + border: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 536 edits pass both audits
-  release audit: PASS v2 full set + border + ir_swap + rs_probe: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-ux: 526 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-ux: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults full-art: 521 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults full-art: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + panapring: 545 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults + panapring: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 581 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.0 defaults + lens_corr: 559 edits pass both audits
-  release audit: PASS v2 v0.5.0 defaults + lens_corr: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 631 edits pass both audits
-  release audit: PASS v2 v0.5.1 options + panapring + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 698 edits pass both audits
-  release audit: PASS v2 v0.5.2 defaults + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 835 edits pass both audits
-  release audit: PASS v2 v0.5.2 experimental + lens_corr + screenshot: 12 SCP tile / LV icon / AF frame sites registered and each required
-  release audit: PASS legacy crash_log: 331 edits pass both audits
-  release audit: PASS legacy movie_rate: refused as a fit error (release says so)
-  release audit: PASS negative: unregistered site refused
-  release audit: PASS negative: movie_rate window is exactly 5 B
-  early pools (Sec 1/7/2): 395 B used of 3216 B, gates only (plus the 7 B xpan value list)
-  exif_name (max stack): verify_exif_name_emu: PASS (emulator-only)
-  verify_nf_look_emu.mjs (max stack): verify_nf_look_emu: PASS (emulator-only)
-  verify_sharp_menu_emu.mjs (max stack): verify_sharp_menu_emu: PASS (emulator-only)
-  verify_border_emu.mjs (max stack): verify_border_emu: PASS (emulator-only)
-  #144 verify_stock_effect_flags_emu.mjs: [PASS] stock per-filter flags do not switch off the film-sim still passes
-  #144 verify_border_emu.mjs: verify_border_emu: PASS (emulator-only)
-  #144 verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
-  #144 verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
-  #144 verify_border_lv_emu.mjs: verify_border_lv_emu: PASS (emulator-only)
-  #144 verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
-  #144 verify_border_sidebar_emu (max stack): verify_border_sidebar_emu: PASS (emulator-only)
-  value icons verify_sidebar_draw_emu (max stack): verify_sidebar_draw_emu: PASS, 71 row icons x 5 slots (emulator-only)
-  #150 --no-border verify_border_sidebar_emu.mjs: verify_border_sidebar_emu: PASS (emulator-only)
-  #150 --no-border verify_sidebar_draw_emu.mjs: verify_sidebar_draw_emu: PASS, 60 row icons x 5 slots (emulator-only)
-  #150 --no-border verify_art_atlas_emu.mjs: ART ATLAS EMU VERIFY PASS
-  #150 --no-border verify_scp_pm_emu.mjs: verify_scp_pm_emu: PASS (emulator-only)
-- **#51 layout v2: 26 gate templates proven equal to the stock control flow, negatives (ungated/transitive/pool exhaustion/mismatch/stale window edit) refused, frozen layout reproduces the committed recipes, ALL opt-in flags stack (`caduceus_both_full_ux_max`): rs probe + movie log + section-gate matrices, boot/menu/S1/S2 PASS** (emulator-only)
-
 ## #142 Crash Record Dump (EM10MOD/CRASH.BIN, feature_crash_log)
   [PASS] 9. config scope: NMI span allowed only with feature_crash_log; edit refused without it; Sec 0 padding 0x600cb320 refused in every build
   [PASS] 1. RAM write-probe: 9400 B (record 9396 B + guard word) at 0xa2ae8100 filled before boot; uncached and cached alias 0x62ae8100 untouched after each of 28 steps (58 reads; boot, S1/S2, 3-shot back-to-back burst approximation, menu, playback). NOT covered: 4K video, real burst buffers, Wi-Fi, USB, camera-only DMA
@@ -465,14 +561,6 @@ RESULT pass 00000015 fail 00000000
   [PASS] AE Av override (0x60435ae3): Mode A=512, M=768, P/S=stock, valid=0=stock, gate closed=stock
 - **Panasonic aperture ring (`feature_panapring`, `--panapring`): 0xA2682CC8 RAM probe, Sec 1 SSC hooks (`TX/PKT_PARSE/RX_LEN/INIT_CLR`), AE 0x60435ae3 A/M override + P/S/A-stop/gate-closed passthrough, S1/S2 PASS** (emulator-only)
 
-## Section 1 extension probe (docs/v0.5.2_sec1_ext_probe.md)
-[PASS] A/D: X:Y E:Y2 002; is_lv_mono 68 inputs and effect_key_map 5 inputs equal stock
-  [PASS] A: one changed word -> X:N B09, sticky
-  [PASS] last word erased -> X:N E:L9 B15
-  [PASS] B: late first call -> X:Y E:L9
-  [PASS] C: extension not loaded -> X:X E:N-, stock path only, capture and playback work
-sec1 probe: PASS (emulator-only)
-
 ## Live-view Bloom preview (feature_lv_bloom)
 [PASS] stock: Pop Art 60 fps, Soft Focus 30, Pop Art + Add Effect Soft Focus 30; state byte untouched (was 0)
 [PASS] option on: Bloom 30 fps, Glow Off / Clarity stock 60; follows the Glow row on the next frame, no repeated recompute
@@ -480,14 +568,18 @@ sec1 probe: PASS (emulator-only)
 [PASS] option off: no Bloom pass in live view, stock rates, photos keep Bloom
 verify_lv_bloom_emu: PASS (emulator-only)
 
-## Look lists and colour mix limit (feature_art_types, feature_mix_scale)
-verify_art_types_emu: PASS (all 31 ART types listed in P, movie and ART dial with type switches off; types selectable in movie) (emulator-only)
+## Look lists and colour mix limit (feature_art_types, feature_mix_scale, feature_look_hms)
+verify_art_types_emu: PASS (all 31 ART types listed in P, movie, ART dial, the second strip and the ART quick menu with type switches off; types selectable in movie) (emulator-only)
+at most 54 rectangles a tile, 407 OSD commands a strip step (limit 1024)
+verify_look_tiles_emu: PASS (31 look tiles in the ART quick menu and all Picture Mode strips) (emulator-only)
 [PASS] base: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] mix2: fs_apply matches the reference on 8 looks (emulator-only)
   [PASS] scale 0 bit-identical to base; unknown -> stock; over-limit -> weakened; limit edge +-511 (84 calls)
   [PASS] selftest INFO mix scale line, RESULT fail 0 (emulator-only)
 verify_mix_scale_emu: PASS
+[PASS] tone LUT = E-P7 reference model + Blacks/Whites on 17 looks (still, live view, unchanged frame); zero and raw-saturation looks identical to the build without the option (108 cases, emulator-only)
+verify_look_hms_emu: PASS
 
 ## Lens correction button (feature_lens_corr, --lens-corr)
   [PASS] points: off: focus point positions are not shifted
@@ -505,15 +597,84 @@ verify_mix_scale_emu: PASS
   [PASS] lists: the four buttons keep all their stock choices and Lens Corr., plus Screenshot before Off; the arrow buttons do not get it
   [PASS] menu: chosen by key presses for AEL/AFL and the movie button, just before Off; the first press saves the button page
   [PASS] screens_monitor: 720 x 480: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display
-  [PASS] stack: less than half of the 6 KB stack is used
+  [PASS] picture: a menu with the addresses as the camera reports them, colors of a made-up live picture on both displays, scaling, the black edge of live view, a second layer with and without transparency, nothing (15) when the memory is in use or there is no block, the next block of the pool when the first is taken, memory behind the window; nothing on an unknown display
   [PASS] rules: numbers go on after files that are there; AEL/AFL, magnifier, REC and L-Fn; other keys, movie mode and other functions stay the camera's; no half files, no file before the picture is finished, nothing without a card or after a USB cable
   [PASS] screens_viewfinder: 1024 x 768: live_view_1, live_view_2, menu, submenu, playback, playback_information are saved as shown (7 files)
-  [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] stack: less than half of the 6 KB stack is used
   [PASS] delete_scp: Lens Corr. on Delete and SCP flips once per press, in Video mode too
+  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1f974c0); nothing is written into the image
   [PASS] together: Lens Corr. on one button and Screenshot on the other, both ways round
-  [PASS] memory: the pointer word is 0 after a start and never written by the stock firmware; state allocated at the first key event (0xa1bd6bc0); nothing is written into the image
-- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr. PASS** (emulator-only)
+  [PASS] calls: all 22 stock routines are called as stock code does it
+  [PASS] sign: the sign is in the shown menu layer while saving (live view: OSD1 at 628,4; menu: OSD1 at 628,4; playback: OSD1 at 628,4), the color is back afterwards, not in the files; a refused press inverts it
+- **Screenshot button (`feature_screenshot`, `--screenshot`): menu entry, files against the screen on both displays, made-up live picture, refused cases, next to Lens Corr., SAVING sign (in the menu layer while saving, not in the file, inverted on a refused press, none in playback). PASS** (emulator-only)
+
+## AF area Small (feature_small_target, --small-target)
+  [PASS] list: All, Single, Small, Group with the arrow pad and with the dial; the small flag is on with Small only
+  [PASS] grid: tft: one square for every AF point with Small (11 x 11, 11 x 11, 11 x 9, 9 x 11, 7 x 11); the stock lines with Single and Group, right after a change too
+  [PASS] grid_viewfinder: evf: one square for every AF point with Small (11 x 11, 11 x 11, 11 x 9, 9 x 11, 7 x 11); the stock lines with Single and Group, right after a change too
+  [PASS] shapes: box 29 x 29 of the 720 x 480 screen (Single: 51 x 37 in 4:3) in shapes 1, 2, 3, 4, 9, 6, 7; live view goes on
+  [PASS] movie: video mode and back with Small chosen: nothing stops
+  [PASS] viewfinder: viewfinder: AF target screen, live view, half and full press
+  [PASS] power: kept after power-off; the stock firmware starts with area 3 and choosing an area there clears the small flag
+  [PASS] others: All, Single and Group: AF target screen, live view and Super Control Panel are the same pictures as without this module
+  [PASS] area: focus area (640 x 480 units): Single and Group 47 x 33, evaluated 46 x 30; Small 26 x 26, evaluated 26 x 26 (44% / 49% of the area)
+  [PASS] feature_small_target: 9 cases (emulator-only)
+- **AF area Small (`feature_small_target`, `--small-target`): list, icon and boxes, other areas unchanged, size of the focus area PASS** (emulator-only)
+
+## Drive modes Pro CapH / Pro CapL and Custom Menu A2 (feature_pro_capture, feature_menu_a2)
+  [PASS] list: Pro CapH right after H Silent, Pro CapL right after L Silent
+  [PASS] arrows_low_evf: the same in Pro CapL, viewfinder
+  [PASS] arrows_high: on while the sequence runs, off on release (half and full press); never in other drive modes
+  [PASS] arrows_border: the same with a look and a border on
+  [PASS] native: JudgeSeqAtt picks the camera's own Pro Capture (20001); 5 / 11 fps; full press handled only while Pro CapH keeps frames
+  [PASS] restart: Pro CapH kept after switching off and on
+  [PASS] menu_titles: pages A1 and A2 with their titles
+  [PASS] menu_af: settings 570, 598, 1039, 1101 change as shown
+  [PASS] menu_bulb: Bulb/Time Focusing on the page of the Bulb/Time rows
+  [PASS] menu_release: settings 79, 80 change as shown
+  [PASS] af_target: AF target screen: every direction with every AF area
+  [PASS] preset_mf: distance, button function and AF mode, kept after a restart
+  [PASS] menu_af_limiter: row on A1, its distance screen and the digits of a distance
+  [PASS] menu_lens_info: Lens Info Settings on page I
+  [PASS] menu_fps: settings 429, 430, 768, 1159 change as shown
+  [PASS] menu_limit_h: settings 1162, 1163, 1164 change as shown
+  [PASS] menu_pro: settings 1159, 1160, 1165, 1166 change as shown
+  [PASS] menu_limit_l: settings 1161, 1162, 1164 change as shown
+  [PASS] menu_limit_seq: settings 1167, 1169, 1171, 1173 change as shown
+- **Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): drive list, arrows, choice of the camera's own sequence, menu pages and settings PASS** (emulator-only)
+
+## The SCP button: Off, Toggle SCP on more buttons, Screenshot on Delete / SCP (feature_scp_button)
+  [PASS] arrows_lens: the right and down arrows open it; the lens button stores it
+  [PASS] scp_button: as delivered it opens and closes the panel; Off does nothing; it always closes an open panel
+  [PASS] movie: in movie standby the same screen as the SCP button (SS_MENU_LV/ID_ST_MOVIE_SELECT_MODE_CHANGE 0x5307)
+  [PASS] names: Toggle SCP, Off, Lens Corr. and Screenshot have the same names and help lines on all eight buttons; on the SCP button 3200 is Toggle SCP
+  [PASS] others: Delete, movie button, magnifier: press opens, press closes, one after the other, after a half-press and a picture
+  [PASS] screenshot: 5 files from Delete and SCP in live view, the menu and the open panel
+  [PASS] menu: chosen by key presses on AEL/AFL, Delete and SCP
+  [PASS] playback: Delete and SCP do in playback what the stock camera does; pictures 2, after erasing pictures 1
+- **SCP button (`--scp-button`): Off, Toggle SCP on the arrow buttons and L-Fn, Screenshot on Delete / SCP, playback as stock PASS** (emulator-only)
+
+## High Res Shot and Live ND Shooting (feature_high_res, --high-res)
+  [PASS] grain: no grain while High Res Shot or Live ND is on, the look's own level otherwise
+  [PASS] modes: High Res in P, A, S, M; Live ND in S, M only; not with Bracketing; the drive mode and quality of before in the other modes
+  [PASS] menu: Shooting Menu 1, High Res Shot: On opens its page with Shutter Delay (every value) and Charge Time
+  [PASS] drive: High Res Shot On: Silent Single (36) or Silent Custom Timer (37) and RAW alone; Off: all drive modes, the quality is back
+  [PASS] neighbours: Reset / Custom Modes opens its page; Image Aspect has all its names
+  [PASS] tab_title: Custom Menu: the title search takes in A2 (picture title_a2)
+  [PASS] settings: Live ND Shooting and ND Number do not share a byte with the Log button and are kept after switching off and on
+  [PASS] menu_nd: Live ND Shooting: grey outside S and M, On opens its page with ND Number (ND2, ND4, ND8), one of the two is On at a time
+  [PASS] evf: the same in the viewfinder
+  [PASS] stock_paths: 26 hooks leave the stock result with High Res off
+  [PASS] onetouch: One Touch WB held: no burst with Live ND or High Res on, and a burst again after it
+  [PASS] sequence: High Res sequence only with High Res Shot On, its drive modes and Bracketing Off; stock property otherwise
+  [PASS] notices: start delay, frames and merge drawn in both buffers and cleared; attribute taken off at the 8th frame
+  [PASS] merge: 9492 merged pixels equal to the reference (first, middle, last strip); with light evened out within 0.57 of it
+  [PASS] light: sum 25129337 of 639611 samples; levels raised only for differences from 0.1 % to a factor 1.5
+  [PASS] hot_pixels: 5 hot pixels replaced in all 8 frames, a bright spot in one frame left alone, nothing else changed
+  [PASS] nd: modes 2, 4, 8: burst length, sensor still, shutter let go early, requests in pairs; High Res unchanged; start delay 0 = 2 s, 1 = none; the custom timer waits its seconds
+  [PASS] file: size, crop and length in the header, the name H... (ND: N..., 20 MP) with the next number, fallback name, memory given back
+- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)
+
 
 ## Summary
 - Deterministic build: **PASS**
@@ -547,5 +708,7 @@ verify_mix_scale_emu: PASS
 - v0.5.2 Section 1 extension probe (probe logic, stock equivalence of both hooks): **PASS** (emulator-only)
 - Lens correction button (`feature_lens_corr`, `--lens-corr`): **PASS** (emulator-only)
 - Screenshot button (`feature_screenshot`, `--screenshot`): **PASS** (emulator-only)
+- AF area Small (`feature_small_target`, `--small-target`): **PASS** (emulator-only)
+- Pro Capture and Custom Menu A2 (`--pro-capture`, `--menu-a2`): **PASS** (emulator-only)
 
 **ALL PHASE 3 TESTS PASSED (emulator-only)**

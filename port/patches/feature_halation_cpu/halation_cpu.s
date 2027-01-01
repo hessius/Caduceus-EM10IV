@@ -172,7 +172,11 @@ hlc_run_pass:
     mov   (8,sp),d0
     cmp   0,d0
     beq   1f
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_HALO,[d2,d3,a2,a3],96
+.else
     call  hl_run,[d2,d3,a2,a3],96    /* preserves a2 */
+.endif
 1:
     mov   (12,sp),d0
     cmp   0,d0
@@ -183,7 +187,11 @@ hlc_run_pass:
     call  E140_BD_RUN,[d2,d3,a2,a3],96
 .else
     mov   (8,sp),d0
+.if ENABLE_DEBUG_LOG
+    call  E140_DL_HALO,[d2,d3,a2,a3],96
+.else
     call  hl_run,[d2,d3,a2,a3],96
+.endif
 .endif
 
 hlc_out:

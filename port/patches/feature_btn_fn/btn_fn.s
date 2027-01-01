@@ -39,11 +39,15 @@
 	.equ EV_SCP,     0x0100008a
 	.equ EV_ASSIGN,  0x0100006d          /* assignable button press; +1 release */
 	.equ EV_FN9,     0x01000048          /* +1 release; FN10 = +4 */
+	.equ KEY_FN9,    0x17                /* key numbers of the stock event table 0x60f261ac; FN10 = +1 */
+	.equ KEY_DEL,    0x0e
+	.equ KEY_SCP,    0x15
 	.equ CA_STATE,   172
 	.equ SID_DEL,    572
 	.equ SID_SCP,    573
 	.equ VAL_OFF,    3200
 	.equ P_BTN_LATCH, 252                /* u8 in P: bit 0 Delete, bit 1 SCP rewritten press pending */
+	.equ P_LV_ASK,    31                 /* u8 in P (30 is crash_log's): 1 = look step on ART, live view must draw its icons again */
 	.equ PREV_KEY,    0xF5F1             /* 25-byte per-ART settings array; idx 15 has no sid (FACTS.md) */
 	.equ LOOK_PREV_IDX, 15              /* sid 111 UI index + 1 before the Log action, 0 = none */
 	.equ PICMODE_KEY, 0x9481             /* live picture mode (pm): ART filters are >= 100 */
@@ -56,18 +60,20 @@
 	.equ VAL_IR,        0x7C05
 	.equ SID_IR,        880              /* feature_ir_swap toggle build: 0 = Off, 1 = R/B swap */
 	.equ VAL_SCPT,    0x7C0A             /* feature_scp_toggle */
+	.equ VAL_NONE,   0x7C0E              /* feature_scp_button, SCP button: Off; 3200 is Toggle SCP there */
 	.equ P_FN_SCP,    0x40               /* latch bit: AEL / REC / tele-con press rewritten to the SCP key */
-	.equ VAL_REFRESH, 0x7C0B             /* test action of feature_boot_refresh */
 	.equ VAL_STNOW,   0x7C0C             /* feature_selftest: run the self-test again */
 	.equ P_LGON,      28                 /* sd_loader debug_log one-shot; 0 = sd_hook calls sd_gate again */
 	.equ P_ST_DONE,   255                /* st.s once-per-boot byte */
-	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done and VAL_REFRESH */
+	.equ EV_LVREF,    0x03007C0B         /* private CA event, posted by bl_done (boot only) */
 	.equ VAL_SAVE1,   0x7C06             /* 0x7C06..0x7C09 = save MySet 1..4 (feature_myset_save) */
 	.equ VAL_NEXTMY,  0x7C0D             /* next saved MySet (feature_myset_recall) */
 	.equ EV_NEXTMY,   0x03007C10         /* +0..3: private original event of "recall MySet 1..4" (no stock event) */
 	.equ ACT_MYSET1,  3                  /* btn_dispatch action of MYSET_1 */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
+	.equ SID_ART,     280                /* filter code of the ART position (quick menu) */
+	.equ SID_MODE,    24                 /* exposure mode; on ART the filter code */
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
 	.equ VAL_MYSET1,  3470               /* stock values 3470..3473 = MYSET_1..4 (feature_myset_recall) */
 	.equ SID_MYFLAG1, 3000               /* 3000..3003: the flag stock's recall state checks; it then loads bank 5..8, */
@@ -147,6 +153,10 @@ bf_dispatch:
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	cmp	VAL_OFF,d0
 	beq	.Lstock
+.if SCPB
+	cmp	VAL_NONE,d0
+	beq	.Lmark                       /* swallowed as an assigned press without an action */
+.endif
 	/* unknown value (other firmware, damaged settings): stock */
 	mov	bf_values,a0
 .Lscan:
@@ -209,10 +219,6 @@ bf_dispatch:
 	beq	.Llook
 	cmp	VAL_IR,d0
 	beq	.Lir
-.if BOOT_REFRESH
-	cmp	VAL_REFRESH,d0
-	beq	.Lpost
-.endif
 	cmp	VAL_LOG,d0
 	bne	.Lmark
 	mov	(CA_STATE,a2),d1
@@ -602,8 +608,9 @@ bf_fixed:
 	mov	d3,d0
 	call	E140_CA_GET_SETTING,[d2,a2],24
 	cmp	VAL_STNOW,d0
-	bne	.Lstock
-/* No card I/O here: two bytes of P, sd_loader does the rest in its own context. */
+	beq	.Lstnow
+	bra	.Lstock
+/* No card I/O here: two bytes of P (+ TR_REQ when TRACE is built), sd_loader does the rest in its own context. */
 .Lstnow:
 	mov	(CA_STATE,a2),d0
 	exthu	d0
@@ -614,6 +621,11 @@ bf_fixed:
 	clr	d0
 	movbu	d0,(P_ST_DONE,a0)
 	movbu	d0,(P_LGON,a0)
+.if TRACE
+	mov	1,d0
+	mov	E140_TR_REQ,a0
+	movbu	d0,(a0)
+.endif
 	mov	(CA_STATE,a2),d0
 	and	0xff00,d0
 	cmp	0x3000,d0
@@ -717,7 +729,35 @@ bf_fixed:
 	beq	4f
 	movbu	(1,a0),d1
 	call	E140_CA_SET_SETTING,[d2,a2],20   /* variation first (no rebuild while its filter is inactive) */
-4:	mov	(8,sp),d1
+4:	/* Mode dial on ART: the live view icon, the quick menu and the filter the camera comes back to all follow sid 280 / 24
+	 * (filter code), not sid 111. Set them too, as the ART menu does. Elsewhere sid 24 is no filter code of the table. */
+	mov	SID_MODE,d0
+	call	E140_CA_GET_SETTING,[d2,a2],24
+	extbu	d0
+	mov	bf_art_codes,a0
+	mov	31,d2
+5:	movbu	(a0),d1
+	cmp	d0,d1
+	beq	6f
+	inc	a0
+	add	-1,d2
+	bne	5b
+	bra	7f
+6:	mov	bf_art_codes,a0
+	add	d3,a0
+	movbu	(a0),d2
+	mov	d2,d1
+	mov	SID_ART,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	mov	d2,d1
+	mov	SID_MODE,d0
+	call	E140_CA_SET_SETTING,[d2,a2],20
+	/* The types of one filter share the icon number, so live view would see no change and keep the old tile (1.1 -> 1.2).
+	 * Ask its next pass, started by the setting below, to draw the icons again (bf_lv_cmp). P is valid here. */
+	mov	(20,sp),a0
+	mov	1,d0
+	movbu	d0,(P_LV_ASK,a0)
+7:	mov	(8,sp),d1
 	mov	SID_LOOK,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20   /* then the look: rebuilds, also for the same index */
 	mov	(12,sp),d2
@@ -725,16 +765,6 @@ bf_fixed:
 	jmp	.Lmark
 
 .if BOOT_REFRESH
-/* Test action "Refresh look": the same CA queue post as bl_done. call keeps d2, d3, a2, a3; (0,sp) is our free slot. */
-.Lpost:
-	mov	(E140_CA_QUEUE_PTR),a0
-	cmp	0,a0
-	beq	.Lmark
-	mov	EV_LVREF,d0
-	clr	d1
-	call	E140_CA_QUEUE_POST,[a2],32
-	bra	.Lmark
-
 /* Private event EV_LVREF (feature_boot_refresh): re-select the current look, away and back (#137), so live view is
  * rebuilt with LOOKS.BIN loaded. ART looks in still / movie standby only. Always swallowed: stock never sees it. */
 .Lrefresh:
@@ -774,6 +804,56 @@ bf_fixed:
 	movm	(sp),[d2,d3,a2,a3]
 	rets
 .endif
+
+.if SCPB
+/* Button action 22 (stock LIVE_GUIDE, not reachable on this body), a case of the stock action switch 0x60cdbfee: Toggle SCP on
+ * the arrow buttons, whose direct functions come here without an assignable press. a2 = CA, a3 = event record, frame
+ * [d2,d3,a2,a3],60. Runs the handler of the SCP button's press in live view and movie standby (0x60cec66f, a0 = CA,
+ * a1 = record; entered by calls, it saves d2,d3,a2,a3 itself). */
+	.global bf_scp_act
+bf_scp_act:
+	mov	a2,a0
+	mov	a3,a1
+	mov	E140_SCP_PRESS,a2
+	calls	(a2)
+	ret	[d2,d3,a2,a3],60
+.endif
+
+/* First half of stock ca_get_key_state 0x60cc5ddc (d0 = event -> d0 = 1 while its key is held), entered by a jmp there: the
+ * frame [d2,d3],12 is the caller's. FN9 / FN10 have no key on this body, so stock always answers "not held" and the
+ * functions that work while the button is held (One Touch WB, action 2) end before they start. Ask for the real key. */
+	.global bf_key
+bf_key:
+	clr	d3
+	call	E140_EV_KEY,[d2,d3],8        /* event -> key number, 0 = none */
+	cmp	KEY_FN9,d0
+	bne	1f
+	mov	KEY_DEL,d0
+1:	cmp	KEY_FN9+1,d0                 /* FN10 */
+	bne	2f
+	mov	KEY_SCP,d0
+2:	jmp	E140_KEY_STATE_2
+
+/* bf_lv_cmp replaces the memcmp of live view's icon record (topic 42: mode icon and others) with the last published one:
+ * call [a2],4 -> d0 = 0 when nothing has to be drawn. Also says "changed" once after a look step on ART. GUI task.
+ * Keeps d2, d3, a2, a3 like memcmp. */
+	.global bf_lv_cmp
+bf_lv_cmp:
+	add	-8,sp
+	call	E140_MEMCMP,[a2],4
+	mov	d0,(4,sp)
+	call	bf_p,[],0
+	cmp	0,a0
+	beq	1f
+	movbu	(P_LV_ASK,a0),d0
+	cmp	0,d0
+	beq	1f
+	mov	d0,(4,sp)
+	clr	d0                           /* before the drawing, so a press from now on counts for the next pass */
+	movbu	d0,(P_LV_ASK,a0)
+1:	mov	(4,sp),d0
+	add	8,sp
+	ret	[a2],4
 
 /* bf_prev_get: d1 = 0xF5F1 idx -> d0 = byte. Clobbers d1, a0, a1.
  * bf_prev_set_look: 0xF5F1 idx 15 = d3. Clobbers d0, d1, a0, a1. Both call [],0 -> ret [],0 with their own frame. */

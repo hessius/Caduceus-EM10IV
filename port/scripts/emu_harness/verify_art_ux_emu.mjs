@@ -19,13 +19,15 @@
  *        - Override Off (sid 461=1, sid 463=1) suppresses built-in look grain & halation
  *        - S1/S2 boot & capture stability in ART mode
  *   5. Dynamic OSD icon badges (osd_icon_hook @ 0x60d05896):
- *        - fmt=10, w/h, and {0x00,0x04,0x05,0x0d,0x10} palette for LV 54x54 + Quick Menu pills
+ *        - look tiles (filled rectangles), w/h, and {0x00,0x04,0x05,0x0d,0x10} palette for LV 54x54 + Quick Menu pills
  *        - 31-slot 0x110f != 0x1110 (slot 0 "1.1 KC" vs slot 1 "1.2 PW")
  *        - base RIDs 0x04a4/0x00a3/0x00a4/0x11d2 var1 != var2 (prop 0x44c1 idx 1)
- *        - 0x04a9 (unassigned), 0x047b (P mode), 0x0970 stay stock (fmt != 10)
- *        - Missing LOOKS.BIN -> all badge RIDs stay stock (fmt != 10)
+ *        - 0x04a9 (unassigned), 0x047b (P mode), 0x0970 stay stock (no look tile)
+ *        - Missing LOOKS.BIN -> all badge RIDs stay stock (no look tile)
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
+import { drawIcon as drawTile } from './tile_draw.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +41,7 @@ if (!fs.existsSync(EDITS)) {
   console.error(`E140_EDITS is required: set it to an edits.json built for this test (see the header of ${path.basename(process.argv[1])}); got ${EDITS}`);
   process.exit(2);
 }
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_art_ux_card.bin');
 const LOOKS = tp('e140_art_ux_looks.bin');
@@ -49,9 +51,6 @@ const GF_DEV_ENTRY = 0x60368bb8;
 const PLAIN_DEV_ENTRY = 0x60376acf;
 const SF_FINAL_STOCK = 0x6036ae23;
 const SF_INTERMEDIATE = 0x6036aca8;
-const ICON_TBL_PTR = 0x61fc0e58;
-const OSD_ICON_DRAW = 0x60d05896;
-const INNER_BLIT = 0x60d05939;
 const PROP_ART_VAR_KEY = 0x44c1;
 const ICON_PALETTE = new Set([0x00, 0x04, 0x05, 0x0d, 0x10]);
 
@@ -97,54 +96,16 @@ function readBuf(s, addr, len) {
   return Buffer.from(r.debug.hex, 'hex');
 }
 
-// Decode a fmt=10 osd_icon PackBits payload (16-bit row offsets + 0x80|count RLE runs, 0x00 terminator).
-function decodeIconRows(data, w, h) {
-  const offs = [];
-  for (let i = 0; i < h; i++) offs.push(data.readUInt16LE(i * 2));
-  const rows = [];
-  for (let y = 0; y < h; y++) {
-    const row = [];
-    let p = offs[y];
-    for (;;) {
-      const b = data[p++];
-      if (b === 0) break;
-      const cnt = b & 0x7f;
-      const val = data[p++];
-      for (let k = 0; k < cnt; k++) row.push(val);
-    }
-    assert.equal(row.length, w, `icon row ${y} decoded ${row.length} px != w ${w}`);
-    rows.push(row);
-  }
-  return rows;
-}
-
 function iconSig(rows) {
   return Buffer.from(rows.flat()).toString('hex');
 }
 
-// Invoke the global osd_icon_draw hook (0x60d05896) and stop at the inner blit (0x60d05939),
-// then read back the 24 B header @ a1 and (for fmt=10) the decoded pixels.
+// Draw an icon through the global hook (tile_draw.mjs): { fmt: 'tile', w, h, sig } for a look tile.
 function drawIcon(s, rid) {
-  const tbl = readBuf(s, ICON_TBL_PTR, 4).readUInt32LE(0);
-  const r = s.input({
-    type: 'debug', op: 'call', fn: OSD_ICON_DRAW, frame: [0xf0, 40],
-    regs: { d0: 10, d1: 20, a0: 0x62358768, a1: (tbl + rid * 4) >>> 0 },
-    stack: [0, 64, 60, rid], stops: [INNER_BLIT], limit: 200000,
-  });
-  assert.equal(r.debug?.end, 'stop', `osd_icon_draw 0x${rid.toString(16)} failed: ${JSON.stringify(r.debug?.error)}`);
-  const a1 = parseInt(r.debug.regs.a1, 16) >>> 0;
-  const hdr = readBuf(s, a1, 24);
-  const fmt = hdr.readUInt16LE(0);
-  const w = hdr.readUInt16LE(2);
-  const h = hdr.readUInt16LE(4);
-  if (fmt !== 10) return { fmt, w, h };
-  const size = hdr.readUInt32LE(12);
-  const dptr = hdr.readUInt32LE(16);
-  const rows = decodeIconRows(readBuf(s, dptr, size), w, h);
-  for (const row of rows) {
-    for (const v of row) assert.ok(ICON_PALETTE.has(v), `icon 0x${rid.toString(16)} pixel 0x${v.toString(16)} outside palette`);
-  }
-  return { fmt, w, h, sig: iconSig(rows) };
+  const t = drawTile(s, rid);
+  if (t.fmt !== 'tile') return t;
+  for (const v of t.rows.flat()) assert.ok(ICON_PALETTE.has(v), `icon 0x${rid.toString(16)} pixel 0x${v.toString(16)} outside palette`);
+  return { fmt: t.fmt, w: t.w, h: t.h, sig: iconSig(t.rows) };
 }
 
 function writeBuf(s, addr, buf) {
@@ -544,25 +505,25 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(runHlcStage().pc, SF_FINAL_STOCK, 'sid 463=1 must suppress halation');
     console.log('  [PASS] 3-slider persistence + Grainy Film I Natural key + Off override suppression');
 
-    // 6. Dynamic OSD icon badges (osd_icon_hook @ 0x60d05896): fmt=10, w/h, palette,
+    // 6. Dynamic OSD icon badges (osd_icon_hook @ 0x60d05896): look tiles, w/h, palette,
     //    31-slot 0x110f != 0x1110, base RIDs var1 != var2, non-ART/unassigned stay stock.
     for (const [rid, ew, eh] of [[0x04a4, 54, 54], [0x00a3, 50, 38], [0x00a4, 64, 48], [0x11d2, 44, 32]]) {
       assert.equal(setProp(PROP_ART_VAR_KEY, 1, 1), 1, `set var1 for base RID 0x${rid.toString(16)}`);
       const v1 = drawIcon(s, rid);
-      assert.equal(v1.fmt, 10, `base RID 0x${rid.toString(16)} var1 must draw fmt=10`);
+      assert.equal(v1.fmt, 'tile', `base RID 0x${rid.toString(16)} var1 must draw a look tile`);
       assert.equal(v1.w, ew, `base RID 0x${rid.toString(16)} width`);
       assert.equal(v1.h, eh, `base RID 0x${rid.toString(16)} height`);
       assert.equal(setProp(PROP_ART_VAR_KEY, 1, 2), 2, `set var2 for base RID 0x${rid.toString(16)}`);
       const v2 = drawIcon(s, rid);
-      assert.equal(v2.fmt, 10, `base RID 0x${rid.toString(16)} var2 must draw fmt=10`);
+      assert.equal(v2.fmt, 'tile', `base RID 0x${rid.toString(16)} var2 must draw a look tile`);
       assert.equal(v2.w, ew);
       assert.equal(v2.h, eh);
       assert.notEqual(v2.sig, v1.sig, `base RID 0x${rid.toString(16)} var2 must differ from var1`);
     }
     const ic0 = drawIcon(s, 0x110f); // 31-slot slot 0 -> "1.1 KC"
     const ic1 = drawIcon(s, 0x1110); // 31-slot slot 1 -> "1.2 PW"
-    assert.equal(ic0.fmt, 10, '0x110f must draw fmt=10');
-    assert.equal(ic1.fmt, 10, '0x1110 must draw fmt=10');
+    assert.equal(ic0.fmt, 'tile', '0x110f must draw a look tile');
+    assert.equal(ic1.fmt, 'tile', '0x1110 must draw a look tile');
     assert.equal(ic0.w, 50);
     assert.equal(ic0.h, 38);
     assert.equal(ic1.w, 50);
@@ -570,9 +531,9 @@ console.log('=== verify_art_ux_emu ===');
     assert.notEqual(ic0.sig, ic1.sig, '0x110f vs 0x1110 must draw different slots (1.1 vs 1.2)');
     for (const rid of [0x04a9, 0x047b, 0x0970]) {
       const d = drawIcon(s, rid);
-      assert.notEqual(d.fmt, 10, `0x${rid.toString(16)} must NOT draw a custom fmt=10 badge`);
+      assert.notEqual(d.fmt, 'tile', `0x${rid.toString(16)} must NOT draw a look tile`);
     }
-    console.log('  [PASS] osd_icon_hook badges: fmt=10, w/h, palette, 1.1 vs 1.2 (var1 != var2, 0x110f != 0x1110), stock fallbacks');
+    console.log('  [PASS] osd_icon_hook badges: look tiles, w/h, palette, 1.1 vs 1.2 (var1 != var2, 0x110f != 0x1110), stock fallbacks');
 
     // 7. Live S1/S2 shutter smoke test in ART mode with active Grain Med + Halation Red Med
     assert.equal(s.step('SET:461=3').ok, true);
@@ -708,7 +669,7 @@ console.log('=== verify_art_ux_emu ===');
     assert.equal(stockPtrs.readUInt32LE(8), 0x60fbb63c, 'Missing LOOKS.BIN: Row4 lbl ptr must remain stock');
     for (const rid of [0x04a4, 0x00a3, 0x00a4, 0x11d2, 0x110f, 0x1110, 0x04a9, 0x047b, 0x0970]) {
       const d = drawIcon(s, rid);
-      assert.notEqual(d.fmt, 10, `Missing LOOKS.BIN: 0x${rid.toString(16)} must NOT draw a custom fmt=10 badge`);
+      assert.notEqual(d.fmt, 'tile', `Missing LOOKS.BIN: 0x${rid.toString(16)} must NOT draw a look tile`);
     }
     console.log('  [PASS] Missing LOOKS.BIN: Global OSD GetString, ART sidebar hooks & osd_icon_hook badges 100% stock fallback');
   } finally {

@@ -49,6 +49,10 @@ you make your own.
 - **Upright vertical videos:** clips filmed with the camera on its side play the right way up on computers and phones.
 - **XPan (65:24) and 21:9 photo formats:** ultra-wide aspect ratios with matching live view, tap-to-focus,
   and Super Control Panel / live-view icons.
+- **High Res Shot and Live ND:** 80 MP raw files from a tripod, and blurred water or people without a filter (20 MP raw).
+- **Pro Capture:** saves pictures from just before you press the shutter all the way.
+- **More autofocus choices:** a Small AF area, a saved manual focus distance, and an extra AF/MF menu page.
+- **Charging while the camera is on (experimental):** off until you put two files on the card, and for wall adapters only.
 - **Flat "log" video:** Movie mode with Picture Mode *Muted* records a flat log curve for colour grading
   (stills in Muted stay stock).
 - **Extra options you can switch on:** 4K at 150 Mbit/s (needs a V30 card) and IR swap (infrared-converted
@@ -90,13 +94,13 @@ the file rather than build something untested.
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
+python3 port/scripts/build_em10iv.py --from-edits port/releases/v0.5.3/edits.json --dist dist/v0.5.3
 ```
 
 This needs only Python 3.9 or newer: no venv, pip, `numpy` or internet (`numpy` is used if installed, for speed).
 On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.1/`.
+Your files are now in `dist/v0.5.3/`.
 
 Prefer not to type commands? Double-click **`Build Caduceus (Mac).command`** (on Windows, **`Build Caduceus (Windows).bat`**)
 instead. It builds the same files into a folder called `SD card files`, and asks about the options below.
@@ -108,7 +112,7 @@ installer asks. Every feature, and how to turn it on or off: [Features and optio
 
 ### 4. Put it on the camera
 
-1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` (or `SD card files`) to the top level of your SD card.
+1. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.3/` (or `SD card files`) to the top level of your SD card.
 2. Make a second, clearly labelled **rescue card**: put `restore/E1409999.BIN` in a folder called
    `DCOLYMP` on it.
 3. With a **full battery** and the camera off, insert the first card.
@@ -181,6 +185,10 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 
 Found a problem? See [troubleshooting](docs/TROUBLESHOOTING.md) or
 [open an issue](https://github.com/hessius/Caduceus-EM10IV/issues). Please never attach firmware files.
+
+## Contributing
+
+Help is welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
