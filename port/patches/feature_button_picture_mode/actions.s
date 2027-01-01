@@ -1,6 +1,6 @@
 .am33_2
 .text
-.global _start, option_to_action, action_metadata, data_start, state_ptr, restore
+.global _start, option_to_action, action_metadata, data_start, state_ptr, snapshot_picture, restore
 _start:
 option_to_action:
     cmp 0x4344,d0
@@ -44,6 +44,36 @@ no_state:
     mov 0,a0
 state_ret:
     ret [],4
+
+/* Save all stock ART types. Moving through the picker can write any of them. */
+snapshot_picture:
+    call state_ptr,[],4
+    cmp 0,a0
+    beq snapshot_none
+    mov a0,a2
+    mov 0x9481,d0
+    clr d1
+    mov 0,a0
+    call GET,[d2,d3],12
+    inc d0
+    movhu d0,(256,a2)
+    add 260,a2
+    mov variation_sids,a3
+snapshot_type:
+    movhu (a3),d0
+    cmp 0,d0
+    beq snapshot_done
+    call SID_GET,[],4
+    movbu d0,(a2)
+    inc a2
+    add 2,a3
+    bra snapshot_type
+snapshot_done:
+    mov 1,d0
+    ret [d2,d3,a2,a3],24
+snapshot_none:
+    clr d0
+    ret [d2,d3,a2,a3],24
 
 restore:
     call state_ptr,[],4
@@ -98,20 +128,29 @@ restore_apply:
     call SET,[d2,d3],12
     bra restore_done
 restore_picture:
+    mov a0,a2
+    add 260,a2
     mov d2,d1
     add -1,d1
     mov 111,d0
     call SET,[d2,d3],12
-    mov d3,d0
-    lsr 8,d0
-    cmp 0,d0
+    mov variation_sids,a3
+restore_type:
+    movhu (a3),d2
+    cmp 0,d2
     beq restore_done
-    add d0,d0
-    mov variation_sids,a0
-    movhu (d0,a0),d0
+    mov d2,d0
+    call SID_GET,[],4
+    movbu (a2),d3
+    cmp d3,d0
+    beq next_type
+    mov d2,d0
     mov d3,d1
-    extbu d1
     call SET,[d2,d3],12
+next_type:
+    inc a2
+    add 2,a3
+    bra restore_type
 restore_done:
     mov 1,d0
     ret [d2,d3,a2,a3],24
@@ -122,4 +161,4 @@ restore_none:
 data_start:
     .balign 4
 variation_sids:
-    .hword 0,363,364,365,366,367,368,369,468,595,661,663,1454
+    .hword 363,364,365,366,367,368,369,468,595,661,663,1454,0

@@ -21,6 +21,14 @@ const step = token => {
 const value = id => step(`setting:${id}`).setting.value;
 const open = () => assert.match(step('rec').gui, /ID_ST_MENU_FUNC_DIRECT/);
 
+function set(id, setting) {
+  const result = session.input({
+    type: 'debug', op: 'call', fn: 0x602c0aaa, frame: [0xc0, 12],
+    regs: { d0: id, d1: setting }, restore: false,
+  });
+  assert.equal(result.debug?.end, 'return');
+}
+
 function read(address, size) {
   return Buffer.from(step(`read:0x${address.toString(16)}:${size}`).hex, 'hex');
 }
@@ -73,16 +81,8 @@ try {
   change();
   assert.match(step('menu').gui, /ID_ST_CA_REQ_DISP/);
   assert.equal(value(sid), accepted, 'MENU cancels the selected value');
-  function assign(id) {
-    const result = session.input({
-      type: 'debug', op: 'call', fn: 0x602c0aaa, frame: [0xc0, 12],
-      regs: { d0: id, d1: assignment }, restore: false,
-    });
-    assert.equal(result.debug?.end, 'return');
-    assert.equal(value(id), assignment);
-  }
-
-  assign(47);
+  set(47, assignment);
+  assert.equal(value(47), assignment);
   open();
   change();
   assert.match(step('EV:88:0').gui, /ID_ST_MENU_FUNC_DIRECT/, 'Fn release leaves the picker open');
@@ -93,12 +93,55 @@ try {
     const extraButtons = [[572, 'delete']];
     if (spec.modules.includes('feature_scp_button')) extraButtons.push([573, 'shortcut']);
     for (const [id, key] of extraButtons) {
-      assign(id);
+      set(id, assignment);
+      assert.equal(value(id), assignment);
       assert.match(step(key).gui, /ID_ST_MENU_FUNC_DIRECT/, `${key} opens the picker`);
       change();
       assert.match(step(key).gui, /ID_ST_CA_REQ_DISP/, `${key} cancels the picker`);
       assert.equal(value(sid), accepted);
     }
+  }
+  if (picker === 'picture') {
+    // Verify cancellation restores the previewed filter's type as well as Pop Art II.
+    set(111, 100);
+    set(363, 2);
+    set(366, 1);
+    assert.deepEqual([111, 363, 366].map(value), [8, 2, 1]);
+    for (const cancel of ['menu', 'rec']) {
+      open();
+      for (let i = 0; i < 3; i++) step('right');
+      assert.equal(value(366), 2, 'preview writes another ART filter type');
+      assert.match(step(cancel).gui, /ID_ST_CA_REQ_DISP/);
+      assert.deepEqual([111, 363, 366].map(value), [8, 2, 1], `${cancel} restores both types`);
+    }
+    open();
+    for (let i = 0; i < 3; i++) step('right');
+    assert.match(step('ok').gui, /ID_ST_CA_REQ_DISP/);
+    assert.equal(value(366), 2, 'OK keeps the chosen type');
+
+    step('switch:mode_dial=3');
+    step('wait:2500');
+    step('s1');
+    step('wait:500');
+    step('menu');
+    step('wait:500');
+    step('menu');
+    step('wait:3500');
+    const filter = value(280);
+    assert.ok(filter >= 69, 'ART dial position');
+    const artTypes = [363, 364, 365, 366, 367, 368, 369, 468, 595, 661, 663, 1454];
+    const before = artTypes.map(value);
+    open();
+    step('right');
+    const preview = artTypes.map(value);
+    assert.notDeepEqual(preview, before, 'ART dial previews a different type');
+    assert.match(step('menu').gui, /ID_ST_CA_REQ_DISP/);
+    assert.deepEqual(artTypes.map(value), before, 'ART dial cancels the type change');
+    open();
+    step('right');
+    assert.match(step('ok').gui, /ID_ST_CA_REQ_DISP/);
+    assert.deepEqual(artTypes.map(value), preview, 'ART dial keeps the confirmed type');
+    assert.equal(value(280), filter, 'ART dial preserves the selected filter');
   }
   console.log(`PASS: ${picker} assignment, repeat press, OK, and MENU`);
 } finally {

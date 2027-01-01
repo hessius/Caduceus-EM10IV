@@ -1,6 +1,6 @@
 /* E140 stills shortcuts for native setting editors.
  * P+256 holds Picture Mode plus 1, or 0x8000 | SID for a single setting.
- * P+258 holds the packed ART variation or the original single-setting value.
+ * P+258 holds the original single-setting value. P+260..271 save ART types.
  * GUI request 217 carries the assignment into the stock direct editor.
  */
 
@@ -40,7 +40,7 @@ entry_setting:
     jmp ENTRY_VIEWER_READY
 entry_picture:
     mov a1,(8,sp)
-    call snapshot,[d2,d3,a2,a3],24
+    call SNAPSHOT_PICTURE,[d2,d3,a2,a3],24
     cmp 0,d0
     beq entry_restore
     mov 111,d0
@@ -156,59 +156,10 @@ snapshot_setting:
     mov 1,d0
     bra snapshot_return
 
-snapshot:
-    call STATE_PTR,[],4
-    cmp 0,a0
-    beq snapshot_end
-    mov a0,(4,sp)
-    mov 0x9481,d0
-    clr d1
-    mov 0,a0
-    call GET,[d2,d3],12
-    mov d0,d2
-    inc d0
-    mov (4,sp),a2
-    movhu d0,(256,a2)
-    mov d2,d0
-    call variant_index,[],4
-    mov d0,d3
-    cmp 0,d3
-    beq no_variation
-    mov 0x44c1,d0
-    mov d3,d1
-    mov 0,a0
-    call GET,[d2,d3],12
-    asl 8,d3
-    or d3,d0
-no_variation:
-    mov (4,sp),a2
-    movhu d0,(258,a2)
-    mov 1,d0
-    bra snapshot_return
 snapshot_end:
     clr d0
 snapshot_return:
     ret [d2,d3,a2,a3],24
-
-variant_index:
-    cmp 100,d0
-    bcs variant_none
-    cmp 109,d0
-    bls variant_small
-    cmp 119,d0
-    bcs variant_none
-    cmp 124,d0
-    bhi variant_none
-    add -9,d0
-variant_small:
-    add -100,d0
-    mov variation_indices,a0
-    movbu (d0,a0),d0
-    ret [],4
-variant_none:
-    clr d0
-    ret [],4
-
 
 on_exit:
     movm [a2],(sp)
@@ -249,5 +200,3 @@ action_done:
 
     .balign 4
 data_start:
-variation_indices:
-    .byte 1,0,4,0,2,3,9,5,0,6,7,8,10,11,12,0

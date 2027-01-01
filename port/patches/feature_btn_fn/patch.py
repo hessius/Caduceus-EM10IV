@@ -183,8 +183,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     vals = struct.pack(f"<{len(VALUES)}H", *VALUES)
     need(VALUES_REF, vals, "REC value list")
     fn_vals = {struct.unpack("<I", stock(FN_TABLE + 12 * i, 4))[0] & 0xFFFF for i in range(FN_ROWS)}
-    if fn_vals & (set(ACTIONS) | set(MYSET_SAVES) | {VAL_NONE}):
-        raise RuntimeError(f"feature_btn_fn: action values {fn_vals & (set(ACTIONS) | set(MYSET_SAVES) | {VAL_NONE})} are stock function values")
+    stock_collisions = fn_vals & (set(ACTIONS) | set(PICKERS) | set(MYSET_SAVES) | {VAL_NONE})
+    if stock_collisions:
+        raise RuntimeError(f"feature_btn_fn: action values {stock_collisions} are stock function values")
     for t in (PICKER_NAMES, PICKER_HELP):
         have = {struct.unpack("<I", stock(t + 12 * i, 4))[0] for i in range(PICKER_ROWS)}
         if not set(VALUES) | set(more) <= have:

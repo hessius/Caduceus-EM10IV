@@ -1,5 +1,7 @@
 """Open three native stills pickers through upstream Button Function."""
 
+from __future__ import annotations
+
 import struct
 from pathlib import Path
 
@@ -52,7 +54,8 @@ def build(cfg, main_dec, helpers):
         raise RuntimeError("Button picker actions overlap ART menu data")
     put(actions_base, b"\xff" * len(actions), actions, "Button picker dispatch and snapshot restore", stock=False)
 
-    symbols.update(STATE_PTR=action_labels["state_ptr"], RESTORE=action_labels["restore"])
+    symbols.update(STATE_PTR=action_labels["state_ptr"], RESTORE=action_labels["restore"],
+                   SNAPSHOT_PICTURE=action_labels["snapshot_picture"])
     source = Path(__file__).with_name("picker.s").read_text()
     code, labels = assemble(source, CODE, symbols, audit=False)
     helpers["audit_mn10300_code"](code[:labels["data_start"] - CODE], CODE, "Button picker code")
