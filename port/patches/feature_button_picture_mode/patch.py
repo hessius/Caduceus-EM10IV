@@ -42,32 +42,32 @@ def build(cfg, main_dec, helpers):
         "VIEWER_LOOKUP": 0x60E413DE, "ENTRY_VIEWER_READY": 0x60E4D30A,
     }
     symbols.update({addr_label: addr + len(bytes.fromhex(old))
-                    for addr, _, addr_label, old in HOOKS if addr_label})
+                    for addr, _, addr_label, old in HOOKS})
     actions_base = 0x6121ED00
     actions_src = Path(__file__).with_name("actions.s").read_text()
     actions, action_labels = assemble(actions_src, actions_base, symbols, audit=False)
-    helpers["audit_mn10300_code"](actions[:action_labels["data_start"]-actions_base],
+    helpers["audit_mn10300_code"](actions[:action_labels["data_start"] - actions_base],
                                  actions_base, "Button picker actions")
     if actions_base + len(actions) > 0x6121F000:
         raise RuntimeError("Button picker actions overlap ART menu data")
-    put(actions_base, b"\xff" * len(actions), actions, "Picture Mode button actions and labels", stock=False)
+    put(actions_base, b"\xff" * len(actions), actions, "Button picker dispatch and snapshot restore", stock=False)
 
     symbols.update(STATE_PTR=action_labels["state_ptr"], RESTORE=action_labels["restore"])
     source = Path(__file__).with_name("picker.s").read_text()
     code, labels = assemble(source, CODE, symbols, audit=False)
-    helpers["audit_mn10300_code"](code[:labels["data_start"]-CODE], CODE, "Picture Mode button")
+    helpers["audit_mn10300_code"](code[:labels["data_start"] - CODE], CODE, "Button picker code")
     if CODE + len(code) > LIMIT:
         raise RuntimeError("button_picture_mode: code overlaps the vertical-video window")
-    put(CODE, b"\xff" * len(code), code, "Picture Mode button code in extended Section 6", stock=False)
+    put(CODE, b"\xff" * len(code), code, "Button picker code in extended Section 6", stock=False)
     put(ACTION_CLASS, bytes(4), struct.pack("<I", 2), "Picture Mode shooting action class")
     put(ACTION_DISPATCH, struct.pack("<I", 0x60CDC32B), struct.pack("<I", labels["action"]),
         "Picture Mode shooting action dispatcher")
 
     for action_offset, label in ((2, "aspect_action"), (3, "border_action")):
         put(ACTION_CLASS + action_offset * 12, bytes(4), struct.pack("<I", 2),
-            "Picture Mode button picker action class")
+            "Button picker action class")
         put(ACTION_DISPATCH + action_offset * 4, struct.pack("<I", 0x60CDC32B),
-            struct.pack("<I", labels[label]), "Picture Mode button picker dispatcher")
+            struct.pack("<I", labels[label]), "Button picker dispatcher")
 
     for addr, label, _, expected in HOOKS:
         old = bytes.fromhex(expected)
@@ -75,5 +75,5 @@ def build(cfg, main_dec, helpers):
                            addr, {"TARGET": (action_labels | labels)[label]})
         if len(jump) != 5:
             raise RuntimeError(f"button_picture_mode: hook at {addr:#x} needs a 5-byte jump")
-        put(addr, old, jump + b"\xcb" * (len(old) - len(jump)), f"Picture Mode button {label}")
+        put(addr, old, jump + b"\xcb" * (len(old) - len(jump)), f"Button picker hook: {label}")
     return {"name": "feature_button_picture_mode", "edits": edits, "allowlisted_sites": sites}
