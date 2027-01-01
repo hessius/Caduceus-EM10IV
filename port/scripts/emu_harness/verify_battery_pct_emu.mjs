@@ -95,16 +95,23 @@ let stock;
   o.write(CHARGER, '01'); o.sample(800); assert.equal(o.state().magic, 0, 'charging: no first sample'); o.write(CHARGER, '00');
   o.sample(778);
   let q = o.state(); assert.deepEqual([q.magic, q.count, q.avg], [0xb5, 778, 778 * 16], 'seed'); const first = q.pct;
-  assert.ok(first === 52, `778 counts (7.60 V) -> ${first} %`);
+  assert.equal(first, 87, `778 counts -> ${first} %`);
   o.sample(860); o.sample(700); q = o.state(); assert.deepEqual([q.count, q.pct], [778, first], 'median drops single outliers');
   o.write(CHARGER, '01'); for (let i = 0; i < 6; i++) o.sample(850); assert.deepEqual(o.state(), q, 'charging does not feed the state'); o.write(CHARGER, '00');
   let last = q.pct;
-  for (let i = 0; i < 25; i++) { o.sample(820); const p = o.state().pct; assert.ok(p === last || p === 100 || p >= last + 2, `hysteresis ${last} -> ${p}`); last = p; }
-  q = o.state(); assert.equal(q.count, 820); assert.ok(Math.abs(q.avg - 820 * 16) <= 3, `average ${q.avg}`); assert.ok(last > first + 20);
+  for (let i = 0; i < 25; i++) { o.sample(740); const p = o.state().pct; assert.ok(p === last || p === 1 || p <= last - 2, `hysteresis ${last} -> ${p}`); last = p; }
+  q = o.state(); assert.equal(q.count, 740); assert.ok(Math.abs(q.avg - 740 * 16) <= 3, `average ${q.avg}`); assert.ok(last < first - 20);
   for (let i = 0; i < 30; i++) o.sample(880); assert.equal(o.state().pct, 100, 'top');
   for (let i = 0; i < 40; i++) o.sample(500); assert.equal(o.state().pct, 1, 'bottom');
+  /* the curve itself: a cleared magic makes the next sample seed ring and average, so pct is the table value */
+  const seeded = (c) => { o.write(ST, '00'); o.sample(c); return o.state().pct; };
+  for (const [c, p] of [[560, 1], [644, 5], [716, 30], [748, 60], [792, 100], [558, 1], [400, 1], [1023, 100]]) {
+    assert.equal(seeded(c), p, `${c} counts`);
+  }
+  let prev = 0;
+  for (let c = 556; c <= 800; c += 2) { const p = seeded(c); assert.ok(p >= prev, `curve falls at ${c}: ${prev} -> ${p}`); prev = p; }
   o.close();
-  pass(`2. bp_sample: event/range/charging filters, seed, median, average, hysteresis, ends (778 -> ${first} %, 820 -> ${last} %)`);
+  pass(`2. bp_sample: filters, seed, median, average, hysteresis, ends, anchors, curve never falls (778 -> ${first} %, 740 -> ${last} %)`);
 }
 
 /* 3. display */

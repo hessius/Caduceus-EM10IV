@@ -97,6 +97,7 @@ s_cmp:
     mov 1,d0
     cmp 0,d1
     blt s_pct
+    asr 1,d1                       /* one table byte per 2 counts */
     mov 100,d0
     cmp BP_N,d1
     bge s_pct

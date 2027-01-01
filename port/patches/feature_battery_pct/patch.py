@@ -24,27 +24,27 @@ TAP_FN = 0x60161299                # the call displaced at SITE_A
 SITE_B, STOCK_B, RESUME_B = 0x60E96C7F, "82fccc08e01c61", 0x60E96C86
 SITE_C, STOCK_C, NEW_C = 0x60DC9E46, "5c1000", "dff0a4"
 
-# Generic 2-cell Li-ion curve, pack mV -> percent. UNCALIBRATED (analysis/guess), as is the scale below.
-UV_PER_COUNT = 9770                # E-M10 II lead, not measured on E140
-CURVE_MV = ((6600, 1), (6900, 5), (7150, 10), (7300, 20), (7400, 30), (7480, 40), (7580, 50), (7680, 60), (7800, 70),
-            (7950, 80), (8100, 90), (8300, 100))
+# Stock-anchor curve (section 10), count -> percent: where the stock firmware changes level (event 5, mode 0, normal
+# temperature), 100 from the near-full camera reading. analysis/guess: icon steps, not a measured state of charge.
+CURVE = ((560, 1), (644, 5), (716, 30), (748, 60), (792, 100))
+TABLE_STEP = 2                     # one table byte per 2 counts (bp.s shifts by 1)
 MIN_COUNT = 400                    # percent mode: below about 3.9 V is not a battery reading
 
 
-def percent_of_mv(mv: float) -> int:
-    if mv <= CURVE_MV[0][0]:
-        return CURVE_MV[0][1]
-    for (a, pa), (b, pb) in zip(CURVE_MV, CURVE_MV[1:]):
-        if mv <= b:
-            return round(pa + (pb - pa) * (mv - a) / (b - a))
-    return 100
+def percent_of_count(count: int) -> int:
+    """Straight lines between the anchors, rounded half up (exact integer arithmetic)."""
+    if count <= CURVE[0][0]:
+        return CURVE[0][1]
+    for (a, pa), (b, pb) in zip(CURVE, CURVE[1:]):
+        if count <= b:
+            return pa + (2 * (pb - pa) * (count - a) + (b - a)) // (2 * (b - a))
+    return CURVE[-1][1]
 
 
 def curve_table() -> tuple[int, bytes]:
-    """(first count, percent per count) from the lowest to just below the highest curve point."""
-    lo = CURVE_MV[0][0] * 1000 // UV_PER_COUNT
-    hi = -(-CURVE_MV[-1][0] * 1000 // UV_PER_COUNT)
-    return lo, bytes(percent_of_mv(c * UV_PER_COUNT / 1000) for c in range(lo, hi))
+    """(first count, percent at first + 2i) up to just below the highest anchor."""
+    lo, hi = CURVE[0][0], CURVE[-1][0]
+    return lo, bytes(percent_of_count(c) for c in range(lo, hi, TABLE_STEP))
 
 
 def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
