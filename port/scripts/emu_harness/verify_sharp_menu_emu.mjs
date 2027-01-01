@@ -61,8 +61,8 @@ assert.equal(st.new, '8b01000005000000' + '6d030000' + '19000000' + '76000000' +
 const baseImm = need(0x60e89904, 'popup base imm');
 const tblAt = parseInt(Buffer.from(baseImm.new, 'hex').readUInt32LE(0));
 const cnt = parseInt(need(0x60e89919, 'popup count imm').new, 16);
-const extra = 1 + ['feature_border', 'feature_nf_look'].filter((m) => spec.modules.includes(m)).length;   // #144 / #146
-assert.equal(cnt, 115 + extra, 'popup table 115 + Sharpness (+ Border, Noise Filter)');
+const extra = 1 + ['feature_border', 'feature_nf_look', 'feature_high_res'].filter((m) => spec.modules.includes(m)).length;   // #144 / #146 / High Res picker (0x79)
+assert.equal(cnt, 115 + extra, 'popup table 115 + Sharpness (+ Border, Noise Filter, High Res)');
 const tbl = Buffer.from(need(tblAt, 'relocated popup table').new, 'hex');
 assert.equal(tbl.length, cnt * 24);
 const last = tbl.subarray(115 * 24, 116 * 24);
