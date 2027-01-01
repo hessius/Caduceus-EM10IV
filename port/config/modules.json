@@ -669,21 +669,12 @@
     },
     "feature_button_picture_mode": {
       "kind": "feature",
-      "depends_on": ["feature_button_options", "feature_sd_loader", "feature_sec6_ext"],
+      "depends_on": ["feature_btn_fn", "feature_sd_loader", "feature_sec6_ext"],
       "conflicts": [],
       "sections": [6],
       "estimated_bytes": 1760,
       "hooks": [],
-      "description": "Remappable Shortcut button and native stills Picture Mode, Mode Menu, Aspect Ratio and Photo Border actions."
-    },
-    "feature_button_options": {
-      "kind": "feature",
-      "depends_on": [],
-      "conflicts": [],
-      "sections": [],
-      "estimated_bytes": 118,
-      "hooks": [],
-      "description": "Share 29 stock Button Function actions across the three E140 assignable controls (#41)."
+      "description": "Native stills Picture Mode, Aspect Ratio and Photo Border actions for upstream Button Function."
     },
     "feature_focus_ring": {
       "kind": "feature",

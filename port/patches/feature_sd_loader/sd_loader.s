@@ -33,8 +33,8 @@
 .equ SD_TRIES, 8
 .equ LG_SIZE,  96
 
-.equ P_ALLOC,        384
-.equ P_SIZE,         256
+.equ P_ALLOC,        384 + 8 * ENABLE_BUTTON_PICKERS
+.equ P_SIZE,         256 + 4 * ENABLE_BUTTON_PICKERS
 .equ P_MAGIC_OFF,    0
 .equ P_HCOPY,        4
 .equ P_SD_STATE,     6
@@ -160,7 +160,7 @@ p_ensure:
     cmp  d1,d0
     bcc  pe_free
 
-    /* Zero 256 B of P */
+    /* Zero P, including the optional picker snapshot. */
     mov  a0,a1
     mov  P_SIZE,d1
     clr  d0

@@ -1,12 +1,12 @@
 /* E140 stills shortcuts for native setting editors.
- * P+252 holds Picture Mode plus 1, or 0x8000 | SID for a single setting.
- * P+254 holds the packed ART variation or the original single-setting value.
+ * P+256 holds Picture Mode plus 1, or 0x8000 | SID for a single setting.
+ * P+258 holds the packed ART variation or the original single-setting value.
  * GUI request 217 carries the assignment into the stock direct editor.
  */
 
 .am33_2
 .text
-.global _start, on_menu, on_exit, shortcut_press, mode_menu_action, aspect_action, border_action, action, data_start
+.global _start, on_menu, on_exit, shortcut_press, aspect_action, border_action, action, data_start
 _start:
     movm [d2,a2],(sp)
     add -400,sp
@@ -75,11 +75,16 @@ shortcut_press:
     beq shortcut_rec
     cmp 0x9059,d0
     beq shortcut_fn2
+    cmp 0x9016,d0
+    beq shortcut_delete
     cmp 0x9734,d0
     bne shortcut_post
     cmp 2,d1
     bne shortcut_post
-    mov 571,a0
+    mov 573,a0
+    bra shortcut_check
+shortcut_delete:
+    mov 572,a0
     bra shortcut_check
 shortcut_fn2:
     mov 49,a0
@@ -95,8 +100,6 @@ shortcut_check:
     mov d1,(20,sp)
     mov (24,sp),d0
     call SID_GET,[],4
-    cmp 0x4345,d0
-    beq shortcut_mode_menu
     cmp 0x4344,d0
     beq shortcut_option
     cmp 0x4346,d0
@@ -108,7 +111,7 @@ shortcut_option:
     call STATE_PTR,[],4
     cmp 0,a0
     beq shortcut_keep
-    movhu (252,a0),d0
+    movhu (256,a0),d0
     cmp 0,d0
     beq shortcut_keep
     mov (24,sp),d1
@@ -130,11 +133,6 @@ shortcut_cancel:
     mov 0x900e,d0
     clr d1
     bra shortcut_post
-shortcut_mode_menu:
-    call MODE_MENU_CLOSE,[],4
-    cmp 0,d0
-    beq shortcut_keep
-    bra shortcut_post
 shortcut_keep:
     mov (16,sp),d0
     mov (20,sp),d1
@@ -152,9 +150,9 @@ snapshot_setting:
     mov a0,a2
     mov d2,d0
     call SID_GET,[],4
-    movhu d0,(254,a2)
+    movhu d0,(258,a2)
     or 0x8000,d2
-    movhu d2,(252,a2)
+    movhu d2,(256,a2)
     mov 1,d0
     bra snapshot_return
 
@@ -170,7 +168,7 @@ snapshot:
     mov d0,d2
     inc d0
     mov (4,sp),a2
-    movhu d0,(252,a2)
+    movhu d0,(256,a2)
     mov d2,d0
     call variant_index,[],4
     mov d0,d3
@@ -184,7 +182,7 @@ snapshot:
     or d3,d0
 no_variation:
     mov (4,sp),a2
-    movhu d0,(254,a2)
+    movhu d0,(258,a2)
     mov 1,d0
     bra snapshot_return
 snapshot_end:
@@ -219,7 +217,7 @@ on_exit:
     cmp 0,a0
     beq exit_stock
     clr d0
-    movhu d0,(252,a0)
+    movhu d0,(256,a0)
 exit_stock:
     jmp EXIT_RESUME
 
@@ -247,15 +245,6 @@ action_open:
     mov d0,(32,a3)
     mov d2,(36,a3)
 action_done:
-    ret [d2,d3,a2,a3],60
-
-mode_menu_action:
-    mov a3,a1
-    mov NATIVE_MODE_MENU,a0
-    mov a2,d0
-    mov a0,a2
-    mov d0,a0
-    calls (a2)
     ret [d2,d3,a2,a3],60
 
     .balign 4

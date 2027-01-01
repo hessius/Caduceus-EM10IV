@@ -114,3 +114,9 @@ node port/scripts/emu_harness/verify_button_setting_pickers_emu.mjs port/release
 ```
 
 The exact recipe places the relocated button dispatch and label code at `0x6121ed00` after the compiled ART UX code. The combined firmware audit verifies that those spans do not overlap and that the original stock hook bytes match.
+
+## Integration with upstream Button Function
+
+Build with `--button-pickers` to add Picture Mode, Aspect Ratio, and, with the Border module, Photo Border to the upstream Button Function menu. A second press of the assigned button cancels the picker just like MENU. Upstream supplies the SCP button and its Toggle SCP action, plus the existing Look cycling and Border toggle actions. Select Toggle SCP again if you previously assigned the Mode Menu action from a v0.5.1 test build.
+
+The v0.5.3 layout fits the three pickers with the optional USB charging modules omitted. Enabling the entire v0.5.3 module set together with the pickers exceeds Section 1 capacity.

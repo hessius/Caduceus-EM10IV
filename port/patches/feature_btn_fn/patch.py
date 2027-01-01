@@ -49,6 +49,11 @@ ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 
            0x7C0A: ("feature_scp_toggle", 807),       # open / close the SCP (the SCP key's events); 807 = "SCP"
            0x7C0C: ("feature_selftest", 796),         # run the self-test again (every CA state)
            0x7C0D: ("feature_myset_recall", 2122)}    # recall the next saved MySet; 2122 = "Next"
+PICKERS = {
+    0x4344: ("Picture Mode", "Open Picture Mode"),
+    0x4346: ("Aspect Ratio", "Choose an aspect ratio"),
+    0x4347: ("Photo Border", "Choose a photo border"),
+}
 # Next / previous look: Caduceus ART slot 0..30 -> (sid 111 UI index, variation, variation sid). Same order as
 # art_slot_tbl in feature_caduceus/core.s. var 0 = the filter has no variation.
 LOOK_FILTERS = [(8, 2, 363), (9, 0, 0), (10, 2, 366), (11, 0, 0), (12, 2, 364), (13, 3, 365), (14, 2, 595), (15, 2, 367),
@@ -145,6 +150,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     selected = set(helpers.get("selected_modules", ()))
     actions = {v: a for v, a in ACTIONS.items()
                if a[0] in selected and (v != VAL_IR or "feature_art_ux" in selected)}
+    pickers = {value: text for value, text in PICKERS.items()
+               if "feature_button_picture_mode" in selected
+               and (value != 0x4347 or "feature_border" in selected)}
+    actions.update({value: ("feature_button_picture_mode", 0) for value in pickers})
     shutter = "feature_movie_s2" in selected
     mysets = MYSETS if "feature_myset_recall" in selected else {}
     saves = MYSET_SAVES if "feature_myset_save" in selected else {}
@@ -156,7 +165,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     shared = {v: (m, on_del or scpb) for v, (m, on_del) in SHARED_FNS.items() if m in selected}
     more = [v for v, m in STOCK_FNS.items() if m in selected]
     texts = {v: helpers["load_module"](mod) for v, (mod, _d) in shared.items()}      # .LABEL, .HELP
-    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves)
+    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves) + list(pickers)
     if scpb and 3265 in shared:
         still_only.append(3265)        # movie standby: Delete and SCP keep their job, as the key hook leaves them alone there
 
@@ -216,6 +225,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         for i in range(0, len(out), 12):
             v, a, b = struct.unpack("<III", out[i:i + 12])
             words += [str(v), "5", f"bf_text_{col}_{v}"] if v in shared else [str(v), str(a), str(b)]
+            if v in pickers:
+                words[-2:] = ["5", f"bf_picker_{col}_{v}"]
             named[v] = words[-2:]
         if sum(v in shared for v in struct.unpack(f"<{n * 3}I", bytes(out[:12 * n]))[::3]) != len(shared):
             raise RuntimeError(f"feature_btn_fn: {label} lacks a row of {sorted(shared)}")
@@ -231,7 +242,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     missing = (set(ACTIONS) | set(MYSET_SAVES)) - {v for v, _n, _h in bf.LABELS + bf.EXTRA_LABELS}
     if missing:
         raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
-    label_ids = {v: bf.ids(v) for v in (*actions, *saves)} if "feature_art_ux" in selected else {}
+    label_ids = {v: bf.ids(v) for v in (*actions, *saves) if v not in pickers} if "feature_art_ux" in selected else {}
     tables = {}
     if labels or shared:
         tables["bf_names"] = table(PICKER_NAMES, PICKER_ROWS, labels, "picker names", 0)
@@ -242,6 +253,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                     for n, (front, words) in tables.items())
     tdata += "".join(f'\n\t.balign 4\nbf_text_{col}_{v}:\n\t.asciz "{text.decode("ascii")}"'
                      for v, m in texts.items() for col, text in (("name", m.LABEL), ("help", m.HELP)))
+    tdata += "".join(f'\n\t.balign 4\nbf_picker_{col}_{v}:\n\t.asciz "{text}"'
+                     for v, names in pickers.items() for col, text in zip(("name", "help"), names))
     data = ("\n\t.balign 4\n\t.global bf_values\nbf_values:\n\t.short "
             + ",".join(map(str, btn_values)) + ",0"
             + ("\n\t.global bf_scp_values\nbf_scp_values:\n\t.short " + ",".join(map(str, scp_values)) + ",0\n\t.balign 4\n"

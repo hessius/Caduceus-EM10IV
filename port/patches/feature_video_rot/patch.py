@@ -11,7 +11,7 @@ import struct
 from pathlib import Path
 
 CODE_AT = 0x6122B400
-CODE_LIMIT = 0x6122B520
+CODE_LIMIT = 0x6122B580
 
 # Stock getter bytes 0x6006d167..0x6006d187 (mute 0x6203c89c / state 0x6203c8a0 / table 0x61b21834).
 GETTER_HEX = "fca49cc80362a001c813fca4a0c80362fcdc3418b261e0f480ca048001de0000"
