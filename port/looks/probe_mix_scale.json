@@ -1,0 +1,12 @@
+{
+ "about": "Camera probe for --mix-scale (port/docs/v0.5.2_mix_range.md). matrix = [m01,m02,m10,m12,m20,m21] in 1/128.",
+ "looks": [
+  {"name": "1 Identity", "matrix": [0, 0, 0, 0, 0, 0], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 0; all zero = stock matrix (reference shot)"},
+  {"name": "2 Swap RB", "matrix": [0, 128, 0, 0, 128, 0], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 1; exact R<->B swap, |N| = stock"},
+  {"name": "3 Mono 601", "matrix": [76, 14, 38, 14, 38, 76], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 1; rows 38/76/14, |N| small"},
+  {"name": "4 Mono Red", "matrix": [26, 0, 102, 0, 102, 26], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 1; rows 102/26/0 (strong red filter)"},
+  {"name": "5 Sat -128", "matrix": [-128, -128, -128, -128, -128, -128], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 1; |N| about 1.9k (analysis/guess): stock on a --mix-scale build (limit 1023)"},
+  {"name": "6 Sat -160", "matrix": [-160, -160, -160, -160, -160, -160], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 2; |N| about 2.3k (analysis/guess); probe build only"},
+  {"name": "7 Sat -256", "matrix": [-256, -256, -256, -256, -256, -256], "class": 0, "slot_mask": 3, "flags": 3, "note": "scale 2; |N| about 3.5k (analysis/guess); probe build only"}
+ ]
+}

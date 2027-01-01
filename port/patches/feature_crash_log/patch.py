@@ -41,6 +41,7 @@ BASE = 0x60020020
 
 # Verified E140 v1.1 runtime addresses (port/docs/crash_log.md)
 R = 0xA2AE8100
+FIXED_RAM_RANGES = [(R, R + F.NCPU * F.SLOT)]
 R_FREE = (0x62AE80C0, 0x63000000)
 FRAMES = 0x62AE8000
 RING = 0xA26A089C

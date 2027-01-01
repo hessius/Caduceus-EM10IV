@@ -3,9 +3,15 @@
 > **Read this whole page before flashing.** This is an unofficial firmware modification. A failed flash can
 > leave the camera unusable; recovery is proven on this body but is not guaranteed. You flash at your own risk.
 >
-> These steps are for **`v0.5.1`**. What was tested on a real camera, and when:
-> [`v0.5.1_camera_checklist.md`](../port/docs/v0.5.1_camera_checklist.md), and for earlier versions
+> These steps are for **`v0.5.3`**. What was tested on a real camera, and when:
+> [`v0.5.3_test2.md`](../port/docs/v0.5.3_test2.md), and for earlier versions
 > [`phase4_hardware.md`](../port/docs/test_logs/phase4_hardware.md).
+
+## In a web browser (nothing to install)
+
+<https://hessius.github.io/Caduceus-EM10IV/> builds the same files as the installer below, from your own copy of
+the official firmware. The build runs on your computer and the file is not uploaded. Download the zip, unzip it
+and continue with §3–§4. To get the firmware file, see [below](#get-and-verify-the-stock-firmware).
 
 ## Easiest: the installer
 
@@ -61,8 +67,15 @@ confirmation). `BUILD_INFO.txt` lists what was built.
 | Log video | In movie mode, Picture Mode **Muted** records a flat picture for colour grading. Muted photos are not affected. | On by default | `--no-movie-log` turns it off | Answer **n** to "Log video" |
 | 4K at 150 Mbit/s | Records 4K movies at 150 Mbit/s instead of 100. Needs a V30 card. | Off by default | `--movie-4k-150` turns it on | Answer **y** to "4K movies at 150 Mbit/s" |
 | IR swap | Swaps red and blue, for **infrared-converted cameras only**. On a normal camera, colours come out wrong. | Off by default | `--ir-swap` turns it on | Answer **y** to "IR swap" |
-| Panasonic/Leica aperture ring (v0.5.1) | The aperture ring on these lenses sets the aperture in A and M modes. **Experimental: never tested on a camera.** Please report how it works in [#127](https://github.com/hessius/Caduceus-EM10IV/issues/127). | Off by default | `--panapring` turns it on | Answer **y** to "Panasonic/Leica lens aperture ring" |
-| Firmware name | *Setup → Firmware* reads **Caduceus 0.5.1**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
+| Panasonic/Leica aperture ring | The aperture ring on these lenses sets the aperture in A and M modes. `camera-tested` only with the DJI 15 mm (contributor reports on [#127](https://github.com/hessius/Caduceus-EM10IV/issues/127)); other lenses are untested. | On by default from v0.5.2 (off in v0.5.0/v0.5.1 recipes) | `--no-panapring` turns it off | Answer **n** to "Panasonic/Leica lens aperture ring" |
+| Bloom preview in live view (after v0.5.2-rc1) | Shows a look's Bloom glow in the photo live view too. Live view then runs at 30 instead of 60 frames per second, the same as Olympus's own Soft Focus filter. Photos get the glow either way. `emulator-only` ([#166](https://github.com/hessius/Caduceus-EM10IV/issues/166)). | On by default | `--no-lv-bloom` turns it off | Answer **n** to "Bloom preview" |
+| Delete default | Deleting a single picture opens the prompt with **Yes** selected. All Erase, Format and reset prompts still start on No. `emulator-only`. | On by default from v0.5.2 | `--no-del-yes` (build option) | Not asked |
+| Shutter records video | In **Video mode** the shutter button starts and stops recording; the **REC button then does nothing in Video mode**. REC in P/A/S/M is unchanged. `emulator-only` (not tested on a camera). | On by default from v0.5.2 | `--no-movie-s2` (build option) | Not asked |
+| High Res Shot and Live ND (v0.5.3) | Shooting Menu 1. **High Res Shot:** an 80 MP raw file from a tripod; macOS can't show it, use OM Workspace. **Live ND Shooting:** 2, 4 or 8 exposures averaged into one 20 MP raw file, in S and M only. Wait until the card light is off before the next shot. `camera-tested` | Always there, both start at Off | — | — |
+| Pro Capture (v0.5.3) | Drive modes Pro CapH and Pro CapL save pictures from just before the full press. `camera-tested` | Always there, used only when chosen | — | — |
+| AF area Small, Preset MF, Custom Menu A2 (v0.5.3) | A smaller AF area, a saved manual focus distance as AF mode, and a menu page with more AF/MF settings. `camera-tested`, but not every setting on the new page was checked. | Always there, used only when chosen | — | — |
+| Charging while on (v0.5.3, experimental) | Charges in live view from a **USB wall adapter**, up to 2 hours per plug-in. **Never use a computer, hub or power bank.** `camera-tested` (one 2-hour run) | Off until the empty files `EM10MOD/USBLIVE.ON` and `EM10MOD/USBCHG.ON` are on the card | — | — |
+| Firmware name | *Setup → Firmware* reads **Caduceus 0.5.3**, so you can tell the mod is installed. | Always on (can't be turned off) | — | — |
 
 RAW files are never changed by any of these.
 
@@ -106,8 +119,8 @@ The firmware is not distributed with this project.
 
 ```bash
 python3 port/scripts/build_em10iv.py \
-  --from-edits port/releases/v0.5.1/edits.json \
-  --dist dist/v0.5.1
+  --from-edits port/releases/v0.5.3/edits.json \
+  --dist dist/v0.5.3
 ```
 
 This applies the reviewed, committed patch set to your stock file. It does **not** need a C compiler or an
@@ -120,17 +133,17 @@ A helper script is provided:
 
 ```bash
 bash port/scripts/setup_toolchain.sh        # builds binutils 2.42 under ~/ep7fw-toolchains
-python3 port/scripts/build_em10iv.py --release v0.5.1 --film-entry full-ux --sharp-off --fw-version 0.5.1
+python3 port/scripts/build_em10iv.py --release v0.5.3 --film-entry full-ux --fw-version 0.5.3 --sharp-off --ir-swap --ae-bkt --iso-floor --tl-looks --art-types --mix-scale --mix-scale2 --myset-recall --myset-save --myset-menu --play-name --movie-s2-tolerant --movie-s2-focus --boot-look --scp-toggle --scp-button --boot-refresh --lens-corr --screenshot --small-target --pro-capture --menu-a2 --high-res --usb-live --usb-charge-on
 ```
 
 Vertical-video rotation, photo borders, the crash logger, EXIF look names, XPan and 21:9, and Log video are included by default; add `--no-video-rot`,
-`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page` or `--no-nf-look` to leave one out. Opt in with `--movie-4k-150`, `--ir-swap` or `--panapring`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
+`--no-border`, `--no-crash-log`, `--no-exif-name`, `--no-xpan`, `--no-movie-log`, `--no-rec-limit`, `--no-filename-us`, `--no-focus-ring`, `--no-lens-info`, `--no-ev-iso-step`, `--no-peaking-page`, `--no-nf-look`, `--no-panapring` or `--no-lv-bloom` to leave one out. Opt in with `--movie-4k-150` or `--ir-swap`. Use `--film-entry full-art` for an Art-menu-only build. The release also writes
 `variants.json` (every option combination); apply one with `--from-edits … --variant full-art:video_rot`.
 
 ### Output
 
 ```
-dist/v0.5.1/
+dist/v0.5.3/
 ├── DCOLYMP/E1409999.BIN   patched update      -> SD card
 ├── restore/E1409999.BIN   stock 1.1 main       -> keep on the computer
 ├── EM10MOD/LOOKS.BIN      starter look pack (or your Control Panel export) -> SD card
@@ -167,7 +180,7 @@ Eject the card properly.
 3. The light stays **solid** while the update is written. **Do not power off, open the battery door, or remove
    the card.**
 4. When the light **blinks steadily (~2 Hz)**, the update is finished. Power the camera off, then on normally.
-5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.5.1`**.
+5. Check *Setup → Firmware*: it should show **`Caduceus`** and **`0.5.3`**.
 6. On the computer, **delete `DCOLYMP/E1409999.BIN`** from the shooting card. Keep `EM10MOD/`.
 
 **If the light blinks fast immediately** (no solid phase), the camera rejected the file and nothing was
@@ -194,7 +207,7 @@ written. Rebuild, re-copy, and try again.
   come out bright; if so, try -1 to -2 exposure compensation.
 - Looks auto-load on boot. Without `LOOKS.BIN`, the camera behaves as stock.
 - The build includes a 32-look starter pack (31 are reachable on the ART slots). For your own looks, open the
-  [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-P7
+  [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export a pack (choose the E-M10 IV
   target) and replace `EM10MOD/LOOKS.BIN`.
 
 See [`LOOKS.md`](LOOKS.md) for slot mapping, share codes, and diagnostics.

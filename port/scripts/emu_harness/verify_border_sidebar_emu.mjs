@@ -6,6 +6,7 @@
  * rows, values, banner texts, stored settings and tiles with the table below (written out by hand, not read from the patch).
  * All results emulator-only.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,12 +14,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_full_ux_border/edits.json');
 assert.ok(fs.existsSync(EDITS), `missing ${EDITS}; build caduceus_both_full_ux_border first`);
 
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const CARD = tp('e140_border_sb_card.bin');
 const EMPTY_CARD = tp('e140_border_sb_empty_card.bin');
 const FIX = tp('e140_border_sb_fixtures');

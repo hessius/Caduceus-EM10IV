@@ -43,6 +43,15 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_BOOT_DIAG": enable_diag,
         "ENABLE_CRASH_LOG": enable_crash,
         "E140_CL_FIRST": "0x61228c00",
+        "ENABLE_SELFTEST": int("feature_selftest" in selected),
+        "E140_ST_RUN": helpers.get("symbols", {}).get("st_run", "0"),
+        "ENABLE_TRACE": int("feature_trace" in selected),
+        "E140_TR_RAW": helpers.get("symbols", {}).get("tr_raw", "0"),
+        "E140_TR_FLUSH": helpers.get("symbols", {}).get("tr_flush_stub", "0"),
+        "ENABLE_USB_LIVE": int("feature_usb_live" in selected),
+        "E140_UL_PROBE": helpers.get("symbols", {}).get("ul_probe_stub", "0"),
+        "ENABLE_BOOT_REFRESH": int("feature_boot_refresh" in selected),
+        "E140_BL_DONE": helpers.get("symbols", {}).get("bl_done", "0"),
     }
     # First get symbol offset of strings_start so opcode audit only inspects instructions
     _, pre_syms = assemble_asm(s_path.read_text(), cave_at, syms, audit=False)
@@ -73,9 +82,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": "Hook appevent_any (0x602d70a6) -> sd_hook (boot auto-load)",
         },
     ]
+    p_handle = int(cfg["ram_slots"]["p_handle_u16"], 16)
     return {
         "name": "feature_sd_loader",
         "edits": edits,
         "allowlisted_sites": [(site, site + 8)],
+        "fixed_ram": [(p_handle, p_handle + 2)],
         "symbols": {k: hex(v) for k, v in out_syms.items()},
     }

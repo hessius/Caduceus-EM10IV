@@ -95,5 +95,5 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "name": "feature_gamma",
         "edits": edits,
         "allowlisted_sites": [(site, site + 5)],
-        "symbols": {k: hex(v) for k, v in out.items() if k in ("gm_hook",)},
+        "symbols": {k: hex(v) for k, v in out.items() if k in ("gm_hook", "split_resolve_axis", "split_decode")},
     }

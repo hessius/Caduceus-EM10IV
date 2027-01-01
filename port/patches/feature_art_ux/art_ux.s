@@ -94,6 +94,23 @@ osd_str_hook:
 /* osd_str_resolve(d0 = str_id) -> a0 = wchar* or 0 for stock fallback */
 osd_str_resolve:
     mov     d0, d2                   /* d2 = str_id */
+.if ENABLE_PLAY_NAME
+    /* feature_play_name: 0x7ff2 -> the shown look name in its block (P+44 -> block+40), else stock */
+    cmp     PN_STRID, d2
+    bne     .Lpn_done
+    call    E140_P_GET, [d2], 8
+    cmp     0, a0
+    beq     .Lres_null
+    mov     (44, a0), a0
+    cmp     0, a0
+    beq     .Lres_null
+    add     40, a0
+    movhu   (a0), d0
+    cmp     0, d0
+    beq     .Lres_null
+    ret     [d2, d3, a2, a3], 24
+.Lpn_done:
+.endif
     /* 1a-pre. Custom Halo Color IDs (0x7f00..0x7f05) active even without LOOKS.BIN */
     mov     ux_custom_str_tbl, a0
 .Lcust_loop:
@@ -105,6 +122,19 @@ osd_str_resolve:
     add     4, a0
     bra     .Lcust_loop
 .Lcust_xstr:
+.if ENABLE_BF_XSTR
+    mov     d2, d0                  /* Button Function action labels; works without LOOKS.BIN */
+    mov     BF_XSTR_FIRST, d1
+    sub     d1, d0
+    cmp     BF_XSTR_CNT, d0
+    bcc     .Lbf_xstr_done          /* unsigned: id outside the range */
+    asl2    d0
+    mov     E140_BF_XSTR_PTRS, a0
+    add     d0, a0
+    mov     (a0), a0                /* never 0: the array is dense */
+    ret     [d2, d3, a2, a3], 24
+.Lbf_xstr_done:
+.endif
 .if ENABLE_EXT_SB
     mov     d2, d0
     mov     SB_XSTR_FIRST, d1
@@ -1741,12 +1771,11 @@ scp_picker_open:
     .equ OI_PR_INI0,   26
     .equ OI_PR_INI1,   27
 
-    .equ OI_HDR_OFF,   20            /* 24 B fmt=10 osd_icon header at (20, sp) */
-    .equ OI_LOC_OFF,   44            /* 20 B layout & glyph scratch at (44..63, sp) */
-    .equ OI_ROW_OFF,   64            /* 64 B uncompressed row_buf at (64..127, sp) */
-    .equ OI_ROW_REL,   20            /* OI_ROW_OFF - OI_LOC_OFF */
-    .equ OI_RLE_OFF,   128           /* 928 B PackBits RLE buffer at (128..1055, sp) */
-    .equ OI_RLE_CAP,   928
+    /* layout scratch (a3 = loc_base): 0..19 look tile layout, then one rectangle inside the tile */
+    .equ OI_RC_X0,     20            /* u16, inclusive edges */
+    .equ OI_RC_Y0,     22
+    .equ OI_RC_X1,     24
+    .equ OI_RC_Y1,     26
 
 osd_icon_hook:
     mov     a0, a3                   /* displaced: canvas */
@@ -2022,13 +2051,19 @@ oi_ascii_to_glyph:
     ret     [], 4
 
 /* ============================================================================
- * osd_icon_render_blit(a0 = params*) -> d0 = 1 if blitted, 0 on bail
- * Uses 1056 B stack buffer (128 B locals + 928 B PackBits RLE icon data).
+ * osd_icon_render_blit(a0 = params*) -> d0 = 1 if drawn, 0 on bail
+ * Draws the tile as filled rectangles. The OSD command list holds 1024 commands
+ * per redraw and drops the rest: as a bitmap (one line per colour run, ~200 per
+ * tile) the last tiles of a 7-tile strip were cut off.
  * ============================================================================ */
 osd_icon_render_blit:
-    add     -1056, sp
-    mov     a0, (16, sp)             /* params* */
+    add     -28, sp
     mov     a0, a2                   /* a2 = params* */
+    mov     (OI_PR_CANVAS, a2), a0
+    mov     (72, a0), a0             /* device functions */
+    mov     (92, a0), a0             /* fill rectangle */
+    cmp     0, a0
+    beq     .Lorb_bail
 
     movbu   (OI_PR_STYLE, a2), d0
     cmp     0, d0
@@ -2043,7 +2078,7 @@ osd_icon_render_blit:
     mov     0x10, d2                 /* ini_col = black */
 .Lorb_setcol:
     mov     sp, a3
-    add     OI_LOC_OFF, a3           /* a3 = loc_base */
+    add     4, a3                    /* a3 = loc_base (28 B) */
     movbu   d0, (0, a3)              /* bg */
     movbu   d1, (1, a3)              /* bdr */
     mov     0x0d, d0
@@ -2132,473 +2167,283 @@ osd_icon_render_blit:
 7:
     movbu   d1, (9, a3)              /* ini_n */
 
-    /* Initialize RLE cursor: a2 = rle_base (u16 row_offs[h]), d3 = write_off = h*2 */
-    movhu   (OI_PR_H, a2), d0
-    mov     d0, d3
-    add     d3, d3
-    mov     sp, a2
-    add     OI_RLE_OFF, a2           /* a2 = rle_base */
-
-    /* Structural 0: off_empty */
-    movbu   (16, a3), d0             /* w */
-    mov     0, d1
-    call    oi_fill_row, [d2, d3, a2], 16
-    movbu   (16, a3), d0
-    mov     sp, a0
-    add     OI_ROW_OFF, a0
-    mov     a2, a1
-    add     d3, a1
-    mov     OI_RLE_CAP, d1
-    sub     d3, d1
-    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lorb_bail
-    mov     d3, d2                   /* d2 = off_empty */
-    add     d0, d3
-
-    /* Pre-fill ALL row_offs[0..h-1] with off_empty */
-    mov     (16, sp), a0
-    movhu   (OI_PR_H, a0), d1        /* h */
-    clr     d0
-.Lorb_init_off:
-    mov     d0, a1
-    add     a1, a1
-    add     a2, a1
-    movhu   d2, (a1)
-    inc     d0
-    cmp     d1, d0
-    blt     .Lorb_init_off
-
-    /* Structural 1: off_cap */
-    movbu   (16, a3), d0
-    mov     1, d1
-    call    oi_fill_row, [d2, d3, a2], 16
-    movbu   (16, a3), d0
-    mov     sp, a0
-    add     OI_ROW_OFF, a0
-    mov     a2, a1
-    add     d3, a1
-    mov     OI_RLE_CAP, d1
-    sub     d3, d1
-    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lorb_bail
-    movbu   (4, a3), d1              /* margin */
-    mov     d1, a0
-    add     a0, a0
-    add     a2, a0
-    movhu   d3, (a0)
-    mov     (16, sp), a1
-    movhu   (OI_PR_H, a1), d2
-    add     -1, d2
-    sub     d1, d2
-    add     d2, d2
-    mov     a2, a0
-    add     d2, a0
-    movhu   d3, (a0)
-    add     d0, d3
-
-    /* Structural 2: off_corner */
-    movbu   (16, a3), d0
-    mov     2, d1
-    call    oi_fill_row, [d2, d3, a2], 16
-    movbu   (16, a3), d0
-    mov     sp, a0
-    add     OI_ROW_OFF, a0
-    mov     a2, a1
-    add     d3, a1
-    mov     OI_RLE_CAP, d1
-    sub     d3, d1
-    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lorb_bail
-    movbu   (4, a3), d1
-    inc     d1
-    mov     d1, a0
-    add     a0, a0
-    add     a2, a0
-    movhu   d3, (a0)
-    mov     (16, sp), a1
-    movhu   (OI_PR_H, a1), d2
-    add     -1, d2
-    sub     d1, d2
-    add     d2, d2
-    mov     a2, a0
-    add     d2, a0
-    movhu   d3, (a0)
-    add     d0, d3
-
-    /* Structural 3: off_plain */
-    movbu   (16, a3), d0
-    mov     3, d1
-    call    oi_fill_row, [d2, d3, a2], 16
-    movbu   (16, a3), d0
-    mov     sp, a0
-    add     OI_ROW_OFF, a0
-    mov     a2, a1
-    add     d3, a1
-    mov     OI_RLE_CAP, d1
-    sub     d3, d1
-    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lorb_bail
-    movbu   (4, a3), d1
-    add     2, d1                    /* y_start = margin + 2 */
-    mov     (16, sp), a1
-    movhu   (OI_PR_H, a1), d2
-    sub     d1, d2                   /* y_end = h - (margin + 2) */
-.Lorb_fill_plain:
-    cmp     d2, d1
-    bge     .Lorb_plain_done
-    mov     d1, a0
-    add     a0, a0
-    add     a2, a0
-    movhu   d3, (a0)
-    inc     d1
-    bra     .Lorb_fill_plain
-.Lorb_plain_done:
-    add     d0, d3
-
-    /* Render 7 rows for TAG at scale=1 */
-    clr     d2                       /* gy = 0..6 */
-.Lorb_tag_y:
-    movbu   (16, a3), d0
-    mov     3, d1
-    call    oi_fill_row, [d2, d3, a2], 16
-    mov     d2, d0                   /* gy */
-    clr     d1                       /* is_ini = 0 */
-    call    oi_draw_text_row, [d2, d3, a2, a3], 36
-    movbu   (16, a3), d0
-    mov     sp, a0
-    add     OI_ROW_OFF, a0
-    mov     a2, a1
-    add     d3, a1
-    mov     OI_RLE_CAP, d1
-    sub     d3, d1
-    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lorb_bail
-    movbu   (6, a3), d1
-    add     d2, d1
-    add     d1, d1
-    mov     a2, a0
-    add     d1, a0
-    movhu   d3, (a0)
-    add     d0, d3
+    /* Rounded box: border rectangles (full width, then full height), background inside */
+    movbu   (4, a3), d3              /* margin */
+    movbu   (1, a3), d0
+    mov     d3, d1
+    mov     d3, d2
     inc     d2
-    cmp     7, d2
-    blt     .Lorb_tag_y
-
-    /* Render 7 unique rows for INITIALS at ini_scale (duplicate u16 offset per scale row!) */
-    clr     d2                       /* gy = 0..6 */
-.Lorb_ini_y:
-    movbu   (16, a3), d0
-    mov     3, d1
-    call    oi_fill_row, [d2, d3, a2], 16
-    mov     d2, d0                   /* gy */
-    mov     1, d1                    /* is_ini = 1 */
-    call    oi_draw_text_row, [d2, d3, a2, a3], 36
-    movbu   (16, a3), d0
-    mov     sp, a0
-    add     OI_ROW_OFF, a0
-    mov     a2, a1
-    add     d3, a1
-    mov     OI_RLE_CAP, d1
-    sub     d3, d1
-    call    oi_rle_encode_row, [d2, d3, a2, a3], 24
-    cmp     0, d0
-    beq     .Lorb_bail
-    mov     d3, (4, sp)              /* row_off for this ini row */
-    add     d0, d3                   /* advance write_off immediately */
-    movbu   (5, a3), d0              /* scale (2 or 3) */
-    mov     d0, a1                   /* rem = scale */
-    mov     d2, a0
-    add     a0, a0                   /* gy*2 */
-    cmp     2, d0
-    beq     8f
-    add     d2, a0                   /* gy*3 */
-8:
-    movbu   (7, a3), d1
-    add     a0, d1                   /* y0 = ini_y + gy*scale */
-    mov     (4, sp), d0              /* d0 = row_off */
-.Lorb_dup_s:
-    mov     d1, a0
-    add     a0, a0
-    add     a2, a0
-    movhu   d0, (a0)
+    call    oi_box, [d2, d3], 12
+    movbu   (1, a3), d0
+    mov     d3, d1
     inc     d1
-    add     -1, a1
-    cmp     0, a1
-    bne     .Lorb_dup_s
+    mov     d3, d2
+    call    oi_box, [d2, d3], 12
+    movbu   (0, a3), d0
+    mov     d3, d1
+    inc     d1
+    mov     d3, d2
+    add     2, d2
+    call    oi_box, [d2, d3], 12
+    movbu   (0, a3), d0
+    mov     d3, d1
+    add     2, d1
+    mov     d3, d2
     inc     d2
-    cmp     7, d2
-    blt     .Lorb_ini_y
+    call    oi_box, [d2, d3], 12
 
-    /* Populate 24 B osd_icon header at (OI_HDR_OFF, sp) */
-    mov     sp, a1
-    add     OI_HDR_OFF, a1
-    mov     10, d0                   /* fmt = 10 */
-    movhu   d0, (0, a1)
-    mov     (16, sp), a0             /* params* */
-    movhu   (OI_PR_W, a0), d0
-    movhu   d0, (2, a1)
-    movhu   (OI_PR_H, a0), d0
-    movhu   d0, (4, a1)
-    mov     8, d0
-    movhu   d0, (6, a1)              /* bpp = 8 */
-    mov     1, d0
-    movhu   d0, (8, a1)              /* flags = 1 (16-bit row offsets) */
-    clr     d0
-    movhu   d0, (10, a1)
-    mov     d3, (12, a1)             /* data_size */
-    mov     a2, (16, a1)             /* data_ptr = rle_base */
-    mov     d0, (20, a1)             /* tr = 0 */
-
-    /* Call E140_OSD_ICON_BLIT_INNER(a0=canvas, a1=&custom_hdr, d0=x, d1=y; (4)=data_ptr, (8)=cw, (12)=ch) */
-    mov     a2, (4, sp)
-    mov     (OI_PR_CW, a0), d0
-    mov     d0, (8, sp)
-    mov     (OI_PR_CH, a0), d0
-    mov     d0, (12, sp)
-    mov     (OI_PR_X, a0), d0
-    mov     (OI_PR_Y, a0), d1
-    mov     (OI_PR_CANVAS, a0), a0
-    call    E140_OSD_ICON_BLIT_INNER, [d2, d3, a2, a3], 92
+    clr     d0                       /* slot tag */
+    call    oi_draw_text, [d2, d3, a2, a3], 60
+    mov     1, d0                    /* initials */
+    call    oi_draw_text, [d2, d3, a2, a3], 60
 
     mov     1, d0
-    add     1056, sp
+    add     28, sp
     ret     [d2, d3, a2, a3], 24
 
 .Lorb_bail:
     clr     d0
-    add     1056, sp
+    add     28, sp
     ret     [d2, d3, a2, a3], 24
 
-/* Leaf helper: oi_fill_row(d0 = w, d1 = mode 0..3), a3 = loc_base */
-oi_fill_row:
-    mov     a3, a0
-    add     OI_ROW_REL, a0  /* a0 = row_buf */
-    mov     d0, d3                   /* d3 = w */
-    mov     d1, a2                   /* a2 = mode */
-    clr     d1
-    clr     d2
-1:
-    movbu   d2, (d1, a0)
-    inc     d1
-    cmp     d3, d1
-    blt     1b
+/* oi_box(d0 = colour, d1 = x inset, d2 = y inset), a2 = params, a3 = loc_base */
+oi_box:
+    movhu   d1, (OI_RC_X0, a3)
+    movhu   d2, (OI_RC_Y0, a3)
+    movhu   (OI_PR_W, a2), d3
+    sub     d1, d3
+    add     -1, d3
+    movhu   d3, (OI_RC_X1, a3)
+    movhu   (OI_PR_H, a2), d3
+    sub     d2, d3
+    add     -1, d3
+    movhu   d3, (OI_RC_Y1, a3)
+    call    oi_rect, [d2, d3, a2, a3], 52
+    ret     [d2, d3], 12
 
-    cmp     0, a2
-    beq     .Lofr_done
-    movbu   (4, a3), d2              /* margin */
-    cmp     1, a2
-    bne     .Lofr_box
-
-    /* mode == 1: top/bottom cap */
-    inc     d2                       /* x0 = margin + 1 */
-    mov     d3, d1
-    sub     d2, d1                   /* x1 = w - (margin + 1) */
-    movbu   (1, a3), d0              /* bdr */
-2:
-    cmp     d1, d2
-    bge     .Lofr_done
-    movbu   d0, (d2, a0)
-    inc     d2
-    bra     2b
-
-.Lofr_box:
-    /* mode == 2 (corner) or 3 (plain): fill [margin .. w-margin-1] with bg */
-    mov     d3, a1
-    sub     d2, a1                   /* x1 = w - margin */
-    movbu   (0, a3), d0              /* bg */
+/* oi_rect(d0 = colour), a2 = params, a3 = loc_base: fill the OI_RC_* rectangle of the tile.
+   Same steps as the stock icon drawing (0x60d05939, 0x60d05c6d): cut to the caller's
+   clip size, window origin, window clip, colour map (0 = transparent), device function. */
+oi_rect:
+    mov     d0, (32, sp)
+    movhu   (OI_RC_X0, a3), d0
+    movhu   (OI_RC_X1, a3), d1
+    mov     (OI_PR_CW, a2), d2
+    cmp     0, d2
+    ble     1f
+    cmp     d2, d1
+    blt     1f
     mov     d2, d1
-3:
-    cmp     a1, d1
-    bge     4f
-    movbu   d0, (d1, a0)
-    inc     d1
-    bra     3b
-4:
-    /* Borders at margin and w-margin-1 (plus margin+1 and w-margin-2 if corner) */
-    movbu   (1, a3), d0              /* bdr */
-    movbu   d0, (d2, a0)
-    mov     a1, d1
     add     -1, d1
-    movbu   d0, (d1, a0)
-    cmp     2, a2
-    bne     .Lofr_done
-    inc     d2
-    movbu   d0, (d2, a0)
+1:
+    cmp     d0, d1
+    blt     .Loir_done
+    mov     (OI_PR_X, a2), d2
+    add     d2, d0
+    add     d2, d1
+    movhu   d0, (16, sp)
+    movhu   d1, (20, sp)
+    movhu   (OI_RC_Y0, a3), d0
+    movhu   (OI_RC_Y1, a3), d1
+    mov     (OI_PR_CH, a2), d2
+    cmp     0, d2
+    ble     2f
+    cmp     d2, d1
+    blt     2f
+    mov     d2, d1
     add     -1, d1
-    movbu   d0, (d1, a0)
-.Lofr_done:
-    ret     [d2, d3, a2], 16
+2:
+    cmp     d0, d1
+    blt     .Loir_done
+    mov     (OI_PR_Y, a2), d2
+    add     d2, d0
+    add     d2, d1
+    movhu   d0, (18, sp)
+    movhu   d1, (22, sp)
 
-/* oi_draw_text_row(d0 = gy, d1 = is_ini), a3 = loc_base */
-oi_draw_text_row:
-    mov     d0, (4, sp)              /* gy */
-    cmp     0, d1
+    mov     (OI_PR_CANVAS, a2), a2
+    mov     a2, a0
+    mov     sp, a1
+    add     16, a1
+    .byte   0xdd                     /* call E140_OSD_RECT_ORIGIN, [], 4 (a linker may drop the empty frame) */
+3:  .long   E140_OSD_RECT_ORIGIN - 3b + 1
+    .byte   0x00, 0x04
+    mov     sp, a0
+    add     16, a0
+    mov     a0, d0
+    add     8, d0                    /* visible part -> (24..31, sp) */
+    mov     a2, a1
+    add     24, a1
+    call    E140_OSD_RECT_CLIP, [d2, d3, a2, a3], 32
+    exth    d0
+    cmp     0, d0
+    beq     .Loir_done
+
+    mov     (32, sp), d3
+    mov     (680, a2), a0
+    cmp     0, a0
+    beq     4f
+    mov     (8, a0), a0
+    cmp     0, a0
+    beq     4f
+    movbu   (d3, a0), d3
+4:
+    cmp     0, d3
+    beq     .Loir_done
+    mov     d3, (12, sp)
+    movhu   (24, sp), d0
+    exth    d0
+    movhu   (28, sp), d1
+    exth    d1
+    sub     d0, d1
+    inc     d1
+    mov     d1, (4, sp)              /* w */
+    movhu   (26, sp), d1
+    exth    d1
+    movhu   (30, sp), d2
+    exth    d2
+    sub     d1, d2
+    inc     d2
+    mov     d2, (8, sp)              /* h */
+    mov     a2, a0
+    mov     (72, a2), a1
+    mov     (92, a1), a3
+    calls   (a3)
+.Loir_done:
+    ret     [d2, d3, a2, a3], 52
+
+/* oi_draw_text(d0 = is_ini), a2 = params, a3 = loc_base: one rectangle per glyph row run.
+   sp: 4 scale, 8 colour, 12 glyph ptr, 16 chars left, 20 char x, 24 top y, 28 glyph rows,
+       32 y, 36 x, 40 rows left */
+oi_draw_text:
+    cmp     0, d0
     bne     1f
     mov     1, d0
-    mov     d0, (8, sp)              /* scale = 1 */
-    movbu   (2, a3), d0
-    mov     d0, (12, sp)             /* fgcol = tag_col */
-    movbu   (8, a3), d2              /* nchars = tag_n */
-    mov     a3, a2
-    add     10, a2                   /* glyphs = tag_glyphs */
+    mov     d0, (4, sp)
+    movbu   (2, a3), d0              /* tag_col */
+    mov     d0, (8, sp)
+    movbu   (6, a3), d0              /* tag_y */
+    mov     d0, (24, sp)
+    movbu   (8, a3), d2              /* tag_n */
+    mov     a3, a0
+    add     10, a0                   /* tag_glyphs */
     bra     2f
 1:
-    movbu   (5, a3), d0
-    mov     d0, (8, sp)              /* scale = ini_scale */
-    movbu   (3, a3), d0
-    mov     d0, (12, sp)             /* fgcol = ini_col */
-    movbu   (9, a3), d2              /* nchars = ini_n */
-    mov     a3, a2
-    add     14, a2                   /* glyphs = ini_glyphs */
+    movbu   (5, a3), d0              /* ini_scale */
+    mov     d0, (4, sp)
+    movbu   (3, a3), d0              /* ini_col */
+    mov     d0, (8, sp)
+    movbu   (7, a3), d0              /* ini_y */
+    mov     d0, (24, sp)
+    movbu   (9, a3), d2              /* ini_n */
+    mov     a3, a0
+    add     14, a0                   /* ini_glyphs */
 2:
-    mov     a2, (16, sp)             /* glyph ptr */
-    movbu   d2, (17, a3)             /* nchars */
+    mov     a0, (12, sp)
+    mov     d2, (16, sp)
     cmp     0, d2
-    beq     .Lodtr_done
+    beq     .Lodt_done
 
-    /* Compute 1x pixel width -> multiply by scale (1, 2, or 3) */
-    clr     d0
-    clr     d3
-.Lodtr_w_lp:
-    movbu   (d3, a2), d1
+    /* width = (sum of glyph widths + gaps) * scale, centred */
+    mov     d2, d0
+    add     -1, d0
+.Lodt_w_lp:
+    movbu   (a0), d1
+    inc     a0
     cmp     10, d1
     beq     3f
-    add     5, d0
-    bra     4f
+    add     3, d0
 3:
     add     2, d0
-4:
-    inc     d3
-    cmp     d2, d3
-    blt     .Lodtr_w_lp
-    add     d2, d0
-    add     -1, d0                   /* 1x width */
-    mov     (8, sp), d1              /* scale */
-    cmp     1, d1
-    beq     5f
-    cmp     2, d1
-    bne     6f
-    add     d0, d0
-    bra     5f
-6:
-    mov     d0, d1
-    add     d0, d0
-    add     d1, d0                   /* width * 3 */
-5:
+    add     -1, d2
+    cmp     0, d2
+    bne     .Lodt_w_lp
+    mov     (4, sp), d1
+    mul     d1, d0
     movbu   (16, a3), d1             /* w */
     sub     d0, d1
-    lsr     1, d1                    /* cx = (w - width) / 2 */
-    movbu   d1, (18, a3)
+    lsr     1, d1
+    mov     d1, (20, sp)
 
-    mov     a3, a2
-    add     OI_ROW_REL, a2 /* a2 = row_buf */
-    clr     d3                       /* cidx = 0..nchars-1 */
-.Lodtr_char:
-    mov     (16, sp), a0
-    movbu   (d3, a0), d0             /* glyph index */
-    mov     16, a1                   /* bit mask = 0x10 for gw=5 */
-    cmp     10, d0
-    bne     7f
-    mov     2, a1                    /* bit mask = 0x02 for '.' */
-7:
+.Lodt_char:
+    mov     (12, sp), a0
+    movbu   (a0), d0
+    inc     a0
+    mov     a0, (12, sp)
     mov     d0, d1
     asl     3, d1
     sub     d0, d1                   /* glyph * 7 */
     mov     oi_font5x7, a0
     add     d1, a0
-    mov     (4, sp), d0              /* gy */
-    movbu   (d0, a0), d2             /* d2 = glyph row bitmask */
-    movbu   (18, a3), d1             /* d1 = cx */
-
-.Lodtr_mask_lp:
-    cmp     0, a1
-    beq     .Lodtr_next_ch
-    mov     a1, d0
+    mov     a0, (28, sp)
+    mov     (24, sp), d1
+    mov     d1, (32, sp)
+    mov     7, d1
+    mov     d1, (40, sp)
+.Lodt_row:
+    mov     (28, sp), a0
+    movbu   (a0), d2                 /* row bits */
+    inc     a0
+    mov     a0, (28, sp)
+    mov     (12, sp), a0
+    movbu   (-1, a0), d0
+    mov     16, d3                   /* first column, 5 wide */
+    cmp     10, d0
+    bne     4f
+    mov     2, d3                    /* '.' is 2 wide */
+4:
+    mov     (20, sp), d1             /* x */
+.Lodt_col:
+    cmp     0, d3
+    beq     .Lodt_next_row
+    mov     d3, d0
     and     d2, d0
-    cmp     0, d0
-    beq     .Lodtr_skip_px
-
-    mov     (8, sp), a0              /* scale */
-    mov     (12, sp), d0             /* fgcol */
-.Lodtr_px:
-    movbu   d0, (d1, a2)
-    inc     d1
-    add     -1, a0
-    cmp     0, a0
-    bne     .Lodtr_px
-    bra     .Lodtr_adv_mask
-
-.Lodtr_skip_px:
-    mov     (8, sp), d0
+    beq     .Lodt_skip
+    movhu   d1, (OI_RC_X0, a3)
+.Lodt_run:
+    mov     (4, sp), d0
     add     d0, d1
-
-.Lodtr_adv_mask:
-    mov     a1, d0
-    lsr     1, d0
-    mov     d0, a1
-    bra     .Lodtr_mask_lp
-
-.Lodtr_next_ch:
+    lsr     1, d3
+    mov     d3, d0
+    and     d2, d0
+    bne     .Lodt_run
+    mov     d1, (36, sp)
+    add     -1, d1
+    movhu   d1, (OI_RC_X1, a3)
+    mov     (32, sp), d1
+    movhu   d1, (OI_RC_Y0, a3)
+    mov     (4, sp), d0
+    add     d0, d1
+    add     -1, d1
+    movhu   d1, (OI_RC_Y1, a3)
     mov     (8, sp), d0
-    add     d0, d1                   /* inter-char gap = scale */
-    movbu   d1, (18, a3)
-    inc     d3
-    movbu   (17, a3), d0             /* nchars */
-    cmp     d0, d3
-    blt     .Lodtr_char
-
-.Lodtr_done:
-    ret     [d2, d3, a2, a3], 36
-
-/* oi_rle_encode_row(a0=row_buf, a1=dst_ptr, d0=w, d1=rem_bytes) -> d0=written (0 on overflow) */
-oi_rle_encode_row:
-    mov     a1, (4, sp)              /* dst_start */
-    mov     d0, a2                   /* w */
-    mov     d1, a3                   /* rem_bytes */
-    clr     d2                       /* x = 0 */
-.Loer_x:
-    cmp     a2, d2
-    bge     .Loer_end
-    movbu   (d2, a0), d0             /* val */
-    mov     1, d3                    /* cnt = 1 */
-    inc     d2
-.Loer_run:
-    cmp     a2, d2
-    bge     .Loer_emit
-    movbu   (d2, a0), d1
-    cmp     d0, d1
-    bne     .Loer_emit
-    inc     d3
-    inc     d2
-    bra     .Loer_run
-.Loer_emit:
-    cmp     3, a3
-    blt     .Loer_ovf                /* need 2 B run + 1 B terminator */
-    mov     0x80, d1
-    or      d3, d1
-    movbu   d1, (0, a1)
-    movbu   d0, (1, a1)
-    add     2, a1
-    add     -2, a3
-    bra     .Loer_x
-.Loer_end:
-    cmp     1, a3
-    blt     .Loer_ovf
-    clr     d0
-    movbu   d0, (0, a1)
-    inc     a1
-    mov     (4, sp), d1
-    mov     a1, d0
-    sub     d1, d0
-    ret     [d2, d3, a2, a3], 24
-.Loer_ovf:
-    clr     d0
-    ret     [d2, d3, a2, a3], 24
+    call    oi_rect, [d2, d3, a2, a3], 52
+    mov     (36, sp), d1
+    bra     .Lodt_col
+.Lodt_skip:
+    mov     (4, sp), d0
+    add     d0, d1
+    lsr     1, d3
+    bra     .Lodt_col
+.Lodt_next_row:
+    mov     (4, sp), d0
+    mov     (32, sp), d2
+    add     d0, d2
+    mov     d2, (32, sp)
+    mov     (40, sp), d2
+    add     -1, d2
+    mov     d2, (40, sp)
+    cmp     0, d2
+    bne     .Lodt_row
+    add     d0, d1                   /* gap = scale */
+    mov     d1, (20, sp)
+    mov     (16, sp), d2
+    add     -1, d2
+    mov     d2, (16, sp)
+    cmp     0, d2
+    bne     .Lodt_char
+.Lodt_done:
+    ret     [d2, d3, a2, a3], 60
 
 .if ENABLE_CC_NAME
 /* 0x0913 (Main Menu Picture Mode list): "@A042@Color: " (26 B) + up to 15 chars

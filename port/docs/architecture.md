@@ -39,7 +39,7 @@ Unlike the PEN E-P7 (`E142`) and OM-3 (`E147`), the OM-D E-M10 Mark IV (`E140`) 
 
 To avoid fragmenting the Caduceus ecosystem:
 - **On-SD Look Bundle (`C:\EM10MOD\LOOKS.BIN`):** Uses the canonical upstream `EP7B` v3/v4 binary container specified in `refs/caduceus-ep7/docs/LOOK_FORMAT_V4.md` (header magic, version, count, per-look 12-sector HSL Hue/Sat/Light tables, 256-entry `u16` luminance tone curve / ends, optional 3×3 CCM / monochrome tint / WB shift, and trailer CRC/bounds checks).
-- **Control Panel Integration (`refs/caduceus-ep7/webapp`):** Instead of forking the web panel, E-M10 Mark IV (`em10iv` / `E140`) will be modeled as a camera profile + export target in upstream `webapp/src/cameras.ts` (`CONTROL_PANEL.md`), keeping `pk1_` look share codes 100% portable between E-P7, E-M1 II, OM-3, OM-5, and E-M10 IV. Unsupported body-specific fields (e.g., E-P7 Color/Mono front switch profile IDs vs. E-M10 IV Color Creator Hue index mapping) live strictly in the export target translation layer.
+- **Control Panel Integration (`refs/caduceus-ep7/webapp`):** Instead of forking the web panel, E-M10 Mark IV (`em10iv` / `E140`) is a camera profile + export target in upstream `webapp/src/cameras.ts` (ep7#96, E140 mono export ep7#111, both merged 2026-12) (`CONTROL_PANEL.md`), keeping `pk1_` look share codes 100% portable between E-P7, E-M1 II, OM-3, OM-5, and E-M10 IV. Unsupported body-specific fields (e.g., E-P7 Color/Mono front switch profile IDs vs. E-M10 IV Color Creator Hue index mapping) live strictly in the export target translation layer.
 
 ---
 

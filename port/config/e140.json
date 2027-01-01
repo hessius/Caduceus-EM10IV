@@ -287,6 +287,16 @@
       "only_with": "feature_lens_info",
       "extra_sites": [{"site": "0x61145024", "length": 36}, {"site": "0x61162664", "length": 36}, {"site": "0x6112f434", "length": 24}, {"site": "0x6112f53c", "length": 24}]
     },
+    "myset_keep_btn_sites": {
+      "note": "#46 feature_myset_keep_btn: MySet sid lists for slots 1..4 (1198 x u16) and 5..8 (1197 x u16), button function entries only",
+      "only_with": "feature_myset_keep_btn",
+      "extra_sites": [{"site": "0x604af55e", "length": 16}, {"site": "0x604af626", "length": 2}, {"site": "0x604af87a", "length": 6}, {"site": "0x604afc84", "length": 4}, {"site": "0x604afc8a", "length": 2}, {"site": "0x604afc8e", "length": 2}, {"site": "0x604afebc", "length": 16}, {"site": "0x604aff86", "length": 2}, {"site": "0x604b01dc", "length": 6}, {"site": "0x604b05e0", "length": 4}, {"site": "0x604b05e6", "length": 2}, {"site": "0x604b05ea", "length": 2}]
+    },
+    "myset_menu_sites": {
+      "note": "#46 feature_myset_menu: Shooting Menu 1 Reset row -> page (14,2), C1..C4 lists / transitions / rows, confirm handler table + limit (port/docs/v0.5.2_myset_menu.md)",
+      "only_with": "feature_myset_menu",
+      "extra_sites": [{"site": "0x6112e900", "length": 8}, {"site": "0x6112e990", "length": 8}, {"site": "0x6115ed0e", "length": 2}, {"site": "0x61136baa", "length": 12}, {"site": "0x611372b4", "length": 12}, {"site": "0x61137260", "length": 12}, {"site": "0x6112cbfc", "length": 288}, {"site": "0x61132544", "length": 16}, {"site": "0x61132568", "length": 16}, {"site": "0x611a480c", "length": 8}, {"site": "0x6119fac8", "length": 4}, {"site": "0x611b14a4", "length": 8}, {"site": "0x611ac700", "length": 4}, {"site": "0x60dd96fa", "length": 4}, {"site": "0x60dd97e3", "length": 2}, {"site": "0x60dd9705", "length": 79}, {"site": "0x60dd978b", "length": 1}]
+    },
     "nf_look_sites": {
       "note": "#146 feature_nf_look + feature_art_ux: sid 879 -> 0xF5F1 idx 12 (0x604d95d0), validator record 546 -> [0..4] (0x604d1980), group-8 state 0x18d -> popup on sid 879 / label 0x78 (0x6117dfb4), capture Noise Filter getter 0x602b7141",
       "only_with": "feature_nf_look",
@@ -297,10 +307,186 @@
       "only_with": "feature_peaking_page",
       "extra_sites": [{"site": "0x6112f8d8", "length": 8}, {"site": "0x6112fa70", "length": 8}]
     },
+    "btn_fn_sites": {
+      "note": "#159/#158 feature_btn_fn: ca_dispatch vtable slot, Button Function row list record, value lists of sids 572/573, row titles (2 trees each), picker titles; test2: picker pages 13/14 names/help (count + pointer), row label tables of 572/573, sid 789 row label pointers (2 trees); Fn/REC/tele-con actions: value lists of sids 47/49/48, picker pages 10/11/2 names/help (count + pointer), row label tables of 47/49/48 (2 trees)",
+      "only_with": "feature_btn_fn",
+      "extra_sites": [{"site": "0x60cc529c", "length": 10}, {"site": "0x60f57978", "length": 4}, {"site": "0x6113745c", "length": 8}, {"site": "0x604cff90", "length": 10}, {"site": "0x604cff7c", "length": 10}, {"site": "0x611a147a", "length": 2}, {"site": "0x611ae0b2", "length": 2}, {"site": "0x611a149e", "length": 2}, {"site": "0x611ae0d6", "length": 2}, {"site": "0x611b852e", "length": 2}, {"site": "0x611b8536", "length": 2}, {"site": "0x611b8bb2", "length": 2}, {"site": "0x611b8bb6", "length": 2}, {"site": "0x611b8bbc", "length": 4}, {"site": "0x611b8bc4", "length": 4}, {"site": "0x611b8bce", "length": 2}, {"site": "0x611b8bd2", "length": 2}, {"site": "0x611b8bd8", "length": 4}, {"site": "0x611b8be0", "length": 4}, {"site": "0x611a1480", "length": 8}, {"site": "0x611ae0b8", "length": 8}, {"site": "0x611a14a4", "length": 8}, {"site": "0x611ae0dc", "length": 8}, {"site": "0x611a09c8", "length": 4}, {"site": "0x611ad600", "length": 4}, {"site": "0x604cff2c", "length": 10}, {"site": "0x604cff40", "length": 10}, {"site": "0x604cff54", "length": 10}, {"site": "0x611b8b5e", "length": 2}, {"site": "0x611b8b62", "length": 2}, {"site": "0x611b8b68", "length": 4}, {"site": "0x611b8b70", "length": 4}, {"site": "0x611b8b7a", "length": 2}, {"site": "0x611b8b7e", "length": 2}, {"site": "0x611b8b84", "length": 4}, {"site": "0x611b8b8c", "length": 4}, {"site": "0x611b8b42", "length": 2}, {"site": "0x611b8b46", "length": 2}, {"site": "0x611b8b4c", "length": 4}, {"site": "0x611b8b54", "length": 4}, {"site": "0x611a13f0", "length": 8}, {"site": "0x611ae028", "length": 8}, {"site": "0x611a1414", "length": 8}, {"site": "0x611ae04c", "length": 8}, {"site": "0x611a1438", "length": 8}, {"site": "0x611ae070", "length": 8}]
+    },
+    "scp_button_sites": {
+      "note": "feature_btn_fn with feature_scp_button, Toggle SCP on L-Fn and the arrows: function table value and jump table slot of action 22 (LIVE_GUIDE, in no list on this body), its check list (pointer + count); picker pages 5/4/3 and page rows (2 trees) of settings 56, 51, 53 -> our tables",
+      "only_with": "feature_scp_button",
+      "extra_sites": [{"site": "0x60f25b08", "length": 4}, {"site": "0x60f34f24", "length": 4}, {"site": "0x60f2c570", "length": 8}, {"site": "0x611b8c5a", "length": 2}, {"site": "0x611b8c5e", "length": 2}, {"site": "0x611b8c64", "length": 4}, {"site": "0x611b8c6c", "length": 4}, {"site": "0x611a160c", "length": 8}, {"site": "0x611ae244", "length": 8}, {"site": "0x611b8c06", "length": 2}, {"site": "0x611b8c0a", "length": 2}, {"site": "0x611b8c10", "length": 4}, {"site": "0x611b8c18", "length": 4}, {"site": "0x611a14ec", "length": 8}, {"site": "0x611ae124", "length": 8}, {"site": "0x611b8bea", "length": 2}, {"site": "0x611b8bee", "length": 2}, {"site": "0x611b8bf4", "length": 4}, {"site": "0x611b8bfc", "length": 4}, {"site": "0x611a14c8", "length": 8}, {"site": "0x611ae100", "length": 8}]
+    },
+    "trace_sites": {
+      "note": "feature_trace (Phase 2): ca_dispatch vtable slot when built without feature_btn_fn",
+      "only_with": "feature_trace",
+      "extra_sites": [{"site": "0x60f57978", "length": 4}]
+    },
+    "ir_toggle_sites": {
+      "note": "#158 feature_ir_swap toggle build (with feature_btn_fn + feature_art_ux): sid 880 -> 0xF5F1 idx 13 (0x604d95d4), validator record 541 -> [0,1] (0x604d191c)",
+      "only_with": "feature_ir_swap",
+      "extra_sites": [{"site": "0x604d95d4", "length": 4}, {"site": "0x604d191c", "length": 10}]
+    },
+    "del_yes_site": {
+      "note": "#155 feature_del_yes: beq -> bra in the wizard default-cursor helper (1 changed byte)",
+      "only_with": "feature_del_yes",
+      "extra_sites": [{"site": "0x60ec5743", "length": 2}]
+    },
+    "ae_bkt_sites": {
+      "note": "#43 feature_ae_bkt: rel32 of 19 prop_getter calls (type/frames/step/EV step) + Custom Menu C2 row and Bracketing page menu data",
+      "only_with": "feature_ae_bkt",
+      "extra_sites": [{"site": "0x6042e36f", "length": 4}, {"site": "0x60432b21", "length": 4}, {"site": "0x60432faa", "length": 4}, {"site": "0x604339d8", "length": 4}, {"site": "0x60433fa1", "length": 4}, {"site": "0x60434e35", "length": 4}, {"site": "0x604363b2", "length": 4}, {"site": "0x60432b40", "length": 4}, {"site": "0x60432fcf", "length": 4}, {"site": "0x6043393b", "length": 4}, {"site": "0x604339f9", "length": 4}, {"site": "0x60433fca", "length": 4}, {"site": "0x604340f5", "length": 4}, {"site": "0x6043300a", "length": 4}, {"site": "0x6043412c", "length": 4}, {"site": "0x60432f2e", "length": 4}, {"site": "0x604340a9", "length": 4}, {"site": "0x602b8254", "length": 4}, {"site": "0x602b82cb", "length": 4}, {"site": "0x61137a08", "length": 8}, {"site": "0x61132000", "length": 4}, {"site": "0x611462b4", "length": 4}, {"site": "0x6112f83c", "length": 24}, {"site": "0x61145318", "length": 36}, {"site": "0x61162958", "length": 36}, {"site": "0x611373f4", "length": 4}]
+    },
+    "iso_floor_sites": {
+      "note": "#42 feature_iso_floor: sid 172 (ISO-Auto Default) validator record value ptr, display ptr, size",
+      "only_with": "feature_iso_floor",
+      "extra_sites": [{"site": "0x604d0710", "length": 4}, {"site": "0x604d0714", "length": 4}, {"site": "0x604d0718", "length": 2}]
+    },
+    "tl_looks_sites": {
+      "note": "#161 feature_tl_looks: 8 x 1 byte in the sid 111 rule map 0x60448304 (ART look values survive sid 1438 = 4)",
+      "only_with": "feature_tl_looks",
+      "extra_sites": [{"site": "0x6044832e", "length": 1}, {"site": "0x60448332", "length": 1}, {"site": "0x60448336", "length": 1}, {"site": "0x6044833a", "length": 1}, {"site": "0x6044833e", "length": 1}, {"site": "0x60448342", "length": 1}, {"site": "0x6044834a", "length": 1}, {"site": "0x6044834e", "length": 1}]
+    },
+    "art_types_sites": {
+      "note": "feature_art_types: every ART type is listed: movie uses the 40-row Picture Mode table; the per-type switches are ignored in it, in the ART dial list and in the ART dial position; the second strip (sid 3544) lists every type instead of one per filter; the ART quick menu (sid 280) gets its own per-type list, icons and handler",
+      "only_with": "feature_art_types",
+      "extra_sites": [{"site": "0x60dde191", "length": 4}, {"site": "0x6114d448", "length": 8}, {"site": "0x6114d5a4", "length": 8}, {"site": "0x6114d5b0", "length": 8}, {"site": "0x60dde197", "length": 2}, {"site": "0x60dde3b9", "length": 4}, {"site": "0x60ddf97b", "length": 936}, {"site": "0x60ddfd68", "length": 7}, {"site": "0x60ddfe5f", "length": 55}, {"site": "0x60ddfec0", "length": 15}, {"site": "0x61137ee0", "length": 4}, {"site": "0x61137ef0", "length": 4}, {"site": "0x61137f00", "length": 4}, {"site": "0x61137f10", "length": 4}, {"site": "0x61137f20", "length": 4}, {"site": "0x61137f30", "length": 4}, {"site": "0x61137f40", "length": 4}, {"site": "0x61137f50", "length": 4}, {"site": "0x61137f60", "length": 4}, {"site": "0x61137f70", "length": 4}, {"site": "0x61137f80", "length": 4}, {"site": "0x61137f90", "length": 4}, {"site": "0x61137fa0", "length": 4}, {"site": "0x61137fb0", "length": 4}, {"site": "0x61137fc0", "length": 4}, {"site": "0x61137fd0", "length": 4}, {"site": "0x61137fe0", "length": 4}, {"site": "0x61137ff0", "length": 4}, {"site": "0x61138000", "length": 4}, {"site": "0x61138010", "length": 4}, {"site": "0x61138020", "length": 4}, {"site": "0x61138030", "length": 4}, {"site": "0x61138040", "length": 4}, {"site": "0x61138050", "length": 4}, {"site": "0x61138060", "length": 4}, {"site": "0x61138070", "length": 4}, {"site": "0x61138080", "length": 4}, {"site": "0x61138090", "length": 4}, {"site": "0x611380a0", "length": 4}, {"site": "0x611380b0", "length": 4}, {"site": "0x611380c0", "length": 4}, {"site": "0x611383f4", "length": 8}, {"site": "0x61138c50", "length": 4}, {"site": "0x61138c64", "length": 4}, {"site": "0x61138c78", "length": 4}, {"site": "0x61138c8c", "length": 4}, {"site": "0x61138ca0", "length": 4}, {"site": "0x61138cb4", "length": 4}, {"site": "0x61138cc8", "length": 4}, {"site": "0x61138cdc", "length": 4}, {"site": "0x61138cf0", "length": 4}, {"site": "0x61138d04", "length": 4}, {"site": "0x61138d18", "length": 4}, {"site": "0x61138d2c", "length": 4}, {"site": "0x61138d40", "length": 4}, {"site": "0x61138d54", "length": 4}, {"site": "0x61138d68", "length": 4}, {"site": "0x61138d7c", "length": 4}, {"site": "0x61138d90", "length": 4}, {"site": "0x61138da4", "length": 4}, {"site": "0x61138db8", "length": 4}, {"site": "0x61138dcc", "length": 4}, {"site": "0x61138de0", "length": 4}, {"site": "0x61138df4", "length": 4}, {"site": "0x61138e08", "length": 4}, {"site": "0x61138e1c", "length": 4}, {"site": "0x61138e30", "length": 4}, {"site": "0x61138e44", "length": 4}, {"site": "0x61138e58", "length": 4}, {"site": "0x61138e6c", "length": 4}, {"site": "0x61138e80", "length": 4}, {"site": "0x61138e94", "length": 4}, {"site": "0x61138ea8", "length": 4}, {"site": "0x61139698", "length": 4}, {"site": "0x611396ac", "length": 4}, {"site": "0x611396c0", "length": 4}, {"site": "0x611396d4", "length": 4}, {"site": "0x611396e8", "length": 4}, {"site": "0x611396fc", "length": 4}, {"site": "0x61139710", "length": 4}, {"site": "0x61139724", "length": 4}, {"site": "0x61139738", "length": 4}, {"site": "0x6113974c", "length": 4}, {"site": "0x61139760", "length": 4}, {"site": "0x61139774", "length": 4}, {"site": "0x61139788", "length": 4}, {"site": "0x6113979c", "length": 4}, {"site": "0x611397b0", "length": 4}, {"site": "0x611397c4", "length": 4}, {"site": "0x611397d8", "length": 4}, {"site": "0x611397ec", "length": 4}, {"site": "0x61139800", "length": 4}, {"site": "0x61139814", "length": 4}, {"site": "0x61139828", "length": 4}, {"site": "0x6113983c", "length": 4}, {"site": "0x61139850", "length": 4}, {"site": "0x61139864", "length": 4}, {"site": "0x61139878", "length": 4}, {"site": "0x6113988c", "length": 4}, {"site": "0x611398a0", "length": 4}, {"site": "0x611398b4", "length": 4}, {"site": "0x611398c8", "length": 4}, {"site": "0x611398dc", "length": 4}, {"site": "0x611398f0", "length": 4}, {"site": "0x6114e0f6", "length": 2}, {"site": "0x6114e102", "length": 2}, {"site": "0x6114e11a", "length": 2}, {"site": "0x6114e126", "length": 2}, {"site": "0x6114e13e", "length": 2}, {"site": "0x6114e14a", "length": 2}, {"site": "0x6114e156", "length": 2}, {"site": "0x6114e162", "length": 2}, {"site": "0x6114e16e", "length": 2}, {"site": "0x6114e17a", "length": 2}, {"site": "0x6114e186", "length": 2}, {"site": "0x6114e192", "length": 2}, {"site": "0x6114e19e", "length": 2}, {"site": "0x6114e1b6", "length": 2}, {"site": "0x6114e1c2", "length": 2}, {"site": "0x6114e1ce", "length": 2}, {"site": "0x6114e1da", "length": 2}, {"site": "0x6114e1e6", "length": 2}, {"site": "0x6114e1f2", "length": 2}, {"site": "0x6114e1fe", "length": 2}, {"site": "0x6114e20a", "length": 2}, {"site": "0x6114e216", "length": 2}, {"site": "0x6114e222", "length": 2}, {"site": "0x6114e22e", "length": 2}, {"site": "0x6114e23a", "length": 2}, {"site": "0x6114e83a", "length": 2}, {"site": "0x6114e846", "length": 2}, {"site": "0x6114e85e", "length": 2}, {"site": "0x6114e86a", "length": 2}, {"site": "0x6114e882", "length": 2}, {"site": "0x6114e88e", "length": 2}, {"site": "0x6114e89a", "length": 2}, {"site": "0x6114e8a6", "length": 2}, {"site": "0x6114e8b2", "length": 2}, {"site": "0x6114e8be", "length": 2}, {"site": "0x6114e8ca", "length": 2}, {"site": "0x6114e8d6", "length": 2}, {"site": "0x6114e8e2", "length": 2}, {"site": "0x6114e8fa", "length": 2}, {"site": "0x6114e906", "length": 2}, {"site": "0x6114e912", "length": 2}, {"site": "0x6114e91e", "length": 2}, {"site": "0x6114e92a", "length": 2}, {"site": "0x6114e936", "length": 2}, {"site": "0x6114e942", "length": 2}, {"site": "0x6114e94e", "length": 2}, {"site": "0x6114e95a", "length": 2}, {"site": "0x6114e966", "length": 2}, {"site": "0x6114e972", "length": 2}, {"site": "0x6114e97e", "length": 2}, {"site": "0x6114e98a", "length": 2}, {"site": "0x6114e996", "length": 2}, {"site": "0x6114fd14", "length": 12}, {"site": "0x6114fd34", "length": 8}]
+    },
+    "boot_look": {
+      "note": "--boot-look (port/docs/v0.5.2_10a_boot_look.md): the call after wait(9) in USRSTART5 -> boot_post",
+      "only_with": "feature_boot_look",
+      "site": "0x60191a1e",
+      "resume": "0x60191a25",
+      "length": 7,
+      "stock_hex": "dd97dcf8ff0004"
+    },
+    "movie_s2_sites": {
+      "note": "#156 feature_movie_s2: three key_1st = 0 stores (half-press AF) and the ctrlRelease msg+48 hook (ReleaseMovie probe)",
+      "only_with": "feature_movie_s2",
+      "extra_sites": [{"site": "0x60cce40a", "length": 2}, {"site": "0x60ccea25", "length": 2}, {"site": "0x60ccec1b", "length": 2}, {"site": "0x60789797", "length": 5}]
+    },
+    "movie_s2_af_sites": {
+      "note": "feature_movie_s2_af: jmp in entryMOV_READY (sendStartFocus) and exitMOV_READY (sendEndFocus)",
+      "only_with": "feature_movie_s2_af",
+      "extra_sites": [{"site": "0x6092a182", "length": 8}, {"site": "0x6092d117", "length": 5}]
+    },
+    "movie_s2_tolerant_sites": {
+      "note": "feature_movie_s2_tolerant: MOV_READY table row for event 824, two S1-off checks, two focus refusals, entryMOV_READY",
+      "only_with": "feature_movie_s2_tolerant",
+      "extra_sites": [{"site": "0x60b1e258", "length": 8}, {"site": "0x6093e583", "length": 7}, {"site": "0x6093e626", "length": 7}, {"site": "0x60946c13", "length": 2}, {"site": "0x60946d4a", "length": 2}, {"site": "0x6092a150", "length": 7}]
+    },
+    "movie_s2_focus_sites": {
+      "note": "feature_movie_s2_focus: A5, one byte (half-press focus in Video)",
+      "only_with": "feature_movie_s2_focus",
+      "extra_sites": [{"site": "0x60946e90", "length": 2}]
+    },
+    "shutter_row_sites": {
+      "note": "sid 789 row of Button Function (feature_btn_fn with feature_movie_s2): record copy, transition 15, English string ids (art_ux)",
+      "only_with": "feature_movie_s2",
+      "extra_sites": [{"site": "0x611a15dc", "length": 36}, {"site": "0x611ae214", "length": 36}, {"site": "0x6112de18", "length": 4}, {"site": "0x6112de24", "length": 4}, {"site": "0x611bb63a", "length": 2}, {"site": "0x611bb65e", "length": 2}, {"site": "0x611bb66a", "length": 2}, {"site": "0x611bb6d6", "length": 2}, {"site": "0x611bb6e2", "length": 2}, {"site": "0x6119b67c", "length": 4}, {"site": "0x6119b68a", "length": 2}, {"site": "0x611a823c", "length": 4}, {"site": "0x611a824a", "length": 2}]
+    },
     "filename_chars": {
       "note": "#42 feature_filename_us: Edit Filename list padding byte + 8 validator counts (sids 147..154)",
       "only_with": "feature_filename_us",
       "extra_sites": [{"site": "0x604cdc1b", "length": 1}, {"site": "0x604d09e8", "length": 2}, {"site": "0x604d09fc", "length": 2}, {"site": "0x604d0a10", "length": 2}, {"site": "0x604d0a24", "length": 2}, {"site": "0x604d0a38", "length": 2}, {"site": "0x604d0a4c", "length": 2}, {"site": "0x604d0a60", "length": 2}, {"site": "0x604d0a74", "length": 2}]
+    },
+    "high_res": {
+      "note": "feature_high_res: record layer, take sequencer, frame manager, FILECLBK and JudgeSeqAtt hooks -> layer.s in the Sec 1 ext; three code pointers in tables; take proxy queues; quality settings of the UI; drive tables, rules and lists; Shooting Menu 1 (data)",
+      "only_with": "feature_high_res",
+      "extra_sites": [
+        {"site": "0x6011596a", "length": 6},
+        {"site": "0x602a74f4", "length": 14},
+        {"site": "0x602a7520", "length": 2},
+        {"site": "0x602a7f43", "length": 2},
+        {"site": "0x602aa5f9", "length": 6},
+        {"site": "0x602aaa85", "length": 10},
+        {"site": "0x602ac937", "length": 6},
+        {"site": "0x602b0113", "length": 6},
+        {"site": "0x602b01ba", "length": 8},
+        {"site": "0x602b2490", "length": 10},
+        {"site": "0x602b38a1", "length": 7},
+        {"site": "0x602b4015", "length": 6},
+        {"site": "0x602c2d9b", "length": 4},
+        {"site": "0x602c2da2", "length": 3},
+        {"site": "0x602c2e35", "length": 4},
+        {"site": "0x602c2e44", "length": 4},
+        {"site": "0x603ee40f", "length": 5},
+        {"site": "0x603f3698", "length": 7},
+        {"site": "0x603f8f8c", "length": 6},
+        {"site": "0x60439d04", "length": 4},
+        {"site": "0x604670a8", "length": 20},
+        {"site": "0x604675bc", "length": 20},
+        {"site": "0x604cef24", "length": 16},
+        {"site": "0x604d18b4", "length": 16},
+        {"site": "0x604d18dc", "length": 16},
+        {"site": "0x604d2c78", "length": 16},
+        {"site": "0x604d95c0", "length": 4},
+        {"site": "0x604d95c4", "length": 4},
+        {"site": "0x6062fa30", "length": 8},
+        {"site": "0x608222cc", "length": 4},
+        {"site": "0x608223a6", "length": 4},
+        {"site": "0x6092e1f1", "length": 7},
+        {"site": "0x6093b750", "length": 11},
+        {"site": "0x60abc97c", "length": 4},
+        {"site": "0x60ad1140", "length": 12},
+        {"site": "0x60ce0afb", "length": 3},
+        {"site": "0x60d9935d", "length": 4},
+        {"site": "0x60ddc84e", "length": 3},
+        {"site": "0x60dde9b0", "length": 6},
+        {"site": "0x60de1326", "length": 6},
+        {"site": "0x60de3540", "length": 3},
+        {"site": "0x60de4175", "length": 3},
+        {"site": "0x60df2bef", "length": 15},
+        {"site": "0x60e08f32", "length": 4},
+        {"site": "0x60e08f4d", "length": 1},
+        {"site": "0x60e6acfa", "length": 3},
+        {"site": "0x60e8195d", "length": 6},
+        {"site": "0x6108b1b8", "length": 12},
+        {"site": "0x611331fc", "length": 36},
+        {"site": "0x61133744", "length": 8},
+        {"site": "0x61133768", "length": 8},
+        {"site": "0x611376a8", "length": 8},
+        {"site": "0x611376b4", "length": 8},
+        {"site": "0x61137948", "length": 8},
+        {"site": "0x6113c6a0", "length": 4},
+        {"site": "0x6113c6dc", "length": 4},
+        {"site": "0x611489f4", "length": 8},
+        {"site": "0x611489fc", "length": 8},
+        {"site": "0x6114c328", "length": 8},
+        {"site": "0x6114c334", "length": 8},
+        {"site": "0x6114c424", "length": 8},
+        {"site": "0x6114c430", "length": 8},
+        {"site": "0x6115a8a4", "length": 8},
+        {"site": "0x6115a8b0", "length": 8},
+        {"site": "0x6115a9a0", "length": 8},
+        {"site": "0x6115a9ac", "length": 8},
+        {"site": "0x6115ed50", "length": 12},
+        {"site": "0x6115ed5c", "length": 8},
+        {"site": "0x6115efe4", "length": 12},
+        {"site": "0x6115eff0", "length": 8},
+        {"site": "0x6115fd9c", "length": 8},
+        {"site": "0x6115fda4", "length": 8},
+        {"site": "0x6116a914", "length": 4},
+        {"site": "0x6117df6c", "length": 24},
+        {"site": "0x611a4d7c", "length": 8},
+        {"site": "0x611a4d90", "length": 20},
+        {"site": "0x611b1a14", "length": 8},
+        {"site": "0x611b1a28", "length": 20},
+        {"site": "0x611bb2a8", "length": 4},
+        {"site": "0x611bb2e4", "length": 4},
+        {"site": "0x611bb320", "length": 4},
+        {"site": "0x611bb35c", "length": 4}
+      ]
+    },
+    "pro_capture": {
+      "note": "feature_pro_capture: drive descriptors, show tables and icon lists, silent-mode rule conditions (data); take-task command search -> pc_zl_cmd in the Sec 1 ext",
+      "only_with": "feature_pro_capture",
+      "extra_sites": [{"site": "0x60298a4d", "length": 8}, {"site": "0x604ceed8", "length": 12}, {"site": "0x604ceeec", "length": 12}, {"site": "0x6113a05c", "length": 12}, {"site": "0x6113a068", "length": 12}, {"site": "0x60251fd8", "length": 12}, {"site": "0x60251fe4", "length": 12}, {"site": "0x610792dc", "length": 12}, {"site": "0x61080220", "length": 12}, {"site": "0x61083f50", "length": 12}, {"site": "0x61084aa8", "length": 12}, {"site": "0x610d4e90", "length": 12}, {"site": "0x61049014", "length": 12}, {"site": "0x6044a5f4", "length": 8}, {"site": "0x60453b14", "length": 8}, {"site": "0x604544d4", "length": 8}, {"site": "0x60454578", "length": 8}, {"site": "0x60455340", "length": 8}]
+    },
+    "menu_a2": {
+      "note": "feature_menu_a2: Custom Menu page tables, icon strips, drive settings page (data), and the in-place edits of its two value drawers",
+      "only_with": "feature_menu_a2",
+      "extra_sites": [{"site": "0x60e08187", "length": 3}, {"site": "0x61137968", "length": 8}, {"site": "0x6112ee04", "length": 24}, {"site": "0x6112ef24", "length": 24}, {"site": "0x6113e96c", "length": 12}, {"site": "0x6115fed8", "length": 8}, {"site": "0x6115fe5a", "length": 2}, {"site": "0x61145fd2", "length": 2}, {"site": "0x611635b2", "length": 2}, {"site": "0x61134158", "length": 8}, {"site": "0x60e08b5f", "length": 4}, {"site": "0x60e08b73", "length": 1}, {"site": "0x60e08d34", "length": 4}, {"site": "0x60e08d7e", "length": 4}, {"site": "0x60e08d6d", "length": 1}, {"site": "0x60e08d93", "length": 1}, {"site": "0x60dee6c4", "length": 4}, {"site": "0x60dee8dd", "length": 4}, {"site": "0x60dee6f4", "length": 1}, {"site": "0x60dee8f4", "length": 1}, {"site": "0x60fc4ce0", "length": 4}, {"site": "0x60fc4da8", "length": 4}, {"site": "0x60fc5320", "length": 4}, {"site": "0x60fc53e8", "length": 4}, {"site": "0x60fc5960", "length": 4}, {"site": "0x60fc5a28", "length": 4}, {"site": "0x60ff9ba4", "length": 4}, {"site": "0x60ff9c6c", "length": 4}, {"site": "0x60ff9564", "length": 4}, {"site": "0x60ff962c", "length": 4}, {"site": "0x60ff8e5c", "length": 4}, {"site": "0x60ff8f24", "length": 4}, {"site": "0x61145fe0", "length": 16}, {"site": "0x611635c0", "length": 16}, {"site": "0x61137aa0", "length": 8}, {"site": "0x6113247c", "length": 36}, {"site": "0x61137218", "length": 10}, {"site": "0x61132458", "length": 36}, {"site": "0x6117f9dc", "length": 24}, {"site": "0x611a58e4", "length": 8}, {"site": "0x611b2584", "length": 8}, {"site": "0x60e7da2c", "length": 12}, {"site": "0x60e7dbbc", "length": 3}, {"site": "0x60e806ae", "length": 15}, {"site": "0x60e80965", "length": 2}, {"site": "0x6117d3b4", "length": 24}, {"site": "0x6117d3cc", "length": 24}, {"site": "0x611a47c0", "length": 24}, {"site": "0x6119f834", "length": 36}, {"site": "0x6119f87c", "length": 36}, {"site": "0x6119f8c4", "length": 36}, {"site": "0x6119f90c", "length": 36}, {"site": "0x6119f954", "length": 36}, {"site": "0x6119f9c0", "length": 36}, {"site": "0x611b1458", "length": 24}, {"site": "0x611ac46c", "length": 36}, {"site": "0x611ac4b4", "length": 36}, {"site": "0x611ac4fc", "length": 36}, {"site": "0x611ac544", "length": 36}, {"site": "0x611ac58c", "length": 36}, {"site": "0x611ac5f8", "length": 36}, {"site": "0x604d3f74", "length": 16}, {"site": "0x604d3f88", "length": 16}, {"site": "0x604d0ce8", "length": 16}, {"site": "0x604d0cfc", "length": 16}, {"site": "0x61137230", "length": 10}, {"site": "0x611324a0", "length": 36}, {"site": "0x611a4790", "length": 24}, {"site": "0x611b1428", "length": 24}, {"site": "0x611b267c", "length": 12}, {"site": "0x61137a40", "length": 8}, {"site": "0x61135ea0", "length": 16}, {"site": "0x61135eb0", "length": 16}, {"site": "0x61137a18", "length": 8}, {"site": "0x61133424", "length": 8}, {"site": "0x61146058", "length": 16}, {"site": "0x61163638", "length": 16}, {"site": "0x604cf0f0", "length": 18}, {"site": "0x604cf104", "length": 18}, {"site": "0x604cf118", "length": 18}, {"site": "0x604cf5a0", "length": 18}, {"site": "0x604cf5b4", "length": 18}, {"site": "0x604cfb04", "length": 18}, {"site": "0x61157e08", "length": 12}, {"site": "0x60ad1d40", "length": 12}, {"site": "0x6114b68e", "length": 2}, {"site": "0x6114b6d6", "length": 2}, {"site": "0x6114b772", "length": 2}, {"site": "0x6114b7ba", "length": 2}, {"site": "0x6115b63e", "length": 2}, {"site": "0x6115b686", "length": 2}, {"site": "0x6115b9fe", "length": 2}, {"site": "0x6115ba46", "length": 2}, {"site": "0x6104906c", "length": 8}, {"site": "0x6108b268", "length": 8}, {"site": "0x61077704", "length": 8}, {"site": "0x6107edd8", "length": 8}, {"site": "0x610d5150", "length": 8}, {"site": "0x60dd1d74", "length": 3}, {"site": "0x60df692a", "length": 3}, {"site": "0x60e35f4c", "length": 3}, {"site": "0x610456a8", "length": 4}, {"site": "0x61046a20", "length": 4}, {"site": "0x611527dc", "length": 4}, {"site": "0x6115582c", "length": 4}, {"site": "0x6116de70", "length": 4}, {"site": "0x6116dea0", "length": 4}, {"site": "0x6116ded0", "length": 4}, {"site": "0x6116df00", "length": 4}, {"site": "0x6114b68c", "length": 8}, {"site": "0x6114b6d4", "length": 8}, {"site": "0x6114b770", "length": 8}, {"site": "0x6114b7b8", "length": 8}, {"site": "0x6115b63c", "length": 8}, {"site": "0x6115b684", "length": 8}, {"site": "0x6115b9fc", "length": 8}, {"site": "0x6115ba44", "length": 8}]
     },
     "fw_viewer_body_2ver": {
       "site": "0x60d79642",
@@ -1425,7 +1611,8 @@
       ]
     },
     "sec1_end_imm": {
-      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved only by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md).",
+      "note": "section_end(1) case immediate (mov imm32,d0 at 0x600457aa): Section 1 loaded_end. Moved by feature_sec1_ext (to ext_end) and by the DIAGNOSTIC space probe (feature_space_probe, port/docs/space_sources.md); never past 0x6023f800.",
+      "ext_end": "0x60220800",
       "site": "0x600457ac",
       "length": 4,
       "stock_hex": "00082160"
@@ -1544,6 +1731,16 @@
       "sound": "0x60314c52",
       "user_sid_get": "0x602dae6e"
     },
+    "lv_bloom_rate": {
+      "note": "lv_bloom_jitter.md (feature_lv_bloom, code in feature_movie_rate): frame_skip_decide 0x60318674 after the stock change check 0x6031a666, `mov (16,sp),d0; mov d0,(0x62669390)`; mr_c sets (29,sp) when the live-view Bloom state changed. `last` = state byte in alignment padding of the stock statics (no reference in the image). emulator-only",
+      "site": "0x6031871a",
+      "length": 8,
+      "stock_hex": "5810fc8190936662",
+      "resume": "0x60318722",
+      "mode": "0x62669390",
+      "last": "0x62669395",
+      "only_with": "feature_lv_bloom"
+    },
     "crash_log_nmi": {
       "site": "0x60059aab",
       "resume": "0x60059ac5",
@@ -1560,6 +1757,24 @@
       "callee": "0x6005e96f",
       "only_with": "feature_exif_name",
       "note": "Still-capture EXIF look name (feature_exif_name, --exif-name): cap_exif_setup copyright getter -> ex_get (gated Sec 2 site -> Sec 6 ext reloc window)"
+    },
+    "play_name_a": {
+      "site": "0x602f3163",
+      "resume": "0x602f3168",
+      "length": 5,
+      "stock_hex": "cd5ceaf02c",
+      "callee": "0x602f1bbf",
+      "only_with": "feature_play_name",
+      "note": "Playback look name hook A (feature_play_name, --play-name): still-info filler 0x602f2d76 after its first call -> pn_a (gated Sec 2 site -> Sec 6 ext reloc window); v0.5.2_exif_recipe.md section 8"
+    },
+    "play_name_b": {
+      "site": "0x60d290ed",
+      "resume": "0x60d290f2",
+      "length": 5,
+      "stock_hex": "cda120e00c",
+      "callee": "0x60d2b18e",
+      "only_with": "feature_play_name",
+      "note": "Playback look name hook B (feature_play_name): detail-view GUI 0x60d289d0 picture-mode string id call -> pn_b (Sec 6 site, Sec 6 ext code, no gate)"
     },
     "panapring_init_clr": {
       "site": "0x601f3e68",
@@ -1633,6 +1848,190 @@
       "callee": "0x6005e96f",
       "only_with": "feature_panapring",
       "note": "feature_panapring: wrap AE prop_getter(0x80ca) in A/M/C(A/M) with Panasonic ring Av"
+    },
+    "lens_corr_live": {
+      "site": "0x601f8b21",
+      "resume": "0x601f8b26",
+      "length": 5,
+      "stock_hex": "c805cc9200",
+      "extra_sites": [
+        { "site": "0x60f34f3c", "length": 4 },
+        { "site": "0x6119d3b0", "length": 12 },
+        { "site": "0x611a9fe8", "length": 12 },
+        { "site": "0x611b86fc", "length": 12 },
+        { "site": "0x611b89cc", "length": 12 },
+        { "site": "0x604cd5c4", "length": 336 },
+        { "site": "0x604cff2c", "length": 12 },
+        { "site": "0x604cff40", "length": 12 },
+        { "site": "0x604cff54", "length": 12 },
+        { "site": "0x604cff68", "length": 12 },
+        { "site": "0x604cff7c", "length": 12 },
+        { "site": "0x604cff90", "length": 12 },
+        { "site": "0x604cffa4", "length": 12 },
+        { "site": "0x604cffb8", "length": 12 },
+        { "site": "0x604cffcc", "length": 12 },
+        { "site": "0x604cffe0", "length": 12 },
+        { "site": "0x604cfff4", "length": 12 },
+        { "site": "0x604d0008", "length": 12 }
+      ],
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: live view distortion data: no change while the switch is off; button action 28, menu and help rows of function 285; value lists of the button settings and their records"
+    },
+    "lens_corr_dist": {
+      "site": "0x603f802a",
+      "resume": "0x603f802f",
+      "length": 5,
+      "stock_hex": "f042f8e007",
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: photo and raw development: distortion off while the switch is off"
+    },
+    "lens_corr_ca": {
+      "site": "0x603f809b",
+      "resume": "0x603f80a0",
+      "length": 5,
+      "stock_hex": "f042f8e020",
+      "only_with": "feature_lens_corr",
+      "note": "feature_lens_corr: photo and raw development: colour fringe correction off while the switch is off"
+    },
+    "small_target_bitmap": {
+      "site": "0x60d0c4ff",
+      "length": 6,
+      "extra_sites": [
+        { "site": "0x604cf500", "length": 20 },
+        { "site": "0x606627a5", "length": 2 },
+        { "site": "0x606627a7", "length": 2 },
+        { "site": "0x60685cff", "length": 2 },
+        { "site": "0x60873709", "length": 2 },
+        { "site": "0x60873711", "length": 2 },
+        { "site": "0x60873717", "length": 2 },
+        { "site": "0x60873720", "length": 2 },
+        { "site": "0x60d4400e", "length": 7 },
+        { "site": "0x60dbe7f0", "length": 6 },
+        { "site": "0x60dbfa15", "length": 6 },
+        { "site": "0x60dbfd22", "length": 6 },
+        { "site": "0x610455cc", "length": 4 },
+        { "site": "0x61046adc", "length": 4 },
+        { "site": "0x611470b8", "length": 8 },
+        { "site": "0x611470d8", "length": 8 },
+        { "site": "0x611470f8", "length": 8 },
+        { "site": "0x61147118", "length": 8 },
+        { "site": "0x61147138", "length": 8 },
+        { "site": "0x61147158", "length": 8 },
+        { "site": "0x61147178", "length": 8 },
+        { "site": "0x61147198", "length": 8 },
+        { "site": "0x611471b8", "length": 8 },
+        { "site": "0x611471d8", "length": 8 },
+        { "site": "0x611471f8", "length": 8 },
+        { "site": "0x61147218", "length": 8 },
+        { "site": "0x61147238", "length": 8 },
+        { "site": "0x61147258", "length": 8 },
+        { "site": "0x61147278", "length": 8 },
+        { "site": "0x61147298", "length": 8 },
+        { "site": "0x611472b8", "length": 8 },
+        { "site": "0x611472d8", "length": 8 },
+        { "site": "0x611472f8", "length": 8 },
+        { "site": "0x61147318", "length": 8 },
+        { "site": "0x61147338", "length": 8 },
+        { "site": "0x61147358", "length": 8 },
+        { "site": "0x61147378", "length": 8 },
+        { "site": "0x61147398", "length": 8 },
+        { "site": "0x611473b8", "length": 8 },
+        { "site": "0x611473d8", "length": 8 },
+        { "site": "0x611473f8", "length": 8 },
+        { "site": "0x61147418", "length": 8 },
+        { "site": "0x61147438", "length": 8 },
+        { "site": "0x61147458", "length": 8 },
+        { "site": "0x61147478", "length": 8 },
+        { "site": "0x61147498", "length": 8 },
+        { "site": "0x611474b8", "length": 8 },
+        { "site": "0x611474d8", "length": 8 },
+        { "site": "0x611474f8", "length": 8 },
+        { "site": "0x611478c8", "length": 8 },
+        { "site": "0x61147910", "length": 8 },
+        { "site": "0x61152800", "length": 8 },
+        { "site": "0x61152910", "length": 8 },
+        { "site": "0x61155850", "length": 8 },
+        { "site": "0x61155960", "length": 8 },
+        { "site": "0x611708bc", "length": 8 },
+        { "site": "0x61170b54", "length": 8 }
+      ],
+      "only_with": "feature_small_target",
+      "note": "feature_small_target: picture ids of its icon and boxes; the three places that draw the box of one target; the value list of setting 163; the small AF windows and the drawn box; the rows of the screens' tables for value 4 (not used on E140), now for Small"
+    },
+    "screenshot_key_filter": {
+      "site": "0x602d70b4",
+      "resume": "0x602d70bb",
+      "length": 7,
+      "stock_hex": "dd5c4103008008",
+      "callee": "0x6030b210",
+      "extra_sites": [
+        { "site": "0x6119d44c", "length": 12 },
+        { "site": "0x611aa084", "length": 12 },
+        { "site": "0x611b8780", "length": 12 },
+        { "site": "0x611b8a50", "length": 12 },
+        { "site": "0x604cd5c4", "length": 336 },
+        { "site": "0x604cff2c", "length": 12 },
+        { "site": "0x604cff40", "length": 12 },
+        { "site": "0x604cff54", "length": 12 },
+        { "site": "0x604cff68", "length": 12 },
+        { "site": "0x604cff7c", "length": 12 },
+        { "site": "0x604cff90", "length": 12 },
+        { "site": "0x604cffa4", "length": 12 },
+        { "site": "0x604cffb8", "length": 12 },
+        { "site": "0x604cffcc", "length": 12 },
+        { "site": "0x604cffe0", "length": 12 },
+        { "site": "0x604cfff4", "length": 12 },
+        { "site": "0x604d0008", "length": 12 }
+      ],
+      "only_with": "feature_screenshot",
+      "note": "feature_screenshot: takes the key events of a Screenshot button out; menu and help rows of function 3265; value lists of the button settings and their records"
+    },
+    "usb_charge_log_sites": {
+      "extra_sites": [
+        { "site": "0x60061194", "length": 5 },
+        { "site": "0x600613fa", "length": 19 },
+        { "site": "0x60061426", "length": 31 }
+      ],
+      "only_with": "feature_usb_charge_log",
+      "note": "feature_usb_charge_log: Section 0 in-place READY-bit-8 gate in BCHK_MAIN 1-tick handler (0x60061194 bypasses 0x6006143d, 0x600613fa holds gate, 0x60061426 inlines cmd {1,0} and branches to gate)"
+    },
+    "usb_live_sites": {
+      "extra_sites": [
+        { "site": "0x6076f100", "length": 11 },
+        { "site": "0x6076f11a", "length": 9 },
+        { "site": "0x60cd55a4", "length": 5 },
+        { "site": "0x60cc9e20", "length": 6 }
+      ],
+      "only_with": "feature_usb_live",
+      "note": "feature_usb_live: Part A wall-adapter USB menu skip (Sec 5 OlyHfwDevPower connect/disconnect 0x6076f100/0x6076f11a, Sec 6 boot_service_work 0x60cd55a4, Sec 6 isUsbConnected d0==1 0x60cc9e20 -> Sec 1 ext)"
+    },
+    "usb_charge_on_sites": {
+      "extra_sites": [
+        { "site": "0x60061026", "length": 5 },
+        { "site": "0x60061119", "length": 5 },
+        { "site": "0x6006112a", "length": 5 },
+        { "site": "0x600611a0", "length": 5 },
+        { "site": "0x600613f2", "length": 27 },
+        { "site": "0x60cd5ffb", "length": 6 }
+      ],
+      "only_with": "feature_usb_charge_on",
+      "note": "feature_usb_charge_on: Part B on-charging controller (R6 Sec 0 stock-identical closed tick @ 0x600613f2..0x6006140d via 0x60061026 bypass + 0x60061119/0x6006112a frame=8, tick gate @ 0x60061426, msg 6/7 gate @ 0x60061434 called from 0x600611a0; Sec 6 power-off-with-cable @ 0x60cd5ffb -> Sec 1 ext; shares 0x60061194/0x60061426 via feature_usb_charge_log)"
+    },
+    "battery_pct_sites": {
+      "extra_sites": [
+        { "site": "0x6017430c", "length": 7 },
+        { "site": "0x60e96c7f", "length": 7 },
+        { "site": "0x60dc9e46", "length": 3 }
+      ],
+      "only_with": "feature_battery_pct",
+      "note": "feature_battery_pct: A2 sample tap (Sec 1 0x6017430c -> Sec 1 ext), B record supply (Sec 6 0x60e96c7f -> Sec 1 ext), C digit updater keeps its digits (Sec 6 0x60dc9e46, in place)"
+    },
+    "battery_pct_raw_sites": {
+      "extra_sites": [
+        { "site": "0x60e96df9", "length": 2 }
+      ],
+      "only_with": "feature_battery_pct_raw",
+      "note": "feature_battery_pct_raw: D print values above 100 (Sec 6 0x60e96df9, bne -> nop nop, in place)"
     }
   },
   "ui": {

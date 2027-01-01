@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 import struct
 
@@ -78,7 +79,8 @@ LABEL_BY_VALUE = 0x60DEAECA
 OSD_ICON_DRAW_SITE = 0x60D05896
 OSD_ICON_DRAW_EXPECT = "938683b500c905"   # mov a0,a3; mov d1,d2; mov d0,d3; cmp 0,a1; bne 0x60d058a0
 OSD_ICON_DRAW_RESUME = 0x60D058A0
-OSD_ICON_BLIT_INNER = 0x60D05939
+OSD_RECT_ORIGIN = 0x60D0C664      # (a0 = canvas, a1 = i16 rect[4]): move into the window
+OSD_RECT_CLIP = 0x60D0C5C1        # (a0 = rect, a1 = clip rect, d0 = out rect) -> 0 when nothing is visible
 ICON_TBL_PTR = 0x61FC0E58
 
 # LV Super Control Panel Picture Mode tile: tail of the ART tag record builder 0x60df9494
@@ -371,6 +373,31 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         sb_nrows = 5 + len(recs) // 16
         menu_blob += recs
 
+    # Button Function action labels (feature_btn_fn/labels.py): a dense u32 pointer array in id order, then the UTF-16LE
+    # strings. In the Section 1 extension (btn_fn requires it; copied first): the menu-data window has no room for them.
+    bf_ptrs_addr, bf_cnt, bf_first, bf_blob = 0, 0, 0, b""
+    if "feature_btn_fn" in selected:
+        spec = importlib.util.spec_from_file_location("bf_labels", Path(__file__).resolve().parent.parent / "feature_btn_fn" / "labels.py")
+        bf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bf)
+        bf_first, texts = bf.BF_XSTR_FIRST, bf.strings(bool(set(helpers.get("selected_modules", ())) & {"feature_boot_refresh", "feature_scp_toggle", "feature_selftest", "feature_myset_recall"}),
+                                               "feature_menu_a2" in helpers.get("selected_modules", ()))
+        bf_cnt = len(texts)
+        if SB_XSTR_FIRST + sb_xstr_cnt > bf_first or bf_first + bf_cnt > 0x7FF0:
+            raise RuntimeError(f"feature_art_ux: Button Function string ids {bf_first:#x}+{bf_cnt} collide "
+                               f"(sidebar ends {SB_XSTR_FIRST + sb_xstr_cnt:#x}, next used id 0x7ff0)")
+        alloc = helpers.get("reloc1")
+        if alloc is None:
+            raise RuntimeError("feature_art_ux: Button Function labels need feature_sec1_ext and layout v2")
+        encoded = [t.encode("utf-16le") + b"\x00\x00" for t in texts]
+        size = 4 * bf_cnt + sum(map(len, encoded))
+        bf_ptrs_addr = alloc.allocate("feature_art_ux button labels", size, align=4)
+        addr = bf_ptrs_addr + 4 * bf_cnt
+        for e in encoded:
+            bf_blob += struct.pack("<I", addr)
+            addr += len(e)
+        bf_blob += b"".join(encoded)
+
     # LV SCP Film Sim full-tile UTF-16LE value labels + 4-entry descriptor table (in UX_MENU_DATA_AT)
     # (sp_off, cursor, style_off_from_d3, prop_key, prop_idx, labels)
     scp_tile_specs = [
@@ -446,6 +473,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "SB_XSTR_FIRST": SB_XSTR_FIRST,
         "SB_XSTR_CNT": sb_xstr_cnt,
         "E140_SB_XSTR_PTRS": sb_xstr_ptrs_addr,
+        "ENABLE_BF_XSTR": int(bf_cnt > 0),
+        "BF_XSTR_FIRST": bf_first,
+        "BF_XSTR_CNT": bf_cnt,
+        "E140_BF_XSTR_PTRS": bf_ptrs_addr,
         "E140_SID_TBL": SID_TBL,
         "E140_C3D_DRAW_SPRITE": C3D_DRAW_SPRITE,
         "E140_SB_DRAW_FIRST_RESUME": SB_DRAW_FIRST_SITE + 5,
@@ -466,7 +497,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_LABEL_BY_VALUE": LABEL_BY_VALUE,
         "E140_ICON_TBL_PTR": ICON_TBL_PTR,
         "E140_OSD_ICON_RESUME": OSD_ICON_DRAW_RESUME,
-        "E140_OSD_ICON_BLIT_INNER": OSD_ICON_BLIT_INNER,
+        "E140_OSD_RECT_ORIGIN": OSD_RECT_ORIGIN,
+        "E140_OSD_RECT_CLIP": OSD_RECT_CLIP,
         "E140_GUI_SET_VISIBLE": GUI_SET_VISIBLE,
         "E140_GUI_SET_ICON": GUI_SET_ICON,
         "E140_GUI_SEL_ICON": GUI_SEL_ICON,
@@ -488,6 +520,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_HALATION_CPU": int("feature_halation_cpu" in selected),
         "ENABLE_BORDER": int(border_row),
         "ENABLE_NF_LOOK": int(nf_row),
+        "ENABLE_PLAY_NAME": int("feature_play_name" in selected),   # docs/v0.5.2_exif_recipe.md section 8
+        "PN_STRID": 0x7FF2,
         "ENABLE_EXT_SB": int(ext_sb),
     }
 
@@ -948,6 +982,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                 if a + len(nb) > tbl_end:
                     raise RuntimeError(f"feature_art_ux: edit {a:#x} straddles the popup table end")
                 tbl[a - POPUP_TBL:a - POPUP_TBL + len(nb)] = nb
+        extra_descs = extra_descs + helpers.get("popup_extra", [])     # of modules built before this one (feature_high_res)
         for d in extra_descs:
             lab = struct.unpack_from("<I", d, 0)[0]
             if lab in ids:
@@ -973,6 +1008,18 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
              "new": f"{n_tot:02x}", "why": f"#119 popup descriptor lookup count {POPUP_N} -> {n_tot}"},
         ]
         allowlisted += [(POPUP_BASE_IMM, POPUP_BASE_IMM + 4), (POPUP_CNT_IMM, POPUP_CNT_IMM + 1)]
+
+    if bf_blob:
+        off = bf_ptrs_addr - E140_MAIN_BASE
+        if main_dec[off:off + len(bf_blob)] != b"\xff" * len(bf_blob):
+            raise RuntimeError("feature_art_ux: Section 1 extension range for the button labels is not free")
+        edits.append({
+            "kind": "0x100",
+            "addr": f"0x{bf_ptrs_addr:08x}",
+            "expect": "ff" * len(bf_blob),
+            "new": bf_blob.hex(),
+            "why": f"feature_art_ux Button Function label strings in the Section 1 extension ({len(bf_blob)} B)",
+        })
 
     menu_limit = SB_XROW_LIMIT if ext_sb else UX_MENU_DATA_LIMIT
     if UX_MENU_DATA_AT + len(menu_blob) > menu_limit:
@@ -1015,6 +1062,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "ux_hl_weight": hex(out["ux_hl_weight"]),
             "ux_hl_stage": hex(out["ux_hl_stage"]),
             "ux_glow_lv": hex(out["ux_glow_lv"]),
+            "ux_glow_read": hex(out["ux_glow_read"]),
+            "ux_halo_read": hex(out["ux_halo_read"]),
             "E140_CC_MENU_BUF": hex(cc_menu_buf),
             **({"ux_border_level": hex(out["ux_border_level"])} if "ux_border_level" in out else {}),
             **({k: hex(out[k]) for k in ("ux_art_sb_row5", "ux_art_sb_vscroll", "ux_art_sb_row2_cnt",

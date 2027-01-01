@@ -114,7 +114,12 @@ SEC6_EXT_WINDOWS = {
     "feature_rs_probe": [(0x6122BC40, 0x6122BCB0)],
     "feature_space_probe": [(0x6122BC40, 0x6122C000)],
     "feature_space_probe_early": [(0x6122BC40, 0x6122C000)],
-    "feature_crash_log": [(0x61228800, 0x61229000)],
+    "feature_sec1_probe": [(0x6122BC40, 0x6122C000)],
+    # layout v2 uses 0x61228c00..0x61228d40 only; the legacy layout (cl_nmi at 0x61228800) has no feature_screenshot.
+    "feature_crash_log": [(0x61228C00, 0x61228D40)],
+    # the last one: end of the sidebar icon data's budget, unused by feature_art_atlas (0x61224f00 up stays free for a verifier)
+    "feature_screenshot": [(0x61228400, 0x61228C00), (0x61228D40, 0x61229000), (0x61229E10, 0x6122A000),
+                           (0x61224D80, 0x61224F00)],
 }
 
 
@@ -201,6 +206,24 @@ def check_hook_ownership(claims: dict[str, list[tuple[int, int]]]) -> None:
             claimed.append((lo, hi, mname))
 
 
+def check_fixed_ram(claims: dict[str, list[tuple[int, int]]]) -> None:
+    """Fail closed when two selected modules claim overlapping fixed RAM bytes (comparing 29-bit physical aliases)."""
+    claimed: list[tuple[int, int, int, int, str]] = []
+    for mname, spans in claims.items():
+        for lo, hi in spans:
+            if hi <= lo:
+                raise LayoutError(f"fixed RAM range invalid in {mname}: {lo:#x}..{hi:#x}")
+            plo = lo & 0x1FFFFFFF
+            phi = plo + (hi - lo)
+            for oplo, ophi, olo, ohi, oname in claimed:
+                if plo < ophi and oplo < phi:
+                    raise LayoutError(
+                        f"fixed RAM collision: {mname} claims {lo:#x}..{hi:#x}, "
+                        f"overlapping {oname} {olo:#x}..{ohi:#x}"
+                    )
+            claimed.append((plo, phi, lo, hi, mname))
+
+
 def validate_descriptors(descriptors: dict) -> None:
     for name, desc in descriptors.items():
         for dep in desc.get("depends_on", []):
@@ -233,13 +256,16 @@ def section_usage(rows: list[dict]) -> dict[int, int]:
     return out
 
 
-def validate_section_capacity(cfg: dict, rows: list[dict], *, sec6_ext_bytes: int = 0) -> None:
+def validate_section_capacity(cfg: dict, rows: list[dict], *, sec6_ext_bytes: int = 0,
+                              sec1_ext_bytes: int = 0) -> None:
     caps = {
         int(s["section"]): int(s["bytes"])
         for s in cfg["proven_section_tails"]["sections"]
     }
     if sec6_ext_bytes:
         caps[6] = caps[6] + sec6_ext_bytes
+    if sec1_ext_bytes:
+        caps[1] = caps[1] + sec1_ext_bytes
     for sec, used in sorted(section_usage(rows).items()):
         cap = caps.get(sec)
         if cap is None:
@@ -293,6 +319,20 @@ def _selftest() -> None:
     else:
         raise AssertionError("duplicate hook ownership must be rejected")
     check_hook_ownership({"m1": [(0x603BD31A, 0x603BD321)], "m2": [(0x603BD321, 0x603BD325)]})  # adjacent: ok
+
+    # Fixed RAM ownership: exact, partial, and cached/uncached alias overlaps must be refused; adjacent is ok.
+    for bad_ram in (
+        {"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0xA2682CE0, 0xA2682CE4)]},
+        {"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0x62682CE4, 0x62682CE8)]},  # cached vs uncached alias
+    ):
+        try:
+            check_fixed_ram(bad_ram)
+        except LayoutError:
+            pass
+        else:
+            raise AssertionError(f"overlapping fixed RAM must be rejected: {bad_ram}")
+    check_fixed_ram({"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0xA2682CE8, 0xA2682CEC)]})  # disjoint: ok
+    check_fixed_ram({"m1": [(0xA2682CE0, 0xA2682CE6)], "m2": [(0xA2682CE6, 0xA2682CEA)]})  # adjacent: ok
 
     # Relocation placement (#51): sequential, aligned, fail-closed at the window end.
     r = SectionTailAllocator(0x61225000, 0x61227000, align=4)

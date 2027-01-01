@@ -44,6 +44,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if enable_ux and "ux_grain_level" not in syms:
         raise RuntimeError("feature_grain with feature_art_ux requires ux_grain_level symbol")
 
+    if "feature_high_res" in selected and "hr_grain" not in syms:
+        raise RuntimeError("feature_grain: feature_high_res must be built first (hr_grain)")
+
     hk_wl = cfg["hooks"]["grain_wl_hook"]
     hk_al = cfg["hooks"]["grain_alloc_hook"]
     hk_fr = cfg["hooks"]["grain_free_hook"]
@@ -57,6 +60,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ENABLE_ART_UX_SLIDERS": enable_ux,
         # movie_4k_stutter.md fix 2: marker module feature_movie_still_fx (build option, default on in v0.5.0 releases)
         "ENABLE_STILL_ONLY_FX": int("feature_movie_still_fx" in selected),
+        "ENABLE_HIGH_RES": int("feature_high_res" in selected),
+        "E140_HR_GRAIN": syms.get("hr_grain", 0),
         "E140_WL_GF": WL_GF,
         "E140_WL_STOCK": WL_STOCK,
         "E140_ALLOC_GF": ALLOC_GF,

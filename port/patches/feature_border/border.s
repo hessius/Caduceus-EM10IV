@@ -34,6 +34,14 @@
     .equ P_LV_BDR_TAG,       250     /* u16 in P block (bytes 48..248 used by ring/scp) */
     .equ LV_BDR_TAG_PREFIX,  0xB000
     .equ LV_BDR_TAG_HI6,     0x2C    /* (0xB000 >> 10) */
+.ifdef ENABLE_LENS_CORR
+    .equ LV_SIGN_BIT,        0x80    /* the lens-correction sign is on (feature_lens_corr) */
+    .equ LV_SIGN_ONLY,       0xB087
+.endif
+.ifdef ENABLE_PRO_CAPTURE
+    .equ LV_PC_BIT,          0x200   /* the Pro Capture arrows are on (feature_pro_capture) */
+    .equ LV_SIGN_BASE,       0xB080  /* base tag for LV signs without border (lvl 5..7) */
+.endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
     .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */
     .equ LV_PAL_BAND_BLACK,  0x2B    /* 80% translucent black */
@@ -548,6 +556,17 @@ lv_bdr_build:
     clr   d0
     movhu d0, (1820, a3)             /* default Topic 39 +260 = 0 (Off) */
     mov   d0, (4, sp)
+.ifdef ENABLE_PRO_CAPTURE
+    call  E140_PC_LV_TICK, [], 0     /* switches the arrows on and off */
+    clr   d0
+.endif
+.ifdef ENABLE_LENS_CORR
+    mov   d0, (8, sp)                /* 1 = a live view screen: LV signs may show without a border */
+.else
+.ifdef ENABLE_PRO_CAPTURE
+    mov   d0, (8, sp)
+.endif
+.endif
 
     /* 1. Stills / Photo mode ONLY (reject Movie & S&Q) */
     mov   (1400, a3), d0             /* *(obj + 1392 + 8) == 0 */
@@ -605,6 +624,15 @@ lv_bdr_build:
     bra   .Llv_bail
 
 .Llv_scr_ok:
+.ifdef ENABLE_LENS_CORR
+    mov   1, d0
+    mov   d0, (8, sp)
+.else
+.ifdef ENABLE_PRO_CAPTURE
+    mov   1, d0
+    mov   d0, (8, sp)
+.endif
+.endif
     /* 3. LOOKS.BIN loaded + active ART look ONLY (excludes CC pm==9 & unassigned) */
     call  E140_RESOLVE_LOOK, [d2, d3, a2, a3], 32
     cmp   0, a0
@@ -690,6 +718,20 @@ lv_bdr_build:
     mov   LV_BDR_TAG_HI6, d0
     asl   10, d0
     or    d0, d2
+.ifdef ENABLE_LENS_CORR
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   6f
+    or    LV_SIGN_BIT, d2
+6:
+.endif
+.ifdef ENABLE_PRO_CAPTURE
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   6f
+    or    LV_PC_BIT, d2             /* its own bit: every change makes a new tag and a redraw */
+6:
+.endif
     movhu d2, (1820, a3)
     movhu d2, (P_LV_BDR_TAG, a2)
     ret   [d2, d3, a2, a3], 40
@@ -703,6 +745,48 @@ lv_bdr_build:
     clr   d0
     movhu d0, (P_LV_BDR_TAG, a2)
 9:
+.ifdef ENABLE_LENS_CORR
+    mov   (8, sp), d0
+    cmp   0, d0
+    beq   7f
+    clr   d2
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   6f
+    mov   LV_SIGN_ONLY, d2           /* level 7 = no border */
+6:
+.ifdef ENABLE_PRO_CAPTURE
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   8f
+    asl   3, d0                      /* no border: the aspect bits carry the badge state 1, bit 6 the lens sign, */
+    cmp   0, d2                      /* so every change makes a new tag and a redraw */
+    beq   5f
+    or    0x40, d0
+5:
+    mov   LV_SIGN_BASE+5, d2         /* lvl_idx 5: skips the border */
+    or    d0, d2
+8:
+.endif
+    cmp   0, d2
+    beq   7f
+    movhu d2, (1820, a3)
+7:
+.else
+.ifdef ENABLE_PRO_CAPTURE
+    mov   (8, sp), d0
+    cmp   0, d0
+    beq   7f
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   7f
+    asl   3, d0
+    mov   LV_SIGN_BASE+5, d2
+    or    d0, d2
+    movhu d2, (1820, a3)
+7:
+.endif
+.endif
     ret   [d2, d3, a2, a3], 40
 
 /* Hook 2 @ 0x60d9a1b6 (7 B): Widget 29 updater. Caller saves [d2, a2, a3] ONLY (NOT d3!).
@@ -722,6 +806,10 @@ lv_bdr_bind:
 lv_bdr_bind_do:
     mov   a0, a3                     /* widget_29 */
     mov   d1, d3                     /* tag */
+.ifdef ENABLE_PRO_CAPTURE
+    movhu (12, a3), d0               /* its width: 720 LCD, 640 EVF; places the badge */
+    movhu d0, (PC_LV_W_AT)
+.endif
     call  E140_P_GET, [d2], 8
     cmp   0, a0
     beq   1f
@@ -740,6 +828,22 @@ lv_bdr_draw:
     bne   .Ldraw_stock
     mov   a3, a0                     /* a0 = gc */
     call  lv_bdr_paint, [d2, d3, a2, a3], 48
+.ifdef ENABLE_LENS_CORR
+    movbu (LC_OFF), d0
+    cmp   0, d0
+    beq   1f
+    mov   a3, a0
+    call  lc_sign_paint, [d2, d3, a2, a3], 36
+1:
+.endif
+.ifdef ENABLE_PRO_CAPTURE
+    movbu (PC_BADGE_AT), d0
+    cmp   0, d0
+    beq   2f
+    mov   a3, a0
+    call  pc_sign_paint, [d2, d3, a2, a3], 36
+2:
+.endif
     ret   [d2, d3, a2, a3], 40
 .Ldraw_stock:
     mov   (a1), d0
@@ -766,7 +870,11 @@ lv_bdr_paint:
 
     mov   d2, d0
     lsr   8, d0
+.ifdef ENABLE_PRO_CAPTURE
+    and   1, d0                      /* bit 9 is LV_PC_BIT; the builder only sets 0 / 1 */
+.else
     and   3, d0
+.endif
     cmp   3, d0
     bcc   .Lpaint_done               /* disp >= 3 */
     mov   d0, (4, sp)                /* temp disp */

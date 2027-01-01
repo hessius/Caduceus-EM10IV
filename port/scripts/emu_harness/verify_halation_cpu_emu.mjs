@@ -20,6 +20,7 @@
  *          reach 0x6036aca8 with exact `(tint << 4) | stage`.
  *   4. Live-camera Color Creator `Halo+Grain` + `HaloRedM` S1/S2 boot & shutter smoke tests.
  */
+import { omEmu } from './om_emu.mjs';
 import { tp } from './tmpdir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,10 +28,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(new URL('../../..', import.meta.url).pathname);
-const { openSession } = await import(path.join(ROOT, 'refs/om-emu/emu/host/session.mjs'));
+const { openSession } = await import(path.join(ROOT, 'port/scripts/emu_harness/e140_session.mjs'));
 
 const EDITS = process.env.E140_EDITS || path.join(ROOT, 'firmware/builds/caduceus_both_halation_cpu/edits.json');
-const CARD_MJS = path.join(ROOT, 'refs/om-emu/emu/bin/card.mjs');
+const CARD_MJS = omEmu('emu/bin/card.mjs');
 const BASE_CARD = tp('e140_test_card.bin');
 const CARD = tp('e140_halation_cpu_card.bin');
 const LOOKS = tp('e140_halation_cpu_looks.bin');
@@ -326,12 +327,12 @@ assert.equal(wdt2.new, '801e', 'WDT site 2 must be mov 30,d0');
 
 const SF_WORD = Buffer.from(sfEdit.new, 'hex').readUInt32LE(0);
 const ENTRY_ADDR = parseInt(entryEdit.addr, 16) >>> 0;
-// #114: the word points at a section gate (btst COPIED; beq stock; jmp hlc_sf_final) when one is built.
+// #114: the word points at a section gate (btst READY; beq stock; jmp hlc_sf_final) when one is built.
 const gate = editsSpec.edits.find((e) => (parseInt(e.addr, 16) >>> 0) === SF_WORD && (e.why || '').startsWith('section gate'));
 let HLC_SF_FINAL = SF_WORD;
 if (gate) {
   const g = Buffer.from(gate.new, 'hex');
-  assert.equal(g.subarray(0, 7).toString('hex'), 'fe0275e472a201', 'gate tests COPIED bit 8');
+  assert.equal(g.subarray(0, 7).toString('hex'), 'fe0271e472a201', 'gate tests READY bit 8');
   assert.equal(g[9], 0xdc, 'gate ready path is jmp d32');
   HLC_SF_FINAL = (SF_WORD + 9 + g.readInt32LE(10)) >>> 0;
 }

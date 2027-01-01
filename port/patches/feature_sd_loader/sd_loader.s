@@ -100,7 +100,11 @@ sd_need_gate:
 sd_hook_out:
     mov  (16,sp),d0
     btst 0x02000000,d0
+.if ENABLE_TRACE
+    jmp  E140_TR_RAW
+.else
     jmp  E140_APPEVENT_RESUME
+.endif
 
 /* =========================================================================
  * p_get: resolve and validate heap state block P -> a0 = P or 0.
@@ -229,10 +233,36 @@ sd_gate:
 
 do_debug:
     mov  a3,a0
+/* feature_usb_live / feature_selftest / feature_trace: their stub (Sec 1 ext) takes this jmp / call, runs and jumps on
+   to the next target with a0 = P, so this blob does not grow (entry_cc sits right behind it at 0x605b1e40). */
+.if ENABLE_USB_LIVE
 .if ENABLE_CRASH_LOG
+    jmp  E140_UL_PROBE
+.else
+    call E140_UL_PROBE,[d2,d3,a2,a3],36
+.endif
+.else
+.if ENABLE_CRASH_LOG
+.if ENABLE_SELFTEST
+    jmp  E140_ST_RUN
+.else
+.if ENABLE_TRACE
+    jmp  E140_TR_FLUSH
+.else
     jmp  E140_CL_FIRST
+.endif
+.endif
+.else
+.if ENABLE_SELFTEST
+    call E140_ST_RUN,[d2,d3,a2,a3],36
+.else
+.if ENABLE_TRACE
+    call E140_TR_FLUSH,[d2,d3,a2,a3],36
 .else
     call debug_log,[d2,d3,a2,a3],36
+.endif
+.endif
+.endif
 .endif
 
 gate_exit:
@@ -330,10 +360,14 @@ looks_load:
     asl  16,d1
     or   d1,d0
     mov  d0,(P_LOOKS_META,a0)
+.if ENABLE_BOOT_REFRESH
+    jmp  E140_BL_DONE          /* feature_boot_refresh: sets sd_state, posts the CA refresh, runs this epilogue */
+.else
     mov  1,d0
     movbu d0,(P_SD_STATE,a0)
     add  8,sp
     ret  [d2,d3,a2,a3],36
+.endif
 
 lk_nofile:
     /* File missing: retry next S1 until SD_TRIES exhausted, then 0xff */

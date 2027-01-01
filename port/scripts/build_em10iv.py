@@ -241,6 +241,62 @@ def assemble_asm(src_text: str, base_addr: int, syms: dict | None = None, *,
         return blob, sym_map
 
 
+# Loaded image RAM (sections 1..9 incl. tails and the Sec 1 / Sec 6 extensions), cached alias; +0x40000000 = uncached.
+# Stock writable statics, heap and stacks all lie above it (space_sources.md: loaded image ends ~0x6191ffe0).
+IMAGE_RAM = (0x60000000, 0x61920000)
+
+
+def _in_image(v: int) -> bool:
+    v &= 0xFFFFFFFF
+    return any(IMAGE_RAM[0] + d <= v < IMAGE_RAM[1] + d for d in (0, 0x40000000))
+
+
+@_memo
+def audit_no_image_stores(blob: bytes, base_addr: int, label: str):
+    """Refuse stores from module code into the loaded image (v0.5.2-test1 camera crash, docs/v0.5.2_buttons.md).
+
+    om-emu lets code write anywhere; the camera crashed on a store into the Section 1 extension, and the OM-5 port on a
+    store into Section 3. Linear scan: a store to an absolute image address, or through an address register last loaded
+    with an image address (`mov imm32,aN`), fails the build. Branches do not reset the tracking (conservative)."""
+    if not blob:
+        return
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "code.bin"
+        p.write_bytes(blob)
+        res = subprocess.run([str(OBJDUMP), "-b", "binary", "-m", "am33-2", "-D", f"--adjust-vma={base_addr:#x}", str(p)],
+                             capture_output=True, text=True, check=True)
+    num = r"(-?0x[0-9a-f]+|-?\d+)"
+    tainted: dict[str, int] = {}
+    for line in res.stdout.splitlines():
+        m = re.match(r"^\s*([0-9a-f]+):\s+([0-9a-f ]+?)\t(.*)$", line)
+        if not m:
+            continue
+        addr_s, _, insn = m.groups()
+        insn = " ".join(insn.split())
+        op, _, args = insn.partition(" ")
+        if op in ("mov", "movbu", "movhu"):
+            st = re.fullmatch(r"[da][0-3],\(" + num + r"\)", args)          # store to absolute address
+            if st and _in_image(int(st.group(1), 0)):
+                raise RuntimeError(f"IMAGE STORE AUDIT FAIL ({label}) at 0x{addr_s}: `{insn}` writes into the loaded image")
+            st = re.fullmatch(r"[da][0-3],\((?:" + num + r",)?(a[0-3])\)", args)   # store through aN
+            if st and st.group(2) in tainted:
+                raise RuntimeError(f"IMAGE STORE AUDIT FAIL ({label}) at 0x{addr_s}: `{insn}`: {st.group(2)} = "
+                                   f"0x{tainted[st.group(2)]:08x} is inside the loaded image")
+            ld = re.fullmatch(num + r",(a[0-3])", args)
+            if ld:
+                v = int(ld.group(1), 0) & 0xFFFFFFFF
+                if _in_image(v):
+                    tainted[ld.group(2)] = v
+                else:
+                    tainted.pop(ld.group(2), None)
+                continue
+        dst = re.search(r",(a[0-3])$", args) or (re.fullmatch(r"(a[0-3])", args) if op in ("inc", "inc4", "clr") else None)
+        if dst and not re.search(r"\(", args.rsplit(",", 1)[-1]):
+            tainted.pop(dst.group(1), None)       # any other write to aN ends the tracking
+        if op.startswith("call") or op in ("ret", "retf", "rets", "jmp"):
+            tainted.clear()
+
+
 @_memo
 def _audit_forbidden_ext_forms(blob: bytes, base_addr: int, label: str):
     """Reject 0xf9 / 0xfb extended forms not emulated/supported cleanly in stock E140."""
@@ -343,11 +399,11 @@ def check_stock_and_decode(cfg: dict):
 
 
 def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], allow_sites: set[tuple[int, int]], *,
-                              sec6_ext_end: int | None = None):
+                              sec6_ext_end: int | None = None, sec1_ext_end: int | None = None):
     """Enforce AGENTS.md Rule 3 (Section Tails Only) + exact expect check + no overlaps."""
     base = int(cfg["stock"]["main_base"], 16)
     tails = [
-        (int(s["tail_start"], 16), sec6_ext_end if (sec6_ext_end and int(s["section"]) == 6) else int(s["loaded_end"], 16), s["section"])
+        (int(s["tail_start"], 16), {6: sec6_ext_end, 1: sec1_ext_end}.get(int(s["section"])) or int(s["loaded_end"], 16), s["section"])
         for s in cfg["proven_section_tails"]["sections"]
     ]
     spans = []
@@ -395,6 +451,11 @@ def audit_edits_against_tails(cfg: dict, main_dec: bytes, edits: list[dict], all
     return report_rows
 
 
+def sec1_ext_end_for(cfg: dict, modules) -> int | None:
+    """Raised Section 1 end for the audits, only when feature_sec1_ext is in the build / recipe."""
+    return int(cfg["hooks"]["sec1_end_imm"]["ext_end"], 16) if "feature_sec1_ext" in modules else None
+
+
 def load_patch_module(name: str):
     p = ROOT / "port/patches" / name / "patch.py"
     if not p.exists():
@@ -424,10 +485,14 @@ RELOC_WINDOWS = [
     (0x61225000, 0x61227000, "feature_sec6_ext"),
 ]
 RELOC_WINDOW = RELOC_WINDOWS[0][:2]
+# v0.5.2: second allocator window in the Section 1 extension (helpers["reloc1"], None without feature_sec1_ext).
+# Code there needs no gate for a hook site in any of Sec 1..9 (copied first). `reloc` above keeps its Sec 6 window, so
+# the placement of existing modules (and committed recipes) does not change.
+RELOC1_WINDOW = section_gate.SEC1_EXT_CODE
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: str = "0.1",
-                  film_entry: str | None = None, layout: str | None = None):
+                  film_entry: str | None = None, layout: str | None = None, release_tag: str | None = None):
     layout = layout or DEFAULT_LAYOUT
     if layout not in LAYOUTS + (FROZEN_LAYOUT,):
         raise RuntimeError(f"unknown layout {layout!r}; expected one of {LAYOUTS}")
@@ -443,30 +508,73 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         assemble_multi_asm=assemble_multi_asm,
         audit_mn10300_code=audit_mn10300_code,
         audit_forbidden_ext_forms=_audit_forbidden_ext_forms,
+        audit_no_image_stores=audit_no_image_stores,
         objdump=OBJDUMP,
         ROOT=ROOT,
         version=version,
+        release_tag=release_tag,
         film_entry=film_entry,
         selected_modules=set(mod_names),
+        load_module=load_patch_module,
         symbols={},
         layout=layout,
         # v2 + Sec 6 extension: allocator for code relocated out of the early tails (modules opt in).
         reloc=next((ml.SectionTailAllocator(lo, hi, align=4) for lo, hi, need in RELOC_WINDOWS
                     if need in mod_names), None) if layout == "v2" else None,
+        reloc1=(ml.SectionTailAllocator(*RELOC1_WINDOW, align=4)
+                if layout == "v2" and "feature_sec1_ext" in mod_names else None),
     )
     for m in mod_names:   # DIAGNOSTIC space probe: feature_sec6_ext loads the rest of the Sec 6 gap too
         if PROBE_MODULES.get(m, {}).get("sec6_load_end"):
             helpers["sec6_ext_load_end"] = PROBE_MODULES[m]["sec6_load_end"]
     built: dict[str, dict] = {}
+    ram_claims: dict[str, list[tuple[int, int]]] = {}
     build_order = list(mod_names)
     if "feature_border" in build_order and "feature_halation_cpu" in build_order:
         if build_order.index("feature_border") > build_order.index("feature_halation_cpu"):
             build_order.remove("feature_border")
             build_order.insert(build_order.index("feature_halation_cpu"), "feature_border")
+    if "feature_boot_refresh" in build_order:   # sd_loader links against bl_done
+        build_order.remove("feature_boot_refresh")
+        build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
+                           "feature_boot_refresh")
+    if "feature_pro_capture" in build_order and "feature_border" in build_order:   # feature_border calls into it
+        build_order.remove("feature_pro_capture")
+        build_order.insert(build_order.index("feature_border"), "feature_pro_capture")
+    if "feature_high_res" in build_order:   # feature_pro_capture calls into it; feature_art_ux copies its popup records; feature_grain calls hr_grain
+        build_order.remove("feature_high_res")
+        build_order.insert(min([build_order.index(m) for m in ("feature_art_ux", "feature_pro_capture", "feature_grain") if m in build_order],
+                               default=len(build_order)), "feature_high_res")
+    if "feature_selftest" in build_order:   # sd_loader links against st_run: build the self-test first
+        build_order.remove("feature_selftest")
+        build_order.insert(build_order.index("feature_sd_loader") if "feature_sd_loader" in build_order else 0,
+                           "feature_selftest")
+    if "feature_trace" in build_order:      # sd_loader/selftest/btn_fn link against tr_raw/tr_ca/tr_flush_stub; finalize before selftest
+        build_order.remove("feature_trace")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_selftest", "feature_sd_loader", "feature_btn_fn") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_trace")
+    if "feature_usb_live" in build_order:   # sd_loader links against ul_probe_stub; finalize before selftest
+        build_order.remove("feature_usb_live")
+        first_dep = min(
+            [build_order.index(m) for m in ("feature_trace", "feature_selftest", "feature_sd_loader") if m in build_order],
+            default=0,
+        )
+        build_order.insert(first_dep, "feature_usb_live")
+    if "feature_usb_charge_on" in build_order:  # links against uc_body / uc_dev_state from feature_usb_charge_log
+        if "feature_usb_charge_log" not in build_order:
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
+            helpers["selected_modules"].add("feature_usb_charge_log")
+        elif build_order.index("feature_usb_charge_log") > build_order.index("feature_usb_charge_on"):
+            build_order.remove("feature_usb_charge_log")
+            build_order.insert(build_order.index("feature_usb_charge_on"), "feature_usb_charge_log")
     for mname in build_order:
         mod = load_patch_module(mname)
         res = mod.build(cfg, main_dec, helpers)
         built[mname] = res
+        ram_claims[mname] = list(getattr(mod, "FIXED_RAM_RANGES", ())) + list(res.get("fixed_ram", ()))
         helpers.setdefault("symbols", {}).update(res.get("symbols", {}))
         for lo, hi in res.get("allowlisted_sites", []):
             allow_sites.add((lo, hi))
@@ -478,8 +586,13 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
                 raise RuntimeError(f"Duplicate component patcher for {ckind:#x} in {mname}")
             component_patches[ckind] = patch_fn
 
-    # Fail closed on duplicate hook ownership across modules.
+    for mname, res in built.items():
+        if "copies" in res:
+            _carry_changes(mname, res, [e for m, r in built.items() if m != mname for e in r["edits"]])
+
+    # Fail closed on duplicate hook ownership or fixed RAM collisions across modules.
     ml.check_hook_ownership({m: list(res.get("allowlisted_sites", [])) for m, res in built.items()})
+    ml.check_fixed_ram(ram_claims)
 
     # Route every far hook through a section-load gate and fail closed on any hook that can
     # run before its target section is copied (#114; port/scripts/section_gate.py).
@@ -495,14 +608,21 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
     if reach:
         raise RuntimeError("SECTION-ORDER REACH AUDIT FAIL: ungated hook code reaches a later-loaded section:\n  "
                            + "\n  ".join(reach))
+    for res in built.values():      # post-layout passes (feature_selftest checksum table), after the gates
+        if "finalize" in res:
+            all_edits = res["finalize"](all_edits, main_dec)
 
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in mod_names else None
     sec6_ext_bytes = (sec6_ext_end - 0x6121C000) if sec6_ext_end else 0
     rows = audit_edits_against_tails(cfg, main_dec, all_edits, allow_sites | probe_allow_ranges(mod_names),
-                                     sec6_ext_end=sec6_ext_end)
-    ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes)
+                                     sec6_ext_end=sec6_ext_end, sec1_ext_end=sec1_ext_end_for(cfg, mod_names))
+    sec1_ext_end = sec1_ext_end_for(cfg, mod_names)
+    ml.validate_section_capacity(cfg, rows, sec6_ext_bytes=sec6_ext_bytes,
+                                 sec1_ext_bytes=(sec1_ext_end - section_gate.SEC1_EXT[0]) if sec1_ext_end else 0)
     if helpers["reloc"] is not None:
         _check_reloc(helpers["reloc"], all_edits)
+    if helpers["reloc1"] is not None and "feature_sec1_probe" not in mod_names:   # the probe fills the whole range
+        _check_reloc(helpers["reloc1"], all_edits)
     spec = {
         "camera": "E140",
         "modules": mod_names,
@@ -517,6 +637,31 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, version: 
         for mk, mv in (res.get("metadata") or {}).items():
             spec[mk] = mv
     return spec, rows, component_patches
+
+
+def _carry_changes(mname: str, res: dict, others: list[dict]) -> None:
+    """A module that points the firmware at its own copy of a stock table hides what other modules change in that table. `copies`
+    {stock address, bytes, address of the copy}: their changes go into the copy too. `reads`: every stock range the module was made
+    from; a change of another module there that no copy takes along refuses the build."""
+    mine = [(int(e["addr"], 16), e) for e in res["edits"]]
+    for o in others:
+        lo, new = int(o["addr"], 16), bytes.fromhex(o["new"])
+        hi, left = lo + len(new), set()
+        for a, b in res["reads"]:
+            left |= set(range(max(a, lo), min(b, hi)))
+        for src, n, dst in res["copies"]:
+            hit = range(max(src, lo), min(src + n, hi))
+            if not hit:
+                continue
+            at, e = next((a, e) for a, e in mine if a <= dst and dst + n <= a + len(e["new"]) // 2)
+            data = bytearray.fromhex(e["new"])
+            for i in hit:
+                data[dst - at + i - src] = new[i - lo]
+            e["new"] = data.hex()
+            e["why"] += f"; with {o['why'].split(':')[0]}'s change of {lo:#x}"
+            left -= set(hit)
+        if left:
+            raise RuntimeError(f"{mname} is made from {min(left):#x}, which another module changes: {o['why'][:120]}")
 
 
 def build_dev_modules(cfg: dict, main_dec: bytes, mod_names: list[str], **kw):
@@ -643,12 +788,41 @@ TARGETS = {
     "filename_us": ["feature_filename_us"],
     "button_options": ["feature_button_options"],
     "button_picture_mode": ["feature_sec6_ext", "feature_sd_loader", "feature_button_options", "feature_button_picture_mode"],
+    "del_yes": ["feature_del_yes"],
+    "movie_s2": ["feature_sec1_ext", "feature_movie_s2"],
+    "movie_s2_noaf": ["feature_movie_s2", "feature_movie_s2_noaf"],
+    "movie_s2_af": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_af"],
+    "movie_s2_tolerant": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_tolerant"],
+    "movie_s2_focus": ["feature_sec1_ext", "feature_movie_s2", "feature_movie_s2_tolerant", "feature_movie_s2_focus"],
+    "iso_floor": ["feature_iso_floor"],
+    "ae_bkt": ["feature_sec1_ext", "feature_ae_bkt"],
+    "tl_looks": ["feature_tl_looks"],
+    "art_types": ["feature_art_types"],
     "focus_ring": ["feature_sec6_ext", "feature_focus_ring"],
     "lens_info": ["feature_sec6_ext", "feature_focus_ring", "feature_lens_info"],
     "ev_iso_step": ["feature_sec6_ext", "feature_min_ss", "feature_ev_iso_step"],
     "peaking_page": ["feature_peaking_page"],
+    "btn_fn": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn"],
+    "myset_recall": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall"],
+    "myset_save": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_myset_recall", "feature_myset_save"],
+    "myset_menu": ["feature_myset_menu", "feature_myset_keep_btn"],
+    "selftest": ["feature_sec1_ext", "feature_sd_loader", "feature_selftest"],
+    "trace": ["feature_sec1_ext", "feature_sd_loader", "feature_trace"],
+    "btn_fn_shutter": ["feature_sec1_ext", "feature_sd_loader", "feature_movie_s2", "feature_btn_fn"],
+    "mix_scale": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale"],
+    "mix_scale2": ["feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_mix_scale", "feature_mix_scale2"],
+    "look_hms": ["feature_sec1_ext", "feature_sd_loader", "feature_sec6_ext", "feature_caduceus", "feature_look_hms"],
     "step5_noop": ["safety_step5_noop"],
     "sd_loader": ["feature_sd_loader"],
+    "boot_look": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look"],
+    "scp_toggle": ["feature_sec1_ext", "feature_sd_loader", "feature_btn_fn", "feature_scp_toggle"],
+    "boot_refresh": ["feature_sec1_ext", "feature_sd_loader", "feature_boot_look", "feature_btn_fn",
+                     "feature_boot_refresh"],
+    "usb_charge_log": ["feature_sec1_ext", "feature_usb_charge_log"],
+    "usb_live": ["feature_sec1_ext", "feature_sd_loader", "feature_usb_live"],
+    "usb_charge_on": ["feature_sec1_ext", "feature_usb_charge_log", "feature_usb_charge_on"],
+    "battery_pct": ["feature_sec1_ext", "feature_battery_pct"],
+    "battery_pct_raw": ["feature_sec1_ext", "feature_battery_pct", "feature_battery_pct_raw"],
     "mvp_film_sims": ["safety_step3_text", "feature_sd_loader", "feature_film_sims"],
     "mvp_art_filter": ["safety_step3_text", "feature_sd_loader", "feature_art_filter", "feature_art_thumbnails"],
 }
@@ -656,7 +830,10 @@ TARGETS = {
 UX_TARGETS = {
     "color_creator": "mvp_film_sims",
     "art_filter": "mvp_art_filter",
+    "sec1_ext_probe": "sec1_ext_probe",
 }
+# Test images that stay as small as their target: no release-default modules are added.
+DIAGNOSTIC_UX = ("sec1_ext_probe",)
 
 # #36 modular entry points: one shared core, selectable ART / Color Wheel.
 FILM_ENTRY_TARGETS = {
@@ -751,6 +928,11 @@ TARGET_FILM_ENTRY["caduceus_both_halation"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_halation_cpu"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_split"] = "both"
 TARGET_FILM_ENTRY["caduceus_both_full_ux"] = "both"
+# #164 part 2: playback look name (opt-in) needs sd_loader + art_ux + sec6_ext: built on the full-ux stack (also makes
+# --from-edits accept recipes that carry it).
+TARGETS["caduceus_both_full_ux_play_name"] = TARGETS["caduceus_both_full_ux"] + ["feature_exif_name", "feature_play_name"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_play_name"] = "both"
+TARGET_FILM_ENTRY["mix_scale"] = TARGET_FILM_ENTRY["mix_scale2"] = TARGET_FILM_ENTRY["look_hms"] = "both"
 TARGET_FILM_ENTRY["caduceus_art_ux"] = "art-mode"
 RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed earlier for the _max target
     "sharp_off": "feature_sharp_off", "ir_swap": "feature_ir_swap", "movie_4k_150": "feature_movie_bitrate",
@@ -761,6 +943,30 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "exif_name": "feature_exif_name", "rec_limit": "feature_rec_limit", "filename_us": "feature_filename_us",
     "focus_ring": "feature_focus_ring", "lens_info": "feature_lens_info", "ev_iso_step": "feature_ev_iso_step",
     "peaking_page": "feature_peaking_page", "nf_look": "feature_nf_look",
+    "del_yes": "feature_del_yes", "movie_s2": "feature_movie_s2",
+    "movie_s2_noaf": "feature_movie_s2_noaf",   # opt-in fallback of movie_s2 (no half-press AF)
+    "sec1_ext": "feature_sec1_ext", "btn_fn": "feature_btn_fn",
+    "selftest": "feature_selftest",
+    "iso_floor": "feature_iso_floor", "tl_looks": "feature_tl_looks",   # opt-in data edits (#42, #161)
+    "art_types": "feature_art_types",   # opt-in: every ART type (look slot) in the quick menu lists
+    "ae_bkt": "feature_ae_bkt",   # #43, opt-in AE bracketing in P/A/S/M
+    "myset_recall": "feature_myset_recall",   # opt-in experiment (#46), not a variant key
+    "myset_save": "feature_myset_save",   # opt-in, writes NVRAM (#46), needs myset_recall; not a variant key
+    "myset_keep_btn": "feature_myset_keep_btn",   # follows --myset-recall / --myset-menu; not a variant key
+    "myset_menu": "feature_myset_menu",   # opt-in, MySet presets in Shooting Menu 1 (#46), not a variant key
+    "mix_scale": "feature_mix_scale",   # opt-in wide colour mix (#35), not a variant key
+    "mix_scale2": "feature_mix_scale2",   # PROBE build only, needs mix_scale; not a variant key
+    "look_hms": "feature_look_hms",   # per-look Highlights/Midtones/Shadows (docs/look_hms.md), not a variant key
+    "lv_bloom": "feature_lv_bloom",   # #166: Bloom preview in live view (docs/lv_bloom_jitter.md)
+    "play_name": "feature_play_name",   # #164 part 2: playback look name (opt-in, docs/v0.5.2_exif_recipe.md section 8)
+    "movie_s2_af": "feature_movie_s2_af",   # opt-in camera probe: Video half-press AF, not a variant key
+    "movie_s2_tolerant": "feature_movie_s2_tolerant",   # opt-in camera test: reliable shutter start, not a variant key
+    "movie_s2_focus": "feature_movie_s2_focus",   # opt-in camera test: half-press focus, needs movie_s2_tolerant
+    "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
+    "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
+    "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
+    "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
+    "trace": "feature_trace",   # opt-in Phase 2 event & CA-state tracer (EM10MOD/TRACE.TXT), off by default
 }
 # #38 Tier 0: --sharp-off variant of the full-art release, built by --package-all for the audit.
 TARGETS["caduceus_art_ux_sharp_off"] = TARGETS["caduceus_art_ux"] + ["feature_sharp_off"]
@@ -802,22 +1008,27 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_rs_probe"] = "both"
 TARGETS["caduceus_both_full_ux_nf_look"] = TARGETS["caduceus_both_full_ux_sharp_off"] + ["feature_nf_look"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_nf_look"] = "both"
 # #144 Phase 1: Photo Borders (--border) on full-ux, built by --package-all for the audit.
-TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + ["feature_border", "feature_movie_still_fx"]
+TARGETS["caduceus_both_full_ux_border"] = TARGETS["caduceus_both_full_ux"] + [
+    "feature_border", "feature_movie_rate", "feature_movie_still_fx", "feature_lv_bloom"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_border"] = "both"
 # #51: EVERY opt-in release flag stacked (--sharp-off --ir-swap --movie-4k-150 --video-rot --xpan --movie-log
 # --border --rs-probe) in release flag order: the gate-pool / early-tail budget regression (port/docs/space_budget.md).
 TARGETS["caduceus_both_full_ux_max"] = TARGETS["caduceus_both_full_ux"] + [
     RELEASE_FLAG_MODULES_ORDER[f] for f in ("sharp_off", "ir_swap", "movie_4k_150", "video_rot", "xpan",
                                             "movie_log", "border", "rs_probe", "movie_rate", "movie_still_fx",
-                                            "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look")]
+                                            "exif_name", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look",
+                                            "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "iso_floor", "tl_looks", "lv_bloom")]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_max"] = "both"
 # movie_4k_stutter.md: movie frame rate (fix 1) + still-only grain/halation/glow (fix 2) on the two release bases,
 # built by --package-all for the audit (the release default for full-ux / full-art in layout v2).
 TARGETS["caduceus_both_full_ux_movie_rate"] = TARGETS["caduceus_both_full_ux"] + [
-    "feature_movie_rate", "feature_movie_still_fx"]
+    "feature_movie_rate", "feature_movie_still_fx", "feature_lv_bloom"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_movie_rate"] = "both"
 TARGETS["caduceus_art_ux_movie_rate"] = TARGETS["caduceus_art_ux"] + ["feature_movie_rate", "feature_movie_still_fx"]
 TARGET_FILM_ENTRY["caduceus_art_ux_movie_rate"] = "art-mode"
+# v0.5.2 Section 1 extension boot test: stock firmware + the extension + its checker, no Caduceus features
+# (docs/v0.5.2_sec1_ext_probe.md). Release: --ux sec1_ext_probe.
+TARGETS["sec1_ext_probe"] = ["safety_step3_text", "feature_sec6_ext", "feature_sec1_ext", "feature_sec1_probe"]
 # Patch-space camera probes (--space-probe / --space-probe-early, port/docs/space_sources.md): DIAGNOSTIC, on the
 # same base as the rs probe (full-ux --sharp-off + video_rot). Built by --package-all for the audit.
 TARGETS["caduceus_both_full_ux_space_probe"] = TARGETS["caduceus_both_full_ux_sharp_off"] + [
@@ -833,6 +1044,29 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log"] = "both"
 TARGETS["caduceus_both_full_ux_panapring"] = TARGETS["caduceus_both_full_ux_crash_log"] + [
     "feature_panapring"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_panapring"] = "both"
+# Button function "Lens Corr." (docs/lens_correction.md), next to panapring (they share the Sec 1 tail).
+TARGETS["caduceus_both_full_ux_lens_corr"] = TARGETS["caduceus_both_full_ux_panapring"] + [
+    "feature_movie_still_fx", "feature_border", "feature_lens_corr"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_lens_corr"] = "both"
+# Button function "Screenshot" (docs/screenshot.md): with every other flag (space), and with only what it needs.
+TARGETS["caduceus_both_full_ux_screenshot"] = TARGETS["caduceus_both_full_ux_max"] + [
+    m for m in TARGETS["caduceus_both_full_ux_lens_corr"] if m not in TARGETS["caduceus_both_full_ux_max"]
+] + ["feature_screenshot"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_screenshot"] = "both"
+TARGETS["caduceus_art_ux_screenshot"] = TARGETS["caduceus_art_ux"] + ["feature_screenshot"]
+TARGET_FILM_ENTRY["caduceus_art_ux_screenshot"] = "art-mode"
+# AF area Small (docs/small_target_af.md), next to every other flag (space).
+TARGETS["caduceus_both_full_ux_small_target"] = TARGETS["caduceus_both_full_ux_screenshot"] + ["feature_small_target"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_small_target"] = "both"
+# Drive modes Pro CapH / Pro CapL (feature_pro_capture) and Custom Menu page A2 (feature_menu_a2), next to every other flag.
+TARGETS["caduceus_both_full_ux_pro_capture"] = TARGETS["caduceus_both_full_ux_small_target"] + ["feature_pro_capture", "feature_menu_a2"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_pro_capture"] = "both"
+# The SCP button options (docs/scp_button.md), next to every other flag.
+TARGETS["caduceus_both_full_ux_scp_button"] = TARGETS["caduceus_both_full_ux_pro_capture"] + ["feature_scp_toggle", "feature_scp_button"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_scp_button"] = "both"
+# High Res Shot and Live ND Shooting (feature_high_res), next to every other flag; feature_myset_menu changes the same menu.
+TARGETS["caduceus_both_full_ux_high_res"] = TARGETS["caduceus_both_full_ux_scp_button"] + ["feature_myset_menu", "feature_high_res"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_high_res"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -849,6 +1083,9 @@ PROBE_MODULES = {
                             "sec6_load_end": 0x612C7000, "early": False},
     "feature_space_probe_early": {"needs": ("safety_step3_text", "feature_sec6_ext"),
                                   "conflicts": ("feature_rs_probe", "feature_space_probe"), "early": True},
+    "feature_sec1_probe": {"needs": ("safety_step3_text", "feature_sec6_ext", "feature_sec1_ext"),
+                           "conflicts": ("feature_rs_probe", "feature_space_probe", "feature_space_probe_early",
+                                         "feature_caduceus", "feature_crash_log")},
 }
 
 
@@ -866,7 +1103,7 @@ def validate_probe_modules(mod_names) -> None:
 def probe_allow_ranges(mod_names) -> set[tuple[int, int]]:
     out: set[tuple[int, int]] = set()
     for m in mod_names:
-        if m in PROBE_MODULES:
+        if "early" in PROBE_MODULES.get(m, {}):
             out.update(load_patch_module("feature_space_probe").probe_ranges(PROBE_MODULES[m]["early"]))
     return out
 
@@ -875,6 +1112,17 @@ RELEASE_FLAG_MODULES = dict(RELEASE_FLAG_MODULES_ORDER)
 RELEASE_FLAG_MODULES.update({
     "crash_log": "feature_crash_log",
     "panapring": "feature_panapring",
+    "lens_corr": "feature_lens_corr",
+    "screenshot": "feature_screenshot",
+    "small_target": "feature_small_target",
+    "pro_capture": "feature_pro_capture",
+    "menu_a2": "feature_menu_a2",
+    "high_res": "feature_high_res",
+    "usb_charge_log": "feature_usb_charge_log",
+    "usb_live": "feature_usb_live",
+    "usb_charge_on": "feature_usb_charge_on",
+    "battery_pct": "feature_battery_pct",   # opt-in, not a variant key
+    "battery_pct_raw": "feature_battery_pct_raw",   # opt-in calibration, needs battery_pct
     "space_probe": "feature_space_probe",
     "space_probe_early": "feature_space_probe_early",
 })
@@ -1128,7 +1376,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
     Writes nothing; returns (spec, rows, ux)."""
     mods, ux, entry_mode = release_modules(ux, film_entry, extra_modules)
     spec, rows, comp_patches = build_modules(
-        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode, layout=layout
+        cfg, by_kind[0x100]["dec"], mods, version=fw_version, film_entry=entry_mode, layout=layout,
+        release_tag=tag
     )
     if comp_patches:
         raise RuntimeError("release build unexpectedly produced a non-0x100 component patch")
@@ -1143,7 +1392,8 @@ def build_release_spec(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: 
 # Release options a user can toggle without the toolchain: build_release stores every combination
 # (and the ART-only fallback of a Color Creator release) in port/releases/<tag>/variants.json.
 # Append new flags at the end: variant keys list flags in this order, so older keys stay valid.
-OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring")
+OPTIONAL_RELEASE_FLAGS = ("ir_swap", "movie_4k_150", "video_rot", "xpan", "movie_log", "border", "crash_log", "panapring",
+                          "lv_bloom")
 ALT_FILM_ENTRIES = {"full-ux": ["full-art"]}
 
 
@@ -1177,7 +1427,10 @@ def _variant_worker(job: tuple):
         spec, _rows, _ux = build_release_spec(cfg, by_kind, tag, ux, fw_version, entry,
                                               [RELEASE_FLAG_MODULES[f] for f in flags], layout, notes)
     except RuntimeError as exc:
-        if not is_fit_error(exc):
+        left_out = [RELEASE_FLAG_MODULES[f] for f in OPTIONAL_RELEASE_FLAGS if f not in flags]
+        # a module of this release needs an option that this combination leaves out (feature_lens_corr: feature_border)
+        needs_option = any(str(exc).endswith(f"missing dependency {m!r}") for m in left_out)
+        if not is_fit_error(exc) and not needs_option:
             raise
         return None, str(exc)
     return spec, None
@@ -1298,7 +1551,8 @@ def build_release(cfg: dict, by_kind: dict, tag: str, ux: str, fw_version: str, 
     # The recipe must also pass the toolchain-free --from-edits audit (config allowlist only), or it could
     # not be rebuilt later (the v0.5.0 --xpan recipes could not until aspect_pano_sites was added).
     sec6_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec["modules"] else None
-    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6_end)
+    audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"], cfg_allow_sites(cfg, spec["modules"]), sec6_ext_end=sec6_end,
+                              sec1_ext_end=sec1_ext_end_for(cfg, spec["modules"]))
 
     rel_dir = ROOT / "port/releases" / tag
     rel_dir.mkdir(parents=True, exist_ok=True)
@@ -1366,7 +1620,8 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
     sec6_ext_end = int(cfg["hooks"]["sec6_end_imm"]["ext_end"], 16) if "feature_sec6_ext" in spec.get("modules", []) else None
     rows = audit_edits_against_tails(cfg, by_kind[0x100]["dec"], spec["edits"],
                                      cfg_allow_sites(cfg, spec.get("modules", [])) | probe_allow_ranges(spec.get("modules", [])),
-                                     sec6_ext_end=sec6_ext_end)
+                                     sec6_ext_end=sec6_ext_end,
+                                     sec1_ext_end=sec1_ext_end_for(cfg, spec.get("modules", [])))
     rel = spec.get("release", {})
     out = _write_release_tree(
         cfg, by_kind, spec, dist,
@@ -1408,6 +1663,8 @@ def main():
                                       "e.g. full-ux:ir_swap,video_rot or full-art:video_rot")
     ap.add_argument("--dist", type=Path, help="Release output directory (default dist/<TAG> for --release, dist/ for --from-edits)")
     ap.add_argument("--with-art-thumbnails", action="store_true", help="Opt into 0x102 thumbnails (not supported in release yet)")
+    ap.add_argument("--ae-bkt", action="store_true",
+                    help="With --release: add feature_ae_bkt (#43: AE bracketing in P/A/S/M; experimental, OFF by default)")
     ap.add_argument("--sharp-off", action="store_true",
                     help="With --release: add feature_sharp_off (zero sharpening on Caduceus looks, #38)")
     ap.add_argument("--ir-swap", action="store_true",
@@ -1458,6 +1715,11 @@ def main():
     ap.add_argument("--no-movie-still-fx", action="store_true",
                     help="With --release: leave out feature_movie_still_fx (grain, halation and glow stay allowed "
                          "in video; docs/movie_4k_stutter.md fix 2)")
+    ap.add_argument("--lv-bloom", action="store_true",
+                    help="With --release: preview a look's Bloom in the photo live view (feature_lv_bloom, #166; needs "
+                         "--movie-rate). On by default for full-art / full-ux in layout v2. Photos keep Bloom either way")
+    ap.add_argument("--no-lv-bloom", action="store_true",
+                    help="With --release: no Bloom preview in live view (photos keep Bloom)")
     ap.add_argument("--exif-name", action="store_true",
                     help="With --release: add feature_exif_name (write active look name to ImageDescription 0x010E "
                          "and UserComment 0x9286 on JPEG & ORF). On by default for full-art / full-ux in layout v2")
@@ -1490,9 +1752,118 @@ def main():
                     help="With --release: add feature_nf_look (#146: per-look Noise Filter, ART submenu row Look/Off/Low/Std/Camera). "
                          "On by default for full-art / full-ux in layout v2")
     ap.add_argument("--no-nf-look", action="store_true", help="With --release: leave out feature_nf_look")
+    ap.add_argument("--sec1-ext", action="store_true",
+                    help="With --release: add feature_sec1_ext (+64 KiB of Section 1 for module code and gates). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-sec1-ext", action="store_true", help="With --release: leave out feature_sec1_ext (and feature_btn_fn)")
+    ap.add_argument("--btn-fn", action="store_true",
+                    help="With --release: add feature_btn_fn (#159: Delete and SCP rows in Button Function, needs "
+                         "feature_sec1_ext). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-btn-fn", action="store_true", help="With --release: leave out feature_btn_fn")
+    ap.add_argument("--selftest", action="store_true",
+                    help="With --release: add feature_selftest (on-camera self-test, runs only if EM10MOD/SELFTEST.TXT exists, "
+                         "needs feature_sec1_ext). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-selftest", action="store_true", help="With --release: leave out feature_selftest")
+    ap.add_argument("--play-name", action="store_true",
+                    help="With --release: add feature_play_name (#164: PLAY -> INFO shows the look name from the picture's "
+                         "EXIF UserComment; experimental, OFF by default; needs full-art/full-ux, layout v2)")
+    ap.add_argument("--iso-floor", action="store_true",
+                    help="With --release: add feature_iso_floor (#42: ISO-Auto Default offers LOW; experimental, OFF by default)")
+    ap.add_argument("--tl-looks", action="store_true",
+                    help="With --release: add feature_tl_looks (#161: looks stay selected in time-lapse movie mode; "
+                         "experimental, OFF by default)")
+    ap.add_argument("--art-types", action="store_true",
+                    help="With --release: add feature_art_types (every ART type, so all 31 look slots, in the photo, ART "
+                         "and movie quick menus; experimental, OFF by default)")
+    ap.add_argument("--mix-scale", action="store_true",
+                    help="With --release: wide colour mix, LOOKS.BIN matrixScale 1 (#35; experimental, OFF by default; "
+                         "port/docs/v0.5.2_mix_range.md)")
+    ap.add_argument("--mix-scale2", action="store_true",
+                    help="With --release --mix-scale: camera PROBE build (matrixScale 2, coefficient limit opened). "
+                         "Not for daily use")
+    ap.add_argument("--look-hms", action="store_true",
+                    help="With --release: apply a look's Highlights / Midtones / Shadows (LOOKS.BIN +35..37) with the camera's "
+                         "own tone control (port/docs/look_hms.md). On by default for full-art / full-ux in layout v2; needs --sec1-ext")
+    ap.add_argument("--no-look-hms", action="store_true", help="With --release: leave out feature_look_hms")
+    ap.add_argument("--myset-recall", action="store_true",
+                    help="With --release: offer MySet 1..4 recall in Button Function (#46 experiment, needs feature_btn_fn)")
+    ap.add_argument("--myset-save", action="store_true",
+                    help="With --release --myset-recall: 'save MySet 1..4' button actions (#46 experiment, writes the camera's MySet storage)")
+    ap.add_argument("--myset-menu", action="store_true",
+                    help="With --release: MySet presets C1..C4 in Shooting Menu 1 -> Reset / Custom Modes (#46)")
     ap.add_argument("--panapring", action="store_true",
                     help="With --release: add feature_panapring (Panasonic lens aperture-ring SSC polling & A/M/C(A/M) Av override). "
-                         "Opt-in, off by default (not camera-tested)")
+                         "On by default for full-art / full-ux in layout v2 from v0.5.2 (camera-tested only with the DJI 15 mm, #127)")
+    ap.add_argument("--no-panapring", action="store_true", help="With --release: leave out feature_panapring")
+    ap.add_argument("--del-yes", action="store_true",
+                    help="With --release: add feature_del_yes (#155: single-picture Erase prompt opens on Yes, 1 byte in place). "
+                         "On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-del-yes", action="store_true", help="With --release: leave out feature_del_yes")
+    ap.add_argument("--movie-s2", action="store_true",
+                    help="With --release: add feature_movie_s2 (#156: shutter button always starts/stops recording in Video mode, "
+                         "REC no longer does there; 3 x 2 B in place). On by default for full-art / full-ux in layout v2")
+    ap.add_argument("--no-movie-s2", action="store_true", help="With --release: leave out feature_movie_s2")
+    ap.add_argument("--movie-s2-noaf", action="store_true",
+                    help="With --release --movie-s2: Shutter Function without half-press AF (no ReleaseMovie probe, "
+                         "registration (0,0,3))")
+    ap.add_argument("--movie-s2-af", action="store_true",
+                    help="With --release --movie-s2: camera probe, half-press AF in Video with Shutter records "
+                         "(port/docs/v0.5.2_video_halfpress_af.md; not with --movie-s2-noaf)")
+    ap.add_argument("--movie-s2-tolerant", action="store_true",
+                    help="With --release --movie-s2: camera test, a short shutter press starts recording even before the "
+                         "recorder is ready (port/docs/v0.5.2_shutter_focus_combined.md A-start; not with "
+                         "--movie-s2-noaf or --movie-s2-af)")
+    ap.add_argument("--movie-s2-focus", action="store_true",
+                    help="With --release --movie-s2-tolerant: camera test, half-press focus in Video with Shutter records "
+                         "(port/docs/v0.5.2_shutter_focus_combined.md A5)")
+    ap.add_argument("--boot-look", action="store_true",
+                    help="With --release: add feature_boot_look (the saved look shows at boot without a first half-press; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
+    ap.add_argument("--scp-toggle", action="store_true",
+                    help="With --release: add feature_scp_toggle (Button Function action 'Toggle SCP'). Opt-in, emulator-only")
+    ap.add_argument("--scp-button", action="store_true",
+                    help="With --release --scp-toggle: add feature_scp_button (a real Off for the SCP button, Toggle SCP on L-Fn and the "
+                         "arrow buttons, Screenshot on Delete / SCP; port/docs/scp_button.md). Opt-in, off by default")
+    ap.add_argument("--high-res", action="store_true",
+                    help="With --release --pro-capture --menu-a2: add feature_high_res (Shooting Menu 1 rows High Res Shot, an 80 MP raw file from "
+                         "the camera's 8-frame sensor-shift burst, and Live ND Shooting; port/docs/high_res.md). Opt-in, off by default")
+    ap.add_argument("--boot-refresh", action="store_true",
+                    help="With --release --boot-look: add feature_boot_refresh (refresh the live view look after the boot load, "
+                         "and a test button action 'Refresh look'). Opt-in, emulator-only")
+    ap.add_argument("--lens-corr", action="store_true",
+                    help="With --release: add feature_lens_corr (button function that turns distortion and colour fringe "
+                         "correction off and on). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--screenshot", action="store_true",
+                    help="With --release: add feature_screenshot (button function that saves the screen as a PNG file on the "
+                         "card). Opt-in, off by default, layout v2 only (basic use camera-tested, see the doc)")
+    ap.add_argument("--small-target", action="store_true",
+                    help="With --release: add feature_small_target (AF area Small: one focus point with a focus area about half "
+                         "as large). Opt-in, off by default, layout v2 with the Section 1 extension only (see the doc)")
+    ap.add_argument("--pro-capture", action="store_true",
+                    help="With --release: add feature_pro_capture (drive modes Pro CapH / Pro CapL: the camera's own Pro Capture; opt-in, "
+                         "layout v2 with the Section 1 extension and feature_border)")
+    ap.add_argument("--menu-a2", action="store_true",
+                    help="With --release: add feature_menu_a2 (Custom Menu page A2: AF settings, Preset MF, Drive Mode Customization; opt-in, "
+                         "needs --small-target)")
+    ap.add_argument("--usb-charge-log", action="store_true",
+                    help="With --release: add feature_usb_charge_log (phase-1 read-only USB charger logger to "
+                         "EM10MOD/USBCHG.TXT, needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-live", action="store_true",
+                    help="With --release: add feature_usb_live (phase-2 Part A: keep live view on wall adapter src==4 "
+                         "when EM10MOD/USBLIVE.ON is present at start-up; needs feature_sec1_ext + feature_sd_loader, "
+                         "layout v2). Opt-in, off by default")
+    ap.add_argument("--usb-charge-on", action="store_true",
+                    help="With --release: add feature_usb_charge_on + feature_usb_charge_log (phase-2 Part B: "
+                         "charge while camera is on when EM10MOD/USBCHG.ON is present and all Decision 7/8 guards "
+                         "pass; needs feature_sec1_ext, layout v2). Opt-in, off by default")
+    ap.add_argument("--trace", action="store_true",
+                    help="With --release: add feature_trace (Phase 2 on-camera event & CA-state ring buffer -> "
+                         "EM10MOD/TRACE.TXT; opt-in, off by default, layout v2 + feature_sec1_ext)")
+    ap.add_argument("--battery-pct", action="store_true",
+                    help="With --release or --module: add feature_battery_pct (battery percentage in live view; needs "
+                         "feature_sec1_ext, layout v2). Opt-in, off by default, emulator-only")
+    ap.add_argument("--battery-pct-raw", action="store_true",
+                    help="With --battery-pct: show the A/D count instead of the percentage (calibration; 10-bit scale in steps of 4)")
     ap.add_argument("--layout", choices=LAYOUTS, default=None,
                     help="Placement layout (#51): v2 (default: relocation window + packed gates) or legacy "
                          "(pre-#51 placement, safe gate placement). Recipes record layout only for v2; no key = legacy")
@@ -1507,9 +1878,9 @@ def main():
         ap.error("--no-video-rot is only valid with --release, without --video-rot")
     # #125: from v0.4.1, vertical-video rotation is part of every release build whose target carries the Sec 6
     # extension it lives in (full-art, full-ux) unless --no-video-rot. Older targets build as before.
-    if args.release and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
+    if args.release and args.ux not in DIAGNOSTIC_UX and not args.no_video_rot and not args.video_rot and not (args.ux and args.film_entry):
         args.video_rot = "feature_sec6_ext" in release_modules(args.ux or "art_filter", args.film_entry)[0]
-    for opt in ("movie_rate", "movie_still_fx", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look"):
+    for opt in ("movie_rate", "movie_still_fx", "lv_bloom", "border", "crash_log", "exif_name", "xpan", "movie_log", "rec_limit", "filename_us", "focus_ring", "lens_info", "ev_iso_step", "peaking_page", "nf_look", "panapring", "del_yes", "movie_s2", "sec1_ext", "btn_fn", "selftest", "look_hms"):
         if getattr(args, "no_" + opt) and (getattr(args, opt) or not args.release):
             ap.error(f"--no-{opt.replace('_', '-')} is only valid with --release, without --{opt.replace('_', '-')}")
     if args.border and args.no_movie_still_fx:
@@ -1518,7 +1889,10 @@ def main():
     # docs/movie_4k_stutter.md: both fixes are part of every release build whose target carries the Sec 6 extension
     # (full-art, full-ux). Fix 1 needs the v2 relocation window; in layout legacy it is left out and the release says so.
     release_notes: list[str] = []
-    if args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
+    if args.ux in DIAGNOSTIC_UX:
+        release_notes.append("DIAGNOSTIC boot test of the Section 1 extension. No film looks or other Caduceus features. "
+                             "Read the result on Setup -> Firmware (port/docs/v0.5.2_sec1_ext_probe.md)")
+    elif args.release and not (args.ux and args.film_entry) and "feature_sec6_ext" in release_modules(
             args.ux or "art_filter", args.film_entry)[0]:
         if not args.no_movie_still_fx:
             args.movie_still_fx = True
@@ -1538,6 +1912,10 @@ def main():
                 args.border = True
             if not args.no_crash_log:
                 args.crash_log = True
+            # #166: needs the rate hook of feature_movie_rate, so --no-movie-rate also leaves it out.
+            if not args.no_lv_bloom and args.movie_rate and "feature_art_ux" in release_modules(
+                    args.ux or "art_filter", args.film_entry)[0]:
+                args.lv_bloom = True
             if not args.no_exif_name:
                 args.exif_name = True
             if not args.no_rec_limit:
@@ -1556,12 +1934,50 @@ def main():
             if not args.no_nf_look and "feature_art_ux" in release_modules(
                     args.ux or "art_filter", args.film_entry)[0]:
                 args.nf_look = True
+            if not args.no_sec1_ext:
+                args.sec1_ext = True
+                if not args.no_btn_fn:
+                    args.btn_fn = True
+                if not args.no_selftest:
+                    args.selftest = True
+                if not args.no_look_hms:
+                    args.look_hms = True
             if not args.no_xpan:
                 args.xpan = True
             if not args.no_movie_log:
                 args.movie_log = True
-    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f)]
-    if rel_flags and not args.release:
+            if not args.no_panapring:
+                args.panapring = True
+            if not args.no_del_yes:
+                args.del_yes = True
+            if not args.no_movie_s2:
+                args.movie_s2 = True
+    if args.movie_s2_noaf and not args.movie_s2:
+        ap.error("--movie-s2-noaf needs --movie-s2 (on by default for full-art / full-ux)")
+    if args.movie_s2_af and (not args.movie_s2 or args.movie_s2_noaf):
+        ap.error("--movie-s2-af needs --movie-s2 without --movie-s2-noaf")
+    if args.movie_s2_tolerant and (not args.movie_s2 or args.movie_s2_noaf or args.movie_s2_af):
+        ap.error("--movie-s2-tolerant needs --movie-s2 without --movie-s2-noaf and --movie-s2-af")
+    if args.movie_s2_focus and not args.movie_s2_tolerant:
+        ap.error("--movie-s2-focus needs --movie-s2-tolerant")
+    if args.mix_scale2 and not args.mix_scale:
+        ap.error("--mix-scale2 needs --mix-scale")
+    if args.high_res and not (args.pro_capture and args.menu_a2):
+        ap.error("--high-res needs --pro-capture and --menu-a2")
+    if args.scp_button and not args.scp_toggle:
+        ap.error("--scp-button needs --scp-toggle")
+    if args.boot_refresh and not args.boot_look:
+        ap.error("--boot-refresh needs --boot-look")
+    args.myset_keep_btn = bool(args.release and (args.myset_recall or args.myset_menu))   # presets never touch the buttons
+    if args.myset_save and not args.myset_recall:
+        ap.error("--myset-save needs --myset-recall")
+    if args.usb_charge_on and args.release:
+        args.usb_charge_log = True
+    if args.battery_pct_raw and not args.battery_pct:
+        ap.error("--battery-pct-raw needs --battery-pct")
+    rel_flags = [f for f in RELEASE_FLAG_MODULES if getattr(args, f, False)]
+    module_flags = ("battery_pct", "battery_pct_raw")   # these also work with a --module dev build
+    if rel_flags and not args.release and not (args.module and set(rel_flags) <= set(module_flags)):
         ap.error(f"--{rel_flags[0].replace('_', '-')} is only valid with --release "
                  "(--package-all builds caduceus_art_ux_sharp_off / caduceus_art_ux_tier1)")
 
@@ -1630,7 +2046,7 @@ def main():
     elif args.module:
         if args.no_art_thumbnails:
             ap.error("--no-art-thumbnails is only valid with --ux art_filter")
-        modules = args.module
+        modules = args.module + [RELEASE_FLAG_MODULES[f] for f in rel_flags]
     elif args.film_entry:
         target = FILM_ENTRY_TARGETS[args.film_entry]
         modules = list(TARGETS[target])

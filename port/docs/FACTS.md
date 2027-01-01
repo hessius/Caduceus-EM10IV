@@ -7,6 +7,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Stock: `OLY_E_140_1100_0000_0000.BIN`, 111,017,984 B, SHA-256 `73b42ea5…d212cd`.
 - Main code `0x100`: base `0x60020020`, 26,214,336 B, SHA-256 `5f2bfb36…ade1fa5`. ART thumbnails live in `0x102` (`RES_MODE_PIC`); `om-emu` loads only `0x100` + `0x101`.
 - Section load order `1,2,3,4,5,6,7,8,9` (corrected 2026-12-15, `analysis/guess` from disassembly; see `load_order_check.md`; older text said 1,7,2,...); `COPIED` bitmask `0xa272e474` (bit n-1 = section n).
+- Section 1 extension (`feature_sec1_ext`, v0.5.2): `0x60210800..0x60220800` (+64 KiB, word `0x600457ac`), copied with Section 1; intact and callable while only 4 of 9 sections were loaded in `v0.5.2-probe1` (`camera-tested` 2026-12-21; Wi-Fi not tested) ([v0.5.2_sec1_ext_probe.md](v0.5.2_sec1_ext_probe.md)). Usable for features; not yet a gate pool / relocation window in the builder.
 
 ## Free space (code/data ONLY here)
 - Proven section tails (7,796 B total): `0x60210078` 1928, `0x6055b690` 368, `0x605b18c0` 1856, `0x607477c0` 64, `0x60b8ee40` 448, `0x6121bd88` 632, `0x61378c68` 920, `0x6143a1d4` 1580.
@@ -78,6 +79,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 
 ## Job types / classes (`analysis/guess`, shape-matched to E-P7)
 - Job-type fn `0x60321cc3` (= E-P7 `0x60313931`): plain stills live view = **`0x0030`**; record path `0x32..0x35` (low nibble from rec+882); recording `0x40`; `+0x100` if rec+276. Stock Grainy Film gate `0x60366506` rejects `0x1xx`/`0x10`/`0x20`/`0x40`/`0x30`/`0x31` for its still path.
+- Photo live-view rate (`emulator-only`, #166, `lv_bloom_jitter.md`): `0x60318674` -> `0x60315d8b` -> table `0x604e0f70` byte 0 (rec+276 bits 0-1 clear) = 60 fps in most ART slots, 30 whenever the Soft Focus pass runs. Hook sites `0x60315de6`, `0x6031871a` (8 B). State byte `0x62669395` (padding, real RAM; `0x6266939d` is in use).
 - Constructor strip `0x60361941` (= E-P7 `0x60353b15`) clears 0x80 for `0x1xx`/`0x4x` only. With 0x80 the ART builder pushes LV Soft Focus `0x6036b00d`/`0x6036ae94` (C12) for job classes 4..8 (`job+11341`) and the 3-pass still route `0x6036ac36`/`0x6036aca8`/`0x6036ae23` for classes 0..3.
 
 ## LV Super Control Panel (P/A/S/M, Custom C1 -> Control Settings = LV-SCP) — tile `camera-tested` 2026-12-13; addresses below `emulator-only`
@@ -105,7 +107,7 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Orientation getter `0x6006d167` (EXIF code in d0; clobbers d0/a0; `retf`); mute `0x6203c89c`, state `0x6203c8a0`, table `0x61b21834` (state 1..4 → 1/6/3/8).
 - Latch byte `0x6203c8ba` (sensor .bss padding, no literal in any alias, reset-cleared). Sec 6 ext `0x6122b400..0x6122b520` = `feature_video_rot` code. `0x6122b520..0x6122b600` holds the remappable Shortcut handler.
 - Hooks (both gated): AVM command dispatch `0x603e0f40` `f82004f0f4` (`mov (4,a0),a0; jmp (a0)`; table `0x60536088` {id, case}: REC_START case `0x603e0f5b`, REC_FREE case `0x603e0f87`); video tkhd serialiser `0x61308ad0` `fad090004304` → `0x61308ad6`. (The `v0.4.1-test-rot` recipe used the call sites `0x603e0f69` / `0x603e0f95` instead.) Video identity constant `0x613714d8`, tkhd builder `0x61307dd1`, serialiser `0x61308ab6`.
-- om-emu does not run the orientation module (statics stay 0) and records no movie: test these hooks with debug calls only.
+- om-emu does not run the orientation module (statics stay 0): test these hooks with debug calls only. Movies: v2026.12.28 and later record a file (`om_emu.md`).
 
 ## Movie Log (#124, `--movie-log`, default ON in layout v2; detail in `movie_log.md`)
 - Hidden movie modes exist on E140: record +929 (rec68+13) = 1/2 → `effect_key_map` `0x603570f3` b6 → id **2000 Flat / 2001 OM-Log** → `gamma_select` `0x603bb8fd` → `0x604f57a8` / `0x604f59a8` (stock modes `0x604ef3a8`) (`emulator-only`). Job setup `0x60361cfa` zeroes picture params for 2000/2001 (`analysis/guess`).
@@ -119,13 +121,47 @@ Labels: `camera-tested` / `emulator-only` / `analysis/guess`. Inspect bytes with
 - Per-id switches (index id): S1 `0x60af5a04`, S2 `0x60af5a30`, S3 `0x60aff0d4`, S4 `0x60aff6c8` (640-class UI sizes), S10 `0x60b10940` (playback frame), S5 `0x60ae6128` (ratio, index id-1), S6 `0x60af2c54` (fit group), CapThr LV boxes S7 `0x60af356c` / S8 `0x60af3598` / S9 `0x60af35c4`.
 - LV/AF ratio pair u8 `.data` `0x60245f64 + 2*id`, u16 copy `0x604e1ff2 + 4*(id-1)`; 320x240 bounds `0x604db662 + 8*id`; AF window rows `0x60716f5c` / `0x60716f88` (u16 pairs by id); AF rows/cols chains `0x6066333a` / `0x606633ac` -> `0x6066341a`.
 - Hooks (Sec 6 sites, no gate): `af_sel` `0x60dcf86d`, `ag1` `0x60df0298`, `ag2` `0x60df0463`, `mt` `0x60e276e9`, `sv` `0x60e3075f`. `df` `0x60baacef` (AF frame, ids 6/7 -> 16:9, docs/xpan_af.md). Sec 6 ext `0x6122b600..0x6122b680` stubs, `0x6122b700..0x6122b808` option lists (window to `0x6122bc00`).
-- om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings do not survive `restart`.
+- om-emu: `SET:270=v` is checked against the validator list (a refused SET ends the session); settings survive `restart` only with an `nvram` file (v2026.12.28 and later, `om_emu.md`).
 
 ## Photo borders (#144, `--border`; `camera-tested` in v0.5.0, addresses from disassembly/om-emu, detail in `photo_borders.md`, `photo_borders_lv.md`, `art_sidebar_scroll.md`)
 - Needs layout v2 and `feature_movie_still_fx` (the build refuses `--border` with `--no-movie-still-fx`). Code/data 2404 B at `0x612258a8` (v2 reloc window `0x61225000..0x61227000`).
 - Setting: sid 878 -> prop `0xF5F1` idx 11 (`0x6250cc1e`), validator record 550 `0x604d19cc` -> stock list `0x604cdf07` [0..10]; 0 = Off, 10..6 = White +1..+5, 1..5 = Black -1..-5. Menu: Picture Mode -> ART -> Border, plus the last row of the ART quick-menu sidebar. That sidebar has a row for every ART image menu option (table, icon ids, sprite map at `0x61224000..0x61224a60`: `art_sidebar_rows.md`).
 - JPEG pass: `bd_run` / `cr_bdc`, called from `hlc_sf_final` after the still-job gate: paints only job types `0x0000` and `0x1000`, only buffers with fmt `0x0302`, 4-byte aligned phys, even pitch (R2); lock budget `BD_BUDGET` 6000 pairs (R3). Bit-exact vs `port/scripts/border_model.py` (including 5184 x 3888).
+- OSD command list: 1024 commands per redraw, `0x60bae290` drops the rest silently. An RLE bitmap (`fmt` 10/14 without a device bitmap) costs one line command per colour run; a filled rectangle (canvas+72 -> table +92, `0x60d0d460`: d0 x, d1 y, stack w, h, colour) costs one (`emulator-only`).
 - Live-view preview: hooks (all Sec 6, no gate) `0x60e2755c` `lv_bdr_build` (Topic 39 +260 builder, 8 B stub), `0x60d9a1b6` `lv_bdr_bind` (Widget 29 updater, call to `gui_set_icon`), `0x60d058a0` `lv_bdr_draw` (`osd_icon_draw`, after `osd_icon_hook`; `a1` is untouched on the stock path). Tag cached at `P+250` (u16; `feature_art_ux` uses `P+40..248`). Stock displayed grids keep working.
 - Everything does nothing (stock behaviour) with Border Off, Color Creator (pm 9), no LOOKS.BIN, movie.
 - Camera: `camera-tested` in v0.5.0 (`test_logs/phase4_hardware.md` §35 to §41).
 
+
+## Lens correction button (`feature_lens_corr`, `--lens-corr`; `camera-tested` as a whole in a local test build, detail in `lens_correction.md`)
+- Live view distortion getter `0x601f8ac1` (hook `0x601f8b21`), photo/raw copy `0x603f8015` (hooks `0x603f802a`, `0x603f809b`). Switch byte `0xa2682cd8` (0 = stock).
+- Used: Sec 1 tail `0x60210768..0x602107b0`; button function 285 / action 28 (unused stock TFT_BACKLIGHT); value lists rewritten from `0x604cd5c4` (to `0x604cd666`, longer with `feature_screenshot`; room to `0x604cd714`).
+- Button action switch: table `0x60f34ed0` (action 1..89, index action-1), dispatch `0x60f25a24` (55 x `{value, action, 69}`), permission records `0x60f2c380` (79 x 24 B).
+
+## AF area Small (`feature_small_target`, `--small-target`; works on the camera in 0.5.2J, `camera-tested` as a whole; addresses from disassembly, detail in `small_target_af.md`)
+- AF area sid 163 (0 all, 1 single, 2 small, 3 group), validator record `0x604cf500`; small flag sid 1557 = property `0x9a41`, read by the AF driver at `0x60692df6` into `0xa2785dcb`.
+- Size of the focus area (640 x 480 units): window `0x60662698` (47 x 33, small 34 x 34 at `0x606627a5`/`a7`), evaluation window `0x60685cf3` (46 x 30, small 34 x 34 at `0x60685cff`; 72 x 72 with lenses that report no data).
+- Box pictures: tables `0x611c5580` and `0x611c58c8` (rows `{class, entries, count}`, entry `{kind, picture}`, kind `0x15` = one target). `osd_bitmap_get` `0x60d0c4ff` is hooked by this module, `0x60d0c509` by `feature_aspect_pano`, which needs d0 and d1 = the picture id.
+
+## Screenshot button (`feature_screenshot`, `--screenshot`; `camera-tested` in a local test build: menu, live view, photo and burst afterwards; detail in `screenshot.md`)
+- Display unit: latched layer addresses (`0x9c000438..`) lack the top bit on the camera (`camera-tested`: `5f02e000` = `0xdf02e000`); om-emu gives the full address.
+- Key filter hook `0x602d70b4` (Sec 2, gated). Key codes: AEL/AFL `0x1208` = sid 47, magnifier `0x1209` = 49, movie button `0x120a` = 48, L-Fn `0x2202` = 56. Button function 3265 (stock name, no action).
+- Task calls: create `0x60051d66`, sleep `0x60051a35`, wait `0x60036e23`, wake from a task `0x600519c5` (`0x600519fd` is the interrupt one), file remove `0x60635130`, card status `0x60635f50` (`& 0x4100 == 0x100` = ready), key state `0x60116927`.
+- Picture memory pools: table `0x60537b94` {id, pool} x 90 (pool +8 base, +0xc size, +0x14 free, +0x18 total); get `0x603e86d4`, address `0x603e89c9`, free `0x603e87e0`. Pool 0 = 20 blocks of `0x1efa000` from `0xb0000000`.
+- Sec 6 ext used: `0x61228400..0x61228c00`, `0x61228d40..0x61229000`, `0x61229e10..0x6122a000`, `0x61224d80..0x61224f00`, about 1 KB of the Section 1 extension. State: RAM `0xa2aea600` (80 B), ready byte `0xa2682cd9`; not in the image.
+
+- Toggle SCP in ART: opens AND closes the menu on test16 (`camera-tested`, 2026-12-26); failed on test15 with the same Toggle SCP code; cause unexplained, see `v0.5.2_scp_art_close.md`.
+
+## High Res Shot (`feature_high_res`, `--high-res`; `emulator-only`, detail in `high_res.md`)
+- Sids: 775 High Res Shot (0 / 1), 759 its start delay in ms, 758 the stock High Res drive flag (stays 0), 87 = 12 / 13 marks our drive rows (values 36 / 37). Sid 875 = Live ND Shooting (0 / 1, `0xF5F1` idx 17). Property `0xF0C1` = High Res sequence.
+- Sid 876 (dropped Add Effect, `0xF5F1` idx 16) = ND Number: 0 ND8, 2, 4; picker state `0x18a`, popup `0x79`. Sid 760 = Charge Time, ms between the frames: the burst waits it (stock, `0x602B53E6`, `0x602BB9A1`). Sid 759: 0 is 2 s, 1 is none, else ms. Values a setting takes: `{sid, 0x80, list, 0, bytes, 2}` at `0x604D2C78` (759). Page High Res Shot: rows `0x611A4D7C` / `0x611B1A14`, order `0x611376A8`, keys `0x61133744`, value column code `0x60E8194C`.
+- Up / down of a picker is swapped for the settings in the list `0x61137DB4` (147 x u16).
+- Setting rules (which values are grey, what a forced setting becomes): groups `{sid, 0xC80, rules, n, 0, 0}` from `0x60467058`, 186 x 20 B; rule `{conditions, n, map, n}`, condition `{u16 sid, u16 value, 0}`, first match counts (`0x602C2769`); what is looked at again after a write of a setting: `0x60468288`, 139 x `{sid, 0, list, n}`. UI value write `0x607F37E0`: a0 model, d0 sid, d1 kind (0 = set), a1 value.
+- Grey menu rows: `0x60AD0C48`, 604 x `{sid, byte list, n}`; functions `0x60ACF8AC` (172), entered with `calls` (they make their own frame), 1 = grey. Tab titles of the Custom Menu: `0x6115FE54`, count at `0x60E08187`.
+- Flash allowed = sid 1482 (property `0x83A1`), flash there = `0xC0F1`; both 1 = the take fires it (`0x602B36CD`). 1482 reads 0 in every silent drive mode in the emulator, but the user reports a flash working with High Res on the camera (`high_res.md`).
+- Menu labels `{u32 value, u16 kind, u16 string, u32 text}`: kind 5 with string 1123 = own text; the picker copies such a text unchecked into 33 characters. Popup records `0x611BD50C` are copied by `feature_art_ux`: hand it new ones in `helpers["popup_extra"]`.
+- Image processor: average of two 12-bit frames `0x60360237` (request, callback). Burst: end test `0x602B01BA`, wait for the sensor `0x602B0113`, sensor position `0x6011596A`.
+- Property lookup `0x6005d922`: override table `0xA2707A88` (8 B an entry, index id >> 4: id, count, pointer), flag `0xA26FFA84`, stock table `0xA26FFA88`. Property writes (`0x6005eadd`) go through the same pointer.
+- Drive list visibility: entry `{value, sid a, sid b}` in `0x61139F90` (20 x 12 B) and `0x60251F0C`; with a = 0 it is shown while sid b is not 0.
+- GUI layers: buffer descriptors at `0x62469150` + 8 x layer (two each); layer 2 is 800 x 600, rows of 896 B.
+- Raw frames of the 8-frame burst: group `0x4F00`, blocks 0..7 of pool 0. Merge output at bus `0xC8000000` lies in blocks 12..16 of that pool (free during the job on the E-P7; not checked on this camera).
