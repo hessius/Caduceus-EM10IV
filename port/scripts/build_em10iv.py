@@ -786,6 +786,7 @@ TARGETS = {
     "step4_data": ["safety_step4_data"],
     "rec_limit": ["feature_rec_limit"],
     "filename_us": ["feature_filename_us"],
+    "button_picture_mode": ["feature_sec1_ext", "feature_sec6_ext", "feature_sd_loader", "feature_btn_fn", "feature_button_picture_mode"],
     "del_yes": ["feature_del_yes"],
     "movie_s2": ["feature_sec1_ext", "feature_movie_s2"],
     "movie_s2_noaf": ["feature_movie_s2", "feature_movie_s2_noaf"],
@@ -961,6 +962,7 @@ RELEASE_FLAG_MODULES_ORDER = {  # = RELEASE_FLAG_MODULES (defined below), needed
     "movie_s2_tolerant": "feature_movie_s2_tolerant",   # opt-in camera test: reliable shutter start, not a variant key
     "movie_s2_focus": "feature_movie_s2_focus",   # opt-in camera test: half-press focus, needs movie_s2_tolerant
     "boot_look": "feature_boot_look",   # opt-in: saved look at boot without a first press, not a variant key
+    "button_pickers": "feature_button_picture_mode",
     "scp_toggle": "feature_scp_toggle",   # opt-in Button Function action "Toggle SCP", not a variant key
     "scp_button": "feature_scp_button",   # opt-in: real Off for the SCP button, Toggle SCP on L-Fn / arrows, not a variant key
     "boot_refresh": "feature_boot_refresh",   # opt-in: live view refresh after the boot load, not a variant key
@@ -1817,6 +1819,8 @@ def main():
     ap.add_argument("--boot-look", action="store_true",
                     help="With --release: add feature_boot_look (the saved look shows at boot without a first half-press; needs "
                          "feature_sec1_ext, layout v2). Opt-in, emulator-only (port/docs/v0.5.2_10a_boot_look.md)")
+    ap.add_argument("--button-pickers", action="store_true",
+                    help="Add assignable Picture Mode, Aspect Ratio and Photo Border pickers (layout v2)")
     ap.add_argument("--scp-toggle", action="store_true",
                     help="With --release: add feature_scp_toggle (Button Function action 'Toggle SCP'). Opt-in, emulator-only")
     ap.add_argument("--scp-button", action="store_true",
