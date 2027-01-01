@@ -4,14 +4,14 @@ import { openSession } from './e140_session.mjs';
 
 const [, , recipe, picker] = process.argv;
 const settings = {
-  picture: { sid: 111, assignment: 0x4344, up: 6, navigate: 'right', previews: true },
-  aspect: { sid: 270, assignment: 0x4346, up: 4, navigate: 'right', previews: true },
-  border: { sid: 878, assignment: 0x4347, up: 3, navigate: 'down', previews: false },
+  picture: { sid: 111, assignment: 0x4344, navigate: 'right', previews: true },
+  aspect: { sid: 270, assignment: 0x4346, navigate: 'right', previews: true },
+  border: { sid: 878, assignment: 0x4347, navigate: 'down', previews: false },
 };
 assert.ok(recipe && Object.hasOwn(settings, picker), 'pass an E140 recipe and picture, aspect, or border');
-const { sid, assignment, up, navigate, previews } = settings[picker];
+const { sid, assignment, navigate, previews } = settings[picker];
 const spec = JSON.parse(readFileSync(recipe, 'utf8'));
-const upstream = spec.modules.includes('feature_btn_fn');
+assert.ok(spec.modules.includes('feature_btn_fn'), 'pass a recipe with upstream Button Function');
 const session = await openSession({ model: 'E140', patch: [recipe], say: () => {} });
 const step = token => {
   const result = session.step(token);
@@ -26,7 +26,6 @@ function read(address, size) {
 }
 
 function assignmentMoves() {
-  if (!upstream) return Array(up).fill('up');
   const query = session.input({ type: 'debug', op: 'call', fn: 0x602c9604, regs: { d0: 48 } });
   assert.ok(query.debug?.ok, 'read REC validator from the firmware');
   const record = read(Number(query.debug.regs.a0), 16);
@@ -90,7 +89,7 @@ try {
   assert.match(step('EV:87:0').gui, /ID_ST_CA_REQ_DISP/, 'assigned Fn press cancels');
   assert.equal(value(sid), accepted);
 
-  if (picker === 'aspect' && upstream) {
+  if (picker === 'aspect') {
     const extraButtons = [[572, 'delete']];
     if (spec.modules.includes('feature_scp_button')) extraButtons.push([573, 'shortcut']);
     for (const [id, key] of extraButtons) {

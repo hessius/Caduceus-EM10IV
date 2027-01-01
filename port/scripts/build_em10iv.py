@@ -1610,8 +1610,7 @@ def apply_release(cfg: dict, by_kind: dict, edits_path: Path, dist: Path, varian
     if spec.get("camera") != "E140":
         raise RuntimeError(f"{edits_path}: expected camera E140, got {spec.get('camera')!r}")
     known_mods = {m for mods in TARGETS.values() for m in mods}
-    # Historical v0.5.1 test recipes can still be rebuilt from their recorded edits.
-    unknown = set(spec.get("modules", [])) - known_mods - {"feature_button_options"}
+    unknown = set(spec.get("modules", [])) - known_mods
     if unknown:
         raise RuntimeError(f"{edits_path}: unknown patch modules {sorted(unknown)}")
     if spec.get("release", {}).get("ux") not in (None, *UX_TARGETS.keys(), *FILM_ENTRY_TARGETS.keys()):

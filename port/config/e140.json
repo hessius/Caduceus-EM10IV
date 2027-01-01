@@ -183,39 +183,18 @@
     "button_picture_mode": {
       "only_with": "feature_button_picture_mode",
       "extra_sites": [
-        {"site": "0x604cd57c", "length": 66},
         {"site": "0x60e4d228", "length": 7},
         {"site": "0x60dcebbd", "length": 5},
         {"site": "0x60e4cbe9", "length": 5},
         {"site": "0x60e4c826", "length": 5},
         {"site": "0x60cc527e", "length": 9},
         {"site": "0x60ccadf3", "length": 8},
-        {"site": "0x60deaeca", "length": 5},
         {"site": "0x60f2580c", "length": 4},
         {"site": "0x60f35014", "length": 4},
-        {"site": "0x60f25818", "length": 4},
-        {"site": "0x60f35018", "length": 4},
         {"site": "0x60f25824", "length": 4},
         {"site": "0x60f25830", "length": 4},
         {"site": "0x60f3501c", "length": 4},
-        {"site": "0x60f35020", "length": 4},
-        {"site": "0x60cec66f", "length": 8},
-        {"site": "0x60f25928", "length": 8},
-        {"site": "0x6113745c", "length": 8},
-        {"site": "0x611ae08c", "length": 8},
-        {"site": "0x604cff64", "length": 20},
-        {"site": "0x6112dd04", "length": 4},
-        {"site": "0x61130344", "length": 4}
-      ]
-    },
-    "button_options": {
-      "only_with": "feature_button_options",
-      "site": "0x604cd57c",
-      "length": 58,
-      "extra_sites": [
-        {"site": "0x604cff28", "length": 20},
-        {"site": "0x604cff3c", "length": 20},
-        {"site": "0x604cff50", "length": 20}
+        {"site": "0x60f35020", "length": 4}
       ]
     },
     "appevent_s1": {
