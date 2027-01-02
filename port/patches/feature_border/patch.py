@@ -122,6 +122,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         if not tick:
             raise RuntimeError("feature_border: feature_pro_capture must run before feature_border (missing pc_lv_tick_cb)")
         syms = {**syms, "pc_sign_paint": pc_badge_at, "E140_PC_LV_TICK": tick}
+    li_at = None
+    if "feature_live_info" in helpers.get("selected_modules", ()):
+        live_info = helpers["load_module"]("feature_live_info")
+        li_room = helpers.get("reloc1")
+        if li_room is None:
+            raise RuntimeError("feature_live_info requires the Section 1 extension (layout v2)")
+        li_sized, li_sym = live_info.li_blob(helpers, li_room.start, li_room.start)
+        li_at = li_room.allocate("feature_live_info", len(li_sized))
+        src = live_info.with_live_info(src)
+        syms = {**syms, **{n: li_at + li_sym[f"_{n}"] - li_room.start for n in ("li_tick", "li_paint")}}
     # size at the aligned base: the .balign padding before the data depends on it
     sized, _ = assemble_asm(src, (reloc.cursor + reloc.align - 1) & ~(reloc.align - 1), syms, audit=False)
     code_at = reloc.allocate("feature_border", len(sized))
@@ -190,6 +200,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             raise RuntimeError("feature_border: the size of the Pro Capture badge changed at its final address")
         edits.append({"kind": "0x100", "addr": f"0x{pc_badge_at:08x}", "expect": "ff" * len(pc_badge), "new": pc_badge.hex(),
                       "why": f"feature_pro_capture: LV badge around the focus mark ({len(pc_badge)} B)"})
+    if li_at is not None:
+        li, li_sym = live_info.li_blob(helpers, li_at, out["lv_bdr_fill_rect"])
+        if len(li) != len(li_sized) or any(li_sym[f"_{n}"] != syms[n] for n in ("li_tick", "li_paint")):
+            raise RuntimeError("feature_border: feature_live_info changed at its final address")
+        edits.append({"kind": "0x100", "addr": f"0x{li_at:08x}", "expect": "ff" * len(li), "new": li.hex(),
+                      "why": f"feature_live_info: focus distance and depth of field in live view ({len(li)} B)"})
     allowlisted = [
         (sid_ent, sid_ent + 4),
         (VREC + 4, VREC + 14),
@@ -202,6 +218,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
          "#144 Phase 2 LV Widget 29 updater -> lv_bdr_bind"),
         (LV_BDR_DRAW_SITE, LV_BDR_DRAW_LEN, LV_BDR_DRAW_EXPECT, out["lv_bdr_draw"],
          "#144 Phase 2 osd_icon_draw -> lv_bdr_draw"),
+        *((site, len(exp) // 2, exp, li_sym[sym], f"feature_live_info: {why}") for site, exp, sym, why in (live_info.SITES if li_at is not None else ())),
     ):
         actual = stock(h_site, h_len)
         if actual != h_exp:

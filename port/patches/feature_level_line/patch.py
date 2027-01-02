@@ -14,7 +14,7 @@ _spec = importlib.util.spec_from_file_location("grid_cross_patch", HERE.parent /
 gc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gc)
 
-SID, IDX = 874, 18                          # an Add Effect that feature_art_ux drops, moved to a byte of 0xF5F1 no stock code reads
+SID, IDX = 874, 18                          # an Add Effect that feature_art_ux drops, moved to a byte of 0xF5E1 no stock code reads (0xF5F1 idx 10..18 are all taken)
 SID_KEY = 0x604D8814 + 4 * SID
 VALID, VALID_OLD = 0x604CEED4 + 544 * 20, (0x80 << 16 | SID, 0x604CE098, 0, 7 | 1 << 16)
 SYMS = {**gc.DRAW_SYMS, "E140_PROP_GETTER": 0x6005E96F, "E140_SET_PALETTE": 0x60E7783A, "E140_SET_VISIBLE": 0x60E775D5,
@@ -42,7 +42,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     src += ("    .balign 4\nll_data:\nll_ptrs:\n" + "    .long ll_hdr\n" * 201 + "ll_hdr:\n" + gc.header(520, 180)
             + "ll_tan:\n    .short " + ", ".join(str(round(math.tan(math.radians(0.2 * i)) * 65536)) for i in range(101)) + "\n    .balign 4\n")
     sy = p.code("".join(f"    .equ {k}, {v:#x}\n" for k, v in EQU.items()) + src, SYMS, "ll_data", HOOKS)
-    p.words(SID_KEY, (2 << 16 | 0xF5E1,), (IDX << 16 | 0xF5F1,), f"setting {SID}: a byte no stock code reads")
+    p.words(SID_KEY, (2 << 16 | 0xF5E1,), (IDX << 16 | 0xF5E1,), f"setting {SID}: a byte no stock code reads")
     p.words(VALID, VALID_OLD, (VALID_OLD[0], p.add("values", bytes((0, 1))), 0, 2 | 1 << 16), f"setting {SID}: values allowed")
     label, names = p.add("label", LABEL), p.add("names", b"".join(struct.pack("<3I", i, gc.STR_TEXT, p.add(f"name {i}", t)) for i, t in enumerate(NAMES)))
     help_ = p.add("help", HELP)

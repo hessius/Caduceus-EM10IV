@@ -40,7 +40,7 @@ PAGE_LABELS, PAGE_LABEL_ROWS = (0x6119D254, 0x611A9E8C), 44
 PICKER_PAGES = {572: 0x611B8BB0, 573: 0x611B8BCC}   # 28 B {u16 id, u16 names, u16 icons, u16 help, title, names, icons, help, ..}
 # Caduceus actions (test 2): value -> (module that must be selected, stock label string id). Values below 0x8000 (u16 settings).
 # The stock label ids below are used only without feature_art_ux; with it, the English strings of labels.py (ids 0x7FD0..).
-VAL_BORDER, VAL_IR = 0x7C01, 0x7C05
+VAL_BORDER, VAL_IR, VAL_LIVE_INFO = 0x7C01, 0x7C05, 0x7C0F
 ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 767 = "Frame Effect"
            0x7C02: ("feature_movie_log", 636),       # movie Log on/off (sid 111 index 2); 636 = "Flat & Muted"
            0x7C03: ("feature_caduceus", 2122),       # next look; 2122 = "Next" + glyph @A016@
@@ -48,7 +48,8 @@ ACTIONS = {0x7C01: ("feature_border", 767),          # Border on/off (sid 878); 
            0x7C05: ("feature_ir_swap", 1063),         # IR R/B swap on/off (sid 880); 1063 = "Channel"; needs art_ux
            0x7C0A: ("feature_scp_toggle", 807),       # open / close the SCP (the SCP key's events); 807 = "SCP"
            0x7C0C: ("feature_selftest", 796),         # run the self-test again (every CA state)
-           0x7C0D: ("feature_myset_recall", 2122)}    # recall the next saved MySet; 2122 = "Next"
+           0x7C0D: ("feature_myset_recall", 2122),    # recall the next saved MySet; 2122 = "Next"
+           0x7C0F: ("feature_live_info", 807)}        # Live Info on / off (still only)
 PICKERS = {
     0x4344: ("Picture Mode", "Open Picture Mode"),
     0x4346: ("Aspect Ratio", "Choose an aspect ratio"),
@@ -174,7 +175,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     shared = {v: (m, on_del or scpb) for v, (m, on_del) in SHARED_FNS.items() if m in selected}
     more = [v for v, m in STOCK_FNS.items() if m in selected]
     texts = {v: helpers["load_module"](mod) for v, (mod, _d) in shared.items()}      # .LABEL, .HELP
-    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR) if v in actions] + list(saves) + list(pickers)
+    still_only = STILL_ONLY + [v for v in (VAL_BORDER, VAL_IR, VAL_LIVE_INFO) if v in actions] + list(saves) + list(pickers)
     if scpb and 3265 in shared:
         still_only.append(3265)        # movie standby: Delete and SCP keep their job, as the key hook leaves them alone there
 
@@ -257,7 +258,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     spec = importlib.util.spec_from_file_location("bf_labels", HERE / "labels.py")
     bf = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bf)
-    missing = (set(ACTIONS) | set(MYSET_SAVES)) - {v for v, _n, _h in bf.LABELS + bf.EXTRA_LABELS}
+    missing = (set(ACTIONS) | set(MYSET_SAVES)) - {v for v, _n, _h in bf.LABELS + bf.EXTRA_LABELS + bf.LIVE_LABELS}
     if missing:
         raise RuntimeError(f"feature_btn_fn: actions without a label in labels.py: {sorted(map(hex, missing))}")
     label_ids = {v: bf.ids(v) for v in (*actions, *saves) if v not in pickers} if "feature_art_ux" in selected else {}
@@ -292,7 +293,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     scpt = int("feature_scp_toggle" in selected)
     stnow = int("feature_selftest" in selected)
     tr_flag = int(trace_on)
-    src = f"\t.equ SCPB, {int(scpb)}\n\t.equ TRACE, {tr_flag}\n\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
+    src = f"\t.equ SCPB, {int(scpb)}\n\t.equ TRACE, {tr_flag}\n\t.equ LIVEINFO, {int("feature_live_info" in selected)}\n\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     ca_disp = int(helpers["symbols"]["tr_ca"], 16) if trace_on else CA_DISPATCH
     tr_req_addr = helpers["load_module"]("feature_trace").TR_REQ if trace_on else 0
     syms = {"E140_CA_DISPATCH": ca_disp, "E140_MEMCMP": MEMCMP, "E140_TR_REQ": tr_req_addr, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,

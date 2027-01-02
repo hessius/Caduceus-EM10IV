@@ -485,6 +485,11 @@
       "only_with": "feature_pro_capture",
       "extra_sites": [{"site": "0x60298a4d", "length": 8}, {"site": "0x604ceed8", "length": 12}, {"site": "0x604ceeec", "length": 12}, {"site": "0x6113a05c", "length": 12}, {"site": "0x6113a068", "length": 12}, {"site": "0x60251fd8", "length": 12}, {"site": "0x60251fe4", "length": 12}, {"site": "0x610792dc", "length": 12}, {"site": "0x61080220", "length": 12}, {"site": "0x61083f50", "length": 12}, {"site": "0x61084aa8", "length": 12}, {"site": "0x610d4e90", "length": 12}, {"site": "0x61049014", "length": 12}, {"site": "0x6044a5f4", "length": 8}, {"site": "0x60453b14", "length": 8}, {"site": "0x604544d4", "length": 8}, {"site": "0x60454578", "length": 8}, {"site": "0x60455340", "length": 8}]
     },
+    "live_info": {
+      "note": "feature_live_info: after the autofocus's only call of its evaluation; before and after a message of the autofocus's task -> li_hook* in the Sec 1 ext (docs/live_info.md)",
+      "only_with": "feature_live_info",
+      "extra_sites": [{"site": "0x606884a6", "length": 5}, {"site": "0x606bba69", "length": 6}, {"site": "0x606bbf3f", "length": 6}]
+    },
     "menu_a2": {
       "note": "feature_menu_a2: Custom Menu page tables, icon strips, drive settings page (data), and the in-place edits of its two value drawers",
       "only_with": "feature_menu_a2",
