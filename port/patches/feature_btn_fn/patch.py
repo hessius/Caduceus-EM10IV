@@ -293,7 +293,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     scpt = int("feature_scp_toggle" in selected)
     stnow = int("feature_selftest" in selected)
     tr_flag = int(trace_on)
-    src = f"\t.equ SCPB, {int(scpb)}\n\t.equ TRACE, {tr_flag}\n\t.equ LIVEINFO, {int("feature_live_info" in selected)}\n\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
+    src = f"\t.equ SCPB, {int(scpb)}\n\t.equ TRACE, {tr_flag}\n\t.equ LIVEINFO, {int('feature_live_info' in selected)}\n\t.equ STNOW, {stnow}\n\t.equ SCPT, {scpt}\n\t.equ BOOT_REFRESH, {refresh}\n\t.equ MYSET, {int(bool(mysets))}\n\t.equ MYSAVE, {int(bool(saves))}\n" + (HERE / "btn_fn.s").read_text() + data
     ca_disp = int(helpers["symbols"]["tr_ca"], 16) if trace_on else CA_DISPATCH
     tr_req_addr = helpers["load_module"]("feature_trace").TR_REQ if trace_on else 0
     syms = {"E140_CA_DISPATCH": ca_disp, "E140_MEMCMP": MEMCMP, "E140_TR_REQ": tr_req_addr, "E140_CA_GET_SETTING": 0x60CCC25C, "E140_CA_SET_SETTING": 0x60CCC1F5,
