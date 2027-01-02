@@ -1125,6 +1125,9 @@ TARGET_FILM_ENTRY["caduceus_both_full_ux_scp_button"] = "both"
 # High Res Shot and Live ND Shooting (feature_high_res), next to every other flag; feature_myset_menu changes the same menu.
 TARGETS["caduceus_both_full_ux_high_res"] = TARGETS["caduceus_both_full_ux_scp_button"] + ["feature_myset_menu", "feature_high_res"]
 TARGET_FILM_ENTRY["caduceus_both_full_ux_high_res"] = "both"
+# Button function "Live Info" (feature_live_info), next to every other flag.
+TARGETS["caduceus_both_full_ux_live_info"] = TARGETS["caduceus_both_full_ux_high_res"] + ["feature_live_info"]
+TARGET_FILM_ENTRY["caduceus_both_full_ux_live_info"] = "both"
 TARGETS["caduceus_both_full_ux_crash_log_legacy"] = list(TARGETS["caduceus_both_full_ux_crash_log"])
 TARGET_FILM_ENTRY["caduceus_both_full_ux_crash_log_legacy"] = "both"
 
@@ -1176,6 +1179,7 @@ RELEASE_FLAG_MODULES.update({
     "pro_capture": "feature_pro_capture",
     "menu_a2": "feature_menu_a2",
     "high_res": "feature_high_res",
+    "live_info": "feature_live_info",
     "usb_charge_log": "feature_usb_charge_log",
     "usb_live": "feature_usb_live",
     "usb_charge_on": "feature_usb_charge_on",
@@ -1909,6 +1913,9 @@ def main():
     ap.add_argument("--high-res", action="store_true",
                     help="With --release --pro-capture --menu-a2: add feature_high_res (Shooting Menu 1 rows High Res Shot, an 80 MP raw file from "
                          "the camera's 8-frame sensor-shift burst, and Live ND Shooting; port/docs/high_res.md). Opt-in, off by default")
+    ap.add_argument("--live-info", action="store_true",
+                    help="With --release: add feature_live_info (button function that shows focus distance and depth of field in live "
+                         "view; port/docs/live_info.md). Opt-in, off by default, layout v2 with feature_border and feature_btn_fn")
     ap.add_argument("--boot-refresh", action="store_true",
                     help="With --release --boot-look: add feature_boot_refresh (refresh the live view look after the boot load, "
                          "and a test button action 'Refresh look'). Opt-in, emulator-only")

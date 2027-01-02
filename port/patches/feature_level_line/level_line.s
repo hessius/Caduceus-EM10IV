@@ -21,7 +21,7 @@ ll_model:
     cmp   6, d0                      /* the same, reading not settled */
     bne   .Lm_stock
 1:
-    mov   0xF5F1, d0
+    mov   0xF5E1, d0
     mov   LL_IDX, d1
     mov   0, a0
     call  E140_PROP_GETTER, [d2, d3], 12
