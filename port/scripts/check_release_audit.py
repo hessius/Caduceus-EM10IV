@@ -105,6 +105,7 @@ def main() -> int:
         ("v2 v0.5.2 experimental + pro_capture + menu_a2 + scp_button + high_res", "v2", "full-ux",
          V052 + ["iso_floor", "tl_looks", "art_types", "ae_bkt", "myset_recall", "myset_save", "myset_menu", "myset_keep_btn", "mix_scale", "play_name", "lens_corr", "screenshot",
                  "small_target", "pro_capture", "menu_a2", "scp_toggle", "scp_button", "high_res"], "feature_high_res"),
+        ("v2 v0.5.3 defaults + live_info", "v2", "full-ux", V053 + ["live_info"], "feature_live_info"),
         ("v2 v0.5.2 defaults + usb_charge_log", "v2", "full-ux", V052 + ["usb_charge_log"], "feature_usb_charge_log"),
         ("v2 v0.5.2 defaults + usb_charge_log + trace", "v2", "full-ux", V052 + ["usb_charge_log", "trace"], "feature_trace"),
         ("v2 v0.5.2 defaults + usb_live", "v2", "full-ux", V052 + ["usb_live"], "feature_usb_live"),

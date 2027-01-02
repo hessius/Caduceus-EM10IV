@@ -36,6 +36,9 @@ EXTRA_LABELS = [
 FOCUS_HELP = "Focus to update distance"
 FOCUS_ID = BF_XSTR_FIRST + 2 * len(LABELS) + len(SHUTTER_STRINGS) + 2 * len(EXTRA_LABELS)
 
+# feature_live_info: after all others, the last two ids.
+LIVE_LABELS = [(0x7C0F, "Live Info", "Focus distance, DoF on / off")]
+
 
 def shutter_id(k: int) -> int:
     return BF_XSTR_FIRST + 2 * len(LABELS) + k
@@ -43,14 +46,15 @@ def shutter_id(k: int) -> int:
 
 def ids(value: int) -> tuple[int, int]:
     """(name string id, help string id) of an action value."""
-    for first, table in ((BF_XSTR_FIRST, LABELS), (shutter_id(len(SHUTTER_STRINGS)), EXTRA_LABELS)):
+    for first, table in ((BF_XSTR_FIRST, LABELS), (shutter_id(len(SHUTTER_STRINGS)), EXTRA_LABELS), (FOCUS_ID + 1, LIVE_LABELS)):
         for k, (v, _n, _h) in enumerate(table):
             if v == value:
                 return first + 2 * k, first + 2 * k + 1
     raise KeyError(hex(value))
 
 
-def strings(extra: bool = False, focus: bool = False) -> list[str]:
+def strings(extra: bool = False, focus: bool = False, live: bool = False) -> list[str]:
     """All strings in id order: entry i has id BF_XSTR_FIRST + i."""
     return [s for _v, name, hlp in LABELS for s in (name, hlp)] + SHUTTER_STRINGS + (
-        [s for _v, name, hlp in EXTRA_LABELS for s in (name, hlp)] if extra or focus else []) + ([FOCUS_HELP] if focus else [])
+        [s for _v, name, hlp in EXTRA_LABELS for s in (name, hlp)] if extra or focus or live else []) + ([FOCUS_HELP] if focus or live else []) + (
+        [s for _v, name, hlp in LIVE_LABELS for s in (name, hlp)] if live else [])

@@ -33,7 +33,7 @@ def check_tree(res: dict) -> list[str]:
     bad = []
     values = {int(k, 16): v for k, v in res["button_values"].items()}
     labels = load_labels()
-    for value, name, _help in [*labels.LABELS, *labels.EXTRA_LABELS]:
+    for value, name, _help in [*labels.LABELS, *labels.EXTRA_LABELS, *labels.LIVE_LABELS]:
         if values.get(value) != name:
             bad.append(f"button value {value:#06x} is \"{name}\" in labels.py, reserved for {values.get(value)!r}")
     for path in sorted(PATCHES.rglob("*")):
@@ -43,7 +43,7 @@ def check_tree(res: dict) -> list[str]:
                     bad.append(f"{path.relative_to(ROOT)} uses button value {m}, which is not reserved")
     ids = res["button_text_ids"]
     first, end = int(ids["first"], 16), int(ids["end"], 16)
-    used = len(labels.strings(True, True))
+    used = len(labels.strings(True, True, True))
     if labels.BF_XSTR_FIRST != first or first + used > end:
         bad.append(f"button texts: {used} from {labels.BF_XSTR_FIRST:#x}, room for {end - first} from {first:#x}")
     ram = sorted((int(r["at"], 16), r["bytes"], r["use"]) for r in res["ram"])
