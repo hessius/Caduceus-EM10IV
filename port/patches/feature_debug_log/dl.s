@@ -185,6 +185,9 @@ dl_tick:
     bcs  .Lt_out
     mov  d0,a2                      /* a2 = DL */
     mov  d0,(T_DL,sp)
+.if ENABLE_SETTINGS_PROBE
+    call E140_SP_TICK,[d2,d3,a2,a3],40
+.endif
     mov  (4,a2),d0                  /* total before the clocks: every entry below it is older than now */
     mov  d0,(T_TOTAL,sp)
     mov  sp,a0
@@ -866,8 +869,13 @@ dl_names:
     .ascii "PLAY   \0"
     .ascii "PLYEND \0"
     .ascii "WRITE  \0"
+.if ENABLE_SETTINGS_PROBE
+    .ascii "SETMEM \0"
+    .ascii "SETROOM\0"
+.else
     .ascii "?      \0"
     .ascii "?      \0"
+.endif
     .ascii "?      \0"
     .ascii "?      \0"
 .balign 4
