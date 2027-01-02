@@ -180,6 +180,23 @@
     "panapring_state": "0xa2682cc8"
   },
   "hooks": {
+    "button_picture_mode": {
+      "only_with": "feature_button_picture_mode",
+      "extra_sites": [
+        {"site": "0x60e4d228", "length": 7},
+        {"site": "0x60dcebbd", "length": 5},
+        {"site": "0x60e4cbe9", "length": 5},
+        {"site": "0x60e4c826", "length": 5},
+        {"site": "0x60cc527e", "length": 9},
+        {"site": "0x60ccadf3", "length": 8},
+        {"site": "0x60f2580c", "length": 4},
+        {"site": "0x60f35014", "length": 4},
+        {"site": "0x60f25824", "length": 4},
+        {"site": "0x60f25830", "length": 4},
+        {"site": "0x60f3501c", "length": 4},
+        {"site": "0x60f35020", "length": 4}
+      ]
+    },
     "appevent_s1": {
       "site": "0x602d70a1",
       "resume": "0x602d70a6",

@@ -58,6 +58,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E140_PL_START": helpers.get("symbols", {}).get("pl_start_stub", "0"),
         "ENABLE_USB_LIVE": int("feature_usb_live" in selected),
         "E140_UL_PROBE": helpers.get("symbols", {}).get("ul_probe_stub", "0"),
+        "ENABLE_BUTTON_PICKERS": int("feature_button_picture_mode" in selected),
         "ENABLE_BOOT_REFRESH": int("feature_boot_refresh" in selected),
         "E140_BL_DONE": helpers.get("symbols", {}).get("bl_done", "0"),
     }

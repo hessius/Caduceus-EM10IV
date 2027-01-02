@@ -678,6 +678,15 @@
       "hooks": [],
       "description": "EV Step (sid 64) and ISO Step (sid 141) rows in Custom Menu D1 (#145 row 2, build option --ev-iso-step, default on in layout v2 full releases): no edits of its own; feature_min_ss owns the D1 column record and emits the 7-entry list [273,64,112,1147,143,35,141] when this module is selected."
     },
+    "feature_button_picture_mode": {
+      "kind": "feature",
+      "depends_on": ["feature_btn_fn", "feature_sd_loader", "feature_sec6_ext"],
+      "conflicts": [],
+      "sections": [6],
+      "estimated_bytes": 1760,
+      "hooks": [],
+      "description": "Native stills Picture Mode, Aspect Ratio and Photo Border actions for upstream Button Function."
+    },
     "feature_focus_ring": {
       "kind": "feature",
       "depends_on": [
