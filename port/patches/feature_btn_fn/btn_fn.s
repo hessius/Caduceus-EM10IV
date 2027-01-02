@@ -66,6 +66,8 @@
 	.equ VAL_NEXTMY,  0x7C0D             /* next saved MySet (feature_myset_recall) */
 	.equ EV_NEXTMY,   0x03007C10         /* +0..3: private original event of "recall MySet 1..4" (no stock event) */
 	.equ ACT_MYSET1,  3                  /* btn_dispatch action of MYSET_1 */
+	.equ VAL_LIVEINFO, 0x7C0F            /* Live Info on / off (feature_live_info) */
+	.equ LIVEINFO_IDX, 18                /* 1 = on */
 	.equ SID_BORDER,  878
 	.equ SID_LOOK,    111
 	.equ IDX_LOG,     2                  /* sid 111 UI index 2 = Muted = Log in Video mode (feature_movie_log) */
@@ -205,6 +207,10 @@ bf_dispatch:
 	cmp	VAL_SCPT,d0
 	beq	.Lscp
 .endif
+.if LIVEINFO
+	cmp	VAL_LIVEINFO,d0
+	beq	.Lliveinfo
+.endif
 	cmp	VAL_BORDER,d0
 	beq	.Lborder
 	cmp	VAL_LOOK_NEXT,d0
@@ -261,6 +267,20 @@ bf_dispatch:
 1:	mov	SID_IR,d0
 	call	E140_CA_SET_SETTING,[d2,a2],20
 	bra	.Lmark
+.if LIVEINFO
+.Lliveinfo:
+	mov	LIVEINFO_IDX,d1
+	call	bf_prev_get,[],0
+	mov	1,a1
+	cmp	1,d0
+	bne	1f
+	mov	0,a1
+1:	mov	PREV_KEY,d0
+	mov	LIVEINFO_IDX,d1
+	mov	0,a0
+	call	E140_PROP_SETTER,[d2,d3,a2,a3],40
+	bra	.Lmark
+.endif
 .Lborder:
 	/* ART looks only: elsewhere (picture modes, Color Creator) nothing is drawn, so the press stays stock */
 	mov	PICMODE_KEY,d0

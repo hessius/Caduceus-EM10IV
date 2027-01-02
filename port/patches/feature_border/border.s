@@ -42,6 +42,9 @@
     .equ LV_PC_BIT,          0x200   /* the Pro Capture arrows are on (feature_pro_capture) */
     .equ LV_SIGN_BASE,       0xB080  /* base tag for LV signs without border (lvl 5..7) */
 .endif
+.ifdef ENABLE_LIVE_INFO
+    .equ LV_INFO_FLIP,       0x400   /* changes with every new text (feature_live_info) */
+.endif
     .equ LV_PAL_BAND_WHITE,  0x17    /* 51% translucent white */
     .equ LV_PAL_EDGE_WHITE,  0x16    /* ~98% opaque white */
     .equ LV_PAL_BAND_BLACK,  0x2B    /* 80% translucent black */
@@ -556,6 +559,9 @@ lv_bdr_build:
     clr   d0
     movhu d0, (1820, a3)             /* default Topic 39 +260 = 0 (Off) */
     mov   d0, (4, sp)
+.ifdef ENABLE_LIVE_INFO
+    mov   d0, (12, sp)               /* 1 = a live view screen for photos: Live Info may show */
+.endif
 .ifdef ENABLE_PRO_CAPTURE
     call  E140_PC_LV_TICK, [], 0     /* switches the arrows on and off */
     clr   d0
@@ -624,6 +630,10 @@ lv_bdr_build:
     bra   .Llv_bail
 
 .Llv_scr_ok:
+.ifdef ENABLE_LIVE_INFO
+    mov   1, d0
+    mov   d0, (12, sp)
+.endif
 .ifdef ENABLE_LENS_CORR
     mov   1, d0
     mov   d0, (8, sp)
@@ -734,7 +744,11 @@ lv_bdr_build:
 .endif
     movhu d2, (1820, a3)
     movhu d2, (P_LV_BDR_TAG, a2)
+.ifdef ENABLE_LIVE_INFO
+    bra   .Llv_info
+.else
     ret   [d2, d3, a2, a3], 40
+.endif
 
 .Llv_bail:
     call  E140_P_GET, [d2], 8
@@ -787,14 +801,30 @@ lv_bdr_build:
 7:
 .endif
 .endif
+.ifdef ENABLE_LIVE_INFO
+.Llv_info:
+    mov   (12, sp), d0
+    cmp   0, d0
+    beq   1f
+    mov   a3, d0                     /* C: the model in d0; (4..11,sp) are the callee's */
+    add   -12, sp
+    call  li_tick, [], 0             /* LV_INFO_ONLY without a tag, and LV_INFO_FLIP with every other text */
+    add   12, sp
+1:
+.endif
     ret   [d2, d3, a2, a3], 40
 
 /* Hook 2 @ 0x60d9a1b6 (7 B): Widget 29 updater. Caller saves [d2, a2, a3] ONLY (NOT d3!).
  * On (tag & 0xFC00) == 0xB000, caches tag -> P+250 and binds &lv_bdr_ptr_ptr. */
 lv_bdr_bind:
     mov   d1, d0
+.ifdef ENABLE_LIVE_INFO
+    lsr   11, d0                     /* bit 10 is LV_INFO_FLIP */
+    cmp   LV_BDR_TAG_HI6 >> 1, d0
+.else
     lsr   10, d0
     cmp   LV_BDR_TAG_HI6, d0
+.endif
     bne   .Lbind_stock
     call  lv_bdr_bind_do, [d2, d3, a2, a3], 24
     jmp   E140_LV_BDR_BIND_RESUME
@@ -806,6 +836,9 @@ lv_bdr_bind:
 lv_bdr_bind_do:
     mov   a0, a3                     /* widget_29 */
     mov   d1, d3                     /* tag */
+.ifdef ENABLE_LIVE_INFO
+    and   ~LV_INFO_FLIP & 0xFFFF, d3
+.endif
 .ifdef ENABLE_PRO_CAPTURE
     movhu (12, a3), d0               /* its width: 720 LCD, 640 EVF; places the badge */
     movhu d0, (PC_LV_W_AT)
@@ -843,6 +876,12 @@ lv_bdr_draw:
     mov   a3, a0
     call  pc_sign_paint, [d2, d3, a2, a3], 36
 2:
+.endif
+.ifdef ENABLE_LIVE_INFO
+    mov   a3, d0
+    add   -12, sp
+    call  li_paint, [], 0
+    add   12, sp
 .endif
     ret   [d2, d3, a2, a3], 40
 .Ldraw_stock:

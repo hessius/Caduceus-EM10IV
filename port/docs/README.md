@@ -31,6 +31,7 @@ Start with [FACTS.md](FACTS.md). Claims are labelled `camera-tested` / `emulator
 | [screenshot.md](screenshot.md) | Screenshot button (`--screenshot`, works on the camera) |
 | [small_target_af.md](small_target_af.md) | AF area "Small": one focus point with about half the focus area (`--small-target`, works on the camera) |
 | [pro_capture.md](pro_capture.md) | Pro Capture drive modes (`--pro-capture`); Custom Menu A2, Preset MF, Drive Mode Customization (`--menu-a2`) |
+| [live_info.md](live_info.md) | Live Info button: focus distance, depth of field and focus meter in live view (`--live-info`) |
 | [scp_button.md](scp_button.md) | SCP button: a real Off, Toggle SCP on L-Fn and the arrow buttons, Screenshot on Delete / SCP (`--scp-button`) |
 | [high_res.md](high_res.md) | High Res Shot, 80 MP raw files, and Live ND Shooting, ND2 / ND4 / ND8 (`--high-res`) |
 | [v0.5.1_plan.md](v0.5.1_plan.md) | Handoff plan for the next point release |

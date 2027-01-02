@@ -3144,6 +3144,14 @@ async function testHighRes() {
   log('- **High Res Shot and Live ND (`--high-res`): menus, drive modes, stock behaviour when off, notices, merge against a reference, file header and name PASS** (emulator-only; the burst itself is not modelled)');
 }
 
+async function testLiveInfo() {
+  log('\n## Live Info: focus distance, depth of field, focus meter (feature_live_info, --live-info)');
+  const r = runCmd('node', ['port/scripts/emu_harness/verify_live_info_emu.mjs'], { timeout: 600000 });
+  if (r.status !== 0) throw new Error(`verify_live_info_emu failed:\n${r.stdout}\n${r.stderr}`);
+  for (const line of r.stdout.trim().split('\n')) if (line.startsWith('[PASS]')) log(`  ${line}`);
+  log('- **Live Info (`--live-info`): button, texts, bar from made-up autofocus numbers, screens without it, kept over a power-off PASS** (emulator-only; the autofocus is not modelled)');
+}
+
 async function testFlows() {
   log('\n## Whole uses of the camera: MySets, power-off, movies, load order (verify_flows_emu)');
   const r = runCmd('node', ['port/scripts/emu_harness/verify_flows_emu.mjs'], { timeout: 600000 });
@@ -3199,6 +3207,7 @@ const TESTS = [
   ['testProCapture', testProCapture],
   ['testScpButton', testScpButton],
   ['testHighRes', testHighRes],
+  ['testLiveInfo', testLiveInfo],
   ['testFlows', testFlows],
 ];
 // --jobs: the same tests, but after SOLO (it rewrites firmware/builds, which the others read) in four groups side by side.
@@ -3210,7 +3219,7 @@ const SOLO = ['testDeterministicBuild', 'testBinaryAudit'];
 const GROUPS = [
   ['testEntrypointMatrix'],
   ['testLayout51'],
-  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton', 'testHighRes'],
+  ['testReleaseBuild', 'testVideoRot', 'testMovieLog', 'testXpan', 'testRsProbe', 'testCrashLog', 'testPanapring', 'testLvBloom', 'testLookLists', 'testLensCorr', 'testScreenshot', 'testSmallTarget', 'testProCapture', 'testScpButton', 'testHighRes', 'testLiveInfo'],
 ];
 async function runGroups() {
   for (const [n, fn] of TESTS) if (SOLO.includes(n)) await fn();
