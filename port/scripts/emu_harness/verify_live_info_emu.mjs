@@ -163,21 +163,26 @@ const CASES = {
   async screen_tft(n) { return screens(n, 'tft', 720); },
   async screen_evf(n) { return screens(n, 'evf', 640); },
 };
+/* on and off are compared within one visit of each screen: the stock level gauge draws differently on a second visit (also with Live Info
+ * off), so two separate rounds are not comparable */
 async function screens(n, device, wide) {
-  const o = await open(n, device), r = o.record(), f = [{}, {}], names = ['info0', 'info1', 'info2', 'info3', 'menu', 'after', 'play', 'again'];
+  const o = await open(n, device), r = o.record(), names = ['info0', 'info1', 'info2', 'info3', 'menu', 'after', 'play', 'again'];
+  const enter = { menu: 'menu', after: 'menu', play: 'play', again: 'play' };
   o.press(); if (o.on()) o.press();
-  for (const on of [0, 1]) {
-    if (on) { o.press(); assert.equal(o.on(), 1); }
-    const shot = (t) => { o.picture(r, { 60: 50000 }); o.do('wait:400'); f[on][t] = o.shot(`${t}_${on ? 'on' : 'off'}`); };
-    for (let i = 0; i < 4; i++) { shot(`info${i}`); o.do('info', 'wait:500'); }
-    o.do('menu', 'wait:500'); shot('menu'); o.do('menu', 'wait:600'); shot('after'); o.do('play', 'wait:500'); shot('play'); o.do('play', 'wait:600'); shot('again');
-  }
-  const box = Object.fromEntries(names.map((t) => [t, differ(f[0][t], f[1][t], wide)])); let seen = 0;
+  const shot = (t) => { o.picture(r, { 60: 50000 }); o.do('wait:1200'); return o.shot(t); };
+  let seen = 0;
   for (const t of names) {
-    if (['menu', 'play'].includes(t)) assert.equal(box[t], null, `${t}: nothing (${box[t]})`);
-    else if (box[t]) { seen++; assert.ok(box[t][0] >= 98 && box[t][1] >= 232 && box[t][2] <= 220 && box[t][3] <= 291, `${t}: only its own place: ${box[t]}`); }
+    if (enter[t]) o.do(enter[t], 'wait:600', 'wait:5000');
+    const off = shot(`${t}_off`);
+    /* the button does nothing in the menu and in playback: switch there by writing the setting */
+    const inside = t === 'menu' || t === 'play', toggle = () => { if (inside) { o.do(t, 'wait:600'); o.press(); o.do(t, 'wait:600'); } else o.press(); };
+    toggle(); assert.equal(o.on(), 1, t); const on = shot(`${t}_on`); toggle(); assert.equal(o.on(), 0, t);
+    const box = differ(off, on, wide);
+    if (inside) assert.equal(box, null, `${t}: nothing (${box})`);
+    else if (box) { seen++; assert.ok(box[0] >= 98 && box[1] >= 232 && box[2] <= 220 && box[3] <= 291, `${t}: only its own place: ${box}`); }
+    if (['info0', 'after', 'again'].includes(t)) assert.ok(box, `${t}: shown`);
+    if (t.startsWith('info')) o.do('info', 'wait:700');
   }
-  for (const t of ['info0', 'after', 'again']) assert.ok(box[t], `${t}: shown`);
   o.w(AF, 0); o.close(); return `${device}: at its place on ${seen} of 6 live view screens, not in menus or playback, nothing else changes`;
 }
 
